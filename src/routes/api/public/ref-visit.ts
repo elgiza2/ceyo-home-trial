@@ -5,6 +5,9 @@ export const Route = createFileRoute("/api/public/ref-visit")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { guardPublicRequest } = await import("@/lib/api/apiGuard");
+        const limit = guardPublicRequest(request, "ref-visit", 30, 60 * 60 * 1000);
+        if (!limit.ok) return Response.json({ ok: false }, { status: 429 });
         const { cleanRefCode } = await import("@/lib/referrals/rules");
         const body = await request.json().catch(() => null);
         const code = cleanRefCode(body?.code);
