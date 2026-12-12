@@ -33,7 +33,6 @@ import { Route as ApiCallVisionRouteImport } from './routes/api/call-vision'
 import { Route as ApiCeyoChatRouteImport } from './routes/api/ceyo-chat'
 import { Route as ApiCeyoTaskRouteImport } from './routes/api/ceyo-task'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as ApiClerkRouteImport } from './routes/api/clerk'
 import { Route as ApiComputerAgentRouteImport } from './routes/api/computer-agent'
 import { Route as ApiDeepResearchRouteImport } from './routes/api/deep-research'
 import { Route as ApiDevAdminRouteImport } from './routes/api/dev-admin'
@@ -232,11 +231,6 @@ const ApiCeyoTaskRoute = ApiCeyoTaskRouteImport.update({
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiClerkRoute = ApiClerkRouteImport.update({
-  id: '/api/clerk',
-  path: '/api/clerk',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiComputerAgentRoute = ApiComputerAgentRouteImport.update({
@@ -667,7 +661,6 @@ export interface FileRoutesByFullPath {
   '/api/ceyo-chat': typeof ApiCeyoChatRoute
   '/api/ceyo-task': typeof ApiCeyoTaskRoute
   '/api/chat': typeof ApiChatRoute
-  '/api/clerk': typeof ApiClerkRoute
   '/api/computer-agent': typeof ApiComputerAgentRoute
   '/api/deep-research': typeof ApiDeepResearchRoute
   '/api/dev-admin': typeof ApiDevAdminRoute
@@ -773,7 +766,6 @@ export interface FileRoutesByTo {
   '/api/ceyo-chat': typeof ApiCeyoChatRoute
   '/api/ceyo-task': typeof ApiCeyoTaskRoute
   '/api/chat': typeof ApiChatRoute
-  '/api/clerk': typeof ApiClerkRoute
   '/api/computer-agent': typeof ApiComputerAgentRoute
   '/api/deep-research': typeof ApiDeepResearchRoute
   '/api/dev-admin': typeof ApiDevAdminRoute
@@ -880,7 +872,6 @@ export interface FileRoutesById {
   '/api/ceyo-chat': typeof ApiCeyoChatRoute
   '/api/ceyo-task': typeof ApiCeyoTaskRoute
   '/api/chat': typeof ApiChatRoute
-  '/api/clerk': typeof ApiClerkRoute
   '/api/computer-agent': typeof ApiComputerAgentRoute
   '/api/deep-research': typeof ApiDeepResearchRoute
   '/api/dev-admin': typeof ApiDevAdminRoute
@@ -988,7 +979,6 @@ export interface FileRouteTypes {
     | '/api/ceyo-chat'
     | '/api/ceyo-task'
     | '/api/chat'
-    | '/api/clerk'
     | '/api/computer-agent'
     | '/api/deep-research'
     | '/api/dev-admin'
@@ -1094,7 +1084,6 @@ export interface FileRouteTypes {
     | '/api/ceyo-chat'
     | '/api/ceyo-task'
     | '/api/chat'
-    | '/api/clerk'
     | '/api/computer-agent'
     | '/api/deep-research'
     | '/api/dev-admin'
@@ -1200,7 +1189,6 @@ export interface FileRouteTypes {
     | '/api/ceyo-chat'
     | '/api/ceyo-task'
     | '/api/chat'
-    | '/api/clerk'
     | '/api/computer-agent'
     | '/api/deep-research'
     | '/api/dev-admin'
@@ -1307,7 +1295,6 @@ export interface RootRouteChildren {
   ApiCeyoChatRoute: typeof ApiCeyoChatRoute
   ApiCeyoTaskRoute: typeof ApiCeyoTaskRoute
   ApiChatRoute: typeof ApiChatRoute
-  ApiClerkRoute: typeof ApiClerkRoute
   ApiComputerAgentRoute: typeof ApiComputerAgentRoute
   ApiDeepResearchRoute: typeof ApiDeepResearchRoute
   ApiDevAdminRoute: typeof ApiDevAdminRoute
@@ -1557,13 +1544,6 @@ declare module '@tanstack/react-router' {
       path: '/api/chat'
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/clerk': {
-      id: '/api/clerk'
-      path: '/api/clerk'
-      fullPath: '/api/clerk'
-      preLoaderRoute: typeof ApiClerkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/computer-agent': {
@@ -2147,7 +2127,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCeyoChatRoute: ApiCeyoChatRoute,
   ApiCeyoTaskRoute: ApiCeyoTaskRoute,
   ApiChatRoute: ApiChatRoute,
-  ApiClerkRoute: ApiClerkRoute,
   ApiComputerAgentRoute: ApiComputerAgentRoute,
   ApiDeepResearchRoute: ApiDeepResearchRoute,
   ApiDevAdminRoute: ApiDevAdminRoute,
