@@ -24,6 +24,12 @@ export default async function handler(req: Request): Promise<Response> {
         headers,
       });
     }
+    if (file.size > 20 * 1024 * 1024) {
+      return new Response(JSON.stringify({ text: "", error: "Audio file too large" }), { status: 413, headers });
+    }
+    if (file.type && !/^(audio|video)\//.test(file.type)) {
+      return new Response(JSON.stringify({ text: "", error: "Unsupported file type" }), { status: 415, headers });
+    }
     const filename = (file as File).name || undefined;
     const { status, body } = await transcribeAudio(file, { language, filename });
     return new Response(JSON.stringify(body), { status, headers });
