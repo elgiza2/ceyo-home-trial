@@ -3,7 +3,7 @@ import { liveStreamReady, safeVisibleLength } from "./liveStream";
 import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
 import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
-import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, retryBackoffMs } from "./providerFailover";
+import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { replyLanguageInstruction } from "./replyLanguage";
 import { createComputer, type Computer } from "@/lib/computer/e2b.server";
@@ -308,7 +308,7 @@ function withoutProviderExtras(body: string, providerName?: string): string {
     // "medium" 400s every request to those providers. Meta Model API routes to
     // heterogeneous models (DeepSeek/Gemini/GPT/Kimi/Qwen) with differing
     // support, so it is dropped there too. Gemini/Groq/OpenRouter accept it.
-    const keepReasoning = reasoning_effort && providerName !== "mistral" && providerName !== "github";
+    const keepReasoning = reasoning_effort && providerName !== "mistral" && providerName !== "github" && providerName !== "megsy";
     // Meta Model API gets the same sanitized tool schemas as Gemini: routed models
     // reject the same JSON-schema keywords, and the placeholder property
     // keeps no-argument tools valid everywhere. Tools + tool_choice pass.
@@ -349,7 +349,10 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 });
 
 /** A model request that never answers must fail fast instead of hanging the
- * reply until the run's hard stop: 60s for the provider to start responding. */
+ * reply until the run's hard stop. Streaming attempts get a per-provider
+ * first-byte budget (providerFailover.providerFetchTimeoutMs: 12s fast
+ * lanes, up to 30s last-resort); this is the non-streaming ceiling, where
+ * headers only arrive after the whole answer is generated. */
 export const MODEL_FETCH_TIMEOUT_MS = 60_000;
 /** Whole-call budget for one provider request (see cerebrasRequest): every
  * key/model rotation and rate-limit wait together must fit in 4 minutes. */
@@ -419,7 +422,10 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     const url = compat && key.url ? key.url : coarena ? COARENA_URL : CEREBRAS_URL;
     noteTried(compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras");
     let res: Response;
-    const fetchCtl = fetchSignal(signal, MODEL_FETCH_TIMEOUT_MS);
+    const providerName = compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras";
+    let streaming = false;
+    try { streaming = JSON.parse(body)?.stream === true; } catch { /* non-streaming budget */ }
+    const fetchCtl = fetchSignal(signal, providerFetchTimeoutMs(providerName, streaming));
     try {
       res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: coarena ? withModel(compat ? withoutProviderExtras(body, (key as CerebrasKey).name) : body, models[modelCursor]) : withModel(body, cerebrasChain[cerebrasModelCursor]) });
     } catch (error) {
@@ -430,7 +436,9 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
       if (signal.aborted) throw error;
       lastStatus = 0;
       if (typeof key !== "string") void markCerebrasFailure(key, 503, "network").catch(() => {});
-      if (coarena && modelCursor + 1 < models.length) { modelCursor++; continue; }
+      // Network failure / first-byte timeout is provider-shaped: the next
+      // model on the same hung provider only adds another timeout. Rotate
+      // straight to the next candidate.
       if (keyCursor + 1 < keys.length) { keyCursor++; modelCursor = 0; cerebrasModelCursor = 0; continue; }
       if (networkRounds >= 2) throw allDown(`Network failure on every provider (tried: ${providersTried.join(", ")})`);
       networkRounds++;
@@ -463,9 +471,12 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     }
     const modelError = isModelError(res.status, detail);
     // A busy specialist model: try the next model in its chain on the same key
-    // before leaving CoArena. A rejected key (401/403) will fail every model
-    // on that key, so it rotates straight to the next key instead.
+    // before leaving the provider — quotas are per-model on Groq/Gemini, so a
+    // 429/402 on one model often still answers on the next. A rejected key
+    // (401/403) fails every model, and a 5xx is provider-wide: both rotate
+    // straight to the next provider instead of burning another attempt here.
     const advanceModel = coarena && modelCursor + 1 < models.length && failure !== "invalid_key"
+      && failure !== "temporary"
       && (failure !== "request_error" || res.status === 404 || modelError);
     // 402 insufficient_quota can be per-model (paid model, free account):
     // try the other Cerebras model on this key before abandoning it.

@@ -71,6 +71,38 @@ export function cooldownMsForStatus(
   return 0;
 }
 
+/**
+ * First-byte budget for one provider attempt. A streaming fetch resolves
+ * when headers arrive, so this bounds time-to-first-token: a provider
+ * that has not started answering within its budget is abandoned for the
+ * next candidate instead of stalling the reply (the old flat 60s let one
+ * hung provider eat a minute before fallback even started). Fast lanes
+ * get the tightest budget; slow last-resort lanes get more room because
+ * nothing better is behind them. Non-streaming requests only resolve
+ * after the whole answer is generated, so they keep the long budget.
+ */
+export const PROVIDER_FIRST_BYTE_MS: Record<string, number> = {
+  groq: 12_000,
+  gemini: 12_000,
+  cerebras: 12_000,
+  meta: 15_000,
+  coarena: 15_000,
+  mistral: 15_000,
+  zai: 15_000,
+  megsy: 15_000,
+  cloudflare: 20_000,
+  github: 20_000,
+  openrouter: 20_000,
+  kilo: 20_000,
+  llm7: 20_000,
+  pollinations: 30_000,
+};
+export const NON_STREAM_FETCH_TIMEOUT_MS = 60_000;
+export function providerFetchTimeoutMs(providerName: string, streaming: boolean): number {
+  if (!streaming) return NON_STREAM_FETCH_TIMEOUT_MS;
+  return PROVIDER_FIRST_BYTE_MS[providerName] ?? 20_000;
+}
+
 /** Bounded exponential backoff with jitter for in-request retries. */
 export function retryBackoffMs(attempt: number, rand: () => number = Math.random): number {
   const base = Math.min(30_000, 1000 * 2 ** Math.max(0, Math.floor(attempt) || 0));

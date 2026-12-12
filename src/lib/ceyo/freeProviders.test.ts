@@ -117,12 +117,12 @@ describe("all providers down mid-request", () => {
   it("network failure on one provider moves to the next without surfacing an error", async () => {
     const fetcher = vi.fn()
       .mockRejectedValueOnce(new TypeError("fetch failed"))
-      .mockRejectedValueOnce(new TypeError("fetch failed"))
       .mockResolvedValueOnce(new Response("ok", { status: 200 }));
     vi.stubGlobal("fetch", fetcher);
     const res = await cerebrasRequest([gemini, groq], JSON.stringify({ model: "x", messages: [] }), new AbortController().signal);
     expect(res.status).toBe(200);
-    // Gemini's second model is tried, then Groq answers.
+    // Network failure is provider-shaped: Groq answers next, no second
+    // Gemini model attempt on the hung provider.
     expect(fetcher.mock.calls.at(-1)![0]).toBe("https://groq.test/chat");
   });
 

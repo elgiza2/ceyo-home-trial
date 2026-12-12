@@ -30,8 +30,8 @@ export async function requestCerebrasChatCompletion(
       const fallback = fallbackOnly ? await getCerebrasFallbackKeys() : [];
       return fallback.length ? fallback : getCerebrasKeys();
     })(),
-    15_000,
-    "AI key lookup timed out after 15s",
+    8_000,
+    "AI key lookup timed out after 8s",
   );
   // A live chat must not sit silently for minutes on a rate limit: give up after a minute with a clear message.
   return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, CHAT_MAX_WAIT_MS, undefined, coarenaModels, onProvider);
