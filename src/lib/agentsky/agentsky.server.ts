@@ -1,6 +1,7 @@
 /** @doc AgentSky server client — the single provider for the agent (OpenClaw), media and tools.
  *  Server-only: reads AGENTSKY_API_KEY inside each call. Ownership of agents and sessions is
  *  encoded in AgentSky itself (agent name prefix + session metadata.owner), so no DB writes. */
+import { cachedSecret, poolSecret } from "@/lib/keys/secrets.server";
 import { createHmac, timingSafeEqual } from "crypto";
 
 const API = "https://api.agentsky.dev/v1";
@@ -29,6 +30,7 @@ export class AgentSkyError extends Error {
  *  first; AGENTSKY_API_KEY stays as a fallback when the pool is empty. */
 type PooledKey = { id: string | null; value: string };
 async function takeKey(): Promise<PooledKey> {
+  void poolSecret("AGENT_TOOL_SIGNING_SECRET");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: secret } = await supabaseAdmin.rpc("read_agentsky_api_key");
   if (typeof secret === "string" && secret) return { id: null, value: secret };
@@ -40,7 +42,7 @@ async function takeKey(): Promise<PooledKey> {
   } catch {
     /* fall back to env */
   }
-  const k = process.env.AGENTSKY_API_KEY;
+  const k = await poolSecret("AGENTSKY_API_KEY");
   if (!k) throw new AgentSkyError(500, "not_configured", "AgentSky is not configured");
   return { id: null, value: k };
 }
@@ -189,7 +191,7 @@ export async function getOwnedSession(userId: string, sessionId: string) {
 /* ---------- tool signing (MCP url + media links) ---------- */
 
 function secret() {
-  const s = process.env.AGENT_TOOL_SIGNING_SECRET;
+  const s = cachedSecret("AGENT_TOOL_SIGNING_SECRET");
   if (!s) throw new AgentSkyError(500, "not_configured", "Signing secret missing");
   return s;
 }
