@@ -14,6 +14,7 @@
  * made greeting), "task-poll" (bot task updates to speak/show mid-call),
  * "end" (call minutes + estimated cost metering, fail-soft).
  */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { z } from "zod";
 import { disabledTools } from "@/lib/ceyo/botSkills";
 import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
@@ -63,7 +64,7 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 async function signingSecret(): Promise<string> {
-  const explicit = (process.env.CEYO_VOICE_TURN_SECRET || "").trim();
+  const explicit = ((await poolSecret("CEYO_VOICE_TURN_SECRET")) || "").trim();
   if (explicit) return explicit;
   const { getLivekitCredentialsAsync } = await import("./credentials.server");
   const creds = await getLivekitCredentialsAsync().catch(() => null);

@@ -1,7 +1,8 @@
 /**
  * Server-only LiveKit Cloud credentials.
  *
- * Env only — the `provider_api_keys` pool stores one key string per provider,
+ * Supabase pool first (livekit_url/livekit_api_key/livekit_api_secret rows
+ * or a "livekit" JSON bundle), env fallback only.
  * but LiveKit needs a key+secret pair, and adding pool columns needs a DB
  * migration (Lovable-owned). The browser never sees these values; it only ever
  * receives a short-lived access token minted by `token.server.ts`.
@@ -59,16 +60,21 @@ let poolCache: { at: number; creds: LivekitCredentials | null } | null = null;
  * lives in Supabase and survives re-publishing from a new project.
  */
 export async function getLivekitCredentialsAsync(env: NodeJS.ProcessEnv = process.env): Promise<LivekitCredentials | null> {
-  const fromEnv = readEnv(env);
-  if (fromEnv) return fromEnv;
-  if (poolCache && Date.now() - poolCache.at < 60_000) return poolCache.creds;
+  if (poolCache && Date.now() - poolCache.at < 60_000) return poolCache.creds ?? readEnv(env);
   let creds: LivekitCredentials | null = null;
   try {
-    const { getProviderKey } = await import("@/lib/keys/providerKey.server");
-    creds = parseLivekitPoolValue(await getProviderKey("livekit"));
+    const { poolSecret } = await import("@/lib/keys/secrets.server");
+    const [url, apiKey, apiSecret] = await Promise.all([
+      poolSecret("LIVEKIT_URL"), poolSecret("LIVEKIT_API_KEY"), poolSecret("LIVEKIT_API_SECRET"),
+    ]);
+    creds = readEnv({ LIVEKIT_URL: url ?? "", LIVEKIT_API_KEY: apiKey ?? "", LIVEKIT_API_SECRET: apiSecret ?? "" } as NodeJS.ProcessEnv);
+    if (!creds) {
+      const { getProviderKey } = await import("@/lib/keys/providerKey.server");
+      creds = parseLivekitPoolValue(await getProviderKey("livekit"));
+    }
   } catch { creds = null; }
   poolCache = { at: Date.now(), creds };
-  return creds;
+  return creds ?? readEnv(env);
 }
 
 export async function requireLivekitCredentialsAsync(env: NodeJS.ProcessEnv = process.env): Promise<LivekitCredentials> {
