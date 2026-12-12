@@ -8,6 +8,7 @@
  *  it exhausted/disabled) so the pool self-heals.
  *  Never import this from client code.
  */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface AbliterationKey {
@@ -17,12 +18,6 @@ export interface AbliterationKey {
   failure_count: number;
 }
 
-function envKey(): string {
-  return (
-    process.env.ABLITERATION_API_KEY ||
-    ""
-  ).trim();
-}
 
 function adminClient(): SupabaseClient | null {
   const url = (process.env.SUPABASE_URL || process.env.CEYO_SUPABASE_URL) || process.env.VITE_SUPABASE_URL;
@@ -97,7 +92,7 @@ export async function getAbliterationKeys(): Promise<AbliterationKey[]> {
     failure_count,
   }));
 
-  const fallback = envKey();
+  const fallback = (await poolSecret("ABLITERATION_API_KEY")) || "";
   if (fallback) out.push({ id: "env", table: "env", api_key: fallback, failure_count: 0 });
   return out;
 }

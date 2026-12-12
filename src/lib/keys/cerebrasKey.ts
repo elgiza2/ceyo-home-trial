@@ -7,7 +7,7 @@
  *  openrouter, mistral, github, cloudflare, zai, megsy, deepseek, openai,
  *  xai, together, fireworks, sambanova, nvidia, huggingface, kilo, llm7,
  *  pollinations) and it joins the rotation. Megsy also needs
- *  MEGSY_API_BASE set before its keys can serve.
+ *  a pool row provider="megsy_api_base" (or MEGSY_API_BASE env) before serving.
  *  Cloudflare Workers AI also needs the account id in
  *  CEYO_CLOUDFLARE_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID); without it the
  *  provider is skipped cleanly and never blocks the others.
@@ -27,6 +27,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cooldownMsForStatus, distributeCandidates, healthBucket } from "../ceyo/providerFailover";
 import { providerTier } from "../models/modelRouter";
+import { cachedSecret, poolSecret } from "./secrets.server";
 
 export interface CerebrasKey {
   id: string;
@@ -172,7 +173,7 @@ function providerModels(p: CompatProviderDef): string[] {
 
 /** Cloudflare account id for Workers AI (not a secret, but env-only config). */
 export function cloudflareAccountId(): string {
-  const id = (process.env.CEYO_CLOUDFLARE_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const id = (cachedSecret("CEYO_CLOUDFLARE_ACCOUNT_ID") || cachedSecret("CLOUDFLARE_ACCOUNT_ID") || "").trim();
   return /^[A-Za-z0-9_-]+$/.test(id) ? id : "";
 }
 
@@ -187,7 +188,7 @@ function providerUrl(p: CompatProviderDef): string {
   if (override.startsWith("https://")) return override;
   if (p.name === "megsy") {
     // Placeholder lane: no base configured = provider does not exist yet.
-    const base = (process.env.MEGSY_API_BASE || "").trim().replace(/\/+$/, "");
+    const base = (cachedSecret("MEGSY_API_BASE") || "").trim().replace(/\/+$/, "");
     if (!base.startsWith("https://")) return "";
     return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
   }
@@ -402,6 +403,9 @@ async function cachedPool(kind: string, load: () => Promise<CerebrasKey[]>): Pro
 export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
   return cachedPool("all", async () => {
     const supabase = adminClient();
+    // Config that used to be Lovable env now lives in the pool too
+    // (provider megsy_api_base / cloudflare_account_id); env fallback.
+    await Promise.all([poolSecret("MEGSY_API_BASE"), poolSecret("CEYO_CLOUDFLARE_ACCOUNT_ID")]).catch(() => []);
     const rows = await fetchPoolRows(supabase).catch(() => [] as PoolRow[]);
     const [coarena, compat, cerebras] = await Promise.all([
       getCoarenaKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
