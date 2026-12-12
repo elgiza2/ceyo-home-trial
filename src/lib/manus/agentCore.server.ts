@@ -5,6 +5,7 @@
  * The provider name is never exposed to the client — the UI only sees
  * "Ceyo Computer".
  */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const API_BASE = process.env.MANUS_API_BASE || "https://api.manus.ai";
@@ -123,11 +124,12 @@ async function callUpstream(
   }
   // Fallback: a single key configured as a server secret, used when the
   // database key pool is empty (e.g. fresh install).
-  if (keys.length === 0 && process.env.MANUS_API_KEY) {
+  const manusEnvKey = keys.length === 0 ? await poolSecret("MANUS_API_KEY") : null;
+  if (keys.length === 0 && manusEnvKey) {
     keys = [
       {
         id: "env",
-        api_key: process.env.MANUS_API_KEY,
+        api_key: manusEnvKey,
         status: "active",
         failure_count: 0,
         cooldown_until: null,
