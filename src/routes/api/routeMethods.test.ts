@@ -49,6 +49,7 @@ import { Route as TelegramKeysRoute } from "./public/telegram-keys";
 import { Route as TelnyxVoiceRoute } from "./public/telnyx-voice";
 import { Route as TgBotRoute } from "./public/tg-bot.$docId";
 import { Route as TelegramChannelRoute } from "./public/channels/telegram";
+import { Route as WhatsAppKeikiRoute } from "./whatsapp/keiki";
 import { Route as XPollRoute } from "./public/channels/x-poll";
 import { Route as XChatRoute } from "./public/channels/xchat";
 import { Route as EmailAuthPreviewRoute } from "../lovable/email/auth/preview";
@@ -111,6 +112,7 @@ const ROUTES: [string, unknown, string[]][] = [
   ["/api/public/telnyx-voice", TelnyxVoiceRoute, ["POST"]],
   ["/api/public/tg-bot/$docId", TgBotRoute, ["POST"]],
   ["/api/public/channels/telegram", TelegramChannelRoute, ["POST"]],
+  ["/api/whatsapp/keiki", WhatsAppKeikiRoute, ["POST"]],
   ["/api/public/channels/x-poll", XPollRoute, ["POST"]],
   ["/api/public/channels/xchat", XChatRoute, ["GET", "POST"]],
   ["/lovable/email/auth/preview", EmailAuthPreviewRoute, ["POST"]],
@@ -120,7 +122,7 @@ const ROUTES: [string, unknown, string[]][] = [
 
 describe("API route method inventory", () => {
   it("covers every expected route file", () => {
-    expect(ROUTES).toHaveLength(54);
+    expect(ROUTES).toHaveLength(55);
     const paths = ROUTES.map(([p]) => p);
     expect(new Set(paths).size).toBe(paths.length);
   });
