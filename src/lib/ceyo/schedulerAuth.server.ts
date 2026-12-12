@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { schedulerSecret } from "@/lib/ceyo/runtimeCredentials.server";
 import { safeSecretEqual } from "@/lib/securityLog";
 
@@ -5,7 +6,7 @@ import { safeSecretEqual } from "@/lib/securityLog";
 export async function isSchedulerAuthorized(authorization: string | null): Promise<boolean> {
   if (!authorization?.startsWith("Bearer ")) return false;
   const given = authorization.slice(7);
-  const external = process.env["CRON_JOB_SECRET"];
+  const external = await poolSecret("CRON_JOB_SECRET");
   if (external && external.length >= 16 && safeSecretEqual(given, external)) return true;
   const stored = await schedulerSecret().catch(() => null);
   return !!stored && safeSecretEqual(given, stored);
@@ -14,7 +15,7 @@ export async function isSchedulerAuthorized(authorization: string | null): Promi
 /** True when an external scheduler can authenticate to the routines endpoint, so saved routines really run. */
 export async function isSchedulerConfigured(): Promise<boolean> {
   if (process.env["CEYO_SCHEDULER_CONFIGURED"] === "true") return true;
-  const external = process.env["CRON_JOB_SECRET"];
+  const external = await poolSecret("CRON_JOB_SECRET");
   if (external && external.length >= 16) return true;
   return !!(await schedulerSecret().catch(() => null));
 }
