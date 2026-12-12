@@ -3,7 +3,10 @@ import { Check, ExternalLink, Globe } from "lucide-react";
 
 /** Live browser window for sign-ins and human checks; "I'm done" resumes the bot's task. */
 export function BrowserHandoffCard({ id, data, onDone }: { id: string; data: Record<string, unknown>; onDone: (message: string) => void }) {
-  const url = typeof data.url === "string" && /^https:\/\//.test(data.url) ? data.url : "";
+  const rawUrl = typeof data.url === "string" && /^https:\/\//.test(data.url) ? data.url : "";
+  // allow-same-origin + allow-scripts is a sandbox escape if the framed page
+  // is on our own origin, so never frame own-origin URLs.
+  const url = rawUrl && typeof window !== "undefined" && new URL(rawUrl).origin === window.location.origin ? "" : rawUrl;
   const site = typeof data.site === "string" ? data.site.replace(/^https?:\/\//, "").split("/")[0] : "";
   const key = `ceyo_handoff_done:${id}`;
   const [done, setDone] = useState(false);
