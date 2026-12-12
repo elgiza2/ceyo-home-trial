@@ -55,8 +55,6 @@ async function keys() {
     const apiKey = typeof data.KASHIER_PAYMENT_API_KEY === "string" ? data.KASHIER_PAYMENT_API_KEY.trim() : "";
     if (merchantId && apiKey) return { merchantId, apiKey };
   }
-  const envMid = process.env["KASHIER_MERCHANT_ID"]?.trim(), envKey = process.env["KASHIER_PAYMENT_API_KEY"]?.trim();
-  if (envMid && envKey) return { merchantId: envMid, apiKey: envKey };
   if (data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length) throw new PaymentsUnavailable("Kashier Vault configuration is incomplete");
   const [merchantId, apiKey] = await Promise.all([getProviderKey("kashier_merchant_id"), getProviderKey("kashier_api_key")]);
   if (!merchantId?.trim() || !apiKey?.trim()) throw new PaymentsUnavailable("Kashier is not configured");

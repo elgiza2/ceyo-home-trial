@@ -1,9 +1,10 @@
 /** Server-only: uploaded operator credentials stay in the existing service-only Vault. */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { PaymentsUnavailable } from './kashier.server';
 
 export async function googlePlayConfiguration() {
-  let raw = process.env['GOOGLE_PLAY_SERVICE_ACCOUNT'];
+  let raw = (await poolSecret('GOOGLE_PLAY_SERVICE_ACCOUNT')) ?? undefined;
   if (!raw) {
     const { data, error } = await supabaseAdmin.rpc('read_runtime_credential', {
       p_name: 'CEYO_GOOGLE_PLAY_SERVICE_ACCOUNT',

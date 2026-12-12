@@ -1,4 +1,5 @@
 /** Server-only Dodo Payments: hosted checkout for non-Egypt web users, confirmed by asking Dodo directly. */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { priceOf, type BillingInterval, type Tier } from "./plans";
 import { DODO_PRODUCTS } from "./regions";
@@ -10,7 +11,7 @@ const base = () => ((process.env.DODO_MODE || "live") === "test" ? "https://test
 
 async function dodo(path: string, init: RequestInit = {}) {
   // Primary home is the Supabase Vault; the environment variable is only a fallback.
-  const key = (await runtimeCredential("CEYO_DODO_PAYMENTS_API_KEY").catch(() => null)) || process.env.DODO_PAYMENTS_API_KEY;
+  const key = (await poolSecret("DODO_PAYMENTS_API_KEY")) || (await runtimeCredential("CEYO_DODO_PAYMENTS_API_KEY").catch(() => null));
   if (!key) throw new PaymentsUnavailable("Dodo is not configured");
   const r = await fetch(`${base()}${path}`, { ...init, headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" } });
   const j = await r.json().catch(() => ({}));
