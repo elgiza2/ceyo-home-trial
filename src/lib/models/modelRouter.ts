@@ -68,6 +68,7 @@ export const PROVIDER_TIER_ORDER = [
   "mistral",
   "github",
   "cloudflare",
+  "zai",
   "deepseek",
   "openai",
   "xai",
@@ -76,6 +77,10 @@ export const PROVIDER_TIER_ORDER = [
   "sambanova",
   "nvidia",
   "huggingface",
+  // Keyless last-resort lanes (rate-limited, prompts may be logged upstream).
+  "kilo",
+  "llm7",
+  "pollinations",
 ] as const;
 
 export const PRIMARY_PROVIDER = "meta";
