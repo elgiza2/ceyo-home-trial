@@ -32,7 +32,7 @@ describe("AppRoutes — route tree", () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths.sort()).toEqual([
       "*", "/",
-      "/about", "/auth", "/auth/apple-callback", "/auth/callback/:provider", "/auth/mfa",
+      "/about", "/auth", "/auth/callback/:provider", "/auth/mfa",
       "/advisors", "/chat", "/contact", "/cookies", "/docs", "/docs/:slug",
       "/g/:username", "/index", "/invite/:token", "/landing", "/library",
       "/library/preview/:id", "/login", "/oauth/authorize", "/onboarding", "/privacy",
@@ -149,6 +149,6 @@ describe("AppRoutes — route tree", () => {
     expect(shell).toBeDefined();
     const kids = ((shell?.props as { children?: unknown[] })?.children ?? []) as El[];
     const kidPaths = kids.map((k) => (k.props as { path?: string })?.path);
-    expect(kidPaths).toEqual(expect.arrayContaining(["/auth", "/login", "/signin", "/signup", "/register", "/auth/apple-callback", "/auth/callback/:provider", "/auth/mfa", "/oauth/authorize", "/reset-password", "/invite/:token", "/settings/change-email", "/settings/change-password", "/settings/two-factor", "/settings/delete-account"]));
+    expect(kidPaths).toEqual(expect.arrayContaining(["/auth", "/login", "/signin", "/signup", "/register", "/auth/callback/:provider", "/auth/mfa", "/oauth/authorize", "/reset-password", "/invite/:token", "/settings/change-email", "/settings/change-password", "/settings/two-factor", "/settings/delete-account"]));
   });
 });

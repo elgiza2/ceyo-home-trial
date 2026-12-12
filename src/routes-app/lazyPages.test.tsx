@@ -8,7 +8,7 @@ process.env.SUPABASE_PUBLISHABLE_KEY ??= "sb_publishable_testkey";
 import * as lazyPages from "./lazyPages";
 
 const NAMES = [
-  "SettingsShell", "AuthPage", "AppleCallbackPage", "OAuthCallbackPage",
+  "SettingsShell", "AuthPage", "OAuthCallbackPage",
   "OAuthAuthorizePage", "ResetPasswordPage", "ChangeEmailPage", "ChangePasswordPage",
   "TwoFactorPage", "MfaChallengePage", "DeleteAccountPage", "AcceptInvitePage",
   "LegalDocPage", "CompanyPage", "DocsPage", "AgentHubPage", "LibraryPage", "FilePreviewPage",

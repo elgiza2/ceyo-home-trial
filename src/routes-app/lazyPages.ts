@@ -4,7 +4,6 @@ export const SettingsShell = lazy(() =>
   import("@/components/settings/SettingsShell").then((m) => ({ default: m.SettingsShell })),
 );
 export const AuthPage = lazy(() => import("@/pages/auth/AuthPage"));
-export const AppleCallbackPage = lazy(() => import("@/pages/auth/AppleCallbackPage"));
 export const OAuthCallbackPage = lazy(() => import("@/pages/auth/OAuthCallbackPage"));
 export const OAuthAuthorizePage = lazy(() => import("@/pages/auth/OAuthAuthorizePage"));
 export const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
