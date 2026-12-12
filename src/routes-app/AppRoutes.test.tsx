@@ -35,7 +35,7 @@ describe("AppRoutes — route tree", () => {
       "/about", "/auth", "/auth/callback/:provider", "/auth/mfa",
       "/advisors", "/chat", "/contact", "/cookies", "/docs", "/docs/:slug",
       "/g/:username", "/index", "/invite/:token", "/landing", "/library",
-      "/library/preview/:id", "/login", "/oauth/authorize", "/onboarding", "/privacy",
+      "/library/preview/:id", "/link/whatsapp", "/login", "/oauth/authorize", "/onboarding", "/privacy",
       "/news", "/referral", "/referrals", "/register", "/research", "/reset-password",
       "/security", "/settings", "/settings/:section", "/settings/:section/:sub",
       "/settings/apps", "/settings/apps/:appId", "/settings/apps/:appId/permissions",
