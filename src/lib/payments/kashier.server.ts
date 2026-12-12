@@ -185,6 +185,12 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   const data = event.data ?? {};
   const signed = Array.isArray(data.signatureKeys) ? (data.signatureKeys as unknown[]).filter((k): k is string => typeof k === "string").sort() : [];
   if (!signed.length || !signature) return { ok: false as const, status: 401 };
+  // The signed-field list is attacker-supplied; without pinning the critical
+  // fields, a valid signature over harmless fields could be replayed with
+  // modified order/status. Amount/currency are then checked against the
+  // server-priced order that the signed merchantOrderId pins.
+  const required = ["merchantOrderId", "status"];
+  if (!required.every((k) => signed.includes(k))) return { ok: false as const, status: 401 };
   const pairs = signed.map((k) => [k, String(data[k] ?? "")] as const);
   const candidates = [pairs.map(([k, v]) => `${k}=${v}`).join("&"), pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")];
   let valid = false;

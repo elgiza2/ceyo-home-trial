@@ -27,7 +27,7 @@ describe("Legacy trial card-check settlement (no new trials are created)", () =>
 
   it("checks webhook signatures with the complete Vault pair ahead of the legacy key", async () => {
     order.current = null;
-    const data = { merchantOrderId: "ceyo_vault_1", signatureKeys: ["merchantOrderId"] };
+    const data = { merchantOrderId: "ceyo_vault_1", status: "SUCCESS", signatureKeys: ["merchantOrderId", "status"] };
     const vault = { data: { KASHIER_MERCHANT_ID: "MID-FIXTURE", KASHIER_PAYMENT_API_KEY: "vault-fixture-key" }, error: null };
     rpc.mockResolvedValueOnce(vault).mockResolvedValueOnce(vault);
     await expect(handleKashierWebhook(JSON.stringify({ data }), await sign(data))).resolves.toEqual({ ok: false, status: 401 });
