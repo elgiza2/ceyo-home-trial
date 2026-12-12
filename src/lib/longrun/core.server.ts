@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -43,7 +44,7 @@ async function buKey(supabase: SupabaseClient): Promise<string> {
     .maybeSingle();
   const key =
     (data as { api_key?: string } | null)?.api_key?.trim() ||
-    process.env.BROWSER_USE_API_KEY;
+    (await poolSecret("BROWSER_USE_API_KEY"));
   if (!key) throw new Error("Computer provider is not configured yet");
   return key;
 }
