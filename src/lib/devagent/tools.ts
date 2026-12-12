@@ -9,6 +9,7 @@
  * The agent loop only chooses which of these to call — it never talks to the
  * Freestyle API directly.
  */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { FreestyleClient, type ExecResult } from "./freestyle";
 import { guardCommand, guardPath } from "../agent/safePaths";
 import { validateToolCall } from "../agent/toolSchemas";
@@ -139,7 +140,7 @@ export class DevWorkspace {
     const slug = /^https?:\/\//i.test(raw)
       ? raw.replace(/^https?:\/\/(www\.)?github\.com\//i, "")
       : raw.replace(/^github\.com\//i, "");
-    const token = process.env.GITHUB_TOKEN || process.env.GITHUB_API_KEY || "";
+    const token = (await poolSecret("GITHUB_TOKEN")) || "";
     const cloneUrl = token
       ? `https://x-access-token:${token}@github.com/${slug}.git`
       : `https://github.com/${slug}.git`;

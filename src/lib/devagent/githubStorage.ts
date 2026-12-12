@@ -1,4 +1,5 @@
 /** @doc Server-only private GitHub persistence for Dev Agent projects. */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import type { DevWorkspace } from "./tools";
 import { runtimeCredential } from "@/lib/ceyo/runtimeCredentials.server";
 
@@ -14,7 +15,7 @@ type GithubBlob = { content?: string; encoding?: string };
  * Uses an owner-held direct GitHub credential only; never a Lovable connection.
  */
 async function transport(): Promise<{ base: string; headers: Record<string, string> }> {
-  const pat = await runtimeCredential("CEYO_GITHUB_TOKEN") || process.env.GITHUB_TOKEN;
+  const pat = (await poolSecret("GITHUB_TOKEN")) || await runtimeCredential("CEYO_GITHUB_TOKEN");
   if (pat) {
     return { base: DIRECT, headers: { Authorization: `Bearer ${pat}` } };
   }

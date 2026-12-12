@@ -3,6 +3,7 @@
  * accounting. Mirrors the `manus_keys` pattern so the same admin page can
  * manage both pools. Never import this from client code.
  */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface FreestyleKeyRow {
@@ -60,7 +61,7 @@ export async function availableFreestyleKeys(supabase: SupabaseClient): Promise<
 
   // Env-configured fallback key (no DB row) so the agent works before any key
   // is added from the admin page.
-  const envKey = process.env.FREESTYLE_API_KEY;
+  const envKey = await poolSecret("FREESTYLE_API_KEY");
   if (envKey) {
     rows.push({
       id: "env",
