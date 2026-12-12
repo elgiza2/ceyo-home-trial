@@ -54,11 +54,11 @@ export async function saveWorkspaceFile(
         .from("agent-files")
         .upload(path, bytes, { contentType: mime, upsert: true });
       if (fb.error) return { ok: false, error: `Could not save: ${fb.error.message}` };
-      const signed = await db.storage.from("agent-files").createSignedUrl(path, 60 * 60 * 24 * 365);
+      const signed = await db.storage.from("agent-files").createSignedUrl(path, 60 * 60 * 24 * 7);
       const name = clean.split("/").pop() || "file";
       return { ok: true, path: clean, name, url: signed.data?.signedUrl, mime, size: bytes.length };
     }
-    const signed = await db.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 24 * 365);
+    const signed = await db.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 24 * 7);
     if (signed.error || !signed.data)
       return { ok: false, error: "Could not create a download link." };
     const name = clean.split("/").pop() || "file";
