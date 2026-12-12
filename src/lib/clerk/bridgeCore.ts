@@ -52,9 +52,10 @@ async function verifyClerkToken(token: string): Promise<{ sub: string; email?: s
   const claims = decodeJwt(token);
   const issuer = String(claims.iss ?? "");
   const allowed = expectedIssuer();
-  const trusted =
-    issuer.startsWith("https://") &&
-    (allowed ? issuer === allowed : /\.clerk\.accounts\.dev$|\.clerk\.com$/.test(new URL(issuer).hostname));
+  // Fail closed: without a configured publishable key we cannot know which
+  // Clerk instance is ours, and trusting any Clerk issuer would let an
+  // attacker mint sessions for arbitrary emails from their own Clerk app.
+  const trusted = issuer.startsWith("https://") && !!allowed && issuer === allowed;
   if (!trusted) throw new Error("Untrusted sign-in token");
 
   const { payload } = await jwtVerify(token, jwks(issuer), { issuer });
@@ -74,14 +75,15 @@ async function clerkApi(path: string): Promise<any> {
   return doc;
 }
 
-async function primaryEmail(clerkUserId: string, fallback?: string): Promise<string> {
-  if (fallback) return fallback.toLowerCase();
+async function primaryEmail(clerkUserId: string, _fallback?: string): Promise<string> {
+  // Never trust the JWT email claim (it may be unverified); always resolve
+  // through the Clerk API and require a verified address.
   const user = await clerkApi(`/users/${clerkUserId}`);
-  const addresses: any[] = user?.email_addresses ?? [];
+  const addresses: any[] = (user?.email_addresses ?? []).filter(
+    (a: any) => a.verification?.status === "verified",
+  );
   const primary =
-    addresses.find((a) => a.id === user?.primary_email_address_id) ??
-    addresses.find((a) => a.verification?.status === "verified") ??
-    addresses[0];
+    addresses.find((a) => a.id === user?.primary_email_address_id) ?? addresses[0];
   const email = primary?.email_address;
   if (!email) throw new Error("This account has no email address");
   return String(email).toLowerCase();
