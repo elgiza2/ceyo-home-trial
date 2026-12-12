@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 export async function channelCredential(name: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.rpc("read_channel_credential", { p_name: name });
@@ -9,8 +10,8 @@ export async function channelCredential(name: string) {
  *  provider_api_keys pool (provider='telegram', active), then Supabase Vault.
  *  Never log or return this to a client. */
 export async function telegramBotToken(): Promise<string | null> {
-  const env = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  if (env) return env;
+  const pooledFirst = await poolSecret("TELEGRAM_BOT_TOKEN");
+  if (pooledFirst) return pooledFirst;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin

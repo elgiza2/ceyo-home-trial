@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { pairingHash } from "./security";
 import { parseKeikiPayload, unlinkedText, verifyKeikiSignature, welcomeText, type KeikiInbound } from "./whatsapp";
 import { chunkText } from "./telegramBot";
@@ -19,13 +20,14 @@ export async function sendWhatsApp(inbound: Pick<KeikiInbound, "phone" | "turnUr
   for (const [i, chunk] of chunkText(text, 3500).entries()) {
     const key = `${idempotencyKey}:${i}`.slice(0, 128);
     let res: Response;
-    if (env("KEIKI_API_KEY")) {
+    const keikiKey = await poolSecret("KEIKI_API_KEY");
+    if (keikiKey) {
       // Exact Keiki reply API: POST {base}/agents/{agentId}/messages
       const base = (env("KEIKI_API_BASE") || "https://api.onkeiki.com/v1").replace(/\/$/, "");
       const agentId = env("KEIKI_AGENT_ID") || KEIKI_AGENT_ID;
       res = await fetch(`${base}/agents/${agentId}/messages`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${env("KEIKI_API_KEY")}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${keikiKey}` },
         body: JSON.stringify({ conversationId: inbound.conversationId || inbound.phone, text: chunk }),
         signal: AbortSignal.timeout(30_000),
       });
@@ -98,7 +100,7 @@ export async function confirmWhatsAppLink(userId: string, code: string) {
 export async function handleKeikiWebhook(request: Request) {
   const raw = await request.text();
   if (raw.length > 200_000) return new Response("Payload too large", { status: 413 });
-  const secret = env("KEIKI_WEBHOOK_SECRET");
+  const secret = (await poolSecret("KEIKI_WEBHOOK_SECRET")) || "";
   if (secret) {
     const ok = await verifyKeikiSignature(raw, request.headers.get("X-Keiki-Signature") ?? request.headers.get("Keiki-Signature"), secret);
     if (!ok) return new Response("Unauthorized", { status: 401 });
