@@ -1,4 +1,5 @@
 /** @doc Vercel serverless proxy for the Anything.com API. */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { proxyAnythingRequest } from "../anything/proxy-core";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardApiRequest, guardResponse } from "../api/apiGuard";
@@ -17,6 +18,6 @@ export default async function handler(req: Request): Promise<Response> {
   const guard = await guardApiRequest(req, "anything");
   if (!guard.ok) return guardResponse(guard, cors);
   const payload = await req.json().catch(() => null);
-  const result = await proxyAnythingRequest(payload, process.env.ANYTHING_API_KEY);
+  const result = await proxyAnythingRequest(payload, (await poolSecret("ANYTHING_API_KEY")) ?? undefined);
   return new Response(JSON.stringify(result.body), { status: result.status, headers: cors });
 }

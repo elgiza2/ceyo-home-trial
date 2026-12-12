@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { z } from "zod";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardApiRequest, guardResponse } from "../api/apiGuard";
@@ -42,7 +43,7 @@ export default async function handler(request: Request): Promise<Response> {
   const parsed = InputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
     return new Response(JSON.stringify({ error: "Invalid document" }), { status: 400, headers });
-  const token = process.env.TRANSACTIONAL_API_KEY;
+  const token = await poolSecret("TRANSACTIONAL_API_KEY");
   if (!token)
     return new Response(JSON.stringify({ error: "PDF export is not configured" }), {
       status: 503,

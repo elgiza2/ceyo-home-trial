@@ -1,4 +1,5 @@
 /** @doc Vercel serverless endpoint backing the password-protected /m keys page. */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { handleDevAdmin, type DevAdminPayload } from "../devagent/adminCore";
 import { handleManusAdmin, type AdminPayload } from "../manus/adminCore.server";
 import { apiHeaders } from "../api/authenticateRequest";
@@ -29,8 +30,8 @@ export default async function handler(req: Request): Promise<Response> {
   try {
     const result =
       provider === "freestyle"
-        ? await handleDevAdmin(payload as DevAdminPayload | null, process.env.M_ADMIN_PASSWORD)
-        : await handleManusAdmin(payload as AdminPayload | null, process.env.M_ADMIN_PASSWORD);
+        ? await handleDevAdmin(payload as DevAdminPayload | null, (await poolSecret("M_ADMIN_PASSWORD")) ?? undefined)
+        : await handleManusAdmin(payload as AdminPayload | null, (await poolSecret("M_ADMIN_PASSWORD")) ?? undefined);
     return new Response(JSON.stringify(result.body), { status: result.status, headers: cors });
   } catch (err) {
     return new Response(
