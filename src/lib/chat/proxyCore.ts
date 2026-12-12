@@ -10,6 +10,7 @@
 
 import { GENUI_PROMPT } from "@/components/chat/genui/prompt";
 import { normalizeProviderMessages } from "@/lib/ceyo/normalizeMessages";
+import { providerFetchTimeoutMs } from "@/lib/ceyo/providerFailover";
 import {
   getAbliterationKeys,
   markAbliterationFailure,
@@ -139,19 +140,23 @@ async function streamCerebras(
         const compatBody = () => { const { stream, stream_options, temperature, messages } = JSON.parse(body); return JSON.stringify({ model: compatModel, stream, ...(key.name === "meta" ? {} : { stream_options }), temperature, messages }); };
         resp = await fetch(compat && key.url ? key.url : coarena ? COARENA_URL : `${CEREBRAS_BASE}/chat/completions`, {
           method: "POST",
+          // First-byte budget: a hung provider must not stall the stream
+          // forever — abandon it and rotate to the next candidate.
+          signal: AbortSignal.timeout(providerFetchTimeoutMs(compat ? (key.name ?? "compat") : coarena ? "coarena" : "cerebras", true)),
           headers: { Authorization: `Bearer ${key.api_key}`, "Content-Type": "application/json" },
           body: compat ? compatBody() : coarena ? JSON.stringify({ ...JSON.parse(body), model: COARENA_MODEL }) : body,
         });
       } catch (error) {
-        await markCerebrasFailure(
+        void markCerebrasFailure(
           key,
           500,
           error instanceof Error ? error.message : "upstream_failed",
-        );
+        ).catch(() => {});
         break;
       }
       if (resp.ok && resp.body) {
-        await markCerebrasUse(key);
+        // Bookkeeping must never delay the first streamed token.
+        void markCerebrasUse(key).catch(() => {});
         return new Response(resp.body, {
           status: 200,
           headers: {
@@ -165,7 +170,7 @@ async function streamCerebras(
       }
       const detail = (await resp.text().catch(() => "")).slice(0, 400);
       const retryAfter = Number(resp.headers.get("retry-after") || "") || undefined;
-      await markCerebrasFailure(key, resp.status, detail || `upstream_${resp.status}`, retryAfter);
+      void markCerebrasFailure(key, resp.status, detail || `upstream_${resp.status}`, retryAfter).catch(() => {});
       if (resp.status === 400 && (!key.provider || key.provider === "cerebras")) return null; // malformed for Cerebras — let the fallback try
       // A rejected key fails every model on it: move to the next provider.
       if (resp.status === 401 || resp.status === 403) break;
@@ -224,17 +229,18 @@ export async function streamChatProxy(
     try {
       resp = await fetch(`${BASE}/chat/completions`, {
         method: "POST",
+        signal: AbortSignal.timeout(providerFetchTimeoutMs("abliteration", true)),
         headers: { Authorization: `Bearer ${key.api_key}`, "Content-Type": "application/json" },
         body,
       });
     } catch (error) {
       lastError = error instanceof Error ? error.message : "upstream_failed";
-      await markAbliterationFailure(key, 500, lastError);
+      void markAbliterationFailure(key, 500, lastError).catch(() => {});
       continue;
     }
 
     if (resp.ok && resp.body) {
-      await markAbliterationUse(key);
+      void markAbliterationUse(key).catch(() => {});
       upstream = resp;
       break;
     }
@@ -243,7 +249,7 @@ export async function streamChatProxy(
     lastError = detail || `upstream_${resp.status}`;
     const credit = /insufficient_credits|good standing|quota/i.test(detail);
     const retryAfter = Number(resp.headers.get("retry-after") || "") || undefined;
-    await markAbliterationFailure(key, credit ? 402 : resp.status, lastError, retryAfter);
+    void markAbliterationFailure(key, credit ? 402 : resp.status, lastError, retryAfter).catch(() => {});
     if (resp.status === 400 && !credit) break; // bad request — rotating won't help
   }
 
