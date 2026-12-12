@@ -70,7 +70,10 @@ beforeEach(() => {
     "CLOUDFLARE_API_TOKEN", "CEYO_CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY",
     "CEYO_CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_URL",
     "META_MODELS", "GEMINI_MODELS", "GROQ_MODELS", "OPENROUTER_MODELS", "MISTRAL_MODELS", "GITHUB_MODELS", "CLOUDFLARE_MODELS",
+    "ZAI_API_KEY", "KILO_API_KEY", "LLM7_API_KEY", "POLLINATIONS_API_KEY", "CEYO_DISABLE_KEYLESS", "KILO_DISABLE", "LLM7_DISABLE", "POLLINATIONS_DISABLE",
   ]) vi.stubEnv(name, "");
+  // Keyless lanes are opt-in per test below; keep legacy expectations exact.
+  vi.stubEnv("CEYO_DISABLE_KEYLESS", "1");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -95,6 +98,7 @@ describe("constants", () => {
       "mistral",
       "github",
       "cloudflare",
+      "zai",
       // Code-supported fallbacks: a pool row / env key activates them.
       "deepseek",
       "openai",
@@ -104,6 +108,10 @@ describe("constants", () => {
       "sambanova",
       "nvidia",
       "huggingface",
+      // Keyless last-resort lanes.
+      "kilo",
+      "llm7",
+      "pollinations",
     ]);
   });
   it.each([
@@ -123,14 +131,28 @@ describe("constants", () => {
 });
 
 describe("getFreeProviderKeys — env only", () => {
-  it("returns [] when nothing is configured", async () => {
+  it("returns only the keyless last-resort lanes when nothing is configured", async () => {
+    vi.stubEnv("CEYO_DISABLE_KEYLESS", "");
+    const keys = await getFreeProviderKeys(null);
+    expect(keys.map((k) => k.name)).toEqual(["kilo", "llm7", "pollinations"]);
+    expect(keys.every((k) => k.api_key === "unused" && k.table === "env")).toBe(true);
+  });
+  it("CEYO_DISABLE_KEYLESS=1 removes the keyless lanes", async () => {
+    vi.stubEnv("CEYO_DISABLE_KEYLESS", "1");
     await expect(getFreeProviderKeys(null)).resolves.toEqual([]);
   });
+  it("a configured key replaces the synthetic keyless bearer", async () => {
+    vi.stubEnv("CEYO_DISABLE_KEYLESS", "");
+    vi.stubEnv("KILO_API_KEY", "kilo-real");
+    const keys = await getFreeProviderKeys(null);
+    expect(keys.filter((k) => k.name === "kilo").map((k) => k.api_key)).toEqual(["kilo-real"]);
+  });
   it("returns an env key for each configured provider, in FREE_PROVIDERS order", async () => {
+    vi.stubEnv("CEYO_DISABLE_KEYLESS", "");
     vi.stubEnv("GROQ_API_KEY", "groq-key");
     vi.stubEnv("GEMINI_API_KEY", "gemini-key");
     const keys = await getFreeProviderKeys(null);
-    expect(keys.map((k) => k.name)).toEqual(["gemini", "groq"]);
+    expect(keys.map((k) => k.name)).toEqual(["gemini", "groq", "kilo", "llm7", "pollinations"]);
     expect(keys[0]).toMatchObject({
       id: "env-gemini",
       table: "env",

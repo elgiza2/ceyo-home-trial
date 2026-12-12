@@ -73,6 +73,8 @@ export const FREE_PROVIDERS = [
   // time (providerUrl); token from pool rows provider="cloudflare" or
   // CLOUDFLARE_API_TOKEN. No account id = provider skipped, never an error.
   { name: "cloudflare", url: "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions", env: "CLOUDFLARE_API_TOKEN", models: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct-fast"] },
+  // Z.AI GLM Flash models are $0 on the general API (rate limits unpublished).
+  { name: "zai", url: "https://api.z.ai/api/paas/v4/chat/completions", env: "ZAI_API_KEY", models: ["glm-4.7-flash", "glm-4.5-flash"] },
   { name: "deepseek", url: "https://api.deepseek.com/chat/completions", env: "DEEPSEEK_API_KEY", models: ["deepseek-chat"] },
   { name: "openai", url: "https://api.openai.com/v1/chat/completions", env: "OPENAI_API_KEY", models: ["gpt-4o-mini"] },
   { name: "xai", url: "https://api.x.ai/v1/chat/completions", env: "XAI_API_KEY", models: ["grok-3-mini"] },
@@ -81,6 +83,16 @@ export const FREE_PROVIDERS = [
   { name: "sambanova", url: "https://api.sambanova.ai/v1/chat/completions", env: "SAMBANOVA_API_KEY", models: ["Meta-Llama-3.3-70B-Instruct"] },
   { name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", env: "NVIDIA_API_KEY", models: ["meta/llama-3.3-70b-instruct"] },
   { name: "huggingface", url: "https://router.huggingface.co/v1/chat/completions", env: "HUGGINGFACE_API_KEY", models: ["meta-llama/Llama-3.3-70B-Instruct"] },
+  // Keyless last-resort lanes (verified Dec 2026, NOT unlimited): a synthetic
+  // "unused" bearer is added when no pool/env key exists, tiered after every
+  // keyed provider. Kilo free router: 200 req/hour per IP, prompts may be
+  // logged/trained on upstream. LLM7 anonymous: ~10 req/min, 60/hour,
+  // 500K tokens/day on turbo models. Pollinations classic: 1 text request
+  // per 45s per IP, 100/day, ~16K-char prompts. Disable all with
+  // CEYO_DISABLE_KEYLESS=1 or one with <NAME>_DISABLE=1.
+  { name: "kilo", url: "https://api.kilo.ai/api/gateway/chat/completions", env: "KILO_API_KEY", models: ["kilo-auto/free", "nvidia/nemotron-3-ultra-550b-a55b:free"], keyless: true },
+  { name: "llm7", url: "https://api.llm7.io/v1/chat/completions", env: "LLM7_API_KEY", models: ["gpt-oss", "minimax-m2.7", "codestral-latest"], keyless: true },
+  { name: "pollinations", url: "https://text.pollinations.ai/openai/chat/completions", env: "POLLINATIONS_API_KEY", models: ["gpt-oss-20b", "openai-fast"], keyless: true },
 ] as const;
 
 export interface CompatProviderDef {
@@ -88,6 +100,8 @@ export interface CompatProviderDef {
   url: string;
   env: string;
   models: string[];
+  /** Anonymous lane: serve with a synthetic bearer when no key is configured. */
+  keyless?: boolean;
 }
 
 /**
@@ -127,7 +141,7 @@ export function genericCompatProviders(): CompatProviderDef[] {
 /** Every compat provider the code can route to right now (known + generic). */
 export function allCompatProviders(): CompatProviderDef[] {
   return [
-    ...FREE_PROVIDERS.map((p) => ({ name: p.name, url: p.url, env: p.env, models: [...p.models] })),
+    ...FREE_PROVIDERS.map((p) => ({ name: p.name, url: p.url, env: p.env, models: [...p.models], keyless: "keyless" in p && p.keyless === true })),
     ...genericCompatProviders(),
   ];
 }
@@ -263,7 +277,10 @@ export async function getFreeProviderKeys(
     // Env keys are the last fallback for this provider: they are reached when
     // every pool key failed (or is cooling down), instead of never being
     // tried because a pool row exists.
-    [...new Set([...envKeys(p.env), ...(EXTRA_TOKEN_ENVS[p.name] ?? []).flatMap((name) => envKeys(name))])].forEach((api_key, i) => {
+    const configured = [...new Set([...envKeys(p.env), ...(EXTRA_TOKEN_ENVS[p.name] ?? []).flatMap((name) => envKeys(name))])];
+    const keylessOff = process.env.CEYO_DISABLE_KEYLESS === "1" || process.env[`${p.name.toUpperCase()}_DISABLE`] === "1";
+    const effective = configured.length || seen.size || !p.keyless || keylessOff ? configured : ["unused"];
+    effective.forEach((api_key, i) => {
       if (seen.has(api_key)) return;
       const id = i ? `env-${p.name}-${i + 1}` : `env-${p.name}`;
       out.push({ id, table: "env", api_key, failure_count: 0, ...base, ...envKeyHealth(id) });
