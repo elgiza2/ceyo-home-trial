@@ -4,8 +4,9 @@ import { redactSecrets } from "@/lib/secrets";
 type Identity = { id: string; user_id: string; bot_id: string; conversation_id: string | null };
 
 /** Runs the owner-bound agent for a verified channel identity and saves both sides of the exchange. */
-export async function agentReply(db: SupabaseClient, identity: Identity, input: string, messageId: string, platform: "xchat" | "telegram") {
-  const label = platform === "xchat" ? "X" : "Telegram";
+export async function agentReply(db: SupabaseClient, identity: Identity, input: string, messageId: string, platform: "xchat" | "telegram" | "whatsapp") {
+  const label = platform === "xchat" ? "X" : platform === "whatsapp" ? "WhatsApp" : "Telegram";
+  const identityTable = platform === "whatsapp" ? "whatsapp_links" : "channel_identities";
   const { data: bot, error } = await db.from("bots").select("id,name,instructions").eq("id", identity.bot_id).eq("owner_id", identity.user_id).maybeSingle();
   if (error || !bot) throw new Error("Bot unavailable");
   let conversationId = identity.conversation_id;
@@ -17,7 +18,7 @@ export async function agentReply(db: SupabaseClient, identity: Identity, input: 
     const c = await db.from("conversations").insert({ user_id: identity.user_id, bot_id: bot.id, title: `${label} · ${bot.name}` }).select("id").single();
     if (c.error) throw new Error("Conversation unavailable");
     conversationId = c.data.id as string;
-    await db.from("channel_identities").update({ conversation_id: conversationId }).eq("id", identity.id).eq("user_id", identity.user_id);
+    await (db as SupabaseClient).from(identityTable as never).update({ conversation_id: conversationId }).eq("id", identity.id).eq("user_id", identity.user_id);
   }
   const saved = await db.from("messages").insert({ id: messageId, user_id: identity.user_id, bot_id: bot.id, conversation_id: conversationId, role: "user", content: redactSecrets(input).text, metadata: { channel: platform } });
   if (saved.error) throw new Error("Message unavailable");
