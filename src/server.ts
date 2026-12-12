@@ -44,15 +44,39 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** Security headers on every response, regardless of hosting platform
+ *  (vercel.json headers do not apply on Lovable/Cloudflare hosting). */
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  if (!headers.has("strict-transport-security"))
+    headers.set("strict-transport-security", "max-age=63072000; includeSubDomains; preload");
+  if (!headers.has("x-content-type-options")) headers.set("x-content-type-options", "nosniff");
+  // Clickjacking: frame-ancestors (not X-Frame-Options, which would break
+  // the Lovable editor preview that legitimately frames the app).
+  if (!headers.has("content-security-policy"))
+    headers.set(
+      "content-security-policy",
+      "frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'",
+    );
+  if (!headers.has("referrer-policy"))
+    headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  if (!headers.has("permissions-policy"))
+    headers.set(
+      "permissions-policy",
+      'camera=(self), microphone=(self), geolocation=(), payment=(self "https://checkout.kashier.io" "https://checkout.dodopayments.com")',
+    );
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const seo = await import("./lib/seo/hostRouting.server");
       const landing = await seo.landingHostResponse(request);
-      if (landing) return landing;
+      if (landing) return withSecurityHeaders(landing);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return seo.withRobotsTag(request, await normalizeCatastrophicSsrResponse(response));
+      return withSecurityHeaders(seo.withRobotsTag(request, await normalizeCatastrophicSsrResponse(response)));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
