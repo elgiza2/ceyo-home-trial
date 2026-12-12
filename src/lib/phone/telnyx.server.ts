@@ -1,5 +1,6 @@
 /** Server-only Telnyx telephony: agent assistants, outbound dialing, number lines and call sync.
  *  Telnyx is the source of truth for call state; webhooks only trigger a re-fetch. */
+import { poolSecret } from "@/lib/keys/secrets.server";
 import { createHash } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
@@ -192,7 +193,7 @@ type DialInput = { userId: string; botId: string | null; conversationId: string;
 
 /** AgentPhone is only for agent-requested outbound telephony, never the in-app call button. */
 export async function dialAgentPhone(input: DialInput) {
-  const key = process.env.AGENTPHONE_API_KEY?.trim();
+  const key = (await poolSecret("AGENTPHONE_API_KEY"))?.trim();
   const agentId = process.env.AGENTPHONE_AGENT_ID?.trim();
   if (!key || !agentId) throw new PhoneUnavailable("Outgoing phone calls are not configured");
   const { data: profile } = input.botId ? { data: null } : await db().from("profiles").select("primary_bot_id").eq("id", input.userId).maybeSingle();
@@ -362,7 +363,7 @@ async function syncAgentPhone(row: CallRow): Promise<string | null> {
     if (Date.now() - Date.parse(row.created_at) < 20 * 60_000) return null;
     update = { status: "failed", error: "The phone provider did not confirm the outcome.", ended_at: new Date().toISOString() };
   } else {
-    const key = process.env.AGENTPHONE_API_KEY?.trim();
+    const key = (await poolSecret("AGENTPHONE_API_KEY"))?.trim();
     if (!key) return null;
     const call = await agentPhone(key).read(id, row.counterpart);
     const noAnswer = ["no-answer", "no_answer", "busy"].includes(call.status);
