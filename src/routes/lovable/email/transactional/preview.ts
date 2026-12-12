@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 import * as React from 'react'
 import { render } from '@react-email/render'
 import { createFileRoute } from '@tanstack/react-router'
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/lovable/email/transactional/preview")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env['LOVABLE_API_KEY']
+        const apiKey = await poolSecret("LOVABLE_API_KEY")
         if (!apiKey) {
           return Response.json(
             { error: 'Server configuration error' },
