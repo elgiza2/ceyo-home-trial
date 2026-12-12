@@ -1,3 +1,4 @@
+import { poolSecret } from "@/lib/keys/secrets.server";
 import * as React from 'react'
 import { render } from '@react-email/render'
 import { EmailAPIError, sendLovableEmail } from '@lovable.dev/email-js'
@@ -63,7 +64,7 @@ export async function sendTemplateEmail(
       : template.subject
 
   // Hostinger SMTP (our own support@ceyo.si mailbox) when configured; managed email otherwise.
-  const smtp = hostingerSmtp()
+  const smtp = await hostingerSmtp()
   if (smtp) {
     const { WorkerMailer } = await import('worker-mailer')
     await WorkerMailer.send(
@@ -74,7 +75,7 @@ export async function sendTemplateEmail(
   }
 
   try {
-    const apiKey = process.env['LOVABLE_API_KEY']
+    const apiKey = await poolSecret("LOVABLE_API_KEY")
     if (!apiKey) throw new Error('No email sender is configured')
     await sendLovableEmail(
       {
@@ -102,6 +103,7 @@ export async function sendTemplateEmail(
 }
 
 /** Reads Hostinger SMTP settings from the server secret store; null when not fully configured. */
-export function hostingerSmtp() {
-  return hostingerConfig(process.env)
+export async function hostingerSmtp() {
+  const [user, pass] = await Promise.all([poolSecret("HOSTINGER_SMTP_USER"), poolSecret("HOSTINGER_SMTP_PASSWORD")]);
+  return hostingerConfig({ ...process.env, HOSTINGER_SMTP_USER: user ?? undefined, HOSTINGER_SMTP_PASSWORD: pass ?? undefined })
 }
