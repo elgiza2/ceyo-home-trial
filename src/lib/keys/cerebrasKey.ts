@@ -4,8 +4,10 @@
  *  are only a fallback so a deploy can be brought up before rows exist.
  *  Adding a key is a data change, never a code change: insert a pool row
  *  with a known provider name (meta, coarena, cerebras, gemini, groq,
- *  openrouter, mistral, github, cloudflare, deepseek, openai, xai, together,
- *  fireworks, sambanova, nvidia, huggingface) and it joins the rotation.
+ *  openrouter, mistral, github, cloudflare, zai, megsy, deepseek, openai,
+ *  xai, together, fireworks, sambanova, nvidia, huggingface, kilo, llm7,
+ *  pollinations) and it joins the rotation. Megsy also needs
+ *  MEGSY_API_BASE set before its keys can serve.
  *  Cloudflare Workers AI also needs the account id in
  *  CEYO_CLOUDFLARE_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID); without it the
  *  provider is skipped cleanly and never blocks the others.
@@ -75,6 +77,11 @@ export const FREE_PROVIDERS = [
   { name: "cloudflare", url: "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions", env: "CLOUDFLARE_API_TOKEN", models: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct-fast"] },
   // Z.AI GLM Flash models are $0 on the general API (rate limits unpublished).
   { name: "zai", url: "https://api.z.ai/api/paas/v4/chat/completions", env: "ZAI_API_KEY", models: ["glm-4.7-flash", "glm-4.5-flash"] },
+  // Megsy (owner's own platform) placeholder: inactive until MEGSY_API_BASE
+  // is set AND a key exists (MEGSY_API_KEY env or a pool row provider="megsy").
+  // MEGSY_API_BASE may be a base (…/v1) or a full …/chat/completions URL;
+  // models come from MEGSY_MODELS, defaulting to "megsy" until confirmed.
+  { name: "megsy", url: "", env: "MEGSY_API_KEY", models: ["megsy"] },
   { name: "deepseek", url: "https://api.deepseek.com/chat/completions", env: "DEEPSEEK_API_KEY", models: ["deepseek-chat"] },
   { name: "openai", url: "https://api.openai.com/v1/chat/completions", env: "OPENAI_API_KEY", models: ["gpt-4o-mini"] },
   { name: "xai", url: "https://api.x.ai/v1/chat/completions", env: "XAI_API_KEY", models: ["grok-3-mini"] },
@@ -178,6 +185,12 @@ export function cloudflareAccountId(): string {
 function providerUrl(p: CompatProviderDef): string {
   const override = (process.env[`${p.name.toUpperCase()}_URL`] || "").trim();
   if (override.startsWith("https://")) return override;
+  if (p.name === "megsy") {
+    // Placeholder lane: no base configured = provider does not exist yet.
+    const base = (process.env.MEGSY_API_BASE || "").trim().replace(/\/+$/, "");
+    if (!base.startsWith("https://")) return "";
+    return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
+  }
   if (p.name === "cloudflare") {
     const accountId = cloudflareAccountId();
     return accountId ? p.url.replace("{account_id}", accountId) : "";
@@ -247,22 +260,32 @@ function rowKey(r: PoolRow, base: Partial<CerebrasKey>): CerebrasKey | null {
  * want a ready key (e.g. Telegram's Gemini lookup) keep that contract,
  * while the main rotation appends a bounded cooling tail as last resort.
  */
+/**
+ * One pool query for every provider group. The rotation used to run
+ * three parallel Supabase queries (coarena / compat / cerebras) before
+ * every model step; a single round trip plus the short in-process cache
+ * below keeps pool lookup off the reply's critical path.
+ */
+async function fetchPoolRows(supabase: SupabaseClient | null): Promise<PoolRow[]> {
+  if (!supabase) return [];
+  const names = [...new Set(["coarena", "cerebras", ...allCompatProviders().map((p) => p.name)])];
+  const { data } = await supabase
+    .from("provider_api_keys")
+    .select("id,api_key,provider,cooldown_until,failure_count,last_used_at")
+    .in("provider", names)
+    .eq("status", "active")
+    .order("last_used_at", { ascending: true, nullsFirst: true });
+  return (data ?? []) as PoolRow[];
+}
+
 export async function getFreeProviderKeys(
   supabase: SupabaseClient | null = adminClient(),
   includeCooling = false,
+  prefetchedRows?: PoolRow[],
 ): Promise<CerebrasKey[]> {
   const providers = allCompatProviders();
   const out: CerebrasKey[] = [];
-  let rows: PoolRow[] = [];
-  if (supabase) {
-    const { data } = await supabase
-      .from("provider_api_keys")
-      .select("id,api_key,provider,cooldown_until,failure_count,last_used_at")
-      .in("provider", providers.map((p) => p.name))
-      .eq("status", "active")
-      .order("last_used_at", { ascending: true, nullsFirst: true });
-    rows = (data ?? []) as PoolRow[];
-  }
+  const rows = prefetchedRows ?? (await fetchPoolRows(supabase).catch(() => [] as PoolRow[]));
   for (const p of providers) {
     const url = providerUrl(p);
     if (!url) continue; // e.g. Cloudflare without an account id: skip, never fatal
@@ -316,17 +339,13 @@ function adminClient(): SupabaseClient | null {
 }
 
 /** Active CoArena keys, health-ordered (cooling only when asked). */
-async function getCoarenaKeys(supabase: SupabaseClient | null, includeCooling = false): Promise<CerebrasKey[]> {
+async function getCoarenaKeys(supabase: SupabaseClient | null, includeCooling = false, prefetchedRows?: PoolRow[]): Promise<CerebrasKey[]> {
   const out: CerebrasKey[] = [];
   const seen = new Set<string>();
-  if (supabase) {
-    const { data } = await supabase
-      .from("provider_api_keys")
-      .select("id,api_key,cooldown_until,failure_count,last_used_at")
-      .eq("provider", "coarena")
-      .eq("status", "active")
-      .order("last_used_at", { ascending: true, nullsFirst: true });
-    for (const r of (data ?? []) as PoolRow[]) {
+  {
+    const rows = (prefetchedRows ?? (await fetchPoolRows(supabase).catch(() => [] as PoolRow[])))
+      .filter((r) => r.provider === "coarena");
+    for (const r of rows) {
       const key = rowKey(r, { provider: "coarena" });
       if (!key || seen.has(key.api_key)) continue;
       seen.add(key.api_key);
@@ -352,40 +371,68 @@ async function getCoarenaKeys(supabase: SupabaseClient | null, includeCooling = 
  * is cooling the soonest-expiring keys are still probed instead of the
  * reply dying as "not configured".
  */
+/**
+ * Short in-process pool cache: an agent turn makes many model steps and
+ * each one used to re-query the pool before its first token. 15s keeps
+ * health/LRU fresh enough; any recorded failure invalidates at once so a
+ * key that just died is never retried from cache on the next step.
+ * CEYO_POOL_CACHE_MS=0 disables; tests always bypass (fixture rows change
+ * between cases without env changes).
+ */
+const poolCache = new Map<string, { at: number; keys: CerebrasKey[] }>();
+export function clearProviderPoolCache(): void {
+  poolCache.clear();
+}
+function poolCacheTtlMs(): number {
+  if (process.env.NODE_ENV === "test") return 0;
+  const raw = Number(process.env.CEYO_POOL_CACHE_MS);
+  return Number.isFinite(raw) && raw >= 0 ? raw : 15_000;
+}
+async function cachedPool(kind: string, load: () => Promise<CerebrasKey[]>): Promise<CerebrasKey[]> {
+  const ttl = poolCacheTtlMs();
+  if (ttl > 0) {
+    const hit = poolCache.get(kind);
+    if (hit && Date.now() - hit.at < ttl) return hit.keys;
+  }
+  const keys = await load();
+  if (ttl > 0) poolCache.set(kind, { at: Date.now(), keys });
+  return keys;
+}
+
 export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
-  const supabase = adminClient();
-  // Independent pool queries: run them together instead of serially delaying
-  // every reply's first token by three round trips.
-  const [coarena, compat, cerebras] = await Promise.all([
-    getCoarenaKeys(supabase, true).catch(() => [] as CerebrasKey[]),
-    getFreeProviderKeys(supabase, true).catch(() => [] as CerebrasKey[]),
-    getCerebrasOnlyKeys(supabase, true).catch(() => [] as CerebrasKey[]),
-  ]);
-  return withCoolingTail(distribute([...compat, ...coarena, ...cerebras], PRIMARY_PROVIDER_NAME));
+  return cachedPool("all", async () => {
+    const supabase = adminClient();
+    const rows = await fetchPoolRows(supabase).catch(() => [] as PoolRow[]);
+    const [coarena, compat, cerebras] = await Promise.all([
+      getCoarenaKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
+      getFreeProviderKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
+      getCerebrasOnlyKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
+    ]);
+    return withCoolingTail(distribute([...compat, ...coarena, ...cerebras], PRIMARY_PROVIDER_NAME));
+  });
 }
 
 /** Fallback keys (no Meta Model API, no CoArena): Cerebras and the free/generic providers, health-ordered — the independent backup used when the primary model returns nothing. */
 export async function getCerebrasFallbackKeys(): Promise<CerebrasKey[]> {
-  const supabase = adminClient();
-  const [compat, cerebras] = await Promise.all([
-    getFreeProviderKeys(supabase, true).catch(() => [] as CerebrasKey[]),
-    getCerebrasOnlyKeys(supabase, true).catch(() => [] as CerebrasKey[]),
-  ]);
-  const pool = [...cerebras, ...compat.filter((k) => k.name !== PRIMARY_PROVIDER_NAME)];
-  return withCoolingTail(distribute(pool));
+  return cachedPool("fallback", async () => {
+    const supabase = adminClient();
+    const rows = await fetchPoolRows(supabase).catch(() => [] as PoolRow[]);
+    const [compat, cerebras] = await Promise.all([
+      getFreeProviderKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
+      getCerebrasOnlyKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
+    ]);
+    const pool = [...cerebras, ...compat.filter((k) => k.name !== PRIMARY_PROVIDER_NAME)];
+    return withCoolingTail(distribute(pool));
+  });
 }
 
-async function getCerebrasOnlyKeys(supabase: SupabaseClient | null, includeCooling = false): Promise<CerebrasKey[]> {
+async function getCerebrasOnlyKeys(supabase: SupabaseClient | null, includeCooling = false, prefetchedRows?: PoolRow[]): Promise<CerebrasKey[]> {
   const rows: CerebrasKey[] = [];
   const seen = new Set<string>();
-  if (supabase) {
-    const { data } = await supabase
-      .from("provider_api_keys")
-      .select("id,api_key,last_used_at,cooldown_until,failure_count")
-      .eq("provider", "cerebras")
-      .eq("status", "active")
-      .order("last_used_at", { ascending: true, nullsFirst: true });
-    for (const r of (data ?? []) as PoolRow[]) {
+  {
+    const poolRows = (prefetchedRows ?? (await fetchPoolRows(supabase).catch(() => [] as PoolRow[])))
+      .filter((r) => r.provider === "cerebras");
+    for (const r of poolRows) {
       const key = rowKey(r, {});
       if (!key || seen.has(key.api_key)) continue;
       seen.add(key.api_key);
@@ -411,6 +458,10 @@ export async function hasCerebrasKey(): Promise<boolean> {
 }
 
 export async function markCerebrasUse(key: CerebrasKey): Promise<void> {
+  // Keep the cached candidate objects truthful in-process.
+  key.failure_count = 0;
+  key.cooldown_until = null;
+  key.last_used_at = new Date().toISOString();
   if (key.table === "env") {
     // Success closes the env breaker and stamps LRU for distribution.
     envHealth.set(key.id, { failures: 0, cooldownUntil: 0, lastUsedAt: Date.now() });
@@ -453,6 +504,10 @@ export async function markCerebrasFailure(
   if (!auth && !temporary) return;
   const failures = key.failure_count + 1;
   const cooldownMs = cooldownMsForStatus(status, failures, retryAfterSeconds);
+  // A just-failed key must not be retried from the pool cache next step.
+  key.failure_count = failures;
+  key.cooldown_until = new Date(Date.now() + cooldownMs).toISOString();
+  clearProviderPoolCache();
   if (key.table === "env") {
     const prev = envHealth.get(key.id);
     envHealth.set(key.id, {

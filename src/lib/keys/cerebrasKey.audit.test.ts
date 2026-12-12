@@ -35,6 +35,7 @@ beforeEach(() => {
   fixture.rows = [];
   fixture.writes = [];
   for (const name of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "CEREBRAS_API_KEY", "COARENA_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "MISTRAL_API_KEY", "GITHUB_MODELS_TOKEN"]) vi.stubEnv(name, "");
+  vi.stubEnv("CEYO_DISABLE_KEYLESS", "1");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); vi.restoreAllMocks(); });
 

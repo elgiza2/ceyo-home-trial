@@ -99,6 +99,7 @@ describe("constants", () => {
       "github",
       "cloudflare",
       "zai",
+      "megsy",
       // Code-supported fallbacks: a pool row / env key activates them.
       "deepseek",
       "openai",
@@ -152,15 +153,15 @@ describe("getFreeProviderKeys — env only", () => {
     vi.stubEnv("GROQ_API_KEY", "groq-key");
     vi.stubEnv("GEMINI_API_KEY", "gemini-key");
     const keys = await getFreeProviderKeys(null);
-    expect(keys.map((k) => k.name)).toEqual(["gemini", "groq", "kilo", "llm7", "pollinations"]);
-    expect(keys[0]).toMatchObject({
+    expect(keys.map((k) => k.name)).toEqual(["groq", "gemini", "kilo", "llm7", "pollinations"]);
+    expect(keys[1]).toMatchObject({
       id: "env-gemini",
       table: "env",
       api_key: "gemini-key",
       provider: "compat",
       url: expect.stringContaining("generativelanguage.googleapis.com"),
     });
-    expect(keys[1].models).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+    expect(keys[0].models).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
   });
   it("honours a per-provider MODELS override", async () => {
     vi.stubEnv("GEMINI_API_KEY", "gemini-key");
@@ -212,7 +213,7 @@ describe("getFreeProviderKeys — database rows", () => {
     fixture.rows = [{ id: "g1", api_key: "db-groq", provider: "groq", status: "active", cooldown_until: null, failure_count: 0 }];
     vi.stubEnv("GEMINI_API_KEY", "env-gemini");
     const keys = await getFreeProviderKeys();
-    expect(keys.map((k) => k.name)).toEqual(["gemini", "groq"]);
+    expect(keys.map((k) => k.name)).toEqual(["groq", "gemini"]);
   });
 });
 
@@ -229,17 +230,17 @@ describe("getCerebrasKeys / getCerebrasFallbackKeys / hasCerebrasKey — env onl
     ]);
     await expect(hasCerebrasKey()).resolves.toBe(true);
   });
-  it("puts Meta Model API first, then CoArena, Cerebras, then Gemini/free providers", async () => {
+  it("puts Meta Model API first, then the fastest healthy lanes (Cerebras/Gemini before CoArena)", async () => {
     vi.stubEnv("META_API_KEY", "mr-key");
     vi.stubEnv("COARENA_API_KEY", "co-key");
     vi.stubEnv("GEMINI_API_KEY", "gemini-key");
     vi.stubEnv("CEREBRAS_API_KEY", "cb-key");
     const keys = await getCerebrasKeys();
-    expect(keys.map((k) => k.name ?? k.provider ?? "cerebras")).toEqual(["meta", "coarena", "cerebras", "gemini"]);
+    expect(keys.map((k) => k.name ?? k.provider ?? "cerebras")).toEqual(["meta", "gemini", "cerebras", "coarena"]);
     expect(keys[0]).toMatchObject({ id: "env-meta", provider: "compat", name: "meta", url: "https://api.meta.ai/v1/chat/completions", models: ["muse-spark-1.3-contributor"] });
-    expect(keys[1]).toMatchObject({ id: "env-coarena", provider: "coarena" });
+    expect(keys[3]).toMatchObject({ id: "env-coarena", provider: "coarena" });
     expect(keys[2]).toMatchObject({ id: "env", table: "env" });
-    expect(keys[3]).toMatchObject({ id: "env-gemini", provider: "compat", name: "gemini", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] });
+    expect(keys[1]).toMatchObject({ id: "env-gemini", provider: "compat", name: "gemini", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] });
   });
   it("a Meta Model API pool row leads the rotation", async () => {
     vi.stubEnv("SUPABASE_URL", "https://db.example");
@@ -258,7 +259,7 @@ describe("getCerebrasKeys / getCerebrasFallbackKeys / hasCerebrasKey — env onl
     vi.stubEnv("GEMINI_API_KEY", "gemini-key");
     vi.stubEnv("CEREBRAS_API_KEY", "cb-key");
     const keys = await getCerebrasFallbackKeys();
-    expect(keys.map((k) => k.name ?? k.provider ?? "cerebras")).toEqual(["cerebras", "gemini"]);
+    expect(keys.map((k) => k.name ?? k.provider ?? "cerebras")).toEqual(["gemini", "cerebras"]);
   });
   it("a CoArena env key comes after pool keys, not instead of them", async () => {
     vi.stubEnv("SUPABASE_URL", "https://db.example");
