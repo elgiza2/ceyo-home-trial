@@ -53,22 +53,25 @@ export function modelsFor(role: ModelRole): string[] {
  * Meta Model API is the primary provider by owner order — first
  * whenever it is healthy; health ordering (providerFailover.ts)
  * demotes it behind healthy fallbacks while its breaker is open or
- * half-open, and it returns here on its first success. CoArena, then
- * Cerebras, then the OpenAI-compatible free/paid fallbacks. A generic
- * provider configured through CEYO_COMPAT_PROVIDERS (cerebrasKey.ts)
- * tiers after every known provider without any code change here.
+ * half-open, and it returns here on its first success. After Meta the
+ * fastest healthy lanes lead (owner speed order 2026-12-13): Groq,
+ * Gemini flash-lite, Cerebras, then CoArena and the remaining
+ * OpenAI-compatible free/paid fallbacks. A generic provider configured
+ * through CEYO_COMPAT_PROVIDERS (cerebrasKey.ts) tiers after every
+ * known provider without any code change here.
  */
 export const PROVIDER_TIER_ORDER = [
   "meta",
-  "coarena",
-  "cerebras",
-  "gemini",
   "groq",
-  "openrouter",
+  "gemini",
+  "cerebras",
+  "coarena",
   "mistral",
-  "github",
-  "cloudflare",
   "zai",
+  "cloudflare",
+  "megsy",
+  "github",
+  "openrouter",
   "deepseek",
   "openai",
   "xai",

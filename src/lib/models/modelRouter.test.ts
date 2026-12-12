@@ -31,9 +31,9 @@ describe("model router", () => {
 import { PRIMARY_PROVIDER, PROVIDER_TIER_ORDER, providerTier } from "./modelRouter";
 
 describe("provider tiers", () => {
-  it("Meta is primary, then CoArena, Cerebras and the compat fallbacks", () => {
+  it("Meta is primary, then the fastest healthy lanes Groq/Gemini/Cerebras", () => {
     expect(PRIMARY_PROVIDER).toBe("meta");
-    expect(PROVIDER_TIER_ORDER.slice(0, 4)).toEqual(["meta", "coarena", "cerebras", "gemini"]);
+    expect(PROVIDER_TIER_ORDER.slice(0, 4)).toEqual(["meta", "groq", "gemini", "cerebras"]);
     expect(providerTier("meta")).toBeLessThan(providerTier("gemini"));
     expect(providerTier("deepseek")).toBeGreaterThan(providerTier("github"));
   });
