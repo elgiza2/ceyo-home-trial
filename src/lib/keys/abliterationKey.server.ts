@@ -20,7 +20,6 @@ export interface AbliterationKey {
 function envKey(): string {
   return (
     process.env.ABLITERATION_API_KEY ||
-    process.env.VITE_ABLITERATION_API_KEY ||
     ""
   ).trim();
 }
