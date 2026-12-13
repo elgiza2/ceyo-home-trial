@@ -348,7 +348,7 @@ export function HubChat({
   const scroller = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const scrollKey = group ? `group:${group.id}:${sessionId || "new"}` : `bot:${agent.id}:${sessionId || "new"}`;
-  const s = useAgentSession(demo ? null : sessionId, lang);
+  const s = useAgentSession(demo ? null : sessionId, lang, demo ? null : agent.id);
   const reportContent = useReportContent();
   const ar = lang === "ar";
   const title = group?.name || agent.name;
