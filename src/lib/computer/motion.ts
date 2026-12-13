@@ -41,6 +41,9 @@ export const motionToolProperties = {
   logo: { type: "string", description: "HTTPS image or /home/user/ path of the brand logo" }, brand: { type: "string" },
   captions: { type: "array", description: "Glass subtitle pills; use the captions returned by create_voiceover (already offset-free, add narration_offset)", items: { type: "object", properties: { text: { type: "string" }, start: { type: "number" }, end: { type: "number" } }, required: ["text", "start", "end"] } },
   narration: { type: "string", description: "Voiceover path returned by create_voiceover" }, narration_offset: { type: "number", description: "Seconds before the voice starts (default 0.3)" },
+  script: { type: "string", description: "Spoken voiceover script in the user's language; synthesized (LiveKit TTS) and mixed automatically. Omit only if narration path is given — captions/scene text are narrated as a fallback." },
+  language: { type: "string", description: "Voiceover language ISO code, e.g. ar, en" },
+  voiceover: { type: "boolean", description: "false only when the user explicitly wants silent/music-only" },
   music: { type: "string", description: "'ambient' (built-in soft bed, default), 'none', or an HTTPS/home path" }, music_volume: { type: "number" }, name: { type: "string" },
 };
 

@@ -10,6 +10,9 @@ export const htmlVideoInput = z.object({
   width: z.number().int().min(240).max(1920).default(1080),
   height: z.number().int().min(240).max(1920).default(1920),
   audio_url: z.string().url().optional(),
+  /** Local narration WAV (voiceover) under /home/user; takes precedence as the audio track. */
+  narration: z.string().regex(/^\/home\/user\/[\w.\/-]+$/).optional(),
+  captions: z.array(z.object({ text: z.string().max(240) }).passthrough()).max(80).optional(),
   name: z.string().max(80).optional(),
 });
 
@@ -20,6 +23,9 @@ export const htmlVideoProperties = {
   width: { type: "integer" },
   height: { type: "integer" },
   audio_url: { type: "string", description: "optional https music/voice track" },
+  script: { type: "string", description: "Spoken voiceover script; synthesized and mixed as the audio track unless audio_url is given. Pass this whenever the video should talk." },
+  language: { type: "string", description: "Voiceover language ISO code, e.g. ar, en" },
+  voiceover: { type: "boolean", description: "false only for an explicitly silent/music-only video" },
   name: { type: "string", description: "file name ending .mp4" },
 };
 
@@ -43,9 +49,9 @@ const lib=(m,f)=>{try{return fs.readFileSync(require.resolve(m+'/'+f),'utf8')}ca
   await page.evaluate(()=>document.fonts&&document.fonts.ready);
   await page.evaluate(()=>{ if(window.gsap){ gsap.ticker.lagSmoothing(0); gsap.globalTimeline.pause(); } });
   const args=['-y','-f','image2pipe','-framerate',String(job.fps),'-i','-'];
-  if(job.audio_url) args.push('-i',job.audio_url);
+  const audioSrc=job.narration||job.audio_url; if(audioSrc) args.push('-i',audioSrc);
   args.push('-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','20','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2');
-  if(job.audio_url) args.push('-c:a','aac','-b:a','160k','-shortest');
+  if(audioSrc) args.push('-c:a','aac','-b:a','160k','-shortest');
   args.push('-t',String(job.duration),'-movflags','+faststart',job.out);
   const enc=spawn(ff,args,{stdio:['pipe','ignore','pipe']}); let err=''; enc.stderr.on('data',d=>err=(err+d).slice(-3000));
   const total=Math.round(job.duration*job.fps);
