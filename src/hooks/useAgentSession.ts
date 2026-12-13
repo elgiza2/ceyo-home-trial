@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { agentApi, onSessionChanged, openStream, type AgentRequest, type RawEvent } from "@/lib/agentsky/client";
 import { readCache, writeCache } from "@/lib/offlineCache";
 import { buildTranscript, threadLanguage, type Lang } from "@/lib/agentsky/transcript";
+import { insertLiveEvents, orderHistoryEvents } from "@/lib/agentsky/orderEvents";
 import { createTapGuard, reconnectDelayMs, withTimeout } from "@/lib/chat/chatStability";
 
 export type Queued = { id: string; text: string; images: string[] };
@@ -55,7 +56,9 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
       // While running, never replace the live stream with an older database snapshot.
       // Once idle, the database snapshot is final: previous live events carry different
       // ids than their persisted copies, so keeping them would replay the whole reply.
-      const next = r.status === "running" && previous.length ? [...previous, ...r.events.filter((e) => !previous.some((p) => p.id === e.id))] : [...r.events, ...retained];
+      // Re-sort on merge: a retained/live event with an older timestamp
+      // must not sit below newer exchanges until the next reload.
+      const next = orderHistoryEvents(r.status === "running" && previous.length ? [...previous, ...r.events.filter((e) => !previous.some((p) => p.id === e.id))] : [...r.events, ...retained]);
       seen.current = new Set(next.map((e) => e.id));
       return next;
     });
@@ -128,7 +131,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
       if (!pending.length) return;
       const batch = pending;
       pending = [];
-      setEvents((prev) => [...prev, ...batch]);
+      setEvents((prev) => insertLiveEvents(prev, batch));
     };
     const queueEvent = (e: RawEvent) => {
       pending.push(e);
@@ -200,7 +203,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
     };
     if (!existingId) {
       seen.current.add(id);
-      setEvents((previous) => [...previous, optimistic]);
+      setEvents((previous) => insertLiveEvents(previous, [optimistic]));
     } else {
       setEvents((previous) => previous.map((e) => (e.id === id ? optimistic : e)));
     }
@@ -212,11 +215,11 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
       if (sidRef.current !== sid) return;
       seen.current.delete(id);
       seen.current.add(saved.id);
-      setEvents((previous) => previous.flatMap((event) => {
+      setEvents((previous) => orderHistoryEvents(previous.flatMap((event) => {
         if (event.id === id) return [{ ...saved, id, delivery: undefined }];
         if (event.id === saved.id) return [];
         return [event];
-      }));
+      })));
     } catch (e: any) {
       // The message stays on screen, marked failed, with its payload kept for
       // an idempotent retry (same client id — no duplicate if it did land).
