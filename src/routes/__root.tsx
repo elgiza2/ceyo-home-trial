@@ -22,6 +22,8 @@ html[data-theme="dark"], html[data-theme="dark"] body { background-color: #00000
 html[data-theme="dark"] #root { background-color: #000000; }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
+#root:empty::before { content: ""; display: block; margin: 20px; height: 120px; border-radius: 14px; background: rgba(127,127,127,.22); animation: ceyo-boot 1.2s ease-in-out infinite; }
+@keyframes ceyo-boot { 0%{opacity:.35} 50%{opacity:.7} 100%{opacity:.35} }
 `;
 
 
