@@ -8,7 +8,7 @@ export interface AuthenticatedRequest {
 
 export async function authenticateRequest(request: Request): Promise<AuthenticatedRequest | null> {
   const header = request.headers.get("authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const token = /^Bearer\s+(.+)$/i.exec(header.trim())?.[1]?.trim() || "";
   if (!token) return null;
 
   const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
