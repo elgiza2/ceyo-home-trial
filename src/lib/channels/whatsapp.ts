@@ -45,9 +45,11 @@ export function parseKeikiPayload(raw: unknown): KeikiInbound | null {
   const sender = obj(first.sender);
   const contact = obj(p.contact);
   const from = obj(p.from);
+  const envelope = obj(p.envelope);
   const phone = normalizePhone(
-    sender.id ?? p.conversationId ?? p.conversation_id ?? contact.phone ?? contact.id ??
-    from.phone ?? from.id ?? p.from ?? p.phone ?? p.sender,
+    sender.id ?? sender.phone ?? envelope.from ?? envelope.senderId ?? envelope.contactId ??
+    contact.phone ?? contact.id ?? from.phone ?? from.id ?? p.from ?? p.phone ?? p.sender ??
+    p.conversationId ?? p.conversation_id,
   );
   if (!phone) return null;
   const textParts = messages.length
@@ -72,10 +74,16 @@ export async function verifyKeikiSignature(rawBody: string, header: string | nul
   if (!Number.isFinite(t) || Math.abs(nowMs / 1000 - t) > 300) return false;
   const candidates = header.split(",").map((s) => s.trim()).filter((s) => s.startsWith("v1=")).map((s) => s.slice(3));
   if (!candidates.length) return false;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${parts.t}.${rawBody}`));
-  const hex = Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
-  return candidates.some((c) => c.length === hex.length && [...c].reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ hex.charCodeAt(i)), 0) === 0);
+  // Keiki shows the secret as whsec_...; HMAC key is that full value.
+  // Also accept the stripped form in case it was stored without prefix.
+  const variants = secret.startsWith("whsec_") ? [secret, secret.slice(6)] : [secret, `whsec_${secret}`];
+  for (const variant of variants) {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(variant), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${parts.t}.${rawBody}`));
+    const hex = Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (candidates.some((c) => c.length === hex.length && [...c].reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ hex.charCodeAt(i)), 0) === 0)) return true;
+  }
+  return false;
 }
 
 export function linkUrl(code: string) { return `${LINK_BASE}?code=${encodeURIComponent(code)}`; }

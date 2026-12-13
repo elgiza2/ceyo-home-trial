@@ -19,38 +19,42 @@ export const KEIKI_AGENT_ID = "9f166b2a-cf4f-4921-a167-6027bc793f7d";
 export async function sendWhatsApp(inbound: Pick<KeikiInbound, "phone" | "turnUrl"> & { conversationId?: string | null }, turnToken: string | null, text: string, idempotencyKey: string) {
   for (const [i, chunk] of chunkText(text, 3500).entries()) {
     const key = `${idempotencyKey}:${i}`.slice(0, 128);
-    let res: Response;
-    const keikiKey = await poolSecret("KEIKI_API_KEY");
-    if (keikiKey) {
-      // Exact Keiki reply API: POST {base}/agents/{agentId}/messages
-      const base = (env("KEIKI_API_BASE") || "https://api.onkeiki.com/v1").replace(/\/$/, "");
-      const agentId = env("KEIKI_AGENT_ID") || KEIKI_AGENT_ID;
-      res = await fetch(`${base}/agents/${agentId}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${keikiKey}` },
-        body: JSON.stringify({ conversationId: inbound.conversationId || inbound.phone, text: chunk }),
-        signal: AbortSignal.timeout(30_000),
-      });
-    } else if (inbound.turnUrl && turnToken) {
-      res = await fetch(`${inbound.turnUrl.replace(/\/$/, "")}/messages`, {
+    // Documented path first: turn-scoped reply with the dispatch token.
+    if (inbound.turnUrl && turnToken) {
+      const res = await fetch(`${inbound.turnUrl.replace(/\/$/, "")}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${turnToken}` },
         body: JSON.stringify({ text: chunk, idempotencyKey: key }),
         signal: AbortSignal.timeout(30_000),
       });
-    } else throw new Error("Keiki send not configured");
+      console.warn("[keiki] turn send status", res.status);
+      if (res.ok) continue;
+      throw new Error(`Keiki turn send failed ${res.status}`);
+    }
+    const keikiKey = await poolSecret("KEIKI_API_KEY");
+    if (!keikiKey) throw new Error("Keiki send not configured");
+    const base = (env("KEIKI_API_BASE") || "https://api.onkeiki.com/v1").replace(/\/$/, "");
+    const agentId = env("KEIKI_AGENT_ID") || KEIKI_AGENT_ID;
+    const res = await fetch(`${base}/agents/${agentId}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${keikiKey}` },
+      body: JSON.stringify({ conversationId: inbound.conversationId || inbound.phone, text: chunk }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    console.warn("[keiki] api send status", res.status);
     if (!res.ok) throw new Error(`Keiki send failed ${res.status}`);
   }
 }
 
-async function completeTurn(inbound: KeikiInbound, turnToken: string | null, status: "completed" | "failed", error?: string) {
-  if (!inbound.turnUrl || !turnToken) return;
-  await fetch(`${inbound.turnUrl.replace(/\/$/, "")}/complete`, {
+async function completeTurn(inbound: Pick<KeikiInbound, "turnUrl">, turnToken: string | null, status: "completed" | "failed", error?: string) {
+  if (!inbound.turnUrl || !turnToken) { console.warn("[keiki] complete skipped", inbound.turnUrl ? "no-token" : "no-turn-url"); return; }
+  const res = await fetch(`${inbound.turnUrl.replace(/\/$/, "")}/complete`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${turnToken}` },
     body: JSON.stringify({ status, ...(error ? { error } : {}) }),
     signal: AbortSignal.timeout(15_000),
-  }).catch(() => undefined);
+  }).catch(() => null);
+  console.warn("[keiki] complete status", res?.status ?? "network-error");
 }
 
 async function loadLink(db: Db, phone: string): Promise<Link | null> {
@@ -68,8 +72,10 @@ async function replyWithLink(db: Db, inbound: KeikiInbound, turnToken: string | 
     phone: inbound.phone, status: "pending", code_hash: await pairingHash(`whatsapp:${code}`),
     expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
   });
-  if (ins.error) throw new Error("Connection unavailable");
-  await sendWhatsApp(inbound, turnToken, unlinkedText(code), `wa-link:${inbound.messageId}`);
+  if (ins.error) { console.warn("[keiki] link insert failed"); throw new Error("Connection unavailable"); }
+  console.warn("[keiki] link row created");
+  await sendWhatsApp(inbound, turnToken, unlinkedText(code), `wa-link:${inbound.messageId}`)
+    .catch((e) => console.warn("[keiki] link reply failed", e instanceof Error ? e.message : "unknown"));
 }
 
 /** Authenticated confirmation from /link/whatsapp: binds the pending phone
@@ -103,13 +109,22 @@ export async function handleKeikiWebhook(request: Request) {
   const secret = (await poolSecret("KEIKI_WEBHOOK_SECRET")) || "";
   if (secret) {
     const ok = await verifyKeikiSignature(raw, request.headers.get("X-Keiki-Signature") ?? request.headers.get("Keiki-Signature"), secret);
+    console.warn("[keiki] signature", ok ? "ok" : "rejected");
     if (!ok) return new Response("Unauthorized", { status: 401 });
   }
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return new Response("Invalid payload", { status: 400 }); }
-  const inbound = parseKeikiPayload(body);
-  if (!inbound) return Response.json({ ok: true, ignored: true });
   const turnToken = request.headers.get("Keiki-Turn-Token");
+  const inbound = parseKeikiPayload(body);
+  console.warn("[keiki] parsed", inbound ? "message" : "ignored", "turnToken", turnToken ? "present" : "absent");
+  if (!inbound) {
+    // Never leave a dispatched turn Running: settle it even if unparseable.
+    const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    const keiki = (b.keiki && typeof b.keiki === "object" ? b.keiki : {}) as Record<string, unknown>;
+    const turnUrl = typeof keiki.turnUrl === "string" ? keiki.turnUrl : typeof b.turnUrl === "string" ? b.turnUrl : null;
+    await completeTurn({ turnUrl }, turnToken, "completed");
+    return Response.json({ ok: true, ignored: true });
+  }
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   try {
     const link = await loadLink(db, inbound.phone);

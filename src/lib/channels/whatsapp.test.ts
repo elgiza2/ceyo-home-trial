@@ -52,6 +52,8 @@ describe("verifyKeikiSignature", () => {
     expect(await verifyKeikiSignature(body, good, "whsec_x", (t + 1000) * 1000)).toBe(false);
     expect(await verifyKeikiSignature(body, null, "whsec_x", t * 1000)).toBe(false);
     expect(await verifyKeikiSignature(body, "whsec_x", "whsec_x", t * 1000)).toBe(true);
+    // Stored without whsec_ prefix still verifies against full-secret HMAC.
+    expect(await verifyKeikiSignature(body, good, "x", t * 1000)).toBe(true);
   });
 });
 
