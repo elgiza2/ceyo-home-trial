@@ -23,8 +23,16 @@ export function subscribeGatePrompt(s: GateStatus): string {
   ].join("\n");
 }
 
-export function subscribeGateFallback(lastUser: string): string {
+export function subscribeGateFallback(lastUser: string, status?: GateStatus): string {
   const ar = /[\u0600-\u06FF]/.test(lastUser);
+  // A paid account at its PAID cap must never be told it is on the free
+  // plan — that was the visible symptom when the model-written gate reply
+  // failed and this fallback fired for a subscriber.
+  if (status?.isPaid) {
+    return ar
+      ? `حابب أساعدك في ده فورًا! استخدمت حد التوكنات اليومي لباقة ${status.plan}، والحد بيتجدد بكرة — أو رقّي باقتك لحد يومي أعلى.\n\n[شوف الباقات](/pricing)`
+      : `I'd love to help with that! You've used today's token limit on your ${status.plan} plan. It renews tomorrow, or upgrade for a higher daily limit.\n\n[See plans](/pricing)`;
+  }
   return ar
     ? "حابب أساعدك في ده فورًا! انت على الباقة المجانية (50,000 توكن في اليوم، من غير كارت) — جرّب طلبك، ولو خلصت توكنات النهارده هتتجدد بكرة، أو اشترك لحد يومي أعلى.\n\n[شوف الباقات](/pricing)"
     : "I'd love to help with that! You're on the free plan (50,000 tokens a day, no card needed) — go ahead and try it. If today's tokens run out they renew tomorrow, or subscribe for a higher daily limit.\n\n[See plans](/pricing)";

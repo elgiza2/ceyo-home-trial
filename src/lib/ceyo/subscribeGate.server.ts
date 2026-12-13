@@ -13,7 +13,7 @@ export async function subscribeGateReply(db: SupabaseClient, userId: string, con
     const out = await generateCerebrasChatCompletion([{ role: "system", content: subscribeGatePrompt(status) }, ...history], AbortSignal.timeout(20000));
     text = (out.choices?.[0]?.message?.content || "").trim();
   } catch { /* fallback below */ }
-  if (!text) text = subscribeGateFallback(lastUser);
+  if (!text) text = subscribeGateFallback(lastUser, status);
   const id = crypto.randomUUID();
   await db.from("messages").insert({ id, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: text, metadata: { subscribeGate: true } as never });
   await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);

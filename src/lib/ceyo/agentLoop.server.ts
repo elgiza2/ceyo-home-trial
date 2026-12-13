@@ -6,8 +6,8 @@ import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, m
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { replyLanguageInstruction } from "./replyLanguage";
-import { formatReadPage, formatSearchResults } from "./searchSources";
-export { formatReadPage, formatSearchResults, SOURCE_CITATION_NOTE } from "./searchSources";
+import { citationNoteForTool, extractToolSources, formatReadPage, formatSearchResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
+export { appendSourcesIfMissing, extractToolSources, formatReadPage, formatSearchResults, missingSourcesBlock, SOURCE_CITATION_NOTE } from "./searchSources";
 import { createComputer, type Computer } from "@/lib/computer/e2b.server";
 import { normalizeLanguage } from "@/lib/computer/execution";
 import { createBotBrowser } from "@/lib/computer/browser.server";
@@ -574,7 +574,7 @@ export const ACTION_NUDGE = "You only replied with text, so nothing was actually
  * used tools: the model re-checks its draft against the tool results above
  * instead of answering from memory. Plain chat (no tools) never pays for it.
  */
-export const VERIFY_DRAFT_PROMPT = "Before your final answer, verify the draft reply above against the tool results in this conversation: correct or drop any claim, number, name, date or link the tool results do not support, and keep everything else. Then reply with the final verified answer. Do not call tools.";
+export const VERIFY_DRAFT_PROMPT = "Before your final answer, verify the draft reply above against the tool results in this conversation: correct or drop any claim, number, name, date or link the tool results do not support, and keep everything else. Keep every source link the draft already has; if facts taken from web_search, news_search, read_url or another search tool have no [source title](URL) link from the tool results, add those links and end with a short sources list (\"Sources:\" / \"المصادر:\") — never drop citations to shorten the answer. Then reply with the final verified answer. Do not call tools.";
 
 /**
  * Periodic history checkpoint: every CHECKPOINT_TURNS user turns, the oldest
@@ -1015,6 +1015,26 @@ async function runLoopCore(
   // carried across slices in the checkpoint. The completion gate below
   // checks any "done" claim against it before the user hears it.
   const toolLedger: ToolRecord[] = [...(resume?.toolLedger ?? [])];
+  // Citations are enforced server-side, not left to the model: every source
+  // a search/read tool returned is collected here (read pages first — those
+  // were actually opened — then search rows), rebuilt from the checkpoint
+  // transcript on a resumed slice, and doneOutcome appends a sources list
+  // when the final answer links none of them. Prompt-only citation shipped
+  // a live AI-news answer with no source links at all.
+  const resumedSources = resume ? sourcesFromToolTranscript(resume.messages) : { read: [], searched: [] };
+  const readSources: SearchSource[] = [...resumedSources.read];
+  const searchedSources: SearchSource[] = [...resumedSources.searched];
+  const collectSources = (name: string, result: string): SearchSource[] => {
+    const found = extractToolSources(name, result);
+    const bucket = name === "read_url" || name === "deep_research" ? readSources : searchedSources;
+    for (const source of found) {
+      const at = searchedSources.findIndex((s) => s.url === source.url);
+      if (bucket === readSources && at >= 0) readSources.push(searchedSources.splice(at, 1)[0]);
+      else if (at < 0 && !readSources.some((s) => s.url === source.url)) bucket.push(source);
+    }
+    return found;
+  };
+  let sourcesEmitted = false;
   let gateNudged = false;
   // Ask-gate (item 1): one rejection per run for a technical ask or a
   // second ask, so the model checks context/defaults before interrupting.
@@ -1062,6 +1082,7 @@ async function runLoopCore(
   let lastTools: string[] = [];
   let sawScreenshot = false;
   const usageRun = crypto.randomUUID();
+  let promptTokensCounted = false;
   const totalSteps = () => (resume?.stepsUsed ?? 0) + stepsThisSlice;
   const checkpointNow = (): LoopCheckpoint => buildLoopCheckpoint({ messages, plan, stepsUsed: totalSteps(), toolsUsed, verified, answer, toolLedger });
   const doneOutcome = (text: string, keepProgress = false): LoopSliceOutcome => {
@@ -1078,7 +1099,19 @@ async function runLoopCore(
     // ledger's done/not-done line appended. Handoffs (approval/login/
     // question cards) are not completion claims and pass untouched.
     const gated = keepProgress ? null : completionGate({ text: cleanReplyText(final), ledger: toolLedger, actionAsk: actionAsk || Boolean(slice), lang: taskLang(lastUserText) });
-    return { done: true, text: gated ? gated.text : cleanReplyText(final), stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
+    const base = gated ? gated.text : cleanReplyText(final);
+    // Deterministic citations: when search/read tools returned sources and
+    // the answer links none of them, append the sources list ourselves —
+    // both to the returned/saved text AND as a transcript event, because
+    // the answer was already streamed live via flush() and a return-value
+    // only fix would stay invisible until reload. Handoffs (keepProgress)
+    // are progress before a card, not a final answer, so they skip it.
+    const sourcesBlock = keepProgress || sourcesEmitted ? "" : missingSourcesBlock(base, [...readSources, ...searchedSources], taskLang(lastUserText));
+    if (sourcesBlock) {
+      sourcesEmitted = true;
+      emit({ id: `${turn}-sources`, type: "agent.message", parts: [{ type: "text", text: sourcesBlock, stream_id: `${turn}-sources` }] });
+    }
+    return { done: true, text: base + sourcesBlock, stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
   };
   const pauseOutcome = (reason: "slice" | "waiting_user" | "cancelled" | "quota", detail?: string): LoopSliceOutcome =>
     ({ done: false, reason, ...(detail ? { detail } : {}), checkpoint: checkpointNow(), stepsUsed: totalSteps(), ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) });
@@ -1144,7 +1177,7 @@ async function runLoopCore(
     // claims against the tool results before answering.
     const verifyFinal = left <= 1 && toolsUsed > 0 && !verified;
     if (verifyFinal) verified = true;
-    const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
+    const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
     messages[1] = { role: "system", content: `${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
     const stepTools = left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? [...tools] : [...allTools, ...activated];
@@ -1320,7 +1353,18 @@ async function runLoopCore(
       let j: any;
       try { j = JSON.parse(data); } catch { return true; }
       if (j.error) { console.warn("[agentLoop] in-stream provider error", JSON.stringify(j.error).slice(0, 200)); return false; }
-      if (Number.isFinite(j.usage?.total_tokens)) stepTokens = Number(j.usage.total_tokens);
+      if (j.usage && typeof j.usage === "object") {
+        const completion = Number(j.usage.completion_tokens ?? j.usage.output_tokens);
+        const prompt = Number(j.usage.prompt_tokens ?? j.usage.input_tokens);
+        const total = Number(j.usage.total_tokens);
+        // The full prompt (system+history+tools) is resent every step; counting
+        // total_tokens per step recounts it dozens of times and can burn a
+        // paid day in one multi-step turn. Count prompt once per run, then
+        // only each step's completion.
+        if (Number.isFinite(completion) && completion > 0) stepTokens = completion + (!promptTokensCounted && Number.isFinite(prompt) && prompt > 0 ? prompt : 0);
+        else if (Number.isFinite(total) && total > 0) stepTokens = promptTokensCounted ? Math.min(total, Math.ceil((text.length + 400) / 4) + 256) : total;
+        if (stepTokens > 0) promptTokensCounted = true;
+      }
       const d = j.choices?.[0]?.delta ?? j.choices?.[0]?.message ?? {};
       if (d.refusal) throw new Error(typeof d.refusal === "string" ? d.refusal : "The model refused this request.");
       // Some providers stream content as an array of text parts.
@@ -1396,7 +1440,12 @@ async function runLoopCore(
           const owner = opts.usageOwner!;
           // Estimate only when the provider reported nothing: stringifying
           // the whole transcript every step was wasted CPU otherwise.
-          const tokens = stepTokens || Math.ceil((JSON.stringify(messages).length + JSON.stringify(stepTools).length + text.length + calls.reduce((a, c) => a + (c?.args.length ?? 0), 0)) / 4);
+          // No provider usage: estimate this step's output only (plus the
+          // prompt once on the first step), never the whole transcript
+          // every step — that quadratic estimate exhausted paid caps.
+          const outputEstimate = Math.ceil((text.length + calls.reduce((a, c) => a + (c?.args.length ?? 0), 0)) / 4);
+          const tokens = stepTokens || outputEstimate + (promptTokensCounted ? 0 : Math.ceil((JSON.stringify(messages).length + JSON.stringify(stepTools).length) / 4));
+          if (!stepTokens) promptTokensCounted = true;
           await promiseTimeout((await import("./usage.server")).recordDailyTokens(owner, tokens), 5_000, "recordDailyTokens timed out");
         })().catch((error) => console.warn("recordDailyTokens failed", error))
       : Promise.resolve();
@@ -1724,7 +1773,13 @@ async function runLoopCore(
       // On failure, map the alternative route into the tool result so the
       // next step switches method instead of retrying or giving up.
       const alternative = status !== "ok" && isRouteTool(c.name) ? alternativeRouteDirective(c.name) : null;
-      messages.push({ role: "tool", tool_call_id: c.id, content: capToolResultForModel([modelToolResult(c.name, result), blocked, check.note, alternative].filter(Boolean).join("\n\n")) });
+      // Collect citable sources from the FULL result before the model copy
+      // is capped (capToolResultForModel keeps head+tail, so middle search
+      // rows can leave the model's view), and give catalogue JSON results
+      // the citation reminder they do not carry themselves.
+      const foundSources = status === "ok" ? collectSources(c.name, result) : [];
+      const citeNote = status === "ok" ? citationNoteForTool(c.name, result, foundSources) : "";
+      messages.push({ role: "tool", tool_call_id: c.id, content: capToolResultForModel([modelToolResult(c.name, result), citeNote, blocked, check.note, alternative].filter(Boolean).join("\n\n")) });
       // login and show_user both yield the same card; do not run further tools until the user returns.
       // In a background slice that is a waiting_user pause (checkpointed),
       // and approval cards pause the same way instead of ending the task.

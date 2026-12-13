@@ -2,7 +2,7 @@ import { z } from "zod";
 import { publicBrowserUrl } from "@/lib/computer/browserRules";
 import type { CatalogEntry } from "./toolCatalog";
 import { tool, type AgentTool } from "./toolSchemas";
-import { formatReadPage } from "./searchSources";
+import { formatReadPage, isCitableUrl, markdownSourceLink } from "./searchSources";
 
 /** @doc Keyless catalogue tools, activated on demand through find_tools so the model's tool list stays small. */
 export type CatalogTool = AgentTool & { entry: CatalogEntry };
@@ -115,8 +115,17 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
       throw error;
     }
     if (!report.trim()) throw new Error("Deep Research returned no report.");
-    const list = [...sources.entries()].map(([url, title]) => `- [${title}](${url})`).join("\n");
-    return clip(`${report.trim()}${list ? `\n\nSources:\n${list}` : ""}`, 30000);
+    const list = [...sources.entries()]
+      .filter(([url]) => isCitableUrl(url))
+      .slice(0, 20)
+      .map(([url, title]) => `- ${markdownSourceLink({ title, url })}`)
+      .join("\n");
+    if (!list) return clip(report.trim(), 30000);
+    // Clip the REPORT to fit, never the sources list: clipping the joined
+    // string cut the trailing list off any report over the cap, so a long
+    // researched answer reached the model (and the user) with no sources.
+    const suffix = `\n\nSources:\n${list}`;
+    return `${clip(report.trim(), Math.max(1000, 30000 - suffix.length))}${suffix}`;
   });
   add("hacker_news", "web", ["hacker", "news", "tech", "startup", "trending", "أخبار"], "Search Hacker News stories (tech news and discussions).", { query: str }, ["query"], async (args) => {
     const { query } = z.object({ query: z.string().min(1).max(200) }).parse(args);

@@ -21,6 +21,8 @@ export function chatDiag(error: unknown): string {
     : /ZodError|invalid_type|unrecognized_keys/i.test(raw) ? "bad_message_shape"
     : /time limit|timed out|timeout/i.test(raw) ? "timeout"
     : /fetch failed|network|terminated|ECONN|socket/i.test(raw) ? "network"
+    : /PDF generation failed|generate_pdf/i.test(raw) ? "pdf_failed"
+    : /Could not save produced file|Could not register produced file|Invalid key/i.test(raw) ? "file_save"
     : /No answer was completed/i.test(raw) ? "empty_answer"
     : "unknown";
   return `[diag: ${code} — ${detail}]`;

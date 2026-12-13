@@ -11,6 +11,14 @@ export type UsageStatus = {
   allowanceUsd: number; spentUsd: number; remainingUsd: number; stepUsd: number;
 };
 export function usagePercent(status: UsageStatus): number {
+  // The limit users hit is the DAILY TOKEN cap, and reconcileUsageStatus
+  // raises tokenLimit for paid accounts — but it cannot fix the legacy USD
+  // allowance fields the RPC returns (often the free allowance, or 0).
+  // Percent from USD therefore showed subscribed accounts at 80–100% of
+  // "today's limit" while they were far under their paid token cap.
+  if (Number.isFinite(status.tokenLimit) && status.tokenLimit > 0 && Number.isFinite(status.tokensToday)) {
+    return Math.max(0, Math.min(100, Math.round(status.tokensToday / status.tokenLimit * 100)));
+  }
   if (!Number.isFinite(status.allowanceUsd) || status.allowanceUsd <= 0) return 100;
   if (!Number.isFinite(status.spentUsd)) return 0; // no spend recorded yet; unknown spend must not render as NaN
   return Math.max(0, Math.min(100, Math.round(status.spentUsd / status.allowanceUsd * 100)));
@@ -54,8 +62,46 @@ export function blockedMessage(status: Pick<UsageStatus, "hasAccess" | "tokensTo
   return status.tokensToday >= status.tokenLimit ? DAILY_LIMIT_MESSAGE : NO_ACCESS_MESSAGE;
 }
 
-export type SubscriptionRow = { plan?: string | null; tier?: string | null; product_id?: string | null; provider?: string | null; status?: string | null; current_period_end?: string | null; expires_at?: string | null; end_date?: string | null; next_billing_date?: string | null };
-const DEAD_STATUSES = new Set(["expired", "refunded", "revoked", "failed", "incomplete_expired"]);
+export type SubscriptionRow = { plan?: string | null; tier?: string | null; product_id?: string | null; provider?: string | null; interval?: string | null; status?: string | null; amount?: number | string | null; amount_cents?: number | string | null; current_period_end?: string | number | null; expires_at?: string | number | null; end_date?: string | number | null; next_billing_date?: string | number | null };
+const DEAD_STATUSES = new Set(["expired", "refunded", "revoked", "failed", "incomplete_expired", "cancelled_immediately", "canceled_immediately"]);
+const LIVE_STATUSES = ["", "active", "trialing", "past_due", "paid", "lifetime", "subscribed", "current", "in_trial", "on_trial"];
+/** Providers that only write a subscription row after a real payment. A row
+ * from one of these with a future period end (or a positive amount) is a paid
+ * subscription even when its plan column carries an unrecognizable spelling
+ * ("monthly", a SKU, empty) — the RPC capped exactly those rows as free. */
+const PAID_PROVIDERS = new Set(["kashier", "dodo", "dodopayments", "google_play", "googleplay", "play", "apple", "app_store", "telegram_stars", "telegram", "stripe", "polar", "paddle", "lemon_squeezy", "lemonsqueezy", "gift_card", "giftcard", "manual", "admin"]);
+/** Period ends arrive as ISO strings, but some providers wrote epoch seconds
+ * or milliseconds; new Date(epochSeconds) lands in 1970 and read as expired. */
+export function periodEndMs(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw === "number" || /^\d+(\.\d+)?$/.test(String(raw).trim())) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return n < 10_000_000_000 ? n * 1000 : n; // seconds vs milliseconds
+  }
+  const t = new Date(raw).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+function rowTier(row: SubscriptionRow, now = Date.now()): "free" | Tier {
+  // Live rows have varied in shape over time: plan may be a product id, the
+  // tier may live in its own column, and a trial row can carry
+  // provider="trial" with a free/empty plan. Any of those is paid. Check
+  // EVERY name-bearing column, not just the first non-null one: a row with
+  // plan="monthly" and tier="pro" was read as free by `plan ?? tier`.
+  for (const name of [row.plan, row.tier, row.product_id]) {
+    const t = normalizePlanTier(name);
+    if (t !== "free") return t;
+  }
+  const provider = (row.provider || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (provider === "trial") return "plus";
+  if (PAID_PROVIDERS.has(provider)) {
+    const end = periodEndMs(row.current_period_end ?? row.expires_at ?? row.end_date ?? row.next_billing_date);
+    const amount = Number(row.amount_cents ?? row.amount ?? 0);
+    const status = (row.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if ((end !== null && end > now) || amount > 0 || (LIVE_STATUSES.includes(status) && status !== "")) return "plus";
+  }
+  return "free";
+}
 /**
  * Best active paid tier from subscription rows, or null. Active means: period
  * end in the future (a cancelled-but-paid-up row still counts until then), or
@@ -64,31 +110,34 @@ const DEAD_STATUSES = new Set(["expired", "refunded", "revoked", "failed", "inco
  * so exactly those subscribers fell back to the free cap). When there are NO
  * subscription rows at all, a paid profiles.plan is honoured (admin-granted
  * accounts); an expired row never resurrects via a stale profile column.
+ * A future profiles.trial_ends_at is a live Plus trial even when
+ * profiles.plan still says free/trial (the Dodo trial writer sets both, but
+ * only the date is reliable).
  */
-export function activePaidTier(rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now()): Tier | null {
+export function activePaidTier(rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now(), profileTrialEndsAt?: string | number | null): Tier | null {
   const list = rows ?? [];
   let best: Tier | null = null;
   const rank: Record<Tier, number> = { plus: 1, pro: 2, ultra: 3 };
   for (const row of list) {
-    // Live rows have varied in shape over time: plan may be a product id,
-    // the tier may live in its own column, and a trial row can carry
-    // provider="trial" with a free/empty plan. Any of those is paid.
-    let tier = normalizePlanTier(row.plan ?? row.tier ?? row.product_id);
-    if (tier === "free" && (row.provider || "").trim().toLowerCase() === "trial") tier = "plus";
+    const tier = rowTier(row, now);
     if (tier === "free") continue;
     const status = (row.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
     if (DEAD_STATUSES.has(status)) continue;
-    const endRaw = row.current_period_end ?? row.expires_at ?? row.end_date ?? row.next_billing_date;
-    const end = endRaw ? new Date(endRaw).getTime() : null;
-    const active = end !== null && Number.isFinite(end) ? end > now && status !== "cancelled_immediately" && status !== "canceled_immediately"
-      : ["", "active", "trialing", "past_due", "paid", "lifetime", "subscribed", "current"].includes(status);
+    const end = periodEndMs(row.current_period_end ?? row.expires_at ?? row.end_date ?? row.next_billing_date);
+    const active = end !== null ? end > now
+      : LIVE_STATUSES.includes(status);
     if (active && (!best || rank[tier] > rank[best])) best = tier;
   }
   if (best) return best;
+  const trialEnd = periodEndMs(profileTrialEndsAt);
+  if (trialEnd !== null && trialEnd > now) {
+    const t = normalizePlanTier(profilePlan);
+    return t === "free" ? "plus" : t;
+  }
   // Profile grant: honoured when there are no rows, or when no row carries a
   // recognizable paid plan at all (admin/manual grants that only updated the
   // profile). A recognizable-but-expired paid row still blocks resurrection.
-  const recognizable = list.some((r) => normalizePlanTier(r.plan ?? r.tier ?? r.product_id) !== "free" || (r.provider || "").trim().toLowerCase() === "trial");
+  const recognizable = list.some((r) => rowTier(r, now) !== "free");
   if (!list.length || !recognizable) { const t = normalizePlanTier(profilePlan); return t === "free" ? null : t; }
   return null;
 }
@@ -99,14 +148,17 @@ export function activePaidTier(rows: SubscriptionRow[] | null | undefined, profi
  * trial is capped as free. Paid access is still bounded by the PAID cap —
  * never unlimited — and free users are untouched.
  */
-export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPaid" | "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive">>>(
-  status: T, rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now(),
+export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPaid" | "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive" | "trialEnded">>>(
+  status: T, rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now(), profileTrialEndsAt?: string | number | null,
 ): T {
-  const tier = activePaidTier(rows, profilePlan, now)
-    ?? (status.isPaid ? (normalizePlanTier(status.plan) === "free" ? "plus" : normalizePlanTier(status.plan) as Tier) : null)
-    ?? (status.trialActive ? "plus" : null);
+  const realTier = activePaidTier(rows, profilePlan, now, profileTrialEndsAt)
+    ?? (status.isPaid ? (normalizePlanTier(status.plan) === "free" ? "plus" : normalizePlanTier(status.plan) as Tier) : null);
+  const tier = realTier ?? (status.trialActive ? "plus" : null);
   if (!tier) return status;
   const tokensToday = Number(status.tokensToday) || 0;
   const tokenLimit = Math.max(Number(status.tokenLimit) || 0, PLAN_DAILY_TOKEN_LIMITS[tier]);
-  return { ...status, plan: tier, isPaid: true, tokensToday, tokenLimit, hasAccess: tokensToday < tokenLimit };
+  // A real paid entitlement supersedes a stale trialEnded flag: without
+  // this, a subscriber who once trialled and then paid was told "your trial
+  // has ended" (checkUsageAvailable / settings) instead of the daily limit.
+  return { ...status, plan: tier, isPaid: true, tokensToday, tokenLimit, hasAccess: tokensToday < tokenLimit, ...(realTier ? { trialEnded: false } : {}) };
 }
