@@ -8,6 +8,7 @@ import type { Voice } from "@/lib/audio/voiceSchema";
 import { readEventStream } from "./readEventStream";
 import { isInternalMessage } from "./internalMessages";
 import { newestTimelineIds } from "./botTimeline";
+import { orderHistoryEvents } from "./orderEvents";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
 
@@ -533,7 +534,7 @@ export const agentApi = {
         if (m.metadata?.in_progress === true) {
           const transcript = (Array.isArray(m.metadata.transcript) ? m.metadata.transcript : []) as RawEvent[];
           events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id });
-          events.push(...transcript.filter((event) => event.type !== "session.status_running" && !(event.type === "user.message" && mutatedUsers.has(event.id))));
+          events.push(...transcript.filter((event) => event.type !== "session.status_running" && !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => event.at ? event : { ...event, at: m.created_at }));
           if (isFreshProgress(m.metadata)) { inProgress = m.id; continue; }
           if (m === (data ?? [])[(data ?? []).length - 1] && !running.has(id) && !resumeClaim) { resumeClaim = { id: m.id, transcript, createdAt: m.created_at }; continue; }
           events.push({ id: m.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: m.id + "-cut" }] });
@@ -543,7 +544,7 @@ export const agentApi = {
         if (Array.isArray(m.metadata?.transcript)) {
           const transcript = m.metadata.transcript as RawEvent[];
           if (!transcript.some((event) => event.type === "session.status_running")) events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id, pinned: m.metadata?.pinned === true });
-          events.push(...transcript.filter((event) => !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => event.type === "session.status_running" ? { ...event, messageId: m.id, pinned: m.metadata?.pinned === true } : event));
+          events.push(...transcript.filter((event) => !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => ({ ...(event.at ? event : { ...event, at: m.created_at }), ...(event.type === "session.status_running" ? { messageId: m.id, pinned: m.metadata?.pinned === true } : {}) })));
           events.push({ id: m.id + "-idle", type: "session.status_idle", stop_reason: { type: "end_turn" } });
           continue;
         }
@@ -577,7 +578,7 @@ export const agentApi = {
     }
     const live = running.get(id);
     const ids = new Set(events.map((event) => event.id));
-    return { events: [...events, ...(live?.events || []).filter((event) => !ids.has(event.id))], status: live ? "running" : "idle" };
+    return { events: orderHistoryEvents([...events, ...(live?.events || []).filter((event) => !ids.has(event.id))]), status: live ? "running" : "idle" };
   },
   send: (id: string, text: string, images?: string[], messageId?: string, origin?: RecordingOrigin) => addUserMessage(id, text, images, messageId, origin),
   sendInternal: (id: string, text: string) => addUserMessage(id, text, [], crypto.randomUUID(), {}, true),
