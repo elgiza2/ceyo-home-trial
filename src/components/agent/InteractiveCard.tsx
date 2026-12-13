@@ -32,16 +32,26 @@ function QuizCard({ data, ar, onAction }: { data: InteractiveCardData; ar: boole
   const [answers, setAnswers] = useState<string[]>([]);
   const done = step >= qs.length;
   const q = qs[Math.min(step, qs.length - 1)];
-  const isPoll = data.kind === "poll" || q.correct === undefined;
+  // Poll-ness is a property of the whole card, not the current question: one
+  // question missing `correct` used to flip the whole quiz into a poll (or
+  // back) mid-run, and the result screen read it off the last question.
+  const scored = qs.filter((x) => x.correct !== undefined).length;
+  const isPoll = data.kind === "poll" || scored === 0;
+  const questionIsPoll = isPoll || q.correct === undefined;
   const pick = (i: number) => {
     if (picked !== null) return;
     setPicked(i);
-    if (!isPoll && i === q.correct) setScore((v) => v + 1);
+    if (!questionIsPoll && i === q.correct) setScore((v) => v + 1);
     setAnswers((a) => [...a, q.choices[i]]);
   };
   const next = () => { setPicked(null); setStep((v) => v + 1); };
-  const restart = () => { setStep(0); setPicked(null); setScore(0); setAnswers([]); };
-  useEffect(() => { if (done) onAction("quiz_done", { id: data.cardId, title: `${data.title || "Quiz"}: ${score}/${qs.length} — ${answers.join(" | ")}` }, data); }, [done]); // eslint-disable-line
+  const reported = useRef(false);
+  const restart = () => { reported.current = false; setStep(0); setPicked(null); setScore(0); setAnswers([]); };
+  useEffect(() => {
+    if (!done || reported.current) return;
+    reported.current = true;
+    onAction("quiz_done", { id: data.cardId, title: `${data.title || "Quiz"}: ${score}/${scored || qs.length} — ${answers.join(" | ")}` }, data);
+  }, [done]); // eslint-disable-line
   return (
     <div className="icard ag-fade-in" data-kind={data.kind}>
       <div className="icard__body" key={done ? "done" : step}>
@@ -53,8 +63,8 @@ function QuizCard({ data, ar, onAction }: { data: InteractiveCardData; ar: boole
         {done ? (
           <div className="icard__result">
             <Trophy size={40} color="#ec4899" />
-            <div className="icard__title">{isPoll ? (ar ? "شكرًا! اتسجلت إجاباتك" : "Thanks! Answers saved") : `${score}/${qs.length}`}</div>
-            {!isPoll && <p>{score === qs.length ? (ar ? "كله صح، برافو!" : "Perfect score!") : score >= qs.length / 2 ? (ar ? "كويس جدًا" : "Well done") : (ar ? "حاول تاني وهتتحسن" : "Try again, you'll improve")}</p>}
+            <div className="icard__title">{isPoll ? (ar ? "شكرًا! اتسجلت إجاباتك" : "Thanks! Answers saved") : `${score}/${scored}`}</div>
+            {!isPoll && <p>{score === scored ? (ar ? "كله صح، برافو!" : "Perfect score!") : score >= scored / 2 ? (ar ? "كويس جدًا" : "Well done") : (ar ? "حاول تاني وهتتحسن" : "Try again, you'll improve")}</p>}
             <button type="button" className="icard__btn icard__btn--primary" onClick={restart}><RotateCcw size={15} />{ar ? "ابدأ من الأول" : "Restart"}</button>
           </div>
         ) : (
@@ -62,7 +72,7 @@ function QuizCard({ data, ar, onAction }: { data: InteractiveCardData; ar: boole
             <div className="icard__title" dir="auto" style={{ marginTop: 12 }}>{q.question}</div>
             <div className="icard__choices">
               {q.choices.map((c, i) => {
-                const state = picked === null ? "" : isPoll ? (i === picked ? "picked" : "") : i === q.correct ? "right" : i === picked ? "wrong" : "";
+                const state = picked === null ? "" : questionIsPoll ? (i === picked ? "picked" : "") : i === q.correct ? "right" : i === picked ? "wrong" : "";
                 return (
                   <button key={i} type="button" className="icard__choice" data-state={state || undefined} disabled={picked !== null} onClick={() => pick(i)}>
                     <span dir="auto">{c}</span>
@@ -98,6 +108,7 @@ export function InteractiveCard({ data, ar, onAction }: {
   const walkRef = useRef<PhotoWalk>({ queue: [], tried: [], fetchedFallback: false, retried: false });
   const photoGen = useRef(0);
   const photoBusy = useRef(false);
+  const photoBusyGen = useRef(-1);
   useEffect(() => { try { localStorage.setItem(storeKey(data.cardId), String(index)); } catch { /* ignore */ } }, [index, data.cardId]);
   const currentItem = data.items[index] ?? data.items[0];
   // Walk the candidate list until one preloads; a rendered <img> error
@@ -105,6 +116,7 @@ export function InteractiveCard({ data, ar, onAction }: {
   const advance = (gen: number, title: string) => {
     if (photoBusy.current) return;
     photoBusy.current = true;
+    photoBusyGen.current = gen;
     void advancePhoto(title, walkRef.current)
       .then((r) => {
         if (photoGen.current !== gen) return;
@@ -112,13 +124,17 @@ export function InteractiveCard({ data, ar, onAction }: {
         setPhotoSrc(r.url);
       })
       .catch(() => { if (photoGen.current === gen) setPhotoSrc(null); })
-      .finally(() => { if (photoGen.current === gen) photoBusy.current = false; });
+      // Clear busy when THIS advance owned it, even if the item changed
+      // meanwhile: keying the clear on the current generation left busy
+      // stuck true after a stale img-error retry, blocking all later photos.
+      .finally(() => { if (photoBusyGen.current === gen) { photoBusy.current = false; photoBusyGen.current = -1; } });
   };
   useEffect(() => {
     // Reset per item (index swap, or the bot updated this item in place):
     // a failure on the previous item must not poison this one.
     const gen = ++photoGen.current;
     photoBusy.current = false;
+    photoBusyGen.current = -1;
     setPhotoSrc(null);
     walkRef.current = {
       queue: currentItem?.image ? [stripTrackingParams(currentItem.image)] : [],
