@@ -63,13 +63,21 @@ async function keys() {
 
 const FEP = "https://fep.kashier.io/v3/orders/";
 
+/** A rate outside this band is a broken feed/env value, never a price to charge. */
+const saneEgpRate = (rate: number) => Number.isFinite(rate) && rate > 10 && rate < 10_000;
+const fallbackEgpRate = () => {
+  const rate = Number(process.env.KASHIER_FALLBACK_EGP_RATE || 50);
+  return saneEgpRate(rate) ? rate : 50;
+};
+
 /** Live USD->EGP rate (rounded up to whole pounds); falls back to a fixed rate if the feed is down. */
 export async function usdToEgp(usd: number) {
-  let rate = Number(process.env.KASHIER_FALLBACK_EGP_RATE || 50);
+  if (!Number.isFinite(usd) || usd < 0) throw new Error("Invalid amount");
+  let rate = fallbackEgpRate();
   try {
     const r = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4000) });
     const j = (await r.json()) as { rates?: Record<string, number> };
-    if (j.rates?.EGP && j.rates.EGP > 10) rate = j.rates.EGP;
+    if (j.rates?.EGP && saneEgpRate(j.rates.EGP)) rate = j.rates.EGP;
   } catch { /* keep fallback */ }
   return Math.ceil(usd * rate);
 }
@@ -83,11 +91,11 @@ async function egpRate(): Promise<number> {
   if (egpRateCache.rate > 10 && Date.now() - egpRateCache.at < 5 * 60_000) return egpRateCache.rate;
   if (!egpRateCache.pending) {
     egpRateCache.pending = (async () => {
-      let rate = Number(process.env.KASHIER_FALLBACK_EGP_RATE || 50);
+      let rate = fallbackEgpRate();
       try {
         const r = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4000) });
         const j = (await r.json()) as { rates?: Record<string, number> };
-        if (j.rates?.EGP && j.rates.EGP > 10) rate = j.rates.EGP;
+        if (j.rates?.EGP && saneEgpRate(j.rates.EGP)) rate = j.rates.EGP;
       } catch { /* keep fallback */ }
       egpRateCache.rate = rate; egpRateCache.at = Date.now(); egpRateCache.pending = null;
       return rate;
@@ -138,9 +146,17 @@ async function fep(url: string, method: string, hash: string | null, body: unkno
   return (await r.json().catch(() => ({}))) as { status?: string; message?: string; messages?: { en?: string }; response?: { status?: string } };
 }
 
+/** Egyptian wallet number in local 01xxxxxxxxx form; accepts +20 / 0020 prefixes. */
+export function normalizeWalletPhone(phone: string): string {
+  let mobile = phone.replace(/\D/g, "");
+  if (mobile.startsWith("0020")) mobile = `0${mobile.slice(4)}`;
+  else if (mobile.startsWith("20") && mobile.length === 12) mobile = `0${mobile.slice(2)}`;
+  return mobile;
+}
+
 /** Send a Vodafone Cash (or any Egyptian wallet) request-to-pay to the user's phone. */
 export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false) {
-  const mobile = phone.replace(/\D/g, "");
+  const mobile = normalizeWalletPhone(phone);
   if (!/^01[0125]\d{8}$/.test(mobile)) throw new Error("Enter your 11-digit wallet number starting with 01.");
   const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift);
   const res = await fep(o.endpoint, "POST", o.hash, {
@@ -166,7 +182,8 @@ export async function reconcileKashierWallet(userId: string, orderId: string) {
   const res = await fep(`${FEP}${encodeURIComponent(orderId)}`, "PUT", null, { apiOperation: "RECONCILE_WALLET", merchantId, paymentMethod: { type: "wallet" } });
   const state = String(res.response?.status || res.status || "").toUpperCase();
   if (state === "CAPTURED" || (state === "SUCCESS" && res.response?.status)) {
-    await db().rpc("settle_payment_order", { p_order: orderId, p_ref: `wallet_${orderId}` });
+    const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: `wallet_${orderId}` });
+    if (settled.error) throw new Error("Payment received but could not be activated yet. Please retry in a moment.");
     return { status: "paid" };
   }
   if (state === "FAILURE" || state === "FAILED") {
@@ -211,10 +228,12 @@ export async function handleKashierWebhook(raw: string, signature: string) {
     // orders are created anymore, but deleting this branch would strand already-paid checks.
     if (order.method === "trial_card") {
       const card = savedCardFrom(data);
-      await db().rpc("start_card_trial", { p_order: orderId, p_token: card.token, p_agreement: card.agreement, p_masked: card.masked });
+      const started = await db().rpc("start_card_trial", { p_order: orderId, p_token: card.token, p_agreement: card.agreement, p_masked: card.masked });
+      if (started.error) throw new Error("Trial settlement failed");
       return { ok: true as const, status: 200 };
     }
-    await db().rpc("settle_payment_order", { p_order: orderId, p_ref: ref });
+    const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: ref });
+    if (settled.error) throw new Error("Payment settlement failed");
   } else if (status === "FAILURE" || status === "FAILED") {
     await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
   }
@@ -240,9 +259,12 @@ export async function chargeDueCards(origin: string) {
     const fullAmount = await usdToEgp(usd);
     const currency = "EGP";
     const ins = await db().rpc("create_kashier_promotional_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: "card_renewal" });
-    if (ins.error) { await db().rpc("finish_card_charge", { p_user: row.user_id, p_ok: false, p_error: "Order could not be created" }); continue; }
     const order = Array.isArray(ins.data) ? ins.data[0] : ins.data;
-    if (!order) throw new Error("Order could not be created");
+    if (ins.error || !order) {
+      await db().rpc("finish_card_charge", { p_user: row.user_id, p_ok: false, p_error: "Order could not be created" });
+      results.push({ user: row.user_id, ok: false });
+      continue;
+    }
     const orderId = String(order.id), amount = Number(order.amount);
     const hash = await hmacHex(apiKey, `/?payment=${merchantId}.${orderId}.${amount}.${currency}.${row.user_id}`);
     const card: Record<string, unknown> = { enable3DS: false, cardToken: row.card_token };
@@ -264,7 +286,13 @@ export async function chargeDueCards(origin: string) {
     }
     const paid = res.status === "SUCCESS" && (res.response?.result === "SUCCESS" || res.response?.status === "CAPTURED" || res.response?.status === "SUCCESS");
     if (paid) {
-      await db().rpc("settle_payment_order", { p_order: orderId, p_ref: String(res.response?.transactionId || orderId) });
+      const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: String(res.response?.transactionId || orderId) });
+      if (settled.error) {
+        // Charged but not activated: leave the row "charging" for review instead
+        // of marking success (plan missing) or failure (a retry could re-charge).
+        results.push({ user: row.user_id, ok: false });
+        continue;
+      }
       await db().rpc("finish_card_charge", { p_user: row.user_id, p_ok: true, p_error: null });
     } else {
       await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");

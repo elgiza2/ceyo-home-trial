@@ -13,7 +13,11 @@ export type GiftCard = {
 };
 
 export const GIFT_CODE_RE = /^CEYO-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
-export const normalizeGiftCode = (value: string) => value.toUpperCase().replace(/\s+/g, "").trim();
+export const normalizeGiftCode = (value: string) => {
+  const cleaned = value.toUpperCase().replace(/[\s-]+/g, "");
+  const bare = /^CEYO([A-Z0-9]{5})([A-Z0-9]{5})$/.exec(cleaned);
+  return bare ? `CEYO-${bare[1]}-${bare[2]}` : value.toUpperCase().replace(/\s+/g, "").trim();
+};
 export const isGiftCode = (value: string) => GIFT_CODE_RE.test(normalizeGiftCode(value));
 
 export async function listGiftCards(): Promise<GiftCard[]> {

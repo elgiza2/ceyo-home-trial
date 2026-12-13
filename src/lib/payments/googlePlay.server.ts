@@ -56,8 +56,10 @@ async function verifyAndSettle(userId: string, purchaseToken: string, expected?:
   if (!active || !productId || !plan || sub.externalAccountIdentifiers?.obfuscatedExternalAccountId !== userId) throw new Error("Purchase could not be verified");
   if (sub.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") await acknowledge(pkg, token, productId, purchaseToken);
   const orderId = `play_${(await sha(purchaseToken)).slice(0, 40)}`;
-  await db().from("payment_orders").upsert({ id: orderId, user_id: userId, tier: plan.tier, interval: plan.interval, amount: priceOf(plan.tier, plan.interval), currency: "USD", provider: "google_play" }, { onConflict: "id", ignoreDuplicates: true });
-  await db().rpc("settle_payment_order", { p_order: orderId, p_ref: orderId });
+  const created = await db().from("payment_orders").upsert({ id: orderId, user_id: userId, tier: plan.tier, interval: plan.interval, amount: priceOf(plan.tier, plan.interval), currency: "USD", provider: "google_play" }, { onConflict: "id", ignoreDuplicates: true });
+  if (created.error) throw new Error("Purchase could not be recorded");
+  const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: orderId });
+  if (settled.error) throw new Error("Purchase could not be activated");
   return { orderId };
 }
 

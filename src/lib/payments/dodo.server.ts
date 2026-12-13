@@ -26,14 +26,24 @@ export async function createDodoCheckout(userId: string, email: string, tier: st
   const orderId = `ceyo_${crypto.randomUUID().replace(/-/g, "")}`;
   const { error } = await db().from("payment_orders").insert({ id: orderId, user_id: userId, tier, interval, amount: usd, currency: "USD", usd_amount: usd, provider: "dodo", method: "dodo" });
   if (error) throw new Error(error.message);
-  const session = await dodo("/checkouts", { method: "POST", body: JSON.stringify({
-    product_cart: [{ product_id: product, quantity: 1 }],
-    customer: email ? { email } : undefined,
-    billing_address: /^[A-Z]{2}$/.test(country) ? { country } : undefined,
-    metadata: { order_id: orderId, user_id: userId },
-    return_url: `${origin}/settings/plans?order=${orderId}`,
-  }) });
-  await db().from("payment_orders").update({ checkout_ref: session.session_id }).eq("id", orderId);
+  let session: Record<string, unknown>;
+  try {
+    session = await dodo("/checkouts", { method: "POST", body: JSON.stringify({
+      product_cart: [{ product_id: product, quantity: 1 }],
+      customer: email ? { email } : undefined,
+      billing_address: /^[A-Z]{2}$/.test(country) ? { country } : undefined,
+      metadata: { order_id: orderId, user_id: userId },
+      return_url: `${origin}/settings/plans?order=${orderId}`,
+    }) });
+    if (typeof session.session_id !== "string" || !session.session_id || typeof session.checkout_url !== "string" || !session.checkout_url) {
+      throw new Error("Dodo checkout could not start");
+    }
+  } catch (e) {
+    await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
+    throw e;
+  }
+  const linked = await db().from("payment_orders").update({ checkout_ref: session.session_id }).eq("id", orderId);
+  if (linked.error) throw new Error("Dodo checkout could not be linked to your order");
   return { orderId, url: String(session.checkout_url) };
 }
 
@@ -45,7 +55,8 @@ export async function confirmDodo(userId: string, orderId: string) {
   const s = await dodo(`/checkouts/${encodeURIComponent(o.checkout_ref)}`);
   const st = String(s.payment_status ?? "");
   if (st === "succeeded" && s.payment_id) {
-    await db().rpc("settle_payment_order", { p_order: orderId, p_ref: String(s.payment_id) });
+    const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: String(s.payment_id) });
+    if (settled.error) throw new Error("Payment received but could not be activated yet. Please retry in a moment.");
     return { status: "paid" };
   }
   if (st === "failed" || st === "cancelled") {

@@ -40,7 +40,7 @@ export function normalizePlanTier(plan: string | null | undefined): "free" | Tie
   if (!key || key === "free" || key === "trial" || key === "none") return "free";
   if (/(^|_)(ultra|ultimate|enterprise|business|team|elite|max|premium)(_|$)/.test(key)) return "ultra";
   if (/(^|_)(pro|professional)(_|$)/.test(key)) return "pro";
-  if (/(^|_)(plus|starter|basic|standard)(_|$)/.test(key)) return "plus";
+  if (/(^|_)(plus|starter|basic|standard|paid|member|subscriber|subscription)(_|$)/.test(key)) return "plus";
   return "free";
 }
 export const isPaidPlanName = (plan: string | null | undefined): boolean => normalizePlanTier(plan) !== "free";
