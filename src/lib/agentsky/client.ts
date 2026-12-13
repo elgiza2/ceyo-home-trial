@@ -9,6 +9,8 @@ import { readEventStream } from "./readEventStream";
 import { isInternalMessage } from "./internalMessages";
 import { newestTimelineIds } from "./botTimeline";
 import { insertLiveEvents, orderHistoryEvents } from "./orderEvents";
+import { HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
+export { HISTORY_FIRST_PAGE, HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
 
@@ -66,12 +68,21 @@ export class AgentApiError extends Error {
 const db = supabase as any;
 const COLORS: AgentColor[] = ["aurora", "ocean", "ember", "mint", "sun", "rose", "mono"];
 
-async function uid(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  const id = data.session?.user.id;
-  if (!id) throw new AgentApiError(401, "unauthorized", "Sign in required");
-  return id;
+let uidInFlight: Promise<string> | null = null;
+function uid(): Promise<string> {
+  // Bootstrap, sessions, groups and history all ask for the user at once on
+  // open; share one getSession instead of racing several (a refresh, when
+  // due, then also happens once). Only the in-flight call is shared — the
+  // next call re-reads, so sign-out/account switch is never masked.
+  uidInFlight ??= (async () => {
+    const { data } = await supabase.auth.getSession();
+    const id = data.session?.user.id;
+    if (!id) throw new AgentApiError(401, "unauthorized", "Sign in required");
+    return id;
+  })().finally(() => { uidInFlight = null; });
+  return uidInFlight;
 }
+
 function fail(error: any): never {
   throw new AgentApiError(500, error?.code || "error", error?.message || "Request failed");
 }
@@ -489,50 +500,70 @@ export const agentApi = {
     if (!data) throw new AgentApiError(404, "not_found", "Message not found");
     return { pinned };
   },
-  events: async (id: string) => {
+  events: async (id: string, opts: HistoryOptions = {}) => {
     const user = await uid();
-    // The conversation row and the channel list are independent: fetch them in
-    // parallel instead of one round trip after the other.
-    const [{ data: current, error: currentError }, { data: channels, error: channelError }] = await Promise.all([
+    const limit = Math.max(1, Math.min(HISTORY_LIMIT, opts.limit ?? HISTORY_LIMIT));
+    const before = opts.before;
+    // A page of `limit` messages spans at most `limit` threads; +50 slack
+    // covers empty/internal-only threads (the old fixed 200 for 150).
+    const maxTimelineThreads = Math.min(200, limit + 50);
+    const timelinePage = (botId: string, offset: number) =>
+      db.from("conversations").select("id,bot_id,group_id,created_at").eq("user_id", user).eq("bot_id", botId).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 199);
+    const channelList = () => db.from("channel_identities").select("conversation_id").eq("user_id", user).limit(500);
+    // With a bot hint the timeline scan and channel list start in parallel
+    // with the conversation lookup (one round trip saved on open); without
+    // one they start together as soon as the row names the bot. The channel
+    // list is only fetched when a bot timeline may need it.
+    const hint = opts.botIdHint || null;
+    const [currentRes, hintChannels, hintThreads] = await Promise.all([
       db.from("conversations").select("id,bot_id,group_id,created_at").eq("id", id).eq("user_id", user).single(),
-      db.from("channel_identities").select("conversation_id").eq("user_id", user).limit(500),
+      hint ? channelList() : Promise.resolve(null),
+      hint ? timelinePage(hint, 0) : Promise.resolve(null),
     ]);
-    if (currentError) fail(currentError);
-    if (channelError) fail(channelError);
-    const channelIds = new Set<string>((channels || []).map((c: any) => c.conversation_id));
+    if (currentRes.error) fail(currentRes.error);
+    const current = currentRes.data;
     let threadIds = [id];
-    if (current.bot_id && !channelIds.has(id)) {
-      // Only the latest 150 messages are ever shown, and 150 messages span at
-      // most 150 threads, so the bot timeline only needs its newest threads.
-      // The old code paged through EVERY conversation of this bot from the
-      // oldest one up — an unbounded sequential scan that made opening a
-      // well-used bot chat take many seconds on a cold load. Scan newest-first
-      // and stop as soon as enough threads are collected (one page in practice).
-      const MAX_TIMELINE_THREADS = 200;
-      const rows: any[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data: page, error } = await db.from("conversations").select("id,bot_id,group_id,created_at").eq("user_id", user).eq("bot_id", current.bot_id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 499);
-        if (error) fail(error);
-        rows.push(...page);
-        if (page.length < 500) break;
-        if (newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, MAX_TIMELINE_THREADS).length >= MAX_TIMELINE_THREADS) break;
+    if (current.bot_id) {
+      const useHint = hint === current.bot_id;
+      const [channelsRes, firstPage] = useHint
+        ? [hintChannels, hintThreads]
+        : await Promise.all([channelList(), timelinePage(current.bot_id, 0)]);
+      if (channelsRes?.error) fail(channelsRes.error);
+      const channelIds = new Set<string>((channelsRes?.data || []).map((c: any) => c.conversation_id));
+      if (!channelIds.has(id)) {
+        // Scan the bot's threads newest-first and stop as soon as enough are
+        // collected (one 200-row page in practice; the old code fetched 500
+        // rows even for a 40-message first page).
+        const rows: any[] = [];
+        let pageRes: any = firstPage;
+        for (let offset = 0; ; offset += 200) {
+          if (offset > 0) pageRes = await timelinePage(current.bot_id, offset);
+          if (pageRes.error) fail(pageRes.error);
+          const page = pageRes.data ?? [];
+          rows.push(...page);
+          if (page.length < 200) break;
+          if (newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, maxTimelineThreads).length >= maxTimelineThreads) break;
+        }
+        threadIds = newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, maxTimelineThreads);
       }
-      threadIds = newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, MAX_TIMELINE_THREADS);
     }
     const data: any[] = [];
-    // Only the latest HISTORY_LIMIT messages are loaded: reading a bot's whole history (with
-    // transcripts and images in metadata) made opening a chat take minutes on phones.
-    const HISTORY_LIMIT = 150;
     const chunks: string[][] = [];
     for (let chunk = 0; chunk < threadIds.length; chunk += 100) chunks.push(threadIds.slice(chunk, chunk + 100));
+    // limit+1 rows per chunk: the extra row proves an older page exists
+    // (hasMore) without a separate count query.
     const pages = await Promise.all(chunks.map(async (ids) => {
-      const { data: page, error } = await db.from("messages").select("id,conversation_id,user_id,role,bot_id,content,metadata,created_at").eq("user_id", user).in("conversation_id", ids).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(HISTORY_LIMIT);
+      let query = db.from("messages").select("id,conversation_id,user_id,role,bot_id,content,metadata,created_at").eq("user_id", user).in("conversation_id", ids);
+      if (before) query = query.or(`created_at.lt."${before.at}",and(created_at.eq."${before.at}",id.lt."${before.id}")`);
+      const { data: page, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
       if (error) fail(error);
       return page ?? [];
     }));
     for (const page of pages) data.push(...page);
     data.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
-    if (data.length > HISTORY_LIMIT) data.splice(0, data.length - HISTORY_LIMIT);
+    const hasMore = data.length > limit;
+    if (hasMore) data.splice(0, data.length - limit);
+    const oldest: HistoryCursor | null = data.length ? { at: data[0].created_at, id: data[0].id } : null;
     const events: RawEvent[] = [];
     let inProgress: string | null = null;
     let resumeClaim: { id: string; transcript: RawEvent[]; createdAt: string } | null = null;
@@ -551,8 +582,10 @@ export const agentApi = {
           const transcript = (Array.isArray(m.metadata.transcript) ? m.metadata.transcript : []) as RawEvent[];
           events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id });
           events.push(...transcript.filter((event) => event.type !== "session.status_running" && !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => event.at ? event : { ...event, at: m.created_at }));
-          if (isFreshProgress(m.metadata)) { inProgress = m.id; continue; }
-          if (m === (data ?? [])[(data ?? []).length - 1] && !running.has(id) && !resumeClaim) { resumeClaim = { id: m.id, transcript, createdAt: m.created_at }; continue; }
+          // Only the newest page may watch/resume a reply; an older page is
+          // display-only (its in-progress rows are long finished or cut).
+          if (!before && isFreshProgress(m.metadata)) { inProgress = m.id; continue; }
+          if (!before && m === (data ?? [])[(data ?? []).length - 1] && !running.has(id) && !resumeClaim) { resumeClaim = { id: m.id, transcript, createdAt: m.created_at }; continue; }
           events.push({ id: m.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: m.id + "-cut" }] });
           events.push({ id: m.id + "-idle", type: "session.status_idle", stop_reason: { type: "interrupted" } });
           continue;
@@ -586,15 +619,15 @@ export const agentApi = {
     }
     // A message saved just before a reload whose reply never started: start it once.
     const last = [...(data || [])].reverse().find((m: any) => !isInternalMessage(m.metadata));
-    if (!inProgress && !running.has(id) && last?.role === "user" && conversationIdOf(last) === id) {
+    if (!before && !inProgress && !running.has(id) && last?.role === "user" && conversationIdOf(last) === id) {
       const age = Date.now() - Date.parse(last.created_at);
       let done = true;
       try { done = sessionStorage.getItem(resumeKey(last.id)) === "1"; if (!done) sessionStorage.setItem(resumeKey(last.id), "1"); } catch { /* storage unavailable: skip */ }
       if (!done && age > 12000 && age < 10 * 60000) { const claim = newLive(); running.set(id, claim); void startReply(id, claim).catch(() => {}); }
     }
-    const live = running.get(id);
+    const live = before ? null : running.get(id);
     const ids = new Set(events.map((event) => event.id));
-    return { events: orderHistoryEvents([...events, ...(live?.events || []).filter((event) => !ids.has(event.id))]), status: live ? "running" : "idle" };
+    return { events: orderHistoryEvents([...events, ...(live?.events || []).filter((event) => !ids.has(event.id))]), status: (live ? "running" : "idle") as "running" | "idle", hasMore, oldest };
   },
   send: (id: string, text: string, images?: string[], messageId?: string, origin?: RecordingOrigin) => addUserMessage(id, text, images, messageId, origin),
   sendInternal: (id: string, text: string) => addUserMessage(id, text, [], crypto.randomUUID(), {}, true),

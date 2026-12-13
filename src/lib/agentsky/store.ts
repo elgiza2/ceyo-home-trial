@@ -39,11 +39,19 @@ const set = (p: Partial<State>) => {
 
 let loading: Promise<void> | null = null;
 let loadGeneration = 0;
+let lastLoadedAt = 0;
+/** Non-forced loads inside this window reuse the snapshot: mounting the hub
+ *  asked for the workspace three times (page effect, store effect, groups
+ *  refresh), each refetching bots+sessions and competing with the chat
+ *  history fetch on open. Forced loads (mutations, retry, account switch)
+ *  always refetch. */
+const WORKSPACE_FRESH_MS = 15_000;
 let workspaceOwner: string | null | undefined;
 let authSyncStarted = false;
 
 export function loadWorkspace(force = false) {
   if (loading && !force) return loading;
+  if (!force && state.ready && !state.error && Date.now() - lastLoadedAt < WORKSPACE_FRESH_MS) return Promise.resolve();
   const generation = ++loadGeneration;
   const request = (async () => {
     try {
@@ -55,6 +63,7 @@ export function loadWorkspace(force = false) {
       if (generation !== loadGeneration) return;
       if (bootstrapResult.status === "rejected") throw bootstrapResult.reason;
       const b = bootstrapResult.value;
+      lastLoadedAt = Date.now();
       const sessions = sessionsResult.status === "fulfilled" ? sessionsResult.value.sessions : [];
       set({
         ready: true,
@@ -85,6 +94,7 @@ function syncWorkspaceOwner(userId: string | null) {
   workspaceOwner = userId;
   loadGeneration++;
   loading = null;
+  lastLoadedAt = 0;
   state = fromCache(userId) ?? emptyState();
   subs.forEach((f) => f());
   if (userId) void loadWorkspace(true);
