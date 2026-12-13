@@ -8,10 +8,10 @@ const hotel = { cardId: "h1", kind: "hotel", title: "Cairo", items: [
 ], actions: [{ id: "book", label: "احجز", primary: true }, { id: "next", label: "غيره" }] };
 
 describe("interactive cards", () => {
-  it("sanitizes: https images only, rating clamped, next action dropped", () => {
+  it("sanitizes: https images (http upgraded), rating clamped, next action dropped", () => {
     const c = sanitizeInteractiveCard(hotel)!;
     expect(c.items).toHaveLength(2);
-    expect(c.items[1].image).toBeUndefined();
+    expect(c.items[1].image).toBe("https://insecure.com/b.jpg"); // http upgraded to https
     expect(c.items[1].rating).toBe(5);
     expect(c.actions.map((a) => a.id)).toEqual(["book"]);
   });

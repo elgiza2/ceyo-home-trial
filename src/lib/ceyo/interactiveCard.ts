@@ -15,7 +15,12 @@ export type InteractiveCardData = {
   questions?: QuizQuestion[]; // quiz/poll/form: same card steps through them
 };
 const KINDS = new Set(["hotel","product","flight","restaurant","place","movie","music","job","weather","news","event","form","comparison","map","file","quiz","poll","generic"]);
-const https = (v: unknown) => typeof v === "string" && /^https:\/\/[^\s]+$/i.test(v) ? v.slice(0, 2000) : undefined;
+const https = (v: unknown) => {
+  if (typeof v !== "string") return undefined;
+  const t = v.trim().replace(/^http:\/\//i, "https://");
+  return /^https:\/\/[^\s]+$/i.test(t) ? t.slice(0, 2000) : undefined;
+};
+const imageOf = (it: any) => https(it?.image ?? it?.image_url ?? it?.imageUrl ?? it?.photo ?? it?.photo_url ?? it?.thumbnail ?? it?.thumb ?? (Array.isArray(it?.images) ? (typeof it.images[0] === "string" ? it.images[0] : it.images[0]?.url) : undefined) ?? (Array.isArray(it?.photos) ? (typeof it.photos[0] === "string" ? it.photos[0] : it.photos[0]?.url) : undefined));
 const str = (v: unknown, n: number) => typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined;
 
 export function sanitizeInteractiveCard(raw: unknown): InteractiveCardData | null {
@@ -27,7 +32,7 @@ export function sanitizeInteractiveCard(raw: unknown): InteractiveCardData | nul
     const rating = Number(it?.rating);
     return [{
       id: str(it?.id, 80) || `item-${i}`, title,
-      image: https(it?.image ?? it?.image_url ?? it?.photo),
+      image: imageOf(it),
       rating: Number.isFinite(rating) && rating > 0 ? Math.min(5, rating) : undefined,
       reviews: Number.isFinite(Number(it?.reviews)) && Number(it?.reviews) > 0 ? Math.round(Number(it.reviews)) : undefined,
       price: str(it?.price, 60), subtitle: str(it?.subtitle ?? it?.location ?? it?.address, 200),
