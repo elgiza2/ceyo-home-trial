@@ -41,6 +41,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
   sidRef.current = sessionId;
   const tapGuard = useRef(createTapGuard(700));
   const failedPayloads = useRef(new Map<string, { text: string; images: string[]; origin: RecordingOrigin }>());
+  const lastEventAt = useRef(Date.now());
 
   const reload = useCallback(async (sid: string) => {
     const opened = generation.current;
@@ -147,6 +148,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
             (e) => {
               if (ctl.signal.aborted || sidRef.current !== sid) return;
               retry = 0;
+              lastEventAt.current = Date.now();
               if (e.type === "session.reconnecting") { setConnection("reconnecting"); return; }
               if (!e.id || seen.current.has(e.id)) return;
               if (e.type === "session.status_running") setRunning(true);
@@ -184,6 +186,22 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
       pending = [];
     };
   }, [sessionId, reload, loadRequests, lang]);
+
+  // Typing-indicator watchdog: a running reply emits events (text, tool
+  // calls, 20s progress heartbeats). 90s of total silence means the stream
+  // died without a terminal event — reload history, which sets running
+  // from the server's real status and clears the indicator if it finished.
+  useEffect(() => {
+    if (!running || !sessionId) return;
+    lastEventAt.current = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastEventAt.current < 90_000) return;
+      lastEventAt.current = Date.now();
+      const sid = sidRef.current;
+      if (sid) void reload(sid).catch(() => { setRunning(false); setStopping(false); });
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [running, sessionId, reload]);
 
   // A background job finished for this chat: show its result.
   useEffect(() => onSessionChanged((sid) => { if (sid === sidRef.current) void reload(sid).catch(() => {}); }), [reload]);
