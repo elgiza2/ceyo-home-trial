@@ -88,6 +88,10 @@ function FormattedAnswerContent({ text, onSend, decorate }: { text: string; onSe
       img: ({ src, alt }) => <MarkdownImage src={src} alt={alt} />,
       p: ({ children }) => <p>{decorate ? decorate(children) : children}</p>,
       li: ({ children }) => <li>{decorate ? decorate(children) : children}</li>,
+      // Code is always LTR, even inside an RTL (Arabic) bubble: without this
+      // the bidi algorithm reorders operators/parentheses and garbles code.
+      pre: ({ children }) => <pre dir="ltr" className="cx-code-block" style={{ direction: "ltr", textAlign: "left", unicodeBidi: "isolate" }}>{children}</pre>,
+      code: ({ className, children }) => <code dir="ltr" className={className} style={{ direction: "ltr", textAlign: "left", unicodeBidi: "isolate" }}>{children}</code>,
       table: ({ children }) => <div className="cx-answer-table" role="region" aria-label="Answer table" tabIndex={0}><table>{children}</table></div>,
     }}>{normalizeMathDelimiters(part.content)}</ReactMarkdown>)}</div>;
 }
