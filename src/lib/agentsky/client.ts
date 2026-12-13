@@ -87,9 +87,14 @@ const running = new Map<string, Live>();
 
 /** The server keeps working after the connection drops (app closed, phone locked):
  *  wait for the saved answer instead of reporting a failure. */
+/** After a dropped stream, how long to wait for the server's saved reply
+ *  before surfacing an error and clearing the typing indicator. Bounded:
+ *  the old ~13-minute wait left "typing…" stuck long after the reply died. */
+export const SAVED_REPLY_WAIT_MS = 120_000;
 async function waitForSavedReply(sessionId: string, signal: AbortSignal): Promise<boolean> {
   const since = new Date(Date.now() - 5000).toISOString();
-  for (let i = 0; i < 200 && !signal.aborted; i++) {
+  const deadline = Date.now() + SAVED_REPLY_WAIT_MS;
+  for (let i = 0; Date.now() < deadline && !signal.aborted; i++) {
     await new Promise((r) => setTimeout(r, i < 10 ? 2000 : 4000));
     const { data } = await withTimeout<any>(db.from("messages").select("id").eq("conversation_id", sessionId).eq("role", "assistant").gt("created_at", since).neq("content", "").limit(1).maybeSingle(), 10_000, "saved-reply check timed out").catch(() => ({ data: null }));
     if (data) return true;
@@ -175,7 +180,8 @@ async function startReply(sessionId: string, claimed?: Live) {
     throw new AgentApiError(401, "unauthorized", "Sign in required");
   }
   let failed = false;
-  const push = (e: RawEvent) => { if (e.type === "session.error") failed = true; appendLive(live, e); };
+  let sawTerminal = false;
+  const push = (e: RawEvent) => { if (e.type === "session.error") failed = true; if (e.type === "session.status_idle" || e.type === "session.error") sawTerminal = true; appendLive(live, e); };
   void (async () => {
     let headerTimedOut = false;
     try {
@@ -199,6 +205,10 @@ async function startReply(sessionId: string, claimed?: Live) {
       else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.reconnecting" }); return waitForSavedReply(sessionId, live.ctl.signal); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       else push({ id: crypto.randomUUID(), type: "session.error", message: /^(fetch failed|failed to fetch|network|load failed)/i.test(String(e?.message)) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : "Something went wrong. Please send it again." } as RawEvent);
     } finally {
+      // Completion/timeout/error must ALWAYS clear the typing indicator:
+      // if the stream simply ended (server closed without an idle event),
+      // synthesize the terminal event the UI is waiting for.
+      if (!sawTerminal) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: live.ctl.signal.aborted ? "interrupted" : "end_turn" } });
       if (running.get(sessionId) === live) running.delete(sessionId);
     }
     // A message sent in the last moment of a run may have missed it: answer it now.

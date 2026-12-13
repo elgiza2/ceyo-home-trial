@@ -196,6 +196,9 @@ const L = {
     scrolled: "Scrolled the page",
     image: "Created an image",
     video: "Prepared a video",
+    makingVideo: "Making the video (with voiceover)",
+    makingPdf: "Making the PDF",
+    voiceover: "Recording the voiceover",
     helper: (t: string) => (t ? `Started a helper: ${t}` : "Started a helper agent"),
     command: "Ran a command",
     edit: (f: string) => (f ? `Edited ${f}` : "Edited a file"),
@@ -218,6 +221,9 @@ const L = {
     scrolled: "نزل في الصفحة",
     image: "عمل صورة",
     video: "جهز فيديو",
+    makingVideo: "بيعمل الفيديو (بالتعليق الصوتي)",
+    makingPdf: "بيعمل ملف PDF",
+    voiceover: "بيسجل التعليق الصوتي",
     helper: (t: string) => (t ? `شغّل مساعد: ${t}` : "شغّل وكيل مساعد"),
     command: "شغّل أمر",
     edit: (f: string) => (f ? `عدّل ${f}` : "عدّل ملف"),
@@ -239,6 +245,9 @@ export function describeTool(name: string, args: any, lang: Lang): { kind: StepK
   if (n.startsWith("apify_")) return { kind: n.includes("search") ? "search" : "read", label: lang === "ar" ? "براجع المحتوى المتاح" : "Checking available content" };
   if (n.includes("generate_image") || n === "image_generate") return { kind: "image", label: t.image };
   if (n.includes("generate_video")) return { kind: "video", label: t.video };
+  if (/video|montage/.test(n)) return { kind: "video", label: t.makingVideo };
+  if (n.includes("voiceover")) return { kind: "video", label: t.voiceover };
+  if (n.includes("pdf")) return { kind: "file", label: t.makingPdf };
   if (n.includes("ask_user")) return { kind: "ask", label: t.ask };
   if (n.includes("create_task")) return { kind: "task", label: t.task(short(firstText(a.title, a.name, a.task), 50)) };
   if (n.includes("update_plan")) return { kind: "plan", label: t.plan };
@@ -322,7 +331,8 @@ type Flat =
   | { k: "run"; messageId?: string; pinned?: boolean; morning?: import("@/lib/ceyo/morningRecord").MorningMessageMeta }
   | { k: "idle"; reason: string }
   | { k: "interrupt" }
-  | { k: "error"; message: string };
+  | { k: "error"; message: string }
+  | { k: "progress"; callId: string; elapsedMs: number };
 
 function flatten(events: RawEvent[]): Flat[] {
   const out: Flat[] = [];
@@ -372,6 +382,11 @@ function flatten(events: RawEvent[]): Flat[] {
       case "agent.tool_result":
         pushPart(e.part, e.id, 0);
         break;
+      case "agent.progress": {
+        const part: any = (e as any).part || {};
+        if (part.call_id) out.push({ k: "progress", callId: part.call_id, elapsedMs: Number(part.elapsed_ms) || 0 });
+        break;
+      }
       case "session.status_running":
         out.push({ k: "run", messageId: e.messageId, pinned: e.pinned, morning: e.morning });
         break;
@@ -593,6 +608,17 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
             if (i >= 0) t.cards[i] = card;
             else t.cards.push(card);
           }
+        }
+        break;
+      }
+      case "progress": {
+        // Long tool heartbeat: the active step shows real elapsed time
+        // instead of a frozen typing indicator for minutes.
+        const step = callSteps.get(f.callId);
+        if (step && step.status === "active") {
+          const secs = Math.round(f.elapsedMs / 1000);
+          step.detail = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
+          if (!/…|\.\.\./.test(step.label)) step.label = `${step.label}…`;
         }
         break;
       }

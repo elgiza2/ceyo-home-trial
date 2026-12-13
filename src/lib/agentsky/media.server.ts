@@ -3,6 +3,7 @@
  *  from AgentSky and streams the bytes, so links keep working without a storage bucket. */
 import { AgentSkyError, gateway, sign, verify } from "./agentsky.server";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/api/supabaseServerConfig";
+import { enhanceImagePrompt } from "@/lib/ceyo/imageDraw";
 
 export type Tier = "free" | "pro";
 export type MediaKind = "image" | "video";
@@ -27,7 +28,7 @@ export const MEDIA_MODELS: MediaModel[] = [
     tier: "pro",
     provider: "google",
     endpoint: "gemini-3.1-flash-image-preview",
-    build: ({ prompt, aspect }) => ({ prompt, aspect_ratio: aspect }),
+    build: ({ prompt, aspect }) => ({ prompt: enhanceImagePrompt(prompt, aspect), aspect_ratio: aspect }),
   },
   {
     id: "vid-fast",
