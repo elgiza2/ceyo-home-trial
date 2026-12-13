@@ -20,26 +20,49 @@ export function readCache<T>(key: string, owner = cachedOwner()): T | null {
   } catch { return null; }
 }
 
-export function writeCache(key: string, value: unknown, owner = cachedOwner()): void {
-  if (!owner || typeof window === "undefined") return;
+/** Returns false when the entry was dropped (over the size cap or quota),
+ *  so callers with a trimmable value (chat history) can retry smaller
+ *  instead of silently losing the cache on every open. */
+export function writeCache(key: string, value: unknown, owner = cachedOwner()): boolean {
+  if (!owner || typeof window === "undefined") return false;
   try {
     const raw = JSON.stringify({ o: owner, v: value });
-    if (raw.length > MAX_BYTES) return;
+    if (raw.length > MAX_BYTES) return false;
     localStorage.setItem(PREFIX + owner + ":" + key, raw);
+    return true;
   } catch {
     /* quota full: caching is best-effort */
+    return false;
   }
 }
 
-/** Drop null/id-less rows from cached lists so a corrupt entry can't crash a screen. */
+/** Drop null/id-less rows from cached lists so a corrupt entry can't crash a screen.
+ *  Identity-preserving: a clean value (the common case — up to 400KB of chat
+ *  history) is returned as parsed instead of being deep-copied object by
+ *  object on every read. */
 function clean(v: unknown): unknown {
   if (Array.isArray(v)) {
-    return v.filter((r) => r != null && (typeof r !== "object" || !("id" in (r as object)) || (r as { id: unknown }).id != null)).map(clean);
+    let out: unknown[] | null = null;
+    for (let i = 0; i < v.length; i++) {
+      const row = v[i];
+      if (row == null || (typeof row === "object" && "id" in (row as object) && (row as { id: unknown }).id == null)) {
+        out ??= v.slice(0, i);
+        continue;
+      }
+      const cleaned = clean(row);
+      if (out) out.push(cleaned);
+      else if (cleaned !== row) { out = v.slice(0, i); out.push(cleaned); }
+    }
+    return out ?? v;
   }
   if (v && typeof v === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) out[k] = clean(x);
-    return out;
+    let out: Record<string, unknown> | null = null;
+    for (const [k, x] of Object.entries(v)) {
+      const cleaned = clean(x);
+      if (out) out[k] = cleaned;
+      else if (cleaned !== x) { out = { ...(v as Record<string, unknown>) }; out[k] = cleaned; }
+    }
+    return out ?? v;
   }
   return v;
 }
