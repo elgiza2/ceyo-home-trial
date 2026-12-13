@@ -244,7 +244,10 @@ export class SpeechSentenceStream {
     this.fenceTail = "";
     // Hold a possible partial fence marker at the end.
     const partial = text.match(/`{1,2}$/);
-    if (partial && !this.inFence) { this.fenceTail = partial[0]; text = text.slice(0, -partial[0].length); }
+    // Hold a split fence marker on BOTH sides: a closing ``` split across
+    // chunks ("`" + "``\n…") must still close the fence, or every sentence
+    // after the code block is swallowed as code and never spoken.
+    if (partial) { this.fenceTail = partial[0]; text = text.slice(0, -partial[0].length); }
     let visible = "";
     let i = 0;
     while (i < text.length) {

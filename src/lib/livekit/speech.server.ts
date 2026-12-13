@@ -79,24 +79,28 @@ export function decodeWav(bytes: Uint8Array): { pcm: Int16Array; sampleRate: num
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const str = (at: number, n: number) => String.fromCharCode(...bytes.subarray(at, at + n));
   if (str(0, 4) !== "RIFF" || str(8, 4) !== "WAVE") throw new Error("Upload a WAV recording.");
-  const audioFormat = v.getUint16(20, true);
-  const channels = v.getUint16(22, true);
-  const sampleRate = v.getUint32(24, true);
-  const bitsPerSample = v.getUint16(34, true);
-  if (audioFormat !== 1 || bitsPerSample !== 16 || channels < 1 || channels > 2 || !sampleRate) {
-    throw new Error("Upload a 16-bit PCM WAV recording.");
-  }
-  // Find the data chunk (fmt may not be exactly 16 bytes).
-  let offset = 12;
+  // Walk the RIFF chunks: fmt is not guaranteed to be first (LIST/JUNK/fact
+  // chunks may precede it) and odd-sized chunks carry one pad byte, which
+  // must be skipped or the data chunk is never found.
+  let fmtAt = -1;
   let dataAt = -1;
   let dataLen = 0;
+  let offset = 12;
   while (offset + 8 <= bytes.length) {
     const id = str(offset, 4);
     const size = v.getUint32(offset + 4, true);
-    if (id === "data") { dataAt = offset + 8; dataLen = size; break; }
-    offset += 8 + size;
+    if (id === "fmt " && size >= 16 && offset + 8 + 16 <= bytes.length) fmtAt = offset + 8;
+    if (id === "data") { dataAt = offset + 8; dataLen = size; if (fmtAt >= 0) break; }
+    offset += 8 + size + (size % 2);
   }
-  if (dataAt < 0) throw new Error("Upload a WAV recording.");
+  if (fmtAt < 0 || dataAt < 0) throw new Error("Upload a WAV recording.");
+  const audioFormat = v.getUint16(fmtAt, true);
+  const channels = v.getUint16(fmtAt + 2, true);
+  const sampleRate = v.getUint32(fmtAt + 4, true);
+  const bitsPerSample = v.getUint16(fmtAt + 14, true);
+  if (audioFormat !== 1 || bitsPerSample !== 16 || channels < 1 || channels > 2 || !sampleRate) {
+    throw new Error("Upload a 16-bit PCM WAV recording.");
+  }
   const total = Math.min(dataLen, bytes.length - dataAt);
   const frames = Math.floor(total / 2 / channels);
   const pcm = new Int16Array(frames);
@@ -211,21 +215,35 @@ export async function transcribePcm(
     stream.pushFrame(await makeAudioFrame(input));
     stream.flush();
     stream.endInput();
-    let text = "";
+    // SpeechEventType.FINAL_TRANSCRIPT = 2: each final event is one finished
+    // segment, and the complete transcript is the finals joined (SDK docs).
+    // Keeping only the last event dropped every earlier segment of a longer
+    // recording. Interim events are partial prefixes of the NEXT segment, so
+    // they are only a fallback when no final ever arrives.
+    const FINAL_TRANSCRIPT = 2;
+    const finals: string[] = [];
     let words: WordTiming[] = [];
+    let interimText = "";
+    let interimWords: WordTiming[] = [];
     for await (const event of stream) {
       const alt = event.alternatives?.[0];
       if (!alt?.text?.trim()) continue;
-      // Interim events are partial prefixes of the final transcript; the last
-      // non-empty alternatives block is the final text.
-      text = alt.text.trim();
-      words = (alt.words || []).map((w) => ({
+      const timed = (alt.words || []).map((w) => ({
         text: w.text,
         start: w.startTime ?? 0,
         end: w.endTime ?? w.startTime ?? 0,
       }));
+      if ((event as { type?: number }).type === FINAL_TRANSCRIPT) {
+        finals.push(alt.text.trim());
+        words = [...words, ...timed];
+      } else {
+        interimText = alt.text.trim();
+        interimWords = timed;
+      }
     }
-    return { text, words };
+    return finals.length
+      ? { text: finals.join(" "), words }
+      : { text: interimText, words: interimWords };
   } finally {
     try { await stream.close(); } catch { /* already closed */ }
     try { await stt.close?.(); } catch { /* already closed */ }
