@@ -22,7 +22,7 @@ async function handle(request: Request) {
   }
   const { checkUsageAvailable, chargeUsage, usageFailure } = await import("@/lib/ceyo/usage.server");
   try {
-    await checkUsageAvailable(auth.db);
+    await checkUsageAvailable(auth.db, auth.userId);
     await chargeUsage(auth.userId, `quick-tool:${operationId}`);
   } catch (error) {
     return usageFailure(error);

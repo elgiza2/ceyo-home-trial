@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/voice-transcribe")({ server: { handle
     const auth = await authenticate(request).catch(() => null);
     if (!auth) return Response.json({ error: "Please sign in" }, { status: 401 });
     const { checkUsageAvailable, usageFailure } = await import("@/lib/ceyo/usage.server");
-    try { await checkUsageAvailable(auth.db); } catch (error) { return usageFailure(error); }
+    try { await checkUsageAvailable(auth.db, auth.userId); } catch (error) { return usageFailure(error); }
     try {
       const form = await request.formData();
       const file = form.get("file");

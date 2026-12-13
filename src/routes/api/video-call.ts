@@ -17,7 +17,7 @@ async function handle(request: Request) {
   const { getUsageStatus, usageFailure } = await import("@/lib/ceyo/usage.server");
   let isPaid: boolean;
   let hasAccess: boolean;
-  try { ({ isPaid, hasAccess } = await getUsageStatus(auth.db)); } catch (error) { return usageFailure(error); }
+  try { ({ isPaid, hasAccess } = await getUsageStatus(auth.db, auth.userId)); } catch (error) { return usageFailure(error); }
   // Free-plan accounts get the limited one-minute call; full-length calls stay on paid plans.
   if (!hasAccess) return Response.json({ error: "Subscribe to start video calls.", code: "subscription_required" }, { status: 402, headers: noStore });
   const parsed = input.safeParse(await request.json().catch(() => null));

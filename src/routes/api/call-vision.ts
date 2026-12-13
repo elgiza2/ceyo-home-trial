@@ -15,7 +15,7 @@ async function handle(request: Request) {
   const auth = await authenticate(request).catch(() => null);
   if (!auth) return Response.json({ error: "Please sign in" }, { status: 401, headers: noStore });
   const { checkUsageAvailable, chargeUsage, usageFailure } = await import("@/lib/ceyo/usage.server");
-  try { await checkUsageAvailable(auth.db); } catch (error) { return usageFailure(error); }
+  try { await checkUsageAvailable(auth.db, auth.userId); } catch (error) { return usageFailure(error); }
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid frame" }, { status: 400, headers: noStore });
   const { image, source, language } = parsed.data;

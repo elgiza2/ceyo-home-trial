@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     const { data: conv } = await db.from("conversations").select("id,bot_id,group_id").eq("id", input.data.conversationId).eq("user_id", userId).maybeSingle();
     if (!conv) return new Response("Not found", { status: 404 });
     let status: import("@/lib/ceyo/usage.server").UsageStatus;
-    try { status = await (await import("@/lib/ceyo/usage.server")).getUsageStatus(db); }
+    try { status = await (await import("@/lib/ceyo/usage.server")).getUsageStatus(db, userId); }
     catch (error) { return chatFailure(`${error instanceof Error ? error.message : "Could not check usage"} ${chatDiag(error)}`, "usage_unavailable"); }
     if (!status.hasAccess) return (await import("@/lib/ceyo/subscribeGate.server")).subscribeGateReply(db, userId, conv, status);
     const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, MemoryUnavailableError } = await import("@/lib/ceyo/chatTurn.server");

@@ -6,7 +6,7 @@ async function handle(request: Request) {
   if (!auth) return Response.json({ error: "Please sign in" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   const { checkUsageAvailable, usageFailure, chargeUsage } = await import("@/lib/ceyo/usage.server");
   if (request.method === "POST") {
-    try { await checkUsageAvailable(auth.db); } catch (error) { return usageFailure(error); }
+    try { await checkUsageAvailable(auth.db, auth.userId); } catch (error) { return usageFailure(error); }
   }
 
   if (request.method === "GET") {

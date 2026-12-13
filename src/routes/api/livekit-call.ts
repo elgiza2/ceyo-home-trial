@@ -47,7 +47,7 @@ async function handle(request: Request) {
   const { requireLivekitCredentialsAsync, LIVEKIT_NOT_CONFIGURED } = await import("@/lib/livekit/credentials.server");
   // Usage gate, call language and credentials in parallel (fast call start).
   const [usage, language, creds] = await Promise.all([
-    checkUsageAvailable(db).then(() => null, (error) => error),
+    checkUsageAvailable(db, userId).then(() => null, (error) => error),
     callLanguage(db, userId, b.languageHint || b.language || ""),
     requireLivekitCredentialsAsync().catch(() => null),
   ]);
