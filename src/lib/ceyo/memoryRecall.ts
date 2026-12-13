@@ -191,20 +191,26 @@ export async function loadMemories(
     return q;
   };
   try {
-    const { data, error } = await scoped().order("created_at", { ascending: false }).limit(MEMORY_SCAN_LIMIT);
+    // Facts and rules are independent reads on the pre-first-token path:
+    // run them together instead of paying two serial round trips per turn.
+    // Rules keep their own scan + budget so a long fact history can never
+    // push a correction out of the window. Fail-soft: if the kind
+    // column/query is unavailable, partition the fact scan instead.
+    const [factsRes, ruleRows] = await Promise.all([
+      scoped().order("created_at", { ascending: false }).limit(MEMORY_SCAN_LIMIT),
+      (async (): Promise<MemoryRow[] | null> => {
+        try {
+          const rulesRes = await scoped().eq("kind", "rule").order("created_at", { ascending: false }).limit(RULE_SCAN_LIMIT);
+          return !rulesRes.error && Array.isArray(rulesRes.data) ? rulesRes.data as MemoryRow[] : null;
+        } catch { return null; /* fall back to partitioning the scan below */ }
+      })(),
+    ]);
+    const { data, error } = factsRes;
     if (error) {
       console.warn("[memory] recall failed; continuing without saved context:", error.message);
       return { memories: [], rules: [], block: "", error: String(error.message || "memory unavailable") };
     }
     const scanned = (data ?? []) as MemoryRow[];
-    // Rules fetched separately (own scan + budget) so a long fact history
-    // can never push a correction out of the window. Fail-soft: if the
-    // kind column/query is unavailable, partition the fact scan instead.
-    let ruleRows: MemoryRow[] | null = null;
-    try {
-      const rulesRes = await scoped().eq("kind", "rule").order("created_at", { ascending: false }).limit(RULE_SCAN_LIMIT);
-      if (!rulesRes.error && Array.isArray(rulesRes.data)) ruleRows = rulesRes.data as MemoryRow[];
-    } catch { /* fall back to partitioning the scan below */ }
     const rules = selectRules(ruleRows ?? scanned);
     const ruleIds = new Set(rules.map((r) => r.id).filter(Boolean));
     const facts = rankMemories(

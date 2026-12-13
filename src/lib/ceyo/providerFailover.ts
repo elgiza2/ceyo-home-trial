@@ -90,17 +90,29 @@ export const PROVIDER_FIRST_BYTE_MS: Record<string, number> = {
   mistral: 15_000,
   zai: 15_000,
   megsy: 15_000,
-  cloudflare: 20_000,
-  github: 20_000,
-  openrouter: 20_000,
-  kilo: 20_000,
-  llm7: 20_000,
-  pollinations: 30_000,
+  // Slow / last-resort lanes: headers that have not arrived in 15s mean a
+  // queued or hung gateway, and a healthy fallback sits behind them —
+  // waiting 20-30s here was pure first-token latency. Pollinations (the
+  // very last keyless lane, heavily rate-limited) keeps a little more.
+  cloudflare: 15_000,
+  github: 15_000,
+  openrouter: 15_000,
+  deepseek: 15_000,
+  openai: 15_000,
+  xai: 15_000,
+  together: 15_000,
+  fireworks: 15_000,
+  sambanova: 15_000,
+  nvidia: 15_000,
+  huggingface: 15_000,
+  kilo: 15_000,
+  llm7: 15_000,
+  pollinations: 20_000,
 };
 export const NON_STREAM_FETCH_TIMEOUT_MS = 60_000;
 export function providerFetchTimeoutMs(providerName: string, streaming: boolean): number {
   if (!streaming) return NON_STREAM_FETCH_TIMEOUT_MS;
-  return PROVIDER_FIRST_BYTE_MS[providerName] ?? 20_000;
+  return PROVIDER_FIRST_BYTE_MS[providerName] ?? 15_000;
 }
 
 /** Bounded exponential backoff with jitter for in-request retries. */

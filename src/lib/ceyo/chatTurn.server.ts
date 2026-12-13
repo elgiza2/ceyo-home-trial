@@ -52,23 +52,38 @@ export async function loadChatTurnContext(
   input: { userId: string; conv: ConversationRow; timeZone?: string; extraGuidance?: string },
 ): Promise<ChatTurnContext> {
   const { userId, conv } = input;
-  const [{ data: bot }, { data: profile }, { data: rows }] = await Promise.all([
+  // Everything here is on the pre-first-token path and independent:
+  // bot/profile/history, the persisted context checkpoint, taught skills
+  // and the module loads all run together instead of serially (this used
+  // to be bot+profile+history, then checkpoint, then memory, then skills).
+  // Only memory waits — its ranking query is the latest user message.
+  const promptModule = import("./prompt");
+  const memoryModule = import("./memoryRecall");
+  const flagsModule = import("./featureFlags.server");
+  const [{ data: bot }, { data: profile }, { data: rows }, checkpoint, { data: customSkills }] = await Promise.all([
     conv.bot_id ? db.from("bots").select("id,name,instructions,look").eq("id", conv.bot_id).eq("owner_id", userId).maybeSingle() : Promise.resolve({ data: null }),
     db.from("profiles").select("primary_bot_id,display_name,username").eq("id", userId).maybeSingle(),
     db.from("messages").select("role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(80),
+    // Persisted context checkpoint (Phase 1): reused instead of regenerating
+    // a summary every turn. Fail-soft when the columns are not applied yet.
+    (async () => {
+      try {
+        const cp = await db.from("conversations").select("context_summary,context_summary_at").eq("id", conv.id).eq("user_id", userId).maybeSingle();
+        if (!cp.error && cp.data) {
+          return {
+            summary: String((cp.data as { context_summary?: unknown }).context_summary ?? ""),
+            at: String((cp.data as { context_summary_at?: unknown }).context_summary_at ?? ""),
+          };
+        }
+        if (cp.error) console.warn("[chat] context checkpoint unavailable (schema may not be applied yet):", cp.error.message);
+      } catch (error) { console.warn("[chat] context checkpoint load failed; continuing with full history", error); }
+      return { summary: "", at: "" };
+    })(),
+    conv.bot_id ? db.from("bot_skills").select("name,description,instructions").eq("bot_id", conv.bot_id).eq("user_id", userId).eq("enabled", true).limit(10) : Promise.resolve({ data: [] as { name: string; description: string; instructions: string }[] }),
   ]);
   const cursor = rows?.[0]?.created_at || new Date(0).toISOString();
-  // Persisted context checkpoint (Phase 1): reused instead of regenerating
-  // a summary every turn. Fail-soft when the columns are not applied yet.
-  let contextSummary = "";
-  let summaryAt = "";
-  try {
-    const cp = await db.from("conversations").select("context_summary,context_summary_at").eq("id", conv.id).eq("user_id", userId).maybeSingle();
-    if (!cp.error && cp.data) {
-      contextSummary = String((cp.data as { context_summary?: unknown }).context_summary ?? "");
-      summaryAt = String((cp.data as { context_summary_at?: unknown }).context_summary_at ?? "");
-    } else if (cp.error) console.warn("[chat] context checkpoint unavailable (schema may not be applied yet):", cp.error.message);
-  } catch (error) { console.warn("[chat] context checkpoint load failed; continuing with full history", error); }
+  const contextSummary = checkpoint.summary;
+  const summaryAt = checkpoint.at;
   const historyRows = contextSummary && summaryAt ? (rows || []).filter((r: MessageRow) => r.created_at > summaryAt) : rows || [];
   const history = normalizeChatHistory(historyRows.length ? historyRows : rows || [], { speakerLabels: Boolean(conv.group_id) });
   const contextCheckpoint = {
@@ -78,18 +93,15 @@ export async function loadChatTurnContext(
       if (error) throw new Error(error.message);
     },
   };
-  const { agentPrompt } = await import("./prompt");
+  const [{ agentPrompt }, { loadMemories }, { featureEnabled }] = await Promise.all([promptModule, memoryModule, flagsModule]);
   const primary = profile?.primary_bot_id === conv.bot_id;
   const latestUser = (rows || []).find((m: MessageRow) => m.role === "user" && !(m.metadata as { deleted_at?: unknown } | null)?.deleted_at);
-  const { loadMemories } = await import("./memoryRecall");
   const memory = await loadMemories(db, { userId, botId: conv.bot_id, query: latestUser?.content || "" });
   if (memory.error) throw new MemoryUnavailableError(memory.error);
   const isRecording = (latestUser?.metadata as Record<string, unknown> | null)?.voiceOrigin === "recording";
   const voiceGuidance = isRecording ? "\nThe user sent a voice recording. Your reply will normally be delivered as a voice message. Speak naturally, clearly and concisely in their language, like a friendly conversational voice note. Avoid markdown or lists unless the answer needs code, exact data or links. Never claim to be human." : "";
-  const { data: customSkills } = conv.bot_id ? await db.from("bot_skills").select("name,description,instructions").eq("bot_id", conv.bot_id).eq("user_id", userId).eq("enabled", true).limit(10) : { data: [] };
   const skillGuidance = customSkills?.length ? `\nCustom skills the owner taught you (follow one when its "when to use" matches the request):\n${customSkills.map((k: { name: string; description: string; instructions: string }) => `- ${k.name}: when to use: ${k.description}\n  instructions: ${k.instructions.slice(0, 1000)}`).join("\n")}` : "";
   const userName = profile?.display_name || profile?.username || "";
-  const { featureEnabled } = await import("./featureFlags.server");
   const cardsOff = featureEnabled("cards") ? "" : "\nInteractive cards are paused right now: answer in plain text only — do not emit ```ui or ```widget blocks and do not call card tools.";
   const system = agentPrompt(bot?.name || "Sam", bot?.instructions || "", primary, input.timeZone, userName ? { displayName: userName } : undefined)
     + skillGuidance + voiceGuidance + (input.extraGuidance || "") + cardsOff + memory.block;
@@ -233,12 +245,15 @@ export async function runGroupChatTurn(input: {
   const coordinator = plan.coordinator ?? members[0];
   if (plan.ghostCoordinator) console.warn(`[group] legacy ghost coordinator for group ${conv.group_id}; ${coordinator.name} coordinates until re-save`);
   const order = plan.speakers.length ? plan.speakers : [coordinator];
-  const { data: me } = await db.from("profiles").select("display_name,username").eq("id", userId).maybeSingle();
+  // Profile and shared group memory are independent pre-first-token reads.
+  const [{ data: me }, groupMemory] = await Promise.all([
+    db.from("profiles").select("display_name,username").eq("id", userId).maybeSingle(),
+    conv.group_id
+      ? import("./teamTask.server").then(({ loadGroupMemory }) => loadGroupMemory(db as never, { userId, groupId: conv.group_id, query: lastUser }))
+      : Promise.resolve(""),
+  ]);
   const userName = me?.display_name || me?.username || "";
   const nameLine = userName ? `\nThe user's name is ${JSON.stringify(userName)}; never call them anything else.` : "\nYou don't know the user's name; don't invent one.";
-  const groupMemory = conv.group_id
-    ? await (await import("./teamTask.server")).loadGroupMemory(db as never, { userId, groupId: conv.group_id, query: lastUser })
-    : "";
   let turnProvider: { provider: string; model: string } | undefined;
   const memberProviders: { bot_id: string; provider: string; model: string }[] = [];
 

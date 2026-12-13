@@ -145,7 +145,7 @@ export function withToolTimeout(name: string, run: () => Promise<string>, msOver
 /** One model-stream read that gives up when the provider goes silent (the step is then redone, see `dropped`). */
 // Reasoning deltas count as chunks, so a silent provider is dead, not thinking: cut it fast and move to the next model
 // instead of leaving the user on a spinner for minutes.
-export const STREAM_FIRST_CHUNK_MS = 20_000;
+export const STREAM_FIRST_CHUNK_MS = 15_000;
 export const STREAM_STALL_MS = 30_000;
 /**
  * A model stream that keeps trickling bytes (provider keep-alive comments,
@@ -274,9 +274,9 @@ export async function newsSearch(topic: string, lang = "en"): Promise<string> {
 }
 
 /** Read-only tools that may run at the same time when the model asks for several at once. */
-const PARALLEL_SAFE = new Set(["find_person", "read_vault", "web_search", "news_search", "read_url", "grep_code", "code_outline", "search_stock_media", "find_integration_tools", "list_connected_accounts", "search_documents"]);
+const PARALLEL_SAFE = new Set(["find_person", "read_vault", "web_search", "news_search", "read_url", "grep_code", "code_outline", "search_stock_media", "find_integration_tools", "list_connected_accounts", "search_documents", "find_skills", "load_skill"]);
 /** Discovery tools whose identical calls are answered from this task's cache. */
-const CACHEABLE = new Set(["find_integration_tools", "list_connected_accounts", "code_outline"]);
+const CACHEABLE = new Set(["find_integration_tools", "list_connected_accounts", "code_outline", "find_skills", "load_skill"]);
 
 /** JSON-schema keywords Gemini's OpenAI-compatible layer rejects in tool parameters. */
 const GEMINI_SCHEMA_DROP = new Set(["$schema", "$id", "additionalProperties", "strict", "default", "examples", "deprecated", "readOnly", "writeOnly"]);
@@ -355,7 +355,7 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 /** A model request that never answers must fail fast instead of hanging the
  * reply until the run's hard stop. Streaming attempts get a per-provider
  * first-byte budget (providerFailover.providerFetchTimeoutMs: 12s fast
- * lanes, up to 30s last-resort); this is the non-streaming ceiling, where
+ * lanes, up to 20s last-resort); this is the non-streaming ceiling, where
  * headers only arrive after the whole answer is generated. */
 export const MODEL_FETCH_TIMEOUT_MS = 60_000;
 /** Whole-call budget for one provider request (see cerebrasRequest): every
@@ -387,10 +387,25 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
   // no error; the per-attempt fetch timeout alone does not bound it.
   const callStartedAt = Date.now();
   const coarenaChain = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
+  // Parse the (potentially 60k+) body once: rotations used to re-parse it
+  // for the model, the stream flag and every provider/model variant.
+  let parsedBody: Record<string, unknown> | null = null;
+  try { parsedBody = JSON.parse(body) as Record<string, unknown>; } catch { /* non-JSON passes through */ }
+  const streaming = parsedBody?.stream === true;
   // Cerebras serves exactly two models; if the requested one is rejected as
   // unknown/unavailable, the other still answers instead of killing the reply.
-  let requestedModel = "";
-  try { requestedModel = String(JSON.parse(body)?.model ?? ""); } catch { /* keep fallback only */ }
+  const requestedModel = String(parsedBody?.model ?? "");
+  const bodyVariants = new Map<string, string>();
+  const variantBody = (providerName: string, compat: boolean, coarena: boolean, model: string): string => {
+    const cacheKey = `${providerName}|${model}`;
+    const hit = bodyVariants.get(cacheKey);
+    if (hit !== undefined) return hit;
+    const variant = coarena
+      ? withModel(compat ? withoutProviderExtras(body, providerName) : body, model)
+      : withModel(body, model);
+    bodyVariants.set(cacheKey, variant);
+    return variant;
+  };
   const cerebrasChain = [...new Set([requestedModel, CEREBRAS_FALLBACK_MODEL].filter(Boolean))];
   let keyCursor = 0;
   let modelCursor = 0;
@@ -427,11 +442,9 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     noteTried(compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras");
     let res: Response;
     const providerName = compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras";
-    let streaming = false;
-    try { streaming = JSON.parse(body)?.stream === true; } catch { /* non-streaming budget */ }
     const fetchCtl = fetchSignal(signal, providerFetchTimeoutMs(providerName, streaming));
     try {
-      res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: coarena ? withModel(compat ? withoutProviderExtras(body, (key as CerebrasKey).name) : body, models[modelCursor]) : withModel(body, cerebrasChain[cerebrasModelCursor]) });
+      res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: variantBody(providerName, compat, coarena, coarena ? models[modelCursor] : cerebrasChain[cerebrasModelCursor]) });
     } catch (error) {
       fetchCtl.done();
       // Connection drops ("fetch failed") must not end the reply: open the
@@ -905,6 +918,14 @@ async function runLoopCore(
     const owner = opts.usageOwner;
     addComputerTool("export_project_zip", "Zip a project folder (without node_modules, .git, build output or .env) and send it as a download. Use ONLY when the user explicitly asks for the files or source code.", { path: { type: "string" }, name: { type: "string" } }, ["path"], async (args) => { const z = zipProjectScript(args); await runSh(z.script); return exportArtifact(computer, owner, { path: z.out, name: z.out.split("/").pop(), mime: "application/zip" }, opts.botId); });
   }
+  // Start the key-pool lookup now so it overlaps plan load + tool
+  // registration instead of sitting serially before the first token.
+  // In chatModel mode the per-step completion reads the same pool; this
+  // prewarms its short in-process cache. A hung/empty pool must not kill
+  // the turn: an empty candidate list reaches cerebrasRequest, which
+  // raises the retryable all-providers-down result.
+  const keysPromise = promiseTimeout(getCerebrasKeys(), 15_000, "AI key lookup timed out after 15s")
+    .catch((error) => { console.warn("[agentLoop] key pool lookup failed; treating as all providers down", error); return [] as CerebrasKey[]; });
   let plan: string[] = [];
   // Persistent plan: only when the caller passes a DB client for a real
   // conversation (main chat). Hosted bots / voice / channels pass none and
@@ -961,13 +982,9 @@ async function runLoopCore(
   // Slice mode adds headroom for nudge/verification steps; the slice
   // boundary checks (not this cap) decide when the slice pauses.
   const maxSteps = slice ? slice.maxSteps + 4 : opts.maxSteps ?? MAX_STEPS;
-  // Key-pool lookup is a Supabase query with no timeout of its own: a hung
-  // pool must fail the reply fast with a clear note, never stall it silently.
-  // A hung/empty pool must not kill the turn with a technical error: an
-  // empty candidate list reaches cerebrasRequest, which raises the
-  // retryable all-providers-down result (paused update / job requeue).
-  const keys = opts.chatModel ? [] : await promiseTimeout(getCerebrasKeys(), 15_000, "AI key lookup timed out after 15s")
-    .catch((error) => { console.warn("[agentLoop] key pool lookup failed; treating as all providers down", error); return [] as CerebrasKey[]; });
+  // Started above, overlapping plan load + registration (chatModel mode
+  // only prewarmed the pool cache; its steps fetch through chatModel).
+  const keys = opts.chatModel ? [] : await keysPromise;
   // The system prompt is split in two: messages[0] is the pinned fixed prefix
   // (identity, instructions, saved context) and never changes during the run,
   // so a provider-side prefix cache could reuse it across steps; messages[1]
@@ -1072,6 +1089,10 @@ async function runLoopCore(
   try {
   let streamRetries = 0;
   let providerRetries = 0;
+  // Tool-name list for fake-tool-call detection: rebuilt only when
+  // find_tools activates more tools, not on every step.
+  let toolNamesCache: string[] | null = null;
+  let toolNamesActivated = -1;
   let freshContextTried = false;
   // Provider rejects the request shape (400/422 — e.g. a tool schema a
   // provider will not accept): degrade tools full -> core -> none so the
@@ -1087,6 +1108,25 @@ async function runLoopCore(
       stepsThisSlice++;
       lastCountedStep = step;
     }
+    // Start this step's usage charge now so it overlaps compaction, any
+    // checkpoint summary and prompt build; it is still awaited (and an
+    // exhausted allowance still stops the step) before the model call
+    // below. Charging must never stall or kill a reply: a hung query
+    // warns and continues (the turn was already gated at its start).
+    // One retry on timeout — the operation key makes it idempotent, so
+    // a charge that landed late is not double-counted.
+    const chargeOutcome: Promise<{ error?: unknown }> | null = opts.usageOwner
+      ? (async () => {
+          const owner = opts.usageOwner!;
+          const { chargeUsage } = await import("./usage.server");
+          try {
+            await promiseTimeout(chargeUsage(owner, `${usageRun}:${step}`), 6_000, "Usage check timed out after 6s");
+          } catch (firstError) {
+            if (!/timed out/.test((firstError as Error)?.message || "")) throw firstError;
+            await promiseTimeout(chargeUsage(owner, `${usageRun}:${step}`), 6_000, "Usage check timed out after 6s");
+          }
+        })().then(() => ({}), (error) => ({ error }))
+      : null;
     // Refresh after user steering; append after specialization and saved context.
     compactMessages(messages);
     const overTime = !slice && Date.now() > deadline;
@@ -1118,20 +1158,9 @@ async function runLoopCore(
     const chain = rotateChain(modelsFor(role), modelShift);
     lastTools = [];
     sawScreenshot = false;
-    if (opts.usageOwner) {
-      // Usage charging must never stall or kill a reply: a hung pool query
-      // warns and continues (the turn was already gated at its start). One
-      // retry first — the operation key makes it idempotent, so a charge
-      // that landed late is not double-counted.
-      try {
-        const { chargeUsage } = await import("./usage.server");
-        try {
-          await promiseTimeout(chargeUsage(opts.usageOwner, `${usageRun}:${step}`), 10_000, "Usage check timed out after 10s");
-        } catch (firstError) {
-          if (!/timed out/.test((firstError as Error)?.message || "")) throw firstError;
-          await promiseTimeout(chargeUsage(opts.usageOwner, `${usageRun}:${step}`), 10_000, "Usage check timed out after 10s");
-        }
-      } catch (error) {
+    if (chargeOutcome) {
+      const { error } = await chargeOutcome;
+      if (error) {
         if (/timed out/.test((error as Error)?.message || "")) console.warn("chargeUsage timed out twice; continuing the reply without blocking on it");
         // A background slice pauses on an exhausted daily allowance and
         // resumes after the reset instead of failing the whole task.
@@ -1260,7 +1289,11 @@ async function runLoopCore(
     // Live text: after a short checked prefix the answer streams as it is written (see liveStream.ts).
     let live = false;
     let shown = 0;
-    const toolNames = [...allTools, ...activated].map((t: any) => t?.function?.name).filter(Boolean);
+    if (!toolNamesCache || toolNamesActivated !== activated.length) {
+      toolNamesCache = [...allTools, ...activated].map((t: any) => t?.function?.name).filter(Boolean);
+      toolNamesActivated = activated.length;
+    }
+    const toolNames = toolNamesCache;
     // One reply only: text that may still be replaced (verification draft
     // after tool use, card-intent draft, action nudge) is held unseen
     // until it is final — the user never sees a draft AND its replacement.
@@ -1354,13 +1387,21 @@ async function runLoopCore(
     }
     // The model stream dropped mid-step: nothing from this step was shown yet, so redo it (at most twice) instead of failing the reply.
     // Free plan's daily token limit: provider-reported usage, or a 4-characters-per-token estimate when absent.
-    if (opts.usageOwner) {
-      const estimate = Math.ceil((JSON.stringify(messages).length + JSON.stringify(stepTools).length + text.length + calls.reduce((a, c) => a + (c?.args.length ?? 0), 0)) / 4);
-      // Awaited (bounded): fire-and-forget recording could be cut off when the
-      // reply returns, silently undercounting the daily limit.
-      await promiseTimeout((await import("./usage.server")).recordDailyTokens(opts.usageOwner, stepTokens || estimate), 5_000, "recordDailyTokens timed out").catch((error) => console.warn("recordDailyTokens failed", error));
-    }
+    // Started now, awaited below (with the steering poll, or before a
+    // dropped-stream retry): fire-and-forget recording could be cut off
+    // when the reply returns, silently undercounting the daily limit,
+    // but serially awaiting it delayed tools/final flush by up to 5s.
+    const recordTokens: Promise<void> = opts.usageOwner
+      ? (async () => {
+          const owner = opts.usageOwner!;
+          // Estimate only when the provider reported nothing: stringifying
+          // the whole transcript every step was wasted CPU otherwise.
+          const tokens = stepTokens || Math.ceil((JSON.stringify(messages).length + JSON.stringify(stepTools).length + text.length + calls.reduce((a, c) => a + (c?.args.length ?? 0), 0)) / 4);
+          await promiseTimeout((await import("./usage.server")).recordDailyTokens(owner, tokens), 5_000, "recordDailyTokens timed out");
+        })().catch((error) => console.warn("recordDailyTokens failed", error))
+      : Promise.resolve();
     if (dropped) {
+      await recordTokens;
       // Text already on screen cannot be silently redone — but it also must
       // not kill the task. Keep it, tell the model to continue exactly
       // where it stopped, and redo the step on the next model.
@@ -1423,7 +1464,10 @@ async function runLoopCore(
     const real = calls.filter((c) => c && c.name);
     const seenCallIds = new Set<string>();
     real.forEach((c, idx) => { if (seenCallIds.has(c.id)) c.id = `${c.id}-${idx}`; seenCallIds.add(c.id); });
-    const steer = await poll().catch((e) => { console.warn("[agentLoop] steering poll failed; continuing", (e as Error)?.message); return [] as string[]; });
+    const [steer] = await Promise.all([
+      poll().catch((e) => { console.warn("[agentLoop] steering poll failed; continuing", (e as Error)?.message); return [] as string[]; }),
+      recordTokens,
+    ]);
     if (!real.length) {
       if (!live && !steer.length && !techAskNudged && looksLikeTechnicalAsk(text)) {
         // Asking an everyday user for IDs, code or API steps: find it out with tools instead.
@@ -1554,16 +1598,28 @@ async function runLoopCore(
       tool_calls: real.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.args || "{}" }, ...(c.extra ? { extra_content: c.extra } : {}) })),
     });
     let redirected = false;
-    // Several read-only lookups in one step run together instead of one after another.
+    // Read-only lookups in one step run together instead of one after
+    // another — including a consecutive read-only segment inside a mixed
+    // batch (e.g. web_search + web_search + run_code), which used to run
+    // fully serially because not every call was parallel-safe. Segments
+    // never cross a non-parallel call, so a read still observes every
+    // write the model placed before it.
     const prefetched = new Map<string, Promise<string>>();
     // No prefetch when a gate below may refuse a call before it runs
     // (big-task plan gate on step 0, exact-repeat refusal): a prefetched
     // call has already executed by the time the loop reaches it.
     const gateMayRefuse = (bigTask && !plan.length && step === 0)
       || real.some((c) => { try { return failures.peek(c.name, JSON.parse(c.args || "{}")).giveUp; } catch { return false; } });
-    if (!gateMayRefuse && real.length > 1 && real.every((c) => PARALLEL_SAFE.has(c.name))) {
-      for (const c of real) { let a: any = {}; try { a = JSON.parse(c.args || "{}"); } catch { /* empty */ } const p = execOne(c.name, a); p.catch(() => {}); prefetched.set(c.id, p); }
-    }
+    const startSegment = (from: number) => {
+      if (gateMayRefuse) return;
+      for (let j = from; j < real.length && PARALLEL_SAFE.has(real[j].name); j++) {
+        const c = real[j];
+        if (prefetched.has(c.id)) continue;
+        let a: any = {}; try { a = JSON.parse(c.args || "{}"); } catch { /* empty */ }
+        if (a && typeof a === "object" && !Array.isArray(a)) a = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== null));
+        const p = execOne(c.name, a); p.catch(() => {}); prefetched.set(c.id, p);
+      }
+    };
     for (let index = 0; index < real.length; index++) {
       const c = real[index];
       signal.throwIfAborted();
@@ -1623,6 +1679,9 @@ async function runLoopCore(
           continue;
         }
       }
+      // Gates for this call passed: start its read-only segment now so
+      // the lookups overlap the per-call steering polls below.
+      if (PARALLEL_SAFE.has(c.name)) startSegment(index);
       toolsUsed++;
       lastTools.push(c.name);
       if (c.name === "browser" && args.action === "look") sawScreenshot = true;

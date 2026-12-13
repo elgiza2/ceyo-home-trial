@@ -33,6 +33,31 @@ const tool = z.object({
   }),
 });
 
+type ParsedTool = { type: "function"; function: { name: string; description: string; parameters: Record<string, unknown> } };
+/**
+ * Tool definitions are immutable registration objects reused every step;
+ * zod-parsing the whole catalogue (dozens of schemas) before every model
+ * call was pure pre-first-token CPU. Cache the parsed form per definition
+ * object — a new/changed definition is a new object and parses fresh.
+ */
+const parsedToolCache = new WeakMap<object, ParsedTool>();
+function parseTool(t: any): ParsedTool {
+  const hit = parsedToolCache.get(t);
+  if (hit) return hit;
+  const parsed = tool.parse(t);
+  const out: ParsedTool = {
+    type: "function",
+    function: {
+      name: parsed.function?.name ?? "",
+      description: parsed.function?.description ?? "",
+      // Several providers 400 on a function tool with no parameters schema.
+      parameters: (parsed.function?.parameters ?? { type: "object", properties: {} }) as Record<string, unknown>,
+    },
+  };
+  parsedToolCache.set(t, out);
+  return out;
+}
+
 /** Adapt the Cerebras OpenAI-compatible SSE to the existing agent-loop transcript. */
 export async function chatModelResponse(
   messages: unknown[],
@@ -93,18 +118,9 @@ export async function chatModelResponse(
       if (m.role === "user") return { role: "user" as const, content: m.content ?? "" };
       return { role: "system" as const, content: m.content ?? "" };
     });
-  const parsedTools = z
-    .array(tool)
-    .parse((Array.isArray(tools) ? tools : []).filter((t: any) => t?.type === "function" && typeof t?.function?.name === "string"))
-    .map((t) => ({
-      type: "function" as const,
-      function: {
-        name: t.function?.name ?? "",
-        description: t.function?.description ?? "",
-        // Several providers 400 on a function tool with no parameters schema.
-        parameters: t.function?.parameters ?? { type: "object", properties: {} },
-      },
-    }));
+  const parsedTools = (Array.isArray(tools) ? tools : [])
+    .filter((t: any) => t?.type === "function" && typeof t?.function?.name === "string")
+    .map(parseTool);
   return requestCerebrasChatCompletion(
     {
       messages: parsedMessages,
