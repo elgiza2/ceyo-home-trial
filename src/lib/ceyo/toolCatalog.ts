@@ -9,7 +9,9 @@ export function searchCatalog(entries: CatalogEntry[], query: string, limit = 5)
   if (!q.length) return [];
   const scored = entries.map((e) => {
     const name = e.name.toLowerCase();
-    const keys = e.keywords.map((k) => k.toLowerCase());
+    // Empty/1-char keywords matched everything (w.includes("") is always
+    // true), so one blank keyword made a tool rank for every query.
+    const keys = e.keywords.map((k) => k.toLowerCase().trim()).filter((k) => k.length > 1);
     const desc = new Set(words(e.description));
     let score = 0;
     for (const w of q) {
@@ -22,5 +24,6 @@ export function searchCatalog(entries: CatalogEntry[], query: string, limit = 5)
     }
     return { e, score };
   });
-  return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(limit, 8))).map((s) => s.e);
+  const cap = Number.isFinite(limit) ? Math.max(1, Math.min(Math.trunc(limit), 8)) : 5;
+  return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, cap).map((s) => s.e);
 }

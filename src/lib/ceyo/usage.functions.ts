@@ -16,14 +16,12 @@ export const getUsageStatus = createServerFn({ method: "POST" }).handler(async (
   const base: UsageStatus = { plan: parsed.plan, isPaid: parsed.isPaid || trialActive, hasAccess: parsed.isPaid || trialActive || parsed.hasAccess === true, trialActive, trialEndsAt: parsed.trialEndsAt ?? null, trialUsed: parsed.trialUsed === true, trialEligible: parsed.trialEligible === true, trialEnded: parsed.trialEnded === true, tokensToday: parsed.tokensToday ?? 0, tokenLimit: parsed.tokenLimit ?? dailyTokenLimitForPlan(parsed.plan), allowanceUsd: parsed.allowanceUsd, spentUsd: parsed.spentUsd, remainingUsd: parsed.remainingUsd, stepUsd: parsed.stepUsd };
   try {
     const deadline = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("entitlement check timed out")), 2_500));
-    let subs = await Promise.race([db.from("subscriptions").select("plan,status,current_period_end").order("created_at", { ascending: false }).limit(10), deadline]);;
-    if (subs.error) subs = await db.from("subscriptions").select("plan,current_period_end").order("created_at", { ascending: false }).limit(10) as typeof subs;
+    let subs = await Promise.race([(db as never as { from: (t: string) => any }).from("subscriptions").select("plan,provider,interval,current_period_end,created_at").order("created_at", { ascending: false }).limit(10), deadline]);
+    if (subs.error) subs = await (db as never as { from: (t: string) => any }).from("subscriptions").select("plan,current_period_end,created_at").order("created_at", { ascending: false }).limit(10);
     const rows = (subs.error ? [] : subs.data ?? []) as SubscriptionRow[];
     let profilePlan: string | null = null;
-    if (!rows.length) {
-      const prof = await (db as never as { from: (t: string) => any }).from("profiles").select("plan").limit(1).maybeSingle();
-      if (!prof.error) profilePlan = prof.data?.plan ?? null;
-    }
+    const prof = await (db as never as { from: (t: string) => any }).from("profiles").select("plan").maybeSingle();
+    if (!prof.error) profilePlan = prof.data?.plan ?? null;
     return reconcileUsageStatus(base, rows, profilePlan);
   } catch { return reconcileUsageStatus(base, [], null); }
 });

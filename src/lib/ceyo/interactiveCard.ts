@@ -20,28 +20,54 @@ const https = (v: unknown) => {
   const t = v.trim().replace(/^http:\/\//i, "https://");
   return /^https:\/\/[^\s]+$/i.test(t) ? t.slice(0, 2000) : undefined;
 };
-const imageOf = (it: any) => https(it?.image ?? it?.image_url ?? it?.imageUrl ?? it?.photo ?? it?.photo_url ?? it?.thumbnail ?? it?.thumb ?? (Array.isArray(it?.images) ? (typeof it.images[0] === "string" ? it.images[0] : it.images[0]?.url) : undefined) ?? (Array.isArray(it?.photos) ? (typeof it.photos[0] === "string" ? it.photos[0] : it.photos[0]?.url) : undefined));
 const str = (v: unknown, n: number) => typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined;
+/** First usable string among aliases: an empty/invalid first field must not
+ *  shadow a valid fallback ("" ?? name never fell through). */
+const firstStr = (n: number, ...vs: unknown[]) => {
+  for (const v of vs) { const s = str(v, n); if (s) return s; }
+  return undefined;
+};
+const imageOf = (it: any) => {
+  const candidates = [it?.image, it?.image_url, it?.imageUrl, it?.photo, it?.photo_url, it?.thumbnail, it?.thumb,
+    ...(Array.isArray(it?.images) ? it.images.map((x: any) => typeof x === "string" ? x : x?.url) : []),
+    ...(Array.isArray(it?.photos) ? it.photos.map((x: any) => typeof x === "string" ? x : x?.url) : [])];
+  for (const c of candidates) { const u = https(c); if (u) return u; }
+  return undefined;
+};
+/** Model numbers arrive as numbers, "4.5/5", "1,234" or "$49" alike. */
+const num = (v: unknown): number => {
+  if (typeof v === "number") return v;
+  if (typeof v !== "string") return NaN;
+  const m = v.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : NaN;
+};
 
 export function sanitizeInteractiveCard(raw: unknown): InteractiveCardData | null {
   const d = raw as Record<string, any>;
   if (!d || !Array.isArray(d.items)) return null;
+  const seenItemIds = new Set<string>();
   const items: CardItem[] = d.items.slice(0, 12).flatMap((it: any, i: number) => {
-    const title = str(it?.title ?? it?.name, 160);
+    const title = firstStr(160, it?.title, it?.name);
     if (!title) return [];
-    const rating = Number(it?.rating);
+    const rating = num(it?.rating);
+    const reviews = num(it?.reviews);
+    // Duplicate ids break React keys and the per-card index store; suffix them.
+    let id = str(it?.id, 80) || `item-${i}`;
+    if (seenItemIds.has(id)) id = `${id}-${i}`;
+    seenItemIds.add(id);
     return [{
-      id: str(it?.id, 80) || `item-${i}`, title,
+      id, title,
       image: imageOf(it),
       rating: Number.isFinite(rating) && rating > 0 ? Math.min(5, rating) : undefined,
-      reviews: Number.isFinite(Number(it?.reviews)) && Number(it?.reviews) > 0 ? Math.round(Number(it.reviews)) : undefined,
-      price: str(it?.price, 60), subtitle: str(it?.subtitle ?? it?.location ?? it?.address, 200),
-      details: Array.isArray(it?.details) ? it.details.map((x: unknown) => str(x, 120)).filter(Boolean).slice(0, 6) as string[] : undefined,
+      reviews: Number.isFinite(reviews) && reviews > 0 ? Math.round(reviews) : undefined,
+      price: typeof it?.price === "number" && Number.isFinite(it.price) ? String(it.price) : str(it?.price, 60),
+      subtitle: firstStr(200, it?.subtitle, it?.location, it?.address),
+      details: Array.isArray(it?.details) ? [...new Set(it.details.map((x: unknown) => str(typeof x === "number" ? String(x) : x, 120)).filter(Boolean) as string[])].slice(0, 6) : undefined,
       url: https(it?.url),
     }];
   });
   const questions: QuizQuestion[] = (Array.isArray(d.questions) ? d.questions : []).slice(0, 30).flatMap((q: any) => {
-    const question = str(q?.question ?? q?.title, 300);
+    const question = firstStr(300, q?.question, q?.title);
     const choices = (Array.isArray(q?.choices) ? q.choices : Array.isArray(q?.options) ? q.options : [])
       .map((c: unknown) => str(typeof c === "object" ? (c as any)?.label : c, 160)).filter(Boolean).slice(0, 6) as string[];
     if (!question || choices.length < 2) return [];
@@ -50,14 +76,17 @@ export function sanitizeInteractiveCard(raw: unknown): InteractiveCardData | nul
   });
   if (!items.length && !questions.length) return null;
   if (!items.length) items.push({ id: "quiz", title: str(d.title, 120) || "Quiz" });
+  const seenActionIds = new Set<string>();
   const actions: CardAction[] = (Array.isArray(d.actions) ? d.actions : [])
     .slice(0, 4).flatMap((a: any) => {
       const id = str(a?.id, 40), label = str(a?.label, 40);
-      return id && label && id !== "next" && id !== "prev" ? [{ id, label, primary: a?.primary === true }] : [];
+      if (!id || !label || id === "next" || id === "prev" || seenActionIds.has(id)) return [];
+      seenActionIds.add(id);
+      return [{ id, label, primary: a?.primary === true }];
     });
   return {
     cardId: str(d.cardId, 80) || `card-${items[0].id}`,
-    kind: KINDS.has(d.kind) ? d.kind : "generic",
+    kind: KINDS.has(String(d.kind || "").toLowerCase()) ? String(d.kind).toLowerCase() as InteractiveCardKind : "generic",
     title: str(d.title, 120), items,
     index: Math.min(items.length - 1, Math.max(0, Math.floor(Number(d.index) || 0))),
     actions: actions.length ? actions : [{ id: "book", label: "Book", primary: true }, { id: "details", label: "Details" }],

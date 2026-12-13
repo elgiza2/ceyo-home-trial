@@ -110,7 +110,7 @@ export function planGroupTurn<T extends TeamMember>(
   const { coordinator, ghost } = effectiveCoordinator(roster, coordinatorId);
   const kind = classifyGroupMessage(userText);
   const text = norm(userText);
-  const mentioned = roster.filter((m) => text.includes(`@${norm(m.name)}`));
+  const mentioned = roster.filter((m) => norm(m.name) && text.includes(`@${norm(m.name)}`));
   const skippedOf = (speakers: T[], reason: GroupPlan<T>["skipped"][number]["reason"]) =>
     roster.filter((m) => !speakers.includes(m)).map((member) => ({ member, reason }));
 
@@ -208,7 +208,8 @@ export type TeamItemResult<T extends TeamMember = TeamMember> = {
 
 /** Deterministic idempotency key for one delegation/effect. */
 export function delegationKey(parts: (string | number)[]): string {
-  const raw = parts.join(":");
+  // Length-prefixed so ["a:b","c"] and ["a","b:c"] cannot collide.
+  const raw = parts.map((p) => `${String(p).length}:${p}`).join("|");
   let h1 = 0x811c9dc5, h2 = 0x01000193;
   for (let i = 0; i < raw.length; i++) {
     h1 = Math.imul(h1 ^ raw.charCodeAt(i), 0x01000193) >>> 0;

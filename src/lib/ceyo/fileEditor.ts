@@ -3,6 +3,15 @@
  *  edits files under /home/user with one-level undo. */
 export const FILE_EDITOR_COMMANDS = ["view", "create", "str_replace", "insert", "undo_edit"] as const;
 
+function numOrNull(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? Math.trunc(v) : null;
+  if (typeof v === "string" && v.trim() !== "") {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.trunc(n) : null;
+  }
+  return null;
+}
+
 export function fileEditorScript(args: Record<string, unknown>): string {
   const command = String(args.command ?? "");
   if (!(FILE_EDITOR_COMMANDS as readonly string[]).includes(command)) throw new Error(`command must be one of ${FILE_EDITOR_COMMANDS.join(", ")}`);
@@ -13,10 +22,22 @@ export function fileEditorScript(args: Record<string, unknown>): string {
     file_text: args.file_text == null ? null : String(args.file_text),
     old_str: args.old_str == null ? null : String(args.old_str),
     new_str: args.new_str == null ? "" : String(args.new_str),
-    insert_line: Number.isFinite(Number(args.insert_line)) ? Math.trunc(Number(args.insert_line)) : null,
-    view_range: Array.isArray(args.view_range) ? args.view_range.slice(0, 2).map((n) => Math.trunc(Number(n))) : null,
+    // Number(null) is 0, so a missing insert_line silently became "insert at
+    // the top". Accept numbers and numeric strings (models send both), but
+    // null/empty/garbage stay null. Same for view_range entries (NaN became
+    // JSON null and crashed the Python side).
+    insert_line: numOrNull(args.insert_line),
+    view_range: Array.isArray(args.view_range)
+      ? args.view_range.slice(0, 2).map(numOrNull).filter((n): n is number => n !== null)
+      : null,
   };
-  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(payload))));
+  if (payload.view_range && !payload.view_range.length) payload.view_range = null;
+  // Chunked base64: spreading a large file's bytes into fromCharCode throws
+  // RangeError (call stack) once file_text passes ~100 KB.
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const b64 = btoa(binary);
   return `import base64, json, os, shutil
 a = json.loads(base64.b64decode("${b64}").decode("utf-8"))
 p, cmd = a["path"], a["command"]

@@ -80,7 +80,11 @@ export function cardFromQuizText(text: string): InteractiveCardData | null {
   const questions: { question: string; choices: string[] }[] = [];
   let cur: { question: string; choices: string[] } | null = null;
   for (const line of lines) {
-    const choice = line.match(/^(?:[-*•]\s*)?(?:[أبجده]|[A-Da-d])\s*[).\-:]\s*(.+)$/);
+    // Numbered choices (1) … 2) …) and E/F options were counted as a static
+    // quiz by looksLikeStaticCardAnswer but never rescued into a card.
+    // A numbered line ending in ? is the next question, not a choice.
+    const choice = line.match(/^(?:[-*•]\s*)?(?:[أبجدهو]|[A-Fa-f])\s*[).\-:]\s*(.+)$/)
+      || (!/[؟?]\s*$/.test(line) ? line.match(/^(?:[-*•]\s*)?\d{1,2}\s*[).\-:]\s*(.+)$/) : null);
     const q = line.match(/^(?:\d+\s*[).\-:]\s*)?(.+[؟?])\s*$/);
     if (choice && cur) cur.choices.push(clean(choice[1]));
     else if (q) { if (cur && cur.choices.length >= 2) questions.push(cur); cur = { question: clean(q[1]), choices: [] }; }

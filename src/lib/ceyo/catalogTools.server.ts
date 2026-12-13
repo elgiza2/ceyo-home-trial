@@ -33,7 +33,9 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
     const base = `https://api.github.com/repos/${i.repo}`;
     const gh = { Accept: "application/vnd.github+json" };
     if (i.view === "readme") return clip(await getText(`${base}/readme`, { Accept: "application/vnd.github.raw" }));
-    if (i.view === "files") return JSON.stringify(((await getJson(`${base}/contents/${i.path.replace(/^\/+/, "")}`, gh)) as any[]).map?.((f: any) => ({ name: f.name, type: f.type, size: f.size, path: f.path })) ?? []);
+    // Encode each path segment: a raw "../" or "?x" in the path could walk
+    // out of /contents/ into other GitHub API endpoints.
+    if (i.view === "files") return JSON.stringify(((await getJson(`${base}/contents/${i.path.replace(/^\/+/, "").split("/").filter(Boolean).map((seg: string) => seg === "." || seg === ".." ? seg.replace(/\./g, "%2E") : encodeURIComponent(seg)).join("/")}`, gh)) as any[]).map?.((f: any) => ({ name: f.name, type: f.type, size: f.size, path: f.path })) ?? []);
     if (i.view === "issues") return JSON.stringify(((await getJson(`${base}/issues?per_page=20`, gh)) as any[]).map((x) => ({ n: x.number, title: x.title, state: x.state, url: x.html_url })));
     if (i.view === "releases") return JSON.stringify(((await getJson(`${base}/releases?per_page=10`, gh)) as any[]).map((x) => ({ tag: x.tag_name, name: x.name, date: x.published_at })));
     const r: any = await getJson(base, gh);
@@ -79,26 +81,38 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
     let report = "";
     const sources = new Map<string, string>();
     let capped = false;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i: number;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trim();
-        if (!data || data === "[DONE]") continue;
-        let ev: any;
-        try { ev = JSON.parse(data); } catch { continue; }
-        if (ev.type === "response.failed") throw new Error(String(ev.error?.message || "Deep Research failed."));
-        if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") report += ev.delta;
-        const ann = ev.annotation;
-        if (ev.type === "response.output_text.annotation.added" && ann?.url && !sources.has(ann.url)) sources.set(String(ann.url), String(ann.title || ann.url));
-        if (report.length > 100_000) { capped = true; break; }
+    const processLine = (rawLine: string) => {
+      const line = rawLine.trim();
+      if (!line.startsWith("data:")) return;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") return;
+      let ev: any;
+      try { ev = JSON.parse(data); } catch { return; }
+      if (ev.type === "response.failed") throw new Error(String(ev.error?.message || "Deep Research failed."));
+      if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") report += ev.delta;
+      const ann = ev.annotation;
+      if (ev.type === "response.output_text.annotation.added" && ann?.url && !sources.has(ann.url)) sources.set(String(ann.url), String(ann.title || ann.url));
+      if (report.length > 100_000) capped = true;
+    };
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i: number;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          processLine(buf.slice(0, i));
+          buf = buf.slice(i + 1);
+          if (capped) break;
+        }
+        if (capped) { void reader.cancel().catch(() => {}); break; }
       }
-      if (capped) { void reader.cancel().catch(() => {}); break; }
+      // The last SSE line may arrive without a trailing newline; dropping it
+      // lost the report's final delta (or its failure event).
+      if (!capped && buf.trim()) processLine(buf + dec.decode());
+    } catch (error) {
+      void reader.cancel().catch(() => {});
+      throw error;
     }
     if (!report.trim()) throw new Error("Deep Research returned no report.");
     const list = [...sources.entries()].map(([url, title]) => `- [${title}](${url})`).join("\n");
@@ -155,7 +169,9 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
     return JSON.stringify(await getJson(`https://ipwho.is/${ip}`));
   });
   add("dns_lookup", "code", ["dns", "domain", "mx", "txt", "records", "nameserver", "دومين"], "DNS records (A, AAAA, MX, TXT, CNAME, NS) of a domain via Cloudflare DNS.", { domain: str, type: { type: "string", enum: ["A", "AAAA", "MX", "TXT", "CNAME", "NS"] } }, ["domain"], async (args) => {
-    const i = z.object({ domain: z.string().regex(/^[a-z0-9.-]{3,253}$/i), type: z.enum(["A", "AAAA", "MX", "TXT", "CNAME", "NS"]).default("A") }).parse(args);
+    // Underscore labels are real DNS names (_dmarc, _acme-challenge TXT
+    // lookups were rejected); still reject empty labels and leading/trailing dots.
+    const i = z.object({ domain: z.string().regex(/^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i).max(253), type: z.enum(["A", "AAAA", "MX", "TXT", "CNAME", "NS"]).default("A") }).parse(args);
     const j: any = await getJson(`https://cloudflare-dns.com/dns-query?name=${i.domain}&type=${i.type}`, { Accept: "application/dns-json" });
     return JSON.stringify((j.Answer || []).map((a: any) => a.data));
   });

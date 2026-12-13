@@ -3,7 +3,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/api/supabaseServer
 
 export async function authenticate(request: Request) {
   const auth = request.headers.get("authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const token = /^Bearer\s+(.+)$/i.exec(auth.trim())?.[1]?.trim() || "";
   if (!token) throw new Error("Please sign in");
   // The project URL and publishable key are public values already shipped in
   // the browser bundle (see supabaseServerConfig), so a host that only set

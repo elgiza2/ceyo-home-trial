@@ -185,7 +185,7 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
     return JSON.stringify({ place: `${p.name}, ${p.country}`, ...w });
   });
   add("exchange_rate", "Live currency exchange rates (keyless).", { base: str, to: str }, ["base"], async (args) => {
-    const { base, to } = z.object({ base: z.string().length(3), to: z.string().optional() }).parse(args);
+    const { base, to } = z.object({ base: z.string().regex(/^[A-Za-z]{3}$/), to: z.string().regex(/^[A-Za-z]{3}$/).optional() }).parse(args);
     const j: any = await getJson(`https://open.er-api.com/v6/latest/${base.toUpperCase()}`);
     return JSON.stringify(to ? { base, to, rate: j.rates?.[to.toUpperCase()], updated: j.time_last_update_utc } : { base, rates: j.rates, updated: j.time_last_update_utc });
   });
