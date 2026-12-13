@@ -49,12 +49,16 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     let onSteer: ((event: import("@/lib/ceyo/agentLoop.server").LoopEvent) => void) | undefined;
     const poll = async () => {
       // Steering is best-effort: a stalled DB read must not hang the reply.
-      await promiseTimeout(checkStop(), 10_000, "stop check timed out").catch(() => undefined);
-      const polled = await promiseTimeout(
-        (async () => db.from("messages").select("id,content,created_at,metadata").eq("conversation_id", conv.id).eq("role", "user").gt("created_at", lastSeen).order("created_at").limit(50))(),
-        20_000,
-        "steering check timed out",
-      ).catch((e) => (/timed out/.test((e as Error)?.message || "") ? null : Promise.reject(e)));
+      // Stop check and steer read are independent — together, not serially
+      // (this runs between tool calls, so serial reads taxed every tool).
+      const [, polled] = await Promise.all([
+        promiseTimeout(checkStop(), 10_000, "stop check timed out").catch(() => undefined),
+        promiseTimeout(
+          (async () => db.from("messages").select("id,content,created_at,metadata").eq("conversation_id", conv.id).eq("role", "user").gt("created_at", lastSeen).order("created_at").limit(50))(),
+          20_000,
+          "steering check timed out",
+        ).catch((e) => (/timed out/.test((e as Error)?.message || "") ? null : Promise.reject(e))),
+      ]);
       if (!polled) return [];
       const { data, error } = polled;
       if (error) throw new Error(error.message);
