@@ -8,13 +8,15 @@
  * before performing any paid work.
  */
 import { FREE_MODEL_IDS } from "@/lib/modelDetails";
+import { isPaidPlanName } from "@/lib/payments/plans";
 
 
 export const PAID_PLANS = [
+  "plus",
+  "ultra",
   "starter",
   "pro",
   "pro_plus",
-  "plus",
   "elite",
   "max",
   "business",
@@ -57,7 +59,9 @@ export const isFreeModel = (modelId: string): boolean => {
 };
 
 export const isPaidUser = (plan: string | null | undefined): boolean => {
-  return PAID_PLANS.includes((plan || "free").toLowerCase());
+  // normalizePlanTier knows every spelling billing writes (ceyo_ultra_yearly,
+  // "Ultra", legacy names); the list keeps pro_plus-style legacy names paid.
+  return isPaidPlanName(plan) || PAID_PLANS.includes((plan || "free").trim().toLowerCase());
 };
 
 export const canUseModel = (modelId: string, plan: string | null | undefined): boolean => {

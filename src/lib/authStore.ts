@@ -13,6 +13,10 @@ let state: AuthState = { authenticated: false, resolved: false, userId: null };
 const stateListeners = new Set<(s: AuthState) => void>();
 const eventListeners = new Set<(event: AuthChangeEvent | "INITIAL", session: Session | null) => void>();
 let bootstrapped = false;
+// Set when bootstrap resolved signed-out on a timeout: a session that the
+// slow getSession() eventually returns is real and must still publish,
+// unless a genuine auth event (sign-out/in) superseded it meanwhile.
+let initialTimedOut = false;
 
 /** Marketer referral: remember ?ref=<code>, then link it to the account once signed in. */
 let referralBusy = false;
@@ -33,6 +37,7 @@ const syncReferral = (session: Session | null) => {
 };
 
 const publish = (event: AuthChangeEvent | "INITIAL", session: Session | null) => {
+  if (event !== "INITIAL") initialTimedOut = false;
   if (typeof window !== "undefined") {
     const native = window.MegsyAndroid as unknown as { syncVoiceSession?: (json: string) => void } | undefined;
     try { native?.syncVoiceSession?.(JSON.stringify({ token: session?.access_token ?? "", expires: session?.expires_at ?? 0 })); } catch { /* native session must not block sign-in */ }
@@ -61,11 +66,12 @@ export const bootstrapAuth = () => {
       if (attempt < 1) { readSession(attempt + 1); return; }
       let hasCachedAccount = false;
       try { hasCachedAccount = !!localStorage.getItem("megsy_last_user_id"); } catch { /* storage unavailable */ }
-      if (!hasCachedAccount) publish("INITIAL", null);
+      if (!hasCachedAccount) { initialTimedOut = true; publish("INITIAL", null); }
     }, 8_000);
     void supabase.auth.getSession().then(({ data: { session } }) => {
       clearTimeout(timer);
       if (!state.resolved) publish("INITIAL", session);
+      else if (initialTimedOut && session) { initialTimedOut = false; publish("INITIAL", session); }
     }).catch(() => {
       clearTimeout(timer);
       // A failed session read must still resolve auth, otherwise every

@@ -88,7 +88,18 @@ export function openBotForLogin() {
   }
 }
 
-export async function signInWithTelegram(): Promise<{ ok: boolean; error?: string }> {
+let telegramSignInInFlight: Promise<{ ok: boolean; error?: string }> | null = null;
+
+/** One shared in-flight attempt: startup and the auth page must not race
+ *  single-use login tokens or publish duplicate sign-in transitions. */
+export function signInWithTelegram(): Promise<{ ok: boolean; error?: string }> {
+  if (!telegramSignInInFlight) {
+    telegramSignInInFlight = signInWithTelegramOnce().finally(() => { telegramSignInInFlight = null; });
+  }
+  return telegramSignInInFlight;
+}
+
+async function signInWithTelegramOnce(): Promise<{ ok: boolean; error?: string }> {
   try {
     // Give the Telegram SDK a moment to populate initData on slow clients.
     const initData = getTelegramInitData() ?? (await waitForInitData());

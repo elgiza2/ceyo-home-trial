@@ -12,10 +12,13 @@ export function getPostAuthPath(
 ): string {
   const path = safeInternalPath(redirect) ?? "/chat";
   const source = new URLSearchParams(currentSearch).get("source");
-  if (source !== "pwa" || path.includes("source=")) return path;
-
-  const separator = path.includes("?") ? "&" : "?";
-  return `${path}${separator}source=pwa`;
+  if (source !== "pwa") return path;
+  const hashAt = path.indexOf("#");
+  const base = hashAt >= 0 ? path.slice(0, hashAt) : path;
+  const hash = hashAt >= 0 ? path.slice(hashAt) : "";
+  if (new URLSearchParams(base.split("?")[1] || "").has("source")) return path;
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}source=pwa${hash}`;
 }
 
 export function navigateAfterAuth(

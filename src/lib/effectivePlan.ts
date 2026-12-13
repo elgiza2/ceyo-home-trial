@@ -36,12 +36,20 @@ export async function getActiveSubscriptionPlan(userId: string): Promise<Effecti
     // Same entitlement rule as the usage gate (activePaidTier): scan recent
     // rows, not just the latest — an expired newest row must not hide an
     // older active one, and a cancelled null-period row is not paid.
-    const { data, error } = await supabase
+    // subscriptions has no status column in the generated types; selecting
+    // it errored and paid users showed Free. Known columns first, degrade.
+    let { data, error } = await supabase
       .from("subscriptions")
-      .select("plan, status, current_period_end")
+      .select("plan, provider, interval, current_period_end, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(10);
+    if (error) ({ data, error } = await supabase
+      .from("subscriptions")
+      .select("plan, current_period_end, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(10) as never);
 
     let result: EffectivePlan | null = null;
     if (!error && data) {

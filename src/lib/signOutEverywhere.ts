@@ -11,15 +11,17 @@ import { supabase } from "@/integrations/supabase/client";
  * protected view survives.
  */
 export async function signOutEverywhere(redirectTo = "/auth"): Promise<void> {
-  try {
-    await supabase.auth.signOut({ scope: "local" });
-  } catch {
-    /* session already gone — keep going */
-  }
+  // Global first: a local sign-out clears the stored session, after which
+  // there is no token left to revoke server-side.
   try {
     await supabase.auth.signOut();
   } catch {
     /* global revoke is best-effort */
+  }
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    /* session already gone — keep going */
   }
   try {
     const keys: string[] = [];
