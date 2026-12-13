@@ -24,5 +24,15 @@ export function orderHistoryEvents<T extends OrderableEvent>(events: T[]): T[] {
     .sort((a, b) => (a.key - b.key) || (a.seq - b.seq))
     .flatMap((s) => s.events);
 }
+/** Live/realtime insert path: appending a just-arrived event to the end is
+ *  wrong when it carries an older timestamp (embedded transcript copies,
+ *  steering messages, a saved reply replayed after newer exchanges) — it
+ *  would render below newer bubbles until the next history reload. Re-run
+ *  the same segment ordering on every insert; duplicates keep the first
+ *  copy and unstamped live chunks stay at the end, stable. */
+export function insertLiveEvents<T extends OrderableEvent>(existing: T[], incoming: T[]): T[] {
+  if (!incoming.length) return existing;
+  return orderHistoryEvents([...existing, ...incoming]);
+}
 const ts = (at?: string) => { const t = at ? Date.parse(at) : NaN; return Number.isFinite(t) ? t : Number.MAX_SAFE_INTEGER; };
 const segmentKey = (events: OrderableEvent[]) => Math.min(...events.map((e) => ts(e.at)));

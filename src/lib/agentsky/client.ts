@@ -8,7 +8,7 @@ import type { Voice } from "@/lib/audio/voiceSchema";
 import { readEventStream } from "./readEventStream";
 import { isInternalMessage } from "./internalMessages";
 import { newestTimelineIds } from "./botTimeline";
-import { orderHistoryEvents } from "./orderEvents";
+import { insertLiveEvents, orderHistoryEvents } from "./orderEvents";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
 
@@ -98,6 +98,13 @@ async function waitForSavedReply(sessionId: string, signal: AbortSignal): Promis
 }
 
 const newLive = (): Live => ({ ctl: new AbortController(), events: [], subs: new Set() });
+/** Every live append re-sorts the buffer (orderHistoryEvents via
+ *  insertLiveEvents): an older-stamped event arriving late — embedded
+ *  transcript copy, steering message, replayed saved reply — must land in
+ *  chronological position for late subscribers, not below newer bubbles.
+ *  Subscribers still get the single event; the session hook re-sorts its
+ *  own list on insert the same way. */
+const appendLive = (live: Live, e: RawEvent) => { live.events = insertLiveEvents(live.events, [e]); live.subs.forEach((f) => f(e)); };
 /** A saved reply older than this without a server heartbeat was cut off. */
 const STALE_REPLY_MS = 45000;
 const isFreshProgress = (meta: any) => meta?.in_progress === true && Date.now() - Date.parse(String(meta?.heartbeat || 0)) < STALE_REPLY_MS;
@@ -107,7 +114,7 @@ function watchSavedReply(sessionId: string, messageId: string) {
   const live = newLive();
   running.set(sessionId, live);
   const pushed = new Set<string>();
-  const push = (e: RawEvent) => { live.events.push(e); live.subs.forEach((f) => f(e)); };
+  const push = (e: RawEvent) => appendLive(live, e);
   void (async () => {
     let stale = false;
     try {
@@ -168,7 +175,7 @@ async function startReply(sessionId: string, claimed?: Live) {
     throw new AgentApiError(401, "unauthorized", "Sign in required");
   }
   let failed = false;
-  const push = (e: RawEvent) => { if (e.type === "session.error") failed = true; live.events.push(e); live.subs.forEach((f) => f(e)); };
+  const push = (e: RawEvent) => { if (e.type === "session.error") failed = true; appendLive(live, e); };
   void (async () => {
     let headerTimedOut = false;
     try {
@@ -262,8 +269,7 @@ async function addUserMessageOnce(sessionId: string, text: string, images: strin
     // progress and consumes it (queued:false) so it is not answered twice.
     // If it lands after the run's last poll it stays queued and the server
     // queue loop answers it as its own turn instead.
-    live.events.push(e);
-    live.subs.forEach((f) => f(e));
+    appendLive(live, e);
     return e;
   }
   await startReply(sessionId, claimed!);
@@ -565,7 +571,7 @@ export const agentApi = {
         // Not resumable (too old, already tried, or another device took it): show the notice with the Retry button.
         if (running.get(id) === claim) running.delete(id);
         const cut: RawEvent[] = [{ id: stale.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: stale.id + "-cut" }] }, { id: stale.id + "-idle", type: "session.status_idle", stop_reason: { type: "interrupted" } }];
-        cut.forEach((e) => { claim.events.push(e); claim.subs.forEach((f) => f(e)); });
+        cut.forEach((e) => appendLive(claim, e));
       }).catch(() => { if (running.get(id) === claim) running.delete(id); });
     }
     // A message saved just before a reload whose reply never started: start it once.
