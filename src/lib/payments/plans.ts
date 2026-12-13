@@ -36,7 +36,9 @@ export const PLAN_DAILY_TOKEN_LIMITS: Record<"free" | Tier, number> = {
  * never resolves below Plus.
  */
 export function normalizePlanTier(plan: string | null | undefined): "free" | Tier {
-  const key = (plan || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  // "pro+" / "plus+" / "ceyo.plus.monthly" are spellings billing has used;
+  // a trailing "+" must not drop a paid row to the free cap.
+  const key = String(plan ?? "").trim().toLowerCase().replace(/\+/g, "_plus").replace(/[\s\-./]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
   if (!key || key === "free" || key === "trial" || key === "none") return "free";
   if (/(^|_)(ultra|ultimate|enterprise|business|team|elite|max|premium)(_|$)/.test(key)) return "ultra";
   if (/(^|_)(pro|professional)(_|$)/.test(key)) return "pro";
