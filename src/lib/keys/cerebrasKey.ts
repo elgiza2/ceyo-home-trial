@@ -381,6 +381,9 @@ async function getCoarenaKeys(supabase: SupabaseClient | null, includeCooling = 
  * between cases without env changes).
  */
 const poolCache = new Map<string, { at: number; keys: CerebrasKey[] }>();
+/** One in-flight load per kind: concurrent steps/turns on a cache miss
+ *  share the pool query instead of stampeding Supabase in parallel. */
+const poolInflight = new Map<string, Promise<CerebrasKey[]>>();
 export function clearProviderPoolCache(): void {
   poolCache.clear();
 }
@@ -391,13 +394,16 @@ function poolCacheTtlMs(): number {
 }
 async function cachedPool(kind: string, load: () => Promise<CerebrasKey[]>): Promise<CerebrasKey[]> {
   const ttl = poolCacheTtlMs();
-  if (ttl > 0) {
-    const hit = poolCache.get(kind);
-    if (hit && Date.now() - hit.at < ttl) return hit.keys;
-  }
-  const keys = await load();
-  if (ttl > 0) poolCache.set(kind, { at: Date.now(), keys });
-  return keys;
+  if (ttl <= 0) return load();
+  const hit = poolCache.get(kind);
+  if (hit && Date.now() - hit.at < ttl) return hit.keys;
+  const pending = poolInflight.get(kind);
+  if (pending) return pending;
+  const promise = load()
+    .then((keys) => { poolCache.set(kind, { at: Date.now(), keys }); return keys; })
+    .finally(() => { if (poolInflight.get(kind) === promise) poolInflight.delete(kind); });
+  poolInflight.set(kind, promise);
+  return promise;
 }
 
 export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
@@ -405,8 +411,13 @@ export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
     const supabase = adminClient();
     // Config that used to be Lovable env now lives in the pool too
     // (provider megsy_api_base / cloudflare_account_id); env fallback.
-    await Promise.all([poolSecret("MEGSY_API_BASE"), poolSecret("CEYO_CLOUDFLARE_ACCOUNT_ID")]).catch(() => []);
-    const rows = await fetchPoolRows(supabase).catch(() => [] as PoolRow[]);
+    // The secret reads and the pool-row query are independent: together,
+    // not serially, on the pre-first-token path (secrets must land before
+    // providerUrl() runs inside the builders below).
+    const [, rows] = await Promise.all([
+      Promise.all([poolSecret("MEGSY_API_BASE"), poolSecret("CEYO_CLOUDFLARE_ACCOUNT_ID")]).catch(() => []),
+      fetchPoolRows(supabase).catch(() => [] as PoolRow[]),
+    ]);
     const [coarena, compat, cerebras] = await Promise.all([
       getCoarenaKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
       getFreeProviderKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
