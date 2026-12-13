@@ -1,4 +1,4 @@
-import { dailyTokenLimitForPlan, PLAN_DAILY_TOKEN_LIMITS } from "@/lib/payments/plans";
+import { dailyTokenLimitForPlan, normalizePlanTier, PLAN_DAILY_TOKEN_LIMITS, type Tier } from "@/lib/payments/plans";
 
 export type UsageStatus = {
   plan: string; isPaid: boolean; hasAccess: boolean;
@@ -52,4 +52,51 @@ export function usageMessageText(message: string, ar: boolean): string {
 export function blockedMessage(status: Pick<UsageStatus, "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive" | "trialEnded">>): string {
   if (!status.hasAccess) return status.trialEnded && !status.trialActive ? TRIAL_ENDED_MESSAGE : NO_ACCESS_MESSAGE;
   return status.tokensToday >= status.tokenLimit ? DAILY_LIMIT_MESSAGE : NO_ACCESS_MESSAGE;
+}
+
+export type SubscriptionRow = { plan?: string | null; status?: string | null; current_period_end?: string | null };
+const DEAD_STATUSES = new Set(["expired", "refunded", "revoked", "failed", "incomplete_expired"]);
+/**
+ * Best active paid tier from subscription rows, or null. Active means: period
+ * end in the future (a cancelled-but-paid-up row still counts until then), or
+ * no period end with a live status (manual/lifetime grants and providers that
+ * never sent next_billing_date — the usage RPC required a future period end,
+ * so exactly those subscribers fell back to the free cap). When there are NO
+ * subscription rows at all, a paid profiles.plan is honoured (admin-granted
+ * accounts); an expired row never resurrects via a stale profile column.
+ */
+export function activePaidTier(rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now()): Tier | null {
+  const list = rows ?? [];
+  let best: Tier | null = null;
+  const rank: Record<Tier, number> = { plus: 1, pro: 2, ultra: 3 };
+  for (const row of list) {
+    const tier = normalizePlanTier(row.plan);
+    if (tier === "free") continue;
+    const status = (row.status || "").trim().toLowerCase();
+    if (DEAD_STATUSES.has(status)) continue;
+    const end = row.current_period_end ? new Date(row.current_period_end).getTime() : null;
+    const active = end !== null && Number.isFinite(end) ? end > now && status !== "cancelled_immediately"
+      : ["", "active", "trialing", "past_due", "paid", "lifetime"].includes(status);
+    if (active && (!best || rank[tier] > rank[best])) best = tier;
+  }
+  if (best) return best;
+  if (!list.length) { const t = normalizePlanTier(profilePlan); return t === "free" ? null : t; }
+  return null;
+}
+/**
+ * Reconcile the database usage RPC with the real entitlement. Fixes the
+ * subscribed-account-hit-free-limit bug from every side: RPC says paid but
+ * returns the free cap, RPC misses a null-period/profile subscription, or a
+ * trial is capped as free. Paid access is still bounded by the PAID cap —
+ * never unlimited — and free users are untouched.
+ */
+export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPaid" | "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive">>>(
+  status: T, rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now(),
+): T {
+  const tier = activePaidTier(rows, profilePlan, now)
+    ?? (status.isPaid ? (normalizePlanTier(status.plan) === "free" ? "plus" : normalizePlanTier(status.plan) as Tier) : null)
+    ?? (status.trialActive ? "plus" : null);
+  if (!tier) return status;
+  const tokenLimit = Math.max(status.tokenLimit || 0, PLAN_DAILY_TOKEN_LIMITS[tier]);
+  return { ...status, plan: tier, isPaid: true, tokenLimit, hasAccess: status.tokensToday < tokenLimit };
 }

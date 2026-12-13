@@ -1,5 +1,5 @@
-import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, NO_ACCESS_MESSAGE, TRIAL_ENDED_MESSAGE, blockedMessage, isUsageExhausted } from "./usage";
-import { dailyTokenLimitForPlan } from "@/lib/payments/plans";
+import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, NO_ACCESS_MESSAGE, TRIAL_ENDED_MESSAGE, activePaidTier, blockedMessage, isUsageExhausted, reconcileUsageStatus, type SubscriptionRow } from "./usage";
+import { dailyTokenLimitForPlan, PLAN_DAILY_TOKEN_LIMITS } from "@/lib/payments/plans";
 import type { SupabaseClient } from "@supabase/supabase-js";
 export type UsageStatus = { plan: string; isPaid: boolean; hasAccess: boolean; trialActive: boolean; trialEndsAt: string | null; trialUsed: boolean; trialEligible: boolean; trialEnded: boolean; tokensToday: number; tokenLimit: number; remainingUsd: number; stepUsd: number };
 /** Owner-scoped read used by usage gates and entitlement-specific features. */
@@ -14,7 +14,27 @@ export async function getUsageStatus(db: SupabaseClient): Promise<UsageStatus> {
   // trial carries full Plus entitlements, so it counts as paid for gating even
   // though no card was linked and nothing was charged.
   const trialUsed = data.trialUsed === true;
-  return { plan, isPaid: data.isPaid || trialActive, hasAccess: data.isPaid || trialActive || data.hasAccess === true, trialActive, trialEndsAt: typeof data.trialEndsAt === "string" ? data.trialEndsAt : null, trialUsed, trialEligible: data.trialEligible === true, trialEnded: data.trialEnded === true, tokensToday, tokenLimit, remainingUsd: data.remainingUsd, stepUsd: data.stepUsd };
+  const base: UsageStatus = { plan, isPaid: data.isPaid || trialActive, hasAccess: data.isPaid || trialActive || data.hasAccess === true, trialActive, trialEndsAt: typeof data.trialEndsAt === "string" ? data.trialEndsAt : null, trialUsed, trialEligible: data.trialEligible === true, trialEnded: data.trialEnded === true, tokensToday, tokenLimit, remainingUsd: data.remainingUsd, stepUsd: data.stepUsd };
+  // Entitlement reconciliation: the RPC alone sent subscribed accounts to
+  // the free cap (null period end, legacy plan spelling, profile-only grant).
+  // Owner-scoped reads (RLS); any failure keeps the RPC answer unchanged.
+  const cappedOrMispriced = !base.hasAccess || base.tokensToday >= base.tokenLimit;
+  if (!cappedOrMispriced) return reconcileUsageStatus(base, [], null);
+  try {
+    const rows = await withTimeout(fetchEntitlementRows(db), 2_500);
+    return reconcileUsageStatus(base, rows.rows, rows.profilePlan);
+  } catch { return reconcileUsageStatus(base, [], null); }
+  async function fetchEntitlementRows(db: SupabaseClient) {
+    let subs = await db.from("subscriptions").select("plan,status,current_period_end").order("created_at", { ascending: false }).limit(10);
+    if (subs.error) subs = await db.from("subscriptions").select("plan,current_period_end").order("created_at", { ascending: false }).limit(10) as typeof subs;
+    const rows = (subs.error ? [] : subs.data ?? []) as SubscriptionRow[];
+    let profilePlan: string | null = null;
+    if (!rows.length) {
+      const prof = await (db as SupabaseClient<any, any, any>).from("profiles").select("plan").limit(1).maybeSingle();
+      if (!prof.error) profilePlan = (prof.data as { plan?: string } | null)?.plan ?? null;
+    }
+    return { rows, profilePlan };
+  }
 }
 /** Free plan includes one bot; paid plans can add more. Enforced before creating a bot,
  * team or group. Free users who already have several bots keep them — they just cannot
@@ -82,7 +102,14 @@ export async function chargeUsage(userId: string, operationKey: string): Promise
   if (!data || typeof data !== "object" || Array.isArray(data) || !("ok" in data)) throw new Error("Could not check usage. Please try again later.");
   if (data.ok !== true) {
     const code = (data as { code?: string }).code;
-    if (code === "daily_limit") throw new Error(DAILY_LIMIT_MESSAGE);
+    if (code === "daily_limit") {
+      // A subscribed account must never be stopped by the FREE cap: if the
+      // real entitlement is paid and today's tokens are under the PAID cap,
+      // the RPC applied the wrong limit — allow the step. Over the paid cap
+      // (or genuinely free) still stops. No credit is granted or changed.
+      if (await paidCapHasRoom(supabaseAdmin, userId)) return;
+      throw new Error(DAILY_LIMIT_MESSAGE);
+    }
     if (code === "trial_ended") throw new Error(TRIAL_ENDED_MESSAGE);
     if (code === "balance_exhausted" || code === "trial_not_started" || code === "no_access") throw new Error(NO_ACCESS_MESSAGE);
     // An unrecognised refusal is an operational failure, not proof the user
@@ -101,4 +128,31 @@ export async function recordDailyTokens(userId: string, tokens: number): Promise
   // Supabase returns errors instead of throwing; ignoring this silently
   // undercounted the daily limit whenever the RPC failed.
   if (error) throw new Error("Could not record usage.");
+}
+
+/** True only when an active paid entitlement exists AND today's recorded
+ * tokens are below that plan's daily cap. Fail-closed on any read error. */
+async function paidCapHasRoom(admin: SupabaseClient<any, any, any>, userId: string): Promise<boolean> {
+  try {
+    if (typeof admin.from !== "function") return false;
+    let subs = await admin.from("subscriptions").select("plan,status,current_period_end").eq("user_id", userId).order("created_at", { ascending: false }).limit(10);
+    if (subs.error) subs = await admin.from("subscriptions").select("plan,current_period_end").eq("user_id", userId).order("created_at", { ascending: false }).limit(10) as typeof subs;
+    const rows = (subs.error ? [] : subs.data ?? []) as SubscriptionRow[];
+    let profilePlan: string | null = null;
+    if (!rows.length) {
+      const prof = await admin.from("profiles").select("plan").eq("id", userId).maybeSingle();
+      if (!prof.error) profilePlan = (prof.data as { plan?: string } | null)?.plan ?? null;
+    }
+    const tier = activePaidTier(rows, profilePlan);
+    if (!tier) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    const usage = await admin.from("trial_token_usage").select("tokens").eq("user_id", userId).eq("usage_day", today).maybeSingle();
+    if (usage.error) return false;
+    const tokens = Number((usage.data as { tokens?: number } | null)?.tokens ?? 0);
+    return Number.isFinite(tokens) && tokens < PLAN_DAILY_TOKEN_LIMITS[tier];
+  } catch { return false; }
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("entitlement check timed out")), ms))]);
 }
