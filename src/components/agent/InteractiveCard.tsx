@@ -1,8 +1,9 @@
 /** @doc Rich interactive card in chat: image/title/rating/price + actions.
  * "Other" swaps the item inside the SAME card (animated, dots), no new reply. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, MapPin, ChevronLeft, ChevronRight, RefreshCw, BedDouble, ShoppingBag, Plane, UtensilsCrossed, Sparkles, Clapperboard, Music, Briefcase, CloudSun, Newspaper, CalendarDays, ListChecks, Scale, Map, FileText, GraduationCap, BarChart3, Check, X, RotateCcw, Trophy } from "lucide-react";
 import { nextIndex, type InteractiveCardData } from "@/lib/ceyo/interactiveCard";
+import { advancePhoto, stripTrackingParams, type PhotoWalk } from "@/lib/ceyo/cardPhoto";
 
 const ICONS = { hotel: BedDouble, product: ShoppingBag, flight: Plane, restaurant: UtensilsCrossed, place: MapPin, movie: Clapperboard, music: Music, job: Briefcase, weather: CloudSun, news: Newspaper, event: CalendarDays, form: ListChecks, comparison: Scale, map: Map, file: FileText, quiz: GraduationCap, poll: BarChart3, generic: Sparkles } as const;
 const OTHER: Record<string, [string, string]> = {
@@ -14,28 +15,10 @@ const OTHER: Record<string, [string, string]> = {
 };
 const storeKey = (id: string) => `ceyo-card-index:${id}`;
 /** Hotel/place photos often arrive missing or hotlink-blocked (403 on the
- *  model-supplied URL). Resolve a real photo by title from Wikipedia, then
- *  Openverse; cached per title. Returns null when nothing real is found. */
-const photoCache = new globalThis.Map<string, string | null>();
-async function resolvePhoto(title: string): Promise<string | null> {
-  const key = title.trim().toLowerCase();
-  if (photoCache.has(key)) return photoCache.get(key)!;
-  try { const c = localStorage.getItem(`ceyo-card-photo:${key}`); if (c) { photoCache.set(key, c); return c; } } catch { /* ignore */ }
-  let url: string | null = null;
-  try {
-    const q = new URLSearchParams({ action: "query", generator: "search", gsrsearch: title, gsrnamespace: "0", gsrlimit: "3", prop: "pageimages", piprop: "thumbnail", pithumbsize: "900", format: "json", origin: "*" });
-    const d = await (await fetch(`https://en.wikipedia.org/w/api.php?${q}`)).json();
-    const pages = Object.values(d?.query?.pages ?? {}) as any[];
-    url = pages.find((pg) => pg?.thumbnail?.source)?.thumbnail?.source ?? null;
-  } catch { /* next source */ }
-  if (!url) try {
-    const d = await (await fetch(`https://api.openverse.org/v1/images/?${new URLSearchParams({ q: title, page_size: "3", license_type: "all" })}`)).json();
-    url = (d?.results ?? []).find((r: any) => typeof r?.url === "string" && r.url.startsWith("https://"))?.url ?? null;
-  } catch { /* placeholder stays */ }
-  photoCache.set(key, url);
-  if (url) try { localStorage.setItem(`ceyo-card-photo:${key}`, url); } catch { /* ignore */ }
-  return url;
-}
+ *  model-supplied URL). cardPhoto walks candidates — item image, then
+ *  Wikipedia (3) + Openverse (3) by title — preloading each with Image()
+ *  before showing it, advancing on error, retrying once with a fresh
+ *  fetch, and never caching a failure. */
 
 
 
@@ -111,16 +94,40 @@ export function InteractiveCard({ data, ar, onAction }: {
     return data.index;
   });
   const [dir, setDir] = useState<1 | -1>(1);
-  const [imgOk, setImgOk] = useState(true);
-  const [fallbackImg, setFallbackImg] = useState<string | null>(null);
-  useEffect(() => { setImgOk(true); setFallbackImg(null); try { localStorage.setItem(storeKey(data.cardId), String(index)); } catch { /* ignore */ } }, [index, data.cardId]);
+  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
+  const walkRef = useRef<PhotoWalk>({ queue: [], tried: [], fetchedFallback: false, retried: false });
+  const photoGen = useRef(0);
+  const photoBusy = useRef(false);
+  useEffect(() => { try { localStorage.setItem(storeKey(data.cardId), String(index)); } catch { /* ignore */ } }, [index, data.cardId]);
   const currentItem = data.items[index] ?? data.items[0];
+  // Walk the candidate list until one preloads; a rendered <img> error
+  // re-enters here with the remaining queue (next source, then one retry).
+  const advance = (gen: number, title: string) => {
+    if (photoBusy.current) return;
+    photoBusy.current = true;
+    void advancePhoto(title, walkRef.current)
+      .then((r) => {
+        if (photoGen.current !== gen) return;
+        walkRef.current = { queue: r.queue, tried: r.tried, fetchedFallback: r.fetchedFallback, retried: r.retried };
+        setPhotoSrc(r.url);
+      })
+      .catch(() => { if (photoGen.current === gen) setPhotoSrc(null); })
+      .finally(() => { if (photoGen.current === gen) photoBusy.current = false; });
+  };
   useEffect(() => {
-    if ((currentItem?.image && imgOk) || !currentItem?.title) return;
-    let live = true;
-    void resolvePhoto(currentItem.title).then((u) => { if (live && u) setFallbackImg(u); });
-    return () => { live = false; };
-  }, [currentItem?.id, currentItem?.image, currentItem?.title, imgOk]);
+    // Reset per item (index swap, or the bot updated this item in place):
+    // a failure on the previous item must not poison this one.
+    const gen = ++photoGen.current;
+    photoBusy.current = false;
+    setPhotoSrc(null);
+    walkRef.current = {
+      queue: currentItem?.image ? [stripTrackingParams(currentItem.image)] : [],
+      tried: [], fetchedFallback: false, retried: false,
+    };
+    if (currentItem?.title) advance(gen, currentItem.title);
+    return () => { if (photoGen.current === gen) photoGen.current++; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, currentItem?.id, currentItem?.image, currentItem?.title]);
   // Bot updated the same cardId in place → follow its index/items.
   useEffect(() => { setIndex((i) => (data.items[i] ? i : data.index)); }, [data.items, data.index]);
   if (data.questions?.length) return <QuizCard data={data} ar={ar} onAction={onAction} />;
@@ -131,8 +138,8 @@ export function InteractiveCard({ data, ar, onAction }: {
   return (
     <div className="icard ag-fade-in" data-kind={data.kind}>
       <div className="icard__media" key={item.id} data-dir={dir}>
-        {(item.image && imgOk) || fallbackImg
-          ? <img src={item.image && imgOk ? item.image : fallbackImg!} alt={item.title} loading="lazy" referrerPolicy="no-referrer" onError={() => { if (item.image && imgOk) setImgOk(false); else setFallbackImg(null); }} />
+        {photoSrc
+          ? <img key={photoSrc} src={photoSrc} alt={item.title} loading="lazy" referrerPolicy="no-referrer" onError={() => { setPhotoSrc(null); const gen = photoGen.current; setTimeout(() => advance(gen, item.title), 0); }} />
           : <span className="icard__placeholder"><Icon size={44} /></span>}
         {data.title && <span className="icard__badge">{data.title}</span>}
         {item.price && <span className="icard__price">{item.price}</span>}
