@@ -10,6 +10,8 @@ import { readCache, writeCache } from "@/lib/offlineCache";
 import { buildTranscript, threadLanguage, type Lang } from "@/lib/agentsky/transcript";
 import { insertLiveEvents, orderHistoryEvents } from "@/lib/agentsky/orderEvents";
 import { createTapGuard, reconnectDelayMs, withTimeout } from "@/lib/chat/chatStability";
+import { HISTORY_FIRST_PAGE, HISTORY_LIMIT, type HistoryCursor } from "@/lib/agentsky/historyPaging";
+import { capHistorySegments, trimHistoryForCache } from "@/lib/agentsky/historyCache";
 
 export type Queued = { id: string; text: string; images: string[] };
 export type ConnectionState = "online" | "offline" | "reconnecting";
@@ -25,7 +27,7 @@ export function localizeChatError(message: string, lang: Lang): string {
   return message;
 }
 
-export function useAgentSession(sessionId: string | null, lang: Lang) {
+export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?: string | null) {
   const [events, setEvents] = useState<RawEvent[]>([]);
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -43,32 +45,128 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
   const failedPayloads = useRef(new Map<string, { text: string; images: string[]; origin: RecordingOrigin }>());
   const lastEventAt = useRef(Date.now());
 
-  const reload = useCallback(async (sid: string) => {
-    const opened = generation.current;
-    const request = ++historyRequest.current;
-    const r = await withTimeout(agentApi.events(sid), 30_000, "Loading the chat timed out");
-    if (sidRef.current !== sid || generation.current !== opened || historyRequest.current !== request) return;
+  const botHintRef = useRef(botIdHint);
+  botHintRef.current = botIdHint;
+  const reloadFlight = useRef<{ key: string; promise: Promise<void>; dirty: boolean; dirtyFull: boolean } | null>(null);
+  const olderCancel = useRef<(() => void) | null>(null);
+
+  /** Cache a complete history snapshot; when it exceeds the cache cap keep
+   *  the newest complete segments that fit instead of dropping the cache
+   *  entirely (long chats then still open instantly). */
+  const cacheHistory = useCallback((sid: string, snapshot: RawEvent[]) => {
+    if (writeCache("events:v2:" + sid, snapshot)) return;
+    for (const budget of [380, 300, 200]) {
+      const trimmed = trimHistoryForCache(snapshot, budget * 1024);
+      if (trimmed.length && trimmed !== snapshot && writeCache("events:v2:" + sid, trimmed)) return;
+    }
+  }, []);
+
+  const applyHistory = useCallback((sid: string, r: { events: RawEvent[]; status: string; hasMore?: boolean; oldest?: HistoryCursor | null }, mode: "first" | "full") => {
     setConnection((c) => (navigator.onLine === false ? "offline" : "online"));
     setEvents((previous) => {
       const ids = new Set(r.events.map((e) => e.id));
       // A history request can finish before a just-sent message is persisted.
       // Failed sends are retained too: they are the user's words, never dropped.
       const retained = previous.filter((e) => e.type === "user.message" && !ids.has(e.id));
-      // While running, never replace the live stream with an older database snapshot.
-      // Once idle, the database snapshot is final: previous live events carry different
-      // ids than their persisted copies, so keeping them would replay the whole reply.
-      // Re-sort on merge: a retained/live event with an older timestamp
-      // must not sit below newer exchanges until the next reload.
-      const next = orderHistoryEvents(r.status === "running" && previous.length ? [...previous, ...r.events.filter((e) => !previous.some((p) => p.id === e.id))] : [...r.events, ...retained]);
+      let next: RawEvent[];
+      if (r.status === "running" && previous.length) {
+        // While running, never replace the live stream with an older database snapshot.
+        next = orderHistoryEvents([...previous, ...r.events.filter((e) => !previous.some((p) => p.id === e.id))]);
+      } else if (mode === "first" && r.hasMore && previous.length) {
+        // First page only: keep the older history already on screen (the
+        // cached snapshot) ahead of the fresh page; the background older
+        // page then replaces it with the real thing. Once idle the page is
+        // final for its range — live copies inside it are dropped, as in a
+        // full reload, so a reply never replays under different ids.
+        const cut = previous.findIndex((e) => ids.has(e.id));
+        const keptOlder = (cut === -1 ? previous : previous.slice(0, cut)).filter((e) => !ids.has(e.id));
+        next = capHistorySegments(orderHistoryEvents([...keptOlder, ...r.events, ...retained]), HISTORY_LIMIT + 10);
+      } else {
+        // Once idle, the database snapshot is final: previous live events carry different
+        // ids than their persisted copies, so keeping them would replay the whole reply.
+        next = orderHistoryEvents([...r.events, ...retained]);
+      }
       seen.current = new Set(next.map((e) => e.id));
       return next;
     });
     setRunning(r.status === "running");
     // Cache complete history, never the last N stream chunks: cutting a reply
     // drops its opening text, cards and message identity on the next mount.
-    // v2 also ignores already-truncated entries; writeCache keeps its size cap.
-    if (r.status !== "running") writeCache("events:v2:" + sid, r.events);
-  }, []);
+    // A first page with more behind it is cached only once the background
+    // page completes the snapshot (see scheduleOlder).
+    if (r.status !== "running" && (mode === "full" || !r.hasMore)) cacheHistory(sid, r.events);
+  }, [cacheHistory]);
+
+  /** Background completion of an initial first page: fetch the older
+   *  messages on idle so first paint and scrolling are never competing
+   *  with a 110-message payload, then merge and cache the full snapshot. */
+  const scheduleOlder = useCallback((sid: string, opened: number, first: { events: RawEvent[]; status: string; oldest?: HistoryCursor | null }) => {
+    if (!first.oldest) return;
+    olderCancel.current?.();
+    let cancelled = false;
+    const run = () => {
+      if (cancelled) return;
+      void (async () => {
+        try {
+          const older = await withTimeout(agentApi.events(sid, { limit: HISTORY_LIMIT - HISTORY_FIRST_PAGE, before: first.oldest!, botIdHint: botHintRef.current }), 30_000, "Loading the chat timed out");
+          if (cancelled || sidRef.current !== sid || generation.current !== opened) return;
+          setEvents((previous) => {
+            const next = capHistorySegments(orderHistoryEvents([...older.events, ...previous]), HISTORY_LIMIT + 10);
+            seen.current = new Set(next.map((e) => e.id));
+            return next;
+          });
+          if (first.status !== "running") cacheHistory(sid, orderHistoryEvents([...older.events, ...first.events]));
+        } catch { /* the first page is already usable; a later reload retries */ }
+      })();
+    };
+    if (typeof requestIdleCallback === "function") {
+      const handle = requestIdleCallback(run, { timeout: 1500 });
+      olderCancel.current = () => { cancelled = true; cancelIdleCallback(handle); };
+    } else {
+      const handle = setTimeout(run, 300);
+      olderCancel.current = () => { cancelled = true; clearTimeout(handle); };
+    }
+  }, [cacheHistory]);
+
+  const reload = useCallback((sid: string, mode: "first" | "full" = "full"): Promise<void> => {
+    // Coalesce reloads: idle + background-job + action-completed + online
+    // often fire together and each used to refetch the whole history.
+    // Callers joining an in-flight reload mark it dirty so exactly one
+    // trailing fetch runs with the newest state; a full request upgrades
+    // a first-page flight's trailing fetch to full.
+    const opened = generation.current;
+    const key = sid + ":" + opened;
+    const flight = reloadFlight.current;
+    if (flight && flight.key === key) {
+      flight.dirty = true;
+      if (mode === "full") flight.dirtyFull = true;
+      return flight.promise;
+    }
+    const entry: { key: string; promise: Promise<void>; dirty: boolean; dirtyFull: boolean } = { key, promise: Promise.resolve(), dirty: false, dirtyFull: false };
+    entry.promise = (async () => {
+      let nextMode = mode;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const request = ++historyRequest.current;
+          const r = await withTimeout(agentApi.events(sid, { limit: nextMode === "first" ? HISTORY_FIRST_PAGE : HISTORY_LIMIT, botIdHint: botHintRef.current }), 30_000, "Loading the chat timed out");
+          if (sidRef.current === sid && generation.current === opened && historyRequest.current === request) {
+            applyHistory(sid, r, nextMode);
+            if (nextMode === "first" && r.hasMore) scheduleOlder(sid, opened, r);
+          }
+        } catch (e) {
+          if (attempt === 0) throw e;
+          /* trailing refresh failed: history on screen stays, next trigger retries */
+        }
+        if (!entry.dirty) break;
+        entry.dirty = false;
+        nextMode = entry.dirtyFull ? "full" : nextMode;
+        entry.dirtyFull = false;
+        if (sidRef.current !== sid || generation.current !== opened) break;
+      }
+    })().finally(() => { if (reloadFlight.current === entry) reloadFlight.current = null; });
+    reloadFlight.current = entry;
+    return entry.promise;
+  }, [applyHistory, scheduleOlder]);
 
   const loadRequests = useCallback(async (sid: string) => {
     const opened = generation.current;
@@ -112,7 +210,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
     const ctl = new AbortController();
     let retry = 0;
     if (!initial.length) setLoading(true);
-    reload(sid)
+    reload(sid, "first")
       .catch((e) => {
         if (ctl.signal.aborted) return;
         setError(localizeChatError(e.message, lang));
@@ -181,6 +279,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang) {
     void loop();
     return () => {
       generation.current++;
+      olderCancel.current?.();
       ctl.abort();
       if (frame) cancelAnimationFrame(frame);
       pending = [];
