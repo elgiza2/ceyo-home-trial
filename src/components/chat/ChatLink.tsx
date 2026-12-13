@@ -18,7 +18,8 @@ function FileDownloadLink({ name, children }: { name: string; children?: ReactNo
 }
 
 export function ChatLink({ href, children }: { href?: string; children?: ReactNode }) {
-  if (href && !/^https?:/i.test(href) && FILE_LINK.test(decodeURI(href))) return <FileDownloadLink name={decodeURI(href)}>{children}</FileDownloadLink>;
+  const decoded = href ? (() => { try { return decodeURI(href); } catch { return href; } })() : "";
+  if (href && !/^https?:/i.test(href) && FILE_LINK.test(decoded)) return <FileDownloadLink name={decoded}>{children}</FileDownloadLink>;
   if (href && /^\/(?!\/)[\w\-/?=&#.%]*$/.test(href)) return <Link to={href as "/"} className="cx-app-action">{children}</Link>;
   let url: URL;
   try { url = new URL(href || ""); } catch { return <>{children}</>; }
