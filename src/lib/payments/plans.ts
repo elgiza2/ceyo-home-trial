@@ -27,10 +27,26 @@ export const PLAN_DAILY_TOKEN_LIMITS: Record<"free" | Tier, number> = {
   ultra: 1_000_000,
 };
 
+/**
+ * Normalize every plan spelling billing has ever written to a current tier.
+ * Rows in the wild include "Plus", "ceyo_plus_monthly", "pro_plus" and legacy
+ * Megsy names (starter/premium/business/...). The old exact-match lookup sent
+ * all of those to the FREE cap, so a subscribed account hit the 50k free
+ * limit. Unknown/empty/free/trial names stay free; a recognized paid name
+ * never resolves below Plus.
+ */
+export function normalizePlanTier(plan: string | null | undefined): "free" | Tier {
+  const key = (plan || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (!key || key === "free" || key === "trial" || key === "none") return "free";
+  if (/(^|_)(ultra|ultimate|enterprise|business|team|elite|max|premium)(_|$)/.test(key)) return "ultra";
+  if (/(^|_)(pro|professional)(_|$)/.test(key)) return "pro";
+  if (/(^|_)(plus|starter|basic|standard)(_|$)/.test(key)) return "plus";
+  return "free";
+}
+export const isPaidPlanName = (plan: string | null | undefined): boolean => normalizePlanTier(plan) !== "free";
 /** Daily token cap for a plan name; unknown/empty plans get the free-tier cap. */
 export function dailyTokenLimitForPlan(plan: string | null | undefined): number {
-  const key = (plan || "free").toLowerCase() as "free" | Tier;
-  return PLAN_DAILY_TOKEN_LIMITS[key] ?? PLAN_DAILY_TOKEN_LIMITS.free;
+  return PLAN_DAILY_TOKEN_LIMITS[normalizePlanTier(plan)];
 }
 
 /** Price for a tier/interval, or null when that combination is not sold. */
