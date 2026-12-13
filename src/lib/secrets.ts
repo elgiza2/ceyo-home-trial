@@ -41,7 +41,8 @@ function luhnOk(digits: string): boolean {
 
 const CARD_RE = /\b(?:\d[ -]?){13,19}\b/g;
 const PRIVATE_KEY_RE = /-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g;
-const API_KEY_RE = /\b(?:sk-(?:proj|ant|live)-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,})\b/g;
+const API_KEY_RE = /\b(?:sk-(?:proj|ant|live)-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
+const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi;
 const BOT_TOKEN_RE = /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/g;
 // Keyword-anchored values only: a bare word can never be identified as a secret.
 const PASSWORD_RE =
@@ -58,6 +59,10 @@ export function redactSecrets(text: string): RedactionResult {
   out = out.replace(PRIVATE_KEY_RE, () => {
     kinds.add("private-key");
     return "[redacted private key]";
+  });
+  out = out.replace(BEARER_RE, () => {
+    kinds.add("api-key");
+    return "Bearer [redacted]";
   });
   out = out.replace(API_KEY_RE, () => {
     kinds.add("api-key");

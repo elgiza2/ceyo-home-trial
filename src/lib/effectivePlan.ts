@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/legacyClient";
+import { activePaidTier } from "@/lib/ceyo/usage";
 
 /**
  * The user's real plan can live in `subscriptions` (an active paid subscription)
@@ -32,23 +33,20 @@ export async function getActiveSubscriptionPlan(userId: string): Promise<Effecti
 
   cachedUserId = userId;
   inflight = (async () => {
+    // Same entitlement rule as the usage gate (activePaidTier): scan recent
+    // rows, not just the latest — an expired newest row must not hide an
+    // older active one, and a cancelled null-period row is not paid.
     const { data, error } = await supabase
       .from("subscriptions")
-      .select("plan, current_period_end")
+      .select("plan, status, current_period_end")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(10);
 
     let result: EffectivePlan | null = null;
     if (!error && data) {
-      const end = (data as any).current_period_end
-        ? new Date((data as any).current_period_end as string).getTime()
-        : null;
-      const active =
-        end === null || end > Date.now();
-      const plan = String((data as any).plan || "").toLowerCase();
-      if (active && plan && plan !== "free") result = { plan, isPaid: true };
+      const tier = activePaidTier(data as never[]);
+      if (tier) result = { plan: tier, isPaid: true };
     }
     cached = result;
     cachedAt = Date.now();
