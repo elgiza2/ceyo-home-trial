@@ -13,6 +13,30 @@ const OTHER: Record<string, [string, string]> = {
   comparison: ["Another one", "غيره"], quiz: ["Next question", "السؤال اللي بعده"], poll: ["Next", "اللي بعده"], map: ["Another place", "مكان غيره"], file: ["Another file", "ملف غيره"], generic: ["Another one", "غيره"],
 };
 const storeKey = (id: string) => `ceyo-card-index:${id}`;
+/** Hotel/place photos often arrive missing or hotlink-blocked (403 on the
+ *  model-supplied URL). Resolve a real photo by title from Wikipedia, then
+ *  Openverse; cached per title. Returns null when nothing real is found. */
+const photoCache = new globalThis.Map<string, string | null>();
+async function resolvePhoto(title: string): Promise<string | null> {
+  const key = title.trim().toLowerCase();
+  if (photoCache.has(key)) return photoCache.get(key)!;
+  try { const c = localStorage.getItem(`ceyo-card-photo:${key}`); if (c) { photoCache.set(key, c); return c; } } catch { /* ignore */ }
+  let url: string | null = null;
+  try {
+    const q = new URLSearchParams({ action: "query", generator: "search", gsrsearch: title, gsrnamespace: "0", gsrlimit: "3", prop: "pageimages", piprop: "thumbnail", pithumbsize: "900", format: "json", origin: "*" });
+    const d = await (await fetch(`https://en.wikipedia.org/w/api.php?${q}`)).json();
+    const pages = Object.values(d?.query?.pages ?? {}) as any[];
+    url = pages.find((pg) => pg?.thumbnail?.source)?.thumbnail?.source ?? null;
+  } catch { /* next source */ }
+  if (!url) try {
+    const d = await (await fetch(`https://api.openverse.org/v1/images/?${new URLSearchParams({ q: title, page_size: "3", license_type: "all" })}`)).json();
+    url = (d?.results ?? []).find((r: any) => typeof r?.url === "string" && r.url.startsWith("https://"))?.url ?? null;
+  } catch { /* placeholder stays */ }
+  photoCache.set(key, url);
+  if (url) try { localStorage.setItem(`ceyo-card-photo:${key}`, url); } catch { /* ignore */ }
+  return url;
+}
+
 
 
 /* Quiz / poll / form: tap an answer → SAME card shows correct/wrong, then
@@ -88,7 +112,15 @@ export function InteractiveCard({ data, ar, onAction }: {
   });
   const [dir, setDir] = useState<1 | -1>(1);
   const [imgOk, setImgOk] = useState(true);
-  useEffect(() => { setImgOk(true); try { localStorage.setItem(storeKey(data.cardId), String(index)); } catch { /* ignore */ } }, [index, data.cardId]);
+  const [fallbackImg, setFallbackImg] = useState<string | null>(null);
+  useEffect(() => { setImgOk(true); setFallbackImg(null); try { localStorage.setItem(storeKey(data.cardId), String(index)); } catch { /* ignore */ } }, [index, data.cardId]);
+  const currentItem = data.items[index] ?? data.items[0];
+  useEffect(() => {
+    if ((currentItem?.image && imgOk) || !currentItem?.title) return;
+    let live = true;
+    void resolvePhoto(currentItem.title).then((u) => { if (live && u) setFallbackImg(u); });
+    return () => { live = false; };
+  }, [currentItem?.id, currentItem?.image, currentItem?.title, imgOk]);
   // Bot updated the same cardId in place → follow its index/items.
   useEffect(() => { setIndex((i) => (data.items[i] ? i : data.index)); }, [data.items, data.index]);
   if (data.questions?.length) return <QuizCard data={data} ar={ar} onAction={onAction} />;
@@ -99,8 +131,8 @@ export function InteractiveCard({ data, ar, onAction }: {
   return (
     <div className="icard ag-fade-in" data-kind={data.kind}>
       <div className="icard__media" key={item.id} data-dir={dir}>
-        {item.image && imgOk
-          ? <img src={item.image} alt={item.title} loading="lazy" onError={() => setImgOk(false)} />
+        {(item.image && imgOk) || fallbackImg
+          ? <img src={item.image && imgOk ? item.image : fallbackImg!} alt={item.title} loading="lazy" referrerPolicy="no-referrer" onError={() => { if (item.image && imgOk) setImgOk(false); else setFallbackImg(null); }} />
           : <span className="icard__placeholder"><Icon size={44} /></span>}
         {data.title && <span className="icard__badge">{data.title}</span>}
         {item.price && <span className="icard__price">{item.price}</span>}
