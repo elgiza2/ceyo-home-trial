@@ -99,6 +99,7 @@ import { Route as ApiPublicTelegramKeysRouteImport } from './routes/api/public/t
 import { Route as ApiPublicTelnyxVoiceRouteImport } from './routes/api/public/telnyx-voice'
 import { Route as ApiSbSplatRouteImport } from './routes/api/sb.$'
 import { Route as ApiTelegramWebhookRouteImport } from './routes/api/telegram/webhook'
+import { Route as ApiWhatsappKeikiRouteImport } from './routes/api/whatsapp/keiki'
 import { Route as ApiPublicAgentToolsTokenRouteImport } from './routes/api/public/agent-tools.$token'
 import { Route as ApiPublicChannelsTelegramRouteImport } from './routes/api/public/channels/telegram'
 import { Route as ApiPublicChannelsTelegramAuthRouteImport } from './routes/api/public/channels/telegram-auth'
@@ -563,6 +564,11 @@ const ApiTelegramWebhookRoute = ApiTelegramWebhookRouteImport.update({
   path: '/api/telegram/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWhatsappKeikiRoute = ApiWhatsappKeikiRouteImport.update({
+  id: '/api/whatsapp/keiki',
+  path: '/api/whatsapp/keiki',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAgentToolsTokenRoute =
   ApiPublicAgentToolsTokenRouteImport.update({
     id: '/api/public/agent-tools/$token',
@@ -727,6 +733,7 @@ export interface FileRoutesByFullPath {
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/sb/$': typeof ApiSbSplatRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
+  '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
   '/api/public/agent-tools/$token': typeof ApiPublicAgentToolsTokenRoute
   '/api/public/channels/telegram': typeof ApiPublicChannelsTelegramRoute
   '/api/public/channels/telegram-auth': typeof ApiPublicChannelsTelegramAuthRoute
@@ -832,6 +839,7 @@ export interface FileRoutesByTo {
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/sb/$': typeof ApiSbSplatRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
+  '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
   '/api/public/agent-tools/$token': typeof ApiPublicAgentToolsTokenRoute
   '/api/public/channels/telegram': typeof ApiPublicChannelsTelegramRoute
   '/api/public/channels/telegram-auth': typeof ApiPublicChannelsTelegramAuthRoute
@@ -938,6 +946,7 @@ export interface FileRoutesById {
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/sb/$': typeof ApiSbSplatRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
+  '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
   '/api/public/agent-tools/$token': typeof ApiPublicAgentToolsTokenRoute
   '/api/public/channels/telegram': typeof ApiPublicChannelsTelegramRoute
   '/api/public/channels/telegram-auth': typeof ApiPublicChannelsTelegramAuthRoute
@@ -1045,6 +1054,7 @@ export interface FileRouteTypes {
     | '/api/public/telnyx-voice'
     | '/api/sb/$'
     | '/api/telegram/webhook'
+    | '/api/whatsapp/keiki'
     | '/api/public/agent-tools/$token'
     | '/api/public/channels/telegram'
     | '/api/public/channels/telegram-auth'
@@ -1150,6 +1160,7 @@ export interface FileRouteTypes {
     | '/api/public/telnyx-voice'
     | '/api/sb/$'
     | '/api/telegram/webhook'
+    | '/api/whatsapp/keiki'
     | '/api/public/agent-tools/$token'
     | '/api/public/channels/telegram'
     | '/api/public/channels/telegram-auth'
@@ -1255,6 +1266,7 @@ export interface FileRouteTypes {
     | '/api/public/telnyx-voice'
     | '/api/sb/$'
     | '/api/telegram/webhook'
+    | '/api/whatsapp/keiki'
     | '/api/public/agent-tools/$token'
     | '/api/public/channels/telegram'
     | '/api/public/channels/telegram-auth'
@@ -1361,6 +1373,7 @@ export interface RootRouteChildren {
   ApiPublicTelnyxVoiceRoute: typeof ApiPublicTelnyxVoiceRoute
   ApiSbSplatRoute: typeof ApiSbSplatRoute
   ApiTelegramWebhookRoute: typeof ApiTelegramWebhookRoute
+  ApiWhatsappKeikiRoute: typeof ApiWhatsappKeikiRoute
   ApiPublicAgentToolsTokenRoute: typeof ApiPublicAgentToolsTokenRoute
   ApiPublicChannelsTelegramRoute: typeof ApiPublicChannelsTelegramRoute
   ApiPublicChannelsTelegramAuthRoute: typeof ApiPublicChannelsTelegramAuthRoute
@@ -2008,6 +2021,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/whatsapp/keiki': {
+      id: '/api/whatsapp/keiki'
+      path: '/api/whatsapp/keiki'
+      fullPath: '/api/whatsapp/keiki'
+      preLoaderRoute: typeof ApiWhatsappKeikiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/agent-tools/$token': {
       id: '/api/public/agent-tools/$token'
       path: '/api/public/agent-tools/$token'
@@ -2193,6 +2213,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTelnyxVoiceRoute: ApiPublicTelnyxVoiceRoute,
   ApiSbSplatRoute: ApiSbSplatRoute,
   ApiTelegramWebhookRoute: ApiTelegramWebhookRoute,
+  ApiWhatsappKeikiRoute: ApiWhatsappKeikiRoute,
   ApiPublicAgentToolsTokenRoute: ApiPublicAgentToolsTokenRoute,
   ApiPublicChannelsTelegramRoute: ApiPublicChannelsTelegramRoute,
   ApiPublicChannelsTelegramAuthRoute: ApiPublicChannelsTelegramAuthRoute,
