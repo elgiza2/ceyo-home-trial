@@ -2,6 +2,7 @@ import { z } from "zod";
 import { publicBrowserUrl } from "@/lib/computer/browserRules";
 import type { CatalogEntry } from "./toolCatalog";
 import { tool, type AgentTool } from "./toolSchemas";
+import { formatReadPage } from "./searchSources";
 
 /** @doc Keyless catalogue tools, activated on demand through find_tools so the model's tool list stays small. */
 export type CatalogTool = AgentTool & { entry: CatalogEntry };
@@ -19,13 +20,13 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
   const add = (name: string, category: string, keywords: string[], description: string, props: object, required: string[], run: AgentTool["run"]) =>
     list.push({ name, def: tool(name, description, props, required), run, entry: { name, category, keywords, description } });
 
-  add("read_url", "web", ["read", "article", "page", "pdf", "link", "url", "website", "docs", "اقرأ", "رابط", "مقال", "صفحة"], "Read any public web page, article or online PDF as clean Markdown text (no ads/menus).", { url: str }, ["url"], async (args) => {
+  add("read_url", "web", ["read", "article", "page", "pdf", "link", "url", "website", "docs", "اقرأ", "رابط", "مقال", "صفحة"], "Read any public web page, article or online PDF as clean Markdown text (no ads/menus), with its source title/URL; cite it as [title](URL) when you use facts from it.", { url: str }, ["url"], async (args) => {
     const { url } = z.object({ url: z.string().url() }).parse(args);
     publicBrowserUrl(url);
     const { readUrl } = await import("@/lib/search/readUrlCore");
     const page = await readUrl(url, 15000);
     if (!page.text) throw new Error(page.error || "Page returned no readable text");
-    return clip(page.title ? `# ${page.title}\n\n${page.text}` : page.text);
+    return clip(formatReadPage(page.url || url, page.title || "", page.title ? `# ${page.title}\n\n${page.text}` : page.text));
   });
   add("github_repo", "code", ["github", "repo", "repository", "code", "issues", "releases", "readme", "مستودع", "جيتهب"], "Inspect a public GitHub repository: info, readme, files at a path, issues or releases.", { repo: { type: "string", description: "owner/name" }, view: { type: "string", enum: ["info", "readme", "files", "issues", "releases"] }, path: str }, ["repo"], async (args) => {
     const i = z.object({ repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/), view: z.enum(["info", "readme", "files", "issues", "releases"]).default("info"), path: z.string().max(300).default("") }).parse(args);

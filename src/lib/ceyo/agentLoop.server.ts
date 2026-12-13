@@ -6,18 +6,19 @@ import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, m
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { replyLanguageInstruction } from "./replyLanguage";
+import { formatReadPage, formatSearchResults } from "./searchSources";
+export { formatReadPage, formatSearchResults, SOURCE_CITATION_NOTE } from "./searchSources";
 import { createComputer, type Computer } from "@/lib/computer/e2b.server";
 import { normalizeLanguage } from "@/lib/computer/execution";
 import { createBotBrowser } from "@/lib/computer/browser.server";
 import { browserApprovalReason, secretFieldRefusal, publicBrowserUrl, fetchPublic } from "@/lib/computer/browserRules";
-import { promoVideoScript } from "@/lib/computer/promoVideo";
 import { montageToolProperties, inspectMediaScript } from "@/lib/computer/montage";
-import { createVideoMontage, createMotionVideo, createVoiceover, createFullVideo } from "@/lib/computer/videoTools";
+import { createVideoMontage, createMotionVideo, createVoiceover, createFullVideo, createPromoVideo, createHtmlVideo } from "@/lib/computer/videoTools";
 import { motionToolProperties } from "@/lib/computer/motion";
 import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
-import { htmlVideoJob, htmlVideoProperties } from "@/lib/computer/htmlVideo";
+import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
 import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
@@ -49,7 +50,7 @@ const tools = [
     type: "function",
     function: {
       name: "web_search",
-      description: "Search the web for fresh information. Returns titles, links and snippets.",
+      description: "Search the web for fresh information. Returns numbered sources (title, URL, snippet); cite the sources you use in your reply as Markdown links [title](URL).",
       parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
     },
   },
@@ -57,7 +58,7 @@ const tools = [
     type: "function",
     function: {
       name: "news_search",
-      description: "Fast live news and trends (seconds, no browser): latest headlines with source and time for a topic, or top stories when the topic is empty. Use for anything happening now.",
+      description: "Fast live news and trends (seconds, no browser): latest headlines as numbered sources (title, URL, snippet) for a topic, or top stories when the topic is empty. Use for anything happening now, and cite the sources you use as Markdown links [title](URL).",
       parameters: { type: "object", properties: { topic: { type: "string" }, lang: { type: "string", description: "ISO code, e.g. ar, en" } }, required: [] },
     },
   },
@@ -65,7 +66,7 @@ const tools = [
     type: "function",
     function: {
       name: "read_url",
-      description: "Open a web page in a real cloud browser and return its readable text.",
+      description: "Open a web page in a real cloud browser and return its readable text with its source title/URL; cite it in your reply as a Markdown link [title](URL) when you use facts from it.",
       parameters: { type: "object", properties: { url: { type: "string" } }, required: ["url"] },
     },
   },
@@ -206,7 +207,7 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
     const q = String(args.query ?? "").trim();
     const { webSearch } = await import("@/lib/search/webSearchCore.server");
     const r = await webSearch(q, 8);
-    if (r.results.length) return r.results.map((x) => `- ${x.title}\n  ${x.url}\n  ${x.snippet}`).join("\n");
+    if (r.results.length) return formatSearchResults(r.results) || r.error || "No results for this wording. Do not retry the same search; continue with what you already have or open a known page with read_url.";
     return r.error || "No results for this wording. Do not retry the same search; continue with what you already have or open a known page with read_url.";
   }
   if (name === "news_search") return newsSearch(String(args.topic ?? ""), String(args.lang ?? "en"));
@@ -216,14 +217,17 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
     try {
       const { readUrl } = await import("@/lib/search/readUrlCore");
       const page = await readUrl(url, 12000);
-      if (page.text.trim().length > 200) return page.text;
+      if (page.text.trim().length > 200) return formatReadPage(page.url || url, page.title || "", page.text);
     } catch { /* fall through to the browser/direct read */ }
     let html = "";
     if (!bbDown()) { try { html = await bbFetch(url); } catch { /* fall back to a direct read */ } }
     // Direct read goes through fetchPublic: every redirect hop is
     // re-validated so a public URL cannot bounce into an internal one.
     if (!strip(html)) html = await fetchPublic(url, { signal: AbortSignal.timeout(20_000) }).then((r) => r.text()).catch(() => "");
-    return strip(html).slice(0, 12000) || "Empty page. Try another source from web_search or the browser tool.";
+    const text = strip(html).slice(0, 12000);
+    if (!text) return "Empty page. Try another source from web_search or the browser tool.";
+    const title = strip(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").slice(0, 200);
+    return formatReadPage(url, title, text);
   }
   return "Unknown tool.";
 }
@@ -257,16 +261,16 @@ export async function newsSearch(topic: string, lang = "en"): Promise<string> {
   try {
     const { nimbleSearch } = await import("@/lib/search/nimbleCore.server");
     const results = await nimbleSearch(topic.trim() || "top news today", 12, 0, { focus: "news", timeRange: "week", timeoutMs: 12_000 });
-    if (results?.length) return results.map((x) => `- ${x.title}\n  ${x.url}${x.snippet ? `\n  ${x.snippet}` : ""}`).join("\n");
+    if (results?.length) { const out = formatSearchResults(results); if (out) return out; }
   } catch { /* fall through to Google News RSS */ }
   const region = l === "ar" ? "EG" : "US";
   const base = topic.trim() ? `https://news.google.com/rss/search?q=${encodeURIComponent(topic.trim() + " when:7d")}&` : "https://news.google.com/rss?";
   const xml = await fetch(`${base}hl=${l}&gl=${region}&ceid=${region}:${l}`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => "");
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12).map((m) => {
     const g = (t: string) => strip((new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`).exec(m[1])?.[1] ?? "").replace(/<!\[CDATA\[|\]\]>/g, ""));
-    return `- ${g("title")} (${g("source")}, ${g("pubDate")})\n  ${g("link")}`;
+    return { title: `${g("title")} (${g("source")}, ${g("pubDate")})`, url: g("link"), snippet: "" };
   });
-  return items.join("\n") || "No fresh news found. Try web_search.";
+  return formatSearchResults(items) || "No fresh news found. Try web_search.";
 }
 
 /** Read-only tools that may run at the same time when the model asks for several at once. */
@@ -837,15 +841,15 @@ async function runLoopCore(
   addComputerTool("analyze_media", "Measure a real video/audio/image file before editing: duration, size, orientation, fps, every shot cut with start/end, per-shot brightness/motion/saturation, music tempo (BPM), beat/onset times, silences, and a keyframe contact sheet saved under /home/user (export_file it to show the user). Use shot times for clean trims and beat times to cut on the rhythm. HTTPS file or /home/user/ path.", { source: { type: "string" }, sensitivity: { type: "number", description: "0.1-0.6 scene-cut sensitivity, default 0.3" }, sheet_name: { type: "string" } }, ["source"], analyze);
   addComputerTool("transcribe_words", "Get real per-word speech timings (Arabic, English and other languages, auto-detected) from a public HTTPS audio/video file, grouped into karaoke-ready captions. Use for subtitles and word-highlight captions; never estimate word timings yourself. Audio longer than 60 seconds is rejected — use a shorter clip.", { source: { type: "string" }, max_words_per_caption: { type: "integer" } }, ["source"], async (args) => transcribeWords(args, computer));
   addComputerTool("inspect_media", "Alias of analyze_media.", { source: { type: "string" } }, ["source"], analyze);
-  addComputerTool("make_promo_video", "Build a vertical 1080x1920 marketing video from product image URLs with caption text per slide and optional background music URL. Output /home/user/promo.mp4; then export_file it.", { images: { type: "array", items: { type: "string" } }, captions: { type: "array", items: { type: "string" } }, seconds_per_slide: { type: "number" }, music_url: { type: "string" } }, ["images"], async (args) => { const result = await computer.prepareMedia(); if (!result.ok) throw new Error(result.output); const out = await computer.run(promoVideoScript(args), "python", 300000); if (!out.ok) throw new Error(out.output.slice(0, 1500)); return out.output; });
+  addComputerTool("make_promo_video", "Build a vertical 1080x1920 marketing video from product image URLs with caption text per slide and optional background music URL. Voiceover narration is synthesized automatically from script (preferred) or the captions and mixed over ducked music; voiceover:false only for explicitly silent. Output /home/user/promo.mp4; then export_file it.", { images: { type: "array", items: { type: "string" } }, captions: { type: "array", items: { type: "string" } }, seconds_per_slide: { type: "number" }, music_url: { type: "string" }, script: { type: "string", description: "Spoken voiceover script in the user language" }, language: { type: "string" }, voiceover: { type: "boolean" } }, ["images"], async (args) => createPromoVideo(computer, args));
   if (opts.usageOwner) {
     const owner = opts.usageOwner;
-    addComputerTool("create_video_montage", "Professional model-free editor: render and privately deliver an MP4 from real images/video. Per scene: trim_start, duration, speed, motion (zoom_in/zoom_out/pan_left/pan_right/pan_up/ken_burns for stills). Global: transition (cut/fade/dissolve/slide/wipe/zoom/whip/circle/blur), cinematic grade (cinematic/teal_orange/noir/golden/cool/vivid/vintage/moody) for a consistent look across sources, letterbox, grain, vignette, aspect 9:16/16:9/1:1/4:5/21:9, caption_style glass (iOS frosted card)/bold/minimal/karaoke with accent colour, timed Arabic/English captions with top/center/bottom position, supplied narration/music with ducking, fades and loudness normalisation. Up to 120 s. Cut on beats from analyze_media. Auto-exports; no export_file needed.", montageToolProperties, ["scenes"], (args) => createVideoMontage(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)));
+    addComputerTool("create_video_montage", "Professional model-free editor: render and privately deliver an MP4 from real images/video. Per scene: trim_start, duration, speed, motion (zoom_in/zoom_out/pan_left/pan_right/pan_up/ken_burns for stills). Global: transition (cut/fade/dissolve/slide/wipe/zoom/whip/circle/blur), cinematic grade (cinematic/teal_orange/noir/golden/cool/vivid/vintage/moody) for a consistent look across sources, letterbox, grain, vignette, aspect 9:16/16:9/1:1/4:5/21:9, caption_style glass (iOS frosted card)/bold/minimal/karaoke with accent colour, timed Arabic/English captions with top/center/bottom position, voiceover narration synthesized automatically from script (or captions) and mixed with ducked music, fades and loudness normalisation; voiceover:false only for explicitly silent. Up to 120 s. Cut on beats from analyze_media. Auto-exports; no export_file needed.", montageToolProperties, ["scenes"], (args) => createVideoMontage(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)));
     addComputerTool("create_voiceover", "Professional voiceover from LiveKit Inference speech (Cartesia Sonic voice): any language the user asks for (ar, en, fr, es, de, tr, ...), masculine/feminine voice, optional accent hint (e.g. khaleeji, modern-standard-arabic, british), speed 0.6-1.5 and emotion. Returns a /home/user/ WAV path, its exact duration, voice_id and measured word-timed captions. Write natural spoken copy in the language and dialect requested; reuse voice_id for every line of one video.", { text: { type: "string" }, language: { type: "string", description: "ISO 639-1 code, e.g. ar, en" }, gender: { type: "string", enum: ["masculine", "feminine", "any"] }, accent: { type: "string" }, voice_id: { type: "string" }, speed: { type: "number" }, emotion: { type: "string", enum: ["neutral", "calm", "excited", "content", "confident", "sad", "angry"] }, name: { type: "string", description: "file name ending .wav" } }, ["text", "language"], async (args) => createVoiceover(computer, args));
     addComputerTool("create_full_video", "FASTEST way to make a promo/explainer video in ONE call: give the spoken script and the motion scenes; it records a professional voiceover, times scenes and captions to it, renders the liquid-glass video with ducked music and delivers it. Prefer this over separate create_voiceover + create_motion_video.", { script: { type: "string", description: "Full narration in the user's language/dialect" }, language: { type: "string" }, gender: { type: "string", enum: ["masculine", "feminine", "any"] }, accent: { type: "string" }, emotion: { type: "string", enum: ["neutral", "calm", "excited", "content", "confident"] }, ...(motionToolProperties as any) }, ["script", "language", "scenes"], async (args) => createFullVideo(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)));
-    addComputerTool("create_motion_video", "Ceyo's signature liquid-glass motion graphics (Apple-style): drifting colour glows on a dark canvas, spring-animated logo ring, word-by-word titles, floating frosted-glass feature cards with tags, a chat scene that types a prompt and shows a bot reply, glass-framed screenshots and a glowing CTA button. Arabic RTL and English. Best for product promos, app explainers and launch videos. Narration from create_voiceover, glass captions, built-in ambient music or a supplied track with ducking. Up to 60 s. Auto-exports.", motionToolProperties, ["scenes"], (args) => createMotionVideo(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)));
-    addComputerTool("generate_pdf", "Create a real PDF document (report, plan, invoice, itinerary) from a title and markdown-style text (# headings, - bullets, | tables |, paragraphs). Arabic and English supported with correct RTL shaping. Auto-exports a downloadable file card; never promise a PDF without calling this.", { title: { type: "string" }, content: { type: "string" }, name: { type: "string", description: "file name ending .pdf" } }, ["content"], async (args) => { const { pdfScript } = await import("@/lib/computer/pdfTool"); const job = pdfScript(args); const out = await computer.run(job.script, "python", 240000); if (!out.ok) throw new Error(out.output.slice(-1500)); return exportArtifact(computer, owner, { path: job.out, name: job.name, mime: "application/pdf" }, opts.botId); });
-    addComputerTool("render_html_video", "HyperFrames-style HTML→MP4: write an HTML page animated on a GSAP timeline (window.gsap preloaded, window.THREE for 3D, or window.__seek(t) for custom drawing); it is rendered frame-by-frame in headless Chromium and encoded with FFmpeg, with optional music. Best for kinetic typography, data/explainer animations, UI mockups and 3D scenes. Up to 90 s, 1920 px. Auto-exports.", htmlVideoProperties, ["html"], async (args) => { const ready = await computer.prepareVideoStack(); if (!ready.ok) throw new Error(ready.output.slice(-1500)); const job = htmlVideoJob(args); const out = await computer.run(job.script, "bash", 300000); if (!out.ok) throw new Error(out.output.slice(-2000)); return exportArtifact(computer, owner, { path: job.out, name: job.name, mime: "video/mp4" }, opts.botId); });
+    addComputerTool("create_motion_video", "Ceyo's signature liquid-glass motion graphics (Apple-style): drifting colour glows on a dark canvas, spring-animated logo ring, word-by-word titles, floating frosted-glass feature cards with tags, a chat scene that types a prompt and shows a bot reply, glass-framed screenshots and a glowing CTA button. Arabic RTL and English. Best for product promos, app explainers and launch videos. Voiceover synthesized automatically from script (or scene/caption text) — no separate create_voiceover needed; voiceover:false only for explicitly silent. Glass captions, built-in ambient music or a supplied track with ducking. Up to 60 s. Auto-exports.", motionToolProperties, ["scenes"], (args) => createMotionVideo(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)));
+    addComputerTool("generate_pdf", "Create a real PDF document (report, plan, invoice, itinerary) from a title and markdown-style text (# headings, - bullets, | tables |, paragraphs). Arabic and English supported with correct RTL shaping. Auto-exports a downloadable file card; retries once on connection drops and falls back to a printable HTML file (say so if the result says fallback html); never promise a PDF without calling this.", { title: { type: "string" }, content: { type: "string" }, name: { type: "string", description: "file name ending .pdf" } }, ["content"], async (args) => { const { generatePdf } = await import("@/lib/computer/pdfTool"); return generatePdf(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)); });
+    addComputerTool("render_html_video", "HyperFrames-style HTML→MP4: write an HTML page animated on a GSAP timeline (window.gsap preloaded, window.THREE for 3D, or window.__seek(t) for custom drawing); it is rendered frame-by-frame in headless Chromium and encoded with FFmpeg. Pass script for a synthesized voiceover audio track (or audio_url for music); voiceover:false only for explicitly silent. Best for kinetic typography, data/explainer animations, UI mockups and 3D scenes. Up to 90 s, 1920 px. Auto-exports.", htmlVideoProperties, ["html"], async (args) => createHtmlVideo(computer, args, (input) => exportArtifact(computer, owner, input, opts.botId)));
     addComputerTool("export_file", "Save a produced computer file privately and display a downloadable chat card. File must be under /home/user/ and at most 20 MB. Export before the task ends; sandbox files are temporary. Always give name WITH its file extension (e.g. banner.png, report.pdf, page.html) — a bare title with no extension cannot be previewed in chat.", { path: { type: "string" }, name: { type: "string" }, mime: { type: "string" } }, ["path", "name", "mime"], (args) => exportArtifact(computer, owner, args, opts.botId));
     // Owner-scoped document search (agent_documents of this owner, this bot's
     // files included): text match on title/content, no embeddings yet.
@@ -1625,10 +1629,18 @@ async function runLoopCore(
       emit({ id: `${c.id}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: c.id, tool_name: c.name, args } });
       let result: string;
       let status = "ok";
+      // Long renders (video/PDF, up to 5 min) used to show a frozen typing
+      // indicator for minutes: emit a progress heartbeat so the client step
+      // shows elapsed work, and always clear it when the tool settles.
+      const toolStartedAt = Date.now();
+      const progressTimer = toolTimeoutMs(c.name) >= 60_000 ? setInterval(() => {
+        try { emit({ id: `${c.id}-progress-${Date.now()}`, type: "agent.progress", part: { type: "tool_progress", call_id: c.id, tool_name: c.name, elapsed_ms: Date.now() - toolStartedAt } }); } catch { /* closed */ }
+      }, 20_000) : undefined;
       // S5/B14: never hand a raw provider/SDK error to the model (or the
       // client, via the tool_result event) — it repeats it verbatim to the
       // user. Sanitize first; the model still knows the tool failed.
       try { result = await (prefetched.get(c.id) ?? execOne(c.name, args)); } catch (e) {
+        if (progressTimer) clearInterval(progressTimer);
         if (e instanceof UnknownEffectError) {
           // An earlier slice may already have done this exact action; never
           // repeat it blind. Pause for the user with a valid transcript.
@@ -1641,6 +1653,7 @@ async function runLoopCore(
         }
         result = userErrorText(e); status = "error";
       }
+      if (progressTimer) clearInterval(progressTimer);
       if (c.name === "show_card" && status === "ok" && result.includes("interactive_card")) cardShown = true;
       if (c.name === "ask_user" && status === "ok") asksShown++;
       if (isRouteTool(c.name)) routesTried.add(toolRoute(c.name));

@@ -4,6 +4,7 @@ import { HOOK_PATH, HOSTED_BOT_MIME, HOSTED_UPDATES, hostedBotConfig, hostedBotS
 import { publicBrowserUrl } from "@/lib/computer/browserRules";
 import type { AgentTool } from "./toolSchemas";
 import { tool } from "./toolSchemas";
+import { polishGeneratedPage } from "./pageQuality";
 
 /** Extra general-purpose agent tools: public HTTP/APIs, Telegram Bot API and keyless data sources. */
 const str = { type: "string" };
@@ -138,8 +139,13 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
       const linked = (data || []).some((m) => m.kind === "business_connection" || m.kind === "business");
       return JSON.stringify({ messages: (data || []).reverse().map((m) => ({ bot: names.get(m.doc_id as string), where: m.kind, chat: m.chat_title, from: m.outgoing ? "the user (you)" : m.from_name, text: m.text, at: m.created_at })), note: data?.length ? undefined : linked ? "No new messages yet." : "Nothing received yet. If the user wants their personal chats read, tell them in simple words: open Telegram → Settings → Telegram Business → Chatbots → type the bot's username → allow it (needs Telegram Premium). Groups/channels: add the bot as admin. Only new messages from then on can be read." });
     });
-    add("publish_website", "Publish a web page (store, landing page, menu, portfolio, form, mini app) and get a live public link to give the user — never tell them to upload or host files themselves. html = one complete self-contained HTML document (inline CSS/JS; max ~95k characters), modern and mobile-first. Never invent image URLs: use image URLs a tool returned, or keyword photos like https://loremflickr.com/800/800/tshirt,white?lock=1 (change keywords and lock number per image). Mark sample prices/texts you made up and tell the user to send the real ones. For orders/contact use WhatsApp (https://wa.me/<number>), mailto: or a Telegram bot link. Pass site_id to update a page you published before.", { title: str, html: str, site_id: str }, ["title", "html"], async (args) => {
-      const input = z.object({ title: z.string().min(1).max(120), html: z.string().min(20).max(95_000), site_id: z.string().uuid().optional() }).parse(args);
+    add("publish_website", "Publish a web page (store, landing page, menu, portfolio, form, mini app) and get a live public link to give the user — never tell them to upload or host files themselves. html = one complete self-contained HTML document (inline CSS/JS; max ~95k characters), modern and mobile-first. Landing/product pages must be complete and polished, never basic: hero (headline, benefit, primary CTA, image), features/benefits (3+), pricing/offers when selling, testimonials or FAQ, final CTA, footer with contact; CSS variables, generous spacing, hover states, responsive stacking, dir=rtl for Arabic. CTA must match intent: product = Buy/Buy now (اشتري الآن), NEVER Book/احجز for a product — Book is only hotels/rooms/tables/flights/appointments. Email links: properly encoded mailto:hello@example.com?subject=Hello%20there or plain text — never a raw address as href, never href=\"emails\", no spaces in any URL; WhatsApp = https://wa.me/<digits only>. Never invent image URLs: use image URLs a tool returned, or keyword photos like https://loremflickr.com/800/800/tshirt,white?lock=1 (change keywords and lock number per image). Mark sample prices/texts you made up and tell the user to send the real ones. Pass site_id to update a page you published before.", { title: str, html: str, site_id: str }, ["title", "html"], async (args) => {
+      const parsed = z.object({ title: z.string().min(1).max(120), html: z.string().min(20).max(95_000), site_id: z.string().uuid().optional() }).parse(args);
+      // Deterministic repairs before anything goes live: CTA intent
+      // (Buy for products, Book only for bookings), raw/broken email and
+      // other links, responsive shell + polished base CSS + footer.
+      const polished = polishGeneratedPage(parsed.html, parsed.title);
+      const input = { ...parsed, html: polished.html.slice(0, 95_000) };
       const SITE = "text/html; ceyo-site";
       const name = `site:${input.title}`.slice(0, 200);
       let id = input.site_id;
@@ -156,7 +162,10 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
       const origin = independentAppOrigin(process.env.APP_URL || process.env.PUBLIC_APP_URL || "https://web.ceyo.si");
       const url = `${origin}/api/public/site/${id}`;
       const check = await fetch(url).then((r) => r.status).catch(() => 0);
-      return JSON.stringify({ published: check === 200, url, site_id: id, note: check === 200 ? "Live now. Give the user this link." : `Saved, but the link answered HTTP ${check}; it may need a moment.` });
+      const qualityNote = polished.intent !== "other" && polished.missing.length
+        ? ` Quality check: this ${polished.intent} page is still missing ${polished.missing.join(", ")}. Before your final reply, republish ONCE with this site_id adding those sections (hero, features, pricing, testimonials/FAQ, final CTA, footer), keeping the correct CTA (Buy/اشتري for products, Book/احجز only for bookings) and encoded mailto: links — then give the user the link.`
+        : "";
+      return JSON.stringify({ published: check === 200, url, site_id: id, fixes_applied: polished.fixes, missing_sections: polished.missing, note: (check === 200 ? "Live now. Give the user this link." : `Saved, but the link answered HTTP ${check}; it may need a moment.`) + qualityNote });
     });
     add("stop_telegram_bot", "Stop hosting a Telegram bot that host_telegram_bot started.", { token: str }, ["token"], async (args) => {
       const { token } = z.object({ token: tokenSchema }).parse(args);
