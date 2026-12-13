@@ -172,7 +172,9 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       void agentApi.groups().then((groups) => {
         if (!active) return;
         setLocal((current) => ({ ...current, groups: [...current.groups.filter((g) => !!g && typeof g.id === "string" && g.id.startsWith("group-")), ...(Array.isArray(groups) ? groups : []).filter((g): g is AgentGroup => !!g && typeof g.id === "string" && typeof g.coordinatorId === "string").map((g) => ({ ...g, memberIds: Array.isArray(g.memberIds) ? g.memberIds.filter((id) => typeof id === "string") : [] }))] }));
-        void loadWorkspace(true);
+        // Non-forced: the mount load just fetched this; the store's
+        // freshness window dedupes instead of refetching bots+sessions.
+        void loadWorkspace();
       }).catch(() => {});
     };
     refreshGroups();
