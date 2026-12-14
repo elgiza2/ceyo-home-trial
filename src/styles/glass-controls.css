@@ -336,3 +336,94 @@ html:root .cx-composer :is(.cx-send, .cx-wa-send):is(:hover, :focus-visible) { b
 html:root .cx-composer :is(.cx-send, .cx-wa-send):active { background: #db2777 !important; opacity: .85; }
 html:root .cx-composer :is(.cx-send, .cx-wa-send):disabled { opacity: .35; }
 html:root .cx-composer :is(.cx-send, .cx-wa-send) svg { color: #fff !important; stroke: #fff; width: 20px; height: 20px; stroke-width: 2.6; }
+
+/* Home bottom bar: floating buttons only — no container strip/border behind them (owner order 2026-12-14). */
+html:root .hub-home-bottom,
+html:root .hub-home-bottom .hub-apps-wrap,
+html:root .hub-home-bottom .hub-subscription-tools {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  outline: 0 !important;
+}
+html:root .hub-home-bottom > button,
+html:root .hub-home-bottom .hub-subscription-tools > button,
+html:root .hub-home-bottom .hub-search-trigger {
+  border: 0 !important;
+  outline: 0 !important;
+}
+/* No glass borders — owner order 2026-12-14: "انت حاطط لزجاج الموقع كله حواف".
+   Glass surfaces site-wide keep their fill, blur and soft drop shadow,
+   but carry NO border/edge line in any theme or state. Appended last in glass-controls.css; rules use !important so
+   later component-level sheets cannot
+   re-add an edge. Focus-visible outlines are untouched (accessibility),
+   and non-glass dividers/selected states keep their lines. */
+
+/* 1) Kill the border tokens at the source, and the inset top highlight
+      that fakes an edge inside --glass-shadow (drop shadow stays). */
+:root,
+html[data-theme="light"],
+html[data-theme="dark"],
+.dark {
+  --glass-border: transparent !important;
+  --glass-stroke: transparent !important;
+  --glass-stroke-soft: transparent !important;
+  --quiet-line: transparent !important;
+  --ceyo-toast-line: transparent !important;
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, .22) !important;
+}
+html[data-theme="light"] {
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, .08) !important;
+}
+
+/* 2) Every glass-named surface, plus Tailwind glass utilities used in JSX
+      (backdrop-blur + border-white/black). */
+html:root [class*="glass"],
+html:root [class*="liquid"],
+html:root [class*="backdrop-blur"],
+html:root [class*="border-white/"],
+html:root [class*="border-black/"] {
+  border: 0 !important;
+  border-color: transparent !important;
+}
+
+/* 3) Glass surfaces whose class names do not say "glass" (gathered from
+      every backdrop-filter rule in the stylesheets). */
+html:root :is(
+  .agent-hub .cx-head .cx-circle, .agent-hub .cx-title-pill,
+  .amber-settings header.sticky, .bb-card, .bb-page, .bb-search,
+  .bb-toolbar, .chat-composer-frame, .composer-card, .cookie-card,
+  .cp-top, .cx-chat .cx-composer, .cx-circle, .cx-composer,
+  .cx-head, .cx-head .cx-circle, .cx-head .cx-hcall, .cx-head-actions,
+  .cx-head-calls, .cx-mentions, .cx-persona, .cx-sheet-tiles,
+  .cx-sub-head .cx-circle, .cx-switch, .cx-switcher, .cx-title-pill,
+  .desktop-fastshot-card, .desktop-fastshot-starters button,
+  .gx-card, .gx-hbtn, .gx-input, .gx-pill, .hub-apps-menu,
+  .hub-chat-header, .hub-home-bottom, .hub-home-bottom button,
+  .hub-home-header, .hub-home-header button, .hub-menu,
+  .hub-menu-chev, .hub-row-menu, .hub-search-bottom button,
+  .icard__badge, .icard__nav, .ig-call-pill, .ig-call-waiting,
+  .ig-call .ig-call-tray, .ig-float-call, .ios-card, .ios-fab,
+  .ios-header, .ios26-chip, .mb-rail, .ms-card, .ms-hbtn,
+  .perm-note, .plus-settings-grid > button, .pp-action-menu,
+  .pp-action-preview, .pp-action-time, .pp-actions, .pp-react-bar,
+  .pp-reactions, .settings-desktop-group, .settings-profile-group,
+  .wt-limited, .wt-pro-card, .cx-toast, .mgx-notif,
+  [data-sonner-toast], [data-chat-sidebar="true"],
+  [data-desktop-chat-header="true"]
+) {
+  border: 0 !important;
+  border-color: transparent !important;
+}
+
+/* 4) Chat cards/choices/toasts that drew a hairline edge in the last
+      sheets (chat-polish.css / toasts.css load after glass-controls). */
+html:root .cx-chat :is(.cx-card, .cx-choice, .cx-choice-input, .ag-plan),
+html:root [data-sonner-toast],
+html:root .mgx-notif,
+html:root .cx-toast {
+  border: 0 !important;
+  border-color: transparent !important;
+}

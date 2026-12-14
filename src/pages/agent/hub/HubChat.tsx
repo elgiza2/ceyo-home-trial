@@ -64,7 +64,7 @@ import { orbStateFor, type AgentTurn } from "@/lib/agentsky/transcript";
 import { groupTranscript, type AgentGroup } from "./hubStorage";
 import "@/styles/composer-sheet.css";
 import "@/styles/chat-comfort.css";
-import { hasFinePointer, isMultiline, isNearBottom, loadDraft, loadScroll, saveDraft, saveScroll, shouldSendOnEnter } from "./chatComfort";
+import { hasFinePointer, isMultiline, isNearBottom, loadDraft, loadScroll, nextPinned, saveDraft, saveScroll, shouldSendOnEnter } from "./chatComfort";
 import { BotAvatar, HubSpinner, type HubLang } from "./HubParts";
 import { readReactions, writeReactions, REACTIONS } from "./chatPrefs";
 import { AttachMenu } from "./AttachMenu";
@@ -412,6 +412,13 @@ export function HubChat({
     if (restoredKey.current === scrollKey) return;
     const el = scroller.current;
     if (!el || (s.loading && !s.turns.length)) return;
+    // Same chat, new session id (first send creates the session): the reader
+    // is already here — never yank them to the bottom or a saved spot.
+    const prefix = (k: string) => k.split(":").slice(0, 2).join(":");
+    if (restoredKey.current && prefix(restoredKey.current) === prefix(scrollKey) && s.turns.length && !pinnedRef.current) {
+      restoredKey.current = scrollKey;
+      return;
+    }
     restoredKey.current = scrollKey;
     const saved = loadScroll(scrollKey);
     if (saved && !saved.pinned && s.turns.length) { pinnedRef.current = false; el.scrollTop = saved.top; }
@@ -422,10 +429,13 @@ export function HubChat({
     const el = scroller.current;
     if (!el) return;
     let saveTimer = 0;
+    let lastTop = el.scrollTop;
     const onScroll = () => {
       pressCancelRef.current?.();
-      // Update immediately so incoming messages cannot pull a reader back down.
-      pinnedRef.current = isNearBottom(el.scrollHeight, el.scrollTop, el.clientHeight);
+      // Direction-aware: scrolling up releases auto-follow even inside the
+      // near-bottom slack, so streaming/resizes cannot yank the reader back.
+      pinnedRef.current = nextPinned({ prevTop: lastTop, top: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, wasPinned: pinnedRef.current });
+      lastTop = el.scrollTop;
       if (!saveTimer) saveTimer = window.setTimeout(() => { saveTimer = 0; saveScroll(scrollKeyRef.current, { top: el.scrollTop, pinned: pinnedRef.current }); }, 150);
     };
     // The reader's intent to scroll up must win over auto-follow before the scroll event lands.
@@ -660,10 +670,17 @@ export function HubChat({
   const q = findQuery.trim();
   const matches = useMemo(() => (q ? bubbles.filter((b) => b.text.toLowerCase().includes(q.toLowerCase())).map((b) => b.key) : []), [bubbles, q]);
   useEffect(() => { setFindIdx(matches.length ? matches.length - 1 : 0); }, [q, matches.length]);
+  const lastFindScroll = useRef("");
   useEffect(() => {
     const key = matches[findIdx];
-    if (key) document.getElementById(`cx-${key}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [findIdx, matches]);
+    // matches gets a new identity on every streamed token; only scroll when
+    // the query/index/target actually changes, never per token.
+    const mark = `${q}|${findIdx}|${key || ""}`;
+    if (key && lastFindScroll.current !== mark) {
+      lastFindScroll.current = mark;
+      document.getElementById(`cx-${key}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [findIdx, matches, q]);
 
   // Long chats mount only the newest window of bubbles; scrolling near the
   // top (or the "older" button) widens it backwards without moving the
@@ -674,19 +691,52 @@ export function HubChat({
   windowStartRef.current = windowStart;
   const winRef = useRef(win);
   winRef.current = win;
-  const expandPreserve = useRef<{ height: number; top: number } | null>(null);
+  const expandPreserve = useRef<{ height: number; top: number; anchorId: string | null; anchorOffset: number } | null>(null);
   const expandWindow = useCallback(() => {
     const el = scroller.current;
     const start = windowStartRef.current;
     if (!el || start <= 0) return;
-    expandPreserve.current = { height: el.scrollHeight, top: el.scrollTop };
+    // Anchor on the first rendered bubble, not total height: late-loading
+    // images/widgets above it change scrollHeight after the prepend and a
+    // height-diff restore then lands in the wrong place.
+    const anchor = el.querySelector<HTMLElement>("[id^='cx-']");
+    expandPreserve.current = {
+      height: el.scrollHeight, top: el.scrollTop,
+      anchorId: anchor?.id || null,
+      anchorOffset: anchor ? anchor.getBoundingClientRect().top - el.getBoundingClientRect().top : 0,
+    };
     setWin({ key: scrollKey, start: expandWindowStart(start) });
   }, [scrollKey]);
   useLayoutEffect(() => {
     const el = scroller.current;
     const keep = expandPreserve.current;
-    if (el && keep) { el.scrollTop = keep.top + (el.scrollHeight - keep.height); expandPreserve.current = null; }
+    if (!el || !keep) return;
+    expandPreserve.current = null;
+    const restore = () => {
+      const anchor = keep.anchorId ? document.getElementById(keep.anchorId) : null;
+      if (anchor) el.scrollTop += (anchor.getBoundingClientRect().top - el.getBoundingClientRect().top) - keep.anchorOffset;
+      else el.scrollTop = keep.top + (el.scrollHeight - keep.height);
+      return el.scrollTop;
+    };
+    let settledTop = restore();
+    // Re-absorb late height changes above the anchor (images/widgets that
+    // size after mount) — only while the reader hasn't scrolled since.
+    const timers = [120, 400].map((ms) => window.setTimeout(() => {
+      if (Math.abs(el.scrollTop - settledTop) <= 2 && !pinnedRef.current) settledTop = restore();
+    }, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
   }, [windowStart]);
+  // A new message while reading history must not slide the render window:
+  // initialWindowStart grows with the list and would drop the bubbles at
+  // the top of the DOM, collapsing scrollHeight under the reader.
+  const prevWindow = useRef<{ key: string; len: number; start: number }>({ key: "", len: 0, start: 0 });
+  useLayoutEffect(() => {
+    const prev = prevWindow.current;
+    if (prev.key === scrollKey && bubbles.length > prev.len && !pinnedRef.current && win.start === null && prev.start > 0 && !q) {
+      setWin({ key: scrollKey, start: prev.start });
+    }
+    prevWindow.current = { key: scrollKey, len: bubbles.length, start: windowStart };
+  }, [bubbles.length, scrollKey, win.start, windowStart, q]);
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;

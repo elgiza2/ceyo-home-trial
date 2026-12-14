@@ -30,7 +30,7 @@ export function loadScroll(key: string): SavedScroll | null {
     const raw = storage("sessionStorage")?.getItem(SCROLL_KEY);
     const map = raw ? (JSON.parse(raw) as Record<string, SavedScroll>) : {};
     const hit = map[key];
-    return hit && Number.isFinite(hit.top) ? { top: hit.top, pinned: Boolean(hit.pinned) } : null;
+    return hit && Number.isFinite(hit.top) ? { top: Math.max(0, hit.top), pinned: Boolean(hit.pinned) } : null;
   } catch { return null; }
 }
 
@@ -40,6 +40,7 @@ export function saveScroll(key: string, value: SavedScroll): void {
     if (!store) return;
     const raw = store.getItem(SCROLL_KEY);
     const map = raw ? (JSON.parse(raw) as Record<string, SavedScroll>) : {};
+    delete map[key]; // re-insert so eviction below drops least-recently-saved, not this chat
     map[key] = value;
     // Keep only the most recent chats so this never grows unbounded.
     const keys = Object.keys(map);
@@ -51,6 +52,21 @@ export function saveScroll(key: string, value: SavedScroll): void {
 /** Near enough to the end that new messages should keep the view glued there. */
 export function isNearBottom(scrollHeight: number, scrollTop: number, clientHeight: number, slack = 120): boolean {
   return scrollHeight - scrollTop - clientHeight < slack;
+}
+
+/**
+ * Direction-aware auto-follow. The old rule re-pinned on every scroll event
+ * while within slack of the bottom, so a reader dragging up a little was
+ * instantly re-glued and the next streamed token / resize yanked them back
+ * down — the chat "got lost" and jumped. Moving up always releases; only
+ * moving down into the slack zone (or landing on the very bottom) re-pins.
+ */
+export function nextPinned(opts: { prevTop: number; top: number; scrollHeight: number; clientHeight: number; wasPinned: boolean }): boolean {
+  const distance = opts.scrollHeight - opts.top - opts.clientHeight;
+  if (distance <= 24) return true;
+  if (opts.top < opts.prevTop - 1) return false;
+  if (opts.top > opts.prevTop + 1) return distance < 120;
+  return opts.wasPinned && distance < 120;
 }
 
 /** Enter sends only with a real keyboard; on touch it inserts a newline (no accidental sends). */

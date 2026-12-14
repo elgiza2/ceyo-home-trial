@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { isMultiline, isNearBottom, loadDraft, loadScroll, saveDraft, saveScroll, shouldSendOnEnter } from "./chatComfort";
+import { isMultiline, isNearBottom, loadDraft, loadScroll, nextPinned, saveDraft, saveScroll, shouldSendOnEnter } from "./chatComfort";
 
 describe("chat comfort", () => {
   beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
@@ -25,6 +25,16 @@ describe("chat comfort", () => {
   it("only auto-follows near the bottom", () => {
     expect(isNearBottom(1000, 850, 200)).toBe(true);
     expect(isNearBottom(1000, 400, 200)).toBe(false);
+  });
+
+  it("scrolling up releases auto-follow even near the bottom", () => {
+    // 100px from the bottom (inside the old 120 slack) but moving up.
+    expect(nextPinned({ prevTop: 800, top: 750, scrollHeight: 1050, clientHeight: 200, wasPinned: true })).toBe(false);
+    // Moving down into the slack re-pins; landing on the bottom always pins.
+    expect(nextPinned({ prevTop: 700, top: 750, scrollHeight: 1050, clientHeight: 200, wasPinned: false })).toBe(true);
+    expect(nextPinned({ prevTop: 750, top: 850, scrollHeight: 1050, clientHeight: 200, wasPinned: false })).toBe(true);
+    // No movement keeps the previous state instead of re-gluing a reader.
+    expect(nextPinned({ prevTop: 750, top: 750, scrollHeight: 1050, clientHeight: 200, wasPinned: false })).toBe(false);
   });
 
   it("Enter sends only with a fine pointer", () => {
