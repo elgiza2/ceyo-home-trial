@@ -6,7 +6,7 @@
  */
 let preloaded = false;
 
-export function preloadCall(): void {
+export function preloadCall(immediate = false): void {
   if (preloaded || typeof window === "undefined") return;
   preloaded = true;
   const warm = () => {
@@ -15,6 +15,7 @@ export function preloadCall(): void {
       .then(({ getVoices }) => getVoices())
       .catch(() => {});
   };
+  if (immediate) { warm(); return; }
   const idle = (window as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
   if (idle) idle(warm, { timeout: 3000 });
   else setTimeout(warm, 800);

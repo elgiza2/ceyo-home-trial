@@ -88,6 +88,8 @@ import { Route as ApiAgentSplatRouteImport } from './routes/api/agent.$'
 import { Route as ApiDesktopCommandsRouteImport } from './routes/api/desktop/commands'
 import { Route as ApiDesktopPairRouteImport } from './routes/api/desktop/pair'
 import { Route as ApiDesktopResultsRouteImport } from './routes/api/desktop/results'
+import { Route as ApiNativeAgentActivityRouteImport } from './routes/api/native/agent-activity'
+import { Route as ApiNativeVoiceSessionRouteImport } from './routes/api/native/voice-session'
 import { Route as ApiPublicCeyoJobsRouteImport } from './routes/api/public/ceyo-jobs'
 import { Route as ApiPublicCeyoRoutinesRouteImport } from './routes/api/public/ceyo-routines'
 import { Route as ApiPublicConfigStatusRouteImport } from './routes/api/public/config-status'
@@ -101,6 +103,7 @@ import { Route as ApiPublicTelnyxVoiceRouteImport } from './routes/api/public/te
 import { Route as ApiSbSplatRouteImport } from './routes/api/sb.$'
 import { Route as ApiTelegramWebhookRouteImport } from './routes/api/telegram/webhook'
 import { Route as ApiWhatsappKeikiRouteImport } from './routes/api/whatsapp/keiki'
+import { Route as ApiNativeVoiceSessionEndRouteImport } from './routes/api/native/voice-session.end'
 import { Route as ApiPublicAgentToolsTokenRouteImport } from './routes/api/public/agent-tools.$token'
 import { Route as ApiPublicChannelsTelegramRouteImport } from './routes/api/public/channels/telegram'
 import { Route as ApiPublicChannelsTelegramAuthRouteImport } from './routes/api/public/channels/telegram-auth'
@@ -510,6 +513,16 @@ const ApiDesktopResultsRoute = ApiDesktopResultsRouteImport.update({
   path: '/api/desktop/results',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNativeAgentActivityRoute = ApiNativeAgentActivityRouteImport.update({
+  id: '/api/native/agent-activity',
+  path: '/api/native/agent-activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNativeVoiceSessionRoute = ApiNativeVoiceSessionRouteImport.update({
+  id: '/api/native/voice-session',
+  path: '/api/native/voice-session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCeyoJobsRoute = ApiPublicCeyoJobsRouteImport.update({
   id: '/api/public/ceyo-jobs',
   path: '/api/public/ceyo-jobs',
@@ -575,6 +588,12 @@ const ApiWhatsappKeikiRoute = ApiWhatsappKeikiRouteImport.update({
   path: '/api/whatsapp/keiki',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNativeVoiceSessionEndRoute =
+  ApiNativeVoiceSessionEndRouteImport.update({
+    id: '/end',
+    path: '/end',
+    getParentRoute: () => ApiNativeVoiceSessionRoute,
+  } as any)
 const ApiPublicAgentToolsTokenRoute =
   ApiPublicAgentToolsTokenRouteImport.update({
     id: '/api/public/agent-tools/$token',
@@ -728,6 +747,8 @@ export interface FileRoutesByFullPath {
   '/api/desktop/commands': typeof ApiDesktopCommandsRoute
   '/api/desktop/pair': typeof ApiDesktopPairRoute
   '/api/desktop/results': typeof ApiDesktopResultsRoute
+  '/api/native/agent-activity': typeof ApiNativeAgentActivityRoute
+  '/api/native/voice-session': typeof ApiNativeVoiceSessionRouteWithChildren
   '/api/public/ceyo-jobs': typeof ApiPublicCeyoJobsRoute
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
@@ -741,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/api/sb/$': typeof ApiSbSplatRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
+  '/api/native/voice-session/end': typeof ApiNativeVoiceSessionEndRoute
   '/api/public/agent-tools/$token': typeof ApiPublicAgentToolsTokenRoute
   '/api/public/channels/telegram': typeof ApiPublicChannelsTelegramRoute
   '/api/public/channels/telegram-auth': typeof ApiPublicChannelsTelegramAuthRoute
@@ -835,6 +857,8 @@ export interface FileRoutesByTo {
   '/api/desktop/commands': typeof ApiDesktopCommandsRoute
   '/api/desktop/pair': typeof ApiDesktopPairRoute
   '/api/desktop/results': typeof ApiDesktopResultsRoute
+  '/api/native/agent-activity': typeof ApiNativeAgentActivityRoute
+  '/api/native/voice-session': typeof ApiNativeVoiceSessionRouteWithChildren
   '/api/public/ceyo-jobs': typeof ApiPublicCeyoJobsRoute
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
@@ -848,6 +872,7 @@ export interface FileRoutesByTo {
   '/api/sb/$': typeof ApiSbSplatRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
+  '/api/native/voice-session/end': typeof ApiNativeVoiceSessionEndRoute
   '/api/public/agent-tools/$token': typeof ApiPublicAgentToolsTokenRoute
   '/api/public/channels/telegram': typeof ApiPublicChannelsTelegramRoute
   '/api/public/channels/telegram-auth': typeof ApiPublicChannelsTelegramAuthRoute
@@ -943,6 +968,8 @@ export interface FileRoutesById {
   '/api/desktop/commands': typeof ApiDesktopCommandsRoute
   '/api/desktop/pair': typeof ApiDesktopPairRoute
   '/api/desktop/results': typeof ApiDesktopResultsRoute
+  '/api/native/agent-activity': typeof ApiNativeAgentActivityRoute
+  '/api/native/voice-session': typeof ApiNativeVoiceSessionRouteWithChildren
   '/api/public/ceyo-jobs': typeof ApiPublicCeyoJobsRoute
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
@@ -956,6 +983,7 @@ export interface FileRoutesById {
   '/api/sb/$': typeof ApiSbSplatRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
+  '/api/native/voice-session/end': typeof ApiNativeVoiceSessionEndRoute
   '/api/public/agent-tools/$token': typeof ApiPublicAgentToolsTokenRoute
   '/api/public/channels/telegram': typeof ApiPublicChannelsTelegramRoute
   '/api/public/channels/telegram-auth': typeof ApiPublicChannelsTelegramAuthRoute
@@ -1052,6 +1080,8 @@ export interface FileRouteTypes {
     | '/api/desktop/commands'
     | '/api/desktop/pair'
     | '/api/desktop/results'
+    | '/api/native/agent-activity'
+    | '/api/native/voice-session'
     | '/api/public/ceyo-jobs'
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
@@ -1065,6 +1095,7 @@ export interface FileRouteTypes {
     | '/api/sb/$'
     | '/api/telegram/webhook'
     | '/api/whatsapp/keiki'
+    | '/api/native/voice-session/end'
     | '/api/public/agent-tools/$token'
     | '/api/public/channels/telegram'
     | '/api/public/channels/telegram-auth'
@@ -1159,6 +1190,8 @@ export interface FileRouteTypes {
     | '/api/desktop/commands'
     | '/api/desktop/pair'
     | '/api/desktop/results'
+    | '/api/native/agent-activity'
+    | '/api/native/voice-session'
     | '/api/public/ceyo-jobs'
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
@@ -1172,6 +1205,7 @@ export interface FileRouteTypes {
     | '/api/sb/$'
     | '/api/telegram/webhook'
     | '/api/whatsapp/keiki'
+    | '/api/native/voice-session/end'
     | '/api/public/agent-tools/$token'
     | '/api/public/channels/telegram'
     | '/api/public/channels/telegram-auth'
@@ -1266,6 +1300,8 @@ export interface FileRouteTypes {
     | '/api/desktop/commands'
     | '/api/desktop/pair'
     | '/api/desktop/results'
+    | '/api/native/agent-activity'
+    | '/api/native/voice-session'
     | '/api/public/ceyo-jobs'
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
@@ -1279,6 +1315,7 @@ export interface FileRouteTypes {
     | '/api/sb/$'
     | '/api/telegram/webhook'
     | '/api/whatsapp/keiki'
+    | '/api/native/voice-session/end'
     | '/api/public/agent-tools/$token'
     | '/api/public/channels/telegram'
     | '/api/public/channels/telegram-auth'
@@ -1374,6 +1411,8 @@ export interface RootRouteChildren {
   ApiDesktopCommandsRoute: typeof ApiDesktopCommandsRoute
   ApiDesktopPairRoute: typeof ApiDesktopPairRoute
   ApiDesktopResultsRoute: typeof ApiDesktopResultsRoute
+  ApiNativeAgentActivityRoute: typeof ApiNativeAgentActivityRoute
+  ApiNativeVoiceSessionRoute: typeof ApiNativeVoiceSessionRouteWithChildren
   ApiPublicCeyoJobsRoute: typeof ApiPublicCeyoJobsRoute
   ApiPublicCeyoRoutinesRoute: typeof ApiPublicCeyoRoutinesRoute
   ApiPublicConfigStatusRoute: typeof ApiPublicConfigStatusRoute
@@ -1957,6 +1996,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDesktopResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/native/agent-activity': {
+      id: '/api/native/agent-activity'
+      path: '/api/native/agent-activity'
+      fullPath: '/api/native/agent-activity'
+      preLoaderRoute: typeof ApiNativeAgentActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/native/voice-session': {
+      id: '/api/native/voice-session'
+      path: '/api/native/voice-session'
+      fullPath: '/api/native/voice-session'
+      preLoaderRoute: typeof ApiNativeVoiceSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ceyo-jobs': {
       id: '/api/public/ceyo-jobs'
       path: '/api/public/ceyo-jobs'
@@ -2047,6 +2100,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/whatsapp/keiki'
       preLoaderRoute: typeof ApiWhatsappKeikiRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/native/voice-session/end': {
+      id: '/api/native/voice-session/end'
+      path: '/end'
+      fullPath: '/api/native/voice-session/end'
+      preLoaderRoute: typeof ApiNativeVoiceSessionEndRouteImport
+      parentRoute: typeof ApiNativeVoiceSessionRoute
     }
     '/api/public/agent-tools/$token': {
       id: '/api/public/agent-tools/$token'
@@ -2142,6 +2202,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ApiNativeVoiceSessionRouteChildren {
+  ApiNativeVoiceSessionEndRoute: typeof ApiNativeVoiceSessionEndRoute
+}
+
+const ApiNativeVoiceSessionRouteChildren: ApiNativeVoiceSessionRouteChildren = {
+  ApiNativeVoiceSessionEndRoute: ApiNativeVoiceSessionEndRoute,
+}
+
+const ApiNativeVoiceSessionRouteWithChildren =
+  ApiNativeVoiceSessionRoute._addFileChildren(
+    ApiNativeVoiceSessionRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
@@ -2222,6 +2295,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDesktopCommandsRoute: ApiDesktopCommandsRoute,
   ApiDesktopPairRoute: ApiDesktopPairRoute,
   ApiDesktopResultsRoute: ApiDesktopResultsRoute,
+  ApiNativeAgentActivityRoute: ApiNativeAgentActivityRoute,
+  ApiNativeVoiceSessionRoute: ApiNativeVoiceSessionRouteWithChildren,
   ApiPublicCeyoJobsRoute: ApiPublicCeyoJobsRoute,
   ApiPublicCeyoRoutinesRoute: ApiPublicCeyoRoutinesRoute,
   ApiPublicConfigStatusRoute: ApiPublicConfigStatusRoute,

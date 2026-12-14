@@ -253,6 +253,16 @@ const App = () => {
 
   useEffect(() => {
     loadTikTokPixel();
+    // Voice assistant fast path: warm call chunks immediately, before
+    // auth state resolves, on invocation or Android prewarm page.
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("voice") === "1" || q.get("prewarm") === "1" || window.CeyoVoiceBridge) {
+        void loadCallHost().catch(() => {});
+        void import("@/lib/calls/preloadCall").then(({ preloadCall }) => preloadCall(true)).catch(() => {});
+        void supabase.auth.getSession().catch(() => {});
+      }
+    } catch {}
   }, []);
 
   return (
@@ -278,7 +288,7 @@ const App = () => {
                     </Suspense>
                     {/* Calls get their own boundary so a slow sibling or an earlier failure never swallows the first tap. */}
                     <Suspense fallback={<CallHostLoading />}>
-                      {currentUserId && <CallHostBoundary />}
+                      {(currentUserId || (typeof window !== "undefined" && (window.CeyoVoiceBridge || /[?&](voice|prewarm)=1/.test(window.location.search)))) && <CallHostBoundary />}
                     </Suspense>
 
                     <Suspense fallback={<LazyFallback />}>

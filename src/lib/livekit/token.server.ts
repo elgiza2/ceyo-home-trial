@@ -82,3 +82,26 @@ export async function countActiveCallRooms(
 }
 
 export { MAX_CALL_SECONDS };
+
+/**
+ * Delete a call room so the agent leaves immediately on hang-up.
+ * Returns false when LiveKit is unreachable; a room that is already gone
+ * counts as closed (idempotent end/report).
+ */
+export async function deleteCallRoom(
+  creds: LivekitCredentials,
+  room: string,
+  deps: { deleteRoom?: (room: string) => Promise<void> } = {},
+): Promise<boolean> {
+  try {
+    if (deps.deleteRoom) await deps.deleteRoom(room);
+    else {
+      const client = new RoomServiceClient(creds.url.replace(/^wss:/, "https:"), creds.apiKey, creds.apiSecret);
+      await client.deleteRoom(room);
+    }
+    return true;
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return /not found|does not exist/i.test(msg);
+  }
+}

@@ -30,6 +30,8 @@ export const MAX_CONCURRENT_CALLS_PER_USER = 1;
 export const MAX_CALL_SECONDS = 30 * 60;
 /** Join-token lifetime: long enough to join + reconnect once, never hours. */
 export const CALL_TOKEN_TTL = "30m";
+/** Same lifetime in seconds, for the Native API expiresAt field. */
+export const CALL_TOKEN_TTL_SECONDS = 30 * 60;
 
 /**
  * Rough per-minute cost estimate for metering metadata ONLY (minutes are

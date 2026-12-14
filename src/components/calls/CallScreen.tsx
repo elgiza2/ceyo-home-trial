@@ -188,7 +188,11 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
         try { languageHint = localStorage.getItem("ceyo_language")?.replace(/^system$/, "") || navigator.language || ""; } catch { /* server decides */ }
         return start({
           signal: controller.signal,
-          botId: call.agent.id,
+          botId: call.agent.id || undefined,
+          nativePrimary: call.nativePrimary,
+          micPromise: call.micPromise,
+          invokedAt: call.invokedAt,
+          onTiming: (event, ms) => notifyNativeVoice(`timing ${event}=${ms}ms`),
           conversationId: call.conversationId,
           groupId: call.groupId,
           reason: call.reason,

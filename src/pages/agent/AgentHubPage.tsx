@@ -202,6 +202,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     [ws.agents, coordinatorIds],
   );
   const primary = directoryAgents.find((agent) => agent.isDefault) || directoryAgents[0] || null;
+  useEffect(() => { if (primary) try { localStorage.setItem("ceyo_primary_bot", JSON.stringify(primary)); } catch {} }, [primary?.id]);
   useEffect(() => {
     if (demo || !ws.ready) return;
     phoneBotIdentity({ name: primary?.name || "Ceyo", path: primary ? "/?chat=" + encodeURIComponent("bot:" + primary.id) : "/" });

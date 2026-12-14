@@ -171,32 +171,36 @@ export default function CallHost() {
     // sat on "Wait" forever. Failures are surfaced (toast + native
     // diagnostics), never swallowed.
     let voiceStarting = false;
-    const tryStartVoice = async () => {
+    const tryStartVoice = async (invokedAt = Date.now()) => {
       captureVoiceCallIntent();
       if (!alive || voiceStarting || !peekVoiceCallIntent()) return;
       if (calls.get().active) { consumeVoiceCallIntent(); return; }
       voiceStarting = true;
       try {
-        const { data } = await supabase.auth.getSession();
-        if (!alive) return;
-        if (!data.session) { notifyNativeVoice("login-required voice intent"); return; }
-        const bot = await botFor(null).catch(() => null);
-        if (!alive || calls.get().active) return;
         consumeVoiceCallIntent();
-        if (!bot) {
-          notifyNativeVoice("call-error no bot available");
-          toast.error("Could not start the voice call. Open your bot's chat and tap the call button.", { id: "voice-call-error" });
-          return;
-        }
+        // FAST PATH (<1s local mic): do not wait for auth, bootstrap/bot
+        // list, or chat mount. Capture mic now; server resolves primary
+        // bot from native:true and verifies auth at token mint.
+        let cached: AgentInfo | null = null;
+        try { cached = JSON.parse(localStorage.getItem("ceyo_primary_bot") || "null"); } catch {}
+        const agent: AgentInfo = cached?.id ? cached : { id: "", name: "Ceyo", description: "", color: "mono", prompt: "", isDefault: true, createdAt: "" };
         unlockCallAudio();
-        notifyNativeVoice("call-started voice intent");
-        calls.start({ kind: "voice", agent: bot.agent, agentIds: bot.ids });
+        const micPromise = navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        if (!micPromise) { notifyNativeVoice("call-error microphone unavailable"); toast.error("Microphone is unavailable in this browser.", { id: "voice-call-error" }); return; }
+        void micPromise.catch(() => {});
+        notifyNativeVoice(`timing mic-request=${Date.now() - invokedAt}ms`);
+        notifyNativeVoice("call-started voice intent fast");
+        calls.start({ kind: "voice", agent, agentIds: agent.id ? [agent.id] : [], micPromise, nativePrimary: true, invokedAt });
+        // Refresh cache in background for next invocation; never blocks.
+        void botFor(null).then((bot) => { if (bot) try { localStorage.setItem("ceyo_primary_bot", JSON.stringify(bot.agent)); } catch {} }).catch(() => {});
       } finally { voiceStarting = false; }
     };
     void tryStartVoice();
     // The intent can also arrive by in-app navigation while CallHost is
     // already mounted (no page reload to re-run this effect).
     const onNavigate = () => { void tryStartVoice(); };
+    const onInvoke = (e: Event) => { const at = Number((e as CustomEvent).detail?.invokedAt) || Date.now(); try { sessionStorage.setItem("ceyo:voice-call-intent", String(Date.now())); } catch {} void tryStartVoice(at); };
+    window.addEventListener("ceyo-voice-invoke", onInvoke);
     window.addEventListener("megsy:navigation", onNavigate);
     window.addEventListener("popstate", onNavigate);
     void supabase.auth.getUser().then(({ data }) => {
@@ -219,6 +223,7 @@ export default function CallHost() {
       alive = false; stopNative(); clearInterval(poll); document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("megsy:navigation", onNavigate);
       window.removeEventListener("popstate", onNavigate);
+      window.removeEventListener("ceyo-voice-invoke", onInvoke);
       timers.current.forEach(clearTimeout); timers.current.clear();
       if (channel) void supabase.removeChannel(channel);
     };

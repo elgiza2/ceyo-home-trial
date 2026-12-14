@@ -32,7 +32,11 @@ export type CallTurn = { role: "user" | "assistant"; text: string };
 
 export interface RealtimeCallOptions {
   /** Server-verified identity only — persona/voice are resolved server-side. */
-  botId: string;
+  botId?: string;
+  nativePrimary?: boolean;
+  micPromise?: Promise<MediaStream>;
+  invokedAt?: number;
+  onTiming?: (event: string, ms: number) => void;
   conversationId?: string | null;
   groupId?: string | null;
   /** Set when the bot placed the call: it speaks first and explains why. */
@@ -78,6 +82,7 @@ function abortable<T>(work: Promise<T>, ms: number, message: string, signal?: Ab
 
 export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeCall> {
   const startedAt = Date.now();
+  const timing = (event: string) => { try { opts.onTiming?.(event, Date.now() - (opts.invokedAt || startedAt)); } catch {} };
   const ctx = sharedAudioContext();
   if (!ctx) throw new Error("Audio is unavailable in this browser.");
   // resume() never settles without a user gesture on some mobile browsers: never block the call on it.
@@ -166,9 +171,9 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
     setPhase("connecting");
     // Mic capture in parallel with session + token fetch: permission and
     // device warm-up overlap the network instead of serializing after it.
-    const micPromise = navigator.mediaDevices.getUserMedia({
+    const micPromise = (opts.micPromise ?? navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    }).then((stream) => { micStream = stream; if (ended) stream.getTracks().forEach((t) => t.stop()); return stream; });
+    })).then((stream) => { micStream = stream; timing("mic-live"); if (ended) stream.getTracks().forEach((t) => t.stop()); return stream; });
     // A mic failure surfaces at publish time below; avoid unhandled rejection meanwhile.
     void micPromise.catch(() => {});
     const { data } = await abortable(supabase.auth.getSession(), TOKEN_TIMEOUT_MS, "Call setup timed out. Please retry.", opts.signal);
@@ -179,7 +184,8 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
       timeoutMs: TOKEN_TIMEOUT_MS,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
       body: JSON.stringify({
-        botId: opts.botId,
+        botId: opts.botId || undefined,
+        native: Boolean(opts.nativePrimary),
         conversationId: opts.conversationId || null,
         groupId: opts.groupId || null,
         reason: opts.reason || "",
@@ -191,6 +197,7 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
       callId?: string; conversationId?: string; language?: string;
     };
     if (!res.ok || !body.url || !body.token) throw new Error(body.error || "Voice service unavailable. Please retry.");
+    timing("token-ready");
     if (ended) throw opts.signal?.reason ?? new Error("Call cancelled");
 
     room = new Room({ adaptiveStream: true, dynacast: true });
@@ -214,6 +221,7 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
         agentSource = ctx.createMediaStreamSource(stream);
         if (meter) agentSource.connect(meter);
       } catch { /* ring just won't move; audio still plays via element */ }
+      timing("agent-joined");
       setPhase("listening");
       resolveAgentTrack?.();
     };
@@ -265,6 +273,7 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
     // If we give up (timeout/abort) and the socket lands later, hang it up.
     void connecting.then(() => { if (ended) void Promise.resolve(r.disconnect()).catch(() => {}); }, () => {});
     await abortable(connecting, CONNECT_TIMEOUT_MS, "Call connection timed out. Please retry.", opts.signal);
+    timing("room-connected");
     if (ended) throw opts.signal?.reason ?? new Error("Call cancelled");
     void r.startAudio?.().catch(() => {});
     // Publish the mic NOW, not after the agent joins: the agent's session
