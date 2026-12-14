@@ -43,26 +43,26 @@ async function oauthConfigStore(userId: string) {
   };
 }
 export const integrationConnect = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ app: z.string().min(1).max(100) }).parse(input))
+  .inputValidator((input) => z.object({ app: z.string().min(1).max(100), lang: z.string().max(16).optional() }).parse(input))
   .handler(async ({ data }) => {
     const { authenticate } = await import("./auth.server");
     const { connectAccount } = await import("./composio.server");
     const request = getRequest();
     const { userId } = await authenticate(request);
     const origin = new URL(request.url).origin;
-    return connectAccount(userId, data.app, `${origin}/connected?app=${encodeURIComponent(data.app)}`, await oauthConfigStore(userId));
+    return connectAccount(userId, data.app, `${origin}/connected?app=${encodeURIComponent(data.app)}&lang=${encodeURIComponent(data.lang || "en")}`, await oauthConfigStore(userId));
   });
 /** OAuth-only toolkits (542): the user's own developer-app credentials go
  *  straight to Composio; only the created config id is kept for reuse. */
 export const integrationConnectOAuthApp = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ app: z.string().min(1).max(100), clientId: z.string().trim().min(1).max(500), clientSecret: z.string().trim().min(1).max(1000) }).parse(input))
+  .inputValidator((input) => z.object({ app: z.string().min(1).max(100), lang: z.string().max(16).optional(), clientId: z.string().trim().min(1).max(500), clientSecret: z.string().trim().min(1).max(1000) }).parse(input))
   .handler(async ({ data }) => {
     const { authenticate } = await import("./auth.server");
     const { connectWithOAuthApp } = await import("./composio.server");
     const request = getRequest();
     const { userId } = await authenticate(request);
     const origin = new URL(request.url).origin;
-    return connectWithOAuthApp(userId, data.app, data.clientId, data.clientSecret, `${origin}/connected?app=${encodeURIComponent(data.app)}`, await oauthConfigStore(userId));
+    return connectWithOAuthApp(userId, data.app, data.clientId, data.clientSecret, `${origin}/connected?app=${encodeURIComponent(data.app)}&lang=${encodeURIComponent(data.lang || "en")}`, await oauthConfigStore(userId));
   });
 export const integrationDisconnect = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ accountId: z.string().min(1).max(200) }).parse(input))

@@ -22,6 +22,16 @@ const PUBLIC_PATHS = /^\/(terms|privacy|subscription-terms|about|contact|cookies
 
 export const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 
+/** True inside the Ceyo Android app shell (native WebView), whatever host
+ *  it loads — the shell now loads the current Lovable build, whose host
+ *  alone would read as the "web" surface and show web/pricing screens in
+ *  the app. The shell stamps its UA and exposes the CeyoNative bridge. */
+export function isAndroidShell(): boolean {
+  if (typeof window === "undefined") return false;
+  const w = window as unknown as { CeyoNative?: unknown; MegsyAndroid?: unknown };
+  return !!w.CeyoNative || !!w.MegsyAndroid || /CeyoAndroid\//.test(navigator.userAgent || "");
+}
+
 export function surfaceFor(host: string): Surface {
   const h = bare(host);
   if ((LANDING_HOSTS as readonly string[]).includes(h)) return "landing";

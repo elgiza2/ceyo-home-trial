@@ -135,12 +135,20 @@ const AuthPage = () => {
 
   useEffect(() => forceDarkTheme(), []);
 
+  // Every sign-in path (password, OTP, OAuth, native) must pass the same
+  // MFA gate; OAuth/native previously navigated straight past it.
+  const finishSignIn = async () => {
+    const mfa = await getMfaRedirect(redirectUrl || "/");
+    if (mfa) { navigate(mfa); return; }
+    navigateAfterAuth(navigate, redirectUrl || "/", window.location.search);
+  };
+
   useEffect(() => {
     let disposed = false;
     let stop: (() => void) | undefined;
     void import("@/lib/native/googleAuth").then(async ({ listenNativeGoogle }) => {
       const cleanup = await listenNativeGoogle(
-        () => { if (!disposed) navigateAfterAuth(navigate, redirectUrl || "/", window.location.search); },
+        () => { if (!disposed) void finishSignIn(); },
         (error) => { if (!disposed) { setMobileError(translateAuthError(error, "loginFailed")); setIsSubmitting(false); } },
       );
       if (disposed) cleanup(); else stop = cleanup;
@@ -157,7 +165,7 @@ const AuthPage = () => {
       checking = true;
       const { data, error } = await supabase.auth.getUser();
       checking = false;
-      if (!disposed && !error && data.user) navigateAfterAuth(navigate, redirectUrl || "/", window.location.search);
+      if (!disposed && !error && data.user) await finishSignIn();
     };
     const stop = subscribeAuthEvents((event, session) => {
       if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "INITIAL")) void finish();
@@ -177,12 +185,16 @@ const AuthPage = () => {
     return () => document.removeEventListener("pointerdown", closeMenu);
   }, []);
 
+  const countdownTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (countdownTimer.current) window.clearInterval(countdownTimer.current); }, []);
   const startCountdown = () => {
+    if (countdownTimer.current) window.clearInterval(countdownTimer.current);
     setCountdown(60);
-    const interval = setInterval(() => {
+    countdownTimer.current = window.setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
+          if (countdownTimer.current) window.clearInterval(countdownTimer.current);
+          countdownTimer.current = null;
           return 0;
         }
         return prev - 1;
@@ -447,7 +459,7 @@ const AuthPage = () => {
   };
 
   const handleOtpTextPaste = (text: string, startIndex: number) => {
-    const pasted = text.replace(/\D/g, "").slice(0, 6);
+    const pasted = text.replace(/\D/g, "").slice(0, 6 - startIndex);
     if (!pasted) return;
     const newValues = [...otpValues];
     pasted.split("").forEach((digit, offset) => {
@@ -466,7 +478,10 @@ const AuthPage = () => {
     handleOtpTextPaste(e.clipboardData.getData("text"), startIndex);
   };
 
+  const otpVerifying = useRef(false);
   const handleVerifyOTP = async (code: string) => {
+    if (otpVerifying.current) return;
+    otpVerifying.current = true;
     setIsSubmitting(true);
     try {
       const { error } = await supabase.auth.verifyOtp({
@@ -517,6 +532,7 @@ const AuthPage = () => {
       setOtpValues(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
     } finally {
+      otpVerifying.current = false;
       setIsSubmitting(false);
     }
   };
@@ -537,7 +553,7 @@ const AuthPage = () => {
       const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password: newPassword });
       if (error && /already (been )?(registered|exists)/i.test(error.message)) {
         const { error: signInErr } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword });
-        if (!signInErr) { navigate("/"); return; }
+        if (!signInErr) { await finishSignIn(); return; }
         setUserExists(true);
         setStep("password");
         setPassword("");
@@ -581,7 +597,7 @@ const AuthPage = () => {
       });
       if (signInErr) throw signInErr;
       toast.success(authT("passwordUpdated"));
-      navigate("/");
+      await finishSignIn();
     } catch (e: any) {
       toast.error(translateAuthError(e, "passwordUpdateFailed"));
     } finally {
@@ -601,7 +617,10 @@ const AuthPage = () => {
     setIsSubmitting(true);
     clearMobileError();
     try {
-      const { startNativeOAuth } = await import("@/lib/native/googleAuth");
+      const { startNativeOAuth, startGoogleCredentialManager } = await import("@/lib/native/googleAuth");
+      // Google on Android: in-app Credential Manager sheet, never an
+      // external browser redirect (when the installed app supports it).
+      if (provider === "google" && await startGoogleCredentialManager()) { await finishSignIn(); return; }
       if (await startNativeOAuth(provider)) { setIsSubmitting(false); return; }
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,

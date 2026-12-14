@@ -16,6 +16,7 @@ import { Route as AdvisorsRouteImport } from './routes/advisors'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -147,6 +148,11 @@ const ContactRoute = ContactRouteImport.update({
 const CookiesRoute = CookiesRouteImport.update({
   id: '/cookies',
   path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsRoute = NewsRouteImport.update({
@@ -650,6 +656,7 @@ export interface FileRoutesByFullPath {
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -756,6 +763,7 @@ export interface FileRoutesByTo {
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -863,6 +871,7 @@ export interface FileRoutesById {
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -971,6 +980,7 @@ export interface FileRouteTypes {
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/delete-account'
     | '/news'
     | '/pricing'
     | '/privacy'
@@ -1077,6 +1087,7 @@ export interface FileRouteTypes {
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/delete-account'
     | '/news'
     | '/pricing'
     | '/privacy'
@@ -1183,6 +1194,7 @@ export interface FileRouteTypes {
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/delete-account'
     | '/news'
     | '/pricing'
     | '/privacy'
@@ -1290,6 +1302,7 @@ export interface RootRouteChildren {
   ConnectedRoute: typeof ConnectedRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
+  DeleteAccountRoute: typeof DeleteAccountRoute
   NewsRoute: typeof NewsRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -1438,6 +1451,13 @@ declare module '@tanstack/react-router' {
       path: '/cookies'
       fullPath: '/cookies'
       preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news': {
@@ -2130,6 +2150,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectedRoute: ConnectedRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
+  DeleteAccountRoute: DeleteAccountRoute,
   NewsRoute: NewsRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,

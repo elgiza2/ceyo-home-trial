@@ -72,3 +72,29 @@ export async function listenNativeGoogle(onSuccess: () => void, onError: (error:
   if (launch?.url) void receive(launch.url);
   return () => { disposed = true; void listener.remove(); };
 }
+/** Google sign-in inside the Android app via Credential Manager: the native
+ *  account sheet opens over the app — no browser, no external redirect.
+ *  Returns false only when this build has no native bridge (old app), so the
+ *  caller may fall back; a present bridge that fails throws instead of
+ *  silently redirecting the user out of the app. */
+export async function startGoogleCredentialManager(): Promise<boolean> {
+  const bridge = (window as any).MegsyAndroid as { googleSignIn?: (nonce: string) => void } | undefined;
+  if (!bridge?.googleSignIn) return false;
+  const rawNonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawNonce));
+  const hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const token = await new Promise<string>((resolve, reject) => {
+    const timer = window.setTimeout(() => { cleanup(); reject(new Error("Google sign-in timed out")); }, 120_000);
+    const cleanup = () => { window.clearTimeout(timer); delete (window as any).megsyGoogleCredential; };
+    (window as any).megsyGoogleCredential = (idToken: string | null, error: string | null) => {
+      cleanup();
+      if (idToken) resolve(idToken);
+      else reject(new Error(error === "cancelled" ? "Google sign-in cancelled" : "Google sign-in unavailable"));
+    };
+    bridge.googleSignIn!(hashedNonce);
+  });
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce: rawNonce });
+  if (error) throw error;
+  if (!data.session) throw new Error("Sign-in unavailable");
+  return true;
+}

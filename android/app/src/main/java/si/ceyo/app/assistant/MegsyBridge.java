@@ -53,6 +53,48 @@ public class MegsyBridge {
         CeyoAlarmReceiver.schedule(ctx(), CeyoAlarmReceiver.KIND_REMINDER, o.optString("id"), o.optString("title"), "", o.optString("path", "/"), o.optLong("at")); }
     @JavascriptInterface public void cancel(String id) { if (!trusted()) return;
         CeyoAlarmReceiver.cancel(ctx(), CeyoAlarmReceiver.KIND_ALARM, id); CeyoAlarmReceiver.cancel(ctx(), CeyoAlarmReceiver.KIND_REMINDER, id); }
+    /** Google sign-in inside the app via Credential Manager — no browser,
+     *  no external redirect. Returns the Google ID token to the trusted page
+     *  via window.megsyGoogleCredential(token, error); the page exchanges it
+     *  with Supabase signInWithIdToken. Needs CEYO_GOOGLE_WEB_CLIENT_ID (the
+     *  Google *Web* OAuth client id, also listed in Supabase Auth) at build. */
+    @JavascriptInterface public void googleSignIn(String nonce) {
+        if (!trusted()) return;
+        String clientId = si.ceyo.app.BuildConfig.GOOGLE_WEB_CLIENT_ID;
+        if (clientId == null || clientId.isEmpty()) { dispatchGoogle(null, "not_configured"); return; }
+        activity.runOnUiThread(() -> {
+            try {
+                com.google.android.libraries.identity.googleid.GetGoogleIdOption option =
+                    new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(clientId)
+                        .setNonce(nonce)
+                        .build();
+                androidx.credentials.GetCredentialRequest request =
+                    new androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build();
+                androidx.credentials.CredentialManager.create(ctx()).getCredentialAsync(
+                    activity, request, null, ctx().getMainExecutor(),
+                    new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException>() {
+                        @Override public void onResult(androidx.credentials.GetCredentialResponse result) {
+                            try {
+                                com.google.android.libraries.identity.googleid.GoogleIdTokenCredential cred =
+                                    com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(result.getCredential().getData());
+                                dispatchGoogle(cred.getIdToken(), null);
+                            } catch (Exception e) { dispatchGoogle(null, "bad_credential"); }
+                        }
+                        @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                            dispatchGoogle(null, e instanceof androidx.credentials.exceptions.GetCredentialCancellationException ? "cancelled" : "failed");
+                        }
+                    });
+            } catch (Throwable t) { dispatchGoogle(null, "failed"); }
+        });
+    }
+    private void dispatchGoogle(String token, String error) {
+        web.post(() -> web.evaluateJavascript(
+            "window.megsyGoogleCredential&&window.megsyGoogleCredential("
+                + (token == null ? "null" : JSONObject.quote(token)) + ","
+                + (error == null ? "null" : JSONObject.quote(error)) + ")", null));
+    }
     @JavascriptInterface public void requestPushToken() { if (!trusted()) return;
         try {
             if (com.google.firebase.FirebaseApp.getApps(ctx()).isEmpty() && com.google.firebase.FirebaseApp.initializeApp(ctx()) == null) return;

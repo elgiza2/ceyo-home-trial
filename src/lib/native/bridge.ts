@@ -23,7 +23,11 @@ function api(): NativeApi | null {
   return typeof window !== "undefined" && window.MegsyAndroid ? window.MegsyAndroid : null;
 }
 
-export const isNativeApp = () => !!api();
+export const isNativeApp = () =>
+  !!api() ||
+  (typeof window !== "undefined" &&
+    (!!(window as unknown as { CeyoNative?: unknown }).CeyoNative ||
+      /CeyoAndroid\//.test(navigator.userAgent || "")));
 
 /** Schedule (or reschedule) a task on the phone. Done/past/timeless tasks get cancelled. */
 export function syncNativeTask(t: NativeTask): void {

@@ -2,7 +2,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { deleteOwnAccount } from "@/lib/account.functions";
 import { userErrorText } from "@/lib/errors";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,13 +28,25 @@ const DeleteAccountPage = () => {
   const [confirmText, setConfirmText] = useState("");
   const [password, setPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  // OAuth-only accounts (Google/GitHub/Telegram) have no password: hide the
+  // field and let typed DELETE + the live session confirm deletion.
+  const [needsPassword, setNeedsPassword] = useState(true);
+  useEffect(() => {
+    let live = true;
+    void supabase.auth.getUser?.().then(({ data }: any) => {
+      if (!live || !data?.user) return;
+      const providers = (data.user.identities ?? []).map((i: any) => i.provider);
+      if (providers.length && !providers.includes("email")) setNeedsPassword(false);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   const handleDeleteAccount = async () => {
     if (confirmText !== "DELETE") return toast.error(authT("typeDelete"));
-    if (!password.trim()) return toast.error(authT("enterPasswordConfirm"));
+    if (needsPassword && !password.trim()) return toast.error(authT("enterPasswordConfirm"));
     setIsDeleting(true);
     try {
-      await deleteAccount({ data: { confirmation: confirmText, password } });
+      await deleteAccount({ data: { confirmation: confirmText, ...(needsPassword ? { password } : {}) } });
       toast.success("Your account has been deleted.");
       await supabase.auth.signOut();
       navigate("/auth");
@@ -91,13 +103,13 @@ const DeleteAccountPage = () => {
         <GlassSection title="Confirm deletion">
           <GlassCard>
             <div className="ng-card-pad">
-              <GlassField
+              {needsPassword && <GlassField
                 label="Password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Your password"
-              />
+              />}
               <GlassField
                 label="Type DELETE to confirm"
                 value={confirmText}
@@ -144,7 +156,7 @@ const DeleteAccountPage = () => {
         </SubCard>
       </SubSection>
 
-      <SubSection title="Confirm deletion" description="Enter your password and type DELETE in capital letters to confirm.">
+      <SubSection title="Confirm deletion" description={needsPassword ? "Enter your password and type DELETE in capital letters to confirm." : "Type DELETE in capital letters to confirm."}>
         <SubCard>
           <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.04] px-4 py-3 flex items-start gap-3 mb-5">
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" strokeWidth={2} />
@@ -153,7 +165,7 @@ const DeleteAccountPage = () => {
             </p>
           </div>
 
-          <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium">
+          {needsPassword && <><label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium">
             Password
           </label>
           <input
@@ -162,7 +174,7 @@ const DeleteAccountPage = () => {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
             className="mt-2 w-full px-3.5 py-2.5 rounded-lg bg-background/60 border border-border/70 text-[14px] text-foreground outline-none focus:border-foreground/40 transition-colors"
-          />
+          /></>}
 
           <label className="mt-4 block text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium">
             Type <span className="text-rose-400 font-semibold">DELETE</span> to confirm

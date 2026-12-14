@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Integration } from "./integrationsData";
+import { getUserLang } from "./authI18n";
 import { integrationAccounts, integrationConnect, integrationConnectOAuthApp, integrationDisconnect, integrationPermissions, integrationPermissionSet, integrationToolkits } from "./ceyo/integrations.functions";
 
 export type ToolkitInfo = { slug: string; name: string; description: string; logo?: string; categories: string[]; available?: boolean; authType?: Integration["authType"]; docsUrl?: string; domain?: string };
@@ -90,7 +91,7 @@ export async function startIntegrationConnection(integration: Integration) {
   const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   if (!popup) throw new Error("Allow popups to authorize this account");
   try {
-    const result = await integrationConnect({ data: { app: integration.app } });
+    const result = await integrationConnect({ data: { app: integration.app, lang: getUserLang() } });
     if ("needsOAuthApp" in result && result.needsOAuthApp) {
       popup.close();
       return { mode: "needs_oauth_app" as const, popup: null, needsOAuthApp: result.needsOAuthApp as NeedsOAuthApp };
@@ -105,7 +106,7 @@ export async function startOAuthAppConnection(integration: Integration, clientId
   const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   if (!popup) throw new Error("Allow popups to authorize this account");
   try {
-    const result = await integrationConnectOAuthApp({ data: { app: integration.app, clientId, clientSecret } });
+    const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
     popup.location.href = result.url;
     return { mode: "oauth" as const, popup };
   } catch (error) { popup.close(); throw error; }

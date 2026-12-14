@@ -20,5 +20,12 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "id": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": [
+    "productivity",
+    "utilities"
   ]
 }

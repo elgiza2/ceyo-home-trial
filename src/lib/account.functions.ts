@@ -3,14 +3,22 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 export const deleteOwnAccount = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ confirmation: z.literal("DELETE"), password: z.string().min(1).max(256) }))
+  .inputValidator(z.object({ confirmation: z.literal("DELETE"), password: z.string().max(256).optional() }))
   .handler(async ({ data }) => {
     const { authenticate } = await import("@/lib/ceyo/auth.server");
     const auth = await authenticate(getRequest());
     const { data: identity } = await auth.db.auth.getUser();
-    if (!identity.user?.email) throw new Error("Please sign in again.");
-    const { data: verified, error } = await auth.db.auth.signInWithPassword({ email: identity.user.email, password: data.password });
-    if (error || verified.user?.id !== auth.userId) throw new Error("Incorrect password.");
+    if (!identity.user) throw new Error("Please sign in again.");
+    // OAuth-only accounts (Google/GitHub/Telegram/Apple) have no password to
+    // re-enter: the authenticated session + typed DELETE confirmation is the
+    // reauthentication. Password accounts must still verify their password.
+    const providers = (identity.user.identities ?? []).map((i) => i.provider);
+    const hasPasswordIdentity = !providers.length || providers.includes("email");
+    if (hasPasswordIdentity) {
+      if (!identity.user.email || !data.password) throw new Error("Incorrect password.");
+      const { data: verified, error } = await auth.db.auth.signInWithPassword({ email: identity.user.email, password: data.password });
+      if (error || verified.user?.id !== auth.userId) throw new Error("Incorrect password.");
+    }
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     // Storage objects must be removed before Supabase can delete an owning auth user.
     for (let batch = 0; batch < 100; batch++) {

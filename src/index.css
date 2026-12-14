@@ -3985,3 +3985,15 @@ select,
   --chat-ui-danger: oklch(0.75 0.13 25);
   --chat-ui-shadow: 0 3px 12px oklch(0 0 0 / 0.12);
 }
+
+/* Image generating/loading mosaic — CSS only (compositor opacity), no
+   WebGL: the old shader froze the Android WebView while generating. */
+.cx-img-generating {
+  background:
+    repeating-conic-gradient(rgba(255,255,255,.055) 0% 25%, rgba(255,255,255,.015) 0% 50%) 0 0 / 28px 28px,
+    linear-gradient(160deg, #26262b, #17171b 55%, #20161c);
+  animation: cx-img-breathe 1.6s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+@keyframes cx-img-breathe { from { opacity: .72; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cx-img-generating { animation: none; } }

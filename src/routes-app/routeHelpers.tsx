@@ -1,5 +1,5 @@
 import { isPlayApp } from "@/lib/native/playBilling";
-import { surfaceFor } from "@/config/domains";
+import { isAndroidShell, surfaceFor } from "@/config/domains";
 import { cachedOwner } from "@/lib/offlineCache";
 import { useEffect, useState, useTransition, useDeferredValue } from "react";
 import { Routes, Navigate, useLocation, useNavigate, useNavigationType } from "react-router-dom";
@@ -225,7 +225,7 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
       // Web visitors see features and prices first; the Android app keeps its own sign-in.
       // Visitors already heading to sign-in or sign-up are never sent to pricing.
       const toAuth = /^\/(auth|login|signup)(\/|$)/.test(location.pathname);
-      if (!toAuth && typeof window !== "undefined" && !isPlayApp() && surfaceFor(window.location.host) !== "android") {
+      if (!toAuth && typeof window !== "undefined" && !isPlayApp() && !isAndroidShell() && surfaceFor(window.location.host) !== "android") {
         window.location.replace(`/pricing${location.search}`);
         return null;
       }

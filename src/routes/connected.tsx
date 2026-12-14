@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-/** Landing page for the app-connection window: tells the opener and closes itself. */
+/** Landing page for the app-connection window: tells the opener, then returns
+ *  to the app by itself — closes the popup on web, deep-links into the
+ *  Android app when there is no opener, and falls back to Settings → Apps.
+ *  Language matches the user's app language (?lang= from the connect flow,
+ *  then the stored choice, then the browser). */
 export const Route = createFileRoute("/connected")({
   ssr: false,
   component: Connected,
@@ -17,20 +21,50 @@ export const Route = createFileRoute("/connected")({
   }),
 });
 
+export function connectedLang(search: string, stored: string | null, browser: string): "ar" | "en" {
+  const q = new URLSearchParams(search).get("lang") || "";
+  const pick = q || stored || browser || "en";
+  return pick.toLowerCase().startsWith("ar") ? "ar" : "en";
+}
+
 function Connected() {
   const [failed, setFailed] = useState(false);
+  const [ar, setAr] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const bad = /fail|error|denied/i.test(`${q.get("status") || ""}${q.get("error") || ""}`);
     setFailed(bad);
+    let stored: string | null = null;
+    try { stored = localStorage.getItem("ceyo_language") || localStorage.getItem("app_lang"); } catch { /* private mode */ }
+    const lang = connectedLang(window.location.search, stored, navigator.language || "");
+    setAr(lang === "ar");
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     try { window.opener?.postMessage({ type: "ceyo-connected", app: q.get("app"), ok: !bad }, window.location.origin); } catch { /* opener gone */ }
-    if (!bad) window.setTimeout(() => window.close(), 900);
+    const timer = window.setTimeout(() => {
+      if (window.opener) { window.close(); return; }
+      if (/android/i.test(navigator.userAgent)) {
+        window.location.assign(`ceyo://connected?app=${encodeURIComponent(q.get("app") || "")}&ok=${bad ? "0" : "1"}`);
+        return;
+      }
+      window.location.assign("/settings/apps");
+    }, 900);
+    return () => window.clearTimeout(timer);
   }, []);
   return (
     <main className="grid min-h-screen place-items-center bg-background p-6 text-center text-foreground">
       <div>
-        <h1 className="text-xl font-semibold">{failed ? "الربط ما كملش" : "تم الربط ✓"}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{failed ? "ارجع للتطبيق وجرب تاني." : "ارجع للمحادثة، الوكيل هيكمل لوحده."}</p>
+        <h1 className="text-xl font-semibold">
+          {failed ? (ar ? "الربط ما كملش" : "Connection didn't finish") : (ar ? "تم الربط ✓" : "Connected ✓")}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {failed
+            ? (ar ? "بنرجعك للتطبيق، جرب تاني من هناك." : "Taking you back to the app — try again from there.")
+            : (ar ? "بنرجعك للمحادثة، الوكيل هيكمل لوحده." : "Taking you back to your chat — your bot will continue on its own.")}
+        </p>
+        <a href="/settings/apps" className="mt-4 inline-block text-sm underline">
+          {ar ? "ارجع دلوقتي" : "Return now"}
+        </a>
       </div>
     </main>
   );
