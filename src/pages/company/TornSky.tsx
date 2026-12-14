@@ -144,7 +144,7 @@ export default function TornSky() {
   return (
     <div className="cp-sky" ref={wrapRef} aria-hidden="true">
       <div className="cp-sky-under">
-        <img className="cp-sky-fur" src="/brand/ceyo-ghost-light-512.png" alt="" width={512} height={512} />
+        <img className="cp-sky-fur" src="/brand/ceyo-ghost-light-1024.png" alt="" width={512} height={512} />
       </div>
       <canvas ref={canvasRef} className="cp-sky-canvas" />
       <p className="cp-sky-hint">Move across the sky</p>

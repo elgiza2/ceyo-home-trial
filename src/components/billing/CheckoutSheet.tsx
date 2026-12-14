@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/legacyClient";
-import { playProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
+import { playGiftProductId, playProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
 import { Button } from "@/components/ui/button";
 import { InlineDodoCheckout } from "./InlineDodoCheckout";
 import { CheckoutBox } from "./CheckoutBox";
 import { useUserLang } from "@/lib/authI18n";
 import "@/styles/checkout-box.css";
-import { isPlayApp, purchasePlay } from "@/lib/native/playBilling";
+import { isPlayApp, purchasePlay, purchasePlayGift } from "@/lib/native/playBilling";
 import { kashierCardPayload } from "@/lib/payments/kashierCard";
 import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
@@ -43,7 +43,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const ar = false;
   const native = playApi();
   const playNative = isPlayApp();
-  const androidBilling = !gift && (playNative || !!native);
+  const androidBilling = playNative || !!native; // Play Billing only in-app, gifts included
   const [quote, setQuote] = useState<Quote | null>(null);
   const [chosen, setChosen] = useState(false);
   const [method, setMethod] = useState<"card" | "wallet">("card");
@@ -88,11 +88,11 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const done = () => {
     if (!gift) {
       window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
-      trackMetaEvent("Subscribe", { dedupeKey: orderId || `${tier}-${interval}`, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
+      if (!androidBilling) trackMetaEvent("Subscribe", { dedupeKey: orderId || `${tier}-${interval}`, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
     }
     onPaid?.();
     // Android never shows Ceyo's own card: a short message, then back to the plans.
-    if (androidBilling) { toast.success(`Ceyo ${name} is now active`); onClose(); return; }
+    if (androidBilling) { toast.success(gift ? "Gift card purchased" : `Ceyo ${name} is now active`); onClose(); return; }
     setState("paid");
   };
 
@@ -126,9 +126,11 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       try {
         if (!data.user) throw new Error("Please sign in first");
         // An earlier purchase Google Play still holds unconfirmed blocks new checkouts; confirm it first.
-        if ((await recoverPlayPurchases()) > 0) { done(); return; }
-        const token = await purchasePlay(playProductId(tier, interval), data.user.id, "first-two-months");
-        await billing({ action: "play", tier, interval, purchaseToken: token });
+        if (!gift && (await recoverPlayPurchases(playProductId(tier, interval))) > 0) { done(); return; }
+        const token = gift
+          ? await purchasePlayGift(playGiftProductId(tier, interval), data.user.id)
+          : await purchasePlay(playProductId(tier, interval), data.user.id, "first-two-months");
+        await billing({ action: gift ? "play_gift" : "play", tier, interval, purchaseToken: token });
         done();
       } catch (e) { fail(e); }
       return;
@@ -136,7 +138,8 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     window.ceyoPlayPurchase = async (token) => {
       try { await billing({ action: "play", tier, interval, purchaseToken: token }); done(); } catch (e) { fail(e); }
     };
-    native?.purchase?.(JSON.stringify({ productId: playProductId(tier, interval), accountId: data.user?.id }));
+    if (!native?.purchase) { fail(new Error("Update the Ceyo app to subscribe with Google Play")); return; }
+    native.purchase(JSON.stringify({ productId: gift ? playGiftProductId(tier, interval) : playProductId(tier, interval), accountId: data.user?.id }));
   };
 
   // Android: open Google Play's own sheet right away instead of showing an extra card step first.
@@ -214,7 +217,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
-      <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 11))} placeholder="01x xxxx xxxx" /></Field>
+      <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 13))} placeholder="01x xxxx xxxx" /></Field>
       {discountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
       <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
     </form>
@@ -229,7 +232,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
         <CheckoutBox name={`Ceyo ${name}`} subtitle={interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
           kashier={androidBilling ? false : quote ? kashier : null} busy={busy} error={error} heading={heading}
-          onBack={state === "paid" || androidBilling ? undefined : reset}
+          onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>
           {chosen || androidBilling || state === "paid" ? content : undefined}
         </CheckoutBox>

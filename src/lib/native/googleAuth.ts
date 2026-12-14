@@ -79,7 +79,13 @@ export async function listenNativeGoogle(onSuccess: () => void, onError: (error:
  *  silently redirecting the user out of the app. */
 export async function startGoogleCredentialManager(): Promise<boolean> {
   const bridge = (window as any).MegsyAndroid as { googleSignIn?: (nonce: string) => void } | undefined;
-  if (!bridge?.googleSignIn) return false;
+  if (!bridge?.googleSignIn) {
+    // Inside the Android app shell but this build has no Credential Manager:
+    // stay in-app with a friendly error instead of an external browser page.
+    if (bridge || /CeyoAndroid\//.test(window.navigator?.userAgent || ""))
+      throw new Error("Update the Ceyo app to sign in with Google");
+    return false;
+  }
   const rawNonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawNonce));
   const hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");

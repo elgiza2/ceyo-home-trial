@@ -7,8 +7,14 @@ const billing = registerPlugin<{
   purchaseGift(options: { productId: string; accountId: string }): Promise<{ purchaseToken: string }>;
 }>("CeyoPlayBilling");
 
+/** True inside the Ceyo Android app (Capacitor build or WebView shell).
+ *  In-app purchases there must go through Google Play Billing only —
+ *  never Kashier/Dodo/external checkout. */
 export function isPlayApp(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") return true;
+  if (typeof window === "undefined") return false;
+  return Boolean((window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid)
+    || /CeyoAndroid\//.test(window.navigator?.userAgent || "");
 }
 
 export async function purchasePlay(productId: string, accountId: string, offerId = "first-two-months"): Promise<string> {

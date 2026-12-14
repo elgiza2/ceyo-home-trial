@@ -10,23 +10,22 @@
  * Without a `botId` there is no bot filter: all of the owner's rows are
  * searchable. Another owner's rows can never match.
  *
- * Embeddings status: DISABLED. No provider in the current pool offers an
- * embeddings endpoint at $0 — Cerebras serves only chat completions
- * (`qwen-3.8-27b`), CoArena serves only chat completions
- * (`gpt-6-luna` / `gemini-3-8-flash` / `deepseek-v4-1-flash-1017`), and the
- * extra free providers are chat-completion endpoints too. Supabase pgvector
- * is not installed either (no `vector` column on either table, no pgvector
- * extension in the migrations). So similarity is lexical TF-IDF cosine
- * behind the single `embedTexts` seam below: when a pool provider gains an
- * embeddings endpoint, replace the body of `embedTexts` with a call through
- * the existing pool code and nothing else in this module changes. No new
- * provider, no new key, no spend.
+ * Embeddings status: Voyage AI + MongoDB Atlas Vector Search
+ * (semanticSearch.server.ts, MongoDB for Startups credits) run FIRST
+ * when VOYAGE_API_KEY + MONGODB_URI exist in the provider_api_keys pool;
+ * until those secrets are set — or on any semantic failure — similarity
+ * is the lexical TF-IDF cosine below, unchanged. The lexical path also
+ * lazily indexes what it fetched into Atlas, so the vector index fills
+ * itself from real usage. Never claim semantic search is live before
+ * the secrets exist and a live query succeeds.
  *
  * Only short snippets are ever returned — never a full document body.
  */
 
-/** True only once a pool provider offers embeddings; lexical TF-IDF until then. */
-export const EMBEDDINGS_ENABLED = false as const;
+import { atlasSemanticSearch, indexSemanticItems } from "./semanticSearch.server";
+
+/** Semantic path is wired; it activates only once its secrets exist. */
+export const EMBEDDINGS_ENABLED = true as const;
 
 export const CHUNK_MAX_CHARS = 1200;
 export const CHUNK_OVERLAP_CHARS = 200;
@@ -236,6 +235,17 @@ export async function searchDocuments(opts: SearchDocumentsOptions): Promise<Doc
   const query = opts.query?.trim() ?? "";
   if (!query || tokenize(query).length === 0) return [];
   const limit = clampLimit(opts.limit);
+  const semantic = await atlasSemanticSearch({
+    ownerId, botId: opts.botId, kind: "document", query, limit,
+  }).catch(() => null);
+  if (semantic?.length) {
+    return semantic.map((hit) => ({
+      id: hit.sourceId,
+      title: hit.title ?? "",
+      snippet: makeSnippet(hit.content, query),
+      score: roundScore(hit.score),
+    }));
+  }
   const db = await adminDb();
   const { data, error } = await scopeByBot(
     db.from("agent_documents").select("id,name,content,mime,bot_id").eq("user_id", ownerId),
@@ -256,6 +266,17 @@ export async function searchDocuments(opts: SearchDocumentsOptions): Promise<Doc
     }
   }
   if (!chunks.length) return [];
+  // Lazy Atlas backfill from real usage; never blocks or breaks search.
+  void indexSemanticItems({
+    ownerId,
+    kind: "document",
+    items: chunks.map((chunk, i) => ({
+      sourceId: chunkOwner[i].id,
+      title: chunkOwner[i].name,
+      content: chunk,
+      botId: chunkOwner[i].bot_id,
+    })),
+  }).catch(() => 0);
   const vectors = await embedTexts([query, ...chunks]);
   const queryVector = vectors[0];
   const bestByDoc = new Map<string, { doc: DocumentRow; chunk: string; score: number }>();
@@ -284,6 +305,17 @@ export async function searchMemories(opts: SearchMemoriesOptions): Promise<Memor
   const query = opts.query?.trim() ?? "";
   if (!query || tokenize(query).length === 0) return [];
   const limit = clampLimit(opts.limit);
+  const semantic = await atlasSemanticSearch({
+    ownerId, botId: opts.botId, kind: "memory", query, limit,
+  }).catch(() => null);
+  if (semantic?.length) {
+    return semantic.map((hit) => ({
+      id: hit.sourceId,
+      content: hit.content,
+      kind: null,
+      score: roundScore(hit.score),
+    }));
+  }
   const db = await adminDb();
   const { data, error } = await scopeByBot(
     db.from("agent_memories").select("id,content,kind,bot_id").eq("user_id", ownerId),
@@ -295,6 +327,11 @@ export async function searchMemories(opts: SearchMemoriesOptions): Promise<Memor
   const memories = (data ?? []) as MemoryRow[];
   const contents = memories.map((m) => m.content ?? "");
   if (!contents.some((c) => c.trim())) return [];
+  void indexSemanticItems({
+    ownerId,
+    kind: "memory",
+    items: memories.map((m) => ({ sourceId: m.id, content: m.content ?? "", botId: m.bot_id })),
+  }).catch(() => 0);
   const vectors = await embedTexts([query, ...contents]);
   const queryVector = vectors[0];
   return memories

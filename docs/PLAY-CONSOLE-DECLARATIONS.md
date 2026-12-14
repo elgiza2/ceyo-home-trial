@@ -22,13 +22,13 @@ The service account supports Android Publisher API operations, not interactive P
 | Ads | No conventional native display-ad placement found; policies disclose advertising measurement/retargeting. | Verify live web/native tags before answering; tracking alone is not proof of displayed ads. |
 | Content rating | AI and user chat, groups, calls and cryptocurrency functions exist. | Complete IARC questionnaire truthfully; rating cannot be chosen arbitrarily. |
 | Target audience | Owner intends all ages. | Do not silently select adults only or mark child groups compliant; assess Families rules, chat/AI/crypto and tracking before child targeting. |
-| Data Safety | Account identifiers/profile/age, chats/files/memories, audio/video processing, purchases, diagnostics/activity and connected-app data need assessment. | Confirm collection vs sharing, purposes, optionality, SDK/provider behavior and retention before submitting. |
+| Data Safety | Audited 15 Dec 2026 against code; ready-to-enter answers in docs/PLAY-DATA-SAFETY.md. | Enter in Console exactly as documented; re-audit if features change. |
 | Government apps | No government-service feature identified. | Confirm and submit non-government declaration in Console. |
 | Financial features | Cryptocurrency wallet balances, transfers and swaps exist; subscriptions alone do not describe the financial scope. | Declare cryptocurrency functionality accurately; do not claim no financial features. |
 | Health | No dedicated medical/health service identified. | Confirm live feature scope; general AI discussion is not evidence of a regulated health product. |
 | App category/contact | Productivity fits the primary workspace; support@ceyo.si, https://web.ceyo.si. | Set category in Console; do not invent a telephone number. |
 | Store listing | Name, both descriptions, icon, feature graphic and contacts saved. | Add genuine on-device screenshots; no fabricated workspace screens. |
-| Account deletion | Existing DeleteAccountPage signs out without deleting the account. | Implement and verify actual deletion and public request URL before claiming deletion works. |
+| Account deletion | Implemented: public https://ceyo.si/delete-account + in-app Settings → Delete Account (typed DELETE; OAuth-only accounts need no password, password accounts verify). Server deletes storage, account data and the auth user. | Put the URL in Data safety after the site publish; verify live. |
 
 ## Closed testing and review
 - Requested tester: elgizaoffical@gmail.com. Individual-email lists cannot be populated through the API's Google Groups field; no fake group was added. Add the address through Console → Closed testing → Testers → email list.

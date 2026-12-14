@@ -26,6 +26,8 @@ export const SECRET_PROVIDER: Record<string, string> = {
   CLOUDFLARE_ACCOUNT_ID: "cloudflare_account_id",
   GITHUB_TOKEN: "github_token",
   GITHUB_API_KEY: "github_token",
+  VOYAGE_API_KEY: "voyage",
+  MONGODB_URI: "mongodb_uri",
 };
 
 export function secretProviders(envName: string): string[] {
