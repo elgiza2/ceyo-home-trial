@@ -6,7 +6,9 @@ import { agentApi, type AgentInfo } from "@/lib/agentsky/client";
 import { calls, useCalls, type IncomingCall } from "@/lib/calls/callStore";
 import { sharedAudioContext, unlockCallAudio } from "@/lib/audio/voiceClient";
 import { BotAvatar } from "@/pages/agent/hub/HubParts";
-import { cancelNativeCall, hasNativeCalls, nativeCallEnded, nativeCallStarted, onNativeCallAction, scheduleNativeCall, showNativeIncomingCall, takeAnswerCallParam } from "@/lib/native/callBridge";
+import { cancelNativeCall, hasNativeCalls, nativeCallEnded, nativeCallStarted, notifyNativeVoice, onNativeCallAction, scheduleNativeCall, showNativeIncomingCall, takeAnswerCallParam } from "@/lib/native/callBridge";
+import { captureVoiceCallIntent, consumeVoiceCallIntent, peekVoiceCallIntent } from "@/lib/calls/voiceIntent";
+import { toast } from "sonner";
 import { ActiveCallScreen, CallBackdrop, CallButton } from "./CallScreen";
 import { Button } from "@/components/ui/button";
 import { isPendingCall, pendingCallStatuses } from "@/lib/calls/callLifecycle";
@@ -45,18 +47,10 @@ function startRingtone() {
 
 async function botFor(id: string | null): Promise<{ agent: AgentInfo; ids: string[] } | null> {
   const { agents } = await agentApi.bootstrap();
-  const agent = agents.find((a) => a.id === id) || agents.find((a) => a.isDefault) || agents[0];
+  // Same primary-bot choice as the home list: never a template/media bot.
+  const callable = agents.filter((a) => !a.isTemplate && !a.mediaOnly);
+  const agent = agents.find((a) => a.id === id) || callable.find((a) => a.isDefault) || callable[0] || agents[0];
   return agent ? { agent, ids: agents.map((a) => a.id) } : null;
-}
-
-/** `?ceyoCall=1` from the phone's assistant button: open a live voice call with the main bot. */
-function takeQuickCallParam(): boolean {
-  if (typeof window === "undefined") return false;
-  const url = new URL(window.location.href);
-  if (url.searchParams.get("ceyoCall") !== "1") return false;
-  url.searchParams.delete("ceyoCall");
-  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  return true;
 }
 
 const agentIdsCache: Record<string, string[]> = {};
@@ -170,13 +164,45 @@ export default function CallHost() {
       void settleCall(id, action === "decline" ? "declined" : "missed").catch(() => {});
     });
     const answerParam = takeAnswerCallParam();
+    // Auto-start intent (`/chat?voice=1` from the Android assistant /
+    // Dynamic Island, older `?ceyoCall=1`): the website starts the call
+    // itself with the primary bot. It must not wait for a composer button
+    // tap — that button only exists inside an open chat, so the island
+    // sat on "Wait" forever. Failures are surfaced (toast + native
+    // diagnostics), never swallowed.
+    let voiceStarting = false;
+    const tryStartVoice = async () => {
+      captureVoiceCallIntent();
+      if (!alive || voiceStarting || !peekVoiceCallIntent()) return;
+      if (calls.get().active) { consumeVoiceCallIntent(); return; }
+      voiceStarting = true;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!alive) return;
+        if (!data.session) { notifyNativeVoice("login-required voice intent"); return; }
+        const bot = await botFor(null).catch(() => null);
+        if (!alive || calls.get().active) return;
+        consumeVoiceCallIntent();
+        if (!bot) {
+          notifyNativeVoice("call-error no bot available");
+          toast.error("Could not start the voice call. Open your bot's chat and tap the call button.", { id: "voice-call-error" });
+          return;
+        }
+        unlockCallAudio();
+        notifyNativeVoice("call-started voice intent");
+        calls.start({ kind: "voice", agent: bot.agent, agentIds: bot.ids });
+      } finally { voiceStarting = false; }
+    };
+    void tryStartVoice();
+    // The intent can also arrive by in-app navigation while CallHost is
+    // already mounted (no page reload to re-run this effect).
+    const onNavigate = () => { void tryStartVoice(); };
+    window.addEventListener("megsy:navigation", onNavigate);
+    window.addEventListener("popstate", onNavigate);
     void supabase.auth.getUser().then(({ data }) => {
       if (!alive || !data.user) return;
       userId = data.user.id;
       if (answerParam) void answerById(answerParam);
-      if (takeQuickCallParam() && !calls.get().active) {
-        void botFor(null).then((bot) => { if (alive && bot && !calls.get().active) { unlockCallAudio(); calls.start({ kind: "voice", agent: bot.agent, agentIds: bot.ids }); } }).catch(() => {});
-      }
       void scan();
       channel = supabase.channel(`agent-calls-${userId}-${Math.random().toString(36).slice(2)}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "agent_calls", filter: `user_id=eq.${userId}` }, (p: any) => {
@@ -191,6 +217,8 @@ export default function CallHost() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false; stopNative(); clearInterval(poll); document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("megsy:navigation", onNavigate);
+      window.removeEventListener("popstate", onNavigate);
       timers.current.forEach(clearTimeout); timers.current.clear();
       if (channel) void supabase.removeChannel(channel);
     };

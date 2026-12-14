@@ -8,6 +8,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import { capturePhonePrompt, phoneBotIdentity } from "@/lib/native/assistantBridge";
+import { captureVoiceCallIntent } from "@/lib/calls/voiceIntent";
 import {
   ChevronDown,
   ChevronLeft,
@@ -295,6 +296,20 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     phonePrompt.current = false;
     if (!chatTarget) openChat("bot", primary.id);
   }, [ws.ready, storageReady, primary, chatTarget, openChat]);
+
+  // `/chat?voice=1` (Android assistant / Dynamic Island): CallHost starts
+  // the call; open the primary bot's full-page chat behind the floating
+  // call so the spoken turns land in the chat the user is looking at.
+  const voiceIntent = useRef<boolean | null>(null);
+  if (voiceIntent.current === null) voiceIntent.current = !demo && captureVoiceCallIntent();
+  useEffect(() => {
+    if (demo || !ws.ready || !storageReady || !primary || chatTarget) return;
+    // First mount (captured above) or an in-app navigation to ?voice=1
+    // while the home list was already mounted.
+    if (!voiceIntent.current && !captureVoiceCallIntent()) return;
+    voiceIntent.current = false;
+    openChat("bot", primary.id);
+  }, [demo, ws.ready, storageReady, primary, chatTarget, openChat, params]);
 
   const latestFor = useCallback((agentId: string) => ws.sessions.find((session) => session.agentId === agentId), [ws.sessions]);
 

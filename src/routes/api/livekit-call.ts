@@ -26,9 +26,12 @@ async function handle(request: Request) {
   if (!featureEnabled("voice")) return Response.json({ error: "Voice calls are paused right now. Chat still works — please type instead." }, { status: 503, headers: noStore });
 
   const parsed = z.object({
-    botId: z.string().uuid().optional(),
-    conversationId: z.string().uuid().nullable().optional(),
-    groupId: z.string().uuid().nullable().optional(),
+    // Ids are plain strings here and checked below with plain errors: a
+    // stale/local conversation id must not fail the whole call with a
+    // cryptic "Invalid voice request" (the server re-resolves the chat).
+    botId: z.string().max(64).optional(),
+    conversationId: z.string().max(64).nullable().optional(),
+    groupId: z.string().max(64).nullable().optional(),
     reason: z.string().max(2000).default(""),
     languageHint: z.string().max(20).default(""),
     native: z.boolean().default(false),
@@ -41,6 +44,10 @@ async function handle(request: Request) {
   }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid voice request" }, { status: 400, headers: noStore });
   const b = parsed.data;
+  const isUuid = (v?: string | null) => !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+  if (b.botId && !isUuid(b.botId)) return Response.json({ error: "Bot unavailable" }, { status: 404, headers: noStore });
+  if (b.groupId && !isUuid(b.groupId)) return Response.json({ error: "Group not found" }, { status: 404, headers: noStore });
+  if (b.conversationId && !isUuid(b.conversationId)) b.conversationId = null;
 
   const { checkUsageAvailable, usageFailure } = await import("@/lib/ceyo/usage.server");
   const { callLanguage } = await import("@/lib/calls/callLanguage.server");

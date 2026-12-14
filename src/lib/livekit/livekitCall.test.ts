@@ -104,6 +104,20 @@ describe("startLivekitCall", () => {
     expect(room.disconnected).toBe(true);
   });
 
+  it("surfaces a mic permission denial directly, without a second prompt via the fallback", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ url: "wss://test.livekit.cloud", token: "test-token", room: "ceyo-call-1" })));
+    vi.stubGlobal("MediaStream", class FakeMediaStream {
+      tracks: unknown[];
+      constructor(tracks: unknown[] = []) { this.tracks = tracks; }
+      getTracks() { return this.tracks; }
+    });
+    const denied = new DOMException("denied", "NotAllowedError");
+    Object.defineProperty(globalThis.navigator, "mediaDevices", { value: { getUserMedia: async () => { throw denied; } }, configurable: true });
+    await expect(startLivekitCall(baseOpts)).rejects.toBe(denied);
+    const room = (Room as unknown as { last: { localParticipant: { setMicrophoneEnabled: ReturnType<typeof vi.fn> } } }).last;
+    expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+  });
+
   it("rejects when the token endpoint fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "LiveKit voice is not connected" }, { status: 503 })));
     Object.defineProperty(globalThis.navigator, "mediaDevices", { value: { getUserMedia: async () => micStream() }, configurable: true });

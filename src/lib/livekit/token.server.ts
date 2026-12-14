@@ -43,20 +43,39 @@ export function callRoomPrefix(userId: string): string {
 
 /**
  * Count the user's currently-live call rooms via LiveKit's RoomService.
- * Returns null when the check itself fails (caller decides; a failed check
- * must not silently claim "no call" nor block every call forever).
+ * A room only counts while the USER is in it: after a failed/hung-up call
+ * the agent can linger alone in the room (departure/empty timeouts), and
+ * counting that ghost room refused every retry with "You're already in a
+ * call" for up to a minute. Returns null when the check itself fails
+ * (caller decides; a failed check must not silently claim "no call" nor
+ * block every call forever).
  */
 export async function countActiveCallRooms(
   creds: LivekitCredentials,
   userId: string,
-  deps: { listRooms?: () => Promise<Array<{ name: string; numParticipants?: number }>> } = {},
+  deps: {
+    listRooms?: () => Promise<Array<{ name: string; numParticipants?: number }>>;
+    listParticipants?: (room: string) => Promise<Array<{ identity: string }>>;
+  } = {},
 ): Promise<number | null> {
   try {
-    const rooms = deps.listRooms
-      ? await deps.listRooms()
-      : await new RoomServiceClient(creds.url.replace(/^wss:/, "https:"), creds.apiKey, creds.apiSecret).listRooms();
+    const client = deps.listRooms && deps.listParticipants
+      ? null
+      : new RoomServiceClient(creds.url.replace(/^wss:/, "https:"), creds.apiKey, creds.apiSecret);
+    const rooms = deps.listRooms ? await deps.listRooms() : await client!.listRooms();
     const prefix = callRoomPrefix(userId);
-    return rooms.filter((r) => r.name.startsWith(prefix) && (r.numParticipants ?? 0) > 0).length;
+    const mine = rooms.filter((r) => r.name.startsWith(prefix) && (r.numParticipants ?? 0) > 0);
+    if (!mine.length) return 0;
+    const listParticipants = deps.listParticipants ?? ((room: string) => client!.listParticipants(room));
+    const counts = await Promise.all(mine.map(async (r) => {
+      try {
+        const participants = await listParticipants(r.name);
+        return participants.some((p) => p.identity === `user-${userId}`) ? 1 : 0;
+      } catch {
+        return 1; // cannot prove it is a ghost: stay conservative
+      }
+    }));
+    return counts.reduce((a: number, b: number) => a + b, 0);
   } catch {
     return null;
   }

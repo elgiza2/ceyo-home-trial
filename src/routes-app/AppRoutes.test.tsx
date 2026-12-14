@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AppRoutes } from "./AppRoutes";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { AppRoutes, ChatRedirect } from "./AppRoutes";
 
 type El = { type?: unknown; props?: Record<string, unknown> };
 
@@ -54,7 +56,6 @@ describe("AppRoutes — route tree", () => {
   it.each([
     ["/referrals", "/settings/referrals"],
     ["/referral", "/settings/referrals"],
-    ["/chat", "/"],
     ["*", "/"],
     ["/welcome", undefined],
   ])("redirects %s", (path, to) => {
@@ -150,5 +151,23 @@ describe("AppRoutes — route tree", () => {
     const kids = ((shell?.props as { children?: unknown[] })?.children ?? []) as El[];
     const kidPaths = kids.map((k) => (k.props as { path?: string })?.path);
     expect(kidPaths).toEqual(expect.arrayContaining(["/auth", "/login", "/signin", "/signup", "/register", "/auth/callback/:provider", "/auth/mfa", "/oauth/authorize", "/reset-password", "/invite/:token", "/settings/change-email", "/settings/change-password", "/settings/two-factor", "/settings/delete-account"]));
+  });
+});
+
+describe("ChatRedirect", () => {
+  it("keeps ?voice=1 across the /chat redirect so the call can auto-start", () => {
+    function Probe() {
+      const location = useLocation();
+      return <div>{location.pathname + location.search}</div>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/chat?voice=1"]}>
+        <Routes>
+          <Route path="/chat" element={<ChatRedirect />} />
+          <Route path="/" element={<Probe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("/?voice=1")).toBeTruthy();
   });
 });

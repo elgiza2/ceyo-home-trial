@@ -16,7 +16,20 @@ type CallApi = {
 declare global {
   interface Window {
     megsyNativeCallAction?: (callId: string, action: string) => void;
+    /** Injected only by the Android voice-service (Dynamic Island) WebView. */
+    CeyoVoiceBridge?: { log?: (msg: string) => void };
   }
+}
+
+/**
+ * Report voice-call state to the Android voice service, when this page is
+ * running inside its WebView. It flips the island from "Wait" to live on
+ * `call-live …` and records `call-error …` / `login-required …` in its
+ * diagnostics instead of waiting silently. No-op in a normal browser.
+ */
+export function notifyNativeVoice(state: string): void {
+  if (typeof window === "undefined") return;
+  safe(() => window.CeyoVoiceBridge?.log?.(state.slice(0, 160)));
 }
 
 const api = (): CallApi | null =>

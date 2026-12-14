@@ -224,6 +224,10 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
     const onTrackUnsubscribed = (track: Track) => {
       if (track !== agentTrack) return;
       detachAgentAudio();
+      // The agent's audio went away mid-call (worker restart/rejoin): say
+      // so instead of sitting on "Listening", and let a re-published track
+      // attach again through onTrackSubscribed.
+      if (!ended) setPhase("reconnecting");
     };
     const onData = (payload: Uint8Array, _participant: unknown, _kind: unknown, topic?: string) => {
       if (ended) return;
@@ -275,9 +279,16 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
         micTrack = new LocalAudioTrack(raw);
         await r.localParticipant.publishTrack(micTrack, { source: Track.Source.Microphone });
       })().catch(async (error) => {
+        if (ended) throw error;
+        // A permission/device failure cannot be fixed by asking again:
+        // the fallback would raise a second permission prompt in the
+        // Android WebView and replace the real reason with a generic
+        // LiveKit error. Surface the original so the UI can say
+        // "Allow microphone access".
+        const name = error instanceof DOMException ? error.name : "";
+        if (name === "NotAllowedError" || name === "SecurityError" || name === "NotFoundError" || name === "NotReadableError") throw error;
         // Fall back to LiveKit's own mic handling if publishing the
         // pre-captured track fails on this device/WebView.
-        if (ended) throw error;
         micStream?.getTracks().forEach((t) => { try { t.stop(); } catch { /* gone */ } });
         micStream = null;
         micTrack = null;
@@ -288,6 +299,20 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
       opts.signal,
     );
     if (ended) throw opts.signal?.reason ?? new Error("Call cancelled");
+
+    // Belt and braces: if the agent was already in the room and its audio
+    // publication was subscribed before our listener could see the event,
+    // attach it directly instead of timing out on "agent did not join".
+    if (!agentTrack) {
+      try {
+        const remotes = (r as unknown as { remoteParticipants?: Map<string, { trackPublications?: Map<string, { track?: Track; isSubscribed?: boolean }> }> }).remoteParticipants;
+        remotes?.forEach((participant) => {
+          participant.trackPublications?.forEach((pub) => {
+            if (!agentTrack && pub.track && pub.track.kind === Track.Kind.Audio && pub.isSubscribed !== false) attachAgentTrack(pub.track);
+          });
+        });
+      } catch { /* the event path below still applies */ }
+    }
 
     // The agent joins on dispatch; wait for its audio event (no polling).
     await abortable(

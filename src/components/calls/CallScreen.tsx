@@ -8,7 +8,7 @@ import { sendCallFollowup } from "@/lib/calls/callFollowup";
 import { toast } from "sonner";
 import { isChunkLoadError, recoverFromChunkLoadError } from "@/lib/chunkRecovery";
 import { supabase } from "@/integrations/supabase/client";
-import { NATIVE_HANGUP_EVENT } from "@/lib/native/callBridge";
+import { NATIVE_HANGUP_EVENT, notifyNativeVoice } from "@/lib/native/callBridge";
 import { calls, useCalls, type ActiveCall } from "@/lib/calls/callStore";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { Button } from "@/components/ui/button";
@@ -173,8 +173,16 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
     // with the tap-critical CallHost chunk, and a failure to load it is
     // handled in-screen (with a real Retry) instead of failing the mount.
     // preloadCall() warms it when the chat opens, so this is usually instant.
-    import("@/lib/livekit/livekitCall")
+    // A hung chunk download must not leave the call on "Calling" forever
+    // (the island would show live with no actual call): time it out into
+    // the same load-failed/reload path as a failed import.
+    let importTimer: ReturnType<typeof setTimeout> | undefined;
+    Promise.race([
+      import("@/lib/livekit/livekitCall"),
+      new Promise<never>((_, reject) => { importTimer = setTimeout(() => reject(new Error("Failed to fetch dynamically imported module: voice call timed out")), 20_000); }),
+    ])
       .then(({ startLivekitCall: start }) => {
+        clearTimeout(importTimer);
         if (cancelled) return null;
         let languageHint = "";
         try { languageHint = localStorage.getItem("ceyo_language")?.replace(/^system$/, "") || navigator.language || ""; } catch { /* server decides */ }
@@ -185,8 +193,8 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
           groupId: call.groupId,
           reason: call.reason,
           languageHint,
-          onPhase: (p) => { if (!cancelled) { setPhase(p); if (p === "speaking") setError(""); } },
-          onError: (m) => { if (!cancelled) { setError(userErrorText(m)); setPhase("ready"); live.current = null; } },
+          onPhase: (p) => { if (!cancelled) { setPhase(p); if (p === "speaking") setError(""); if (p === "listening" || p === "speaking") notifyNativeVoice(`call-live phase=${p}`); } },
+          onError: (m) => { if (!cancelled) { notifyNativeVoice(`call-error ${m}`); setError(userErrorText(m)); setPhase("ready"); live.current = null; } },
           onTurn: turn => { if (!cancelled) turns.current.push(turn); },
         });
       })
@@ -199,7 +207,9 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
         if (!cancelled) setNeedsTap(!resumed);
       })
       .catch((e) => {
+        clearTimeout(importTimer);
         if (cancelled || (e instanceof DOMException && e.name === "AbortError")) return;
+        notifyNativeVoice(`call-error ${e instanceof Error ? e.message : "Call unavailable"}`);
         if (isChunkLoadError(e)) {
           // A stale deploy leaves a cached rejected import; one guarded reload
           // picks up the matching chunks. If the guard blocks it, the note
@@ -240,7 +250,10 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
 function FloatingVoice({ call, phase, level, muted, onToggleMute, onEnd, children }: { call: ActiveCall; phase: string; level: () => number; muted: boolean; onToggleMute: () => void; onEnd: () => void; children?: React.ReactNode }) {
   const ar = isAr();
   const ring = useRef<HTMLSpanElement | null>(null);
-  const [pos, setPos] = useState(() => typeof window === "undefined" ? { x: 16, y: 120 } : { x: window.innerWidth - 168, y: Math.round(window.innerHeight * 0.18) });
+  const floatRef = useRef<HTMLDivElement | null>(null);
+  // The pill is ~250px wide (avatar + status + mute + hang up); anchoring
+  // it at innerWidth-168 pushed the hang-up button off a phone screen.
+  const [pos, setPos] = useState(() => typeof window === "undefined" ? { x: 16, y: 120 } : { x: Math.max(6, window.innerWidth - 262), y: Math.round(window.innerHeight * 0.18) });
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   useEffect(() => {
     let raf = 0; let smooth = 0;
@@ -248,8 +261,19 @@ function FloatingVoice({ call, phase, level, muted, onToggleMute, onEnd, childre
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [level]);
-  const clamp = (x: number, y: number) => ({ x: Math.max(6, Math.min(window.innerWidth - 156, x)), y: Math.max(6, Math.min(window.innerHeight - 76, y)) });
-  return <div className="ig-float-call" role="dialog" aria-label={ar ? "مكالمة صوتية" : "Voice call"} data-phase={phase} style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
+  const clamp = (x: number, y: number) => {
+    const w = floatRef.current?.offsetWidth || 256;
+    const h = floatRef.current?.offsetHeight || 68;
+    return { x: Math.max(6, Math.min(window.innerWidth - w - 6, x)), y: Math.max(6, Math.min(window.innerHeight - h - 6, y)) };
+  };
+  useEffect(() => {
+    const onResize = () => setPos((p) => clamp(p.x, p.y));
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <div ref={floatRef} className="ig-float-call" role="dialog" aria-label={ar ? "مكالمة صوتية" : "Voice call"} data-phase={phase} style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
     onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }; }}
     onPointerMove={(e) => { const d = drag.current; if (d) setPos(clamp(e.clientX - d.dx, e.clientY - d.dy)); }}
     onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>

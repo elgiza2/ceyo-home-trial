@@ -1,4 +1,4 @@
-import { Route, Navigate } from "react-router-dom";
+import { Route, Navigate, useLocation } from "react-router-dom";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { ProtectedRoute } from "./routeHelpers";
 import { AnimatedShell } from "./AnimatedShell";
@@ -30,6 +30,17 @@ const GiftCardsPage = lazy(() => import("@/pages/ceyo/GiftCardsPage"));
 
 const guard = (el: React.ReactNode, guest?: string) => <ProtectedRoute guestEntry={guest}>{el}</ProtectedRoute>;
 const home = <Navigate to="/" replace />;
+
+/**
+ * `/chat` is the bot home (the chat itself is `/?chat=bot:<id>`), but the
+ * query string must survive the redirect: the Android assistant / Dynamic
+ * Island loads `/chat?voice=1` to auto-start a voice call, and dropping
+ * `voice=1` here left the island on "Wait" with no call ever starting.
+ */
+export function ChatRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/${location.search}${location.hash}`} replace />;
+}
 
 /** Ceyo: landing, sign-in, the bot home and settings. Everything else returns home. */
 export const AppRoutes = (_props: { currentUserId: string | null }) => (
@@ -83,7 +94,7 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/docs/:slug" element={<DocsPage />} />
 
     <Route path="/link/whatsapp" element={guard(<WhatsAppLinkPage />)} />
-    <Route path="/chat" element={home} />
+    <Route path="/chat" element={<ChatRedirect />} />
     <Route path="/library" element={guard(<LibraryPage />)} />
     <Route path="/library/preview/:id" element={guard(<FilePreviewPage />)} />
     <Route path="*" element={home} />

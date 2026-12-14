@@ -67,14 +67,25 @@ describe("POST /api/livekit-call (server-verified identity)", () => {
 
   it.each([
     [null],
-    [{ botId: "not-a-uuid" }],
-    [{ conversationId: "nope" }],
     [{ reason: "x".repeat(2001) }],
     [{ native: "yes" }],
   ])("returns 400 for an invalid body: %j", async (body) => {
     const res = await call(body);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid voice request" });
+  });
+
+  it("answers a non-uuid bot id with a plain Bot unavailable, not a cryptic 400", async () => {
+    const res = await call({ botId: "demo-main" });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Bot unavailable" });
+    expect(mockToken.mintLivekitCallToken).not.toHaveBeenCalled();
+  });
+
+  it("drops a stale/local conversation id and re-resolves the chat instead of failing the call", async () => {
+    const res = await call({ botId: BOT, conversationId: "local-session-1" });
+    expect(res.status).toBe(200);
+    expect((await res.json()).conversationId).toBe(CONV);
   });
 
   it("mints an identity-only dispatch; client persona/voice are ignored", async () => {
