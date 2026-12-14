@@ -427,3 +427,72 @@ html:root .cx-toast {
   border: 0 !important;
   border-color: transparent !important;
 }
+
+/* 5) Header/footer glass edges that survived section 2-4 (owner follow-up
+   2026-12-14). Three sources remained:
+   a) component sheets imported per-route (ceyo.css, people.css,
+      company-presence.css, subscriptions.css...) load after app.css and
+      re-add header/footer borders with !important at higher specificity
+      than the rules above;
+   b) edges drawn without `border`: the gradient-mask ::before ring on
+      .mobile-header-glass-pill and the 0 0 0 1px shadow ring on the
+      mobile sidebar footer;
+   c) named header/footer bars whose class names say neither "glass"
+      nor "header"/"footer" (.cp-top, .pp-composer, .ag-topbar...).
+   Specificity is raised with `body` + full ancestor chains so these win
+   over the per-route sheets in every theme. Fill, blur and soft drop
+   shadows stay; only the edge line goes. Focus-visible outlines and
+   the active-nav underline are untouched. */
+html:root body :is(
+  header, footer,
+  [class*="header"], [class*="footer"],
+  .hub-panel-header, .hub-find-bar, .pp-chat-head, .pp-composer,
+  .ag-topbar, .cp-top, .cp-footer, .company-footer,
+  .megsy-public-footer, .drawing-footer, .subscription-footer,
+  .mobile-chat-header, .ios-header, .desktop-fastshot-service-bar,
+  [data-desktop-chat-header="true"], [data-mobile-sidebar-footer="true"]
+) {
+  border: 0 !important;
+  border-color: transparent !important;
+}
+/* Glass controls sitting in a header/footer bar (pills, circles, search,
+   composer): same treatment, incl. the ceyo.css !important re-adds. */
+html:root body .agent-hub .cx-chat :is(
+    .cx-head .cx-glass, .cx-head .cx-circle, .cx-head .cx-hcall,
+    .cx-title-pill, .cx-head-calls, .cx-composer
+  ),
+html:root body :is(
+    .hub-home-header, .hub-home-bottom, .hub-search-bottom,
+    .hub-chat-header, .cx-head, .cx-sub-head, .ceyo-top,
+    [data-mobile-sidebar-footer="true"]
+  ) :is(button, a, input, .hub-icon-button, .hub-search-trigger, .gx-round) {
+  border: 0 !important;
+  border-color: transparent !important;
+}
+/* Inset top highlight = a drawn edge; keep only the soft drop shadow. */
+html:root body .agent-hub .cx-chat :is(
+    .cx-head .cx-glass, .cx-head .cx-circle, .cx-title-pill,
+    .cx-head-calls, .cx-composer
+  ) {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
+}
+html[data-theme="light"]:root body .agent-hub .cx-chat :is(
+    .cx-head .cx-glass, .cx-head .cx-circle, .cx-title-pill,
+    .cx-head-calls, .cx-composer
+  ) {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .08) !important;
+}
+/* Edges drawn without `border`: gradient-mask ring + shadow ring. */
+html:root body .mobile-header-glass-pill::before {
+  content: none !important;
+  background: none !important;
+}
+html:root body .mobile-header-glass-pill {
+  box-shadow: 4px 4px 4px rgba(0, 0, 0, .05) !important;
+}
+html:root body [data-mobile-sidebar-footer="true"] {
+  box-shadow: 0 18px 42px -14px rgba(0, 0, 0, .75) !important;
+}
+html:root body .mobile-sidebar-footer-divider {
+  background: transparent !important;
+}
