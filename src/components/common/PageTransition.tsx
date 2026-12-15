@@ -87,7 +87,10 @@ const PageTransition = ({
     const schedule = () => {
       if (queued) return;
       queued = true;
-      const wait = scroller ? Math.max(0, 500 - (Date.now() - lastAttach)) : 0;
+      // Once a scroller is attached it only changes on navigation (which
+      // reruns this effect), so re-scans can be rare; class mutations from
+      // toggles/animations must not keep querying the whole subtree.
+      const wait = scroller ? Math.max(0, 1500 - (Date.now() - lastAttach)) : 0;
       setTimeout(() => {
         queued = false;
         lastAttach = Date.now();

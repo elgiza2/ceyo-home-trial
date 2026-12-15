@@ -10,6 +10,10 @@ export function useUsage() {
   // capturing the owner once left the query disabled forever.
   const [owner, setOwner] = useState<string | null>(() => getAuthState().userId);
   useEffect(() => { const off = subscribeAuthState((s) => setOwner(s.userId)); return () => { off(); }; }, []);
-  const query = useQuery({ queryKey: ["agent-usage", owner], queryFn: () => load(), enabled: Boolean(owner), staleTime: 0 });
+  // 30s freshness: settings pages (main/usage/plans/subscription) each mount
+  // this hook, and staleTime 0 refetched from the server on every tap
+  // between them. Trial/subscribe flows invalidate ["agent-usage"]
+  // explicitly, so real changes still show immediately.
+  const query = useQuery({ queryKey: ["agent-usage", owner], queryFn: () => load(), enabled: Boolean(owner), staleTime: 30_000 });
   return { ...query, percent: query.data ? usagePercent(query.data) : null, plan: query.data?.plan || "free", exhausted: query.data ? !query.data.hasAccess : false, trialActive: query.data?.trialActive === true, trialEndsAt: query.data?.trialEndsAt ?? null, trialEligible: query.data?.trialEligible === true, trialDaysLeft: trialDaysLeft(query.data?.trialEndsAt) };
 }

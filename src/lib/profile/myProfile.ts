@@ -13,12 +13,24 @@ function readCache(): MyProfile | null {
   try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && typeof v.id === "string" && v.id === getAuthState().userId ? v : null; } catch { return null; }
 }
 function writeCache(p: MyProfile) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* cache is optional */ }
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: p }));
+  const next = JSON.stringify(p);
+  let previous: string | null = null;
+  try { previous = localStorage.getItem(KEY); localStorage.setItem(KEY, next); } catch { /* cache is optional */ }
+  // Every settings mount refetched and re-dispatched the same profile,
+  // re-rendering every listener. Only announce real changes.
+  if (previous !== next) window.dispatchEvent(new CustomEvent(EVENT, { detail: p }));
 }
 
 let inflight: Promise<MyProfile | null> | null = null;
-export function loadMyProfile(): Promise<MyProfile | null> {
+let loadedAt = 0;
+let loadedFor: string | null = null;
+export function loadMyProfile(force = false): Promise<MyProfile | null> {
+  // Settings main/account mount this on every visit; a profile fetched
+  // seconds ago does not need another session+row round trip per tap.
+  if (!force && loadedFor && loadedFor === getAuthState().userId && Date.now() - loadedAt < 60_000) {
+    const cached = readCache();
+    if (cached) return Promise.resolve(cached);
+  }
   inflight ??= (async () => {
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
@@ -31,6 +43,8 @@ export function loadMyProfile(): Promise<MyProfile | null> {
       username: row?.username ?? null,
       avatarUrl: row?.avatar_url || meta.avatar_url || meta.picture || "",
     };
+    loadedAt = Date.now();
+    loadedFor = p.id;
     writeCache(p);
     return p;
   })().finally(() => { inflight = null; });
@@ -38,7 +52,7 @@ export function loadMyProfile(): Promise<MyProfile | null> {
 }
 
 export async function updateMyProfile(patch: { avatarUrl?: string; username?: string; displayName?: string }): Promise<MyProfile> {
-  const current = (await loadMyProfile()) || null;
+  const current = (await loadMyProfile(true)) || null;
   if (!current) throw new Error("Sign in required");
   const row: Record<string, string> = {};
   if (patch.avatarUrl !== undefined) { if (patch.avatarUrl.length > 400_000) throw new Error("This photo is too large"); row.avatar_url = patch.avatarUrl; }
@@ -60,9 +74,10 @@ export async function usernameAvailable(value: string): Promise<boolean> {
 }
 
 export function useMyProfile(): MyProfile | null {
-  const [p, setP] = useState<MyProfile | null>(null);
+  // Start from cache so the account row paints once, with real data,
+  // instead of placeholder -> cache -> network (three renders per mount).
+  const [p, setP] = useState<MyProfile | null>(() => readCache());
   useEffect(() => {
-    setP(readCache());
     const on = (e: Event) => setP((e as CustomEvent<MyProfile>).detail);
     window.addEventListener(EVENT, on);
     void loadMyProfile().then((v) => v && setP(v)).catch(() => {});

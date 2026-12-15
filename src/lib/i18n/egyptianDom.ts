@@ -233,9 +233,14 @@ const flush = () => {
   const batch = queued;
   queued = [];
   observer?.disconnect();
-  for (const node of batch) {
-    if (node.isConnected) walk(node);
-  }
+  // A route swap queues the new page root AND many of its descendants.
+  // Walking every queued node re-walked the same subtree over and over
+  // (quadratic on big pages like Settings) — keep only topmost nodes.
+  const unique = [...new Set(batch)].filter((node) => node.isConnected);
+  const topmost = unique.filter(
+    (node) => !unique.some((other) => other !== node && other.contains(node)),
+  );
+  for (const node of topmost) walk(node);
   observe();
 };
 
@@ -256,7 +261,16 @@ const schedule = () => {
 };
 
 const observe = () => {
-  observer?.observe(document.body, { childList: true, subtree: true, characterData: true });
+  // Attribute changes are watched too (only the translatable ones), so a
+  // label React updates in place is translated by the observer alone and
+  // navigation never needs a full-document re-pass.
+  observer?.observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: [...ATTRS],
+  });
 };
 
 export const startEgyptianDom = () => {
@@ -264,7 +278,7 @@ export const startEgyptianDom = () => {
   walk(document.body);
   observer = new MutationObserver((records) => {
     for (const record of records) {
-      if (record.type === "characterData") queued.push(record.target);
+      if (record.type === "characterData" || record.type === "attributes") queued.push(record.target);
       else record.addedNodes.forEach((n) => queued.push(n));
     }
     if (queued.length) schedule();

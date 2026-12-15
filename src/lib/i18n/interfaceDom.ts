@@ -7,9 +7,14 @@ export function startInterfaceTranslation(language: AuthLang): () => void {
   const originals = new Map<Text, { original: string; rendered: string }>();
   const attributes = new Map<Element, Map<string, { original: string; rendered: string }>>();
   let observer: MutationObserver;
-  const scan = () => {
-    observer?.disconnect();
-    for (const control of document.body.querySelectorAll(CONTROL)) {
+  // Scan only the subtree that changed. The previous version re-walked the
+  // whole document 30ms after every mutation batch, so each settings tap
+  // paid a full-page scan (plus one per async fill) before it could settle.
+  const scan = (root: ParentNode) => {
+    const controls: Element[] = [];
+    if (root instanceof Element && root.matches(CONTROL)) controls.push(root);
+    controls.push(...root.querySelectorAll(CONTROL));
+    for (const control of controls) {
       if (control.closest(PRIVATE)) continue;
       const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
       let node = walker.nextNode();
@@ -29,10 +34,13 @@ export function startInterfaceTranslation(language: AuthLang): () => void {
         node = walker.nextNode();
       }
     }
-    document.body.querySelectorAll("[placeholder], [aria-label], [title]").forEach(element => {
+    const attrHosts: Element[] = [];
+    if (root instanceof Element && root.matches("[placeholder], [aria-label], [title]")) attrHosts.push(root);
+    attrHosts.push(...root.querySelectorAll("[placeholder], [aria-label], [title]"));
+    for (const element of attrHosts) {
       // A message box's own hint ("Message Dev") is interface text; what the user typed is not touched.
       const host = element.matches("textarea") ? element.parentElement : element;
-      if (!host || host.closest(PRIVATE)) return;
+      if (!host || host.closest(PRIVATE)) continue;
       for (const attribute of ["placeholder", "aria-label", "title"]) {
         const current = element.getAttribute(attribute);
         if (!current) continue;
@@ -45,17 +53,55 @@ export function startInterfaceTranslation(language: AuthLang): () => void {
           element.setAttribute(attribute, rendered);
         }
       }
-    });
+    }
+  };
+  const prune = () => {
     for (const node of originals.keys()) if (!node.isConnected) originals.delete(node);
     for (const element of attributes.keys()) if (!element.isConnected) attributes.delete(element);
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
-  observer = new MutationObserver(() => {
-    if (timer !== undefined) return;
-    timer = setTimeout(() => { timer = undefined; scan(); }, 30);
+  let queued: Node[] = [];
+  observer = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === "characterData" || record.type === "attributes") queued.push(record.target);
+      else record.addedNodes.forEach((n) => queued.push(n));
+    }
+    if (timer !== undefined || !queued.length) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      const batch = queued;
+      queued = [];
+      observer.disconnect();
+      // Keep only topmost nodes: a route swap queues the page root and its
+      // descendants, and scanning both re-scans the same subtree.
+      const unique = [...new Set(batch)].filter((node) => node.isConnected);
+      const topmost = unique.filter(
+        (node) => !unique.some((other) => other !== node && other.contains(node)),
+      );
+      for (const node of topmost) {
+        // A changed text node rescans its parent control; elements scan
+        // their own subtree.
+        const root = node instanceof Element ? node : node.parentElement?.closest(CONTROL) ?? node.parentElement;
+        if (root) scan(root);
+      }
+      prune();
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["placeholder", "aria-label", "title"],
+      });
+    }, 30);
   });
-  scan();
+  scan(document.body);
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["placeholder", "aria-label", "title"],
+  });
   return () => {
     observer.disconnect(); clearTimeout(timer);
     for (const [node, value] of originals) if (node.nodeValue === value.rendered) node.nodeValue = value.original;

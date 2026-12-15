@@ -494,3 +494,12 @@ html:root .agent-hub.ceyo-page.ceyo-settings:not(.ceyo-settings-main) .ceyo-ref-
 html:root .agent-hub.ceyo-page.ceyo-settings:not(.ceyo-settings-main) .ceyo-ref-payout { height: 42px; font-size: 13.5px; }
 html:root .agent-hub.ceyo-page.ceyo-settings:not(.ceyo-settings-main) .ceyo-ref-details summary { min-height: 56px; }
 html:root .agent-hub.ceyo-page.ceyo-settings:not(.ceyo-settings-main) .ceyo-ref-how li { padding: 10px 0; }
+
+/* Performance only, no visual change: the time-zone list has 418 rows;
+   off-screen rows skip layout/paint until scrolled near. The intrinsic
+   size matches the sub-page row height above, so scroll position and
+   scrollbar stay where they were. */
+.ceyo-timezone-screen .ceyo-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44px;
+}

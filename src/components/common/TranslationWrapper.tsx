@@ -7,7 +7,6 @@ import {
   useUserLang,
 } from "@/lib/authI18n";
 import {
-  retranslateEgyptianDom,
   startEgyptianDom,
   stopEgyptianDom,
 } from "@/lib/i18n/egyptianDom";
@@ -59,25 +58,12 @@ const TranslationWrapper = ({ children }: TranslationWrapperProps) => {
 
     startEgyptianDom();
 
-    // Route changes swap whole page subtrees and those pages then fill in
-    // asynchronously (profile, credits, lists), so one mutation batch is not
-    // enough. Re-pass right after the navigation and once more when the data
-    // has had a chance to land.
-    const timers: number[] = [];
-    const onNavigate = () => {
-      timers.push(
-        window.setTimeout(retranslateEgyptianDom, 0),
-        window.setTimeout(retranslateEgyptianDom, 350),
-        window.setTimeout(retranslateEgyptianDom, 1200),
-      );
-    };
-    window.addEventListener("megsy:navigation", onNavigate);
-    window.addEventListener("popstate", onNavigate);
-
+    // No full-document re-pass on navigation: the observer already queues
+    // every added node, text change and translatable attribute change, so
+    // route swaps and async fills are covered incrementally. The old
+    // 0/350/1200ms full-body walks ran three times per tap and were the
+    // main source of settings-navigation lag in Arabic.
     return () => {
-      window.removeEventListener("megsy:navigation", onNavigate);
-      window.removeEventListener("popstate", onNavigate);
-      timers.forEach((id) => window.clearTimeout(id));
       stopEgyptianDom();
     };
   }, [lang]);

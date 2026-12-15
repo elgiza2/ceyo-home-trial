@@ -17,10 +17,6 @@ import { backToPrevious } from "@/hooks/useSmartBack";
 import { loadWorkspace, useWorkspaceStore } from "@/lib/agentsky/store";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { validateVaultDetail } from "@/lib/ceyo/content";
-import {
-  DEFAULT_PERMISSIONS, PERMISSIONS_STORAGE_KEY, addPermissionRule, parsePermissionPreferences,
-  permissionSummary, removePermissionRule, type PermissionPreferences, type PermissionRuleKind,
-} from "./settingsPreferences";
 import "@/styles/people.css";
 import "@/styles/agent-hub.css";
 import "@/styles/ceyo.css";
