@@ -29,6 +29,17 @@ describe("mapNimbleSearchResults", () => {
       { title: "Second", url: "https://example.com/b", snippet: "Beta snippet" },
     ]);
   });
+  it("carries every published-date spelling into the result date", () => {
+    const out = mapNimbleSearchResults({
+      results: [
+        { title: "A", url: "https://example.com/a", publishedDate: "2026-12-15" },
+        { title: "B", url: "https://example.com/b", datePublished: "2026-12-14T00:00:00Z" },
+        { title: "C", url: "https://example.com/c", timestamp: 1765756800 },
+        { title: "D", url: "https://example.com/d", metadata: { published_date: "2023-05-01" } },
+      ],
+    });
+    expect(out.map((r) => r.date)).toEqual(["2026-12-15", "2026-12-14T00:00:00Z", "1765756800", "2023-05-01"]);
+  });
   it("returns [] for malformed payloads", () => {
     expect(mapNimbleSearchResults(null)).toEqual([]);
     expect(mapNimbleSearchResults({})).toEqual([]);

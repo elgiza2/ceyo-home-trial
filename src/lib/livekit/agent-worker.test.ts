@@ -26,6 +26,7 @@ const META: LivekitCallMetadata = {
   language: "ar",
   turnUrl: "https://x/api/voice-turn",
   maxSeconds: 1800,
+  members: [],
 };
 
 initializeLogger({ pretty: false, level: "error" });

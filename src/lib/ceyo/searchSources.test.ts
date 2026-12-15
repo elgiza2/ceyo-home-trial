@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  appendSourcesIfMissing, citationNoteForTool, extractToolSources, filterStaleNews,
-  formatReadPage, formatSearchResults, hasFreshNews, markdownSourceLink,
+  appendSourcesIfMissing, citationNoteForTool, cleanNewsTopic, extractToolSources, filterStaleNews,
+  formatReadPage, formatSearchResults, freshDatedCount, hasFreshNews, inferNewsLang,
+  isAggregatorOrLandingPage, markdownSourceLink, mergeNewsResults,
   missingSourcesBlock, pickFresherNews, sortFreshFirst, sourceDateMs,
   sourcesFromToolTranscript, SOURCE_CITATION_NOTE,
 } from "./searchSources";
@@ -87,9 +88,10 @@ describe("extractToolSources", () => {
     expect(extractToolSources("wikipedia", JSON.stringify({
       title: "Cairo", extract: "Capital.", url: "https://en.wikipedia.org/wiki/Cairo",
     }))).toEqual([{ title: "Cairo", url: "https://en.wikipedia.org/wiki/Cairo" }]);
+    // A provider date field of "today" is an age, so it dates the source.
     expect(extractToolSources("news_feed", JSON.stringify([
       { title: "Headline", link: "https://example.com/story", date: "today" },
-    ]))).toEqual([{ title: "Headline", url: "https://example.com/story" }]);
+    ]))).toEqual([{ title: "Headline", url: "https://example.com/story", date: new Date().toISOString().slice(0, 10) }]);
     expect(extractToolSources("crossref_search", JSON.stringify([
       { title: "A paper", doi: "10.1000/xyz", year: 2026, journal: "J" },
     ]))).toEqual([{ title: "A paper", url: "https://doi.org/10.1000/xyz" }]);
@@ -272,5 +274,95 @@ describe("news freshness round 2 (undated/relative/future/stale-primary gaps)", 
     expect(block).toContain("- [Fresh story](https://b.example/fresh) — 2026-12-15");
     expect(block).toContain("- [Undated story](https://c.example/x)");
     expect(missingSourcesBlock("ملخص الأخبار.", sources, "ar", now)).toContain("2023-05-01 (قديم)");
+  });
+});
+
+describe("news freshness round 3 (Arabic stale-single + English aggregators)", () => {
+  const now = Date.parse("2026-12-15T12:00:00Z");
+  const day = 86_400_000;
+
+  it("cleans filler off news topics in Arabic and English", () => {
+    expect(cleanNewsTopic("أحدث أخبار الذكاء الاصطناعي اليوم")).toBe("الذكاء الاصطناعي");
+    expect(cleanNewsTopic("آخر أخبار مصر النهاردة")).toBe("مصر");
+    expect(cleanNewsTopic("أخبار الذهب")).toBe("الذهب");
+    expect(cleanNewsTopic("latest AI news today")).toBe("AI");
+    expect(cleanNewsTopic("breaking news on gold")).toBe("gold");
+    expect(cleanNewsTopic("news about Egypt")).toBe("Egypt");
+    expect(cleanNewsTopic("latest news")).toBe("");
+    expect(cleanNewsTopic("أحدث الأخبار")).toBe("");
+    expect(cleanNewsTopic("gold")).toBe("gold");
+  });
+
+  it("infers Arabic from the topic script even when lang says en", () => {
+    expect(inferNewsLang("الذكاء الاصطناعي", "en")).toBe("ar");
+    expect(inferNewsLang("gold", "ar")).toBe("ar");
+    expect(inferNewsLang("gold", "english")).toBe("en");
+    expect(inferNewsLang("gold")).toBe("en");
+  });
+
+  it("parses Arabic full dates, Levantine months, dotted and ambiguous-slash dates", () => {
+    expect(sourceDateMs({ snippet: "نشر في ١٥ ديسمبر ٢٠٢٦" }, now)).toBe(Date.UTC(2026, 11, 15));
+    expect(sourceDateMs({ snippet: "15 كانون الأول 2023" }, now)).toBe(Date.UTC(2023, 11, 15));
+    expect(sourceDateMs({ snippet: "بتاريخ 01.05.2023" }, now)).toBe(Date.UTC(2023, 4, 1));
+    // Ambiguous day/month, but the year alone proves it old — never undated.
+    expect(sourceDateMs({ snippet: "05/06/2023" }, now)).toBe(Date.UTC(2023, 0, 1));
+    expect(sourceDateMs({ snippet: "2h ago" }, now)).toBe(now - 2 * 3_600_000);
+    expect(sourceDateMs({ snippet: "45m ago" }, now)).toBe(now - 45 * 60_000);
+    expect(sourceDateMs({ date: "today" }, now)).toBe(now);
+    expect(sourceDateMs({ date: "اليوم" }, now)).toBe(now);
+    // "today" inside a snippet is the article's own today, not an age.
+    expect(sourceDateMs({ snippet: "Gold hits a record today" }, now)).toBeNull();
+    expect(sourceDateMs({ url: "https://example.com/story-slug-2023-05-01" }, now)).toBe(Date.UTC(2023, 4, 1));
+    expect(sourceDateMs({ url: "https://example.com/archive/2023/05/" }, now)).toBe(Date.UTC(2023, 4, 1));
+    expect(sourceDateMs({ title: "Microsoft AI launch May 2023", url: "https://example.com/x" }, now)).toBe(Date.UTC(2023, 4, 1));
+    expect(day).toBe(86_400_000);
+  });
+
+  it("recognises aggregator/landing pages but not dated article links", () => {
+    expect(isAggregatorOrLandingPage({ title: "Latest AI News | MSN", url: "https://www.msn.com/en-us/news/technology" })).toBe(true);
+    expect(isAggregatorOrLandingPage({ title: "AI - Google News", url: "https://news.google.com/topics/CAAqAI" })).toBe(true);
+    expect(isAggregatorOrLandingPage({ title: "Story (BBC)", url: "https://news.google.com/rss/articles/CBMi123" })).toBe(false);
+    expect(isAggregatorOrLandingPage({ title: "Gold hits record", url: "https://www.bbc.com/news/articles/c123" })).toBe(false);
+    expect(isAggregatorOrLandingPage({ title: "Home", url: "https://example.com/" })).toBe(true);
+    expect(isAggregatorOrLandingPage({ title: "آخر الأخبار", url: "https://example.com/news" })).toBe(true);
+  });
+
+  it("merge: a lone stale Arabic hit never blocks fresh dated headlines", () => {
+    const nimble = [{ title: "Microsoft AI announcement", url: "https://microsoft.com/blog/2023/05/01/ai", snippet: "" }];
+    const rss = [
+      { title: "خبر ذكاء اصطناعي اليوم (Reuters)", url: "https://news.google.com/rss/articles/abc", snippet: "Reuters", date: "Tue, 15 Dec 2026 08:00:00 GMT" },
+      { title: "خبر آخر (BBC)", url: "https://news.google.com/rss/articles/def", snippet: "BBC", date: "Mon, 14 Dec 2026 08:00:00 GMT" },
+    ];
+    const merged = mergeNewsResults([nimble, rss], 12, 14, now);
+    expect(merged.map((r) => r.title)).toEqual(["خبر ذكاء اصطناعي اليوم (Reuters)", "خبر آخر (BBC)"]);
+    expect(freshDatedCount(merged, 14, now)).toBe(2);
+  });
+
+  it("merge: undated English aggregators drop when fresh dated rows exist", () => {
+    const nimble = [
+      { title: "Latest AI News | MSN", url: "https://www.msn.com/en-us/news/technology", snippet: "" },
+      { title: "AI News - Google News", url: "https://news.google.com/topics/CAAqAI", snippet: "" },
+      { title: "One fresh story", url: "https://example.com/fresh", snippet: "", date: "2026-12-15" },
+    ];
+    const rss = [
+      { title: "Dated headline (AP)", url: "https://news.google.com/rss/articles/xyz", snippet: "AP", date: "Tue, 15 Dec 2026 09:00:00 GMT" },
+    ];
+    const merged = mergeNewsResults([nimble, rss], 12, 14, now);
+    expect(merged.map((r) => r.title)).toEqual(["Dated headline (AP)", "One fresh story"]);
+  });
+
+  it("merge dedupes the same story, keeping the dated copy", () => {
+    const nimble = [{ title: "Gold hits record", url: "https://example.com/gold", snippet: "undated twin" }];
+    const rss = [{ title: "Gold hits record (Reuters)", url: "https://news.google.com/rss/articles/g1", snippet: "Reuters", date: "Tue, 15 Dec 2026 09:00:00 GMT" }];
+    const merged = mergeNewsResults([nimble, rss], 12, 14, now);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].date).toContain("15 Dec 2026");
+  });
+
+  it("merge keeps old-only results labelled OLD instead of dropping to empty", () => {
+    const merged = mergeNewsResults([[{ title: "old", url: "https://a.example/old", snippet: "", date: "2023-05-01" }]], 12, 14, now);
+    expect(merged).toHaveLength(1);
+    expect(formatSearchResults(merged, now)).toContain("Date: 2023-05-01 (OLD");
+    expect(hasFreshNews(merged, 14, now)).toBe(false);
   });
 });

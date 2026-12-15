@@ -22,7 +22,7 @@ describe("replyLanguageInstruction", () => {
   it("does not demand Arabic for an English message", () => {
     const instruction = replyLanguageInstruction([{ role: "user", content: "Write me a short story" }]);
     expect(instruction).not.toContain("MUST be Arabic");
-    expect(instruction).toContain("Use the language of the latest user's own prose");
+    expect(instruction).toContain("MUST be in the same language as that message (English if it is English), not Arabic");
   });
   it("uses the LATEST user message, not an earlier one", () => {
     // Earlier Arabic, latest English — the reply must follow the latest (English).

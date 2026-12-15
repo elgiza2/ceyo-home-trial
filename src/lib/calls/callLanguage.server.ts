@@ -19,11 +19,28 @@ export function scriptLanguage(text: string): "ar" | "en" | null {
 
 // "auto"/"system" are settings, not languages: slicing them to "au"/"sy"
 // produced a language with no native voice, so the call fell back wrongly.
+// Profile/hint values also arrive as full names ("arabic") and ISO 639-2/3
+// codes ("ara", "eng"): those must normalize to the 2-letter code the voice
+// catalogue keys on, or an Arabic hint in that form was missed entirely and
+// the call fell back to English.
+const LANGUAGE_ALIASES: Record<string, string> = {
+  arabic: "ar", ara: "ar", bengali: "bn", ben: "bn", german: "de", deu: "de", ger: "de",
+  english: "en", eng: "en", spanish: "es", spa: "es", persian: "fa", farsi: "fa", fas: "fa", per: "fa",
+  french: "fr", fra: "fr", fre: "fr", hindi: "hi", hin: "hi", indonesian: "id", ind: "id",
+  italian: "it", ita: "it", japanese: "ja", jpn: "ja", korean: "ko", kor: "ko",
+  malay: "ms", msa: "ms", may: "ms", dutch: "nl", nld: "nl", dut: "nl", polish: "pl", pol: "pl",
+  portuguese: "pt", por: "pt", russian: "ru", rus: "ru", swedish: "sv", swe: "sv",
+  swahili: "sw", swa: "sw", thai: "th", tha: "th", turkish: "tr", tur: "tr",
+  ukrainian: "uk", ukr: "uk", urdu: "ur", urd: "ur", vietnamese: "vi", vie: "vi",
+  chinese: "zh", zho: "zh", chi: "zh",
+};
 const usable = (raw: string) => {
   const v = (raw || "").trim().toLowerCase();
   if (!v || v === "auto" || v === "system" || v === "default") return "";
-  const code = v.split(/[-_]/)[0];
-  return /^[a-z]{2,3}$/.test(code) ? code : "";
+  const code = v.split(/[-_ ]/)[0];
+  if (LANGUAGE_ALIASES[code]) return LANGUAGE_ALIASES[code];
+  // Unknown 3-letter codes keep the 2-letter contract downstream expects.
+  return /^[a-z]{2,3}$/.test(code) ? code.slice(0, 2) : "";
 };
 
 export async function callLanguage(db: SupabaseClient, userId: string, hint = ""): Promise<string> {

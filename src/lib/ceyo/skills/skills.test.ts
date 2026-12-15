@@ -190,3 +190,14 @@ describe("find_skills / load_skill gaps (round 2)", () => {
     expect(skillChunk("short", -5).offset).toBe(0);
   });
 });
+
+describe("skill library live Dec 15 regressions", () => {
+  it("SEO audit query finds and loads web_seo", async () => {
+    expect(searchLibrarySkills("SEO audit website", 5).map((s) => s.id)).toContain("web_seo");
+    const text = await loadSkillContent("web_seo");
+    expect(text).toContain("Web SEO");
+  });
+  it("flight-booking loads (live load_skill failed for every id)", async () => {
+    expect((await loadSkillContent("flight-booking"))?.length).toBeGreaterThan(100);
+  });
+});

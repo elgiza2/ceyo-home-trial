@@ -80,11 +80,18 @@ export function mapNimbleSearchResults(payload: any): WebSearchResult[] {
     const url = String(item?.url || item?.link || "");
     if (!/^https?:\/\//.test(url) || seen.has(url)) continue;
     seen.add(url);
-    const snippet = String(item?.description || item?.snippet || item?.content || "")
+    const snippet = String(item?.description || item?.snippet || item?.excerpt || item?.summary || item?.content || "")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 900);
-    const date = String(item?.published_date || item?.publishedAt || item?.published_at || item?.date || item?.published || "").trim();
+    // Every spelling providers use for the publication date (incl. numeric
+    // epoch timestamps): a date dropped here is a story the freshness gate
+    // can only see as undated, and undated used to read as fresh.
+    const rawDate = item?.published_date ?? item?.publishedDate ?? item?.datePublished
+      ?? item?.publish_date ?? item?.publishedAt ?? item?.published_at
+      ?? item?.published_time ?? item?.date ?? item?.published ?? item?.timestamp
+      ?? item?.metadata?.published_date ?? item?.metadata?.date;
+    const date = rawDate === null || rawDate === undefined ? "" : String(rawDate).trim();
     out.push({
       title: String(item?.title || url).replace(/\s+/g, " ").trim().slice(0, 220),
       url,

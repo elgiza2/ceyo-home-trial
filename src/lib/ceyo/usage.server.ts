@@ -1,5 +1,6 @@
 import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, NO_ACCESS_MESSAGE, TRIAL_ENDED_MESSAGE, activePaidTier, blockedMessage, isUsageExhausted, periodEndMs, reconcileUsageStatus, type SubscriptionRow } from "./usage";
 import { dailyTokenLimitForPlan, normalizePlanTier, PLAN_DAILY_TOKEN_LIMITS, type Tier } from "@/lib/payments/plans";
+import { MAX_STEP_TOKENS } from "./tokenMetering";
 import type { SupabaseClient } from "@supabase/supabase-js";
 export type UsageStatus = { plan: string; isPaid: boolean; hasAccess: boolean; trialActive: boolean; trialEndsAt: string | null; trialUsed: boolean; trialEligible: boolean; trialEnded: boolean; tokensToday: number; tokenLimit: number; remainingUsd: number; stepUsd: number };
 
@@ -138,9 +139,10 @@ export async function recordDailyTokens(userId: string, tokens: number): Promise
   if (!Number.isFinite(tokens) || tokens <= 0) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Cap one step at a sane ceiling so a bogus provider usage figure cannot
-  // wipe out a user's whole day in one record. The old 2,000,000 cap was
-  // twice the Ultra daily limit: one bad figure ended a subscriber's day.
-  const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: Math.min(Math.ceil(tokens), PLAN_DAILY_TOKEN_LIMITS.ultra) });
+  // wipe out a user's whole day in one record. The old ceiling was a full
+  // top-tier day: one bad figure ended anyone's day. A real metered step
+  // (visible output + bounded reasoning + new input) stays far below this.
+  const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: Math.min(Math.ceil(tokens), MAX_STEP_TOKENS) });
   // Supabase returns errors instead of throwing; ignoring this silently
   // undercounted the daily limit whenever the RPC failed.
   if (error) throw new Error("Could not record usage.");
@@ -287,6 +289,8 @@ async function readTokensToday(admin: SupabaseClient<any, any, any>, userId: str
   return today;
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("entitlement check timed out")), ms))]);
+// PromiseLike, not Promise: Supabase query builders are thenables without
+// catch/finally, so Promise<T> rejected them at type-check time.
+function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
+  return Promise.race([Promise.resolve(p), new Promise<T>((_, reject) => setTimeout(() => reject(new Error("entitlement check timed out")), ms))]);
 }

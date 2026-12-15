@@ -11,13 +11,24 @@ import { getLibrarySkill, type LibrarySkillEntry } from "./library";
 // The LiveKit worker runs this graph under plain bun, where Vite's
 // import.meta.glob does not exist — calling it crashed every voice turn
 // into the fallback LLM. No glob = no playbooks in the worker (fine).
-const LOADERS: Record<string, () => Promise<{ default: string }>> =
-  typeof import.meta.glob === "function"
-    ? {
-        ...import.meta.glob<{ default: string }>("./content/*.md", { query: "?raw", import: "default" }),
-        ...import.meta.glob<{ default: string }>("./content-ceyo/*.md", { query: "?raw", import: "default" }),
-      }
-    : {};
+// Live Dec 15: load_skill failed for EVERY id in production
+// (flight-booking, web_seo) while find_skills worked. The old guard
+// `typeof import.meta.glob === "function"` is the bug: Vite transforms
+// import.meta.glob(...) CALLS at build time but leaves a bare
+// `typeof import.meta.glob` reference untouched, so in the built server
+// bundle it is undefined and LOADERS was always {}. Call it inside
+// try/catch instead: Vite replaces the calls with the chunk map, bun
+// throws on the missing function and lands in the catch.
+const LOADERS: Record<string, () => Promise<{ default: string }>> = (() => {
+  try {
+    return {
+      ...import.meta.glob<{ default: string }>("./content/*.md", { query: "?raw", import: "default" }),
+      ...import.meta.glob<{ default: string }>("./content-ceyo/*.md", { query: "?raw", import: "default" }),
+    };
+  } catch {
+    return {};
+  }
+})();
 
 /** Full playbook text for one skill id, or null when the id is not in the library. */
 export async function loadSkillContent(id: string): Promise<string | null> {

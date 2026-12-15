@@ -258,6 +258,48 @@ export const STEER_PLAN_NOTE = "[The user just sent new instructions while you w
  * once, so the model checks its context / picks a default first; if it
  * still asks after that, the card goes through (see agentLoop).
  */
+/** Asking permission to continue work the user already ordered ("shall I
+ *  proceed?") stops a long task for nothing — the order IS the permission. */
+export function looksLikeContinuationAsk(question: string): boolean {
+  const t = (question || "").trim();
+  if (!t || t.length > 220) return false;
+  return /\b(?:shall|should|can|may|do you want me to|would you like me to)\s+(?:i\s+)?(?:continue|proceed|go ahead|keep going|carry on|start|begin)\b/i.test(t)
+    || /\b(?:continue|proceed|go ahead)\s*\?/i.test(t)
+    || /(?:أكمل|اكمل|أبدأ|ابدا|أواصل|اواصل|أستمر|استمر)\s*(?:الشغل|العمل|المهمة|كده|دلوقتي)?\s*[؟?]/.test(t)
+    || /(?:تحب|عايزني|هل تريد(?:ني)? أن)\s+(?:أكمل|اكمل|أبدأ|أستمر|اواصل)/.test(t);
+}
+
+/** Plan steps the model has not marked [x] yet — the loop's own record
+ *  that work remains, whatever the draft final claims. */
+export function unfinishedPlanSteps(plan: readonly string[]): string[] {
+  return (plan || []).map((s) => String(s).trim()).filter((s) => s && !/^\[x\]/i.test(s) && !/^~~/.test(s));
+}
+
+/** A no-tool-call reply that only promises the next step ("Now I'll search…",
+ *  "دلوقتي هبحث…") is a progress note, not a final answer: accepting it ends
+ *  the task mid-way with nothing done after it. */
+export function looksLikeContinuationPromise(text: string): boolean {
+  const t = (text || "").trim();
+  if (!t || t.length > 900) return false;
+  const tail = t.slice(-400);
+  return /\b(?:now|next|then|first),?\s+i(?:'ll| will| am going to|'m going to)\s+(?:search|look|check|open|read|run|create|build|write|make|generate|send|fetch|compare|analy[sz]e|start|continue|proceed|gather|collect|prepare|finish|complete)\b/i.test(tail)
+    || /\bi(?:'ll| will)\s+(?:now\s+)?(?:search|look into|check|open|read|run|create|build|write|make|generate|send|fetch|compare|analy[sz]e|gather|collect|prepare|finish|complete)\b[^.!?]*[.!…]?\s*$/i.test(tail)
+    || /(?:دلوقتي|الآن|بعد كده|بعدين|أولاً|اولا)\s+(?:ه|سأ|سوف\s+أ)(?:بحث|دور|شوف|فتح|قرأ|قرا|شغل|عمل|كتب|جهز|حضر|بدأ|بدا|كمل|راجع|قارن|حلل|جمع)/.test(tail)
+    || /(?:هبدأ|هبدا|سأبدأ|هكمل|سأكمل|هبحث|سأبحث|هدور|هشوف|هعمل|سأعمل|هجهز|هراجع)\b[^.!؟?]*[.!…]?\s*$/.test(tail);
+}
+
+/** Long / explicitly multi-step work: server-direct shortcuts (one search
+ *  with the whole prompt as its query, "answer only from these sources")
+ *  sabotage it — the model must plan and run each step itself. */
+export function isMultiStepTask(text: string): boolean {
+  const t = (text || "").trim();
+  if (!t) return false;
+  const numbered = (t.match(/(?:^|\n)\s*(?:\d{1,2}[).]|[-•*])\s+\S/g) || []).length;
+  if (numbered >= 3) return true;
+  if (/\bstep\s*1\b[\s\S]*\bstep\s*2\b/i.test(t) || /(?:الخطوة|خطوة)\s*1[\s\S]*(?:الخطوة|خطوة)\s*2/.test(t)) return true;
+  return t.length > 280;
+}
+
 export function askGateRejection(question: string, asksAlreadyShown: number, gateAlreadyUsed: boolean): string | null {
   if (gateAlreadyUsed) return null;
   if (looksLikeTechnicalAsk(question)) {
@@ -390,6 +432,11 @@ export function wantsPdf(text: string): boolean { return /\bpdf\b|بي دي اف
  * tool + args to execute, or null when no explicit search was asked.
  */
 export function serverDirectSearch(text: string): { name: string; args: Record<string, string> } | null {
+  // Multi-step work plans and searches step by step itself: one server
+  // search with the whole multi-part prompt as its query returns junk and
+  // the "answer only from these sources" note stops the remaining steps
+  // (live Dec 15 long-task test: the entire 5-step prompt was the query).
+  if (isMultiStepTask(text)) return null;
   const candidates = forcedToolCandidates(text);
   const name = candidates.find((n) => n === "news_search" || n === "web_search");
   if (!name) return null;

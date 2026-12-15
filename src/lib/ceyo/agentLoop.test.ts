@@ -132,6 +132,7 @@ describe("ask/plan/give-up gates (items 1, 2, 6)", () => {
       .mockResolvedValueOnce(call("s1", "web_search", { query: "shops" }))
       .mockResolvedValueOnce(call("p1", "update_plan", { steps: ["Design", "Pages", "Publish"] }))
       .mockResolvedValueOnce(call("s2", "web_search", { query: "shops" }))
+      .mockResolvedValueOnce(call("p2", "update_plan", { steps: ["[x] Design", "[x] Pages", "[x] Publish"] }))
       .mockResolvedValueOnce(reply({ content: "Site is ready." }))
       .mockResolvedValueOnce(reply({ content: "Site is ready." }));
     vi.stubGlobal("fetch", fetcher);

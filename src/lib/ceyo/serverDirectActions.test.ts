@@ -129,3 +129,12 @@ describe("salvage + diag", () => {
     expect(chatDiag(new Error("The agent did not complete an answer. No success was recorded."))).toContain("diag: empty_answer");
   });
 });
+
+describe("completion gate in-chat delivery (live Dec 15 quiz card)", () => {
+  it("show_card / generate_image satisfy a sent-it claim about this chat", () => {
+    expect(completionGate({ text: "Done — I sent you the quiz card above.", ledger: [{ name: "show_card", status: "ok" }], actionAsk: true, lang: "en" }).allowed).toBe(true);
+    expect(completionGate({ text: "I sent it, enjoy the picture!", ledger: [{ name: "generate_image", status: "ok" }], actionAsk: true, lang: "en" }).allowed).toBe(true);
+    // A search still never proves a send.
+    expect(completionGate({ text: "I sent it to her.", ledger: [{ name: "web_search", status: "ok" }], actionAsk: true, lang: "en" }).allowed).toBe(false);
+  });
+});

@@ -134,14 +134,14 @@ describe("newsSearch", () => {
       .join("")}</channel></rss>`;
 
   it("returns formatted headlines for a topic", async () => {
-    let url = "";
+    const urls: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (u: string) => {
-      url = u;
+      urls.push(u);
       return new Response(rss([{ title: "Gold hits record" }, { title: "Markets rally", source: "Reuters", link: "https://example.com/b" }]), { status: 200 });
     }));
     const out = await newsSearch("gold", "en");
-    expect(url).toContain("news.google.com/rss/search?q=gold%20when%3A7d");
-    expect(url).toContain("hl=en&gl=US&ceid=US:en");
+    expect(urls[0]).toContain("news.google.com/rss/search?q=gold%20when%3A7d");
+    expect(urls[0]).toContain("hl=en&gl=US&ceid=US:en");
     expect(out).toContain("- [1] Gold hits record (BBC)");
     expect(out).toContain("Date: 2026-12-11");
     expect(out).toContain("URL: https://example.com/a");
@@ -189,11 +189,48 @@ describe("newsSearch", () => {
     expect(await newsSearch("gold")).toBe("No fresh news found. Try web_search.");
   });
   it("caps the result at 12 items", async () => {
-    const items = Array.from({ length: 20 }, (_, i) => ({ title: `Story ${i}` }));
+    const items = Array.from({ length: 20 }, (_, i) => ({ title: `Story ${i}`, link: `https://example.com/story-${i}` }));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(rss(items), { status: 200 })));
     const out = await newsSearch("gold");
     expect(out.split("\n").filter((l) => l.startsWith("- "))).toHaveLength(12);
     expect(out).not.toContain("Story 12");
+  });
+  it("cleans Arabic filler and infers ar even when lang says en", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => {
+      urls.push(u);
+      return new Response(rss([{ title: "خبر اليوم", pubDate: new Date().toUTCString() }]), { status: 200 });
+    }));
+    const out = await newsSearch("أحدث أخبار الذكاء الاصطناعي اليوم", "en");
+    expect(urls[0]).toContain(`q=${encodeURIComponent("الذكاء الاصطناعي when:7d")}`);
+    expect(urls[0]).toContain("hl=ar&gl=EG&ceid=EG:ar");
+    expect(out).toContain("خبر اليوم");
+  });
+  it("retries with a wider window when the first set has no fresh story", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => {
+      urls.push(u);
+      const stale = urls.length === 1;
+      return new Response(rss([{
+        title: stale ? "Microsoft AI announcement" : "Fresh AI headline",
+        link: stale ? "https://example.com/old" : "https://example.com/fresh",
+        pubDate: stale ? "Mon, 01 May 2023 00:00:00 GMT" : new Date().toUTCString(),
+      }]), { status: 200 });
+    }));
+    const out = await newsSearch("AI");
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).toContain(encodeURIComponent("AI when:7d"));
+    expect(urls[1]).toContain(encodeURIComponent("AI when:30d"));
+    expect(out).toContain("Fresh AI headline");
+    expect(out).not.toContain("Microsoft AI announcement");
+  });
+  it("warns plainly and labels OLD when nothing fresh exists", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(rss([{
+      title: "Old story", link: "https://example.com/old", pubDate: "Mon, 01 May 2023 00:00:00 GMT",
+    }]), { status: 200 })));
+    const out = await newsSearch("AI");
+    expect(out).toContain("No fresh news from the last 14 days was found");
+    expect(out).toContain("Date: 2023-05-01 (OLD");
   });
   it("strips HTML tags from titles", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(rss([{ title: "<b>Bold</b> headline" }]), { status: 200 })));

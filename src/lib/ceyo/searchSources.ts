@@ -111,10 +111,19 @@ const RELATIVE_UNITS: Record<string, number> = {
   "عام": 365 * DAY_MS, "أعوام": 365 * DAY_MS, "اعوام": 365 * DAY_MS,
 };
 
-/** "3 years ago" / "قبل ٣ سنوات" / "منذ يومين" / "yesterday" as epoch ms. */
-function relativeDateMs(text: string, now: number): number | null {
+/** "3 years ago" / "قبل ٣ سنوات" / "منذ يومين" / "yesterday" as epoch ms.
+ * `allowToday` is only for a provider `date` field ("today" there is an age);
+ * in a snippet/title "today" is the article's own today, which may be 2023. */
+function relativeDateMs(text: string, now: number, allowToday = false): number | null {
   const t = westernDigits(text);
+  if (/\bjust now\b/i.test(t) || /(منذ قليل|قبل قليل|قبل لحظات|منذ لحظات)/.test(t)) return now;
+  if (allowToday && (/^\s*(today|now)\s*$/i.test(t) || /^\s*(اليوم|النهاردة|النهارده|الآن|الان)\s*$/.test(t))) return now;
   if (/\byesterday\b/i.test(t) || /(أمس|امس|امبارح|البارحة|البارحه)/.test(t)) return now - DAY_MS;
+  const compact = /\b(\d+)\s*(m|min|mins|h|hr|hrs|d|w)\s+ago\b/i.exec(t);
+  if (compact) {
+    const unitMs = { m: 60_000, min: 60_000, mins: 60_000, h: 3_600_000, hr: 3_600_000, hrs: 3_600_000, d: DAY_MS, w: 7 * DAY_MS }[compact[2].toLowerCase()];
+    if (unitMs) return now - Number(compact[1]) * unitMs;
+  }
   const dual = /(?:قبل|منذ)\s+(دقيقتين|ساعتين|يومين|أسبوعين|اسبوعين|شهرين|سنتين|عامين)/.exec(t);
   if (dual) {
     const unit = { "دقيقتين": "دقيقة", "ساعتين": "ساعة", "يومين": "يوم", "أسبوعين": "أسبوع", "اسبوعين": "أسبوع", "شهرين": "شهر", "سنتين": "سنة", "عامين": "عام" }[dual[1]];
@@ -131,15 +140,32 @@ const AR_MONTHS: Record<string, number> = {
   "يناير": 0, "فبراير": 1, "مارس": 2, "أبريل": 3, "ابريل": 3, "مايو": 4, "يونيو": 5,
   "يوليو": 6, "أغسطس": 7, "اغسطس": 7, "سبتمبر": 8, "أكتوبر": 9, "اكتوبر": 9,
   "نوفمبر": 10, "ديسمبر": 11,
+  // Levantine month names (Syrian/Lebanese/Jordanian/Palestinian press).
+  "كانون الثاني": 0, "شباط": 1, "آذار": 2, "اذار": 2, "نيسان": 3, "أيار": 4, "ايار": 4,
+  "حزيران": 5, "تموز": 6, "آب": 7, "أيلول": 8, "ايلول": 8, "تشرين الأول": 9,
+  "تشرين الاول": 9, "تشرين الثاني": 10, "كانون الأول": 11, "كانون الاول": 11,
 };
 
 /** An explicit calendar date buried in free text, as epoch ms or null. */
-function explicitDateMs(text: string): number | null {
+function explicitDateMs(text: string, now = Date.now()): number | null {
   const t = westernDigits(text);
   const named = /(\d{4}-\d{2}-\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2},? \d{4})/i.exec(t);
   if (named) {
     const at = Date.parse(named[1]);
     if (Number.isFinite(at)) return at;
+  }
+  // Arabic full dates: "15 ديسمبر 2026" / "ديسمبر 15، 2026" / "١٥ كانون الأول ٢٠٢٦"
+  // (digits already westernised). This is how Arabic press actually dates
+  // stories; missing it left Arabic rows undated and therefore "fresh".
+  const arMonths = Object.keys(AR_MONTHS).join("|");
+  const arFull = new RegExp(`(\\d{1,2})\\s+(${arMonths})\\s+(\\d{4})`).exec(t)
+    ?? new RegExp(`(${arMonths})\\s+(\\d{1,2})[،,]?\\s+(\\d{4})`).exec(t);
+  if (arFull) {
+    const dayFirst = /^\d/.test(arFull[1]);
+    const day = Number(dayFirst ? arFull[1] : arFull[2]);
+    const month = AR_MONTHS[dayFirst ? arFull[2] : arFull[1]];
+    const year = Number(arFull[3]);
+    if (day >= 1 && day <= 31 && month !== undefined) return Date.UTC(year, month, day);
   }
   // "May 2023" / "مايو 2023": month precision still proves a story is old.
   const monthYear = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{4})\b/i.exec(t);
@@ -147,26 +173,52 @@ function explicitDateMs(text: string): number | null {
     const month = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(monthYear[1].toLowerCase()) / 3;
     return Date.UTC(Number(monthYear[2]), month, 1);
   }
-  const arMonthYear = new RegExp(`(${Object.keys(AR_MONTHS).join("|")})\\s+(\\d{4})`).exec(t);
+  const arMonthYear = new RegExp(`(${arMonths})\\s+(\\d{4})`).exec(t);
   if (arMonthYear) return Date.UTC(Number(arMonthYear[2]), AR_MONTHS[arMonthYear[1]], 1);
-  // d/m/Y or m/d/Y only when one side is unambiguous (> 12).
+  // Y.m.d / Y-m-d with single digits, and dotted d.m.Y (the Arabic/European
+  // convention for dotted dates).
+  const ymd = /\b(\d{4})[-.](\d{1,2})[-.](\d{1,2})\b/.exec(t);
+  if (ymd) return Date.UTC(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+  const dotted = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(t);
+  if (dotted && Number(dotted[2]) >= 1 && Number(dotted[2]) <= 12) {
+    return Date.UTC(Number(dotted[3]), Number(dotted[2]) - 1, Number(dotted[1]));
+  }
+  // d/m/Y or m/d/Y: exact when one side is unambiguous (> 12). When both
+  // sides are ≤ 12 the day/month order is unknowable, but the YEAR alone
+  // still proves a past-year story old (and a future-year one future) —
+  // returning null there is how "05/06/2023" read as undated/fresh.
   const slash = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(t);
   if (slash) {
     const a = Number(slash[1]); const b = Number(slash[2]); const year = Number(slash[3]);
     if (a > 12 && b >= 1 && b <= 12) return Date.UTC(year, b - 1, a);
     if (b > 12 && a >= 1 && a <= 12) return Date.UTC(year, a - 1, b);
+    if (a >= 1 && a <= 12 && b >= 1 && b <= 12 && year !== new Date(now).getUTCFullYear()) {
+      return Date.UTC(year, 0, 1);
+    }
   }
   return null;
 }
 
-/** A /2023/05/01/ or /2023-05-01 date stamped into the URL path itself. */
-function urlDateMs(url: string): number | null {
-  const m = /\/(19\d{2}|20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])(?:[/?#_-]|$)/.exec(String(url ?? ""));
-  if (!m) return null;
-  const at = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const d = new Date(at);
-  // Reject overflow dates (2023/02/31 rolls into March).
-  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]) ? at : null;
+/** A date stamped into the URL itself: /2023/05/01/, /2023-05-01-gold,
+ * slug-2023-05-01, /20230501/, ?date=2023-05-01, or a past-year /2023/05/
+ * archive stamp (month precision only ever proves OLD, never fresh). */
+function urlDateMs(url: string, now = Date.now()): number | null {
+  const u = String(url ?? "");
+  const valid = (year: number, month: number, day: number) => {
+    const at = Date.UTC(year, month - 1, day);
+    const d = new Date(at);
+    // Reject overflow dates (2023/02/31 rolls into March).
+    return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day ? at : null;
+  };
+  const m = /[-_/](19\d{2}|20\d{2})[-_/](0?[1-9]|1[0-2])[-_/](0?[1-9]|[12]\d|3[01])(?:[-_/?#]|$)/.exec(u)
+    ?? /[?&](?:date|published|pubdate|published_date)=(19\d{2}|20\d{2})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])\b/i.exec(u)
+    ?? /\/(19\d{2}|20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[-_/?#]|$)/.exec(u);
+  if (m) return valid(Number(m[1]), Number(m[2]), Number(m[3]));
+  const yearMonth = /\/(19\d{2}|20\d{2})\/(0?[1-9]|1[0-2])\/(?!\d)/.exec(u);
+  if (yearMonth && Number(yearMonth[1]) < new Date(now).getUTCFullYear()) {
+    return Date.UTC(Number(yearMonth[1]), Number(yearMonth[2]) - 1, 1);
+  }
+  return null;
 }
 
 /**
@@ -184,15 +236,16 @@ export function sourceDateMs(row: DatedSearchRow, now = Date.now()): number | nu
     if (/^\d{13}$/.test(raw)) return Number(raw);
     const at = Date.parse(raw);
     if (Number.isFinite(at)) return at;
-    const rel = relativeDateMs(raw, now) ?? explicitDateMs(raw);
+    const rel = relativeDateMs(raw, now, true) ?? explicitDateMs(raw, now);
     if (rel !== null) return rel;
   }
   const snippet = String(row.snippet ?? "");
-  const fromSnippet = relativeDateMs(snippet, now) ?? explicitDateMs(snippet);
+  const fromSnippet = relativeDateMs(snippet, now) ?? explicitDateMs(snippet, now);
   if (fromSnippet !== null) return fromSnippet;
-  const fromTitle = relativeDateMs(String(row.title ?? ""), now);
+  const title = String(row.title ?? "");
+  const fromTitle = relativeDateMs(title, now) ?? explicitDateMs(title, now);
   if (fromTitle !== null) return fromTitle;
-  return urlDateMs(String(row.url ?? ""));
+  return urlDateMs(String(row.url ?? ""), now);
 }
 
 /** True when a dated row is inside the news window (and not future-dated). */
@@ -233,14 +286,95 @@ export function pickFresherNews<T extends DatedSearchRow>(primary: T[], fallback
   return fb !== null && (fa === null || fb > fa) ? fallback : primary;
 }
 
-/** Newest first; undated and future-dated rows keep their order after dated ones. */
+/** How many rows are provably inside the news window. */
+export function freshDatedCount<T extends DatedSearchRow>(results: T[], maxAgeDays = NEWS_MAX_AGE_DAYS, now = Date.now()): number {
+  return results.filter((row) => isFreshDated(sourceDateMs(row, now), maxAgeDays, now)).length;
+}
+
+const AGGREGATOR_HOSTS = new Set([
+  "flipboard.com", "ground.news", "newsbreak.com", "smartnews.com",
+  "bing.com", "search.brave.com", "duckduckgo.com",
+]);
+
+/**
+ * An aggregator / topic / landing page rather than an article: a homepage,
+ * a /news or /topic index, a Google News topic page (but NOT a dated
+ * /rss/articles/ story link), an MSN/Yahoo/AOL news front, or a generic
+ * "Latest AI News | Site" title. Undated rows like these were the English
+ * failure mode — no date, no story, cited as if they were headlines.
+ */
+export function isAggregatorOrLandingPage(row: DatedSearchRow): boolean {
+  let url: URL;
+  try { url = new URL(String(row.url ?? "")); } catch { return false; }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const segments = path.split("/").filter(Boolean);
+  if (host === "news.google.com") return !path.startsWith("/rss/articles/");
+  if (AGGREGATOR_HOSTS.has(host)) return true;
+  if (host === "msn.com" || host.endsWith(".msn.com")) return segments.length <= 3 && !segments.some((s) => /^ar-/i.test(s));
+  if ((host === "yahoo.com" || host.endsWith(".yahoo.com") || host === "aol.com")
+    && (segments.length <= 2 || segments[1] === "topic" || segments[1] === "topics")) return true;
+  if (path === "/") return true;
+  if (segments.length === 1 && /^(news|latest|latest-news|top-stories|headlines|breaking|live|topics?|categories|category)$/i.test(segments[0])) return true;
+  if (segments.length === 2 && /^(topics?|category|categories|tags?|search|section|sections)$/i.test(segments[0])) return true;
+  const title = String(row.title ?? "").trim();
+  if (/^(latest|breaking|top stories|headlines|news|live updates?)\b[^:]{0,70}(\||-|–|—|:)/i.test(title)) return true;
+  if (/^(آخر|أحدث|اخر|احدث)\s+(الأخبار|الاخبار|أخبار|اخبار)\b/.test(title) && title.length <= 80) return true;
+  return false;
+}
+
+/**
+ * The searchable core of a news ask. "أحدث أخبار الذكاء الاصطناعي اليوم" and
+ * "latest AI news today" carry filler that, fed verbatim to Google News RSS
+ * with when:7d, collapses recall to a single stale hit; the core topic
+ * ("الذكاء الاصطناعي" / "AI") is what the indexes actually match. Returns ""
+ * for a bare "latest news" ask (top stories).
+ */
+export function cleanNewsTopic(topic: string): string {
+  let t = String(topic ?? "").replace(/\s+/g, " ").trim().replace(/[؟?!.،,]+$/g, "").trim();
+  for (let i = 0; i < 4 && t; i++) {
+    const before = t;
+    t = t
+      .replace(/^(أحدث|آخر|اخر|احدث|جديد|أهم|اهم)\s+(الأخبار|الاخبار|أخبار|اخبار)?\s*(عن|حول|في)?\s*/u, "")
+      .replace(/^(الأخبار|الاخبار|أخبار|اخبار)\s+(عن|حول|في)?\s*/u, "")
+      .replace(/^(the\s+)?(latest|breaking|top|recent|today'?s)\s+((news|headlines|stories|updates?)\s+)?((on|about|in|for)\s+)?/i, "")
+      .replace(/^(news|headlines)\s+(on|about|in|for)\s+/i, "")
+      .trim();
+    if (t === before) break;
+  }
+  for (let i = 0; i < 4 && t; i++) {
+    const before = t;
+    t = t
+      .replace(/\s+(اليوم|النهاردة|النهارده|هذا الأسبوع|هذا الاسبوع|الآن|الان)$/u, "")
+      .replace(/\s+(today|now|this week|latest|breaking)$/i, "")
+      .replace(/\s+(news|headlines|الأخبار|الاخبار|أخبار|اخبار)$/iu, "")
+      .trim();
+    if (t === before) break;
+  }
+  if (/^(news|headlines|stories|updates?|latest|breaking|today|الأخبار|الاخبار|أخبار|اخبار|اليوم)$/iu.test(t)) return "";
+  return t;
+}
+
+/** Arabic-script topic means Arabic news, whatever lang the model passed
+ * (it regularly passes "en" for an Arabic ask, sending Google News to the
+ * US edition where the Arabic query matches almost nothing). */
+export function inferNewsLang(topic: string, lang?: string): string {
+  if (/[؀-ۿ]/.test(String(topic ?? ""))) return "ar";
+  const l = String(lang ?? "").trim().toLowerCase();
+  return /^[a-z]{2}$/.test(l) ? l : "en";
+}
+
+/** Newest first: believable dated rows (newest→oldest), then undated
+ * articles, then future-dated and undated aggregator/landing rows last. */
 export function sortFreshFirst<T extends DatedSearchRow>(results: T[], now = Date.now()): T[] {
   return results
     .map((row, i) => {
       const at = sourceDateMs(row, now);
-      return { row, i, at: at !== null && at <= now + NEWS_FUTURE_TOLERANCE_MS ? at : null };
+      const believable = at !== null && at <= now + NEWS_FUTURE_TOLERANCE_MS;
+      const tier = believable ? 0 : at === null && !isAggregatorOrLandingPage(row) ? 1 : 2;
+      return { row, i, tier, at: believable ? at : null };
     })
-    .sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity) || a.i - b.i)
+    .sort((a, b) => a.tier - b.tier || (b.at ?? -Infinity) - (a.at ?? -Infinity) || a.i - b.i)
     .map((x) => x.row);
 }
 
@@ -255,9 +389,60 @@ export function filterStaleNews<T extends DatedSearchRow>(results: T[], maxAgeDa
   if (!hasFreshNews(results, maxAgeDays, now)) return sortFreshFirst(results, now);
   const kept = results.filter((row) => {
     const at = sourceDateMs(row, now);
-    return at === null || isFreshDated(at, maxAgeDays, now);
+    if (at !== null) return isFreshDated(at, maxAgeDays, now);
+    // Undated aggregator/landing pages carry no story and no date; with
+    // fresh dated headlines in hand they only dilute the answer.
+    return !isAggregatorOrLandingPage(row);
   });
   return sortFreshFirst(kept, now);
+}
+
+/** Same-story key: normalised title without the "(Source)" / " - Source"
+ * suffix aggregators append, so a Nimble row and its Google News twin merge. */
+function storyTitleKey(title: unknown): string {
+  return String(title ?? "").toLowerCase()
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * Merge news sets from every source instead of picking one wholesale (the
+ * old pick-one behaviour served a lone stale Arabic hit, or undated English
+ * aggregator pages, while the other source held today's dated headlines).
+ * Dedupes by URL and by story title — a dated copy replaces an undated twin
+ * — then applies the freshness gate, caps undated rows when fresh dated
+ * headlines are plentiful, and caps the total.
+ */
+export function mergeNewsResults<T extends DatedSearchRow>(
+  sets: T[][],
+  limit = 12,
+  maxAgeDays = NEWS_MAX_AGE_DAYS,
+  now = Date.now(),
+): T[] {
+  const unique: T[] = [];
+  const rank = (r: T) => {
+    const at = sourceDateMs(r, now);
+    return at === null ? 0 : isFreshDated(at, maxAgeDays, now) ? 2 : 1;
+  };
+  for (const row of sets.flat()) {
+    if (!isCitableUrl(String(row.url ?? ""))) continue;
+    const urlKey = sourceKey(String(row.url));
+    const titleKey = storyTitleKey(row.title);
+    const at = unique.findIndex((r) => sourceKey(String(r.url)) === urlKey
+      || (titleKey !== "" && storyTitleKey(r.title) === titleKey));
+    if (at < 0) unique.push(row);
+    // Keep whichever copy proves its date; fresh beats stale beats undated.
+    else if (rank(row) > rank(unique[at])) unique[at] = row;
+  }
+  const gated = filterStaleNews(unique, maxAgeDays, now);
+  if (freshDatedCount(gated, maxAgeDays, now) < 3) return gated.slice(0, limit);
+  let undatedKept = 0;
+  return gated.filter((row) => {
+    if (sourceDateMs(row, now) !== null) return true;
+    return ++undatedKept <= 2;
+  }).slice(0, limit);
 }
 
 export function formatSearchResults(results: DatedSearchRow[], now = Date.now()): string {

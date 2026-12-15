@@ -505,6 +505,13 @@ export function completionGate(input: {
       // was saved.
       if (category === "code_run") return !ok.some((r) => r.name === "run_code");
       if (category === "routine") return !ok.some((r) => ["create_routine", "update_routine", "set_routine_active", "call_user"].includes(r.name));
+      // Live Dec 15 quiz: show_card delivered the card in this chat, then
+      // the final "I sent you the quiz" was gate-replaced with "I haven't
+      // done anything". An in-chat card/image IS the delivery a send
+      // claim refers to here; it still never proves an external send
+      // claim category on its own in other contexts — the claim text is
+      // about this chat's card/image (the only deliverable produced).
+      if (category === "send" && ok.some((r) => ["show_card", "generate_image"].includes(r.name))) return false;
       return !ok.some((r) => {
         const c = recordCategory(r);
         return c === category || c === "action";

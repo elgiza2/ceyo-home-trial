@@ -4,10 +4,26 @@
 // output. Server code runs on Node in production, so test it there too.
 import { describe, expect, it } from "vitest";
 import { mintLivekitCallToken } from "./token.server";
-import { LIVEKIT_AGENT_NAME } from "./session";
+import { LIVEKIT_AGENT_NAME, type LivekitCallMetadata } from "./session";
 
 const creds = { url: "wss://test.livekit.cloud", apiKey: "test-api-key", apiSecret: "test-api-secret-must-be-long-enough" };
-const metadata = { agentName: "Layla", agentPrompt: "Be helpful.", reason: "", voiceId: "a0e99841-438c-4a64-b679-ae501e7d6091", language: "ar" };
+const metadata: LivekitCallMetadata = {
+  v: 2,
+  userId: "user-123",
+  botId: "bot-1",
+  conversationId: "conv-1",
+  groupId: "",
+  callId: "call-1",
+  agentName: "Layla",
+  agentPrompt: "Be helpful.",
+  reason: "",
+  voiceId: "a0e99841-438c-4a64-b679-ae501e7d6091",
+  ttsModel: "cartesia/sonic-3.6",
+  language: "ar",
+  turnUrl: "https://x/api/voice-turn",
+  maxSeconds: 1800,
+  members: [],
+};
 
 function decodePayload(jwt: string) {
   const part = jwt.split(".")[1];
