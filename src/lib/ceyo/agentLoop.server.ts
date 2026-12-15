@@ -1008,7 +1008,7 @@ async function runLoopCore(
   let actionNudged = false;
   let actionNudges = 0;
   let serverFileDone = false;
-  let fileContentNudged = false;
+  let fileContentNudges = 0;
   let forcedToolDropped = false;
   // Once the user steers mid-run (e.g. "stop"), their new words decide; never push the old request back on.
   let steered = false;
@@ -1386,6 +1386,13 @@ async function runLoopCore(
     // after tool use, card-intent draft, action nudge) is held unseen
     // until it is final — the user never sees a draft AND its replacement.
     const holdForAction = ((actionAsk || isFileRequest(lastUserText)) && actionNudges < 3 && !steered && !serverFileDone && stepTools.length > 0)
+      // File drafts are ALWAYS held until the server saves the real file:
+      // the verification/final step runs tool-free (stepTools=[]) with
+      // verified already true, so the draft streamed live and the
+      // server-direct file save below (which requires !live) was skipped
+      // whenever any tool (search/plan) ran first — search worked, file
+      // never appeared (live Dec 15).
+      || (isFileRequest(lastUserText) && !steered && !serverFileDone)
       || (toolsUsed > 0 && !verified && left > 1)
       || Boolean(cardIntent && !cardShown && left > 1);
     let shownText = "";
@@ -1610,31 +1617,42 @@ async function runLoopCore(
         && (toolsUsed === 0 || verified)
         && !toolLedger.some((r) => r.status === "ok" && ["generate_pdf", "save_file", "export_file"].includes(r.name))) {
         const claimOnly = text.trim().length < 600 && /(لقد قمت|قمت بإنشاء|تم إنشاء|أنشأت|i (?:have )?(?:created|saved|generated)|file (?:created|saved))/i.test(text);
-        if (claimOnly && !fileContentNudged && left > 1) {
-          fileContentNudged = true;
+        // A claim-only or stub draft ("تمام هعملك الملف") is not file
+        // content: send it back for the full text, up to twice, instead
+        // of falling through to the action nudge / a file-less final.
+        if ((claimOnly || text.trim().length < 80) && fileContentNudges < 2 && left > 1) {
+          fileContentNudges++;
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
-          messages.push({ role: "user", content: "Do not claim a file was created. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
+          messages.push({ role: "user", content: "Do not claim a file was created and do not promise one. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
           continue;
         }
-        if (text.trim().length >= 80 && !claimOnly) {
+        if (text.trim().length >= 20 && !claimOnly) {
           serverFileDone = true;
-          const usePdf = wantsPdf(lastUserText) && seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf");
-          const name = usePdf ? "generate_pdf" : seenTools.has("save_file") && !opts.disabledTools?.has("save_file") ? "save_file"
-            : seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf") ? "generate_pdf" : null;
-          if (name) {
-            const title = (text.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).find((l) => l.length > 3) || "Ceyo report").slice(0, 80);
+          const canPdf = seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf");
+          const canSave = seenTools.has("save_file") && !opts.disabledTools?.has("save_file");
+          // PDF first only when asked; on failure fall back to a real
+          // text file so the user always gets a downloadable file.
+          const attempts = wantsPdf(lastUserText) && canPdf
+            ? [...(canSave ? ["generate_pdf", "save_file"] : ["generate_pdf"])]
+            : canSave ? ["save_file"] : canPdf ? ["generate_pdf"] : [];
+          const title = (text.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).find((l) => l.length > 3) || "Ceyo report").slice(0, 80);
+          let status = "error";
+          for (const name of attempts) {
             const args = name === "generate_pdf"
               ? { title, content: text, name: "report.pdf" }
               : { name: /[\u0600-\u06FF]/.test(lastUserText) ? "تقرير Ceyo جاهز.txt" : "Ceyo report ready.txt", mime: "text/plain", content: text };
             const cid = `server-${name}-${turn}`;
             emit({ id: `${cid}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: cid, tool_name: name, args: { title } } });
-            let result: string; let status = "ok";
+            let result: string; status = "ok";
             try { result = await execOne(name, args); } catch (e) { result = userErrorText(e); status = "error"; }
             toolsUsed++; lastTools.push(name);
             if (status !== "ok") toolErrors++;
             toolLedger.push(toolRecordFromResult(name, status === "ok" ? "ok" : "error", result));
             emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: name, status, result: result.slice(0, 30000) } });
+            if (status === "ok") break;
+          }
+          if (attempts.length) {
             const ar = /[\u0600-\u06FF]/.test(lastUserText);
             text = status === "ok"
               ? `${text}\n\n${ar ? "📎 الملف جاهز فوق للتحميل." : "📎 The file is attached above for download."}`

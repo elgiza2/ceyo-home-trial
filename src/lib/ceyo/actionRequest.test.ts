@@ -39,6 +39,9 @@ describe("forcedToolCandidates (live Dec 15 invented news/file)", () => {
     expect(isFileRequest("اعمل ملف تقرير نصي عن فوائد شرب الماء واحفظه")).toBe(true);
     expect(isFileRequest("ابحث عن أحدث الأخبار واعمل ملف تقرير بيها")).toBe(true);
     expect(isFileRequest("اكتب تقرير كامل عن سمكة التونة")).toBe(false);
+    expect(isFileRequest("عايز ملف فيه خطة الإطلاق")).toBe(true);
+    expect(isFileRequest("اكتب خطة الإطلاق في ملف")).toBe(true);
+    expect(isFileRequest("ابحث عن أحدث الأخبار وحطها في ملف")).toBe(true);
     expect(wantsPdf("اعملي ملف PDF بخطة الإطلاق")).toBe(true);
   });
   it("catches the exact invented claims", () => {

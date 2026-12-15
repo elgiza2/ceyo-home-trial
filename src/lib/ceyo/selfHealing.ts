@@ -357,8 +357,7 @@ export function forcedToolCandidates(text: string): string[] {
   if (news) return ["news_search", "web_search"];
   if (search) return ["web_search", "news_search"];
   const pdf = /\bpdf\b|بي دي اف/i.test(t);
-  const file = /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|create|make|generate|save|احفظ)[^.!؟?\n]{0,40}(ملف|file|تقرير|report|مستند|document)/i.test(t)
-    || /(ملف|file)\s+(تقرير|نصي|pdf)/i.test(t);
+  const file = isFileRequest(t);
   if (pdf && file) return ["generate_pdf", "save_file", "run_code"];
   if (file) return ["save_file", "generate_pdf", "run_code"];
   return [];
@@ -368,6 +367,8 @@ export function forcedToolCandidates(text: string): string[] {
 export function isFileRequest(text: string): boolean {
   const t = text || "";
   return /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|create|make|generate|save|احفظ)[^.!؟?\n]{0,40}(ملف|file|تقرير|report|مستند|document)/i.test(t)
+    || /(اكتب|عايز|محتاج|نزّل|نزل|حمّل|حمل|write|want|need|download)[^.!؟?\n]{0,40}(ملف|file|\bpdf\b)/i.test(t)
+    || /(في ملف|كملف|as a file|in a file)/i.test(t)
     || /(ملف|file)\s+(تقرير|نصي|pdf)/i.test(t);
 }
 export function wantsPdf(text: string): boolean { return /\bpdf\b|بي دي اف/i.test(text || ""); }
