@@ -428,14 +428,16 @@ export default defineAgent({
       if (role === "assistant" && stats.pendingFallback) {
         const pending = stats.pendingFallback;
         stats.pendingFallback = null;
-        void postVoiceControl(meta, { kind: "store-turn", turnId: pending.turnId, transcript: pending.transcript, reply: text.slice(0, 4000) });
+        void postVoiceControl(meta, { kind: "store-turn", turnId: pending.turnId, transcript: pending.transcript, reply: text.slice(0, 4000), execute: true });
       }
       if (useLive) {
         if (role === "user") pendingDirectUser = text;
         else if (pendingDirectUser && !delegatedTexts.has(pendingDirectUser.trim())) {
           const transcript = pendingDirectUser;
           pendingDirectUser = "";
-          void postVoiceControl(meta, { kind: "store-turn", turnId: crypto.randomUUID(), transcript, reply: text.slice(0, 4000) });
+          // Direct small talk: store for memory only, NEVER execute as a
+          // background job (a greeting job replied in Spanish/English).
+          void postVoiceControl(meta, { kind: "store-turn", turnId: crypto.randomUUID(), transcript, reply: text.slice(0, 4000), execute: false });
         } else pendingDirectUser = "";
       }
       if (role === "user" && wantsHangup(text)) {

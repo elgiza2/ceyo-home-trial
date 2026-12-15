@@ -67,6 +67,17 @@ export const Route = createFileRoute("/api/call-followup")({ server: { handlers:
       let content = raw; let task = "";
       try { const j = JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim()); if (typeof j.message === "string") { content = j.message.trim(); task = typeof j.task === "string" ? j.task.trim().slice(0, 2000) : ""; } } catch { /* plain text answer */ }
       if (!content || choice?.finish_reason !== "stop" || choice.message.refusal) throw new Error("No follow-up completed");
+      // Language lock: a follow-up in a language the user never spoke
+      // (Spanish/English after an Arabic call) is replaced with a plain
+      // template in the user's own language — never delivered as-is.
+      const { languageMismatch } = await import("@/lib/ceyo/orchestrator");
+      const userWords = input.turns.filter(t => t.role === "user").map(t => t.text).join(" ");
+      if (languageMismatch(userWords || input.language, content)) {
+        const arabic = /[\u0600-\u06FF]/.test(userWords) || input.language.startsWith("ar");
+        content = arabic
+          ? (task ? "تمام، بدأت في اللي طلبته في المكالمة وهبعتلك النتيجة هنا أول ما تخلص." : "تمام، أنا معاك. لو حابب نكمل في أي حاجة من المكالمة أو عندك طلب جديد، قولي وأنا أبدأ على طول.")
+          : (task ? "On it — I started what you asked for on the call and will send the result here when it's done." : "I'm here. If you'd like to continue anything from the call or start something new, just tell me.");
+      }
       const { error } = await db.from("messages").update({ content, metadata: { callFollowup: true, kind: input.kind } }).eq("id", input.callId).eq("user_id", userId);
       if (error) throw new Error("Could not save follow-up");
       await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("user_id", userId);

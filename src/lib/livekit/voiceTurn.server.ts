@@ -42,7 +42,7 @@ const identity = {
 const bodySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("turn"), ...identity, turnId: z.string().min(8).max(80), transcript: z.string().trim().min(1).max(4000), timeZone: z.string().max(64).optional() }),
   z.object({ kind: z.literal("greeting"), ...identity, text: z.string().trim().min(1).max(600) }),
-  z.object({ kind: z.literal("store-turn"), ...identity, turnId: z.string().min(8).max(80), transcript: z.string().trim().min(1).max(4000), reply: z.string().trim().min(1).max(4000) }),
+  z.object({ kind: z.literal("store-turn"), ...identity, turnId: z.string().min(8).max(80), transcript: z.string().trim().min(1).max(4000), reply: z.string().trim().min(1).max(4000), execute: z.boolean().optional() }),
   z.object({ kind: z.literal("task-poll"), ...identity, since: z.string().max(40) }),
   z.object({
     kind: z.literal("end"), ...identity,
@@ -178,6 +178,15 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
       metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
     }, { onConflict: "id", ignoreDuplicates: true });
     await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
+    // Language-mess root fix (Dec 15 screenshot): GPT-Live direct small
+    // talk ("هلا") was stored AND started as a background job, whose final
+    // landed visibly in chat in Spanish/English with an invented name.
+    // Direct conversation is store-only (execute:false from the worker);
+    // greetings/small talk NEVER become jobs even from an old worker that
+    // sends no flag. Only a real fallback command executes.
+    const { isSmallTalk } = await import("@/lib/ceyo/orchestrator");
+    const shouldExecute = body.execute !== false && !isSmallTalk(body.transcript);
+    if (!shouldExecute) return json({ ok: true, stored: true, commandStarted: false });
     let started = false;
     try {
       const jobs = await import("@/lib/ceyo/backgroundJobs.server");

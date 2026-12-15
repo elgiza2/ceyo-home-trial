@@ -28,6 +28,7 @@ import { schedulerSecret } from "./runtimeCredentials.server";
 import { startJobHeartbeat } from "./jobHeartbeat";
 import { disabledTools } from "./botSkills";
 import { botTaskUpdateText, compareQueuedTasks, completionGate, detectActionRequest, isGateReplacedText, ledgerReport, taskLang, toolLedgerFromEvents, type ToolRecord } from "./taskReliability";
+import { languageMismatch } from "./orchestrator";
 import { postBotTaskUpdate, taskRegistryReady } from "./taskRegistry.server";
 import { createCachedSchemaProbe } from "./schemaProbe";
 
@@ -212,6 +213,14 @@ function cappedTranscript(events: LoopEvent[]): LoopEvent[] {
  */
 function gateBackgroundFinal(job: JobRow, text: string, transcript: LoopEvent[], outcomeLedger?: ToolRecord[]): { blocked: boolean; text: string } {
   const lang = taskLang(job.goal || "");
+  // Language lock, last line: a background final in a language the user
+  // never used (Spanish/English after an Arabic greeting) is never
+  // delivered as a completed result.
+  if (languageMismatch(job.goal || "", text)) {
+    return { blocked: true, text: lang === "ar"
+      ? "معلش، الرد طلع بلغة غلط فمبعتوش. قول «كمل» وهعيده بلغتك على طول."
+      : "Sorry, that reply came out in the wrong language so I didn't send it. Say continue and I'll redo it in your language." };
+  }
   if (isGateReplacedText(text)) return { blocked: true, text };
   const ledger = toolLedgerFromEvents(transcript as never);
   const effective = ledger.length ? ledger : (outcomeLedger ?? []);
