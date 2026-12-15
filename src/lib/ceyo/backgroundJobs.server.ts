@@ -174,7 +174,7 @@ async function deliverFinal(db: Db, job: JobRow, text: string, transcript: LoopE
 async function promoteNextQueued(db: Db, userId: string, origin?: string): Promise<void> {
   try {
     const { data: activeRows } = await db.from("agent_jobs").select("id,kind")
-      .eq("user_id", userId).in("status", ["running", "waiting_user"]).limit(10);
+      .eq("user_id", userId).in("status", ["running"]).limit(10); // waiting_user is paused, never blocks the queue
     if ((activeRows || []).some(isBackgroundRow)) return;
     const { data: queued } = await db.from("agent_jobs").select("id,priority,created_at,kind")
       .eq("user_id", userId).eq("status", "queued").is("cancel_requested_at", null).limit(20);
@@ -366,7 +366,7 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
       const { data: moved } = await db.from("agent_jobs")
         .update({ status: "waiting_user", error: `waiting:${paused.detail || "user"}`, lease_until: null, updated_at: nowIso() })
         .eq("id", job.id).eq("status", "running").select("id").maybeSingle();
-      if (moved) await notifyWaiting(db, job, paused.detail || "user");
+      if (moved) { await notifyWaiting(db, job, paused.detail || "user"); await promoteNextQueued(db, job.user_id, origin); }
       return "waiting_user";
     }
     if (paused.reason === "quota") {
@@ -438,7 +438,7 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
     const { data: moved } = await db.from("agent_jobs").update({
       status: "waiting_user", attempts, error: "waiting:unknown_effect", lease_until: null, updated_at: nowIso(),
     }).eq("id", job.id).eq("status", "running").select("id").maybeSingle();
-    if (moved) await notifyWaiting(db, job, "unknown_effect");
+    if (moved) { await notifyWaiting(db, job, "unknown_effect"); await promoteNextQueued(db, job.user_id, origin); }
     console.error("Background slice failed", error);
     return "waiting_user";
   } finally {
@@ -458,7 +458,7 @@ async function runSlicedJob(db: Db, jobId: string, origin?: string): Promise<str
     .select("id,status,priority,created_at,kind,cancel_requested_at")
     .eq("user_id", self.user_id).in("status", ACTIVE_STATUSES).limit(20);
   const others = (siblings || []).filter((row: JobRow) => row.id !== jobId && isBackgroundRow(row) && !row.cancel_requested_at);
-  if (others.some((row: JobRow) => row.status === "running" || row.status === "waiting_user")) return "queued_behind";
+  if (others.some((row: JobRow) => row.status === "running")) return "queued_behind"; // waiting_user does not block
   if (others.some((row: JobRow) => row.status === "queued" && compareQueuedTasks(row, self) < 0)) return "queued_behind";
   const { data: job, error } = await db.from("agent_jobs")
     .update({ status: "running", lease_until: new Date(Date.now() + JOB_LEASE_MS).toISOString(), updated_at: now })
@@ -610,7 +610,7 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
       const { data: moved } = await db.from("agent_jobs")
         .update({ status: "waiting_user", error: "waiting:unknown_effect", lease_until: null, updated_at: now })
         .eq("id", job.id).eq("status", "running").select("id").maybeSingle();
-      if (moved) await notifyWaiting(db, job, "unknown_effect");
+      if (moved) { await notifyWaiting(db, job, "unknown_effect"); await promoteNextQueued(db, job.user_id, origin); }
     } else {
       await db.from("agent_jobs")
         .update({ status: "queued", next_run_at: now, lease_until: null, updated_at: now })
@@ -642,7 +642,7 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
   if (queueError) throw new Error("Could not read queued tasks");
   // A user whose head task is running/waiting keeps the rest queued.
   const { data: activeRows } = await db.from("agent_jobs").select("user_id,kind")
-    .in("status", ["running", "waiting_user"]).is("cancel_requested_at", null).limit(50);
+    .in("status", ["running"]).is("cancel_requested_at", null).limit(50); // waiting_user does not block
   const busyUsers = new Set((activeRows || []).filter(isBackgroundRow).map((row: JobRow) => row.user_id));
   const seenUsers = new Set<string>();
   const picked: string[] = [];
@@ -684,7 +684,7 @@ export async function startLongTask(payload: { origin: string; system: string; g
   const { data: activeRows } = await db.from("agent_jobs")
     .select("id,status,kind,priority,created_at,cancel_requested_at")
     .eq("user_id", payload.userId).in("status", ACTIVE_STATUSES).limit(20);
-  const ahead = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at);
+  const ahead = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at && row.status !== "waiting_user");
   const queued = ahead.length > 0;
   const row: Record<string, unknown> = { user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };
   if (slicing) {
