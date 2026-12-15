@@ -54,6 +54,26 @@ export function verifyVoiceTurn(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** Verify against any legitimate secret candidate (pool/env/worker copies
+ * of the same credential may live in different stores; a mismatch between
+ * stores must not silently drop voice to the no-tools fallback). */
+export function verifyVoiceTurnAny(
+  secrets: Array<string | null | undefined>,
+  body: string,
+  timestampHeader: string | null,
+  signatureHeader: string | null,
+  nowMs = Date.now(),
+): boolean {
+  const seen = new Set<string>();
+  for (const secret of secrets) {
+    const value = (secret || "").trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    if (verifyVoiceTurn(value, body, timestampHeader, signatureHeader, nowMs)) return true;
+  }
+  return false;
+}
+
 /** Deterministic UUID for idempotent voice-turn message rows. */
 export function deterministicUuid(seed: string): string {
   const hex = createHash("sha256").update(seed).digest("hex");

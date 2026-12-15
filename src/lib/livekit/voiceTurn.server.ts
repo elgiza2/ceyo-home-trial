@@ -29,7 +29,7 @@ import {
   estimateVoiceCostUsd,
   splitSpeechSentences,
 } from "./session";
-import { deterministicUuid, verifyVoiceTurn, VOICE_TURN_SIGNATURE_HEADER, VOICE_TURN_TIMESTAMP_HEADER } from "./voiceTurnSign";
+import { deterministicUuid, verifyVoiceTurnAny, VOICE_TURN_SIGNATURE_HEADER, VOICE_TURN_TIMESTAMP_HEADER } from "./voiceTurnSign";
 
 const identity = {
   callId: z.string().uuid(),
@@ -64,12 +64,35 @@ const TURN_HARD_TIMEOUT_MS = 13 * 60_000;
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-async function signingSecret(): Promise<string> {
-  const explicit = ((await poolSecret("CEYO_VOICE_TURN_SECRET")) || "").trim();
-  if (explicit) return explicit;
-  const { getLivekitCredentialsAsync } = await import("./credentials.server");
-  const creds = await getLivekitCredentialsAsync().catch(() => null);
-  return creds?.apiSecret || "";
+/**
+ * Every legitimate copy of the signing secret. The worker signs with its
+ * injected LIVEKIT_API_SECRET (LiveKit Cloud) or CEYO_VOICE_TURN_SECRET,
+ * while this server may hold the same credentials in the Supabase pool, in
+ * env, or both — and a pool row can shadow a different env value. Picking
+ * only one copy caused live 401s on every turn, silently dropping calls to
+ * the no-memory/no-tools fallback LLM (wrong name, refusals). Verify
+ * against all copies instead; each is still a server-only secret.
+ */
+async function signingSecrets(): Promise<string[]> {
+  const { getLivekitCredentialsAsync, parseLivekitPoolValue } = await import("./credentials.server");
+  const [explicitPool, livekitPool, creds] = await Promise.all([
+    poolSecret("CEYO_VOICE_TURN_SECRET").catch(() => null),
+    poolSecret("LIVEKIT_API_SECRET").catch(() => null),
+    getLivekitCredentialsAsync().catch(() => null),
+  ]);
+  let bundleSecret = "";
+  try {
+    const { getProviderKey } = await import("@/lib/keys/providerKey.server");
+    bundleSecret = parseLivekitPoolValue(await getProviderKey("livekit"))?.apiSecret || "";
+  } catch { /* bundle is optional */ }
+  return [
+    explicitPool,
+    process.env.CEYO_VOICE_TURN_SECRET,
+    livekitPool,
+    process.env.LIVEKIT_API_SECRET,
+    creds?.apiSecret,
+    bundleSecret,
+  ].map((v) => (v || "").trim()).filter(Boolean);
 }
 
 /** Verify identity against ownership. Returns conv row or an error response. */
@@ -92,10 +115,13 @@ async function verifiedConversation(db: any, body: VoiceTurnBody) {
 
 export async function handleVoiceTurn(request: Request): Promise<Response> {
   const raw = await request.text().catch(() => "");
-  const secret = await signingSecret();
-  if (!secret) return json({ error: "Voice turns are not configured" }, 503);
-  const ok = verifyVoiceTurn(secret, raw, request.headers.get(VOICE_TURN_TIMESTAMP_HEADER), request.headers.get(VOICE_TURN_SIGNATURE_HEADER));
-  if (!ok) return json({ error: "Bad signature" }, 401);
+  const secrets = await signingSecrets();
+  if (!secrets.length) return json({ error: "Voice turns are not configured" }, 503);
+  const ok = verifyVoiceTurnAny(secrets, raw, request.headers.get(VOICE_TURN_TIMESTAMP_HEADER), request.headers.get(VOICE_TURN_SIGNATURE_HEADER));
+  if (!ok) {
+    console.warn(`[voice-turn] bad signature (candidates=${new Set(secrets).size})`);
+    return json({ error: "Bad signature" }, 401);
+  }
   let parsedJson: unknown = null;
   try { parsedJson = JSON.parse(raw); } catch { /* handled below */ }
   const parsed = bodySchema.safeParse(parsedJson);
