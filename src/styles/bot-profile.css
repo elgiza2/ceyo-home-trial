@@ -179,8 +179,8 @@ html[data-theme="light"] .bp-edit-wide { background: #17171a; color: #ffffff; }
   border: 0; border-radius: 24px; text-align: start;
   color: #ffffff;
 }
-.bp-id-card[data-kind="soul"] { background: linear-gradient(150deg, #ec4899, #be185d); }
-.bp-id-card[data-kind="memory"] { background: linear-gradient(150deg, #9333ea, #6d28d9); }
+.bp-id-card[data-kind="soul"] { background: #ec4899; }
+.bp-id-card[data-kind="memory"] { background: #be185d; }
 .bp-id-card .bp-id-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; opacity: 0.85; }
 .bp-id-card strong { font-size: 21px; font-weight: 800; letter-spacing: 0.04em; }
 .bp-id-card small { font-size: 12.5px; line-height: 1.45; opacity: 0.88; }
@@ -239,7 +239,7 @@ html[data-theme="light"] .bp-danger { color: #c81e1e !important; }
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 28px 20px 24px; text-align: center;
   border: 1px solid var(--bp-line); border-radius: 24px;
-  background: linear-gradient(165deg, rgba(236, 72, 153, 0.18), var(--bp-card) 55%);
+  background: var(--bp-card);
 }
 .bp-share-card strong { font-size: 24px; font-weight: 750; overflow-wrap: anywhere; }
 .bp-share-card p { margin: 0; color: var(--bp-mute); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }

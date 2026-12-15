@@ -75,10 +75,11 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
 /* Reference character composition, scoped to the public entry screen. */
 .megsy-auth-entry {
   --auth-ink: oklch(.98 0 0); --auth-muted: oklch(.62 0 0);
-  --auth-agent-green: oklch(.72 .2 153); --auth-agent-pink: oklch(.65 .25 350);
-  --auth-agent-brown: oklch(.46 .09 63); --auth-agent-purple: oklch(.62 .24 300);
-  --auth-agent-orange: oklch(.72 .2 43); --auth-agent-blue: oklch(.59 .23 258);
-  --auth-agent-teal: oklch(.69 .14 179); --auth-agent-red: oklch(.63 .24 24);
+  /* Clean solid bot colours only — Ceyo pink first, no blue/purple. */
+  --auth-agent-green: #14c96b; --auth-agent-pink: #ec4899;
+  --auth-agent-brown: #8f5e34; --auth-agent-deep-pink: #be185d;
+  --auth-agent-orange: #ff6a00; --auth-agent-rose: #ff375f;
+  --auth-agent-light-pink: #f472b6; --auth-agent-red: #ff2d46;
   height: 100dvh; min-height: 690px; overflow: hidden;
   padding: max(18px, env(safe-area-inset-top)) 30px max(20px, env(safe-area-inset-bottom));
 }
@@ -99,10 +100,10 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
 .auth-agent-satellite-1 { --auth-angle: 0deg; --auth-blink-delay: -.9s; --auth-agent-fill: var(--auth-agent-pink); }
 .auth-agent-satellite-2 { --auth-angle: 45deg; --auth-blink-delay: -1.6s; --auth-agent-fill: var(--auth-agent-brown); }
 .auth-agent-satellite-3 { --auth-angle: 90deg; --auth-blink-delay: -2.3s; --auth-agent-fill: var(--auth-agent-red); }
-.auth-agent-satellite-4 { --auth-angle: 135deg; --auth-blink-delay: -3s; --auth-agent-fill: var(--auth-agent-teal); }
+.auth-agent-satellite-4 { --auth-angle: 135deg; --auth-blink-delay: -3s; --auth-agent-fill: var(--auth-agent-light-pink); }
 .auth-agent-satellite-5 { --auth-angle: 180deg; --auth-blink-delay: -3.7s; --auth-agent-fill: var(--auth-agent-orange); }
-.auth-agent-satellite-6 { --auth-angle: 225deg; --auth-blink-delay: -4.4s; --auth-agent-fill: var(--auth-agent-blue); }
-.auth-agent-satellite-7 { --auth-angle: 270deg; --auth-blink-delay: -5.1s; --auth-agent-fill: var(--auth-agent-purple); }
+.auth-agent-satellite-6 { --auth-angle: 225deg; --auth-blink-delay: -4.4s; --auth-agent-fill: var(--auth-agent-rose); }
+.auth-agent-satellite-7 { --auth-angle: 270deg; --auth-blink-delay: -5.1s; --auth-agent-fill: var(--auth-agent-deep-pink); }
 .auth-agent-orbit .ag-orb__body { background: var(--auth-agent-fill); box-shadow: none; animation: none; }
 .auth-agent-orbit .ag-orb__eyes { top: 53%; transform: translate(-50%,-50%) rotate(12deg); animation: auth-agent-glance 9s ease-in-out infinite; }
 .auth-agent-orbit .ag-orb__eye { width: 7px; height: 19px; animation: auth-agent-blink 5.6s infinite; animation-delay: var(--auth-blink-delay); }

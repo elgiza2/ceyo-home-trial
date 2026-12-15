@@ -74,16 +74,21 @@ export async function listenNativeGoogle(onSuccess: () => void, onError: (error:
 }
 /** Google sign-in inside the Android app via Credential Manager: the native
  *  account sheet opens over the app — no browser, no external redirect.
- *  Returns false only when this build has no native bridge (old app), so the
- *  caller may fall back; a present bridge that fails throws instead of
- *  silently redirecting the user out of the app. */
+ *  Returns false when this build has no native bridge (old app / web), so the
+ *  caller falls back to the PKCE flow (startNativeGoogle via
+ *  startNativeOAuth) and then the web OAuth flow; never tell the user to
+ *  update the app. A present bridge that fails throws instead of silently
+ *  redirecting the user out of the app. */
 export async function startGoogleCredentialManager(): Promise<boolean> {
   const bridge = (window as any).MegsyAndroid as { googleSignIn?: (nonce: string) => void } | undefined;
   if (!bridge?.googleSignIn) {
-    // Inside the Android app shell but this build has no Credential Manager:
-    // stay in-app with a friendly error instead of an external browser page.
-    if (bridge || /CeyoAndroid\//.test(window.navigator?.userAgent || ""))
-      throw new Error("Update the Ceyo app to sign in with Google");
+    // Old Android app shell without Credential Manager: when the PKCE
+    // fallback can run (Capacitor Android) return false so the caller
+    // starts it; otherwise stay in-app with a friendly, generic message
+    // instead of an external browser page — with no mention of updating.
+    const inAndroidApp = Boolean(bridge) || /CeyoAndroid\//.test(window.navigator?.userAgent || "");
+    if (inAndroidApp && !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android"))
+      throw new Error("Google sign-in isn't available right now. Please try another sign-in option.");
     return false;
   }
   const rawNonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
