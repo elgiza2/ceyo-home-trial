@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scriptLanguage } from "./callLanguage.server";
+import { callLanguage, scriptLanguage } from "./callLanguage.server";
 import { createSpeechDetector } from "@/lib/audio/speechDetector";
 
 describe("call language", () => {
@@ -11,6 +11,21 @@ describe("call language", () => {
   });
   it("returns null when there is too little text to tell", () => {
     expect(scriptLanguage("ok")).toBeNull();
+  });
+});
+
+describe("callLanguage Arabic wins", () => {
+  it("Arabic user with English device/profile and mostly English prompts still gets Arabic", async () => {
+    const messages = [
+      ...Array.from({ length: 20 }, () => ({ content: "please fix the billing plugin and publish the update to production now" })),
+      { content: "بتكلم عربي بس برضو بتتكلم انجليزي" },
+    ];
+    const chain = (result: unknown) => {
+      const c: any = { select: () => c, eq: () => c, order: () => c, limit: async () => result, maybeSingle: async () => result };
+      return c;
+    };
+    const db: any = { from: (t: string) => chain(t === "messages" ? { data: messages } : { data: { language: "en" } }) };
+    await expect(callLanguage(db, "u1", "en-US")).resolves.toBe("ar");
   });
 });
 

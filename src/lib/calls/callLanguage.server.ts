@@ -39,17 +39,19 @@ export async function callLanguage(db: SupabaseClient, userId: string, hint = ""
     if (profileLang === "ar") return "ar";
   } catch { /* fall through to chat */ }
   try {
-    const { data } = await db.from("messages").select("content,metadata").eq("user_id", userId).eq("role", "user").order("created_at", { ascending: false }).limit(30);
+    const { data } = await db.from("messages").select("content,metadata").eq("user_id", userId).eq("role", "user").order("created_at", { ascending: false }).limit(100);
     const typed = ((data ?? []) as Array<{ content: string | null; metadata: { voiceOrigin?: string } | null }>)
       .filter((m) => m.metadata?.voiceOrigin !== "call")
-      .slice(0, 12)
+      .slice(0, 60)
       .map((m) => m.content || "")
       .join(" ");
     const ar = typed.match(ARABIC)?.length || 0;
-    const en = typed.match(LATIN)?.length || 0;
-    // Substantial Arabic typed by the user = Arabic speaker, even when
-    // pasted English prompts/URLs outweigh it letter-for-letter.
-    if (ar >= 20 && ar >= en * 0.25) return "ar";
+    // Any real Arabic the user typed = Arabic speaker, full stop. English
+    // UI/device locale and pasted English prompts must never outweigh it:
+    // the 2026-12-15 assistant call logged language=en for an Arabic user
+    // whose recent typed messages were mostly English work prompts, and
+    // English STT then garbled his Arabic speech. Arabic wins always.
+    if (ar >= 10) return "ar";
     const fromChat = scriptLanguage(typed);
     if (fromChat) return fromChat;
   } catch { /* fall back to settings */ }
