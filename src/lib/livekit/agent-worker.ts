@@ -431,6 +431,8 @@ export default defineAgent({
       };
       turnLlm.speakerVoice.interrupt = () => { try { currentHandle?.interrupt(true); } catch { /* stopped */ } };
     }
+    // Proof in deploy logs of which language this call actually listens in.
+    console.log(`[ceyo-voice-agent] call language=${meta.language} stt=${sttLanguageFor(meta.language)} reason=${meta.reason}`);
     try {
       await session.start({ agent, room: ctx.room });
       // Instant ready-made greeting — no LLM generation, speaks immediately.

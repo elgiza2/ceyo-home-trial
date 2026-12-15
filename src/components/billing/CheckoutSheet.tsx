@@ -138,7 +138,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     window.ceyoPlayPurchase = async (token) => {
       try { await billing({ action: "play", tier, interval, purchaseToken: token }); done(); } catch (e) { fail(e); }
     };
-    if (!native?.purchase) { fail(new Error("Update the Ceyo app to subscribe with Google Play")); return; }
+    if (!native?.purchase) { fail(new Error("Google Play checkout isn't available right now. Please try again in a moment.")); return; }
     native.purchase(JSON.stringify({ productId: gift ? playGiftProductId(tier, interval) : playProductId(tier, interval), accountId: data.user?.id }));
   };
 

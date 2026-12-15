@@ -19,7 +19,7 @@ const CheckoutSheet = lazy(() => import("@/components/billing/CheckoutSheet").th
 const GIFT_PLANS: { id: Tier; name: string }[] = [{ id: "plus", name: "Ceyo Plus" }, { id: "pro", name: "Ceyo Pro" }, { id: "ultra", name: "Ceyo Ultra" }];
 const TABS = [{ id: "buy", label: "Buy" }, { id: "redeem", label: "Redeem" }, { id: "cards", label: "My cards" }] as const;
 type Tab = (typeof TABS)[number]["id"];
-const UPDATE_APP = "Update the Ceyo app to buy gift cards with Google Play.";
+const UPDATE_APP = "Google Play checkout isn't available right now. Please try again in a moment.";
 
 /** Inside the Android app a gift is paid with Google Play only; the web checkout never opens there. */
 const inAndroidApp = () => isPlayApp() || (typeof window !== "undefined" && Boolean((window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid));
