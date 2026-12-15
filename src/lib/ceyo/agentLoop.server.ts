@@ -19,7 +19,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, forcedToolCandidates, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -1007,6 +1007,8 @@ async function runLoopCore(
   let techAskNudged = false;
   let actionNudged = false;
   let actionNudges = 0;
+  let serverFileDone = false;
+  let fileContentNudged = false;
   let forcedToolDropped = false;
   // Once the user steers mid-run (e.g. "stop"), their new words decide; never push the old request back on.
   let steered = false;
@@ -1120,6 +1122,40 @@ async function runLoopCore(
   /** Slice budget spent (never interrupts a pending verification step). */
   const sliceExhausted = () => Boolean(slice) && !verifyPending && stepsThisSlice > 0
     && (stepsThisSlice >= (slice?.maxSteps ?? 0) || Date.now() > sliceDeadlineAt);
+
+  // Server-direct search (Dec 15 root fix): explicit search/news asks are
+  // executed by the server BEFORE the first model step — forced tool_choice
+  // was ignored/dropped by some providers and the model invented news and
+  // 2022 links. The model now only summarises real tool sources; if the
+  // search fails/empty it is told plainly and must not invent results.
+  const directSearch = !resume && toolsUsed === 0 ? serverDirectSearch(lastUserText) : null;
+  if (directSearch && seenTools.has(directSearch.name) && !opts.disabledTools?.has(directSearch.name) && !signal.aborted) {
+    const attempts = [directSearch, directSearch.name === "news_search"
+      ? { name: "web_search", args: { query: directSearch.args.topic } }
+      : { name: "news_search", args: { topic: directSearch.args.query, lang: /[\u0600-\u06FF]/.test(lastUserText) ? "ar" : "en" } }];
+    for (const attempt of attempts) {
+      if (!seenTools.has(attempt.name) || opts.disabledTools?.has(attempt.name)) continue;
+      const cid = `server-${attempt.name}-${turn}`;
+      emit({ id: `${cid}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: cid, tool_name: attempt.name, args: attempt.args } });
+      let result: string; let status = "ok";
+      try { result = await execOne(attempt.name, attempt.args); } catch (e) { result = userErrorText(e); status = "error"; }
+      toolsUsed++; lastTools.push(attempt.name);
+      if (isRouteTool(attempt.name)) routesTried.add(toolRoute(attempt.name));
+      if (status !== "ok") toolErrors++;
+      toolLedger.push(toolRecordFromResult(attempt.name, status === "ok" ? "ok" : "error", result));
+      emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: attempt.name, status, result: result.slice(0, 30000) } });
+      const found = status === "ok" ? collectSources(attempt.name, result) : [];
+      messages.push({ role: "assistant", content: null, tool_calls: [{ id: cid, type: "function", function: { name: attempt.name, arguments: JSON.stringify(attempt.args) } }] });
+      messages.push({ role: "tool", tool_call_id: cid, content: capToolResultForModel(result) });
+      if (status === "ok" && found.length) {
+        messages.push({ role: "user", content: "[Server already ran the real search above. Answer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. If a claim is not in the sources, drop it.]" });
+        break;
+      }
+      if (attempt === attempts[attempts.length - 1]) {
+        messages.push({ role: "user", content: "[Server ran the real search above and it returned no usable sources. Tell the user plainly, in their language, that the search found nothing fresh right now. Do NOT invent news, headlines, dates or links.]" });
+      }
+    }
+  }
 
   try {
   let streamRetries = 0;
@@ -1563,6 +1599,52 @@ async function runLoopCore(
         messages.push({ role: "assistant", content: text });
         messages.push({ role: "user", content: "You wrote a tool call as text, so nothing happened. Call the actual tool now (function call), then continue the task." });
         continue;
+      }
+      // Server-direct file (Dec 15 root fix): an explicit file/PDF ask is
+      // saved by the server from the model's substantive draft — the model
+      // kept claiming "لقد قمت بإنشاء ملف" with no file behind it, even
+      // with forced tool_choice. Runs after verification when a search
+      // preceded it (toolsUsed>0 && !verified waits for the verify step).
+      if (!live && !steer.length && !serverFileDone && !steered && isFileRequest(lastUserText)
+        && (toolsUsed === 0 || verified)
+        && !toolLedger.some((r) => r.status === "ok" && ["generate_pdf", "save_file", "export_file"].includes(r.name))) {
+        const claimOnly = text.trim().length < 600 && /(لقد قمت|قمت بإنشاء|تم إنشاء|أنشأت|i (?:have )?(?:created|saved|generated)|file (?:created|saved))/i.test(text);
+        if (claimOnly && !fileContentNudged && left > 1) {
+          fileContentNudged = true;
+          answer = answer.slice(0, answer.length - text.length).trimEnd();
+          messages.push({ role: "assistant", content: text });
+          messages.push({ role: "user", content: "Do not claim a file was created. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
+          continue;
+        }
+        if (text.trim().length >= 80 && !claimOnly) {
+          serverFileDone = true;
+          const usePdf = wantsPdf(lastUserText) && seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf");
+          const name = usePdf ? "generate_pdf" : seenTools.has("save_file") && !opts.disabledTools?.has("save_file") ? "save_file"
+            : seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf") ? "generate_pdf" : null;
+          if (name) {
+            const title = (text.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).find((l) => l.length > 3) || "Ceyo report").slice(0, 80);
+            const args = name === "generate_pdf"
+              ? { title, content: text, name: "report.pdf" }
+              : { name: /[\u0600-\u06FF]/.test(lastUserText) ? "تقرير Ceyo جاهز.txt" : "Ceyo report ready.txt", mime: "text/plain", content: text };
+            const cid = `server-${name}-${turn}`;
+            emit({ id: `${cid}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: cid, tool_name: name, args: { title } } });
+            let result: string; let status = "ok";
+            try { result = await execOne(name, args); } catch (e) { result = userErrorText(e); status = "error"; }
+            toolsUsed++; lastTools.push(name);
+            if (status !== "ok") toolErrors++;
+            toolLedger.push(toolRecordFromResult(name, status === "ok" ? "ok" : "error", result));
+            emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: name, status, result: result.slice(0, 30000) } });
+            const ar = /[\u0600-\u06FF]/.test(lastUserText);
+            text = status === "ok"
+              ? `${text}\n\n${ar ? "📎 الملف جاهز فوق للتحميل." : "📎 The file is attached above for download."}`
+              : `${text}\n\n${ar ? "معلش، حفظ الملف فشل دلوقتي — المحتوى فوق كامل، اطلب تاني وأحفظه." : "Saving the file failed just now — the full content is above; ask again and I'll save it."}`;
+            // answer already holds the draft; append only the note line.
+            const note = text.slice(text.lastIndexOf("\n\n") + 2);
+            if (!answer.includes(note)) answer += `\n\n${note}`;
+            flush();
+            return doneOutcome(answer);
+          }
+        }
       }
       if (!live && !steer.length && actionNudges < 3 && !steered && toolsUsed === 0 && actionAsk && stepTools.length > 0) {
         // The user asked for something to be done and the model only talked about it: make it act.

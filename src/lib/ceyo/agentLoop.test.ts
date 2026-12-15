@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runAgentLoop } from "./agentLoop.server";
+import { formatSearchResults } from "./searchSources";
 function reply(delta: object) { return new Response(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`); }
 describe("steerable execution", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -203,5 +204,109 @@ describe("ask/plan/give-up gates (items 1, 2, 6)", () => {
     const userTexts = second.messages.filter((m: any) => m.role === "user").map((m: any) => m.content);
     expect(userTexts.some((t: string) => t.includes("update_plan now"))).toBe(true);
     expect(userTexts[userTexts.length - 1]).toBe("Make it blue instead");
+  });
+});
+
+describe("parallel tool segments", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it("runs a read-only segment of a mixed batch concurrently, in order around writes", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const order: string[] = [];
+    const toolDef = (name: string) => ({ type: "function", function: { name, parameters: { type: "object", properties: {} } } });
+    const searchRun = vi.fn(async (args: any) => {
+      order.push(`start:${args.query}`);
+      await new Promise((r) => setTimeout(r, 25));
+      order.push(`end:${args.query}`);
+      return `results for ${args.query}`;
+    });
+    const codeRun = vi.fn(async () => { order.push("start:code"); return "computed"; });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(reply({ tool_calls: [
+        { index: 0, id: "s1", function: { name: "web_search", arguments: JSON.stringify({ query: "a" }) } },
+        { index: 1, id: "s2", function: { name: "web_search", arguments: JSON.stringify({ query: "b" }) } },
+        { index: 2, id: "c1", function: { name: "run_code", arguments: JSON.stringify({ code: "print(1)" }) } },
+      ] }))
+      .mockResolvedValueOnce(reply({ content: "Done with both searches and the code." }))
+      .mockResolvedValueOnce(reply({ content: "Done with both searches and the code." }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "Compare a and b then compute" }], () => {}, new AbortController().signal, async () => [], {
+      extras: [
+        { name: "web_search", def: toolDef("web_search"), run: searchRun },
+        { name: "run_code", def: toolDef("run_code"), run: codeRun },
+      ],
+    });
+    expect(result).toContain("Done with both searches");
+    // Both searches started before either finished (concurrent segment)…
+    expect(order.indexOf("start:b")).toBeLessThan(order.indexOf("end:a"));
+    // …and the write after the segment still ran after both reads.
+    expect(order.indexOf("start:code")).toBeGreaterThan(order.indexOf("end:b"));
+  });
+});
+
+describe("deterministic source citations", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  const toolDef = (name: string) => ({ type: "function", function: { name, parameters: { type: "object", properties: {} } } });
+  const searchResult = formatSearchResults([
+    { title: "New AI model released", url: "https://example.com/ai-model", snippet: "Released today." },
+    { title: "Chip maker statement", url: "https://example.org/chips", snippet: "Supply grows." },
+  ]);
+
+  it("appends and streams a sources list when the model cites nothing (live AI-news failure)", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    // Server-direct search runs the extra before the model; draft+verify omit links.
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(reply({ content: "في نموذج ذكاء اصطناعي جديد نزل النهاردة." }))
+      .mockResolvedValueOnce(reply({ content: "في نموذج ذكاء اصطناعي جديد نزل النهاردة." }));
+    vi.stubGlobal("fetch", fetcher);
+    const events: Record<string, unknown>[] = [];
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "إيه أخبار الذكاء الاصطناعي النهاردة؟" }], (e) => events.push(e), new AbortController().signal, async () => [], {
+      extras: [{ name: "news_search", def: toolDef("news_search"), run: async () => searchResult }],
+    });
+    // Saved/returned text carries the sources…
+    expect(result).toContain("المصادر:");
+    expect(result).toContain("- [New AI model released](https://example.com/ai-model)");
+    expect(result).toContain("- [Chip maker statement](https://example.org/chips)");
+    // …and so does the live transcript the user is watching.
+    const streamed = events
+      .filter((e) => e.type === "agent.message")
+      .map((e) => ((e.parts as { text?: string }[]) ?? []).map((p) => p.text ?? "").join(""))
+      .join("");
+    expect(streamed).toContain("المصادر:");
+    expect(streamed).toContain("[New AI model released](https://example.com/ai-model)");
+    // The verification step was told to keep/add citations.
+    const verifyBody = JSON.parse(fetcher.mock.calls[1][1].body);
+    expect(verifyBody.messages.some((m: any) => typeof m.content === "string" && m.content.includes("never drop citations"))).toBe(true);
+  });
+
+  it("does not duplicate sources when the model already cited one", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const cited = "A new AI model was released today, per [New AI model released](https://example.com/ai-model).";
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(reply({ content: cited }))
+      .mockResolvedValueOnce(reply({ content: cited }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "What is the latest AI news today?" }], () => {}, new AbortController().signal, async () => [], {
+      extras: [{ name: "web_search", def: toolDef("web_search"), run: async () => searchResult }],
+    });
+    expect(result).toBe(cited);
+  });
+
+  it("adds the citation reminder to catalogue JSON tool results for the model", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(reply({ tool_calls: [{ index: 0, id: "h1", function: { name: "hacker_news", arguments: JSON.stringify({ query: "AI" }) } }] }))
+      .mockResolvedValueOnce(reply({ content: "A new AI tool is trending." }))
+      .mockResolvedValueOnce(reply({ content: "A new AI tool is trending." }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "What AI tools are trending?" }], () => {}, new AbortController().signal, async () => [], {
+      extras: [{ name: "hacker_news", def: toolDef("hacker_news"), run: async () => JSON.stringify([{ title: "Show HN: AI tool", url: "https://example.com/tool" }]) }],
+    });
+    const secondBody = JSON.parse(fetcher.mock.calls[1][1].body);
+    expect(secondBody.messages.some((m: any) => m.role === "tool" && typeof m.content === "string" && m.content.includes("Cite your sources in the reply"))).toBe(true);
+    expect(result).toContain("Sources:\n- [Show HN: AI tool](https://example.com/tool)");
   });
 });

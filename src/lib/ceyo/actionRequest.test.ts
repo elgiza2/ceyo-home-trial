@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeActionRequest, forcedToolCandidates } from "./selfHealing";
+import { looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf } from "./selfHealing";
 import { detectCompletionClaims } from "./taskReliability";
 import { rotateChain, STREAM_FIRST_CHUNK_MS, STREAM_STALL_MS } from "./agentLoop.server";
 
@@ -28,6 +28,18 @@ describe("forcedToolCandidates (live Dec 15 invented news/file)", () => {
   it("leaves writing/chat alone", () => {
     expect(forcedToolCandidates("اكتب تقرير كامل عن سمكة التونة")).toEqual([]);
     expect(forcedToolCandidates("ازيك عامل ايه")).toEqual([]);
+  });
+  it("server-direct search plan executes before the model", () => {
+    expect(serverDirectSearch("ابحث في الإنترنت عن أحدث أخبار الذكاء الاصطناعي اليوم")).toEqual({ name: "news_search", args: { topic: "أحدث أخبار الذكاء الاصطناعي اليوم", lang: "ar" } });
+    expect(serverDirectSearch("search the web for gold price today")?.name).toBe("web_search");
+    expect(serverDirectSearch("اعمل ملف تقرير عن الماء")).toBeNull();
+    expect(serverDirectSearch("ازيك")).toBeNull();
+  });
+  it("file request detection incl. combined search+file", () => {
+    expect(isFileRequest("اعمل ملف تقرير نصي عن فوائد شرب الماء واحفظه")).toBe(true);
+    expect(isFileRequest("ابحث عن أحدث الأخبار واعمل ملف تقرير بيها")).toBe(true);
+    expect(isFileRequest("اكتب تقرير كامل عن سمكة التونة")).toBe(false);
+    expect(wantsPdf("اعملي ملف PDF بخطة الإطلاق")).toBe(true);
   });
   it("catches the exact invented claims", () => {
     expect(detectCompletionClaims("لقد قمت بالبحث في الإنترنت ووجدت بعض الأخبار")).toContain("generic");

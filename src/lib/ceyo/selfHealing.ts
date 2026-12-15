@@ -364,6 +364,35 @@ export function forcedToolCandidates(text: string): string[] {
   return [];
 }
 
+/** Explicit file/PDF deliverable ask (also when combined with a search ask). */
+export function isFileRequest(text: string): boolean {
+  const t = text || "";
+  return /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|create|make|generate|save|احفظ)[^.!؟?\n]{0,40}(ملف|file|تقرير|report|مستند|document)/i.test(t)
+    || /(ملف|file)\s+(تقرير|نصي|pdf)/i.test(t);
+}
+export function wantsPdf(text: string): boolean { return /\bpdf\b|بي دي اف/i.test(text || ""); }
+
+/**
+ * Server-direct search plan: forced tool_choice still let the live model
+ * invent news/file claims (Dec 15, after the force-tools publish), because
+ * some providers ignore/drop tool_choice. So the server itself runs the
+ * search before the first model step and hands the model real sources;
+ * the model only summarises evidence it cannot fabricate. Returns the
+ * tool + args to execute, or null when no explicit search was asked.
+ */
+export function serverDirectSearch(text: string): { name: string; args: Record<string, string> } | null {
+  const candidates = forcedToolCandidates(text);
+  const name = candidates.find((n) => n === "news_search" || n === "web_search");
+  if (!name) return null;
+  const raw = (text || "").trim();
+  // Topic = what follows عن / about / for when present, else the whole ask
+  // minus the command words; search engines handle the rest.
+  const after = raw.split(/\s+(?:عن|حول|about|for)\s+/i).slice(1).join(" ").trim();
+  const topic = (after || raw.replace(/^(ابحث|دور|دوّر|search|look up|google)\b[^.!؟?\n]{0,30}?(?=أحدث|احدث|آخر|اخبار|أخبار|latest|today|سعر|أسعار|طقس|weather|\S+\s+\S+)/i, "")).trim() || raw;
+  const lang = /[\u0600-\u06FF]/.test(raw) ? "ar" : "en";
+  return name === "news_search" ? { name, args: { topic, lang } } : { name, args: { query: topic } };
+}
+
 /** Asking an everyday user for technical identifiers, code or API steps the agent could find out itself. */
 export function looksLikeTechnicalAsk(text: string): boolean {
   const jargon = /(`?\b(?:chat_id|user_id|channel_id|group_id|message_id|getupdates|webhook|endpoint|api key|json|curl|polling|bot api)\b`?)/i;
