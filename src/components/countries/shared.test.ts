@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+import {
+  PLANS, dailyTokensText, doc, esc, faqList, flagAccent, fontLink, footer,
+  headline, img, mix, pageHead, scriptFont, startFreeText, ui,
+  type CountryData, type Ctx,
+} from "./shared";
+
+const base = (): CountryData => ({
+  code: "eg", lang: "ar", name: "مصر", nameEn: "Egypt", nameAr: "مصر",
+  city: "Cairo", dir: "rtl", flag: ["#ce1126", "#ffffff", "#000000"],
+  title: "Ceyo in Egypt", description: "Bots for Egypt", eyebrow: "Eyebrow",
+  h1: "Bots for Egypt today", accent: "Egypt", sub: "sub", audience: "aud",
+  manifesto: "man", uses: [{ t: "Use", d: "does" }], steps: [{ t: "Step", d: "do" }],
+  chapters: [{ k: "c1", t: "Ch", d: "desc" }], highlights: ["fast"],
+  faq: [{ q: "What?", a: "This." }, { q: "Why?", a: "Because." }],
+  landmarks: [{ name: "Pyramids", wiki: "https://en.wikipedia.org/wiki/Giza" }],
+  images: [{ src: "/img1.jpg", alt: "one" }, { src: "/img2.jpg", alt: "two" }],
+  ui: { features: "الميزات", pricing: "الأسعار" },
+});
+const ctx = (): Ctx => ({
+  d: base(), signup: (plan) => `/auth?plan=${plan ?? "free"}`,
+  head: "<title>x</title>", script: "sans-serif", links: "<nav>links</nav>",
+});
+
+describe("esc", () => {
+  it.each([
+    ["a&b", "a&amp;b"], ["<tag>", "&lt;tag&gt;"], ['say "hi"', "say &quot;hi&quot;"],
+    ["it's", "it&#39;s"], ["plain", "plain"], ["", ""], ["<a href=\"x\">&</a>", "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;"],
+  ])("escapes %s to %s", (input, expected) => {
+    expect(esc(input)).toBe(expected);
+  });
+  it("stringifies null/undefined as empty", () => {
+    expect(esc(null)).toBe("");
+    expect(esc(undefined)).toBe("");
+    expect(esc(42)).toBe("42");
+  });
+});
+
+describe("img / ui helpers", () => {
+  it("returns the image at the index", () => {
+    expect(img(base(), 0)).toEqual({ src: "/img1.jpg", alt: "one" });
+    expect(img(base(), 1).src).toBe("/img2.jpg");
+  });
+  it("wraps the index around the image list", () => {
+    expect(img(base(), 2).src).toBe("/img1.jpg");
+    expect(img(base(), 5).src).toBe("/img2.jpg");
+  });
+  it("falls back when there are no images", () => {
+    const d = base(); d.images = [];
+    expect(img(d, 0)).toEqual({ src: "", alt: "مصر" });
+  });
+  it("ui returns the stored string or the fallback", () => {
+    expect(ui(base(), "features", "Features")).toBe("الميزات");
+    expect(ui(base(), "missing", "Fallback")).toBe("Fallback");
+  });
+});
+
+describe("headline", () => {
+  it("wraps the accent word in <em>", () => {
+    expect(headline(base())).toBe("Bots for <em>Egypt</em> today");
+  });
+  it("uses a custom tag", () => {
+    expect(headline(base(), "strong")).toContain("<strong>Egypt</strong>");
+  });
+  it("returns the plain headline when the accent is absent", () => {
+    const d = base(); d.accent = "Mars";
+    expect(headline(d)).toBe("Bots for Egypt today");
+  });
+  it("escapes headline content", () => {
+    const d = base(); d.h1 = "A <b> & B"; d.accent = "";
+    expect(headline(d)).toBe("A &lt;b&gt; &amp; B");
+  });
+});
+
+describe("PLANS", () => {
+  it("has plus, pro, ultra in order with pro popular", () => {
+    expect(PLANS.map((p) => p.tier)).toEqual(["plus", "pro", "ultra"]);
+    expect(PLANS.map((p) => p.name)).toEqual(["Plus", "Pro", "Ultra"]);
+    expect(PLANS.map((p) => p.popular)).toEqual([false, true, false]);
+  });
+  it("has positive prices and daily limits", () => {
+    for (const p of PLANS) {
+      expect(p.price).toBeGreaterThan(0);
+      expect(p.daily).toBeGreaterThan(0);
+    }
+  });
+  it("prices increase with tier", () => {
+    expect(PLANS[0].price).toBeLessThan(PLANS[1].price);
+    expect(PLANS[1].price).toBeLessThan(PLANS[2].price);
+  });
+});
+
+describe("dailyTokensText / startFreeText", () => {
+  it("never shows token numbers publicly", () => {
+    expect(dailyTokensText("en", 1000000)).toBe("");
+  });
+  it.each([
+    ["en", "Start free"], ["ar", "ابدأ مجانًا"], ["fr", "Commencer gratuitement"],
+    ["de", "Kostenlos starten"], ["ja", "無料で始める"], ["xx", "Start free"],
+  ])("startFreeText(%s) is %s", (lang, expected) => {
+    expect(startFreeText(lang)).toBe(expected);
+  });
+});
+
+describe("scriptFont", () => {
+  it.each([
+    ["ar", "eg", "Noto Sans Arabic"], ["fa", "ir", "Noto Sans Arabic"],
+    ["he", "il", "Noto Sans Hebrew"], ["ja", "jp", "Noto Sans JP"],
+    ["th", "th", "Noto Sans Thai"], ["en", "us", null],
+  ])("scriptFont(%s) family is %s", (lang, code, family) => {
+    const r = scriptFont(lang, code);
+    expect(r.family).toBe(family);
+    expect(r.stack).toContain("Noto Sans");
+  });
+  it("uses TC for Taiwan and SC for other Chinese", () => {
+    expect(scriptFont("zh", "tw").family).toBe("Noto Sans TC");
+    expect(scriptFont("zh", "cn").family).toBe("Noto Sans SC");
+  });
+  it("quotes the family in the stack when present", () => {
+    expect(scriptFont("ar", "eg").stack).toContain('"Noto Sans Arabic",');
+  });
+});
+
+describe("fontLink", () => {
+  it("builds a Google Fonts link with preconnects", () => {
+    const out = fontLink(["Noto+Sans+Arabic:wght@400;700"]);
+    expect(out).toContain("fonts.googleapis.com");
+    expect(out).toContain("family=Noto+Sans+Arabic:wght@400;700");
+    expect(out).toContain("display=swap");
+  });
+  it("joins several families", () => {
+    expect(fontLink(["A", "B"]).match(/family=/g)).toHaveLength(2);
+  });
+});
+
+describe("mix / flagAccent", () => {
+  it.each([
+    ["#000000", "#ffffff", 0, "#000000"],
+    ["#000000", "#ffffff", 1, "#ffffff"],
+    ["#000000", "#ffffff", 0.5, "#808080"],
+    ["#ff0000", "#0000ff", 0.5, "#800080"],
+  ])("mix(%s, %s, %s) is %s", (a, b, t, expected) => {
+    expect(mix(a, b, t)).toBe(expected);
+  });
+  it("flagAccent picks the first usable flag colour", () => {
+    const r = flagAccent(base());
+    expect(r.a).toBe("#ce1126");
+  });
+  it("flagAccent skips near-white and near-black", () => {
+    const d = base(); d.flag = ["#ffffff", "#000000", "#007a3d"];
+    expect(flagAccent(d).a).toBe("#007a3d");
+  });
+  it("flagAccent falls back when nothing is usable", () => {
+    const d = base(); d.flag = ["#ffffff"];
+    expect(flagAccent(d)).toEqual({ a: "#5b7cf0", b: "#5b7cf0" });
+    expect(flagAccent(d, "#123456").a).toBe("#123456");
+  });
+  it("flagAccent returns two colours", () => {
+    const d = base(); d.flag = ["#ce1126"];
+    expect(flagAccent(d).b).toBe("#ce1126");
+  });
+});
+
+describe("pageHead / faqList / doc / footer", () => {
+  it("pageHead includes title, description, canonical and JSON-LD", () => {
+    const out = pageHead(base(), "https://ceyo.si", "/countries/egypt", null);
+    expect(out).toContain("<title>Ceyo in Egypt</title>");
+    expect(out).toContain('href="https://ceyo.si/countries/egypt"');
+    expect(out).toContain("SoftwareApplication");
+    expect(out).toContain("FAQPage");
+    expect(out).toContain("BreadcrumbList");
+    expect(out).toContain("og:image");
+  });
+  it("pageHead omits the font link without a script family", () => {
+    expect(pageHead(base(), "https://ceyo.si", "/x", null)).not.toContain("fonts.googleapis");
+  });
+  it("pageHead adds the font link with a script family", () => {
+    expect(pageHead(base(), "https://ceyo.si", "/x", "Noto Sans Arabic")).toContain("fonts.googleapis.com/css2?family=Noto+Sans+Arabic");
+  });
+  it("faqList renders each Q&A as details", () => {
+    const out = faqList(base());
+    expect(out).toContain("<details><summary>What?</summary><p>This.</p></details>");
+    expect(out).toContain("Why?");
+    expect(faqList(base(), "custom")).toContain('class="custom"');
+  });
+  it("doc wraps body in a full HTML document with rtl for Arabic", () => {
+    const out = doc(ctx(), "body{color:red}", "<p>hi</p>");
+    expect(out.startsWith("<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\">")).toBe(true);
+    expect(out).toContain("<style>body{color:red}</style>");
+    expect(out).toContain("<p>hi</p>");
+    expect(out).toContain("IntersectionObserver");
+  });
+  it("doc uses ltr for ltr countries", () => {
+    const c = ctx(); c.d.dir = "ltr"; c.d.lang = "en";
+    expect(doc(c, "", "")).toContain('dir="ltr"');
+  });
+  it("footer links features, pricing, faq, compare, privacy and terms", () => {
+    const out = footer(ctx());
+    expect(out).toContain("الميزات");
+    expect(out).toContain("#pricing");
+    expect(out).toContain("/compare");
+    expect(out).toContain("/privacy");
+    expect(out).toContain("/terms");
+    expect(out).toContain("© 2026 Ceyo");
+    expect(out).toContain("<nav>links</nav>");
+  });
+});

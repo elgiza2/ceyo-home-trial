@@ -52,7 +52,7 @@ const DAILY_TOKENS: Record<string, string> = {
   az: "gündə {n} token", bs: "{n} tokena dnevno",
 };
 export function dailyTokensText(lang: string, tokens: number): string {
-  return (DAILY_TOKENS[lang] ?? DAILY_TOKENS.en).replace("{n}", tokens.toLocaleString("en-US"));
+  void lang; void tokens; return ""; // Token numbers are never shown publicly.
 }
 
 /** "Start free" in the page's own language (English when untranslated). */

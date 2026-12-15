@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { LANDING_EXTRA, buildLandingHtml } from "./buildLanding";
+import { country } from "./localePages";
+
+const appLink = (p: string) => `https://app.ceyo.si${p}`;
+
+describe("LANDING_EXTRA", () => {
+  it("has English and Arabic extras", () => {
+    expect(Object.keys(LANDING_EXTRA).sort()).toEqual(["ar", "en"]);
+  });
+  it("English extra has pricing copy and plan prices", () => {
+    expect(LANDING_EXTRA.en.plansTitle).toBe("Plans for your next project");
+    expect(LANDING_EXTRA.en.plansBody).not.toContain("50,000");
+    expect(LANDING_EXTRA.en.note).toContain("Prices in USD");
+  });
+  it("Arabic extra is translated", () => {
+    expect(LANDING_EXTRA.ar.plansTitle).toBe("باقات لمشروعك الجاي");
+    expect(LANDING_EXTRA.ar.month).toBe("/شهريًا");
+  });
+  it.each(["plansTitle", "plansBody", "note", "month", "yearly", "monthly", "choose", "dailyTokens", "pricingEyebrow", "pricingBody", "inCountry", "countryBody", "title", "pricingTitle", "countryTitle", "desc", "elsewhere", "languages", "pricingMenu"])(
+    "extra key %s exists in both languages",
+    (k) => {
+      expect(LANDING_EXTRA.en[k as keyof typeof LANDING_EXTRA.en].length).toBeGreaterThan(0);
+      expect(LANDING_EXTRA.ar[k as keyof typeof LANDING_EXTRA.ar].length).toBeGreaterThan(0);
+    },
+  );
+});
+
+describe("buildLandingHtml", () => {
+  it("renders a full HTML page in English", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain("<html lang=\"en\" dir=\"ltr\">");
+    expect(html).toContain("Ceyo — Your Personal Bots and Group Chats");
+    expect(html).toContain("Start with Ceyo");
+  });
+  it("renders Arabic with rtl direction", () => {
+    const html = buildLandingHtml({ lang: "ar", appLink });
+    expect(html).toContain("<html lang=\"ar\" dir=\"rtl\">");
+    expect(html).toContain("ابدأ مع Ceyo");
+    expect(html).toContain("fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic");
+  });
+  it("includes all three plan prices", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain("$20");
+    expect(html).toContain("$60");
+    expect(html).toContain("$120");
+    expect(html).toContain("Plus");
+    expect(html).toContain("Pro");
+    expect(html).toContain("Ultra");
+  });
+  it("includes the English story rows and FAQs", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain("Every bot has its own computer");
+    expect(html).toContain("What is Ceyo?");
+  });
+  it("pricing mode clears the hero eyebrow and moves pricing first", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).toContain("Ceyo Pricing — Plans and free plan");
+    expect(html).not.toContain("Much more than an AI agent");
+  });
+  it("country mode adds the local section with the landmark photo", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, country: country("eg")! });
+    expect(html).toContain("Ceyo in Egypt");
+    expect(html).toContain("country-eg.jpg");
+    expect(html).toContain("Giza pyramid complex");
+    expect(html).toContain("Cairo");
+  });
+  it("country mode in Arabic uses the Arabic profile", () => {
+    const html = buildLandingHtml({ lang: "ar", appLink, country: country("eg")! });
+    expect(html).toContain("القاهرة");
+    expect(html).toContain("Giza pyramid complex");
+  });
+  it("unknown country code falls back to the generic page", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, country: country("zz") as never });
+    expect(html).toContain("Start with Ceyo");
+  });
+  it("seo mode adds canonical, og:image and JSON-LD", () => {
+    const html = buildLandingHtml({
+      lang: "en", appLink,
+      seo: { origin: "https://ceyo.si", path: "/countries/egypt", alternates: [{ hreflang: "ar", path: "/ar" }] },
+      country: country("eg")!,
+    });
+    expect(html).toContain('rel="canonical" href="https://ceyo.si/countries/egypt"');
+    expect(html).toContain("https://ceyo.si/__l5e/assets-v1/");
+    expect(html).toContain("application/ld+json");
+    expect(html).toContain('hreflang="ar"');
+  });
+  it("links the signup CTA into the app", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain("https://app.ceyo.si/auth?mode=signup");
+  });
+  it("falls back to English copy for an unknown language", () => {
+    const html = buildLandingHtml({ lang: "xx" as never, appLink });
+    expect(html).toContain("Free to start, no card");
+    expect(html).toContain("Start with Ceyo");
+  });
+  it("renders the Spanish locale from LANDING_I18N", () => {
+    const html = buildLandingHtml({ lang: "es" as never, appLink });
+    expect(html).toContain("Empieza con Ceyo");
+  });
+});
