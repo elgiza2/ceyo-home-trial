@@ -11,6 +11,8 @@
  * Routes only translate this typed result into their wire shape.
  */
 
+import { deriveCallTurnKey } from "./voiceTurnSign";
+
 export type VoiceSessionErrorCode =
   | "unauthorized"
   | "invalid_request"
@@ -259,6 +261,7 @@ export async function startVoiceSession(
       ttsModel: voice.ttsModel,
       language: voice.language,
       turnUrl: `${appOrigin}/api/voice-turn`,
+      turnKey: deriveCallTurnKey(creds.apiSecret, sessionId, userId, conv.id),
       maxSeconds: MAX_CALL_SECONDS,
       agentPrompt: "",
       members: memberVoices,

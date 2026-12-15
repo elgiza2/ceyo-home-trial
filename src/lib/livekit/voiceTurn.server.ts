@@ -29,7 +29,7 @@ import {
   estimateVoiceCostUsd,
   splitSpeechSentences,
 } from "./session";
-import { deterministicUuid, verifyVoiceTurnAny, VOICE_TURN_SIGNATURE_HEADER, VOICE_TURN_TIMESTAMP_HEADER } from "./voiceTurnSign";
+import { deriveCallTurnKey, deterministicUuid, verifyVoiceTurnAny, VOICE_TURN_SIGNATURE_HEADER, VOICE_TURN_TIMESTAMP_HEADER } from "./voiceTurnSign";
 
 const identity = {
   callId: z.string().uuid(),
@@ -115,8 +115,21 @@ async function verifiedConversation(db: any, body: VoiceTurnBody) {
 
 export async function handleVoiceTurn(request: Request): Promise<Response> {
   const raw = await request.text().catch(() => "");
-  const secrets = await signingSecrets();
-  if (!secrets.length) return json({ error: "Voice turns are not configured" }, 503);
+  const baseSecrets = await signingSecrets();
+  if (!baseSecrets.length) return json({ error: "Voice turns are not configured" }, 503);
+  // Per-call derived keys first: the worker signs with the key the dispatch
+  // carried, derived from the dispatching server's LiveKit secret. Re-derive
+  // from every base-secret copy held here; legacy raw-secret signing (old
+  // worker) stays accepted during transition.
+  let secrets = baseSecrets;
+  try {
+    const peek = JSON.parse(raw) as Record<string, unknown>;
+    const callId = typeof peek.callId === "string" ? peek.callId : "";
+    const userId = typeof peek.userId === "string" ? peek.userId : "";
+    const conversationId = typeof peek.conversationId === "string" ? peek.conversationId : "";
+    if (callId && userId && conversationId)
+      secrets = [...baseSecrets.map((b) => deriveCallTurnKey(b, callId, userId, conversationId)), ...baseSecrets];
+  } catch { /* invalid JSON handled after signature check */ }
   const ok = verifyVoiceTurnAny(secrets, raw, request.headers.get(VOICE_TURN_TIMESTAMP_HEADER), request.headers.get(VOICE_TURN_SIGNATURE_HEADER));
   if (!ok) {
     console.warn(`[voice-turn] bad signature (candidates=${new Set(secrets).size})`);

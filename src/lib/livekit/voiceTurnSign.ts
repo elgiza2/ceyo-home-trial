@@ -74,6 +74,20 @@ export function verifyVoiceTurnAny(
   return false;
 }
 
+/**
+ * Per-call signing key derived from a server-held base secret and the
+ * call identity. The dispatch carries only this derived key to the worker,
+ * so signing never depends on the worker's injected LiveKit secret matching
+ * any server copy (LiveKit Cloud injects its own key pair into agents; a
+ * mismatch silently 401'd every turn into the no-tools fallback). The turn
+ * endpoint re-derives from every legitimate base-secret copy it holds.
+ */
+export function deriveCallTurnKey(baseSecret: string, callId: string, userId: string, conversationId: string): string {
+  return createHmac("sha256", voiceTurnKey(baseSecret))
+    .update(`ceyo-call-turn-v1:${callId}:${userId}:${conversationId}`)
+    .digest("hex");
+}
+
 /** Deterministic UUID for idempotent voice-turn message rows. */
 export function deterministicUuid(seed: string): string {
   const hex = createHash("sha256").update(seed).digest("hex");

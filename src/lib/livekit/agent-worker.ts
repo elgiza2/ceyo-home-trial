@@ -115,7 +115,7 @@ export type TurnPoster = (input: {
  * quietly — the full reply is already saved in chat server-side.
  */
 export const postVoiceTurn: TurnPoster = async ({ meta, turnId, transcript, signal, onSentence }) => {
-  const secret = voiceTurnSecret();
+  const secret = meta.turnKey || voiceTurnSecret();
   if (!meta.turnUrl || !secret) throw new Error("voice turn endpoint not configured");
   const body = JSON.stringify({
     kind: "turn",
@@ -161,7 +161,7 @@ export const postVoiceTurn: TurnPoster = async ({ meta, turnId, transcript, sign
 
 /** Fire-and-forget signed control post (greeting / task-poll / end). */
 export async function postVoiceControl(meta: LivekitCallMetadata, payload: Record<string, unknown>): Promise<any | null> {
-  const secret = voiceTurnSecret();
+  const secret = meta.turnKey || voiceTurnSecret();
   if (!meta.turnUrl || !secret || !hasCallIdentity(meta)) return null;
   const body = JSON.stringify({
     callId: meta.callId, userId: meta.userId, botId: meta.botId,

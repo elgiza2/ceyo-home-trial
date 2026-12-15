@@ -81,6 +81,8 @@ export type LivekitCallMetadata = {
   language: string;
   /** Signed voice-turn endpoint the worker posts each turn to ("" = fallback). */
   turnUrl: string;
+  /** Per-call derived signing key for the turn endpoint ("" = legacy env secret). */
+  turnKey?: string;
   maxSeconds: number;
   /** Legacy pre-phase-4 dispatch field; new dispatches never set it. */
   agentPrompt: string;
@@ -110,6 +112,7 @@ export function parseDispatchMetadata(raw: string): LivekitCallMetadata {
     ttsModel: str(o.ttsModel) || (LIVEKIT_TTS_INWORLD_LANGUAGES.has(language.slice(0, 2).toLowerCase()) ? LIVEKIT_TTS_FALLBACK_MODEL : LIVEKIT_TTS_MODEL),
     language,
     turnUrl: str(o.turnUrl),
+    turnKey: str(o.turnKey),
     maxSeconds,
     agentPrompt: str(o.agentPrompt),
     members: Array.isArray(o.members)
