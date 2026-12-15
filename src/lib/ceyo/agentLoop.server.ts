@@ -1121,6 +1121,8 @@ async function runLoopCore(
 
   try {
   let streamRetries = 0;
+  let lengthContinuations = 0;
+  let joinNextWithoutBreak = false;
   let providerRetries = 0;
   // Tool-name list for fake-tool-call detection: rebuilt only when
   // find_tools activates more tools, not on every step.
@@ -1217,7 +1219,7 @@ async function runLoopCore(
     try {
       res = opts.chatModel
         ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider)
-        : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")).length ? keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")) : keys) : keys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
+        : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")).length ? keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")) : keys) : keys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
       if (!res.ok || !res.body) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
         console.error(`[agentLoop] provider ${res.status} step ${step} toolsUsed ${toolsUsed}: ${detail}`);
@@ -1311,6 +1313,7 @@ async function runLoopCore(
     const sid = `${turn}-${step}`;
     let n = 0;
     let dropped = false;
+    let finishReason = "";
     let gotChunk = false;
     let stepTokens = 0;
     // Overall caps for this one stream (see STREAM_STEP_MAX_MS): a trickling
@@ -1365,6 +1368,7 @@ async function runLoopCore(
         else if (Number.isFinite(total) && total > 0) stepTokens = promptTokensCounted ? Math.min(total, Math.ceil((text.length + 400) / 4) + 256) : total;
         if (stepTokens > 0) promptTokensCounted = true;
       }
+      if (j.choices?.[0]?.finish_reason) finishReason = String(j.choices[0].finish_reason);
       const d = j.choices?.[0]?.delta ?? j.choices?.[0]?.message ?? {};
       if (d.refusal) throw new Error(typeof d.refusal === "string" ? d.refusal : "The model refused this request.");
       // Some providers stream content as an array of text parts.
@@ -1506,7 +1510,8 @@ async function runLoopCore(
         shown = text.length; shownText = text;
       } else if (text) emit({ id: `${sid}-t${n++}`, type: "agent.message", parts: [{ type: "text", text, stream_id: `${sid}-t` }] });
     };
-    answer += (answer && text ? "\n\n" : "") + text;
+    answer += (answer && text && !joinNextWithoutBreak ? "\n\n" : "") + text;
+    joinNextWithoutBreak = false;
     // Drop nameless call fragments (they would poison the next provider
     // request with an empty tool name) and make ids unique within the step
     // (some providers reuse "call_0" for every parallel call).
@@ -1518,6 +1523,16 @@ async function runLoopCore(
       recordTokens,
     ]);
     if (!real.length) {
+      // Provider cut the reply at its output limit (finish_reason=length):
+      // never deliver a mid-sentence report — continue exactly where it stopped.
+      if (!steer.length && finishReason === "length" && text.trim() && lengthContinuations < 3 && left > 1) {
+        lengthContinuations++;
+        flush();
+        joinNextWithoutBreak = true;
+        messages.push({ role: "assistant", content: text });
+        messages.push({ role: "user", content: "[Your reply was cut off at the output limit mid-sentence. Continue exactly where you stopped — do not repeat anything, do not restart, finish the task/report completely in the same language.]" });
+        continue;
+      }
       if (!live && !steer.length && !techAskNudged && looksLikeTechnicalAsk(text)) {
         // Asking an everyday user for IDs, code or API steps: find it out with tools instead.
         techAskNudged = true;

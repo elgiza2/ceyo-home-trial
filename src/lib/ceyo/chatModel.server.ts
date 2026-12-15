@@ -127,6 +127,7 @@ export async function chatModelResponse(
       tools: parsedTools,
       ...(toolChoice && parsedTools.some((t) => t.function.name === toolChoice.function.name) ? { tool_choice: toolChoice } : {}),
       stream: true,
+      max_tokens: 8192,
       // Agent turns plan multi-step work; "low" produced shallow, manual-instruction answers.
       reasoning_effort: "medium",
     },
