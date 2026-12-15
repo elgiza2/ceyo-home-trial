@@ -66,6 +66,6 @@ export const playGiftProductId = (tier: Tier, interval: BillingInterval) => `cey
 
 /** Discounts are applied only to verified billing cycles, not calendar guesses. */
 export function promotionalPrice(fullPrice: number, discountPercent: number): number {
-  if (!Number.isFinite(fullPrice) || fullPrice < 0 || ![0, 50, 60].includes(discountPercent)) throw new Error("Invalid subscription promotion");
+  if (!Number.isFinite(fullPrice) || fullPrice < 0 || ![0, 50].includes(discountPercent)) throw new Error("Invalid subscription promotion");
   return Math.round(fullPrice * (100 - discountPercent)) / 100;
 }

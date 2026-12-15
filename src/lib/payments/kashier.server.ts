@@ -6,7 +6,7 @@ import { priceOf } from "./plans";
 
 export async function subscriptionDiscount(userId: string, interval: string): Promise<number> {
   const { data, error } = await db().rpc("subscription_discount", { p_user: userId, p_interval: interval });
-  if (error || ![0, 50, 60].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
+  if (error || ![0, 50].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
   return data;
 }
 

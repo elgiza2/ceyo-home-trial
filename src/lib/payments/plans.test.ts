@@ -10,6 +10,6 @@ describe("plan prices", () => {
   it("Ultra costs $999 yearly", () => expect(priceOf("ultra", "yearly")).toBe(999));
   it("unknown tiers are rejected", () => expect(priceOf("free", "monthly")).toBeNull());
   it("50% first-month discount charges $10, $30 and $60", () => expect([20,60,120].map(p => promotionalPrice(p,50))).toEqual([10,30,60]));
-  it("60% second-month renewal discount charges $8, $24 and $48", () => expect([20,60,120].map(p => promotionalPrice(p,60))).toEqual([8,24,48]));
+  it("the removed 60% second-month discount is invalid", () => expect(() => promotionalPrice(20,60)).toThrow("Invalid subscription promotion"));
   it("later months retain the full price", () => expect(promotionalPrice(60,0)).toBe(60));
 });

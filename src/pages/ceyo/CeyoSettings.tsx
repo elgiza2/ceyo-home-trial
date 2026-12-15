@@ -15,7 +15,7 @@ import { clearPageStates, PAGE_STATE_PREFIX } from "@/lib/pageStateCache";
 import { getStoredTheme, setTheme, type ThemeMode } from "@/lib/theme";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import { loadWorkspace, useWorkspaceStore } from "@/lib/agentsky/store";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { validateVaultDetail } from "@/lib/ceyo/content";
 import {
   DEFAULT_PERMISSIONS, PERMISSIONS_STORAGE_KEY, addPermissionRule, parsePermissionPreferences,
@@ -72,6 +72,11 @@ function Shell({ title, back, children, action, className = "" }: { title: strin
   );
 }
 
+// Identical classes to <Button variant="ghost" className="ceyo-row">,
+// computed once. Running cva + tailwind-merge for every row (418 of them
+// on the time-zone page) was pure main-thread cost on each navigation.
+const ROW_CLASS = buttonVariants({ variant: "ghost", className: "ceyo-row" });
+
 function Row({ icon, label, value, onClick, danger, right, sub, checked, disabled }: {
   icon?: ReactNode;
   label: string;
@@ -84,9 +89,9 @@ function Row({ icon, label, value, onClick, danger, right, sub, checked, disable
   disabled?: boolean;
 }) {
   return (
-    <Button variant="ghost"
+    <button
       type="button"
-      className="ceyo-row"
+      className={ROW_CLASS}
       data-danger={danger}
       onClick={onClick}
       disabled={disabled}
@@ -97,7 +102,7 @@ function Row({ icon, label, value, onClick, danger, right, sub, checked, disable
       <span className="ceyo-row-label"><strong>{label}</strong>{sub && <small>{sub}</small>}</span>
       {value && <span className="ceyo-row-value">{value}</span>}
       {right ?? (onClick && !danger ? <ChevronRight size={17} className="ceyo-row-chev" /> : null)}
-    </Button>
+    </button>
   );
 }
 
@@ -194,23 +199,22 @@ function MeCard({ onClick }: { onClick?: () => void }) {
 }
 
 function Main({ nav }: { nav: Nav }) {
-  const [haptics, setHaptics] = useState(true);
-  const [tzOverride, setTzOverride] = useState("");
-  const [theme, setThemeMode] = useState<ThemeMode>("dark");
-  const [language, setLanguage] = useState("System");
-  const [permissions, setPermissions] = useState<PermissionPreferences>(DEFAULT_PERMISSIONS);
+  // Read device preferences during the first render. The old mount effect
+  // set six states after paint, re-rendering the whole list on every visit
+  // (and flashing wrong values first).
+  const [haptics, setHaptics] = useState(() => readSetting("ceyo_haptics") !== "off");
+  const [tzOverride] = useState(() => readSetting("ceyo_timezone") || "");
+  const [theme] = useState<ThemeMode>(() => getStoredTheme());
+  const [language] = useState(() => {
+    const savedLanguage = readSetting("ceyo_language") || "system";
+    return LANGUAGES.find(([code]) => code === savedLanguage)?.[1] || "System";
+  });
   const usage = useUsage();
   const lang = useUserLang();
   const ar = lang.startsWith("ar");
   const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
 
   useEffect(() => {
-    setHaptics(readSetting("ceyo_haptics") !== "off");
-    setTzOverride(readSetting("ceyo_timezone") || "");
-    setThemeMode(getStoredTheme());
-    const savedLanguage = readSetting("ceyo_language") || "system";
-    setLanguage(LANGUAGES.find(([code]) => code === savedLanguage)?.[1] || "System");
-    setPermissions(parsePermissionPreferences(readSetting(PERMISSIONS_STORAGE_KEY)));
     applySurface(readSetting("ceyo_surface") === "bot" ? "bot" : "black");
   }, []);
 
@@ -290,8 +294,9 @@ function Account({ nav }: { nav: Nav }) {
     if (u === me.username) { setCheck(""); return; }
     if (!USERNAME_RE.test(u)) { setCheck(draft ? "invalid" : ""); return; }
     setCheck("checking");
-    const t = window.setTimeout(() => { void usernameAvailable(u).then((ok) => setCheck(ok ? "free" : "taken")).catch(() => setCheck("")); }, 400);
-    return () => window.clearTimeout(t);
+    let live = true;
+    const t = window.setTimeout(() => { void usernameAvailable(u).then((ok) => { if (live) setCheck(ok ? "free" : "taken"); }).catch(() => { if (live) setCheck(""); }); }, 400);
+    return () => { live = false; window.clearTimeout(t); };
   }, [draft, editing, me.username]);
   const pickPhoto = async (file?: File) => {
     if (!file) return;
@@ -521,7 +526,6 @@ function Plans({ nav }: { nav: Nav }) {
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
   const shownPrice = fmt(yearly ? localPrices.yearly : localPrices.monthly);
   const discount = web && !yearly ? localPrices.discountPercent : 0;
-  const renewalOffer = discount === 60;
   const regularMonthly = fmt(localPrices.fullMonthly);
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
   const tagline = PLAN_TAGLINES[p.id][ar ? "ar" : "en"];
@@ -592,15 +596,15 @@ function Plans({ nav }: { nav: Nav }) {
               <span>{ar ? "استخدام" : "usage"}</span>
             </span>
           </div>
-          {discount > 0 && <p className="paywall-fine" role="status">{ar ? (renewalOffer ? "عرض تجديد الشهر الثاني: خصم ٦٠٪" : "خصم ٥٠٪ لأول شهر — بيتضاف تلقائيًا") : (renewalOffer ? "Second-month renewal: 60% off" : "50% off your first month — applied automatically")}</p>}
+          {discount > 0 && <p className="paywall-fine" role="status">{ar ? "خصم ٥٠٪ لأول شهر — بيتضاف تلقائيًا" : "50% off your first month — applied automatically"}</p>}
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
           </div>
           <button type="button" role="switch" aria-checked={wantYearly} className="paywall-yearly" onClick={() => setWantYearly((v) => !v)}>
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" disabled={(current && (!renewalOffer || !!autoCharge)) || !localPrices.ready} onClick={() => setPaying(true)}>
-            <span>{current && renewalOffer && !autoCharge ? (ar ? "جدّد بخصم ٦٠٪" : "Renew with 60% off") : current ? (ar ? "باقتك الحالية" : "Current plan") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
+          <button type="button" className="paywall-cta" disabled={current || !localPrices.ready} onClick={() => setPaying(true)}>
+            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
         <footer className="paywall-foot">
@@ -608,7 +612,7 @@ function Plans({ nav }: { nav: Nav }) {
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
-            {discount > 0 && (ar ? ` السعر للشهر ده بس؛ السعر المعتاد ${regularMonthly}/شهر من الشهر الثالث. عرض الشهر الثاني بيتأكد قبل الدفع.` : ` This price is for one month only; regular pricing is ${regularMonthly}/mo from month three. The second-month offer is confirmed before payment.`)}
+            {discount > 0 && (ar ? ` السعر للشهر ده بس؛ السعر المعتاد ${regularMonthly}/شهر من الشهر الثاني.` : ` This price is for one month only; regular pricing is ${regularMonthly}/mo from month two.`)}
           </p>
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
@@ -677,7 +681,22 @@ function Vault_({ nav }: { nav: Nav }) {
   const [showPw, setShowPw] = useState(false);
   const save = (next: VaultItem[]) => { if (!vaultKey) return false; if (!saveSetting(vaultKey, JSON.stringify(next))) { toast.error("Could not save to this device."); return false; } setItems(next); return true; };
   const syncAdd = (item: VaultItem) => { if (vaultUser) void vaultDb.from("vault_items").upsert(vaultRow(vaultUser, item)).then((r: any) => { if (r.error) toast.error("Saved on this device; couldn't sync to your account."); }); };
-  const syncRemove = (id: string) => { if (vaultUser) void vaultDb.from("vault_items").delete().eq("id", id).eq("user_id", vaultUser); };
+  const syncRemove = (item: VaultItem) => {
+    if (!vaultUser) return;
+    void vaultDb.from("vault_items").delete().eq("id", item.id).eq("user_id", vaultUser).then((r: any) => {
+      if (r.error) {
+        // Keep device and account in agreement; otherwise the next load
+        // merges the still-synced row back in as if never deleted.
+        setItems((current) => {
+          if (current.some((candidate) => candidate.id === item.id)) return current;
+          const restored = [item, ...current];
+          if (vaultKey) saveSetting(vaultKey, JSON.stringify(restored));
+          return restored;
+        });
+        toast.error("Couldn't delete from your account; the item was restored.");
+      }
+    });
+  };
   const shown = items.filter((item) => (tab === "all" || item.kind === tab) && `${item.title} ${item.detail}`.toLowerCase().includes(query.toLowerCase()));
   const labels = { login: "Login", card: "Card", contact: "Contact info" } as const;
   const count = (kind: VaultItem["kind"]) => items.filter((item) => item.kind === kind).length;
@@ -733,7 +752,7 @@ function Vault_({ nav }: { nav: Nav }) {
       {!adding && shown.length > 0 && <div className="ceyo-vault-list">{shown.map((item) => <div className="ceyo-vault-row" key={item.id}>
         <span className="ceyo-row-icon">{item.kind === "card" ? <CreditCard size={18} /> : item.kind === "login" ? <KeyRound size={18} /> : <User size={18} />}</span>
         <span><strong>{item.title}</strong><small>{item.kind === "card" ? `•••• ${item.detail}${item.expiry ? ` · ${item.expiry}` : ""}${item.holder ? ` · ${item.holder}` : ""}` : item.detail}{item.password ? " · ••••••••" : ""}</small>{item.aiUsage && <small className="ceyo-vault-usage">AI may use for: {item.aiUsage}</small>}</span>
-        <Button variant="ghost" size="icon" type="button" aria-label={`Delete ${item.title}`} onClick={() => { if (save(items.filter((candidate) => candidate.id !== item.id))) syncRemove(item.id); }}><Trash2 size={16} /></Button>
+        <Button variant="ghost" size="icon" type="button" aria-label={`Delete ${item.title}`} onClick={() => { if (save(items.filter((candidate) => candidate.id !== item.id))) syncRemove(item); }}><Trash2 size={16} /></Button>
       </div>)}</div>}
       {!shown.length && !adding && <div className="hub-empty-state"><span className="hub-empty-icon"><Vault size={22} /></span><strong>{items.length ? "No matching items" : "Your vault is empty"}</strong><p>{items.length ? "Try another search or category." : "Add a login, card label or contact info from the + button."}</p></div>}
       {!adding && <><details className="ceyo-vault-security"><summary>Privacy and security</summary><p className="ceyo-vault-note">Ceyo never stores a card's full number or security code. Your bots can read the Vault; passwords stay on this device only.</p></details>
@@ -969,6 +988,7 @@ function Computer({ nav }: { nav: Nav }) {
       <Group><Row label="Status" value="Ready" right={<Check size={18} />} /></Group>
       <p className="ceyo-note">Each bot gets its own private cloud computer (Linux with Python, Node.js and a web browser) whenever a task needs it. It starts on its own and is wiped when the task ends — just ask your bot to do the work.</p>
       <Group title="Ceyo Desktop">
+        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 2.0.0 · Windows 10/11" onClick={() => window.open("/downloads/Ceyo-Desktop-Windows.zip", "_blank")} right={<Monitor size={17} />} />
         {pairCode
           ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it in Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
           : <Row label={ar ? "اربط كمبيوترك" : "Connect your computer"} sub={ar ? "اعمل كود ربط لبرنامج Ceyo Desktop" : "Create a pairing code for Ceyo Desktop"} onClick={makePairCode} right={<Plus size={17} />} />}
@@ -1181,16 +1201,12 @@ function applyAccent(value: string) {
 }
 
 function Appearance({ nav }: { nav: Nav }) {
-  const [accent, setAccent] = useState("mono");
-  useEffect(() => { try { const saved = localStorage.getItem("megsy_accent"); setAccent(saved && saved !== "telegram" && saved !== "blue" ? saved : "mono"); } catch { /* storage blocked */ } }, []);
-  const [mode, setMode] = useState<ThemeMode>("dark");
-  const [surface, setSurface] = useState<SurfaceMode>("black");
-  useEffect(() => {
-    setMode(getStoredTheme());
-    const saved = readSetting("ceyo_surface") === "bot" ? "bot" : "black";
-    setSurface(saved);
-    applySurface(saved);
-  }, []);
+  const [accent, setAccent] = useState(() => {
+    try { const saved = localStorage.getItem("megsy_accent"); return ACCENTS.some(([value]) => value === saved) ? saved! : "mono"; } catch { return "mono"; }
+  });
+  const [mode, setMode] = useState<ThemeMode>(() => getStoredTheme());
+  const [surface, setSurface] = useState<SurfaceMode>(() => readSetting("ceyo_surface") === "bot" ? "bot" : "black");
+  useEffect(() => { applyAccent(accent); applySurface(surface); }, []);
   const options: [ThemeMode, string, ReactNode][] = [["system", "Follow System", <Contrast size={28} />], ["light", "Light", <Sun size={28} />], ["dark", "Dark", <Moon size={28} />]];
   const chooseSurface = (value: SurfaceMode) => { setSurface(value); applySurface(value); };
   return (
@@ -1213,8 +1229,7 @@ const LANGUAGES: [string, string][] = [
 ];
 
 function Language({ nav }: { nav: Nav }) {
-  const [selected, setSelected] = useState("system");
-  useEffect(() => { setSelected(readSetting("ceyo_language") || "system"); }, []);
+  const [selected, setSelected] = useState(() => readSetting("ceyo_language") || "system");
   const choose = (code: string) => {
     if (!saveSetting("ceyo_language", code)) { toast.error("Could not save this preference on your device."); return; }
     setSelected(code);
@@ -1232,18 +1247,25 @@ function Language({ nav }: { nav: Nav }) {
 }
 
 /** Time Zone picker. Empty choice = automatic (device time zone). Saved on this device and sent with every chat request, so routines and reminder times use it. */
+// The 418-zone list never changes during a session; building it on every
+// render (including every search keystroke) was wasted work.
+let cachedZones: string[] | null = null;
+function timeZones(): string[] {
+  if (cachedZones) return cachedZones;
+  let all: string[] = [];
+  try {
+    const v = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone");
+    all = Array.isArray(v) && v.length ? v : [];
+  } catch { all = []; }
+  cachedZones = all.length ? all : ["Africa/Cairo", "Europe/London", "Europe/Paris", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Asia/Dubai", "Asia/Riyadh", "Asia/Tokyo", "Australia/Sydney", "UTC"];
+  return cachedZones;
+}
+
 function Timezone({ nav }: { nav: Nav }) {
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(() => readSetting("ceyo_timezone") || "");
   const [filter, setFilter] = useState("");
-  useEffect(() => { setSelected(readSetting("ceyo_timezone") || ""); }, []);
   const deviceTz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
-  const all: string[] = (() => {
-    try {
-      const v = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone");
-      return Array.isArray(v) && v.length ? v : [];
-    } catch { return []; }
-  })();
-  const zones = all.length ? all : ["Africa/Cairo", "Europe/London", "Europe/Paris", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Asia/Dubai", "Asia/Riyadh", "Asia/Tokyo", "Australia/Sydney", "UTC"];
+  const zones = timeZones();
   const q = filter.trim().toLowerCase();
   const shown = q ? zones.filter((z) => z.toLowerCase().includes(q)) : zones;
   const choose = (zone: string) => {
@@ -1252,7 +1274,7 @@ function Timezone({ nav }: { nav: Nav }) {
     toast.success(zone ? "Time zone saved" : "Time zone set to automatic");
   };
   return (
-    <Shell title="Time Zone" back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
+    <Shell title="Time Zone" className="ceyo-timezone-screen" back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
       <div className="ceyo-bottom-search"><Search size={20} /><input aria-label="Search time zones" placeholder="Search time zones" value={filter} onChange={(event) => setFilter(event.target.value)} /></div>
       <Group>
         <Row label="Automatic" sub={deviceTz ? `Follows this device (${deviceTz})` : "Follows this device"} onClick={() => choose("")} right={selected === "" ? <Check size={18} /> : <span />} />
@@ -1270,7 +1292,7 @@ function Subscription({ nav }: { nav: Nav }) {
   const usage = useUsage();
   const { plan, data } = usage;
   const [provider, setProvider] = useState<string | null>(null);
-  useEffect(() => { void supabase.from("subscriptions").select("provider").gt("current_period_end", new Date().toISOString()).maybeSingle().then(({ data }) => setProvider(data?.provider || null)); }, []);
+  useEffect(() => { void supabase.from("subscriptions").select("provider").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setProvider(data?.provider || null)); }, []);
   const play = provider === "google_play";
   const openBilling = () => window.open(PLAY_BILLING, "_blank", "noopener");
   return (

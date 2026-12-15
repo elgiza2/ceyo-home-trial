@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  dailyTokenLimitForPlan, PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES,
+  dailyTokenLimitForPlan, PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES, TRIAL_DAYS, TRIAL_DISCOUNT_PERCENT, TRIAL_TIER,
   playGiftProductId, playProductId, priceOf, promotionalPrice,
 } from "./plans";
 
 /**
  * Tests for the pricing page content the live browser tests verified by hand:
- * the three paid tiers are $20 / $60 / $120 per month (no 3-day trial, free
- * tier is permanent at 50,000 tokens/day), with yearly prices, token caps,
+ * the three paid tiers are $20 / $60 / $120 per month (free tier is permanent
+ * at 50,000 tokens/day; eligible users get a 7-day free Plus trial, no card),
+ * with yearly prices, token caps,
  * Play product ids and promotion math. The server prices every order from
  * here, never from the browser.
  */
@@ -117,9 +118,8 @@ describe("promotionalPrice", () => {
     expect(promotionalPrice(60, 50)).toBe(30);
     expect(promotionalPrice(120, 50)).toBe(60);
   });
-  it("applies a 60% discount", () => {
-    expect(promotionalPrice(20, 60)).toBe(8);
-    expect(promotionalPrice(60, 60)).toBe(24);
+  it("rejects the removed 60% second-month discount", () => {
+    expect(() => promotionalPrice(20, 60)).toThrow("Invalid subscription promotion");
   });
   it("returns the full price for a 0% discount", () => {
     expect(promotionalPrice(20, 0)).toBe(20);
@@ -127,7 +127,7 @@ describe("promotionalPrice", () => {
   it("rounds to cents", () => {
     expect(promotionalPrice(199, 50)).toBe(99.5);
   });
-  it("rejects a discount that is not 0, 50 or 60", () => {
+  it("rejects a discount that is not 0 or 50", () => {
     expect(() => promotionalPrice(20, 10)).toThrow("Invalid subscription promotion");
     expect(() => promotionalPrice(20, 100)).toThrow("Invalid subscription promotion");
     expect(() => promotionalPrice(20, -5)).toThrow("Invalid subscription promotion");
@@ -136,5 +136,18 @@ describe("promotionalPrice", () => {
     expect(() => promotionalPrice(-20, 50)).toThrow("Invalid subscription promotion");
     expect(() => promotionalPrice(NaN, 50)).toThrow("Invalid subscription promotion");
     expect(() => promotionalPrice(Infinity, 50)).toThrow("Invalid subscription promotion");
+  });
+});
+
+describe("7-day free Plus trial constants", () => {
+  it("is 7 days on Plus with the existing 50% first-month offer ($10)", () => {
+    expect(TRIAL_DAYS).toBe(7);
+    expect(TRIAL_TIER).toBe("plus");
+    expect(TRIAL_DISCOUNT_PERCENT).toBe(50);
+    expect(promotionalPrice(priceOf(TRIAL_TIER, "monthly")!, TRIAL_DISCOUNT_PERCENT)).toBe(10);
+    expect(PLAN_DAILY_TOKEN_LIMITS[TRIAL_TIER]).toBe(250_000);
+  });
+  it("does not invent a second discount percentage", () => {
+    expect(() => promotionalPrice(20, 20)).toThrow("Invalid subscription promotion");
   });
 });

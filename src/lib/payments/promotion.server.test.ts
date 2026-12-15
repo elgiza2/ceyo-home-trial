@@ -19,12 +19,9 @@ it("uses the atomic server order's 50% first-month amount, including PostgREST a
   expect(order).toMatchObject({ orderId: "existing-first-order", amount: 500, discountPercent: 50 });
   expect(rpc).toHaveBeenCalledWith("create_kashier_promotional_order", expect.objectContaining({ p_user: "owner", p_full_usd: 20, p_full_egp: 1000 }));
 });
-it("uses the atomic server order's 60% renewal amount", async () => {
-  rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
-    ? { KASHIER_MERCHANT_ID: "fixture-merchant", KASHIER_PAYMENT_API_KEY: "fixture-secret" }
-    : { id: "renewal-order", amount: 400, discount_percent: 60 } }));
-  const order = await createKashierOrder("owner", "plus", "monthly", "card", "https://example.org");
-  expect(order).toMatchObject({ amount: 400, discountPercent: 60 });
+it("rejects the removed 60% second-month discount from storage", async () => {
+  rpc.mockResolvedValue({ data: 60, error: null });
+  await expect(subscriptionDiscount("owner", "monthly")).rejects.toThrow("could not be verified");
 });
 it("creates a full-price one-time gift order without a promotional subscription order", async () => {
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
