@@ -180,7 +180,7 @@ export async function postVoiceControl(meta: LivekitCallMetadata, payload: Recor
 type VoiceConnOptions = NonNullable<Parameters<llm.LLM["chat"]>[0]["connOptions"]>;
 const DEFAULT_CONN_OPTIONS: VoiceConnOptions = { maxRetry: 0, retryIntervalMs: 2000, timeoutMs: 10000 };
 
-export type CallStats = { turns: number; ttsChars: number; startedAt: number };
+export type CallStats = { turns: number; ttsChars: number; startedAt: number; pendingFallback?: { turnId: string; transcript: string } | null };
 
 /** Injected after the session exists: speak one sentence in a member's voice. */
 export type SpeakerVoice = { speak: ((text: string, speaker: string) => Promise<void>) | null; interrupt: (() => void) | null };
@@ -219,23 +219,46 @@ class CeyoTurnLLMStream extends llm.LLMStream {
       : null;
     const onAbort = () => { try { this.speakerVoice.interrupt?.(); } catch { /* already stopped */ } };
     this.abortController.signal.addEventListener("abort", onAbort, { once: true });
+    const turnId = crypto.randomUUID();
     try {
-      await this.poster({
-        meta: this.meta,
-        turnId: crypto.randomUUID(),
-        transcript,
-        // Barge-in aborts this controller: the HTTP request is cancelled and
-        // no further sentences are queued for speech.
-        signal: this.abortController.signal,
-        onSentence: (sentence, speaker) => {
-          const clean = cleanForSpeech(sentence);
-          if (!clean || this.abortController.signal.aborted) return;
-          spoke = true;
-          if (groupSpeech) { void groupSpeech.push(clean, speaker || this.meta.agentName); return; }
-          this.stats.ttsChars += clean.length;
-          this.queue.put({ id: crypto.randomUUID(), delta: { role: "assistant", content: `${clean} ` } });
-        },
-      });
+      // Barge-in stops SPEECH only: the server turn keeps running so the
+      // spoken words, the reply and any command execution still land in
+      // the same chat exactly like a typed message. Sentences arriving
+      // after an interruption are dropped, never spoken.
+      // One retry with the SAME turnId (server idempotent) before the
+      // Inference fallback, so a transient failure still stores+executes.
+      let lastError: unknown = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          await this.poster({
+            meta: this.meta,
+            turnId,
+            transcript,
+            signal: new AbortController().signal,
+            onSentence: (sentence, speaker) => {
+              const clean = cleanForSpeech(sentence);
+              if (!clean || this.abortController.signal.aborted) return;
+              spoke = true;
+              if (groupSpeech) { void groupSpeech.push(clean, speaker || this.meta.agentName); return; }
+              this.stats.ttsChars += clean.length;
+              try { this.queue.put({ id: crypto.randomUUID(), delta: { role: "assistant", content: `${clean} ` } }); } catch { /* stream interrupted; server turn continues */ }
+            },
+          });
+          lastError = null;
+          break;
+        } catch (error) {
+          lastError = error;
+          if (spoke || this.abortController.signal.aborted) break;
+        }
+      }
+      if (lastError) {
+        if (!spoke && !this.abortController.signal.aborted) {
+          // Inference fallback will answer; remember the turn so its
+          // words+reply are stored in chat and the command still runs.
+          this.stats.pendingFallback = { turnId, transcript };
+        }
+        throw lastError;
+      }
       if (groupSpeech) await groupSpeech.drain();
     } finally {
       this.abortController.signal.removeEventListener("abort", onAbort);
@@ -372,6 +395,11 @@ export default defineAgent({
       if (role !== "user" && role !== "assistant") return;
       const text = chatMessageText(item as { content?: unknown });
       if (!text) return;
+      if (role === "assistant" && stats.pendingFallback) {
+        const pending = stats.pendingFallback;
+        stats.pendingFallback = null;
+        void postVoiceControl(meta, { kind: "store-turn", turnId: pending.turnId, transcript: pending.transcript, reply: text.slice(0, 4000) });
+      }
       const payload = new TextEncoder().encode(JSON.stringify({ role, text }));
       void ctx.room.localParticipant
         .publishData(payload, { reliable: true, topic: TURN_TOPIC })
@@ -394,7 +422,7 @@ export default defineAgent({
           if (ctx.room.localParticipant) await publishTaskUpdate(ctx.room as never, update);
           if (update.speak) {
             const line = cleanForSpeech(update.text).slice(0, 300);
-            if (line) { stats.ttsChars += line.length; session.say(line); }
+            if (line) { stats.ttsChars += line.length; session.say(line, { addToChatCtx: false }); }
           }
         }
       })().catch(() => {});
@@ -405,7 +433,7 @@ export default defineAgent({
       const line = meta.language.startsWith("ar")
         ? "المكالمة وصلت لآخرها، نكمل في الشات على طول."
         : "We've reached the call limit — let's continue in the chat.";
-      try { session.say(line); } catch { /* closing anyway */ }
+      try { session.say(line, { addToChatCtx: false }); } catch { /* closing anyway */ }
       setTimeout(() => { void session.close().catch(() => {}); }, 4000);
     }, meta.maxSeconds * 1000);
 

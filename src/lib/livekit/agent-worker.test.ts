@@ -85,21 +85,39 @@ describe("CeyoTurnLLM (signed voice-turn endpoint)", () => {
     expect(String((errors[0] as { error?: Error })?.error?.message || errors[0])).toMatch(/503/);
   });
 
-  it("barge-in abort cancels the in-flight turn request", async () => {
+  it("barge-in stops speech but never cancels storage/execution", async () => {
     let seenSignal: AbortSignal | null = null;
+    let finish: (() => void) | null = null;
     const poster: TurnPoster = ({ signal, onSentence }) => new Promise((resolve) => {
       seenSignal = signal;
       onSentence("بدأت أتكلم.");
-      signal.addEventListener("abort", () => resolve({ fullText: "", waiting: false }), { once: true });
+      finish = () => resolve({ fullText: "خلصت التنفيذ.", waiting: false });
     });
     const model = new CeyoTurnLLM(META, poster);
-    const stream = model.chat({ chatCtx: ctx({ role: "user", content: "استنى" }), connOptions: CONN }) as any;
+    const stream = model.chat({ chatCtx: ctx({ role: "user", content: "اعمل المهمة" }), connOptions: CONN }) as any;
     const collected = collect(stream);
     await vi.waitFor(() => expect(seenSignal).not.toBeNull());
-    // The session interrupts by aborting the LLM stream (barge-in).
     stream.abortController?.abort?.() ?? stream.close?.();
-    expect(seenSignal!.aborted).toBe(true);
+    // Execution signal stays alive: command + storage complete server-side.
+    expect(seenSignal!.aborted).toBe(false);
+    finish!();
     await collected.catch(() => "");
+  });
+
+  it("retries the same turn once before fallback so commands still execute", async () => {
+    const turnIds: string[] = [];
+    let calls = 0;
+    const poster: TurnPoster = async ({ turnId, onSentence }) => {
+      turnIds.push(turnId);
+      if (++calls === 1) throw new Error("voice turn endpoint 503");
+      onSentence("بدأت التنفيذ.");
+      return { fullText: "بدأت التنفيذ.", waiting: false };
+    };
+    const model = new CeyoTurnLLM(META, poster);
+    const stream = model.chat({ chatCtx: ctx({ role: "user", content: "ابحث ونفذ" }), connOptions: CONN });
+    expect(await collect(stream)).toContain("بدأت التنفيذ.");
+    expect(calls).toBe(2);
+    expect(turnIds[0]).toBe(turnIds[1]);
   });
 });
 

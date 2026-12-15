@@ -42,6 +42,7 @@ const identity = {
 const bodySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("turn"), ...identity, turnId: z.string().min(8).max(80), transcript: z.string().trim().min(1).max(4000), timeZone: z.string().max(64).optional() }),
   z.object({ kind: z.literal("greeting"), ...identity, text: z.string().trim().min(1).max(600) }),
+  z.object({ kind: z.literal("store-turn"), ...identity, turnId: z.string().min(8).max(80), transcript: z.string().trim().min(1).max(4000), reply: z.string().trim().min(1).max(4000) }),
   z.object({ kind: z.literal("task-poll"), ...identity, since: z.string().max(40) }),
   z.object({
     kind: z.literal("end"), ...identity,
@@ -116,6 +117,45 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     if (error) return json({ error: "Could not save greeting" }, 500);
     await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
     return json({ ok: true, messageId: id });
+  }
+
+  if (body.kind === "store-turn") {
+    // Inference-fallback turn (server turn unreachable/failed): the spoken
+    // words and the fallback reply still land in the SAME conversation,
+    // and the command is started as a background task so it executes
+    // exactly like a typed chat command instead of dying as talk.
+    const userId2 = deterministicUuid(`${body.turnId}:user`);
+    const assistantId2 = deterministicUuid(`${body.turnId}:assistant`);
+    const { data: already } = await db.from("messages").select("id,content").eq("id", assistantId2).maybeSingle();
+    if (already?.content?.trim()) return json({ ok: true, stored: true, replay: true });
+    await db.from("messages").upsert({
+      id: userId2, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+      role: "user", content: body.transcript,
+      metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
+    }, { onConflict: "id", ignoreDuplicates: true });
+    await db.from("messages").upsert({
+      id: assistantId2, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+      role: "assistant", content: body.reply,
+      metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
+    }, { onConflict: "id", ignoreDuplicates: true });
+    await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
+    let started = false;
+    try {
+      const jobs = await import("@/lib/ceyo/backgroundJobs.server");
+      if (await jobs.backgroundReady()) {
+        const { loadChatTurnContext, VOICE_CALL_GUIDANCE } = await import("@/lib/ceyo/chatTurn.server");
+        const ctx = await loadChatTurnContext(db, { userId: body.userId, conv, extraGuidance: VOICE_CALL_GUIDANCE });
+        const job = await jobs.startLongTask({ origin, system: ctx.system, goal: body.transcript, userId: body.userId, conversationId: conv.id, botId: conv.bot_id, cursorAt: ctx.cursor, notifyCall: false });
+        started = Boolean(job?.jobId);
+      }
+    } catch (error) { console.warn("[voice-turn] fallback command not started", error instanceof Error ? error.message.slice(0, 200) : String(error)); }
+    if (!started) {
+      // No background runner: queue the words so the chat queue executes
+      // them on the next turn instead of losing the command.
+      await db.from("messages").update({ metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true, queued: true } })
+        .eq("id", userId2).eq("user_id", body.userId);
+    }
+    return json({ ok: true, stored: true, commandStarted: started });
   }
 
   if (body.kind === "task-poll") {
