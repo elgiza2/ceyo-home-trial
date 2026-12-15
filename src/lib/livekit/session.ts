@@ -30,8 +30,19 @@ export function sttLanguageFor(language: string): string {
 }
 /** AssemblyAI universal-streaming fallback speaks only these; never force it on Arabic. */
 export const STT_FALLBACK_LANGUAGES: ReadonlySet<string> = new Set(["en","es","fr","de","it","pt"]);
-export const LIVEKIT_LLM_MODEL = "openai/gpt-4o-mini";
-export const LIVEKIT_LLM_FALLBACK_MODEL = "google/gemini-2.5-flash";
+export const LIVEKIT_LLM_MODEL = "openai/gpt-5.4-nano";
+export const LIVEKIT_LLM_FALLBACK_MODEL = "google/gemini-3.1-flash-lite";
+/**
+ * Strongest natural live voice on LiveKit Inference (owner order Dec 15:
+ * "اقوي حاجه حرفيا"): OpenAI GPT-Live 1.1, full-duplex — listens and
+ * speaks at the same time, natural barge-in/backchannels, no STT/TTS
+ * pipeline latency. Billed from the LiveKit credits, no provider key.
+ * Client delegation hands every substantive request to our own signed
+ * voice-turn endpoint, so the main bot (memory/tools/storage) still owns
+ * the work; GPT-Live owns only the live conversation.
+ */
+export const LIVEKIT_DUPLEX_MODEL = "openai/gpt-live-1.1";
+export const LIVEKIT_DUPLEX_FALLBACK_MODEL = "openai/gpt-live-1";
 export const LIVEKIT_TTS_MODEL = "cartesia/sonic-3.6";
 export const LIVEKIT_TTS_FALLBACK_MODEL = "inworld/inworld-tts-2";
 /** Languages sonic-3.6 cannot speak; these use the Inworld model directly. */
@@ -169,10 +180,18 @@ const GREETINGS: Record<string, string> = {
   sv: "Hej! Jag är här — vad kan jag hjälpa dig med?",
 };
 
+/** Symbolic entry markers (e.g. Android assistant entry sends "assistant")
+ * are not a spoken call reason — never say them aloud. */
+const SYMBOLIC_REASONS = new Set(["assistant", "voice", "call", "live", "manual", "user", "app", "android", "web"]);
+export function realCallReason(reason = ""): string {
+  const clean = cleanForSpeech(reason).slice(0, 300);
+  return SYMBOLIC_REASONS.has(clean.toLowerCase()) ? "" : clean;
+}
+
 export function callGreeting(language: string, reason = ""): string {
   const lang = (language || "en").slice(0, 2).toLowerCase();
   const base = GREETINGS[lang] || GREETINGS.en;
-  const cleanReason = cleanForSpeech(reason).slice(0, 300);
+  const cleanReason = realCallReason(reason);
   if (!cleanReason) return base;
   // Bot-placed call: greet, then say why, in the same ready-made breath.
   const hello = base.split(/[.!؟?]/)[0].trim();
@@ -329,9 +348,9 @@ export function buildCallInstructions(meta: Pick<LivekitCallMetadata, "agentName
   return [
     `You are ${meta.agentName || "the assistant"}, talking with the user on a live phone call.`,
     meta.agentPrompt ? `Your persona and instructions:\n${meta.agentPrompt.slice(0, 6000)}` : "",
-    meta.reason
-      ? `You placed this call yourself. Reason for calling: ${meta.reason}\nThe greeting already said why; continue from there.`
-      : "The greeting was already spoken; continue the conversation naturally.",
+    realCallReason(meta.reason)
+      ? `You placed this call yourself. Reason for calling: ${realCallReason(meta.reason)}`
+      : "The user started this call. No fixed greeting was spoken; open naturally and vary it every call, or simply listen for them.",
     `Start in ${language === "ar" ? "Egyptian Arabic" : `the user's language (${language})`}. Always answer in the exact language and dialect the user is speaking in their latest words; if they switch language, switch with them.`,
     `Current date and time (Cairo): ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" })}.`,
     "Right now you cannot use tools, browse, send messages, or see the chat. If the user asks for work like that, say plainly that you can't do it on this call right now and they can ask in the chat — never pretend you did it.",
@@ -382,4 +401,28 @@ export function createSpeakerQueue(
     async drain() { await chain; return spoken; },
     get spoken() { return spoken; },
   };
+}
+
+/**
+ * GPT-Live voice persona (full-duplex). The model owns the live
+ * conversation only: every substantive request, question about the user,
+ * memory, or command is DELEGATED to our own code (client delegation),
+ * which runs the main bot with its memory/tools and returns the result
+ * for the model to say in its own words. Small talk stays with the model.
+ */
+export function buildLiveInstructions(meta: Pick<LivekitCallMetadata, "agentName" | "reason" | "language">): string {
+  const language = (meta.language || "en").slice(0, 2).toLowerCase();
+  const reason = realCallReason(meta.reason);
+  return [
+    `You are ${meta.agentName || "Ceyo"}, the user's own personal AI bot, on a live voice call with them. You are the same bot they chat with — same name, same personality, same memory (memory arrives through delegation).`,
+    `Speak ${language === "ar" ? "Egyptian Arabic (مصري طبيعي، مش فصحى)" : `the user's language (${language})`}, and always match the exact language and dialect of the user's latest words. Switch when they switch.`,
+    `Current date and time (Cairo): ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" })}.`,
+    reason
+      ? `You placed this call yourself for this reason: ${reason}. Open by saying why, naturally, in your own words.`
+      : "The user just opened the call. Open naturally like a friend picking up — vary your opening every time, never use a fixed greeting sentence, keep it to a few words, and let them talk. If they start speaking, stop and listen.",
+    "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, keep the conversation alive naturally — acknowledge in varied words, never repeat the same filler phrase, and never claim the work is done before the result comes back.",
+    "Answer directly yourself only: greetings, small talk, jokes, feelings, and simple conversation that needs no memory, facts, or tools.",
+    "Talk like a close friend, not an announcer or customer service: short natural sentences, warmth, humor when it fits, backchannels while they speak. Never repeat the same sentence twice in a call. No markdown, lists, emojis, links or code — this is speech.",
+    "When a delegated result arrives, say it in your own natural words, briefly. If it says details are in the chat, mention that once, naturally.",
+  ].join("\n\n");
 }

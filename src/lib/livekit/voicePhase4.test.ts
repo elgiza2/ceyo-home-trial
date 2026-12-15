@@ -275,6 +275,8 @@ describe("greeting + speech cleaning", () => {
     }
     expect(callGreeting("ar")).toContain("أهلًا");
     expect(callGreeting("ar", "طلبك وصل")).toContain("طلبك وصل");
+    // Symbolic entry markers are never spoken as a call reason.
+    expect(callGreeting("ar", "assistant")).not.toContain("assistant");
   });
 
   it("cleanForSpeech strips links, markdown, lists, code and emoji", () => {

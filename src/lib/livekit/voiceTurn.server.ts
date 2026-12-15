@@ -299,7 +299,9 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           // progress (and consumes them) instead of starting a second brain.
           await db.from("messages").update({ metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, queued: true } })
             .eq("id", userMessageId).eq("user_id", body.userId);
-          speak(body.language.startsWith("ar") ? "تمام، سمعتك — هظبط اللي بعمله على كلامك." : "Got it — I'll adjust what I'm doing.");
+          // No canned queue sentence spoken (owner: same fixed line every
+          // turn). The words steer the running work; the live voice model
+          // acknowledges naturally in its own varied words.
           send({ type: "final", conversationId: conv.id, messageId: null, fullText: "", waiting: true });
           controller.close();
           return;

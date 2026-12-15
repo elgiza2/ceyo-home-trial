@@ -22,8 +22,8 @@ describe("LiveKit session constants", () => {
     expect(sttLanguageFor("ar")).toBe("ar-EG");
     expect(sttLanguageFor("en")).toBe("en");
     expect(sttLanguageFor("xx")).toBe("multi");
-    expect(LIVEKIT_LLM_MODEL).toBe("openai/gpt-4o-mini");
-    expect(LIVEKIT_LLM_FALLBACK_MODEL).toBe("google/gemini-2.5-flash");
+    expect(LIVEKIT_LLM_MODEL).toBe("openai/gpt-5.4-nano");
+    expect(LIVEKIT_LLM_FALLBACK_MODEL).toBe("google/gemini-3.1-flash-lite");
     expect(LIVEKIT_TTS_MODEL).toBe("cartesia/sonic-3.6");
     expect(LIVEKIT_TTS_FALLBACK_MODEL).toBe("inworld/inworld-tts-2");
     expect(LIVEKIT_DEFAULT_VOICE_ID).toMatch(/^[0-9a-f-]{36}$/);
@@ -98,13 +98,13 @@ describe("buildCallInstructions", () => {
   });
 
   it("asks for a short greeting when there is no call reason", () => {
-    expect(buildCallInstructions(base)).toContain("The greeting was already spoken");
+    expect(buildCallInstructions(base)).toContain("No fixed greeting was spoken");
   });
 
   it("opens with the reason when the bot placed the call", () => {
     const out = buildCallInstructions({ ...base, reason: "Your report is ready" });
     expect(out).toContain("You placed this call yourself. Reason for calling: Your report is ready");
-    expect(out).toContain("The greeting already said why");
+    expect(out).toContain("Reason for calling");
   });
 
   it.each([

@@ -46,6 +46,7 @@ import {
 } from "@livekit/agents";
 import {
   LIVEKIT_AGENT_NAME,
+  LIVEKIT_DUPLEX_MODEL,
   LIVEKIT_LLM_FALLBACK_MODEL,
   LIVEKIT_LLM_MODEL,
   STT_FALLBACK_LANGUAGES,
@@ -54,7 +55,8 @@ import {
   LIVEKIT_TTS_FALLBACK_MODEL,
   SpeechSentenceStream,
   buildCallInstructions,
-  callGreeting,
+  buildLiveInstructions,
+  realCallReason,
   chatMessageText,
   cleanForSpeech,
   createSpeakerQueue,
@@ -344,21 +346,36 @@ function memberTts(meta: LivekitCallMetadata, voiceId: string, ttsModel: string)
 function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
   const turnLlm = new CeyoTurnLLM(meta, postVoiceTurn, stats);
   const useTurnEndpoint = hasCallIdentity(meta) && Boolean(meta.turnUrl) && Boolean(voiceTurnSecret());
+  // Strongest natural live voice (owner order): GPT-Live 1.1 full-duplex
+  // on LiveKit Inference credits for one-to-one calls. Client delegation
+  // routes every substantive request to our signed voice-turn endpoint
+  // (main bot memory/tools/storage); the model owns only conversation.
+  // Group calls keep the pipeline (member voices in turn).
+  const useLive = useTurnEndpoint && !meta.groupId;
+  if (useLive) {
+    const session = new voice.AgentSession({
+      llm: new inference.DuplexModel({
+        model: LIVEKIT_DUPLEX_MODEL,
+        voice: "marin",
+        modelOptions: { delegation: "client" },
+      }),
+      // Explicit VAD so barge-in cuts playback fast (duplex requirement).
+      vad: new inference.VAD({ minSpeechDuration: 80, minSilenceDuration: 350, activationThreshold: 0.5 }),
+      turnHandling: { interruption: { mode: "adaptive", minDuration: 400, resumeFalseInterruption: true } },
+    });
+    return { session, turnLlm, useLive };
+  }
   const ttsInstances = meta.ttsModel === LIVEKIT_TTS_FALLBACK_MODEL
     ? [new inference.TTS({ model: LIVEKIT_TTS_FALLBACK_MODEL, language: meta.language })]
     : [
         new inference.TTS({
           model: meta.ttsModel,
-          // Sentinel ids (inworld:fa/sw) never reach Cartesia.
           voice: meta.voiceId && !meta.voiceId.includes(":") ? meta.voiceId : undefined,
           language: meta.language,
         }),
-        // Same-language fallback only: Inworld speaking the call language.
         new inference.TTS({ model: LIVEKIT_TTS_FALLBACK_MODEL, language: meta.language }),
       ];
   const session = new voice.AgentSession({
-    // Listen in the user's own language (Arabic = ar-EG monolingual).
-    // "multi" excludes Arabic and garbled it into another language.
     stt: new stt.FallbackAdapter({
       sttInstances: [
         new inference.STT({ model: LIVEKIT_STT_MODEL, language: sttLanguageFor(meta.language) }),
@@ -375,19 +392,31 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
       ],
     }),
     tts: new tts.FallbackAdapter({ ttsInstances }),
-    // Snappier turn-taking: default endpointing waited up to 3s of silence
-    // before answering, which felt like freezing. 350ms floor still lets
-    // natural pauses through; 1.8s ceiling caps the dead air.
-    turnHandling: { endpointing: { mode: "fixed", minDelay: 350, maxDelay: 1800 } },
+    // Preemptive generation OFF: our "LLM" is a server turn with side
+    // effects (stores the message, runs the chat loop). Starting it on a
+    // partial transcript locked the conversation for 45s and every later
+    // turn got a canned queue line (Hamza's 09:17 call). Turn detector +
+    // dynamic endpointing stop Egyptian pauses fragmenting sentences.
+    turnHandling: {
+      turnDetection: new inference.TurnDetector(),
+      endpointing: { mode: "dynamic", minDelay: 500, maxDelay: 2500 },
+      interruption: { mode: "adaptive", minDuration: 600, resumeFalseInterruption: true },
+      preemptiveGeneration: { enabled: false },
+    },
   });
-  return { session, turnLlm };
+  return { session, turnLlm, useLive };
 }
 
 export default defineAgent({
   entry: async (ctx: JobContext) => {
     const meta = parseDispatchMetadata(ctx.job.metadata);
     const stats: CallStats = { turns: 0, ttsChars: 0, startedAt: Date.now() };
-    const { session, turnLlm } = buildSession(meta, stats);
+    const { session, turnLlm, useLive } = buildSession(meta, stats);
+    // Live small talk answered directly by GPT-Live (not delegated) still
+    // lands in the same chat: pair user->assistant items and store them,
+    // skipping exchanges the delegation already stored server-side.
+    const delegatedTexts = new Set<string>();
+    let pendingDirectUser = "";
     session.on(voice.AgentSessionEventTypes.ConversationItemAdded, (ev) => {
       const item = ev.item;
       if (!item || typeof item !== "object" || !("role" in item)) return;
@@ -400,6 +429,14 @@ export default defineAgent({
         stats.pendingFallback = null;
         void postVoiceControl(meta, { kind: "store-turn", turnId: pending.turnId, transcript: pending.transcript, reply: text.slice(0, 4000) });
       }
+      if (useLive) {
+        if (role === "user") pendingDirectUser = text;
+        else if (pendingDirectUser && !delegatedTexts.has(pendingDirectUser.trim())) {
+          const transcript = pendingDirectUser;
+          pendingDirectUser = "";
+          void postVoiceControl(meta, { kind: "store-turn", turnId: crypto.randomUUID(), transcript, reply: text.slice(0, 4000) });
+        } else pendingDirectUser = "";
+      }
       const payload = new TextEncoder().encode(JSON.stringify({ role, text }));
       void ctx.room.localParticipant
         .publishData(payload, { reliable: true, topic: TURN_TOPIC })
@@ -408,6 +445,12 @@ export default defineAgent({
 
     // Important bot task updates during the call: packet to the client
     // (shows in chat) + a short spoken line. Same text is already in chat.
+    const speakLine = (line: string) => {
+      try {
+        if (useLive) (agent.duplexSession as any)?.appendCommentary?.(line);
+        else session.say(line, { addToChatCtx: false });
+      } catch { /* closing anyway */ }
+    };
     let lastTaskPoll = new Date().toISOString();
     const seenTaskUpdates = new Set<string>();
     const taskTimer = setInterval(() => {
@@ -422,7 +465,7 @@ export default defineAgent({
           if (ctx.room.localParticipant) await publishTaskUpdate(ctx.room as never, update);
           if (update.speak) {
             const line = cleanForSpeech(update.text).slice(0, 300);
-            if (line) { stats.ttsChars += line.length; session.say(line, { addToChatCtx: false }); }
+            if (line) { stats.ttsChars += line.length; speakLine(line); }
           }
         }
       })().catch(() => {});
@@ -433,11 +476,13 @@ export default defineAgent({
       const line = meta.language.startsWith("ar")
         ? "المكالمة وصلت لآخرها، نكمل في الشات على طول."
         : "We've reached the call limit — let's continue in the chat.";
-      try { session.say(line, { addToChatCtx: false }); } catch { /* closing anyway */ }
+      speakLine(line);
       setTimeout(() => { void session.close().catch(() => {}); }, 4000);
     }, meta.maxSeconds * 1000);
 
-    const agent = new CleanSpeechAgent({ instructions: buildCallInstructions(meta) });
+    const agent = new CleanSpeechAgent({
+      instructions: useLive ? buildLiveInstructions(meta) : buildCallInstructions(meta),
+    });
     // Group call voices: switch the agent TTS to the speaking member, say
     // the sentence, wait for playout — members never talk over each other.
     if (meta.groupId && meta.members.length) {
@@ -460,14 +505,57 @@ export default defineAgent({
       turnLlm.speakerVoice.interrupt = () => { try { currentHandle?.interrupt(true); } catch { /* stopped */ } };
     }
     // Proof in deploy logs of which language this call actually listens in.
-    console.log(`[ceyo-voice-agent] call language=${meta.language} stt=${sttLanguageFor(meta.language)} reason=${meta.reason}`);
+    console.log(`[ceyo-voice-agent] call language=${meta.language} live=${useLive} model=${useLive ? LIVEKIT_DUPLEX_MODEL : LIVEKIT_STT_MODEL} reason=${realCallReason(meta.reason)}`);
     try {
       await session.start({ agent, room: ctx.room });
-      // Instant ready-made greeting — no LLM generation, speaks immediately.
-      const greeting = callGreeting(meta.language, meta.reason);
-      stats.ttsChars += greeting.length;
-      session.say(greeting, { allowInterruptions: true, addToChatCtx: true });
-      void postVoiceControl(meta, { kind: "greeting", text: greeting });
+      if (useLive) {
+        // Client delegation: GPT-Live hands substantive work here; we run
+        // the main bot through the signed endpoint and feed sentences back
+        // as commentary for the model to say in its own words.
+        const live = agent.duplexSession as any;
+        live?.on?.("delegation_created", (delegation: any) => {
+          const transcript = String(delegation?.pendingTranscript || "").trim();
+          if (!transcript) return;
+          delegatedTexts.add(transcript);
+          stats.turns++;
+          const turnId = crypto.randomUUID();
+          void postVoiceTurn({
+            meta, turnId, transcript,
+            signal: new AbortController().signal,
+            onSentence: (sentence) => {
+              const clean = cleanForSpeech(sentence);
+              if (!clean) return;
+              stats.ttsChars += clean.length;
+              try { live.appendCommentary(clean.slice(0, 1200), { delegationId: delegation.id }); } catch { /* call closing */ }
+            },
+          }).catch((error) => {
+            console.error("[ceyo-voice-agent] delegation turn failed", error);
+            try {
+              live.appendCommentary(
+                meta.language.startsWith("ar")
+                  ? "قول للمستخدم بطبيعية إنك مقدرتش تنفذ دي دلوقتي وكلامه اتسجل في الشات."
+                  : "Tell the user naturally you could not do that right now and their words are saved in the chat.",
+                { delegationId: delegation.id },
+              );
+            } catch { /* call closing */ }
+          });
+        });
+        // No fixed greeting sentence (owner order): the model opens
+        // naturally and varies it, or listens if he speaks first.
+        try {
+          session.generateReply({
+            instructions: realCallReason(meta.reason)
+              ? "Open the call now: say naturally, in your own varied words, why you called. A few words only."
+              : "Open the call now like a friend picking up: a few natural words, different every time, never a fixed greeting formula. Then listen.",
+          });
+        } catch { /* model may already be speaking */ }
+      } else if (realCallReason(meta.reason)) {
+        // Bot-placed pipeline call: say the real reason, nothing canned.
+        const line = cleanForSpeech(realCallReason(meta.reason));
+        stats.ttsChars += line.length;
+        session.say(line, { allowInterruptions: true, addToChatCtx: false });
+      }
+      // User-started pipeline call: no greeting at all — listen first.
       await new Promise<void>((resolve) => {
         session.once(voice.AgentSessionEventTypes.Close, () => resolve());
       });

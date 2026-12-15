@@ -19,7 +19,7 @@
  * removed, timers cleared, listeners detached, room disconnected — so a
  * failed call never leaves a hot microphone or a ghost room behind.
  */
-import { LocalAudioTrack, Room, RoomEvent, Track } from "livekit-client";
+import { AudioPresets, LocalAudioTrack, Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "@/integrations/supabase/client";
 import { sharedAudioContext } from "@/lib/audio/voiceClient";
 import { TASK_UPDATE_TOPIC, parseVoiceTaskUpdate, type VoiceTaskUpdate } from "@/lib/ceyo/taskReliability";
@@ -172,7 +172,7 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
     // Mic capture in parallel with session + token fetch: permission and
     // device warm-up overlap the network instead of serializing after it.
     const micPromise = (opts.micPromise ?? navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 } },
     })).then((stream) => { micStream = stream; timing("mic-live"); if (ended) stream.getTracks().forEach((t) => t.stop()); return stream; });
     // A mic failure surfaces at publish time below; avoid unhandled rejection meanwhile.
     void micPromise.catch(() => {});
@@ -286,7 +286,7 @@ export async function startLivekitCall(opts: LiveCallOptions): Promise<RealtimeC
         const raw = stream.getAudioTracks()[0];
         if (!raw) throw new Error("Microphone did not start. Please retry.");
         micTrack = new LocalAudioTrack(raw);
-        await r.localParticipant.publishTrack(micTrack, { source: Track.Source.Microphone });
+        await r.localParticipant.publishTrack(micTrack, { source: Track.Source.Microphone, audioPreset: AudioPresets.music, dtx: false, red: true });
       })().catch(async (error) => {
         if (ended) throw error;
         // A permission/device failure cannot be fixed by asking again:

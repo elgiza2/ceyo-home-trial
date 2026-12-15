@@ -23,12 +23,12 @@ describe("call instructions", () => {
     expect(text).toContain("Layla");
     expect(text).toContain("Be kind.");
     expect(text).toContain("Egyptian Arabic");
-    expect(text).toContain("greeting was already spoken");
+    expect(text).toContain("No fixed greeting was spoken");
   });
   it("opens with the reason on a bot-initiated call", () => {
     const text = buildCallInstructions({ agentName: "Layla", agentPrompt: "", reason: "Your order shipped.", language: "en" });
     expect(text).toContain("Your order shipped.");
-    expect(text).toContain("greeting already said why");
+    expect(text).toContain("Reason for calling");
   });
 });
 
