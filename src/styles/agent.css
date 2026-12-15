@@ -13,13 +13,13 @@
   --ag-danger: hsl(var(--destructive));
   --ag-radius: 18px;
   --ag-shadow: 0 1px 2px hsl(240 10% 10% / 0.05);
-  --ag-c1: #ff6aa2;
-  --ag-c2: #8295ff;
-  --ag-c3: #389dff;
+  --ag-c1: #ec4899;
+  --ag-c2: #f472b6;
+  --ag-c3: #fbcfe8;
 }
 
-[data-agent-color="aurora"] { --ag-c1: #ff6aa2; --ag-c2: #8295ff; --ag-c3: #389dff; }
-[data-agent-color="ocean"]  { --ag-c1: #2f80ff; --ag-c2: #22c1e6; --ag-c3: #7cf2d6; }
+[data-agent-color="aurora"] { --ag-c1: #ec4899; --ag-c2: #f472b6; --ag-c3: #fbcfe8; }
+[data-agent-color="ocean"]  { --ag-c1: #ec4899; --ag-c2: #fb7185; --ag-c3: #fecdd3; }
 [data-agent-color="ember"]  { --ag-c1: #ff3d3d; --ag-c2: #ff7a1a; --ag-c3: #ffc23d; }
 [data-agent-color="mint"]   { --ag-c1: #10b981; --ag-c2: #5ee0a0; --ag-c3: #d4f86a; }
 [data-agent-color="sun"]    { --ag-c1: #f59e0b; --ag-c2: #fbbf24; --ag-c3: #fff1a8; }

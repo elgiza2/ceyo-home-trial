@@ -8,7 +8,7 @@ export type BotShape = { id: string; clip?: string; radius?: string; defaultHex:
 export const BOT_SHAPES: BotShape[] = [
   { id: "cloud", radius: "58% 52% 46% 54% / 60% 58% 44% 46%", defaultHex: "#ffffff" },
   { id: "heart", clip: "polygon(50% 94%,14% 60%,3% 42%,3% 24%,12% 10%,28% 5%,42% 10%,50% 22%,58% 10%,72% 5%,88% 10%,97% 24%,97% 42%,86% 60%)", defaultHex: "#ff2d46" },
-  { id: "ghost", clip: "polygon(50% 2%,74% 8%,90% 26%,96% 50%,96% 98%,80% 86%,64% 98%,50% 86%,36% 98%,20% 86%,4% 98%,4% 50%,10% 26%,26% 8%)", defaultHex: "#8a55ff" },
+  { id: "ghost", clip: "polygon(50% 2%,74% 8%,90% 26%,96% 50%,96% 98%,80% 86%,64% 98%,50% 86%,36% 98%,20% 86%,4% 98%,4% 50%,10% 26%,26% 8%)", defaultHex: "#ec4899" },
   { id: "bolt", clip: "polygon(58% 0%,18% 56%,46% 56%,36% 100%,84% 40%,54% 40%)", defaultHex: "#ffd60a" },
 ];
 
@@ -39,20 +39,20 @@ export const BOT_COLORS: { hex: string; agent: AgentColor }[] = [
   { hex: "#ff9f0a", agent: "sun" },
   { hex: "#14c96b", agent: "mint" },
   { hex: "#00b8a3", agent: "mint" },
-  { hex: "#1484ff", agent: "ocean" },
-  { hex: "#8a55ff", agent: "aurora" },
+  { hex: "#ec4899", agent: "ocean" },
+  { hex: "#ec4899", agent: "aurora" },
   { hex: "#ff2fa0", agent: "rose" },
   { hex: "#7a7a7a", agent: "mono" },
   { hex: "#ffd60a", agent: "sun" },
-  { hex: "#5ac8fa", agent: "ocean" },
+  { hex: "#fb7185", agent: "ocean" },
   { hex: "#30d158", agent: "mint" },
-  { hex: "#bf5af2", agent: "aurora" },
+  { hex: "#f472b6", agent: "aurora" },
   { hex: "#ff375f", agent: "rose" },
   { hex: "#a2845e", agent: "ember" },
 ];
 
 const FALLBACK: Record<AgentColor, string> = {
-  aurora: "#8a55ff", ocean: "#1484ff", ember: "#ff2d46", mint: "#14c96b", sun: "#ff9f0a", rose: "#ff2fa0", mono: "#7a7a7a",
+  aurora: "#ec4899", ocean: "#ec4899", ember: "#ff2d46", mint: "#14c96b", sun: "#ff9f0a", rose: "#ff2fa0", mono: "#7a7a7a",
 };
 
 export type BotLook = { shape: string; hex: string };
@@ -60,12 +60,24 @@ const KEY = "ceyo_bot_looks_v1";
 
 function readAll(): Record<string, BotLook> {
   if (typeof window === "undefined") return {};
-  try { return JSON.parse(window.localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; }
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(KEY) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, BotLook>) : {};
+  } catch { return {}; }
 }
+const HEX = /^#[0-9a-f]{6}$/i;
 
 export function setBotLook(id: string, look: BotLook) {
   if (typeof window === "undefined") return;
   try { window.localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [id]: look })); } catch { /* storage unavailable */ }
+}
+
+/** Blue/purple bot colours are removed (owner rule: no blue in the app,
+ *  pink #ec4899 is the Ceyo accent) — saved looks in those colours come
+ *  back as Ceyo pink instead of the weird colour. */
+const REMOVED_HEXES = new Set(["#1484ff", "#5ac8fa", "#8a55ff", "#bf5af2", "#8295ff", "#389dff", "#2f80ff", "#22c1e6"]);
+export function normalizeBotHex(hex: string): string {
+  return REMOVED_HEXES.has(hex.trim().toLowerCase()) ? "#ec4899" : hex;
 }
 
 function hash(value: string) { let h = 0; for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) | 0; return Math.abs(h); }
@@ -73,7 +85,8 @@ function hash(value: string) { let h = 0; for (let i = 0; i < value.length; i++)
 export function lookFor(agent: { id?: string; name: string; color?: AgentColor; isDefault?: boolean }): BotLook {
   if (agent.isDefault) return { shape: "cloud", hex: "#ffffff" };
   const stored = agent.id ? readAll()[agent.id] : undefined;
-  if (stored?.shape) return { ...stored, shape: normalizeBotShape(stored.shape) };
+  if (stored?.shape && typeof stored.shape === "string")
+    return { shape: normalizeBotShape(stored.shape), hex: typeof stored.hex === "string" && HEX.test(stored.hex) ? normalizeBotHex(stored.hex) : FALLBACK[agent.color || "mono"] };
   const seed = hash(agent.id || agent.name);
   return { shape: BOT_SHAPES[seed % BOT_SHAPES.length].id, hex: FALLBACK[agent.color || "mono"] };
 }
@@ -84,5 +97,6 @@ export function shapeStyle(look: BotLook): Record<string, string> {
 }
 
 export function agentColorFor(hex: string): AgentColor {
-  return BOT_COLORS.find((c) => c.hex === hex)?.agent || "mono";
+  const wanted = (hex || "").trim().toLowerCase();
+  return BOT_COLORS.find((c) => c.hex === wanted)?.agent || "mono";
 }

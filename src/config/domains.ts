@@ -60,15 +60,29 @@ export function isProductionHost(host: string): boolean {
   return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram;
 }
 
-/** Whether "/" should show the landing page. Previews can opt in with ?landing=1. */
-export function showsLanding(host: string, search = ""): boolean {
+/** True on a phone (Android app shell, mobile browser, or a small touch
+ *  screen). Hamza's rule (Dec 15, 2026): the landing page is desktop-only;
+ *  phones open the app itself directly. */
+export function isPhoneDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  if (isAndroidShell()) return true;
+  if (/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent || "")) return true;
+  return window.matchMedia?.("(pointer: coarse)").matches === true && window.innerWidth <= 820;
+}
+
+/** Whether "/" should show the landing page. Desktop only — phones go
+ *  straight to the app. Previews can opt in with ?landing=1. */
+export function showsLanding(host: string, search = "", phone = isPhoneDevice()): boolean {
+  if (phone) return false;
   if (surfaceFor(host) === "landing") return true;
   return !isProductionHost(host) && new URLSearchParams(search).get("landing") === "1";
 }
 
 /** On a landing domain only "/" and public pages stay; app paths move to the web app with the same path. */
-export function landingRedirect(host: string, path: string, search = ""): string | null {
+export function landingRedirect(host: string, path: string, search = "", phone = isPhoneDevice()): string | null {
   if (surfaceFor(host) !== "landing") return null;
+  // Phones never see the landing page: "/" on a landing host opens the app.
+  if (phone && path === "/") return withRef(host, `https://${DOMAINS.web}/${search}`);
   if (path === "/" || PUBLIC_PATHS.test(path)) return null;
   return withRef(host, `https://${DOMAINS.web}${path}${search}`);
 }
