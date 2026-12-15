@@ -6,7 +6,7 @@ import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, m
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { replyLanguageInstruction } from "./replyLanguage";
-import { citationNoteForTool, extractToolSources, formatReadPage, formatSearchResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
+import { citationNoteForTool, extractToolSources, filterStaleNews, formatReadPage, formatSearchResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
 export { appendSourcesIfMissing, extractToolSources, formatReadPage, formatSearchResults, missingSourcesBlock, SOURCE_CITATION_NOTE } from "./searchSources";
 import { createComputer, type Computer } from "@/lib/computer/e2b.server";
 import { normalizeLanguage } from "@/lib/computer/execution";
@@ -19,11 +19,11 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
-import { getSkill, searchSkills } from "./skills/index";
+import { getLibrarySkill as getSkill, searchLibrarySkills as searchSkills } from "./skills/library";
 import { loadSkillContent } from "./skills/loader";
 import { isInteractiveHandoff } from "./taskOutcome";
 import { userErrorText } from "@/lib/errors";
@@ -261,16 +261,18 @@ export async function newsSearch(topic: string, lang = "en"): Promise<string> {
   try {
     const { nimbleSearch } = await import("@/lib/search/nimbleCore.server");
     const results = await nimbleSearch(topic.trim() || "top news today", 12, 0, { focus: "news", timeRange: "week", timeoutMs: 12_000 });
-    if (results?.length) { const out = formatSearchResults(results); if (out) return out; }
+    // Freshness gate: newest first, and stale rows dropped when fresh ones
+    // exist (live Dec 15: 2023 stories were presented as today's news).
+    if (results?.length) { const out = formatSearchResults(filterStaleNews(results)); if (out) return out; }
   } catch { /* fall through to Google News RSS */ }
   const region = l === "ar" ? "EG" : "US";
   const base = topic.trim() ? `https://news.google.com/rss/search?q=${encodeURIComponent(topic.trim() + " when:7d")}&` : "https://news.google.com/rss?";
   const xml = await fetch(`${base}hl=${l}&gl=${region}&ceid=${region}:${l}`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => "");
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12).map((m) => {
     const g = (t: string) => strip((new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`).exec(m[1])?.[1] ?? "").replace(/<!\[CDATA\[|\]\]>/g, ""));
-    return { title: `${g("title")} (${g("source")}, ${g("pubDate")})`, url: g("link"), snippet: "" };
+    return { title: `${g("title")} (${g("source")})`, url: g("link"), snippet: "", date: g("pubDate") };
   });
-  return formatSearchResults(items) || "No fresh news found. Try web_search.";
+  return formatSearchResults(filterStaleNews(items)) || "No fresh news found. Try web_search.";
 }
 
 /** Read-only tools that may run at the same time when the model asks for several at once. */
@@ -959,10 +961,10 @@ async function runLoopCore(
     const newlyAvailable = hits.filter((h) => added.has(h.name)).map((h) => ({ name: h.name, description: h.description }));
     return JSON.stringify({ tools: newlyAvailable, note: newlyAvailable.length ? "These tools are now available; call them directly." : "No catalogue tool matches; use your other tools." });
   });
-  // Bundled skill library (353 playbooks): search the catalogue, then load one
+  // Bundled skill library (363 playbooks: 353 imported + 10 Ceyo originals): search the catalogue, then load one
   // playbook's full text. Only the loaded playbook reaches the model, so the
   // library never bloats the prompt — same on-demand pattern as find_tools.
-  addComputerTool("find_skills", "Search your built-in skill library (353 playbooks: coding, design, video, business, research, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.", { query: { type: "string" } }, ["query"], async (args) => {
+  addComputerTool("find_skills", "Search your built-in skill library (363 playbooks: coding, design, video, business, research, marketing, Arabic copywriting, study, travel, health, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.", { query: { type: "string" } }, ["query"], async (args) => {
     const hits = searchSkills(String(args?.query ?? ""), 5);
     return JSON.stringify({ skills: hits.map((h) => ({ id: h.id, name: h.name, description: h.description, category: h.category })), note: hits.length ? "Call load_skill with the best id to read its full steps." : "No skill matches; use your other tools." });
   });
@@ -1068,6 +1070,21 @@ async function runLoopCore(
   // An empty final step is retried once without tools on the independent Cerebras keys before it counts as a failure.
   let emptyRetried = false;
   let forceFallback = false;
+  // Providers that returned HTTP 200 with an EMPTY answer this run. An empty
+  // 200 counted as success (breaker reset, no rotation), so one exhausted
+  // provider (Cloudflare llama, live Dec 15) killed every reply instead of
+  // falling through to the next provider. Empty/dropped steps now exclude
+  // that provider and retry on a different one.
+  const excludedProviders = new Set<string>();
+  let emptyProviderRetries = 0;
+  // Real tool evidence gathered this run, for the honest salvage answer if
+  // the model/provider dies after the work succeeded (search+file collapse).
+  const evidenceNotes: Array<{ name: string; result: string }> = [];
+  const noteEvidence = (name: string, status: string, result: string) => {
+    if (status === "ok" && result.trim() && ["web_search", "news_search", "read_url", "calculate", "run_code", "create_routine"].includes(name)) {
+      evidenceNotes.push({ name, result: result.slice(0, 6000) });
+    }
+  };
   const turn = crypto.randomUUID().slice(0, 8);
   const lastUser = [...history].reverse().find((m: any) => m.role === "user") as any;
   const lastUserText = typeof lastUser?.content === "string" ? lastUser.content : Array.isArray(lastUser?.content) ? lastUser.content.map((p: any) => p?.text ?? "").join(" ") : "";
@@ -1119,6 +1136,15 @@ async function runLoopCore(
   };
   const pauseOutcome = (reason: "slice" | "waiting_user" | "cancelled" | "quota", detail?: string): LoopSliceOutcome =>
     ({ done: false, reason, ...(detail ? { detail } : {}), checkpoint: checkpointNow(), stepsUsed: totalSteps(), ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) });
+  /** Deliver gathered evidence honestly instead of a bare error (plain chat
+   *  only — background slices rethrow so job machinery can retry). Null
+   *  when there is nothing real to deliver. */
+  const salvageOutcome = (): LoopSliceOutcome | null => {
+    if (slice || signal.aborted || !evidenceNotes.length) return null;
+    const text = salvageAnswerText({ lang: taskLang(lastUserText), evidence: evidenceNotes, fileRequested: isFileRequest(lastUserText) });
+    emit({ id: `${turn}-salvage`, type: "agent.message", parts: [{ type: "text", text, stream_id: `${turn}-salvage` }] });
+    return doneOutcome(text);
+  };
   /** Slice budget spent (never interrupts a pending verification step). */
   const sliceExhausted = () => Boolean(slice) && !verifyPending && stepsThisSlice > 0
     && (stepsThisSlice >= (slice?.maxSteps ?? 0) || Date.now() > sliceDeadlineAt);
@@ -1143,18 +1169,52 @@ async function runLoopCore(
       if (isRouteTool(attempt.name)) routesTried.add(toolRoute(attempt.name));
       if (status !== "ok") toolErrors++;
       toolLedger.push(toolRecordFromResult(attempt.name, status === "ok" ? "ok" : "error", result));
+      noteEvidence(attempt.name, status, result);
       emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: attempt.name, status, result: result.slice(0, 30000) } });
       const found = status === "ok" ? collectSources(attempt.name, result) : [];
       // Inject as plain context, NOT an assistant tool_calls/tool transcript:
       // several pool providers 400 on synthetic tool transcripts (content:null)
       // and the reply died right after the search tool ran (live Dec 15).
       if (status === "ok" && found.length) {
-        messages.push({ role: "user", content: `[Server already ran the real ${attempt.name} for this request. Results:\n${capToolResultForModel(result)}\nAnswer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. If a claim is not in the sources, drop it.]` });
+        messages.push({ role: "user", content: `[Server already ran the real ${attempt.name} for this request. Today is ${new Date().toISOString().slice(0, 10)}. Results:\n${capToolResultForModel(result)}\nAnswer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. Each source shows its Date: NEVER present an old-dated source as today's or the latest news — if the freshest source is not from today/this week, say so plainly with its date. If a claim is not in the sources, drop it.]` });
         break;
       }
       if (attempt === attempts[attempts.length - 1]) {
         messages.push({ role: "user", content: "[Server ran the real search above and it returned no usable sources. Tell the user plainly, in their language, that the search found nothing fresh right now. Do NOT invent news, headlines, dates or links.]" });
       }
+    }
+  }
+
+  // Server-direct actions (live Dec 15): explicit exact-math, pasted-code-run
+  // and recurring-reminder asks are executed by the server BEFORE the first
+  // model step — the model claimed a run output, a created routine and a
+  // garbled product with no tool event behind any of them. The model only
+  // reports the real tool result injected here; the completion gate also
+  // blocks code_run/routine claims without that tool in the ledger.
+  if (!resume && !signal.aborted) {
+    const directActions: Array<{ name: string; args: Record<string, unknown>; note: string }> = [];
+    for (const expression of extractCalculations(lastUserText)) {
+      directActions.push({ name: "calculate", args: { expression }, note: `the exact result of ${expression}` });
+    }
+    const codeRun = extractCodeRunRequest(lastUserText);
+    if (codeRun) directActions.push({ name: "run_code", args: { code: codeRun.code, language: codeRun.language }, note: "the real output of running the user's code" });
+    const routine = parseRoutineRequest(lastUserText);
+    if (routine) directActions.push({ name: "create_routine", args: { ...routine }, note: "the saved routine (report its next_run_at_local)" });
+    for (const action of directActions) {
+      if (!seenTools.has(action.name) || opts.disabledTools?.has(action.name)) continue;
+      const cid = `server-${action.name}-${turn}-${toolsUsed}`;
+      emit({ id: `${cid}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: cid, tool_name: action.name, args: action.args } });
+      let result: string; let status = "ok";
+      try { result = await execOne(action.name, action.args); } catch (e) { result = userErrorText(e); status = "error"; }
+      toolsUsed++; lastTools.push(action.name);
+      if (isRouteTool(action.name)) routesTried.add(toolRoute(action.name));
+      if (status !== "ok") toolErrors++;
+      toolLedger.push(toolRecordFromResult(action.name, status === "ok" ? "ok" : "error", result));
+      noteEvidence(action.name, status, result);
+      emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: action.name, status, result: result.slice(0, 30000) } });
+      messages.push({ role: "user", content: status === "ok"
+        ? `[Server already ran the real ${action.name} for this request. Result: ${capToolResultForModel(result, 4000)}\nReport ${action.note} exactly as shown — copy numbers verbatim, never recompute or invent a different result. Do not claim anything beyond this result.]`
+        : `[Server tried the real ${action.name} for this request and it FAILED: ${result.slice(0, 500)}\nTell the user plainly, in their language, that it failed and why in simple words. Do NOT invent a result, output or saved reminder.]` });
     }
   }
 
@@ -1263,9 +1323,17 @@ async function runLoopCore(
     };
     let res: Response;
     try {
+      const usableKeys = (() => {
+        let pool = forceFallback ? (keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")).length ? keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")) : keys) : keys;
+        if (excludedProviders.size) {
+          const kept = pool.filter((k) => !excludedProviders.has(typeof k === "string" ? "cerebras" : (k.name ?? k.provider ?? "cerebras")));
+          if (kept.length) pool = kept;
+        }
+        return pool;
+      })();
       res = opts.chatModel
-        ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider)
-        : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")).length ? keys.filter((k) => typeof k === "string" || (k.provider !== "coarena" && k.name !== "meta")) : keys) : keys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
+        ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders)
+        : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
       if (!res.ok || !res.body) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
         console.error(`[agentLoop] provider ${res.status} step ${step} toolsUsed ${toolsUsed}: ${detail}`);
@@ -1319,6 +1387,8 @@ async function runLoopCore(
           step--;
           continue;
         }
+        const salvaged = salvageOutcome();
+        if (salvaged) return salvaged;
         throw new Error(`Something went wrong and I couldn't finish. Please send it again. [provider ${res.status}: ${detail.slice(0, 160)}]`);
       }
     } catch (error) {
@@ -1331,6 +1401,8 @@ async function runLoopCore(
         if (thisStepVerifies && verifyDraft) return verifyDraftFallback();
         console.warn("[agentLoop] all providers down:", error.message);
         if (slice) throw error;
+        const salvaged = salvageOutcome();
+        if (salvaged) return salvaged;
         const paused = error.userMessage(lastUserText, false);
         emit({ id: `${turn}-${step}-providers-down`, type: "agent.message", parts: [{ type: "text", text: paused, stream_id: `${turn}-${step}-providers-down` }] });
         // Bypass doneOutcome's completion gate: this is an honest paused
@@ -1355,6 +1427,8 @@ async function runLoopCore(
         console.warn("Verification step failed; returning the unverified draft", error);
         return verifyDraftFallback();
       }
+      const salvaged = salvageOutcome();
+      if (salvaged) return salvaged;
       throw error;
     }
     const reader = res.body.getReader();
@@ -1514,6 +1588,10 @@ async function runLoopCore(
       : Promise.resolve();
     if (dropped) {
       await recordTokens;
+      // A dropped verification step returns the intercepted draft — the
+      // finished answer must not die because its quality pass did.
+      if (thisStepVerifies && verifyDraft && !signal.aborted) return verifyDraftFallback();
+      if (lastProvider) excludedProviders.add(lastProvider.provider);
       // Text already on screen cannot be silently redone — but it also must
       // not kill the task. Keep it, tell the model to continue exactly
       // where it stopped, and redo the step on the next model.
@@ -1757,14 +1835,31 @@ async function runLoopCore(
       flush();
       if (!steer.length) {
         if (!text.trim()) {
-          if (!emptyRetried) {
-            emptyRetried = true;
-            forceFallback = true;
-            messages.push({ role: "user", content: "Your last reply was empty. Reply now with a complete final answer for the user, in their language, using what you already know and found. Do not call tools." });
+          // Empty VERIFICATION step (provider exhausted mid-check): the
+          // intercepted draft is a complete answer — return it. This was
+          // the search+file collapse: draft held, verify came back empty
+          // twice, and the whole reply threw instead of delivering.
+          if (thisStepVerifies && verifyDraft) return verifyDraftFallback();
+          // Empty 200 from a provider is a provider failure, not success:
+          // exclude that provider and retry the step on a different one
+          // (up to 3 distinct providers) before giving up.
+          if (emptyProviderRetries < 3 && lastProvider && !signal.aborted) {
+            excludedProviders.add(lastProvider.provider);
+            emptyProviderRetries++;
+            // Tool-free only once work exists (or none was asked): an empty
+            // first step on an action ask must retry WITH tools on the next
+            // provider, not talk its way to an invented result.
+            if (toolsUsed > 0 || !actionAsk) forceFallback = true;
+            if (!emptyRetried && forceFallback) {
+              emptyRetried = true;
+              messages.push({ role: "user", content: "Your last reply was empty. Reply now with a complete final answer for the user, in their language, using what you already know and found. Do not call tools." });
+            }
             step--;
             continue;
           }
           if (answer.trim()) return doneOutcome(answer);
+          const salvaged = salvageOutcome();
+          if (salvaged) return salvaged;
           throw new Error("The agent did not complete an answer. No success was recorded.");
         }
         return doneOutcome(answer);
@@ -1901,6 +1996,7 @@ async function runLoopCore(
       if (isRouteTool(c.name)) routesTried.add(toolRoute(c.name));
       if (status !== "ok") toolErrors++;
       toolLedger.push(toolRecordFromResult(c.name, status === "ok" ? "ok" : "error", result));
+      noteEvidence(c.name, status, result);
       emit({ id: `${c.id}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: c.id, tool_name: c.name, status, result: result.slice(0, 30000) } });
       const check = failures.record(c.name, args, status === "ok");
       const blocked = status === "ok" ? blockedPageNote(result) : null;

@@ -356,6 +356,14 @@ export function forcedToolCandidates(text: string): string[] {
     && /(ابحث|دور|search|look up|google|أخبار|اخبار|news|سعر|أسعار|اسعار|price|طقس|weather)/i.test(t);
   if (news) return ["news_search", "web_search"];
   if (search) return ["web_search", "news_search"];
+  // Explicit run-code / routine / exact-math asks: live Dec 15 the model
+  // claimed "الناتج من التشغيل هو 1060", "تم إنشاء تذكير وروتين" and a
+  // garbled 654321×789 with NO tool event behind any of them. Server-direct
+  // execution below covers the parseable forms; these forced candidates
+  // cover the rest (model must call the real tool first).
+  if (wantsCodeRun(t) && !extractCodeRunRequest(t)) return ["run_code"];
+  if (wantsRoutine(t) && !parseRoutineRequest(t)) return ["create_routine"];
+  if (wantsCalculation(t) && !extractCalculations(t).length) return ["calculate", "run_code"];
   const pdf = /\bpdf\b|بي دي اف/i.test(t);
   const file = isFileRequest(t);
   if (pdf && file) return ["generate_pdf", "save_file", "run_code"];
@@ -406,4 +414,265 @@ export function blockedPageNote(result: string): string | null {
   const head = result.slice(0, 1500);
   if (!/(just a moment\.\.\.|attention required|access denied|you don'?t have permission to access|verify you are (?:a )?human|are you a robot|enable javascript and cookies|captcha|request blocked|403 forbidden|status 403)/i.test(head)) return null;
   return "Note: this site blocked automated access (anti-bot page), so the content is NOT real. Don't retry the same site. Use another source: the search-result snippets you already have, a different shop/site, a price-comparison site, or the site's public API. Good-enough data with named sources beats no answer.";
+}
+
+/* ------------------------------------------------------------------ */
+/* Server-direct actions (live Dec 15 invented run/routine/math)       */
+/* ------------------------------------------------------------------ */
+
+/** Arabic-Indic + Eastern Arabic digits → Latin, thousand separators out. */
+export function latinDigits(text: string): string {
+  return (text || "")
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+}
+
+const RUN_VERB = /(شغّل|شغل|نفّذ|نفذ|جرّب الكود|run|execute)/i;
+const CODE_NOUN = /(كود|code|script|برنامج|بايثون|python|javascript|جافا ?سكريبت)/i;
+
+/** The user explicitly asked for code to be RUN (not just written/explained). */
+export function wantsCodeRun(text: string): boolean {
+  const t = text || "";
+  if (/```/.test(t) && RUN_VERB.test(t.replace(/```[\s\S]*?```/g, " "))) return true;
+  if (RUN_VERB.test(t) && CODE_NOUN.test(t)) return true;
+  // "اكتب كود … وشغّله / ونفّذه وقولي الناتج"
+  if (/(اكتب|اعمل|write|create)/i.test(t) && CODE_NOUN.test(t) && /(وشغ|ونف|ثم شغ|ثم نف|and run|then run|run it|execute it)/i.test(t)) return true;
+  return false;
+}
+
+/**
+ * A fenced code block the user pasted + an explicit run ask: the server can
+ * execute it verbatim before the first model step, so the output the model
+ * reports is the real stdout, never an invented number.
+ */
+export function extractCodeRunRequest(text: string): { code: string; language: string } | null {
+  const t = text || "";
+  if (!wantsCodeRun(t)) return null;
+  const block = /```([a-zA-Z0-9_+-]*)\s*\n([\s\S]*?)```/.exec(t);
+  if (!block) return null;
+  const code = block[2].trim();
+  if (!code || code.length > 50_000) return null;
+  const langRaw = (block[1] || "").toLowerCase();
+  const language = /^(py|python|python3)$/.test(langRaw) ? "python"
+    : /^(js|javascript|node|ts|typescript)$/.test(langRaw) ? "javascript"
+    : /^(sh|bash|shell|zsh)$/.test(langRaw) ? "bash"
+    : /بايثون|python/i.test(t) ? "python"
+    : /javascript|جافا ?سكريبت|node/i.test(t) ? "javascript"
+    : "python";
+  return { code, language };
+}
+
+const CALC_VERB = /(احسب|احسبلي|حساب|calculate|compute|كام يساوي|يساوي كام|ناتج|الجذر|square root|sqrt)/i;
+
+/** The user asked for an exact calculation (verb, sqrt, or a big-number expression). */
+export function wantsCalculation(text: string): boolean {
+  const t = latinDigits(text || "");
+  if (CALC_VERB.test(t) && /\d/.test(t)) return true;
+  return extractCalculations(t).length > 0;
+}
+
+/**
+ * Arithmetic expressions the server can hand to the calculate tool verbatim:
+ * "654321×789", "الجذر التربيعي لـ 144", "sqrt(2)", "15% من 200".
+ * A bare small expression ("2+2" in passing, a date, a phone number) is NOT
+ * hijacked — it needs a calc verb, a sqrt, a power, or a ≥4-digit operand.
+ */
+export function extractCalculations(text: string): string[] {
+  const t = latinDigits(text || "").replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const out: string[] = [];
+  const push = (expr: string) => {
+    const clean = expr.replace(/\s+/g, " ").trim();
+    if (clean && !out.includes(clean) && out.length < 6) out.push(clean);
+  };
+  // Square roots first (Arabic + English + symbol).
+  for (const m of t.matchAll(/(?:الجذر التربيعي|جذر)\s*(?:لـ|ل|من)?\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/g)) push(`sqrt(${m[1]})`);
+  for (const m of t.matchAll(/(?:square root of|sqrt|√)\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/gi)) push(`sqrt(${m[1]})`);
+  // Percent-of: "15% من 200" / "15% of 200".
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*%\s*(?:من|of)\s*(\d+(?:\.\d+)?)/gi)) push(`(${m[1]} / 100) * ${m[2]}`);
+  const hasVerb = CALC_VERB.test(t);
+  // Operator chains. ×/÷/− normalize to */- ; a lone "x" between numbers is ×.
+  const chain = /(?<![\d.])(\d+(?:\.\d+)?(?:\s*(?:[+\-*/×÷^%]|\bx\b)\s*-?\d+(?:\.\d+)?)+)(?![\d.])/gi;
+  for (const m of t.matchAll(chain)) {
+    const raw = m[1].trim();
+    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(raw.replace(/\s/g, ""))) continue; // a date
+    const operands = raw.match(/\d+(?:\.\d+)?/g) ?? [];
+    const big = operands.some((o) => o.replace(".", "").length >= 4);
+    if (!hasVerb && !big && !raw.includes("^")) continue;
+    push(raw.replace(/×/g, "*").replace(/÷/g, "/").replace(/\bx\b/gi, "*"));
+  }
+  return out;
+}
+
+/** Exact integer arithmetic (BigInt) for + - * / % ( ) — no float garbling
+ *  of big products. Returns null when the expression is not pure integer
+ *  arithmetic or a division is not exact (caller falls back to floats). */
+export function evaluateExactInteger(expression: string): string | null {
+  const src = (expression || "").replace(/\s+/g, "");
+  if (!/^[0-9+\-*/%()]+$/.test(src) || !/\d/.test(src)) return null;
+  let pos = 0;
+  const peek = () => src[pos];
+  function parseExpr(): bigint {
+    let v = parseTerm();
+    while (peek() === "+" || peek() === "-") { const op = src[pos++]; const r = parseTerm(); v = op === "+" ? v + r : v - r; }
+    return v;
+  }
+  function parseTerm(): bigint {
+    let v = parseFactor();
+    while (peek() === "*" || peek() === "/" || peek() === "%") {
+      const op = src[pos++]; const r = parseFactor();
+      if (op === "*") v = v * r;
+      else {
+        if (r === 0n) throw new Error("div0");
+        if (op === "/" && v % r !== 0n) throw new Error("inexact");
+        v = op === "/" ? v / r : v % r;
+      }
+    }
+    return v;
+  }
+  function parseFactor(): bigint {
+    if (peek() === "-") { pos++; return -parseFactor(); }
+    if (peek() === "+") { pos++; return parseFactor(); }
+    if (peek() === "(") { pos++; const v = parseExpr(); if (peek() !== ")") throw new Error("paren"); pos++; return v; }
+    const start = pos;
+    while (pos < src.length && /\d/.test(src[pos])) pos++;
+    if (start === pos) throw new Error("num");
+    return BigInt(src.slice(start, pos));
+  }
+  try {
+    const v = parseExpr();
+    return pos === src.length ? v.toString() : null;
+  } catch { return null; }
+}
+
+const RECURRING = /(كل يوم|يومي|كل أسبوع|كل اسبوع|أسبوعي|اسبوعي|كل ساعة|كل \d+|every day|daily|every week|weekly|every hour|every \d+)/i;
+
+/** Explicit reminder/routine ask (recurring or not). Imperative only: a
+ *  report ABOUT a daily routine must not create one. */
+export function wantsRoutine(text: string): boolean {
+  const t = latinDigits(text || "");
+  if (/(صحّيني|صحيني|wake me)/i.test(t)) return false; // wake-up call, not a routine
+  const imperative = /(فكّرني|فكرني|ذكّرني|ذكرني|remind me)/i.test(t)
+    || /(اعمل|اعملي|أنشئ|انشئ|جدول|عايز|محتاج|create|set up|schedule|want|need)[^.!؟?\n]{0,30}(روتين|تذكير|routine|reminder)/i.test(t);
+  return imperative && (RECURRING.test(t) || /(روتين|routine)/i.test(t));
+}
+
+export interface RoutineRequest {
+  title: string; goal: string;
+  interval_hours?: 24 | 168; interval_minutes?: number;
+  time_of_day?: string; day_of_week?: number;
+}
+
+const HOUR_WORDS: Record<string, number> = {
+  "واحدة": 1, "اتنين": 2, "اثنين": 2, "تلاتة": 3, "ثلاثة": 3, "أربعة": 4, "اربعة": 4,
+  "خمسة": 5, "ستة": 6, "سبعة": 7, "تمانية": 8, "ثمانية": 8, "تسعة": 9, "عشرة": 10,
+  "حداشر": 11, "اتناشر": 12, "اثنا عشر": 12,
+};
+const WEEKDAY_WORDS: Array<[RegExp, number]> = [
+  [/(الأحد|الاحد|sunday)/i, 0], [/(الاتنين|الاثنين|الإثنين|monday)/i, 1],
+  [/(التلات|الثلاثاء|tuesday)/i, 2], [/(الأربع|الاربعاء|الأربعاء|wednesday)/i, 3],
+  [/(الخميس|thursday)/i, 4], [/(الجمعة|friday)/i, 5], [/(السبت|saturday)/i, 6],
+];
+
+/** Pad/trim a phrase to an exact word count (routine title=4, goal=6). */
+function exactWords(phrase: string, count: number, filler: string[]): string {
+  const words = phrase.split(/\s+/).filter(Boolean).slice(0, count);
+  for (const f of filler) { if (words.length >= count) break; if (!words.includes(f)) words.push(f); }
+  while (words.length < count) words.push(filler[words.length % filler.length] || "مهم");
+  return words.join(" ");
+}
+
+/**
+ * Parse a recurring reminder/routine the server can create directly:
+ * "فكرني كل يوم الساعة 9 الصبح أشرب ميه", "remind me every Monday at 9am to
+ * review sales", "كل 30 دقيقة فكرني أقوم أتحرك". One-off reminders return
+ * null (forced create_routine lets the model decide) — never silently turn
+ * "بكرة" into a daily routine server-side.
+ */
+export function parseRoutineRequest(text: string): RoutineRequest | null {
+  const raw = latinDigits(text || "");
+  if (!wantsRoutine(raw) || !RECURRING.test(raw)) return null;
+  const ar = /[\u0600-\u06FF]/.test(raw);
+  let interval_hours: 24 | 168 | undefined;
+  let interval_minutes: number | undefined;
+  const everyN = /كل\s+(\d+)\s*(دقيقة|دقائق|دقايق|minutes?|mins?)/i.exec(raw) || /every\s+(\d+)\s*(minutes?|mins?)/i.exec(raw);
+  const everyH = /كل\s+(\d+)\s*(ساعة|ساعات|hours?)/i.exec(raw) || /every\s+(\d+)\s*hours?/i.exec(raw);
+  if (everyN) interval_minutes = Math.min(10080, Math.max(5, Number(everyN[1])));
+  else if (everyH) interval_minutes = Math.min(10080, Math.max(5, Number(everyH[1]) * 60));
+  else if (/(كل ساعة|every hour)/i.test(raw)) interval_minutes = 60;
+  else if (/(كل أسبوع|كل اسبوع|أسبوعي|اسبوعي|every week|weekly)/i.test(raw)) interval_hours = 168;
+  else interval_hours = 24;
+  // Clock time: الساعة 9 / الساعة تسعة الصبح / 9:30 pm / at 9am.
+  let time_of_day: string | undefined;
+  const clock = /(?:الساعة|الساعه|at)\s+(\d{1,2})(?::(\d{2}))?\s*(الصبح|صباحا|صباحاً|am|بالليل|مساء|مساءً|pm|الظهر|العصر|المغرب)?/i.exec(raw)
+    || /(\d{1,2})(?::(\d{2}))\s*(am|pm|الصبح|صباحا|مساء|بالليل)?/i.exec(raw)
+    || /(\d{1,2})\s*(am|pm)\b/i.exec(raw);
+  const hourWord = /(?:الساعة|الساعه)\s+(واحدة|اتنين|اثنين|تلاتة|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة|حداشر|اتناشر)\s*(الصبح|صباحا|بالليل|مساء|الظهر|العصر|المغرب)?/.exec(raw);
+  const applyMeridiem = (h: number, marker?: string) => {
+    const m = (marker || "").toLowerCase();
+    if (/(pm|مساء|بالليل|العصر|المغرب)/.test(m) && h < 12) return h + 12;
+    if (/(am|الصبح|صباحا)/.test(m) && h === 12) return 0;
+    if (/الظهر/.test(m) && h < 12) return h + 12;
+    return h;
+  };
+  if (clock) {
+    const h = applyMeridiem(Number(clock[1]), clock[3]);
+    const min = Number(clock[2] ?? 0);
+    if (h <= 23 && min <= 59) time_of_day = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  } else if (hourWord) {
+    const h = applyMeridiem(HOUR_WORDS[hourWord[1]] ?? 9, hourWord[2]);
+    time_of_day = `${String(h).padStart(2, "0")}:00`;
+  }
+  let day_of_week: number | undefined;
+  if (interval_hours === 168) {
+    for (const [re, day] of WEEKDAY_WORDS) if (re.test(raw)) { day_of_week = day; break; }
+    // create_routine refuses a named weekday with no clock time; without a
+    // time we keep the weekday out of title/goal and let it run weekly.
+    if (day_of_week !== undefined && !time_of_day) day_of_week = undefined;
+  }
+  // Task phrase: strip command + schedule words, keep what to be reminded of.
+  const task = raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/(فكّرني|فكرني|ذكّرني|ذكرني|اعمل|اعملي|أنشئ|انشئ|جدول|روتين|تذكير|remind me|reminder|routine|schedule|create|set up)/gi, " ")
+    .replace(/(كل يوم|يومياً|يومي|كل أسبوع|كل اسبوع|أسبوعي|اسبوعي|كل ساعة|every day|daily|every week|weekly|every hour)/gi, " ")
+    .replace(/كل\s+\d+\s*(دقيقة|دقائق|دقايق|ساعة|ساعات)/g, " ")
+    .replace(/every\s+\d+\s*(minutes?|mins?|hours?)/gi, " ")
+    .replace(/(?:الساعة|الساعه|at)\s+\d{1,2}(?::\d{2})?\s*(الصبح|صباحا|صباحاً|am|بالليل|مساء|مساءً|pm|الظهر|العصر|المغرب)?/gi, " ")
+    .replace(/(?:الساعة|الساعه)\s+(واحدة|اتنين|اثنين|تلاتة|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة|حداشر|اتناشر)\s*(الصبح|صباحا|بالليل|مساء|الظهر|العصر|المغرب)?/g, " ")
+    .replace(/(الأحد|الاحد|الاتنين|الاثنين|الإثنين|التلات|الثلاثاء|الأربع|الأربعاء|الخميس|الجمعة|السبت|sunday|monday|tuesday|wednesday|thursday|friday|saturday)/gi, " ")
+    .replace(/[،,.!؟?؛:]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const base = task || (ar ? "التذكير المطلوب" : "the requested reminder");
+  return {
+    title: exactWords(base, 4, ar ? ["تذكير", "مهم", "يومي", "جدا"] : ["reminder", "important", "daily", "task"]),
+    goal: exactWords(base, 6, ar ? ["من", "فضلك", "نفذ", "المهمة", "دي", "دلوقتي"] : ["please", "do", "this", "task", "right", "now"]),
+    ...(interval_minutes ? { interval_minutes } : { interval_hours: interval_hours ?? 24 }),
+    ...(time_of_day ? { time_of_day } : {}),
+    ...(day_of_week !== undefined ? { day_of_week } : {}),
+  };
+}
+
+/**
+ * Honest salvage answer when the model/provider dies AFTER real tool work
+ * succeeded (search+file collapse, live Dec 15): deliver the evidence that
+ * exists and say plainly what did not finish — never a bare error that
+ * throws away a successful search, and never a completion claim.
+ */
+export function salvageAnswerText(input: {
+  lang: "ar" | "en";
+  evidence: Array<{ name: string; result: string }>;
+  fileRequested?: boolean;
+}): string {
+  const ar = input.lang === "ar";
+  const blocks = input.evidence
+    .filter((e) => e.result.trim())
+    .slice(-3)
+    .map((e) => e.result.replace(/\n*\[Server already ran[\s\S]*$/, "").trim().slice(0, 3500));
+  const head = ar
+    ? `معلش، حصلت مشكلة عندي في آخر خطوة ومقدرتش أكمل الصياغة${input.fileRequested ? " ولا أجهز الملف" : ""}، بس الشغل اللي اتعمل فعلًا موجود هنا:\n\n`
+    : `Sorry — something broke on my side at the last step and I couldn't finish the write-up${input.fileRequested ? " or prepare the file" : ""}, but the work that actually got done is here:\n\n`;
+  const tail = ar
+    ? "\n\nقول «كمل» وهكمل من النقطة دي."
+    : "\n\nSay \"continue\" and I'll pick up from here.";
+  return head + blocks.join("\n\n") + tail;
 }

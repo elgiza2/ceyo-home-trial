@@ -1,24 +1,29 @@
 # Ceyo skill library
 
-The Ceyo agent's built-in skill playbooks: **353** of the **358** playbooks found
-in Muse's skill library (301 custom + 52 system). The 5 not imported are listed
-in `SKIPPED.md` — all five only work inside Muse itself.
+The Ceyo agent's built-in skill playbooks: **363** in total — **353** of the
+**358** playbooks found in Muse's skill library (301 custom + 52 system; the 5
+not imported are listed in `SKIPPED.md`, all five only work inside Muse
+itself) plus **10 original Ceyo playbooks** written for Ceyo bots
+(`ceyoPlaybooks.ts` + `content-ceyo/`: sourced research reports, spreadsheets
+and budgets, marketing plans, Arabic copywriting, file analysis, meetings and
+follow-up, customer support, study coach, travel planning, health and fitness
+basics).
 
 ## How the agent uses them
 
-The agent does **not** get all 353 playbooks in its prompt — that would be
+The agent does **not** get all 363 playbooks in its prompt — that would be
 ~2.6 MB of text on every turn. Instead it works on demand, exactly like the
 existing `find_tools` catalogue:
 
 1. The system prompt (`src/lib/ceyo/prompt.ts`) tells the agent it has a
-   353-playbook library and to search it when a task matches a specialised
+   363-playbook library and to search it when a task matches a specialised
    workflow.
-2. `find_skills` (in `src/lib/ceyo/agentLoop.server.ts`) searches the catalogue
-   in `index.ts` — id, name, when-to-use description, keywords — and returns
-   the best 5 matches.
+2. `find_skills` (in `src/lib/ceyo/agentLoop.server.ts`) searches the merged
+   catalogue in `library.ts` — the generated `index.ts` plus the Ceyo
+   originals in `ceyoPlaybooks.ts` — and returns the best 5 matches.
 3. `load_skill` loads the one matching playbook's full text from
-   `content/<id>.md` (lazy `?raw` import, one chunk per skill) and the agent
-   follows its steps using its own Ceyo tools.
+   `content/<id>.md` or `content-ceyo/<id>.md` (lazy `?raw` import, one chunk
+   per skill) and the agent follows its steps using its own Ceyo tools.
 
 This is separate from the per-bot custom skills in the `bot_skills` database
 table (taught by the owner in BotBrain, appended to the prompt, capped at 30
@@ -29,8 +34,11 @@ bot — primary, specialist, group member and delegated bot — gets it through
 ## Files
 
 - `index.ts` — GENERATED catalogue (metadata only). Regenerate, don't edit.
-- `content/<id>.md` — verbatim copy of each skill's `SKILL.md`.
-- `loader.ts` — lazy loader for one playbook's full text.
+- `content/<id>.md` — verbatim copy of each imported skill's `SKILL.md`.
+- `ceyoPlaybooks.ts` + `content-ceyo/<id>.md` — Ceyo's own original playbooks
+  (hand-written; add new ones here, never in `content/`).
+- `library.ts` — merges both catalogues for search/lookup.
+- `loader.ts` — lazy loader for one playbook's full text (both folders).
 - `skills.test.ts` — catalogue + loader tests.
 - `SKIPPED.md` — the 5 skipped skills and why.
 
@@ -42,7 +50,11 @@ python3 ~/workspace/ceyo-skills-package/generate.py
 
 Sources are read-only (`~/workspace/custom-skills`, `/opt/muse/skills`).
 Regeneration rewrites `index.ts`, `content/` and `SKIPPED.md`; `loader.ts`,
-`README.md` and `skills.test.ts` are hand-written and kept.
+`library.ts`, `ceyoPlaybooks.ts`, `content-ceyo/`, `README.md` and
+`skills.test.ts` are hand-written and kept — the Ceyo originals survive
+regeneration untouched. Note: regeneration imports *every* skill currently in
+the source folders, so review new source skills (some are Muse-internal)
+before running it; do not regenerate just to add a Ceyo playbook.
 
 ## Adaptation note
 

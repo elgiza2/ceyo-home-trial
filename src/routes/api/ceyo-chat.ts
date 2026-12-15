@@ -24,14 +24,14 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     if (!conv) return new Response("Not found", { status: 404 });
     let status: import("@/lib/ceyo/usage.server").UsageStatus;
     try { status = await (await import("@/lib/ceyo/usage.server")).getUsageStatus(db, userId); }
-    catch (error) { return chatFailure(`${error instanceof Error ? error.message : "Could not check usage"} ${chatDiag(error)}`, "usage_unavailable"); }
+    catch (error) { console.error("[ceyo-chat] usage check failed:", chatDiag(error)); return chatFailure("Something went wrong on my side. Your message is saved; please try again in a moment.", "usage_unavailable"); }
     if (!status.hasAccess) return (await import("@/lib/ceyo/subscribeGate.server")).subscribeGateReply(db, userId, conv, status);
     const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, MemoryUnavailableError } = await import("@/lib/ceyo/chatTurn.server");
     let ctx: Awaited<ReturnType<typeof loadChatTurnContext>>;
     try {
       ctx = await loadChatTurnContext(db, { userId, conv, timeZone: input.data.timeZone });
     } catch (error) {
-      if (error instanceof MemoryUnavailableError) return chatFailure(`Could not load saved memory. Your message is saved; please try again later. ${chatDiag(error)}`, "memory_unavailable");
+      if (error instanceof MemoryUnavailableError) { console.error("[ceyo-chat] memory load failed:", chatDiag(error)); return chatFailure("I couldn't load my saved memory just now. Your message is saved; please try again in a moment.", "memory_unavailable"); }
       throw error;
     }
     const { bot, cursor, history, contextCheckpoint, primary, latestUser, system } = ctx;
@@ -208,15 +208,16 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
           : /connection dropped|fetch failed|network/i.test(detail) ? "الاتصال وقع لحظة، ابعت تاني وهكمل من حيث وقفت."
           : /provider (400|413|422)/.test(detail) ? "المحادثة دي بقت طويلة أوي على النموذج، جرّب تبعت تاني أو ابدأ محادثة جديدة."
           : "حصلت مشكلة عندي ومقدرتش أكمل الرد ده.";
-        // Temporary safe diagnostic (code + redacted detail, no secrets) so a
-        // broken reply shows its real cause in-chat instead of a generic note.
+        // The diagnostic stays in server logs + message metadata ONLY —
+        // live Dec 15 users saw raw "[diag: unknown — Error: …]" in chat.
         const diag = chatDiag(error);
-        const note = arabicUser ? `${arReason} تقدمك محفوظ — قول «كمل» وهكمل من حيث وقفت. ${diag}` : `${reason} Progress is saved — say "continue" and I'll pick up where I stopped. ${diag}`;
+        console.error("[ceyo-chat] reply diag:", diag);
+        const note = arabicUser ? `${arReason} تقدمك محفوظ — قول «كمل» وهكمل من حيث وقفت.` : `${reason} Progress is saved — say "continue" and I'll pick up where I stopped.`;
         if (userStopped && !events.some(e => e.type === "agent.message" || e.type === "agent.tool_result")) await db.from("messages").delete().eq("id", rid).eq("user_id", userId);
         else {
           const final = { id: `${rid}-incomplete`, type: "agent.message", parts: [{ type: "text", text: (events.some((e) => e.type === "agent.message") ? "\n\n" : "") + note, stream_id: `${rid}-incomplete` }] };
           if (!userStopped) { try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(final)}\n\n`)); } catch { /* closed */ } }
-          await db.from("messages").upsert({ id: rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: note, metadata: { incomplete: true, error: reason, error_detail: error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 500) : String(error).slice(0, 500), transcript: [...events, final] } as never }, { onConflict: "id" });
+          await db.from("messages").upsert({ id: rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: note, metadata: { incomplete: true, error: reason, diag, error_detail: error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 500) : String(error).slice(0, 500), transcript: [...events, final] } as never }, { onConflict: "id" });
         }
         // Phase 2: the tracked record fails explicitly too, and the user
         // gets a push — a failed task is never silent.
@@ -231,7 +232,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         } else if (registry && trackedTask.registered && userStopped) {
           await registry.updateTrackedTask(db, trackedTask, { status: "cancelled", progress: { phase: "cancelled", finishedAt: new Date().toISOString() } }).catch(() => false);
         }
-        if (!runSignal.aborted) emit({ id: `${rid}-error`, type: "session.error", message: `${error instanceof Error ? (/^(fetch failed|network|terminated)/i.test(error.message) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : /[a-z]{4}/i.test(error.message) ? "Something went wrong and I couldn't finish. Please send it again." : error.message) : "I couldn't finish. Please send it again."} ${diag}` });
+        if (!runSignal.aborted) emit({ id: `${rid}-error`, type: "session.error", message: `${error instanceof Error ? (/^(fetch failed|network|terminated)/i.test(error.message) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : /[a-z]{4}/i.test(error.message) ? "Something went wrong and I couldn't finish. Please send it again." : error.message) : "I couldn't finish. Please send it again."}` });
       }
       if (failed || runSignal.aborted || needsBrowserLogin(events)) break;
       // Queue: messages sent while this reply ran each get their own answer, in order.

@@ -398,7 +398,7 @@ export function toolLabel(name: string, lang: TaskLang): string {
   return TOOL_LABELS[name]?.[lang] ?? (lang === "ar" ? "جزء من الشغل" : "part of the work");
 }
 
-export type ClaimCategory = "send" | "publish" | "book" | "file" | "generic";
+export type ClaimCategory = "send" | "publish" | "book" | "file" | "code_run" | "routine" | "generic";
 
 /**
  * Completion claims by category (Arabic + English). A send/book/publish/
@@ -410,6 +410,10 @@ const CLAIM_PATTERNS: { category: ClaimCategory; re: RegExp }[] = [
   { category: "publish", re: /(تم النشر|نشرتها|نشرته|الموقع (?:بقى )?(?:لايف|شغال|منشور)|الصفحة (?:بقت )?(?:لايف|منشورة)|site is live|website is live|it'?s live|now live|published|deployed)/i },
   { category: "book", re: /(تم الحجز|حجزت|تم الشراء|اشتريت|طلبته|طلبتها|تم الطلب|booked|booking (?:is )?confirmed|reservation (?:is )?confirmed|ordered it|purchased)/i },
   { category: "file", re: /(الملف جاهز|جهزت الملف|عملت الملف|حفظت الملف|تم حفظ الملف|تم إنشاء الملف|تم انشاء الملف|أنشأت ملف|انشأت ملف|قمت بإنشاء ملف|قمت بانشاء ملف|إنشاء ملف تقرير|file is ready|saved the file|created the file|pdf is ready)/i },
+  // Live Dec 15: "الناتج من التشغيل هو 1060" and "تم إنشاء تذكير وروتين"
+  // shipped with NO tool event — neither phrasing matched the old patterns.
+  { category: "code_run", re: /(الناتج من التشغيل|ناتج التشغيل|شغّلت الكود|شغلت الكود|نفّذت الكود|نفذت الكود|تم تشغيل الكود|الكود اشتغل|output of running|i ran the code|ran the code|code (?:ran|executed)|execution (?:output|result) is)/i },
+  { category: "routine", re: /(تم إنشاء (?:تذكير|روتين)|تم انشاء (?:تذكير|روتين)|أنشأت (?:تذكير|روتين)|انشأت (?:تذكير|روتين)|عملت(?:لك)? (?:تذكير|روتين)|جدولت(?:ه|ها|لك)?|سجلت التذكير|التذكير (?:اتعمل|اتسجل|جاهز)|الروتين (?:اتعمل|اتسجل|جاهز)|هفكّرك|هفكرك كل|reminder (?:is )?(?:set|created)|routine (?:is )?(?:set|created|saved)|i(?:'ll| will) remind you)/i },
   { category: "generic", re: /(خلصت|خلصتها|خلصته|عملتها|عملته|أنجزت|انجزت|تم بنجاح|تم التنفيذ|سجلت|جهزت لك|جهزتها|الموقع جاهز|الصفحة جاهزة|كل حاجة جاهزة|النتيجة جاهزة|بقى جاهز|بقت جاهزة|جاهز دلوقتي|جاهزة دلوقتي|تمام جاهز|لقد قمت بـ|قمت بالبحث|بحثت في الإنترنت|بحثت في الانترنت|وجدت بعض الأخبار|all done|done!|completed|finished|successfully|all set|it'?s ready|ready now)/i },
 ];
 /** Bare "جاهز/ready" counts only as a standalone verdict, not "جاهز أساعدك". */
@@ -496,6 +500,11 @@ export function completionGate(input: {
   if (claims && (input.actionAsk || evidence.length > 0)) {
     const missing = claimCategories.filter((category) => {
       if (category === "generic") return ok.length === 0;
+      // Code-run / routine claims need THAT tool's success by name: a
+      // search or any other "action" never proves code ran or a reminder
+      // was saved.
+      if (category === "code_run") return !ok.some((r) => r.name === "run_code");
+      if (category === "routine") return !ok.some((r) => ["create_routine", "update_routine", "set_routine_active", "call_user"].includes(r.name));
       return !ok.some((r) => {
         const c = recordCategory(r);
         return c === category || c === "action";

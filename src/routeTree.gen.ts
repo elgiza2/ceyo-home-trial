@@ -27,6 +27,7 @@ import { Route as SubscriptionTermsRouteImport } from './routes/subscription-ter
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiAnythingRouteImport } from './routes/api/anything'
+import { Route as ApiAtomTraceRouteImport } from './routes/api/atom-trace'
 import { Route as ApiBillingRouteImport } from './routes/api/billing'
 import { Route as ApiBotProfileRouteImport } from './routes/api/bot-profile'
 import { Route as ApiCallFollowupRouteImport } from './routes/api/call-followup'
@@ -50,14 +51,11 @@ import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
 import { Route as ApiRenderPdfRouteImport } from './routes/api/render-pdf'
-import { Route as ApiTradeableAssetsRouteImport } from './routes/api/tradeable-assets'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiVideoCallRouteImport } from './routes/api/video-call'
 import { Route as ApiVoiceRouteImport } from './routes/api/voice'
 import { Route as ApiVoiceTranscribeRouteImport } from './routes/api/voice-transcribe'
 import { Route as ApiVoiceTurnRouteImport } from './routes/api/voice-turn'
-import { Route as ApiWalletRouteImport } from './routes/api/wallet'
-import { Route as ApiWalletActionRouteImport } from './routes/api/wallet-action'
 import { Route as ApiWebSearchRouteImport } from './routes/api/web-search'
 import { Route as ArIndexRouteImport } from './routes/ar.index'
 import { Route as ArCountryRouteImport } from './routes/ar.$country'
@@ -208,6 +206,11 @@ const ApiAnythingRoute = ApiAnythingRouteImport.update({
   path: '/api/anything',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAtomTraceRoute = ApiAtomTraceRouteImport.update({
+  id: '/api/atom-trace',
+  path: '/api/atom-trace',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBillingRoute = ApiBillingRouteImport.update({
   id: '/api/billing',
   path: '/api/billing',
@@ -323,11 +326,6 @@ const ApiRenderPdfRoute = ApiRenderPdfRouteImport.update({
   path: '/api/render-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTradeableAssetsRoute = ApiTradeableAssetsRouteImport.update({
-  id: '/api/tradeable-assets',
-  path: '/api/tradeable-assets',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   id: '/api/transcribe',
   path: '/api/transcribe',
@@ -351,16 +349,6 @@ const ApiVoiceTranscribeRoute = ApiVoiceTranscribeRouteImport.update({
 const ApiVoiceTurnRoute = ApiVoiceTurnRouteImport.update({
   id: '/api/voice-turn',
   path: '/api/voice-turn',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWalletRoute = ApiWalletRouteImport.update({
-  id: '/api/wallet',
-  path: '/api/wallet',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWalletActionRoute = ApiWalletActionRouteImport.update({
-  id: '/api/wallet-action',
-  path: '/api/wallet-action',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebSearchRoute = ApiWebSearchRouteImport.update({
@@ -686,6 +674,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/api/anything': typeof ApiAnythingRoute
+  '/api/atom-trace': typeof ApiAtomTraceRoute
   '/api/billing': typeof ApiBillingRoute
   '/api/bot-profile': typeof ApiBotProfileRoute
   '/api/call-followup': typeof ApiCallFollowupRoute
@@ -709,14 +698,11 @@ export interface FileRoutesByFullPath {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
-  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
   '/api/voice-turn': typeof ApiVoiceTurnRoute
-  '/api/wallet': typeof ApiWalletRoute
-  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -796,6 +782,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/api/anything': typeof ApiAnythingRoute
+  '/api/atom-trace': typeof ApiAtomTraceRoute
   '/api/billing': typeof ApiBillingRoute
   '/api/bot-profile': typeof ApiBotProfileRoute
   '/api/call-followup': typeof ApiCallFollowupRoute
@@ -819,14 +806,11 @@ export interface FileRoutesByTo {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
-  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
   '/api/voice-turn': typeof ApiVoiceTurnRoute
-  '/api/wallet': typeof ApiWalletRoute
-  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -907,6 +891,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/api/anything': typeof ApiAnythingRoute
+  '/api/atom-trace': typeof ApiAtomTraceRoute
   '/api/billing': typeof ApiBillingRoute
   '/api/bot-profile': typeof ApiBotProfileRoute
   '/api/call-followup': typeof ApiCallFollowupRoute
@@ -930,14 +915,11 @@ export interface FileRoutesById {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
-  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
   '/api/voice-turn': typeof ApiVoiceTurnRoute
-  '/api/wallet': typeof ApiWalletRoute
-  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -1019,6 +1001,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/welcome'
     | '/api/anything'
+    | '/api/atom-trace'
     | '/api/billing'
     | '/api/bot-profile'
     | '/api/call-followup'
@@ -1042,14 +1025,11 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
-    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-transcribe'
     | '/api/voice-turn'
-    | '/api/wallet'
-    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1129,6 +1109,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/welcome'
     | '/api/anything'
+    | '/api/atom-trace'
     | '/api/billing'
     | '/api/bot-profile'
     | '/api/call-followup'
@@ -1152,14 +1133,11 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
-    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-transcribe'
     | '/api/voice-turn'
-    | '/api/wallet'
-    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1239,6 +1217,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/welcome'
     | '/api/anything'
+    | '/api/atom-trace'
     | '/api/billing'
     | '/api/bot-profile'
     | '/api/call-followup'
@@ -1262,14 +1241,11 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
-    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-transcribe'
     | '/api/voice-turn'
-    | '/api/wallet'
-    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1350,6 +1326,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   WelcomeRoute: typeof WelcomeRoute
   ApiAnythingRoute: typeof ApiAnythingRoute
+  ApiAtomTraceRoute: typeof ApiAtomTraceRoute
   ApiBillingRoute: typeof ApiBillingRoute
   ApiBotProfileRoute: typeof ApiBotProfileRoute
   ApiCallFollowupRoute: typeof ApiCallFollowupRoute
@@ -1373,14 +1350,11 @@ export interface RootRouteChildren {
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
   ApiRenderPdfRoute: typeof ApiRenderPdfRoute
-  ApiTradeableAssetsRoute: typeof ApiTradeableAssetsRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVideoCallRoute: typeof ApiVideoCallRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
   ApiVoiceTranscribeRoute: typeof ApiVoiceTranscribeRoute
   ApiVoiceTurnRoute: typeof ApiVoiceTurnRoute
-  ApiWalletRoute: typeof ApiWalletRoute
-  ApiWalletActionRoute: typeof ApiWalletActionRoute
   ApiWebSearchRoute: typeof ApiWebSearchRoute
   ArCountryRoute: typeof ArCountryRoute
   AuthNativeReturnRoute: typeof AuthNativeReturnRoute
@@ -1569,6 +1543,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnythingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/atom-trace': {
+      id: '/api/atom-trace'
+      path: '/api/atom-trace'
+      fullPath: '/api/atom-trace'
+      preLoaderRoute: typeof ApiAtomTraceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/billing': {
       id: '/api/billing'
       path: '/api/billing'
@@ -1730,13 +1711,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRenderPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/tradeable-assets': {
-      id: '/api/tradeable-assets'
-      path: '/api/tradeable-assets'
-      fullPath: '/api/tradeable-assets'
-      preLoaderRoute: typeof ApiTradeableAssetsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -1770,20 +1744,6 @@ declare module '@tanstack/react-router' {
       path: '/api/voice-turn'
       fullPath: '/api/voice-turn'
       preLoaderRoute: typeof ApiVoiceTurnRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/wallet': {
-      id: '/api/wallet'
-      path: '/api/wallet'
-      fullPath: '/api/wallet'
-      preLoaderRoute: typeof ApiWalletRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/wallet-action': {
-      id: '/api/wallet-action'
-      path: '/api/wallet-action'
-      fullPath: '/api/wallet-action'
-      preLoaderRoute: typeof ApiWalletActionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/web-search': {
@@ -2234,6 +2194,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   WelcomeRoute: WelcomeRoute,
   ApiAnythingRoute: ApiAnythingRoute,
+  ApiAtomTraceRoute: ApiAtomTraceRoute,
   ApiBillingRoute: ApiBillingRoute,
   ApiBotProfileRoute: ApiBotProfileRoute,
   ApiCallFollowupRoute: ApiCallFollowupRoute,
@@ -2257,14 +2218,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
   ApiRenderPdfRoute: ApiRenderPdfRoute,
-  ApiTradeableAssetsRoute: ApiTradeableAssetsRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVideoCallRoute: ApiVideoCallRoute,
   ApiVoiceRoute: ApiVoiceRoute,
   ApiVoiceTranscribeRoute: ApiVoiceTranscribeRoute,
   ApiVoiceTurnRoute: ApiVoiceTurnRoute,
-  ApiWalletRoute: ApiWalletRoute,
-  ApiWalletActionRoute: ApiWalletActionRoute,
   ApiWebSearchRoute: ApiWebSearchRoute,
   ArCountryRoute: ArCountryRoute,
   AuthNativeReturnRoute: AuthNativeReturnRoute,

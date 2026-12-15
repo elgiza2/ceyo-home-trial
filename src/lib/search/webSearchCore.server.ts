@@ -5,6 +5,8 @@ export interface WebSearchResult {
   title: string;
   url: string;
   snippet: string;
+  /** Publication date when the source provides one (news freshness gate). */
+  date?: string;
 }
 
 export interface WebSearchResponse {
@@ -131,6 +133,7 @@ async function googleNewsSearch(
       all.push({
         title: title.slice(0, 220),
         url: link,
+        ...(date ? { date } : {}),
         snippet: [source, date, decodeHtml(block.match(/<description>([\s\S]*?)<\/description>/)?.[1] ?? "")]
           .filter(Boolean)
           .join(" · ")

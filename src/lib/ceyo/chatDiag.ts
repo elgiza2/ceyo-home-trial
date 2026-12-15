@@ -1,9 +1,9 @@
 import { redactSecrets } from "@/lib/secrets";
 
 /** Safe diagnostic for a failed chat reply: a stable code plus a short,
- *  secret-redacted detail, shown in the in-chat error note so the owner can
- *  see WHY a reply died (no keys vs provider 400 vs usage…) instead of a
- *  generic "something went wrong". Never includes credentials. */
+ *  secret-redacted detail for server logs and message metadata ONLY —
+ *  never shown to the user (live Dec 15: raw "[diag: …]" reached chat).
+ *  Never includes credentials. */
 export function chatDiag(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? "");
   const detail = redactSecrets(raw).text
@@ -23,7 +23,7 @@ export function chatDiag(error: unknown): string {
     : /fetch failed|network|terminated|ECONN|socket/i.test(raw) ? "network"
     : /PDF generation failed|generate_pdf/i.test(raw) ? "pdf_failed"
     : /Could not save produced file|Could not register produced file|Invalid key/i.test(raw) ? "file_save"
-    : /No answer was completed/i.test(raw) ? "empty_answer"
+    : /No answer was completed|did not complete an answer/i.test(raw) ? "empty_answer"
     : "unknown";
   return `[diag: ${code} — ${detail}]`;
 }

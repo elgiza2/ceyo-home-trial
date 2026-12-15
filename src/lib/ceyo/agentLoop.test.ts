@@ -41,8 +41,9 @@ describe("steerable execution", () => {
     const fetcher = vi.fn().mockImplementation(async () => reply({}));
     vi.stubGlobal("fetch", fetcher);
     await expect(runAgentLoop("Partner", [], () => {}, new AbortController().signal)).rejects.toThrow("did not complete");
-    // The empty final step is retried exactly once, and the retry offers no tools.
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    // Empty 200 = provider failure (live Dec 15): the step retries excluding
+    // that provider (up to 3 distinct providers), tool-free, then rejects.
+    expect(fetcher).toHaveBeenCalledTimes(4);
     expect(JSON.parse(fetcher.mock.calls[1][1].body).tools).toBeUndefined();
   });
   it("recovers when the provider rejects the tool schema (400) by degrading tools", async () => {

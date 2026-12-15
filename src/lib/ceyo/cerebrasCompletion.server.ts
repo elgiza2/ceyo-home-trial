@@ -21,11 +21,12 @@ export async function requestCerebrasChatCompletion(
   coarenaModels?: string[],
   fallbackOnly = false,
   onProvider?: (info: ProviderInfo) => void,
+  excludeProviders?: ReadonlySet<string>,
 ): Promise<Response> {
   // fallbackOnly: skip CoArena and use the Cerebras keys when any exist (retry of an empty reply).
   // Key-pool lookup is a Supabase query with no timeout of its own: a hung
   // pool must fail the reply fast with a clear note, never stall it silently.
-  const keys = await promiseTimeout(
+  const allKeys = await promiseTimeout(
     (async () => {
       const fallback = fallbackOnly ? await getCerebrasFallbackKeys() : [];
       return fallback.length ? fallback : getCerebrasKeys();
@@ -33,6 +34,13 @@ export async function requestCerebrasChatCompletion(
     8_000,
     "AI key lookup timed out after 8s",
   );
+  // Providers that already returned an empty 200 this run are skipped so the
+  // retry lands on a DIFFERENT provider (empty counted as success before, so
+  // rotation never happened). If exclusion would empty the pool, keep it.
+  const kept = excludeProviders?.size
+    ? allKeys.filter((k) => !excludeProviders.has(k.name ?? k.provider ?? "cerebras"))
+    : allKeys;
+  const keys = kept.length ? kept : allKeys;
   // A live chat must not sit silently for minutes on a rate limit: give up after a minute with a clear message.
   return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, CHAT_MAX_WAIT_MS, undefined, coarenaModels, onProvider);
 }

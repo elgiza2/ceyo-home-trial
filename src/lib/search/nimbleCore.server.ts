@@ -84,10 +84,12 @@ export function mapNimbleSearchResults(payload: any): WebSearchResult[] {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 900);
+    const date = String(item?.published_date || item?.publishedAt || item?.published_at || item?.date || item?.published || "").trim();
     out.push({
       title: String(item?.title || url).replace(/\s+/g, " ").trim().slice(0, 220),
       url,
       snippet,
+      ...(date ? { date } : {}),
     });
   }
   return out;

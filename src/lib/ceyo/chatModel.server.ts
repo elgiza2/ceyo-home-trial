@@ -67,6 +67,7 @@ export async function chatModelResponse(
   fallbackOnly = false,
   toolChoice?: { type: "function"; function: { name: string } },
   onProvider?: (info: ProviderInfo) => void,
+  excludeProviders?: ReadonlySet<string>,
 ): Promise<Response> {
   // Never let one odd stored message kill the whole reply: drop/coerce
   // anything the strict schema rejects instead of throwing before any
@@ -135,5 +136,6 @@ export async function chatModelResponse(
     coarenaModels,
     fallbackOnly,
     onProvider,
+    excludeProviders,
   );
 }

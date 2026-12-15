@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SKILL_CATALOG, SKILL_COUNT, SKILL_CUSTOM_COUNT, SKILL_SYSTEM_COUNT, getSkill, searchSkills } from "./index";
 import { loadSkill, loadSkillContent } from "./loader";
+import { CEYO_PLAYBOOKS } from "./ceyoPlaybooks";
+import { LIBRARY_CATALOG, LIBRARY_SKILL_COUNT, getLibrarySkill, searchLibrarySkills } from "./library";
 
 /** Bundled skill library: 353 playbooks (301 custom + 52 system); 5 Muse-only ones skipped (see SKIPPED.md). */
 describe("skill library catalogue", () => {
@@ -58,5 +60,61 @@ describe("skill library loader", () => {
   it("returns null for an unknown id", async () => {
     expect(await loadSkillContent("no-such-skill")).toBeNull();
     expect(await loadSkill("no-such-skill")).toBeNull();
+  });
+});
+
+/** Ceyo's own original playbooks (content-ceyo/), merged over the generated catalogue. */
+describe("ceyo original playbooks", () => {
+  it("adds 10 originals on top of the 353 imported, with no id clash", () => {
+    expect(CEYO_PLAYBOOKS.length).toBe(10);
+    expect(LIBRARY_SKILL_COUNT).toBe(363);
+    expect(LIBRARY_CATALOG.length).toBe(363);
+    const ids = LIBRARY_CATALOG.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const s of CEYO_PLAYBOOKS) {
+      expect(s.source).toBe("ceyo");
+      expect(s.description.length).toBeGreaterThan(20);
+      expect(s.keywords.length).toBeGreaterThan(0);
+      expect(s.file).toBe(`${s.id}.md`);
+      expect(getSkill(s.id)).toBeUndefined(); // not in the generated catalogue
+      expect(getLibrarySkill(s.id)?.name).toBe(s.name);
+    }
+  });
+  it("finds each new playbook by an English and an Arabic query", () => {
+    const cases: Array<[string, string]> = [
+      ["research report with sources", "ceyo-sourced-research-report"],
+      ["تقرير بحث بالمصادر", "ceyo-sourced-research-report"],
+      ["spreadsheet budget expenses", "ceyo-spreadsheets-budgets"],
+      ["ميزانية مصاريف جدول", "ceyo-spreadsheets-budgets"],
+      ["marketing plan launch", "ceyo-marketing-plan"],
+      ["خطة تسويق محتوى", "ceyo-marketing-plan"],
+      ["arabic copywriting ads", "ceyo-arabic-copywriting"],
+      ["كتابة إعلان عربي", "ceyo-arabic-copywriting"],
+      ["analyze pdf document file", "ceyo-file-analysis"],
+      ["تحليل ملف مستند", "ceyo-file-analysis"],
+      ["meeting agenda action items", "ceyo-meetings-followup"],
+      ["اجتماع متابعة مهام", "ceyo-meetings-followup"],
+      ["customer support complaint refund", "ceyo-customer-support"],
+      ["خدمة عملاء شكوى", "ceyo-customer-support"],
+      ["study exam revision quiz", "ceyo-study-coach"],
+      ["مذاكرة امتحان دراسة", "ceyo-study-coach"],
+      ["travel trip itinerary hotel", "ceyo-travel-planning"],
+      ["سفر رحلة حجز", "ceyo-travel-planning"],
+      ["health fitness workout sleep", "ceyo-health-fitness-basics"],
+      ["صحة لياقة تمرين", "ceyo-health-fitness-basics"],
+    ];
+    for (const [query, id] of cases) {
+      expect(searchLibrarySkills(query, 8).map((s) => s.id), query).toContain(id);
+    }
+  });
+  it("loads every new playbook's full text", async () => {
+    for (const s of CEYO_PLAYBOOKS) {
+      const loaded = await loadSkill(s.id);
+      expect(loaded?.entry.source, s.id).toBe("ceyo");
+      expect(loaded!.content.length, s.id).toBeGreaterThan(800);
+      expect(loaded!.content, s.id).toContain("# ");
+    }
+    const health = await loadSkillContent("ceyo-health-fitness-basics");
+    expect(health!.toLowerCase()).toContain("not medical");
   });
 });

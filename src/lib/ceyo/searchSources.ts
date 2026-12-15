@@ -74,14 +74,58 @@ export function markdownSourceLink(source: SearchSource): string {
  * "Cite as" Markdown link the model can copy verbatim — the chat UI renders
  * those as source capsules.
  */
-export function formatSearchResults(results: Array<{ title?: string; url?: string; snippet?: string }>): string {
+/** Publication date of a search row (ISO or RFC-822), as epoch ms or null. */
+export function sourceDateMs(row: { date?: string; snippet?: string }): number | null {
+  const raw = String(row.date ?? "").trim();
+  if (raw) {
+    const at = Date.parse(raw);
+    if (Number.isFinite(at)) return at;
+  }
+  // Some feeds bury the date in the snippet ("Source · Tue, 01 Apr 2025 …").
+  const inSnippet = /(\d{4}-\d{2}-\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2},? \d{4})/i.exec(String(row.snippet ?? ""));
+  if (inSnippet) {
+    const at = Date.parse(inSnippet[1]);
+    if (Number.isFinite(at)) return at;
+  }
+  return null;
+}
+
+/** Newest first; undated rows keep their relative order after dated ones. */
+export function sortFreshFirst<T extends { date?: string; snippet?: string }>(results: T[]): T[] {
+  return results
+    .map((row, i) => ({ row, i, at: sourceDateMs(row) }))
+    .sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity) || a.i - b.i)
+    .map((x) => x.row);
+}
+
+/**
+ * News freshness gate (live Dec 15: 2023 stories presented as today's
+ * news): when any row is within the window, rows older than it are dropped
+ * outright; when EVERY dated row is old they are kept but formatSearchResults
+ * labels them OLD so the model must not present them as fresh.
+ */
+export function filterStaleNews<T extends { date?: string; snippet?: string }>(results: T[], maxAgeDays = 14, now = Date.now()): T[] {
+  const cutoff = now - maxAgeDays * 86_400_000;
+  const dated = results.map((row) => ({ row, at: sourceDateMs(row) }));
+  const hasFresh = dated.some((x) => x.at !== null && x.at >= cutoff);
+  if (!hasFresh) return sortFreshFirst(results);
+  return sortFreshFirst(dated.filter((x) => x.at === null || x.at >= cutoff).map((x) => x.row));
+}
+
+export function formatSearchResults(results: Array<{ title?: string; url?: string; snippet?: string; date?: string }>, now = Date.now()): string {
   const usable = results.filter((x) => isCitableUrl(String(x.url ?? "")));
   if (!usable.length) return "";
   const lines = usable.map((x, i) => {
     const url = String(x.url).trim();
     const title = cleanTitle(x.title, url);
     const snippet = String(x.snippet ?? "").replace(/\s+/g, " ").trim();
-    return `- [${i + 1}] ${title}\n  URL: ${url}\n  Cite as: ${markdownSourceLink({ title, url })}${snippet ? `\n  ${snippet}` : ""}`;
+    const at = sourceDateMs(x);
+    // Every source carries its date into the model's view; an old story is
+    // labelled OLD in-line so it can never be sold as today's news.
+    const dateLine = at !== null
+      ? `\n  Date: ${new Date(at).toISOString().slice(0, 10)}${now - at > 14 * 86_400_000 ? " (OLD — not fresh news; never present as today's/latest news, and state its date if you mention it)" : ""}`
+      : "";
+    return `- [${i + 1}] ${title}\n  URL: ${url}${dateLine}\n  Cite as: ${markdownSourceLink({ title, url })}${snippet ? `\n  ${snippet}` : ""}`;
   });
   return `${lines.join("\n")}\n\n${SOURCE_CITATION_NOTE}`;
 }

@@ -118,8 +118,16 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     const { createChannelCode } = await import("@/lib/channels/pairing.server");
     return JSON.stringify(await createChannelCode(db, userId, ctx.botId, platform));
   });
-  add("calculate", "Evaluate a bounded arithmetic expression accurately. This is a calculator, not Python or shell execution.", { expression: str }, ["expression"], async (args) => {
-    const { expression } = z.object({ expression: z.string().min(1).max(500).regex(/^[0-9\s.+\-*/()%]+$/) }).parse(args);
+  add("calculate", "Evaluate a bounded arithmetic expression accurately (supports sqrt(...) and ^). This is a calculator, not Python or shell execution. Always use it for exact or big-number math instead of computing in your head, and copy its result verbatim.", { expression: str }, ["expression"], async (args) => {
+    const { expression } = z.object({ expression: z.string().min(1).max(500).regex(/^(?:[0-9\s.+\-*/()%^]|sqrt)+$/) }).parse(args);
+    // Pure integer arithmetic is exact via BigInt: float math garbles big
+    // products (live Dec 15: 654321×789 came back with broken digits).
+    const { evaluateExactInteger } = await import("./selfHealing");
+    const exact = evaluateExactInteger(expression);
+    if (exact !== null) {
+      const asNumber = Number(exact);
+      return JSON.stringify({ expression, result: Number.isSafeInteger(asNumber) ? asNumber : exact, exact: true, engine: "calculator" });
+    }
     const result = evaluate(expression);
     if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("Invalid arithmetic result");
     return JSON.stringify({ expression, result, engine: "calculator" });

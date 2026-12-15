@@ -1,25 +1,29 @@
-import { getSkill, type SkillEntry } from "./index";
+import { getLibrarySkill, type LibrarySkillEntry } from "./library";
 
 /**
  * Lazy playbook loader: each skill's full text is its own chunk, loaded only
  * when the agent calls load_skill for that id — the same pattern as the
  * bundled i18n dictionaries. Nothing here is imported by the chat UI; only
- * the agent loop (server) uses it, so the 2.6 MB of playbook text never
- * reaches the browser bundle.
+ * the agent loop (server) uses it, so the playbook text never reaches the
+ * browser bundle. Two content folders: content/ (generated imports, rewritten
+ * by generate.py) and content-ceyo/ (Ceyo's own originals, never generated).
  */
 // The LiveKit worker runs this graph under plain bun, where Vite's
 // import.meta.glob does not exist — calling it crashed every voice turn
 // into the fallback LLM. No glob = no playbooks in the worker (fine).
 const LOADERS: Record<string, () => Promise<{ default: string }>> =
   typeof import.meta.glob === "function"
-    ? import.meta.glob<{ default: string }>("./content/*.md", { query: "?raw", import: "default" })
+    ? {
+        ...import.meta.glob<{ default: string }>("./content/*.md", { query: "?raw", import: "default" }),
+        ...import.meta.glob<{ default: string }>("./content-ceyo/*.md", { query: "?raw", import: "default" }),
+      }
     : {};
 
 /** Full playbook text for one skill id, or null when the id is not in the library. */
 export async function loadSkillContent(id: string): Promise<string | null> {
-  const entry = getSkill(id.trim().toLowerCase());
+  const entry = getLibrarySkill(id);
   if (!entry) return null;
-  const load = LOADERS[`./content/${entry.file}`];
+  const load = LOADERS[`./content/${entry.file}`] ?? LOADERS[`./content-ceyo/${entry.file}`];
   if (!load) return null;
   try {
     const mod = await load();
@@ -33,8 +37,8 @@ export async function loadSkillContent(id: string): Promise<string | null> {
 }
 
 /** Catalogue entry plus full text for one skill id, or null when unknown. */
-export async function loadSkill(id: string): Promise<{ entry: SkillEntry; content: string } | null> {
-  const entry = getSkill(id.trim().toLowerCase());
+export async function loadSkill(id: string): Promise<{ entry: LibrarySkillEntry; content: string } | null> {
+  const entry = getLibrarySkill(id);
   if (!entry) return null;
   const content = await loadSkillContent(id);
   if (!content) return null;
