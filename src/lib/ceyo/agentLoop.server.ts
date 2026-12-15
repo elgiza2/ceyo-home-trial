@@ -1145,10 +1145,11 @@ async function runLoopCore(
       toolLedger.push(toolRecordFromResult(attempt.name, status === "ok" ? "ok" : "error", result));
       emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: attempt.name, status, result: result.slice(0, 30000) } });
       const found = status === "ok" ? collectSources(attempt.name, result) : [];
-      messages.push({ role: "assistant", content: null, tool_calls: [{ id: cid, type: "function", function: { name: attempt.name, arguments: JSON.stringify(attempt.args) } }] });
-      messages.push({ role: "tool", tool_call_id: cid, content: capToolResultForModel(result) });
+      // Inject as plain context, NOT an assistant tool_calls/tool transcript:
+      // several pool providers 400 on synthetic tool transcripts (content:null)
+      // and the reply died right after the search tool ran (live Dec 15).
       if (status === "ok" && found.length) {
-        messages.push({ role: "user", content: "[Server already ran the real search above. Answer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. If a claim is not in the sources, drop it.]" });
+        messages.push({ role: "user", content: `[Server already ran the real ${attempt.name} for this request. Results:\n${capToolResultForModel(result)}\nAnswer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. If a claim is not in the sources, drop it.]` });
         break;
       }
       if (attempt === attempts[attempts.length - 1]) {
@@ -1228,7 +1229,7 @@ async function runLoopCore(
     // Explicit search/file requests start with a real tool call, not text:
     // live Dec 15 the model invented news links and a file that never
     // existed, twice, even after the action nudge.
-    const forcedTool = !forceCard && !forcedToolDropped && toolsUsed === 0 && left > 1 && !steered
+    const forcedTool = !forceCard && !forcedToolDropped && toolsUsed === 0 && left > 1 && !steered && !isFileRequest(lastUserText)
       ? forcedToolCandidates(lastUserText).find((name) => stepTools.some((t: any) => t?.function?.name === name))
       : undefined;
     const cardToolChoice = forceCard ? { type: "function" as const, function: { name: "show_card" } }
@@ -1384,7 +1385,7 @@ async function runLoopCore(
     // One reply only: text that may still be replaced (verification draft
     // after tool use, card-intent draft, action nudge) is held unseen
     // until it is final — the user never sees a draft AND its replacement.
-    const holdForAction = (actionAsk && actionNudges < 3 && !steered && toolsUsed === 0 && stepTools.length > 0)
+    const holdForAction = ((actionAsk || isFileRequest(lastUserText)) && actionNudges < 3 && !steered && !serverFileDone && stepTools.length > 0)
       || (toolsUsed > 0 && !verified && left > 1)
       || Boolean(cardIntent && !cardShown && left > 1);
     let shownText = "";
