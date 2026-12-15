@@ -14,7 +14,22 @@ export const LIVEKIT_AGENT_NAME = "ceyo-voice-agent";
  * different language's native voice pretending.
  */
 export const LIVEKIT_STT_MODEL = "deepgram/nova-3";
-export const LIVEKIT_STT_LANGUAGE = "multi";
+/**
+ * STT language for a call: the USER's language, never "multi".
+ * Deepgram nova-3 `multi` code-switching covers only en/es/fr/de/hi/ru/
+ * pt/ja/it/nl — Arabic (and zh/ko/th/…) silently degrades into another
+ * language's transcript. Arabic therefore listens monolingual ar-EG
+ * (Egyptian dialect), every other supported language listens in itself,
+ * and only an unknown language falls back to multi.
+ */
+const STT_MONOLINGUAL = new Set(["ar","be","bn","bs","bg","ca","hr","cs","da","nl","en","et","fi","fr","de","el","he","hi","hu","id","it","ja","kn","ko","lv","lt","mk","ms","mr","no","fa","pl","pt","ro","ru","sr","sk","sl","es","sv","tl","ta","te","th","tr","uk","ur","vi","zh"]);
+export function sttLanguageFor(language: string): string {
+  const base = (language || "").toLowerCase().split(/[-_]/)[0];
+  if (base === "ar") return "ar-EG";
+  return STT_MONOLINGUAL.has(base) ? base : "multi";
+}
+/** AssemblyAI universal-streaming fallback speaks only these; never force it on Arabic. */
+export const STT_FALLBACK_LANGUAGES: ReadonlySet<string> = new Set(["en","es","fr","de","it","pt"]);
 export const LIVEKIT_LLM_MODEL = "openai/gpt-4o-mini";
 export const LIVEKIT_LLM_FALLBACK_MODEL = "google/gemini-2.5-flash";
 export const LIVEKIT_TTS_MODEL = "cartesia/sonic-3.6";

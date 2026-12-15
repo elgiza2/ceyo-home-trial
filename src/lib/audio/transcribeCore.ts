@@ -21,11 +21,10 @@ export async function transcribeAudio(
   if (!file || file.size === 0) {
     return { status: 400, body: { text: "", error: "Empty audio" } };
   }
-  void opts;
 
   const creds = await getLivekitCredentialsAsync();
   if (!creds) return { status: 503, body: { text: "", error: "Speech-to-text is not configured" } };
-  // Original speech language is detected (language=multi); interface locale must not translate it.
+  // Listen in the user's language monolingual; nova-3 "multi" excludes Arabic and garbles it.
   let parsed;
   try {
     parsed = decodeWav(new Uint8Array(await file.arrayBuffer()));
@@ -33,7 +32,7 @@ export async function transcribeAudio(
     return { status: 400, body: { text: "", error: "Upload a WAV recording." } };
   }
   try {
-    const { text } = await transcribePcm(creds, parsed, deps);
+    const { text } = await transcribePcm(creds, parsed, deps, opts.language || "ar");
     return { status: 200, body: { text } };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Transcription failed";

@@ -30,7 +30,9 @@ export const Route = createFileRoute("/api/voice-transcribe")({ server: { handle
       } catch {
         return Response.json({ error: "Upload a WAV recording." }, { status: 400 });
       }
-      const { text } = await transcribePcm(creds, parsed);
+      const { callLanguage } = await import("@/lib/calls/callLanguage.server");
+      const language = await callLanguage(auth.db, auth.userId, String(form.get("language") || ""));
+      const { text } = await transcribePcm(creds, parsed, {}, language);
       return Response.json({ text }, { headers: { "Cache-Control": "no-store" } });
     } catch { return Response.json({ error: "Could not transcribe the recording." }, { status: 502 }); }
   },

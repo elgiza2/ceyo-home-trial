@@ -17,7 +17,7 @@
 import type { AudioFrame } from "@livekit/rtc-node";
 import type { stt as livekitStt } from "@livekit/agents";
 import type { LivekitCredentials } from "./credentials.server";
-import { LIVEKIT_STT_LANGUAGE, LIVEKIT_STT_MODEL, LIVEKIT_TTS_FALLBACK_MODEL, LIVEKIT_TTS_MODEL, cleanForSpeech } from "./session";
+import { sttLanguageFor, LIVEKIT_STT_MODEL, LIVEKIT_TTS_FALLBACK_MODEL, LIVEKIT_TTS_MODEL, cleanForSpeech } from "./session";
 
 export const LIVEKIT_TTS_UNAVAILABLE = "Voice service unavailable. Please try again.";
 export const LIVEKIT_STT_UNAVAILABLE = "Could not transcribe the recording.";
@@ -194,15 +194,18 @@ export async function transcribePcm(
   creds: LivekitCredentials,
   input: { pcm: Int16Array; sampleRate: number },
   deps: SpeechDeps = {},
+  language = "ar",
 ): Promise<{ text: string; words: WordTiming[]; language?: string }> {
+  // User's language monolingual (ar-EG for Arabic); "multi" excludes Arabic.
+  const sttLanguage = sttLanguageFor(language);
   let stt: SttPlugin;
   if (deps.createStt) {
-    stt = deps.createStt({ model: LIVEKIT_STT_MODEL, language: LIVEKIT_STT_LANGUAGE });
+    stt = deps.createStt({ model: LIVEKIT_STT_MODEL, language: sttLanguage });
   } else {
     const { inference } = await loadInference();
     stt = new inference.STT({
       model: LIVEKIT_STT_MODEL,
-      language: LIVEKIT_STT_LANGUAGE,
+      language: sttLanguage,
       apiKey: creds.apiKey,
       apiSecret: creds.apiSecret,
     });
@@ -210,7 +213,7 @@ export async function transcribePcm(
   // Inference STT has no batch recognize() — one-shot audio goes through a
   // stream: push the frame, flush to finalize, end input, read the transcript
   // events until the stream closes.
-  const stream = stt.stream({ language: LIVEKIT_STT_LANGUAGE });
+  const stream = stt.stream({ language: sttLanguage });
   try {
     stream.pushFrame(await makeAudioFrame(input));
     stream.flush();

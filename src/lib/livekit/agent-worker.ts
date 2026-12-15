@@ -48,7 +48,8 @@ import {
   LIVEKIT_AGENT_NAME,
   LIVEKIT_LLM_FALLBACK_MODEL,
   LIVEKIT_LLM_MODEL,
-  LIVEKIT_STT_LANGUAGE,
+  STT_FALLBACK_LANGUAGES,
+  sttLanguageFor,
   LIVEKIT_STT_MODEL,
   LIVEKIT_TTS_FALLBACK_MODEL,
   SpeechSentenceStream,
@@ -333,10 +334,14 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
         new inference.TTS({ model: LIVEKIT_TTS_FALLBACK_MODEL, language: meta.language }),
       ];
   const session = new voice.AgentSession({
+    // Listen in the user's own language (Arabic = ar-EG monolingual).
+    // "multi" excludes Arabic and garbled it into another language.
     stt: new stt.FallbackAdapter({
       sttInstances: [
-        new inference.STT({ model: LIVEKIT_STT_MODEL, language: LIVEKIT_STT_LANGUAGE }),
-        new inference.STT({ model: "assemblyai/universal-streaming", language: LIVEKIT_STT_LANGUAGE }),
+        new inference.STT({ model: LIVEKIT_STT_MODEL, language: sttLanguageFor(meta.language) }),
+        ...(STT_FALLBACK_LANGUAGES.has((meta.language || "").slice(0, 2).toLowerCase())
+          ? [new inference.STT({ model: "assemblyai/universal-streaming", language: sttLanguageFor(meta.language) })]
+          : []),
       ],
     }),
     llm: new llm.FallbackAdapter({
@@ -347,6 +352,10 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
       ],
     }),
     tts: new tts.FallbackAdapter({ ttsInstances }),
+    // Snappier turn-taking: default endpointing waited up to 3s of silence
+    // before answering, which felt like freezing. 350ms floor still lets
+    // natural pauses through; 1.8s ceiling caps the dead air.
+    turnHandling: { endpointing: { mode: "fixed", minDelay: 350, maxDelay: 1800 } },
   });
   return { session, turnLlm };
 }

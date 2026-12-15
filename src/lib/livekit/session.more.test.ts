@@ -7,7 +7,7 @@ import {
   LIVEKIT_DEFAULT_VOICE_ID,
   LIVEKIT_LLM_FALLBACK_MODEL,
   LIVEKIT_LLM_MODEL,
-  LIVEKIT_STT_LANGUAGE,
+  sttLanguageFor,
   LIVEKIT_STT_MODEL,
   LIVEKIT_TTS_FALLBACK_MODEL,
   LIVEKIT_TTS_MODEL,
@@ -19,7 +19,9 @@ describe("LiveKit session constants", () => {
   it("pins the agent name and models", () => {
     expect(LIVEKIT_AGENT_NAME).toBe("ceyo-voice-agent");
     expect(LIVEKIT_STT_MODEL).toBe("deepgram/nova-3");
-    expect(LIVEKIT_STT_LANGUAGE).toBe("multi");
+    expect(sttLanguageFor("ar")).toBe("ar-EG");
+    expect(sttLanguageFor("en")).toBe("en");
+    expect(sttLanguageFor("xx")).toBe("multi");
     expect(LIVEKIT_LLM_MODEL).toBe("openai/gpt-4o-mini");
     expect(LIVEKIT_LLM_FALLBACK_MODEL).toBe("google/gemini-2.5-flash");
     expect(LIVEKIT_TTS_MODEL).toBe("cartesia/sonic-3.6");
