@@ -341,6 +341,29 @@ export function looksLikeActionRequest(text: string): boolean {
   return en.test(t) || ar.test(t);
 }
 
+/**
+ * Explicit external-data / file requests must start with a real tool call.
+ * Live Dec 15: "ابحث في الإنترنت عن أحدث أخبار…" and "اعمل ملف تقرير…"
+ * both came back as invented text (2022 links, a file that never existed)
+ * even after the action nudge — the model repeated the claim. Forcing the
+ * first tool call makes the evidence real. Returns candidate tool names in
+ * preference order; the loop forces the first one actually available.
+ */
+export function forcedToolCandidates(text: string): string[] {
+  const t = text || "";
+  const news = /(أخبار|اخبار|آخر الأخبار|احدث الاخبار|أحدث الأخبار|latest news|today'?s news|breaking)/i.test(t);
+  const search = /(ابحث|دور على|دوّر على|search (?:the web|online|for)|look up|google|في الإنترنت|في الانترنت|على الإنترنت|على الانترنت|أحدث|احدث|latest|today'?s|النهارده|النهاردة|اليوم)/i.test(t)
+    && /(ابحث|دور|search|look up|google|أخبار|اخبار|news|سعر|أسعار|اسعار|price|طقس|weather)/i.test(t);
+  if (news) return ["news_search", "web_search"];
+  if (search) return ["web_search", "news_search"];
+  const pdf = /\bpdf\b|بي دي اف/i.test(t);
+  const file = /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|create|make|generate|save|احفظ)[^.!؟?\n]{0,40}(ملف|file|تقرير|report|مستند|document)/i.test(t)
+    || /(ملف|file)\s+(تقرير|نصي|pdf)/i.test(t);
+  if (pdf && file) return ["generate_pdf", "save_file", "run_code"];
+  if (file) return ["save_file", "generate_pdf", "run_code"];
+  return [];
+}
+
 /** Asking an everyday user for technical identifiers, code or API steps the agent could find out itself. */
 export function looksLikeTechnicalAsk(text: string): boolean {
   const jargon = /(`?\b(?:chat_id|user_id|channel_id|group_id|message_id|getupdates|webhook|endpoint|api key|json|curl|polling|bot api)\b`?)/i;

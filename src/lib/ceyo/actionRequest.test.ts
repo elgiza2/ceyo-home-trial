@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeActionRequest } from "./selfHealing";
+import { looksLikeActionRequest, forcedToolCandidates } from "./selfHealing";
+import { detectCompletionClaims } from "./taskReliability";
 import { rotateChain, STREAM_FIRST_CHUNK_MS, STREAM_STALL_MS } from "./agentLoop.server";
 
 describe("looksLikeActionRequest", () => {
@@ -13,6 +14,24 @@ describe("looksLikeActionRequest", () => {
     expect(looksLikeActionRequest("ازيك عامل ايه")).toBe(false);
     expect(looksLikeActionRequest("hi, how are you?")).toBe(false);
     expect(looksLikeActionRequest("ok")).toBe(false);
+  });
+});
+
+describe("forcedToolCandidates (live Dec 15 invented news/file)", () => {
+  it("forces news search for latest-news requests", () => {
+    expect(forcedToolCandidates("ابحث في الإنترنت عن أحدث أخبار الذكاء الاصطناعي اليوم")).toEqual(["news_search", "web_search"]);
+  });
+  it("forces a file tool for file requests", () => {
+    expect(forcedToolCandidates("اعمل ملف تقرير نصي عن فوائد شرب الماء واحفظه")).toContain("run_code");
+    expect(forcedToolCandidates("اعملي ملف PDF بخطة الإطلاق")[0]).toBe("generate_pdf");
+  });
+  it("leaves writing/chat alone", () => {
+    expect(forcedToolCandidates("اكتب تقرير كامل عن سمكة التونة")).toEqual([]);
+    expect(forcedToolCandidates("ازيك عامل ايه")).toEqual([]);
+  });
+  it("catches the exact invented claims", () => {
+    expect(detectCompletionClaims("لقد قمت بالبحث في الإنترنت ووجدت بعض الأخبار")).toContain("generic");
+    expect(detectCompletionClaims("لقد قمت بإنشاء ملف تقرير نصي")).toContain("file");
   });
 });
 

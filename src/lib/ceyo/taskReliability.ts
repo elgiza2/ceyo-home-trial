@@ -409,8 +409,8 @@ const CLAIM_PATTERNS: { category: ClaimCategory; re: RegExp }[] = [
   { category: "send", re: /(تم الإرسال|تم الارسال|أرسلت|ارسلت|بعتها|بعته|بعتّه|بعت الرسالة|بعت الإيميل|بعت الايميل|وصلت الرسالة|message (?:was )?sent|email (?:was )?sent|i sent|sent it|sent the (?:message|email)|it'?s sent)/i },
   { category: "publish", re: /(تم النشر|نشرتها|نشرته|الموقع (?:بقى )?(?:لايف|شغال|منشور)|الصفحة (?:بقت )?(?:لايف|منشورة)|site is live|website is live|it'?s live|now live|published|deployed)/i },
   { category: "book", re: /(تم الحجز|حجزت|تم الشراء|اشتريت|طلبته|طلبتها|تم الطلب|booked|booking (?:is )?confirmed|reservation (?:is )?confirmed|ordered it|purchased)/i },
-  { category: "file", re: /(الملف جاهز|جهزت الملف|عملت الملف|حفظت الملف|تم حفظ الملف|file is ready|saved the file|created the file|pdf is ready)/i },
-  { category: "generic", re: /(خلصت|خلصتها|خلصته|عملتها|عملته|أنجزت|انجزت|تم بنجاح|تم التنفيذ|سجلت|جهزت لك|جهزتها|الموقع جاهز|الصفحة جاهزة|كل حاجة جاهزة|النتيجة جاهزة|بقى جاهز|بقت جاهزة|جاهز دلوقتي|جاهزة دلوقتي|تمام جاهز|all done|done!|completed|finished|successfully|all set|it'?s ready|ready now)/i },
+  { category: "file", re: /(الملف جاهز|جهزت الملف|عملت الملف|حفظت الملف|تم حفظ الملف|تم إنشاء الملف|تم انشاء الملف|أنشأت ملف|انشأت ملف|قمت بإنشاء ملف|قمت بانشاء ملف|إنشاء ملف تقرير|file is ready|saved the file|created the file|pdf is ready)/i },
+  { category: "generic", re: /(خلصت|خلصتها|خلصته|عملتها|عملته|أنجزت|انجزت|تم بنجاح|تم التنفيذ|سجلت|جهزت لك|جهزتها|الموقع جاهز|الصفحة جاهزة|كل حاجة جاهزة|النتيجة جاهزة|بقى جاهز|بقت جاهزة|جاهز دلوقتي|جاهزة دلوقتي|تمام جاهز|لقد قمت بـ|قمت بالبحث|بحثت في الإنترنت|بحثت في الانترنت|وجدت بعض الأخبار|all done|done!|completed|finished|successfully|all set|it'?s ready|ready now)/i },
 ];
 /** Bare "جاهز/ready" counts only as a standalone verdict, not "جاهز أساعدك". */
 const BARE_READY = /(?:^|[.!؟?\n،,]\s*)(?:جاهز|جاهزة|ready)(?:\s*[.!✅]|$)/i;

@@ -19,7 +19,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, forcedToolCandidates, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, toolRoute } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -1006,6 +1006,8 @@ async function runLoopCore(
   let refusalNudged = false;
   let techAskNudged = false;
   let actionNudged = false;
+  let actionNudges = 0;
+  let forcedToolDropped = false;
   // Once the user steers mid-run (e.g. "stop"), their new words decide; never push the old request back on.
   let steered = false;
   // Rotates the model chain after a dead stream so the retry goes to a different model, not the one that just stalled.
@@ -1187,7 +1189,14 @@ async function runLoopCore(
     // Force show_card once search data exists (quiz: immediately). Dropped
     // permanently for the run if a provider 400s on it (see error path).
     const forceCard = Boolean(cardIntent && !cardShown && !cardForceDropped && left > 1 && stepTools.some((t: any) => t?.function?.name === "show_card") && (!cardIntent!.needsSearch || toolsUsed > 0));
-    const cardToolChoice = forceCard ? { type: "function" as const, function: { name: "show_card" } } : undefined;
+    // Explicit search/file requests start with a real tool call, not text:
+    // live Dec 15 the model invented news links and a file that never
+    // existed, twice, even after the action nudge.
+    const forcedTool = !forceCard && !forcedToolDropped && toolsUsed === 0 && left > 1 && !steered
+      ? forcedToolCandidates(lastUserText).find((name) => stepTools.some((t: any) => t?.function?.name === name))
+      : undefined;
+    const cardToolChoice = forceCard ? { type: "function" as const, function: { name: "show_card" } }
+      : forcedTool ? { type: "function" as const, function: { name: forcedTool } } : undefined;
     verifyPending = false;
     const role = pickRole({ step, finalStep: left <= 1, bigTask, lastTools, hasImages: (step === 0 && userPhotos) || sawScreenshot });
     const chain = rotateChain(modelsFor(role), modelShift);
@@ -1230,6 +1239,12 @@ async function runLoopCore(
         if ((res.status === 400 || res.status === 422) && forceCard && !signal.aborted) {
           cardForceDropped = true;
           console.warn("[agentLoop] provider rejected forced show_card tool_choice; retrying unforced");
+          step--;
+          continue;
+        }
+        if ((res.status === 400 || res.status === 422) && forcedTool && !signal.aborted) {
+          forcedToolDropped = true;
+          console.warn("[agentLoop] provider rejected forced tool_choice; retrying unforced");
           step--;
           continue;
         }
@@ -1333,7 +1348,7 @@ async function runLoopCore(
     // One reply only: text that may still be replaced (verification draft
     // after tool use, card-intent draft, action nudge) is held unseen
     // until it is final — the user never sees a draft AND its replacement.
-    const holdForAction = (actionAsk && !actionNudged && !steered && toolsUsed === 0 && stepTools.length > 0)
+    const holdForAction = (actionAsk && actionNudges < 3 && !steered && toolsUsed === 0 && stepTools.length > 0)
       || (toolsUsed > 0 && !verified && left > 1)
       || Boolean(cardIntent && !cardShown && left > 1);
     let shownText = "";
@@ -1549,9 +1564,12 @@ async function runLoopCore(
         messages.push({ role: "user", content: "You wrote a tool call as text, so nothing happened. Call the actual tool now (function call), then continue the task." });
         continue;
       }
-      if (!live && !steer.length && !actionNudged && !steered && toolsUsed === 0 && actionAsk && stepTools.length > 0) {
+      if (!live && !steer.length && actionNudges < 3 && !steered && toolsUsed === 0 && actionAsk && stepTools.length > 0) {
         // The user asked for something to be done and the model only talked about it: make it act.
+        // Up to 3 times — live Dec 15 one nudge was not enough, the model
+        // repeated the invented result verbatim.
         actionNudged = true;
+        actionNudges++;
         refusalNudged = true;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
