@@ -4,7 +4,7 @@ import { loadPaywallFont } from "@/lib/paywallFont";
 import { toast } from "sonner";
 import { ensureNotificationPermission } from "@/lib/notifyJobComplete";
 import { isNativeApp } from "@/lib/native/bridge";
-import { phoneOpenSettings } from "@/lib/native/assistantBridge";
+import { phoneRequestPermission } from "@/lib/native/assistantBridge";
 import "@/styles/permission-prompt.css";
 
 export type PermissionPromptKind = "notifications" | "contacts" | "location";
@@ -94,8 +94,10 @@ function copyFor(kind: PermissionPromptKind, ar: boolean): Copy {
 export async function requestDevicePermission(kind: PermissionPromptKind, ar: boolean): Promise<boolean> {
   if (kind === "notifications") {
     if (isNativeApp()) {
-      phoneOpenSettings("notifications");
-      return true;
+      const ok = await phoneRequestPermission("notifications");
+      if (ok) toast.success(ar ? "تم تفعيل الإشعارات" : "Notifications enabled");
+      else toast(ar ? "الإشعارات لسه مقفولة — فعّلها من إعدادات التطبيق" : "Notifications are still off — enable them in app settings");
+      return ok;
     }
     const ok = await ensureNotificationPermission();
     if (!ok) toast(ar ? "الإشعارات مقفولة من إعدادات المتصفح" : "Notifications are blocked in browser settings");
@@ -121,7 +123,17 @@ export async function requestDevicePermission(kind: PermissionPromptKind, ar: bo
       );
     });
   }
-  // contacts
+  // contacts: native runtime permission first inside the app
+  if (isNativeApp()) {
+    const ok = await phoneRequestPermission("contacts");
+    if (ok) {
+      try { localStorage.setItem("ceyo.perm.contacts", "granted"); } catch { /* ignore */ }
+      toast.success(ar ? "تم ربط جهات الاتصال" : "Contacts access granted");
+    } else {
+      toast(ar ? "جهات الاتصال لسه مقفولة — فعّلها من إعدادات التطبيق" : "Contacts are still off — enable them in app settings");
+    }
+    return ok;
+  }
   const navContacts = typeof navigator !== "undefined" ? (navigator as unknown as { contacts?: { select?: (props: string[], opts?: { multiple?: boolean }) => Promise<unknown[]> } }).contacts : undefined;
   if (navContacts?.select) {
     try {
@@ -132,10 +144,6 @@ export async function requestDevicePermission(kind: PermissionPromptKind, ar: bo
     } catch {
       return false;
     }
-  }
-  if (isNativeApp()) {
-    phoneOpenSettings("contacts");
-    return true;
   }
   toast(ar ? "صلاحية جهات الاتصال متاحة على تطبيق أندرويد" : "Contacts access is available on the Android app");
   return false;
@@ -219,7 +227,7 @@ export function PermissionPromptQueue({ ar, ready }: { ar: boolean; ready: boole
     const steps: PermissionPromptKind[] = [];
     const notifDefault = typeof Notification !== "undefined" && Notification.permission === "default";
     if (notifDefault || isNativeApp()) steps.push("notifications");
-    if (isNativeApp()) steps.push("contacts");
+    // Contacts is contextual only: never in the auto queue.
     if (steps.length > 0) setQueue(steps);
   }, [ready]);
 

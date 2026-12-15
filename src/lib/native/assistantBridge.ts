@@ -14,6 +14,8 @@ type AssistantApi = {
   setOption?: (json: string) => void;
   status?: () => string;
   openSettings?: (which: string) => void;
+  requestPermission?: (kind: string) => void;
+  hasPermission?: (kind: string) => boolean;
 };
 
 const api = (): AssistantApi | null =>
@@ -99,4 +101,30 @@ export function phoneStatus(): PhoneAssistantStatus | null {
     if (!value || typeof value !== "object" || !("wake_on" in value) || typeof value.wake_on !== "boolean") return null;
     return value as PhoneAssistantStatus;
   } catch { return null; }
+}
+
+/** Ask the phone for a runtime permission and resolve with the REAL
+ *  result the native side reports back (never assumed success). */
+export function phoneRequestPermission(kind: "notifications" | "contacts" | "location" | "mic" | "camera"): Promise<boolean> {
+  const a = api();
+  if (!a?.requestPermission && !a?.openSettings) return Promise.resolve(false);
+  try { if (a.hasPermission?.(kind)) return Promise.resolve(true); } catch { /* fall through */ }
+  return new Promise((resolve) => {
+    const w = window as unknown as { ceyoPermissionResult?: (k: string, granted: boolean) => void };
+    const prev = w.ceyoPermissionResult;
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return; done = true;
+      w.ceyoPermissionResult = prev;
+      resolve(ok);
+    };
+    w.ceyoPermissionResult = (k, granted) => { if (k === kind) finish(!!granted); else prev?.(k, granted); };
+    setTimeout(() => {
+      // No callback (old build): trust only a real granted check.
+      let ok = false;
+      try { ok = !!a.hasPermission?.(kind); } catch { ok = false; }
+      finish(ok);
+    }, 30000);
+    safe(() => (a.requestPermission ? a.requestPermission(kind) : a.openSettings?.(kind)));
+  });
 }

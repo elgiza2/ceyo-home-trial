@@ -4,6 +4,8 @@
 import { supabase } from "@/integrations/supabase/legacyClient";
 
 type NativeApi = {
+  saveSession?: (json: string) => void;
+  clearSession?: () => void;
   scheduleAlarm?: (json: string) => void;
   scheduleReminder?: (json: string) => void;
   cancel?: (id: string) => void;
@@ -58,9 +60,31 @@ export function cancelNativeTask(id: string): void {
 /** Registers this phone for closed-app replies: the native shell hands back its Firebase token,
  *  which is saved for the signed-in user. Re-runs on every sign-in so account switches move the phone. */
 let pushBooted = false;
+
+/** Hand the live Supabase session to the native assistant on every
+ *  sign-in/refresh, so it never asks a signed-in user to sign in. */
+export function pushSessionToNative(session: { access_token: string; refresh_token?: string; expires_at?: number } | null): void {
+  const a = api() as (NativeApi & { saveSession?: (j: string) => void; clearSession?: () => void }) | null;
+  const ceyo = (typeof window !== "undefined"
+    ? (window as unknown as { CeyoNative?: NativeApi }).CeyoNative : undefined);
+  const target = a?.saveSession ? a : ceyo;
+  if (!target) return;
+  try {
+    if (!session?.access_token) { target.clearSession?.(); return; }
+    target.saveSession?.(JSON.stringify({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token ?? "",
+      expires_at: session.expires_at ?? 0,
+      supabase_url: "",
+      anon_key: "",
+    }));
+  } catch { /* bridge errors never break the web app */ }
+}
+
 export async function bootNativeBridge(): Promise<void> {
   const a = api();
-  if (!a?.requestPushToken || pushBooted) return;
+  if (pushBooted) return;
+  if (!a?.requestPushToken && !(window as unknown as { CeyoNative?: unknown }).CeyoNative) return;
   pushBooted = true;
   window.megsyNativePushToken = (token, pkg) => {
     void import("./push.functions")
@@ -69,8 +93,10 @@ export async function bootNativeBridge(): Promise<void> {
   };
   const request = () => { try { a.requestPushToken?.(); } catch { /* push unavailable in this build */ } };
   const { data } = await supabase.auth.getSession();
+  pushSessionToNative(data.session);
   if (data.session) { request(); }
-  supabase.auth.onAuthStateChange((event) => {
+  supabase.auth.onAuthStateChange((event, session) => {
+    pushSessionToNative(event === "SIGNED_OUT" ? null : session);
     if (event === "SIGNED_IN") { request(); }
   });
 }
