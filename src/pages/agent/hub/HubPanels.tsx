@@ -399,7 +399,7 @@ export function SearchOverlay({
           const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
           const pattern = `%${escaped}%`;
           const [msgRes, docRes, artRes, people, peopleMsgs, threads] = await Promise.all([
-            db.from("messages").select("conversation_id,content,created_at").eq("user_id", user.id).ilike("content", pattern).order("created_at", { ascending: false }).limit(50),
+            db.from("messages").select("conversation_id,content,created_at,metadata").eq("user_id", user.id).ilike("content", pattern).order("created_at", { ascending: false }).limit(50),
             db.from("agent_documents").select("id,name").ilike("name", pattern).order("created_at", { ascending: false }).limit(8),
             db.from("agent_artifacts").select("id,name").ilike("name", pattern).order("created_at", { ascending: false }).limit(8),
             peopleApi.search(q).catch(() => [] as PersonInfo[]),
@@ -416,6 +416,7 @@ export function SearchOverlay({
           };
           const bySession = new Map<string, string>();
           for (const row of msgRes.data || []) {
+            if (row.metadata?.internal === true || row.metadata?.voiceOrigin === "call") continue;
             if (!bySession.has(row.conversation_id)) bySession.set(row.conversation_id, snippetFor(row.content));
           }
           const sessionById = new Map(sessions.map((s) => [s.id, s]));

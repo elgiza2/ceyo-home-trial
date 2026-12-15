@@ -8,3 +8,8 @@ it("hides saved internal messages after history reload", () => {
 it("does not hide messages without an explicit internal marker", () => {
   for (const metadata of [undefined, null, {}, { internal: "true" }, { internal: false }]) expect(isInternalMessage(metadata)).toBe(false);
 });
+it("hides voice-call turns from chat (background memory only)", () => {
+  expect(isInternalMessage({ voiceOrigin: "call", callId: "c1" })).toBe(true);
+  expect(isInternalMessage({ internal: true, voiceOrigin: "call" })).toBe(true);
+  expect(isInternalMessage({ voiceOrigin: "recording" })).toBe(false);
+});

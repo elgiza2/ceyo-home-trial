@@ -208,8 +208,8 @@ export function approvalSpokenLine(language: string): string {
 /** Short spoken line when the full answer (cards/links/files) is in the chat. */
 export function detailsInChatLine(language: string): string {
   const lang = (language || "en").slice(0, 2).toLowerCase();
-  if (lang === "ar") return "التفاصيل كلها في الشات.";
-  return "All the details are in the chat.";
+  if (lang === "ar") return "التفاصيل كلها محفوظة عندي.";
+  return "All the details are saved for you.";
 }
 
 /**
@@ -355,6 +355,7 @@ export function buildCallInstructions(meta: Pick<LivekitCallMetadata, "agentName
     `Current date and time (Cairo): ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" })}.`,
     "Right now you cannot use tools, browse, send messages, or see the chat. If the user asks for work like that, say plainly that you can't do it on this call right now and they can ask in the chat — never pretend you did it.",
     "Talk like a friend, not an announcer: short plain sentences, one to three at a time, no markdown, lists, emojis, links or code.",
+    "If the user asks to end/hang up/close the call, say a short natural goodbye only — the call closes itself right after. Never end the call on your own or after silence.",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -423,6 +424,23 @@ export function buildLiveInstructions(meta: Pick<LivekitCallMetadata, "agentName
     "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, keep the conversation alive naturally — acknowledge in varied words, never repeat the same filler phrase, and never claim the work is done before the result comes back.",
     "Answer directly yourself only: greetings, small talk, jokes, feelings, and simple conversation that needs no memory, facts, or tools.",
     "Talk like a close friend, not an announcer or customer service: short natural sentences, warmth, humor when it fits, backchannels while they speak. Never repeat the same sentence twice in a call. No markdown, lists, emojis, links or code — this is speech.",
-    "When a delegated result arrives, say it in your own natural words, briefly. If it says details are in the chat, mention that once, naturally.",
+    "When a delegated result arrives, say it in your own natural words, briefly.",
+    "If the user asks to end/hang up/close the call, do not delegate: say a short natural goodbye only — the call closes itself right after. Never end the call on your own or after silence.",
   ].join("\n\n");
+}
+
+/** User explicitly asked to end the call (owner: close only when asked,
+ * never after silence). Arabic (Egyptian) + English, request-shaped only:
+ * a plain "سلام" greeting or talking about closing something else must
+ * not hang up. */
+export function wantsHangup(text: string): boolean {
+  const t = (text || "").toLowerCase().replace(/[.!؟?،,]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 120) return false;
+  const ar = /(اقفل|قفل|انهي|إنهي|اختم|خلص|اقطع|سكر|سكّر)\s*(المكالمة|المكالمه|الكول|الاتصال|الخط)?\s*(خلاص|بقا|بقى|دلوقتي|الآن|الان)?$/.test(t)
+    || /(عايز|عاوز|حابب|ممكن|يلا|خلينا)\s+.*(نقفل|ننهي|نخلص|نختم)\s*(المكالمة|المكالمه|الكول)?/.test(t)
+    || /^(خلاص|كفاية|كفايه)\s*(اقفل|قفل|نقفل|سلام|مع السلامة|مع السلامه)$/.test(t)
+    || /^(مع السلامة|مع السلامه|يلا سلام|سلام بقا|سلام بقى|باي باي|باي)$/.test(t);
+  const en = /\b(hang up|end (the )?call|close (the )?call|disconnect|that'?s all,? (bye|goodbye)|bye|goodbye)\b/.test(t)
+    && !/\b(how|why|when|don'?t|do not|never|not)\b/.test(t);
+  return ar || en;
 }

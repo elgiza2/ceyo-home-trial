@@ -57,6 +57,7 @@ import {
   buildCallInstructions,
   buildLiveInstructions,
   realCallReason,
+  wantsHangup,
   chatMessageText,
   cleanForSpeech,
   createSpeakerQueue,
@@ -437,6 +438,11 @@ export default defineAgent({
           void postVoiceControl(meta, { kind: "store-turn", turnId: crypto.randomUUID(), transcript, reply: text.slice(0, 4000) });
         } else pendingDirectUser = "";
       }
+      if (role === "user" && wantsHangup(text)) {
+        // Owner order: close only when the user asks. Give the goodbye
+        // a few seconds to play, then hang up by ourselves.
+        setTimeout(() => { void session.close().catch(() => {}); }, 4500);
+      }
       const payload = new TextEncoder().encode(JSON.stringify({ role, text }));
       void ctx.room.localParticipant
         .publishData(payload, { reliable: true, topic: TURN_TOPIC })
@@ -534,7 +540,7 @@ export default defineAgent({
               live.appendCommentary(
                 meta.language.startsWith("ar")
                   ? "قول للمستخدم بطبيعية إنك مقدرتش تنفذ دي دلوقتي وكلامه اتسجل في الشات."
-                  : "Tell the user naturally you could not do that right now and their words are saved in the chat.",
+                  : "Tell the user naturally you could not do that right now and their words are saved with you.",
                 { delegationId: delegation.id },
               );
             } catch { /* call closing */ }

@@ -3,12 +3,12 @@
  *
  * The LiveKit worker posts each spoken turn here (HMAC-signed, see
  * voiceTurnSign.ts). The server verifies the dispatch identity against real
- * ownership, saves the user's words in the SAME conversation, runs the
+ * ownership, saves the user's words in the SAME conversation (background only), runs the
  * shared chat-turn builder (same bot/persona/memory/model chain/tools/
  * permissions/cards/background tasks as text chat), saves the reply with
  * its cards in that conversation, and streams back cleaned sentences for
- * the worker to speak. Results therefore appear in chat during the call
- * and stay after it; typing after hang-up continues the same thread.
+ * the worker to speak. Call words are stored in the background (internal: true) for bot
+ * memory and command execution, but never render as chat bubbles.
  *
  * Kinds: "turn" (NDJSON sentence stream), "greeting" (persist the ready-
  * made greeting), "task-poll" (bot task updates to speak/show mid-call),
@@ -151,7 +151,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     const { error } = await db.from("messages").upsert({
       id, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
       role: "assistant", content: body.text,
-      metadata: { voiceOrigin: "call", callId: body.callId, greeting: true },
+      metadata: { internal: true, voiceOrigin: "call", callId: body.callId, greeting: true },
     }, { onConflict: "id", ignoreDuplicates: true });
     if (error) return json({ error: "Could not save greeting" }, 500);
     await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
@@ -170,12 +170,12 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     await db.from("messages").upsert({
       id: userId2, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
       role: "user", content: body.transcript,
-      metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
+      metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
     }, { onConflict: "id", ignoreDuplicates: true });
     await db.from("messages").upsert({
       id: assistantId2, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
       role: "assistant", content: body.reply,
-      metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
+      metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true },
     }, { onConflict: "id", ignoreDuplicates: true });
     await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
     let started = false;
@@ -191,7 +191,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     if (!started) {
       // No background runner: queue the words so the chat queue executes
       // them on the next turn instead of losing the command.
-      await db.from("messages").update({ metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true, queued: true } })
+      await db.from("messages").update({ metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true, queued: true } })
         .eq("id", userId2).eq("user_id", body.userId);
     }
     return json({ ok: true, stored: true, commandStarted: started });
@@ -273,7 +273,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         const { error: userError } = await db.from("messages").upsert({
           id: userMessageId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
           role: "user", content: body.transcript,
-          metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
+          metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
         }, { onConflict: "id", ignoreDuplicates: true });
         if (userError) throw new Error(userError.message);
         await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
@@ -285,7 +285,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           ctx = await loadChatTurnContext(db, { userId: body.userId, conv, timeZone: body.timeZone, extraGuidance: VOICE_CALL_GUIDANCE });
         } catch (error) {
           if (error instanceof MemoryUnavailableError) {
-            const line = body.language.startsWith("ar") ? "معلش، مش قادر أوصل لذاكرتي دلوقتي. كلامك اتسجل في الشات، جرّب تاني بعد شوية." : "Sorry, I can't reach my memory right now. Your words are saved in the chat — try again in a bit.";
+            const line = body.language.startsWith("ar") ? "معلش، مش قادر أوصل لذاكرتي دلوقتي. كلامك اتسجل عندي، جرّب تاني بعد شوية." : "Sorry, I can't reach my memory right now. Your words are saved with me — try again in a bit.";
             speak(line);
             send({ type: "final", conversationId: conv.id, messageId: null, fullText: "", waiting: false, error: "memory_unavailable" });
             controller.close();
@@ -297,7 +297,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           // A reply is already running in this chat: mark the spoken words
           // queued so that run's steering poll folds them into the work in
           // progress (and consumes them) instead of starting a second brain.
-          await db.from("messages").update({ metadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId, queued: true } })
+          await db.from("messages").update({ metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, queued: true } })
             .eq("id", userMessageId).eq("user_id", body.userId);
           // No canned queue sentence spoken (owner: same fixed line every
           // turn). The words steer the running work; the live voice model
@@ -382,10 +382,10 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           await db.from("messages").upsert({
             id: rid, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
             role: "assistant", content: "",
-            metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: [], voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
+            metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: [], internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
           }, { onConflict: "id", ignoreDuplicates: true });
           const heartbeat = setInterval(() => {
-            void db.from("messages").update({ metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: events, voiceOrigin: "call", callId: body.callId, turnId: body.turnId } })
+            void db.from("messages").update({ metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: events, internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId } })
               .eq("id", rid).eq("user_id", body.userId).contains("metadata", { in_progress: true })
               .then(() => undefined, () => undefined);
             void checkStop().catch(() => undefined);
@@ -443,7 +443,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
               db, userId: body.userId, conv, bot: ctx.bot, rid, text, events,
               turnProvider, memberProviders, registry, trackedTask, turnHistory,
               appMetadata, notify: false,
-              extraMetadata: { voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
+              extraMetadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
             });
             finalText = text.trim();
             finalWaiting = done.waiting;
@@ -460,13 +460,13 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
             clearInterval(heartbeat);
             const arabic = /[؀-ۿ]/.test(body.transcript) || body.language.startsWith("ar");
             const note = timedOut
-              ? (arabic ? "المهمة خدت وقت طويل أوي ووقفت قبل ما تخلص. تقدمك محفوظ في الشات — قول «كمل» وهكمل." : "That took too long and stopped before finishing. Progress is saved in the chat — say continue and I'll pick it up.")
-              : (arabic ? "حصلت مشكلة عندي ومقدرتش أكمل الرد ده. كلامك محفوظ في الشات، جرّب تاني." : "Something went wrong and I couldn't finish that. Your words are saved in the chat — please try again.");
+              ? (arabic ? "المهمة خدت وقت طويل أوي ووقفت قبل ما تخلص. تقدمك محفوظ عندي — قول «كمل» وهكمل." : "That took too long and stopped before finishing. Progress is saved with me — say continue and I'll pick it up.")
+              : (arabic ? "حصلت مشكلة عندي ومقدرتش أكمل الرد ده. كلامك محفوظ عندي، جرّب تاني." : "Something went wrong and I couldn't finish that. Your words are saved with me — please try again.");
             console.error("[voice-turn] turn failed:", error instanceof Error ? error.message.slice(0, 300) : String(error));
             await db.from("messages").upsert({
               id: rid, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
               role: "assistant", content: note,
-              metadata: { incomplete: true, transcript: events, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
+              metadata: { incomplete: true, transcript: events, internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
             }, { onConflict: "id" }).then(() => undefined, () => undefined);
             if (registry && trackedTask.registered) {
               const { toolLedgerFromEvents } = await import("@/lib/ceyo/taskReliability");

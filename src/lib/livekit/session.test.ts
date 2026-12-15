@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildCallInstructions, chatMessageText, parseDispatchMetadata, ttsModelForVoice, LIVEKIT_DEFAULT_VOICE_ID } from "./session";
+import { buildCallInstructions, chatMessageText, parseDispatchMetadata, ttsModelForVoice, LIVEKIT_DEFAULT_VOICE_ID, wantsHangup,
+} from "./session";
 
 describe("dispatch metadata", () => {
   it("parses the worker metadata and fills defaults", () => {
@@ -39,5 +40,16 @@ describe("chatMessageText", () => {
     expect(chatMessageText({ content: [{ type: "text", text: "x" }] })).toBe("x");
     expect(chatMessageText({ content: [{ transcript: "spoken" }] })).toBe("spoken");
     expect(chatMessageText({})).toBe("");
+  });
+});
+
+describe("wantsHangup (close only when the user asks)", () => {
+  it("detects explicit requests", () => {
+    for (const t of ["اقفل المكالمة", "خلاص اقفل", "يلا نقفل", "مع السلامة", "باي", "hang up", "end the call please", "goodbye"])
+      expect(wantsHangup(t), t).toBe(true);
+  });
+  it("never closes on greetings, silence talk, or other topics", () => {
+    for (const t of ["سلام عليكم", "ازيك عامل ايه", "اقفل الباب", "ازاي اقفل الحساب", "don't hang up", "", "كمل كلامك"])
+      expect(wantsHangup(t), t).toBe(false);
   });
 });
