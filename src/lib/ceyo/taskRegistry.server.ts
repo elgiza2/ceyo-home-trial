@@ -32,6 +32,8 @@ import {
   type ToolRecord,
 } from "./taskReliability";
 
+import { createCachedSchemaProbe } from "./schemaProbe";
+
 type Db = any;
 const nowIso = () => new Date().toISOString();
 
@@ -39,26 +41,28 @@ const nowIso = () => new Date().toISOString();
 /* Schema probes (cached per process, like backgroundSlicingReady)     */
 /* ------------------------------------------------------------------ */
 
-let phase2Probe: Promise<boolean> | null = null;
-export function taskRegistryReady(db: Db): Promise<boolean> {
-  phase2Probe ??= (async () => {
-    try {
-      const { error } = await db.from("agent_jobs").select("kind,source,priority,progress,tool_log").limit(0);
-      if (error) {
-        console.warn("[task-registry] phase-2 schema not applied yet (docs/sql/20261212-task-reliability-phase2.sql); tracked tasks use legacy fail-soft mode:", error.message);
-        return false;
-      }
-      return true;
-    } catch (error) {
-      console.warn("[task-registry] phase-2 probe failed; legacy fail-soft mode", error);
+// Positive cached per process; negative re-probed after a minute so
+// applying the schema (or a transient boot error) recovers without a
+// restart — see schemaProbe.ts.
+const phase2Probe = createCachedSchemaProbe<Db>(async (db) => {
+  try {
+    const { error } = await db.from("agent_jobs").select("kind,source,priority,progress,tool_log").limit(0);
+    if (error) {
+      console.warn("[task-registry] phase-2 schema not applied yet (docs/sql/20261212-task-reliability-phase2.sql); tracked tasks use legacy fail-soft mode:", error.message);
       return false;
     }
-  })();
-  return phase2Probe;
+    return true;
+  } catch (error) {
+    console.warn("[task-registry] phase-2 probe failed; legacy fail-soft mode", error);
+    return false;
+  }
+});
+export function taskRegistryReady(db: Db): Promise<boolean> {
+  return phase2Probe.check(db);
 }
 /** Test seam: forget the cached schema probe. */
 export function resetTaskRegistryProbe(): void {
-  phase2Probe = null;
+  phase2Probe.reset();
 }
 
 async function slicingApplied(db: Db): Promise<boolean> {

@@ -29,6 +29,7 @@ import { startJobHeartbeat } from "./jobHeartbeat";
 import { disabledTools } from "./botSkills";
 import { botTaskUpdateText, compareQueuedTasks, completionGate, detectActionRequest, isGateReplacedText, ledgerReport, taskLang, toolLedgerFromEvents, type ToolRecord } from "./taskReliability";
 import { postBotTaskUpdate, taskRegistryReady } from "./taskRegistry.server";
+import { createCachedSchemaProbe } from "./schemaProbe";
 
 export const JOB_SLICE_MAX_STEPS = 15;
 export const JOB_SLICE_DEADLINE_MS = 4 * 60_000;
@@ -59,33 +60,35 @@ export async function backgroundReady(): Promise<boolean> {
 }
 
 /**
- * Whether the slicing schema is live. Probed once per process, fail-soft:
- * a missing column/table (Lovable request not applied yet) means legacy
- * single-run behavior, never a broken tick.
+ * Whether the slicing schema is live. Fail-soft: a missing column/table
+ * (Lovable request not applied yet) means legacy single-run behavior,
+ * never a broken tick. A positive answer is cached per process; a
+ * negative one is re-probed after a minute (schemaProbe.ts) so applying
+ * the schema — or a transient DB error at boot — recovers without a
+ * restart instead of pinning the process to legacy mode forever.
  */
-let slicingProbe: Promise<boolean> | null = null;
-export function backgroundSlicingReady(db?: Db): Promise<boolean> {
-  slicingProbe ??= (async () => {
-    try {
-      const client = db ?? (await adminDb());
-      const cols = await client.from("agent_jobs").select("checkpoint,lease_until,next_run_at").limit(0);
-      if (cols.error) {
-        console.warn("[background-jobs] task-slice schema not applied yet (docs/sql/20261212-task-slices-agent-plans.sql); running legacy single-run mode:", cols.error.message);
-        return false;
-      }
-      const effects = await client.from("agent_job_effects").select("id").limit(0);
-      if (effects.error) console.warn("[background-jobs] agent_job_effects missing; running legacy single-run mode:", effects.error.message);
-      return !effects.error;
-    } catch (error) {
-      console.warn("[background-jobs] slice schema probe failed; running legacy single-run mode", error);
+const slicingProbe = createCachedSchemaProbe<Db | undefined>(async (db) => {
+  try {
+    const client = db ?? (await adminDb());
+    const cols = await client.from("agent_jobs").select("checkpoint,lease_until,next_run_at").limit(0);
+    if (cols.error) {
+      console.warn("[background-jobs] task-slice schema not applied yet (docs/sql/20261212-task-slices-agent-plans.sql); running legacy single-run mode:", cols.error.message);
       return false;
     }
-  })();
-  return slicingProbe;
+    const effects = await client.from("agent_job_effects").select("id").limit(0);
+    if (effects.error) console.warn("[background-jobs] agent_job_effects missing; running legacy single-run mode:", effects.error.message);
+    return !effects.error;
+  } catch (error) {
+    console.warn("[background-jobs] slice schema probe failed; running legacy single-run mode", error);
+    return false;
+  }
+});
+export function backgroundSlicingReady(db?: Db): Promise<boolean> {
+  return slicingProbe.check(db);
 }
 /** Test seam: forget the cached schema probe. */
 export function resetBackgroundSlicingProbe(): void {
-  slicingProbe = null;
+  slicingProbe.reset();
 }
 
 const isArabic = (text: string) => /[\u0600-\u06FF]/.test(text);

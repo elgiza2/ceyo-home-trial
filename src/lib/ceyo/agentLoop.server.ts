@@ -6,7 +6,7 @@ import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, m
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { replyLanguageInstruction } from "./replyLanguage";
-import { citationNoteForTool, extractToolSources, filterStaleNews, formatReadPage, formatSearchResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
+import { citationNoteForTool, extractToolSources, filterStaleNews, formatReadPage, formatSearchResults, hasFreshNews, missingSourcesBlock, pickFresherNews, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
 export { appendSourcesIfMissing, extractToolSources, formatReadPage, formatSearchResults, missingSourcesBlock, SOURCE_CITATION_NOTE } from "./searchSources";
 import { createComputer, type Computer } from "@/lib/computer/e2b.server";
 import { normalizeLanguage } from "@/lib/computer/execution";
@@ -24,7 +24,7 @@ import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
 import { getLibrarySkill as getSkill, searchLibrarySkills as searchSkills } from "./skills/library";
-import { loadSkillContent } from "./skills/loader";
+import { loadSkillContent, skillChunk } from "./skills/loader";
 import { isInteractiveHandoff } from "./taskOutcome";
 import { userErrorText } from "@/lib/errors";
 import { promiseTimeout } from "./promiseTimeout";
@@ -50,7 +50,7 @@ const tools = [
     type: "function",
     function: {
       name: "web_search",
-      description: "Search the web for fresh information. Returns numbered sources (title, URL, snippet); cite the sources you use in your reply as Markdown links [title](URL).",
+      description: "Search the web for fresh information. Returns numbered sources (title, URL, Date, snippet); cite the sources you use in your reply as Markdown links [title](URL). Never present an OLD, FUTURE-DATED or UNDATED source as today's/latest news — state its date or that its date is unknown.",
       parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
     },
   },
@@ -58,7 +58,7 @@ const tools = [
     type: "function",
     function: {
       name: "news_search",
-      description: "Fast live news and trends (seconds, no browser): latest headlines as numbered sources (title, URL, snippet) for a topic, or top stories when the topic is empty. Use for anything happening now, and cite the sources you use as Markdown links [title](URL).",
+      description: "Fast live news and trends (seconds, no browser): latest headlines as numbered sources (title, URL, Date, snippet) for a topic, or top stories when the topic is empty. Use for anything happening now, and cite the sources you use as Markdown links [title](URL). Each source shows its Date: never present an OLD, FUTURE-DATED or UNDATED source as today's/latest news, and if the freshest source is not from today/this week say so plainly with its date.",
       parameters: { type: "object", properties: { topic: { type: "string" }, lang: { type: "string", description: "ISO code, e.g. ar, en" } }, required: [] },
     },
   },
@@ -255,15 +255,25 @@ export function modelToolResult(name: string, result: string): string {
   return result;
 }
 
-/** Live headlines: Nimble news focus first, Google News RSS fallback. */
+/** Live headlines: Nimble news focus first, Google News RSS fallback.
+ * A Nimble answer with no provably fresh story does NOT end the search —
+ * it used to, so stale-only Nimble rows were served as the latest news
+ * while Google News had today's. The fresher of the two sets wins. */
 export async function newsSearch(topic: string, lang = "en"): Promise<string> {
   const l = /^[a-z]{2}$/.test(lang) ? lang : "en";
+  let primary: Array<{ title: string; url: string; snippet: string; date?: string }> = [];
   try {
     const { nimbleSearch } = await import("@/lib/search/nimbleCore.server");
     const results = await nimbleSearch(topic.trim() || "top news today", 12, 0, { focus: "news", timeRange: "week", timeoutMs: 12_000 });
-    // Freshness gate: newest first, and stale rows dropped when fresh ones
-    // exist (live Dec 15: 2023 stories were presented as today's news).
-    if (results?.length) { const out = formatSearchResults(filterStaleNews(results)); if (out) return out; }
+    if (results?.length) {
+      primary = results;
+      // Freshness gate: newest first, stale rows dropped when fresh ones
+      // exist (live Dec 15: 2023 stories were presented as today's news).
+      if (hasFreshNews(primary)) {
+        const out = formatSearchResults(filterStaleNews(primary));
+        if (out) return out;
+      }
+    }
   } catch { /* fall through to Google News RSS */ }
   const region = l === "ar" ? "EG" : "US";
   const base = topic.trim() ? `https://news.google.com/rss/search?q=${encodeURIComponent(topic.trim() + " when:7d")}&` : "https://news.google.com/rss?";
@@ -272,7 +282,8 @@ export async function newsSearch(topic: string, lang = "en"): Promise<string> {
     const g = (t: string) => strip((new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`).exec(m[1])?.[1] ?? "").replace(/<!\[CDATA\[|\]\]>/g, ""));
     return { title: `${g("title")} (${g("source")})`, url: g("link"), snippet: "", date: g("pubDate") };
   });
-  return formatSearchResults(filterStaleNews(items)) || "No fresh news found. Try web_search.";
+  const picked = pickFresherNews(primary, items);
+  return formatSearchResults(filterStaleNews(picked)) || "No fresh news found. Try web_search.";
 }
 
 /** Read-only tools that may run at the same time when the model asks for several at once. */
@@ -964,18 +975,22 @@ async function runLoopCore(
   // Bundled skill library (363 playbooks: 353 imported + 10 Ceyo originals): search the catalogue, then load one
   // playbook's full text. Only the loaded playbook reaches the model, so the
   // library never bloats the prompt — same on-demand pattern as find_tools.
-  addComputerTool("find_skills", "Search your built-in skill library (363 playbooks: coding, design, video, business, research, marketing, Arabic copywriting, study, travel, health, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.", { query: { type: "string" } }, ["query"], async (args) => {
+  addComputerTool("find_skills", "Search your built-in skill library (363 playbooks: coding, design, video, business, research, marketing, Arabic copywriting, study, travel, health, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words, in English or Arabic; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.", { query: { type: "string" } }, ["query"], async (args) => {
     const hits = searchSkills(String(args?.query ?? ""), 5);
     return JSON.stringify({ skills: hits.map((h) => ({ id: h.id, name: h.name, description: h.description, category: h.category })), note: hits.length ? "Call load_skill with the best id to read its full steps." : "No skill matches; use your other tools." });
   });
-  addComputerTool("load_skill", "Read one skill playbook's full steps by its id (from find_skills). Follow those steps with your own Ceyo tools; where the playbook names a tool you do not have, use the closest Ceyo equivalent instead and never claim the named tool exists.", { id: { type: "string" } }, ["id"], async (args) => {
+  addComputerTool("load_skill", "Read one skill playbook's steps by its id (from find_skills), one page at a time: when the result carries next_offset, call load_skill again with that offset to read the rest before acting on steps you have not seen. Follow those steps with your own Ceyo tools; where the playbook names a tool you do not have, use the closest Ceyo equivalent instead and never claim the named tool exists.", { id: { type: "string" }, offset: { type: "integer", description: "Page offset from a previous load_skill result's next_offset; omit for the first page" } }, ["id"], async (args) => {
     const id = String(args?.id ?? "").trim();
     const entry = getSkill(id);
     if (!entry) throw new Error(`No skill called "${id}". Call find_skills first to get a valid id.`);
-    const content = await loadSkillContent(id);
+    const content = await loadSkillContent(entry.id);
     if (!content) throw new Error(`Skill "${id}" could not be loaded.`);
-    const clipped = content.length > 15000 ? `${content.slice(0, 15000)}\n…[playbook truncated to 15,000 characters; follow the steps above]` : content;
-    return JSON.stringify({ id: entry.id, name: entry.name, playbook: clipped });
+    const chunk = skillChunk(content, Number(args?.offset ?? 0));
+    return JSON.stringify({
+      id: entry.id, name: entry.name, playbook: chunk.text,
+      offset: chunk.offset, next_offset: chunk.nextOffset, total_chars: chunk.totalChars,
+      ...(chunk.nextOffset !== null ? { note: `More of this playbook follows: call load_skill with id "${entry.id}" and offset ${chunk.nextOffset} to read the next page.` } : {}),
+    });
   });
   const failures = createFailureTracker();
   // Tool names must be unique (OpenAI-compatible providers reject duplicates); the first registration wins, matching which runner executes.

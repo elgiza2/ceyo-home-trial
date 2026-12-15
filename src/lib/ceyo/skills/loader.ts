@@ -36,6 +36,41 @@ export async function loadSkillContent(id: string): Promise<string | null> {
   }
 }
 
+/** One load_skill page: 15k chars, the most a single tool result should add. */
+export const SKILL_CHUNK_CHARS = 15_000;
+
+export interface SkillChunk {
+  text: string;
+  offset: number;
+  /** Offset for the next load_skill call, or null when this page ends the playbook. */
+  nextOffset: number | null;
+  totalChars: number;
+}
+
+/**
+ * One page of a playbook. 31 of the 363 playbooks exceed one page (the
+ * longest is ~115k chars); truncating them silently dropped every step
+ * past 15k. Pages break at a line boundary near the limit when one exists,
+ * and nextOffset lets the model page through the rest. Concatenating pages
+ * in order reproduces the playbook exactly.
+ */
+export function skillChunk(content: string, offset = 0, size = SKILL_CHUNK_CHARS): SkillChunk {
+  const totalChars = content.length;
+  const start = Math.min(Math.max(Math.trunc(offset) || 0, 0), totalChars);
+  const limit = Math.max(1, Math.trunc(size) || SKILL_CHUNK_CHARS);
+  let end = Math.min(start + limit, totalChars);
+  if (end < totalChars) {
+    const newline = content.lastIndexOf("\n", end - 1);
+    if (newline > start + limit * 0.8) end = newline + 1;
+  }
+  return {
+    text: content.slice(start, end),
+    offset: start,
+    nextOffset: end < totalChars ? end : null,
+    totalChars,
+  };
+}
+
 /** Catalogue entry plus full text for one skill id, or null when unknown. */
 export async function loadSkill(id: string): Promise<{ entry: LibrarySkillEntry; content: string } | null> {
   const entry = getLibrarySkill(id);

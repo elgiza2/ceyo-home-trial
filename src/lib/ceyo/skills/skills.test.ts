@@ -1,8 +1,11 @@
+import { readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SKILL_CATALOG, SKILL_COUNT, SKILL_CUSTOM_COUNT, SKILL_SYSTEM_COUNT, getSkill, searchSkills } from "./index";
-import { loadSkill, loadSkillContent } from "./loader";
+import { loadSkill, loadSkillContent, skillChunk, SKILL_CHUNK_CHARS } from "./loader";
 import { CEYO_PLAYBOOKS } from "./ceyoPlaybooks";
-import { LIBRARY_CATALOG, LIBRARY_SKILL_COUNT, getLibrarySkill, searchLibrarySkills } from "./library";
+import { expandSkillQuery, LIBRARY_CATALOG, LIBRARY_SKILL_COUNT, getLibrarySkill, normalizeSkillId, searchLibrarySkills } from "./library";
 
 /** Bundled skill library: 353 playbooks (301 custom + 52 system); 5 Muse-only ones skipped (see SKIPPED.md). */
 describe("skill library catalogue", () => {
@@ -116,5 +119,74 @@ describe("ceyo original playbooks", () => {
     }
     const health = await loadSkillContent("ceyo-health-fitness-basics");
     expect(health!.toLowerCase()).toContain("not medical");
+  });
+});
+
+describe("find_skills / load_skill gaps (round 2)", () => {
+  it("every catalogue entry has a non-empty playbook file on disk", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const imported = new Set(readdirSync(path.join(here, "content")));
+    const ceyo = new Set(readdirSync(path.join(here, "content-ceyo")));
+    for (const s of SKILL_CATALOG) {
+      expect(imported.has(s.file), s.id).toBe(true);
+      expect(statSync(path.join(here, "content", s.file)).size, s.id).toBeGreaterThan(100);
+    }
+    for (const s of CEYO_PLAYBOOKS) {
+      expect(ceyo.has(s.file), s.id).toBe(true);
+      expect(statSync(path.join(here, "content-ceyo", s.file)).size, s.id).toBeGreaterThan(100);
+    }
+    // No orphan files the catalogue cannot reach either.
+    expect(imported.size).toBe(SKILL_CATALOG.length);
+    expect(ceyo.size).toBe(CEYO_PLAYBOOKS.length);
+  });
+
+  it("Arabic queries reach the imported English-indexed playbooks", () => {
+    expect(searchLibrarySkills("احجز طيران", 8).map((s) => s.id)).toContain("flight-booking");
+    expect(searchLibrarySkills("عدل فيديو قصير", 8).map((s) => s.id)).toContain("herk-short-form-edit");
+    expect(searchLibrarySkills("حجز فندق للسفر", 8).map((s) => s.id)).toContain("hotel-booking");
+    expect(expandSkillQuery("احجز طيران")).toContain("flight");
+    expect(expandSkillQuery("book a flight")).toBe("book a flight");
+  });
+
+  it("Arabic orthography variants still match (ة/ه, إ/ا, diacritics)", () => {
+    const plain = searchLibrarySkills("مذاكرة امتحان", 8).map((s) => s.id);
+    const variant = searchLibrarySkills("مذاكره اِمتحان", 8).map((s) => s.id);
+    expect(variant).toEqual(plain);
+    expect(plain).toContain("ceyo-study-coach");
+  });
+
+  it("load_skill ids tolerate how the model retypes them", async () => {
+    expect(normalizeSkillId("  `Flight_Booking.md` ")).toBe("flight-booking");
+    for (const typed of ["flight-booking", "Flight Booking", "flight_booking", "flight-booking.md", "`flight-booking`"]) {
+      expect(getLibrarySkill(typed)?.id, typed).toBe("flight-booking");
+    }
+    // Underscore ids keep working exactly, and by their hyphenated form.
+    expect(getLibrarySkill("anatomy_reveal")?.id).toBe("anatomy_reveal");
+    expect(getLibrarySkill("anatomy-reveal")?.id).toBe("anatomy_reveal");
+    expect(getLibrarySkill("no such skill at all")).toBeUndefined();
+    const loaded = await loadSkill("Flight Booking");
+    expect(loaded?.entry.id).toBe("flight-booking");
+    expect(loaded!.content.length).toBeGreaterThan(100);
+  });
+
+  it("long playbooks page through in full instead of truncating at 15k", async () => {
+    const content = await loadSkillContent("claude-api");
+    expect(content!.length).toBeGreaterThan(SKILL_CHUNK_CHARS * 3);
+    const pages: string[] = [];
+    let offset: number | null = 0;
+    let guard = 0;
+    while (offset !== null && guard++ < 50) {
+      const chunk = skillChunk(content!, offset);
+      expect(chunk.text.length).toBeLessThanOrEqual(SKILL_CHUNK_CHARS);
+      expect(chunk.totalChars).toBe(content!.length);
+      pages.push(chunk.text);
+      offset = chunk.nextOffset;
+    }
+    expect(pages.length).toBeGreaterThan(3);
+    expect(pages.join("")).toBe(content);
+    // Short playbooks are a single page; out-of-range offsets clamp.
+    expect(skillChunk("short")).toEqual({ text: "short", offset: 0, nextOffset: null, totalChars: 5 });
+    expect(skillChunk("short", 999).text).toBe("");
+    expect(skillChunk("short", -5).offset).toBe(0);
   });
 });
