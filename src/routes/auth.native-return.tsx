@@ -23,7 +23,10 @@ function NativeReturn() {
     const code = new URLSearchParams(window.location.search).get("code");
     window.history.replaceState({}, "", "/auth/native-return");
     if (!code || code.length > 2048) return;
-    const destination = `ceyo://auth/callback?${new URLSearchParams({ code })}`;
+    // intent:// with explicit package forces the return into the Ceyo
+    // app itself (closes the in-app Custom Tab) instead of a browser
+    // chooser that can strand the user outside the app.
+    const destination = `intent://auth/callback?${new URLSearchParams({ code })}#Intent;scheme=ceyo;package=si.ceyo.app;end`;
     setTarget(destination);
     window.location.assign(destination);
   }, []);
