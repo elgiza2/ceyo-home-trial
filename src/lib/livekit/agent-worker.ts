@@ -361,8 +361,8 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
         modelOptions: { delegation: "client" },
       }),
       // Explicit VAD so barge-in cuts playback fast (duplex requirement).
-      vad: new inference.VAD({ minSpeechDuration: 80, minSilenceDuration: 350, activationThreshold: 0.5 }),
-      turnHandling: { interruption: { mode: "adaptive", minDuration: 400, resumeFalseInterruption: true } },
+      vad: new inference.VAD({ minSpeechDuration: 80, minSilenceDuration: 250, activationThreshold: 0.5 }),
+      turnHandling: { interruption: { mode: "adaptive", minDuration: 300, resumeFalseInterruption: true } },
     });
     return { session, turnLlm, useLive };
   }
@@ -400,8 +400,8 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
     // dynamic endpointing stop Egyptian pauses fragmenting sentences.
     turnHandling: {
       turnDetection: new inference.TurnDetector(),
-      endpointing: { mode: "dynamic", minDelay: 500, maxDelay: 2500 },
-      interruption: { mode: "adaptive", minDuration: 600, resumeFalseInterruption: true },
+      endpointing: { mode: "dynamic", minDelay: 350, maxDelay: 1800 },
+      interruption: { mode: "adaptive", minDuration: 400, resumeFalseInterruption: true },
       preemptiveGeneration: { enabled: false },
     },
   });

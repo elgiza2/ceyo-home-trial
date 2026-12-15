@@ -256,9 +256,17 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         send({ type: "sentence", text: clean, ...(speaker ? { speaker } : {}) });
       };
       try {
-        // Idempotent replay: this turn already answered (worker retry).
-        const { data: existing } = await db.from("messages").select("id,content,metadata")
-          .eq("id", assistantId).eq("conversation_id", conv.id).maybeSingle();
+        // Idempotent replay check + saving the user's words in parallel
+        // (both idempotent): neither waits on the other before the model.
+        const [existingResult, userSaveResult] = await Promise.all([
+          db.from("messages").select("id,content,metadata").eq("id", assistantId).eq("conversation_id", conv.id).maybeSingle(),
+          db.from("messages").upsert({
+            id: userMessageId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+            role: "user", content: body.transcript,
+            metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
+          }, { onConflict: "id", ignoreDuplicates: true }),
+        ]);
+        const { data: existing } = existingResult;
         if (existing?.content?.trim() && !(existing.metadata as any)?.in_progress) {
           for (const block of existing.content.split(/\n\n+/)) {
             const m = block.match(/^\[\[speaker:\s*([^\]]+)\]\]\s*/);
@@ -269,14 +277,8 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           controller.close();
           return;
         }
-        // Save the user's spoken words in the same conversation first.
-        const { error: userError } = await db.from("messages").upsert({
-          id: userMessageId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
-          role: "user", content: body.transcript,
-          metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
-        }, { onConflict: "id", ignoreDuplicates: true });
-        if (userError) throw new Error(userError.message);
-        await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
+        if (userSaveResult.error) throw new Error(userSaveResult.error.message);
+        void db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id).then(()=>undefined,()=>undefined);
 
         const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, VOICE_CALL_GUIDANCE, MemoryUnavailableError } =
           await import("@/lib/ceyo/chatTurn.server");
@@ -308,11 +310,10 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         }
 
         const { runAgentLoop } = await import("@/lib/ceyo/agentLoop.server");
-        let appMetadata: Record<string, unknown> = {};
-        try {
-          const { data: me } = await db.auth.admin.getUserById(body.userId);
-          appMetadata = (me?.user?.app_metadata ?? {}) as Record<string, unknown>;
-        } catch { /* fact extraction just uses defaults */ }
+        // Off the critical path: only needed at finalize, fetched in parallel.
+        const appMetadataPromise = db.auth.admin.getUserById(body.userId)
+          .then(({ data: me }) => (me?.user?.app_metadata ?? {}) as Record<string, unknown>)
+          .catch(() => ({} as Record<string, unknown>));
 
         const runCtl = new AbortController();
         const startedAt = new Date().toISOString();
@@ -442,7 +443,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
             const done = await finalizeChatTurn({
               db, userId: body.userId, conv, bot: ctx.bot, rid, text, events,
               turnProvider, memberProviders, registry, trackedTask, turnHistory,
-              appMetadata, notify: false,
+              appMetadata: await appMetadataPromise, notify: false,
               extraMetadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
             });
             finalText = text.trim();

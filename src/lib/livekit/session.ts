@@ -324,9 +324,9 @@ export class SpeechSentenceStream {
       const tail = cleanForSpeech(this.buffer);
       this.buffer = "";
       if (tail) out.push(tail);
-    } else if (this.buffer.length > 400) {
+    } else if (this.buffer.length > 160) {
       // No sentence end for a long stretch: speak what we have so far.
-      const cut = this.buffer.lastIndexOf(" ", 400);
+      const cut = this.buffer.lastIndexOf(" ", 160);
       if (cut > 80) {
         const sentence = cleanForSpeech(this.buffer.slice(0, cut));
         this.buffer = this.buffer.slice(cut + 1);
