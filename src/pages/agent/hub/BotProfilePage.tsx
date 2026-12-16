@@ -98,13 +98,13 @@ export function BotProfilePage(props: BotProfilePageProps) {
     [data],
   );
   const liveLabel = live.status === "working" ? L("Working", "شغال")
-    : live.status === "thinking" ? L("Thinking", "بيفكر") : L("Available", "متاح");
+    : live.status === "thinking" ? L("Thinking", "بيفكر") : "";
   const liveDetail = {
     workingOn: L("Working on a task right now", "شغال على مهمة دلوقتي"),
     waitingYou: L("Waiting for your reply", "مستني ردك"),
     queued: L("Working on a task", "شغال على مهمة"),
     waitingApproval: L("Waiting for your approval", "مستني موافقتك"),
-    available: L("Ready when you are", "جاهز وقت ما تحتاجه"),
+    available: "",
   }[live.detailKey] ?? "";
 
   const shareText = shareCardText(agent, ar);
@@ -399,10 +399,12 @@ export function BotProfilePage(props: BotProfilePageProps) {
           </button>
         </div>
         <h1 className="bp-name" dir="auto">{agent.name}</h1>
-        <span className="bp-status" data-live={live.status} role="status">
-          <i aria-hidden />{liveLabel}
-        </span>
-        <p className="bp-status-detail">{liveDetail}</p>
+        {liveLabel && (
+          <span className="bp-status" data-live={live.status} role="status">
+            <i aria-hidden />{liveLabel}
+          </span>
+        )}
+        {liveDetail && <p className="bp-status-detail">{liveDetail}</p>}
       </div>
 
       {sub ? (

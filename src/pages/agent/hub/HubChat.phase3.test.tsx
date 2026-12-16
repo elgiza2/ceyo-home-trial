@@ -94,7 +94,7 @@ describe("phase 3 HubChat", () => {
     const working = container.querySelector(".cx-working");
     expect(working).not.toBeNull();
     expect(working?.textContent).not.toMatch(/\.\.\.|…/);
-    expect(screen.getByRole("button", { name: "وقف الرد" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "وقف الرد" })).toBeNull();
   });
 
   it("offline banner and quiet 80% usage note come from real state", () => {
@@ -106,22 +106,20 @@ describe("phase 3 HubChat", () => {
     expect(screen.queryByText(/85%/)).toBeNull();
   });
 
-  it("composer: double-click send fires once, stop is reachable, call sits after mic in DOM order", async () => {
+  it("composer: double-click send fires once, no stop button, call sits after mic in DOM order", async () => {
     const onSend = vi.fn();
-    const onStop = vi.fn();
     const onCall = vi.fn();
     const { container } = render(
-      <Composer lang="ar" placeholder="رسالة" running stopping={false} queue={[]} replyTo={null}
-        onCancelReply={vi.fn()} onSend={onSend} onStop={onStop} onUnqueue={vi.fn()}
+      <Composer lang="ar" placeholder="رسالة" queue={[]} replyTo={null}
+        onCancelReply={vi.fn()} onSend={onSend} onUnqueue={vi.fn()}
         onConnect={vi.fn()} onCall={onCall} draftKey="phase3-test" />,
     );
     const composer = container.querySelector(".cx-composer")!;
     const order = [...composer.children].map((el) => el.className);
-    // + first, textarea, stop, mic, call/send last — CSS pins direction:ltr
+    // + first, textarea, mic, call/send last — CSS pins direction:ltr
     // so this order is visual left-to-right even in RTL.
     expect(order[order.length - 1]).toContain("cx-voice-call");
-    fireEvent.click(screen.getByRole("button", { name: "وقف الرد" }));
-    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "وقف الرد" })).toBeNull();
     const box = screen.getByLabelText("رسالة");
     fireEvent.change(box, { target: { value: "أهلا" } });
     const sendBtn = screen.getByRole("button", { name: "Send" });

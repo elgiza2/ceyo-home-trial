@@ -29,7 +29,6 @@ import {
   Reply,
   Search,
   SmilePlus,
-  Square,
   TextCursor,
   Trash2,
   UserRound,
@@ -119,13 +118,10 @@ function Highlight({ text, q }: { text: string; q: string }): ReactNode {
 export function Composer({
   lang,
   placeholder,
-  running,
-  stopping,
   queue,
   replyTo,
   onCancelReply,
   onSend,
-  onStop,
   onUnqueue,
   onConnect,
   onCall,
@@ -135,13 +131,10 @@ export function Composer({
 }: {
   lang: HubLang;
   placeholder: string;
-  running: boolean;
-  stopping: boolean;
   queue: { id: string; text: string }[];
   replyTo: string | null;
   onCancelReply: () => void;
   onSend: (text: string, origin?: RecordingOrigin, images?: string[]) => void;
-  onStop: () => void;
   onUnqueue: (id: string) => void;
   onConnect: () => void;
   /** Starts the voice call; shown in the Send slot while the input is empty. Group chats call the whole team (members speak in turn, each in its own voice). */
@@ -262,9 +255,6 @@ export function Composer({
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && shouldSendOnEnter(hasFinePointer())) { e.preventDefault(); submit(); }
           }}
         />
-        {running && (
-          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-stop" aria-label={stopping ? (ar ? "بيوقف" : "Stopping") : (ar ? "وقف الرد" : "Stop reply")} title={stopping ? (ar ? "بيوقف" : "Stopping") : (ar ? "وقف الرد" : "Stop reply")} aria-pressed={stopping} disabled={stopping} onClick={onStop}><Square size={16} fill="currentColor" /></Button>
-        )}
         <HoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecording} />
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
@@ -1071,13 +1061,10 @@ export function HubChat({
         <Composer
           lang={lang}
           placeholder={placeholder}
-          running={s.running || starting}
-          stopping={s.stopping}
           queue={s.queue}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
           onSend={(text, origin, images) => { followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
-          onStop={s.stop}
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
           above={!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}

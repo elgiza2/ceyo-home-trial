@@ -174,12 +174,6 @@ html:root .cx-deleted { font-size: 14px; }
    remains (speaker change only) stays light. */
 html:root .cx-author { font-size: 12px; opacity: .72; font-weight: 600; }
 
-/* Stop reply: ghost like every composer button except Send; pink glyph. */
-html:root .cx-composer .cx-stop,
-html:root .cx-composer .cx-stop svg { color: #ec4899 !important; stroke: #ec4899; }
-html[data-theme="light"]:root .cx-composer .cx-stop,
-html[data-theme="light"]:root .cx-composer .cx-stop svg { color: #db2777 !important; stroke: #db2777; }
-html:root .cx-composer .cx-stop:disabled { opacity: .45; }
 
 /* Failed send: the message stays, with a clear retry row under it. */
 html:root .cx-send-failed {

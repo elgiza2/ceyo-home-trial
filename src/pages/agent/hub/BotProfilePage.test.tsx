@@ -79,7 +79,8 @@ describe("BotProfilePage phase 6", () => {
   it("empty data shows honest empty states on every tab", () => {
     renderPage({ data: EMPTY_PROFILE_DATA });
     expect(screen.getByText("No activity yet")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Available");
+    expect(screen.queryByText("Available")).toBeNull();
+    expect(screen.queryByText("Ready when you are")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
     expect(screen.getByText("No approvals yet")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Browser tasks" }));
