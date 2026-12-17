@@ -1,0 +1,23 @@
+name: Extract guide SVG fix Dec 17
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip over repo root and commit
+        run: |
+          set -e
+          test -f ceyo-guide-svg-route-fix-dec17.zip
+          unzip -l ceyo-guide-svg-route-fix-dec17.zip
+          unzip -o ceyo-guide-svg-route-fix-dec17.zip
+          rm ceyo-guide-svg-route-fix-dec17.zip
+          git config user.name "elgiza2"
+          git config user.email "102888999+elgiza2@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Guides: fix SVG route"
+          git push
