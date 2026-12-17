@@ -50,27 +50,29 @@ export function modelsFor(role: ModelRole): string[] {
 
 /**
  * Provider tier order for the whole key pool (lower = preferred).
- * CoArena is the primary provider by owner order 2026-12-17 — first
+ * Meta Model API is the primary provider by owner order — first
  * whenever it is healthy; health ordering (providerFailover.ts)
  * demotes it behind healthy fallbacks while its breaker is open or
- * half-open, and it returns here on its first success. All other providers are fallback only: Meta, Groq,
- * Gemini flash-lite, Cerebras, and the remaining
+ * half-open, and it returns here on its first success. After Meta the
+ * fastest healthy lanes lead (owner speed order 2026-12-13): Groq,
+ * Gemini flash-lite, Cerebras, then CoArena and the remaining
  * OpenAI-compatible free/paid fallbacks. A generic provider configured
  * through CEYO_COMPAT_PROVIDERS (cerebrasKey.ts) tiers after every
  * known provider without any code change here.
  */
 export const PROVIDER_TIER_ORDER = [
-  "coarena",
   "meta",
   "groq",
   "gemini",
   "cerebras",
+  "coarena",
   "mistral",
   "zai",
   "cloudflare",
   "megsy",
   "github",
   "openrouter",
+  "vaaya",
   "deepseek",
   "openai",
   "xai",
@@ -85,7 +87,7 @@ export const PROVIDER_TIER_ORDER = [
   "pollinations",
 ] as const;
 
-export const PRIMARY_PROVIDER = "coarena";
+export const PRIMARY_PROVIDER = "meta";
 
 /** Tier of a provider name; unknown (generic compat) providers go last. */
 export function providerTier(name: string): number {

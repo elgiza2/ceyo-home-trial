@@ -27,6 +27,7 @@ const ENV: Record<KeyProvider, string> = {
   keenable: "KEENABLE_API_KEY",
   tavily: "TAVILY_API_KEY",
   crusoe: "CRUSOE_API_KEY",
+  vaaya: "VAAYA_API_KEY",
   livekit: "LIVEKIT_POOL_JSON",
 };
 
