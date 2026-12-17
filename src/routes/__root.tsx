@@ -133,7 +133,7 @@ const ORG_JSON_LD = JSON.stringify({
       slogan: "Personal AI agents that do whole projects",
       url: "https://ceyo.si/",
       logo: "https://ceyo.si/app-icon-512.png",
-      sameAs: ["https://x.com/ceyo_ai", "https://www.producthunt.com/products/ceyo-2", "https://t.me/Ceyoai", "https://www.reddit.com/user/ceyoai/"],
+      sameAs: ["https://x.com/ceyo_ai", "https://www.producthunt.com/products/ceyo-2", "https://t.me/Ceyoai", "https://www.reddit.com/user/ceyoai/", "https://dev.to/hamza_work_6f12b35d0486fe", "https://github.com/elgiza2", "https://www.linkedin.com/in/hamzame"],
       founder: { "@type": "Person", name: "Hamza Hassan Elgzairy", url: "https://www.linkedin.com/in/hamzame" },
       description:
         "Ceyo is a team of personal AI bots, each with its own cloud computer, that complete whole projects — research, code, files, web browsing and calls. Free to start, no card.",
