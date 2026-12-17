@@ -1,0 +1,35 @@
+name: Extract ceyo skytear grass Dec 17
+on:
+  push:
+    paths: ["ceyo-api-skytear-dec17.zip", "ceyo-startups-grass-design-dec17.zip"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract design packages
+        run: |
+          [ -f ceyo-api-skytear-dec17.zip ] && unzip -o ceyo-api-skytear-dec17.zip && rm ceyo-api-skytear-dec17.zip
+          [ -f ceyo-startups-grass-design-dec17.zip ] && unzip -o ceyo-startups-grass-design-dec17.zip && rm ceyo-startups-grass-design-dec17.zip
+          rm .github/workflows/extract-skytear-dec17.yml
+          grep -RIn "coarena" src docs 2>/dev/null | head -80 || true
+          python3 - <<'PY'
+          import pathlib
+          d = pathlib.Path("src/config/domains.ts")
+          if d.exists():
+              s = d.read_text()
+              s = s.replace('surfaceFor(host) === "api" | "startups"', '(surfaceFor(host) === "api" || surfaceFor(host) === "startups")')
+              d.write_text(s)
+          t = pathlib.Path("src/lib/channels/telegram.server.ts")
+          s = t.read_text()
+          assert s.count("const notifyHtml") == 1, s.count("const notifyHtml")
+          assert "notifyHtml(welcomeText(Boolean(identity), botName, lang, await customEmojiHtml(token))" in s
+          print("guards ok")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply ceyo api skytear and startups grass designs (Dec 17)"
+          git push
