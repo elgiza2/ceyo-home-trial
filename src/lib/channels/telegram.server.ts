@@ -117,7 +117,6 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
   const externalId = String(message.from.id);
   const send = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, ...(reply_markup ? { reply_markup } : {}) });
   const notify = (text: string, reply_markup?: unknown) => send(text, reply_markup).catch(() => undefined);
-  const lang = botLang(message.from.language_code);
   const notifyHtml = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, parse_mode: "HTML", reply_markup }).catch(() => undefined); const lang = botLang(message.from.language_code); const notifyHtml = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, parse_mode: "HTML", reply_markup }).catch(() => undefined);
 
   // ---- Stars payment received: activate plan (idempotent on charge id) ----

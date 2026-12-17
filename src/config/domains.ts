@@ -5,9 +5,9 @@ import { marketerCodeForHost } from "@/lib/referrals/rules";
  *  Stars payments + Telegram auto-registration exist ONLY there).
  *  ceyo.app also serves the landing (301s public pages to ceyo.si).
  *  Other hosts (preview, localhost) act as the web app. */
-export type Surface = "landing" | "web" | "android" | "telegram" | "api";
+export type Surface = "landing" | "web" | "android" | "telegram" | "api" | "startups";
 
-export const DOMAINS = { landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si" } as const;
+export const DOMAINS = { landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si" } as const;
 
 /** Every host that serves the public landing pages. */
 export const LANDING_HOSTS = ["ceyo.si", "ceyo.app", "matra.ceyo.app"] as const;
@@ -38,6 +38,7 @@ export function surfaceFor(host: string): Surface {
   if (h === DOMAINS.android) return "android";
   if (h === DOMAINS.telegram) return "telegram";
   if (h === DOMAINS.api) return "api";
+  if (h === DOMAINS.startups) return "startups";
   return "web";
 }
 
@@ -58,7 +59,7 @@ export function telegramFeaturesAllowed(host: string): boolean {
 /** True on a production Ceyo domain (landing, web, Android or Telegram). */
 export function isProductionHost(host: string): boolean {
   const h = bare(host);
-  return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram || h === DOMAINS.api;
+  return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram || h === DOMAINS.api || h === DOMAINS.startups;
 }
 
 /** True on a phone (Android app shell, mobile browser, or a small touch
@@ -82,7 +83,7 @@ export function showsLanding(host: string, search = "", phone = isPhoneDevice())
 /** On a landing domain only "/" and public pages stay; app paths move to the web app with the same path. */
 export function landingRedirect(host: string, path: string, search = "", phone = isPhoneDevice()): string | null {
   // api.ceyo.si is a separate API-only site: root/developers/v1 stay, everything else (app, landing, auth) goes to root.
-  if (surfaceFor(host) === "api") {
+  if (surfaceFor(host) === "api" | "startups") {
     if (path === "/" || path === "/developers" || path.startsWith("/v1/") || path === "/v1") return null;
     return `https://${DOMAINS.api}/`;
   }

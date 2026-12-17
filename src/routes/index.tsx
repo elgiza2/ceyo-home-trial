@@ -2,13 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { showsLanding, surfaceFor } from "@/config/domains";
 import { DevelopersPage } from "./developers";
+import { StartupsPage } from "./startups";
 
 // Landing domains (ceyo.si, ceyo.app) show the landing page; every other host
 // is the Ceyo app. Both are lazy so the landing never downloads the app boot.
 const isLanding = typeof window !== "undefined" && showsLanding(window.location.host, window.location.search);
 // Start the app download as soon as this route loads, exactly like a static import.
 const isApi = typeof window !== "undefined" && surfaceFor(window.location.host) === "api";
-const spaModule = typeof window !== "undefined" && !isLanding && !isApi ? import("@/lib/spaMount") : null;
+const isStartups = typeof window !== "undefined" && surfaceFor(window.location.host) === "startups";
+const spaModule = typeof window !== "undefined" && !isLanding && !isApi && !isStartups ? import("@/lib/spaMount") : null;
 const SpaMount = lazy(() => (spaModule ?? import("@/lib/spaMount")).then((m) => ({ default: m.SpaMount })));
 // Same early start for the landing chunk so the website paints one round-trip sooner.
 const landingModule = isLanding ? import("@/components/landing/CeyoLanding") : null;
@@ -17,6 +19,7 @@ const CeyoLanding = lazy(() => landingModule ?? import("@/components/landing/Cey
 function Home() {
   const landing = isLanding;
   if (isApi) return <DevelopersPage />;
+  if (isStartups) return <StartupsPage />;
   return <Suspense fallback={<BootSkeleton />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
 }
 
