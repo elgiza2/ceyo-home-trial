@@ -83,7 +83,7 @@ export function showsLanding(host: string, search = "", phone = isPhoneDevice())
 /** On a landing domain only "/" and public pages stay; app paths move to the web app with the same path. */
 export function landingRedirect(host: string, path: string, search = "", phone = isPhoneDevice()): string | null {
   // api.ceyo.si is a separate API-only site: root/developers/v1 stay, everything else (app, landing, auth) goes to root.
-  if (surfaceFor(host) === "api" | "startups") {
+  if ((surfaceFor(host) === "api" || surfaceFor(host) === "startups")) {
     if (path === "/" || path === "/developers" || path.startsWith("/v1/") || path === "/v1") return null;
     return `https://${DOMAINS.api}/`;
   }
