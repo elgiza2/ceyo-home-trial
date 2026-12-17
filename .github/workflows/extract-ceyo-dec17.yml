@@ -1,0 +1,30 @@
+name: Extract ceyo Dec 17 packages
+'on':
+  push:
+    paths:
+      - ceyo-red-bot-dec17.zip
+      - ceyo-api-site-dec17.zip
+      - ceyo-telegram-autologin-fix-dec17.zip
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract packages and commit
+        run: |
+          set -e
+          unzip -l ceyo-red-bot-dec17.zip
+          unzip -l ceyo-api-site-dec17.zip
+          unzip -l ceyo-telegram-autologin-fix-dec17.zip
+          unzip -o ceyo-red-bot-dec17.zip
+          unzip -o ceyo-api-site-dec17.zip
+          unzip -o ceyo-telegram-autologin-fix-dec17.zip
+          rm ceyo-red-bot-dec17.zip ceyo-api-site-dec17.zip ceyo-telegram-autologin-fix-dec17.zip .github/workflows/extract-ceyo-dec17.yml
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m "Apply ceyo red bot, api site and telegram autologin fix Dec 17"
+          git push
