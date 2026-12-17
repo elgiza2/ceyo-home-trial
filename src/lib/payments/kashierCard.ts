@@ -21,9 +21,10 @@ export function kashierCardPayload(order: Order, card: Card, customerReference: 
  * payment itself can already be FAILURE (issuer decline / failed 3DS) with
  * no redirectUrl. Surface Kashier's own reason instead of waiting forever. */
 export function kashierFailureMessage(p: any): string | null {
-  const result = String(p?.response?.result ?? "").toUpperCase();
-  const status = String(p?.response?.status ?? "").toUpperCase();
+  const result = String(p?.response?.result ?? p?.response?.card?.result ?? p?.result ?? "").toUpperCase();
+  const status = String(p?.response?.status ?? p?.response?.card?.status ?? "").toUpperCase();
   const failed = ["FAILURE", "FAILED", "DECLINED", "REJECTED", "ERROR", "CANCELLED", "CANCELED"].includes(result) || (code !== "" && code !== "00" && result !== "SUCCESS" && result !== "PENDING" && result !== "PROCESSING" && !authUrl && !authHtml);
+  const { url: authUrl, html: authHtml } = kashierAuth(p);
   if ((result === "PENDING" || result === "PROCESSING") && !authUrl && !authHtml) {
     return "Kashier did not start card authentication (result " + result + (reason ? ": " + reason : "") + "). Please try another card.";
   }
