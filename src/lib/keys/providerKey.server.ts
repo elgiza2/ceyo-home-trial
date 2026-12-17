@@ -7,7 +7,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { compareCandidateHealth, cooldownMsForStatus, healthBucket } from "../ceyo/providerFailover";
 
-export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble" | "keenable" | "reducto" | "livekit";
+export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble" | "keenable" | "crusoe" | "livekit";
 
 const ENV: Record<KeyProvider, string> = {
   apify: "APIFY_API_KEY",
@@ -25,7 +25,7 @@ const ENV: Record<KeyProvider, string> = {
   pixabay: "PIXABAY_API_KEY",
   nimble: "NIMBLE_API_KEY",
   keenable: "KEENABLE_API_KEY",
-  reducto: "REDUCTO_API_KEY",
+  crusoe: "CRUSOE_API_KEY",
   livekit: "LIVEKIT_POOL_JSON",
 };
 
