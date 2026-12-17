@@ -1,5 +1,6 @@
 /** @doc Server-only web search core: Nimble search (key pool provider "nimble", NIMBLE_API_KEY env fallback) with keyless Brave/DuckDuckGo/Google News fallback when no Nimble key is configured or Nimble fails. */
 import { nimbleSearch } from "./nimbleCore.server";
+import { keenableSearch } from "./keenableCore.server";
 
 export interface WebSearchResult {
   title: string;
@@ -260,6 +261,13 @@ export async function webSearch(
     maxKeyAttempts: opts.maxKeyAttempts ?? 2,
   }).catch(() => null);
   if (nimble?.length) return { results: nimble };
+
+  const keenable = await keenableSearch(trimmed, count, offset, {
+    timeRange: opts.timeRange,
+    timeoutMs,
+    maxKeyAttempts: opts.maxKeyAttempts ?? 2,
+  }).catch(() => null);
+  if (keenable?.length) return { results: keenable };
 
   return keylessSearch(trimmed, count, offset, timeoutMs);
 }
