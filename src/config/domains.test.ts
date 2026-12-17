@@ -56,3 +56,14 @@ describe("telegram surface (Dec 12 structure)", () => {
   it("app paths on ceyo.si still move to the web version", () =>
     expect(landingRedirect("ceyo.si", "/chat")).toBe("https://web.ceyo.si/chat"));
 });
+
+describe("api surface", () => {
+  it("api.ceyo.si is api only", () => {
+    expect(surfaceFor("api.ceyo.si")).toBe("api");
+    expect(landingRedirect("api.ceyo.si", "/")).toBeNull();
+    expect(landingRedirect("api.ceyo.si", "/developers")).toBeNull();
+    expect(landingRedirect("api.ceyo.si", "/v1/models")).toBeNull();
+    expect(landingRedirect("api.ceyo.si", "/chat")).toBe("https://api.ceyo.si/");
+    expect(landingRedirect("api.ceyo.si", "/auth")).toBe("https://api.ceyo.si/");
+  });
+});
