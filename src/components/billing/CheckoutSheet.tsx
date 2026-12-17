@@ -12,7 +12,7 @@ import { CheckoutBox } from "./CheckoutBox";
 import { useUserLang } from "@/lib/authI18n";
 import "@/styles/checkout-box.css";
 import { isPlayApp, purchasePlay, purchasePlayGift } from "@/lib/native/playBilling";
-import { kashier3dsOutcome, kashierCardPayload, kashierAuth, kashierFailureMessage } from "@/lib/payments/kashierCard";
+import { kashier3dsOutcome, kashierCardPayload, kashierFailureMessage } from "@/lib/payments/kashierCard";
 import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
 import { toast } from "sonner";
@@ -103,16 +103,24 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     let polls = 0;
     const t = setInterval(async () => {
       polls += 1;
-      if (polls > 23) { clearInterval(t); setState("failed"); setError("Payment confirmation timed out. If you were charged, your plan will activate shortly; otherwise please try again."); return; }
       let status = "";
       if (check === "wallet") status = (await billing<{ status: string }>({ action: "kashier_wallet_check", orderId }).catch(() => ({ status: "" }))).status;
       else if (check === "dodo") status = (await billing<{ status: string }>({ action: "dodo_check", orderId }).catch(() => ({ status: "" }))).status;
       else status = (await supabase.from("payment_orders").select("status").eq("id", orderId).maybeSingle()).data?.status ?? "";
       if (status === "paid") done();
       if (status === "failed") { setState("error"); setError("The payment was declined by the bank. Please try another card or Vodafone Cash."); setFrame(""); setFrameHtml(""); }
+      // Card has no server reconcile path (wallet does): if the webhook never
+      // lands, polling pending forever strands the user on "Confirming".
+      // Cap the no-frame confirm wait at ~2 min and say plainly not to pay
+      // again; a late verified webhook still activates the plan. While a
+      // 3DS frame is open the user may be entering an OTP, so no cap there.
+      else if (check === "db" && !frame && !frameHtml && polls >= 30) {
+        setState("error");
+        setError("We couldn't confirm this payment yet. Please don't pay again — wait a minute and check your plan, or contact support if it doesn't activate.");
+      }
     }, 4000);
     return () => clearInterval(t);
-  }, [orderId, state, check]);
+  }, [orderId, state, check, frame, frameHtml]);
 
   // 3DS completion inside the Kashier iframe (reconciliation.redirect=false):
   // Kashier posts merchantStoreRedirect; only the verified webhook grants the
@@ -179,7 +187,8 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       // Card details go straight from this device to Kashier; Ceyo's servers never see them.
       const res = await fetch(o.endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Kashier-Hash": o.hash }, body: JSON.stringify(kashierCardPayload(o, card, customerReference, `Ceyo ${name} ${interval}`)) });
       const p = await res.json().catch(() => ({}));
-      const { url, html } = kashierAuth(p);
+      const url = p?.response?.authentication?.redirectUrl;
+      const html = p?.response?.authentication?.redirectHtml;
       setCard({ number: "", name: "", exp: "", cvv: "" });
       setOrderId(o.orderId); setCheck("db");
       if (url && /^https:\/\/([a-z0-9-]+\.)*kashier\.io\//.test(url)) { setFrame(url); setState("waiting"); return; }

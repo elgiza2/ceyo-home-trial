@@ -21,20 +21,19 @@ export function kashierCardPayload(order: Order, card: Card, customerReference: 
  * payment itself can already be FAILURE (issuer decline / failed 3DS) with
  * no redirectUrl. Surface Kashier's own reason instead of waiting forever. */
 export function kashierFailureMessage(p: any): string | null {
-  const result = String(p?.response?.result ?? p?.response?.card?.result ?? p?.result ?? "").toUpperCase();
-  const status = String(p?.response?.status ?? p?.response?.card?.status ?? "").toUpperCase();
-  const code = String(p?.response?.transactionResponseCode ?? p?.response?.card?.transactionResponseCode ?? "");
-  const failed = ["FAILURE", "FAILED", "DECLINED", "REJECTED", "ERROR", "CANCELLED", "CANCELED"].includes(result) || (code !== "" && code !== "00" && result !== "SUCCESS" && result !== "PENDING" && result !== "PROCESSING" && !authUrl && !authHtml);
-  const { url: authUrl, html: authHtml } = kashierAuth(p);
-  const reason = p?.response?.transactionResponseMessage?.en || p?.response?.card?.transactionResponseMessage?.en || p?.messages?.en || p?.response?.message || "";
-  if ((result === "PENDING" || result === "PROCESSING") && !authUrl && !authHtml) {
-    return "Kashier did not start card authentication (result " + result + (reason ? ": " + reason : "") + "). Please try another card.";
-  }
-  if (!result && !authUrl && !authHtml && !p?.response?.transactionId && !p?.response?.card?.transactionId) {
-    return "Kashier returned no payment result" + (reason ? ": " + reason : "") + ". Please try again.";
-  }
+  const result = String(p?.response?.result ?? "").toUpperCase();
+  const status = String(p?.response?.status ?? "").toUpperCase();
+  const failed = result === "FAILURE" || result === "FAILED" || status === "FAILURE" || status === "FAILED" || status === "AUTHENTICATION_FAILED" || String(p?.status ?? "").toUpperCase() === "FAILURE";
   if (!failed) return null;
-  return code && code !== "00" ? `${reason} (${code})` : String(reason);
+  const raw = String(p?.response?.transactionResponseMessage?.en || p?.messages?.en || p?.message || "The card was declined.");
+  const code = p?.response?.transactionResponseCode;
+  // A long/technical upstream reason gets collapsed to the generic
+  // "Something went wrong" by userErrorText downstream; replace it here
+  // with a plain decline that keeps the bank's code for support.
+  const reason = raw.length > 120 || /[{}<>]|https?:\/\/|\b[45]\d\d\b|undefined|null|exception/i.test(raw)
+    ? "The bank declined this card. Please try another card or Vodafone Cash."
+    : raw;
+  return code && code !== "00" ? `${reason} (${code})` : reason;
 }
 
 /** 3DS iframe completion message (reconciliation.redirect=false path):
@@ -45,24 +44,4 @@ export function kashier3dsOutcome(data: unknown): "success" | "failure" | null {
   const status = String(d.params.status ?? "").toUpperCase();
   if (status === "SUCCESS") return String(d.params.response?.card?.result ?? "SUCCESS").toUpperCase() === "SUCCESS" ? "success" : "failure";
   return "failure";
-}
-export function kashierAuth(p: any): { url: string | null; html: string | null } {
-  let url: string | null = null;
-  let html: string | null = null;
-  const seen = new Set<any>();
-  const walk = (v: any): void => {
-    if (!v || typeof v !== "object" || seen.has(v)) return;
-    seen.add(v);
-    for (const [key, val] of Object.entries(v)) {
-      const keyLc = key.toLowerCase();
-      if (typeof val === "string") {
-        if (!html && (keyLc.includes("redirecthtml") || keyLc.includes("authhtml")) && val.includes("<")) html = val;
-        if (!url && val.startsWith("https://") && (keyLc.includes("redirect") || keyLc.includes("auth") || keyLc.includes("acs")) && (val.includes("kashier") || keyLc.includes("auth") || keyLc.includes("redirect") || keyLc.includes("acs"))) url = val;
-      } else {
-        walk(val);
-      }
-    }
-  };
-  walk(p);
-  return { url, html };
 }

@@ -23,3 +23,11 @@ describe("Kashier Direct API card contract", () => {
     expect(kashier3dsOutcome({ message: "other" })).toBeNull();
   });
 });
+describe("technical decline reasons", () => {
+  it("keeps the bank code instead of collapsing to generic", () => {
+    const msg = kashierFailureMessage({ status: "SUCCESS", response: { result: "FAILURE", transactionResponseCode: "05", transactionResponseMessage: { en: "GW error 500 {upstream} https://internal.example/x undefined" } } });
+    expect(msg).toContain("declined");
+    expect(msg).toContain("(05)");
+    expect(msg).not.toContain("http");
+  });
+});
