@@ -1,0 +1,19 @@
+name: Build check Dec 17
+on:
+  push:
+    paths: [".github/workflows/build-check-dec17.yml"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install and build
+        run: |
+          ls -a
+          cat package.json | head -60
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npx tsc --noEmit
+          npm run build
