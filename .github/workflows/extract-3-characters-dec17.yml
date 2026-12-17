@@ -1,0 +1,19 @@
+name: Extract 3 characters dec17
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract package to repo root
+        run: |
+          unzip -o ceyo-3-characters-dec17.zip -d .
+          rm -f ceyo-3-characters-dec17.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Ceyo 3 characters alongside classic shape"
+          git push
