@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { botLang, botsKeyboard, chunkText, helpText, mainKeyboard, parseCommand, welcomeText } from "./telegramBot";
+import { BOT_LANGS, botLang, botsKeyboard, chunkText, helpText, mainKeyboard, parseCommand, welcomeText } from "./telegramBot";
 
 describe("parseCommand", () => {
   it("parses commands with bot suffix and args", () => {
@@ -35,12 +35,32 @@ describe("chunkText", () => {
     expect(chunks.every((c) => c.length <= 4000)).toBe(true);
     expect(chunks.join("")).toBe("x".repeat(9000));
   });
-  it("welcome differs by link state", () => {
+});
+
+describe("50-language /start by device language", () => {
+  it("supports exactly 50 languages", () => {
+    expect(BOT_LANGS).toHaveLength(50);
+    expect(new Set(BOT_LANGS).size).toBe(50);
+    for (const lang of BOT_LANGS) expect(welcomeText(false, undefined, lang)).toContain("Ceyo");
+  });
+  it("uses the device language and falls back to English", () => {
+    expect(botLang("ar-EG")).toBe("ar");
+    expect(botLang("es-419")).toBe("es");
+    expect(botLang("pt-BR")).toBe("pt");
+    expect(botLang("zh-Hans-CN")).toBe("zh");
+    expect(botLang("no")).toBe("nb");
+    expect(botLang("tl")).toBe("fil");
+    expect(botLang("xx-YY")).toBe("en");
+    expect(botLang(undefined)).toBe("en");
+    expect(botLang(null)).toBe("en");
+  });
+  it("welcome differs by link state and language", () => {
     expect(welcomeText(true, "Nova")).toContain("Nova");
-    expect(welcomeText(false)).toContain("<b>أهلًا بيك في Ceyo</b>");
-    expect(welcomeText(true, "Nova", "en")).toContain("<b>Welcome to Ceyo</b>");
-    expect(botLang("ar-EG")).toBe("ar"); expect(botLang("en-US")).toBe("en"); expect(botLang(undefined)).toBe("en");
+    expect(welcomeText(false)).toContain("<b>Welcome to Ceyo</b>");
+    expect(welcomeText(false, undefined, "ar")).toContain("<b>أهلًا بيك في Ceyo</b>");
+    expect(welcomeText(true, "Nova", "es")).toContain("<b>Bienvenido a Ceyo</b>");
     expect(helpText("en")).toContain("<b>How can I help?</b>");
     expect(mainKeyboard(true, "en").inline_keyboard.flat()[0].text).toContain("Open app");
+    expect(mainKeyboard(true, "fr").inline_keyboard.flat()[0].text).toContain("Ouvrir");
   });
 });
