@@ -178,6 +178,10 @@ export function guidesIndex(origin:string):string{
  return shell(origin,"/guides","AI Agent Guides: Personal AI Assistants That Do Whole Projects","Practical guides to AI agents, agentic AI and personal AI assistants: workflows, examples and costs. Free to start, no card.",body,[{"@context":"https://schema.org","@type":"CollectionPage",name:"Ceyo AI agent guides",url:origin+"/guides"}],t,origin+"/og-image.jpg");
 }
 export function guideResponse(request:Request,slug?:string):Response{
+ /* /guides/$slug also matches "<slug>.svg" segments, so the page route can
+    receive image requests before the $slug.svg route. Serve the image here
+    too, otherwise every hero/og:image 404s. */
+ if(slug?.endsWith(".svg")) return guideImageResponse(request,slug.slice(0,-4));
  const {host,origin}=requestHostOrigin(request); const base=canonicalOrigin(host,origin);
  if(!slug) return new Response(guidesIndex(base),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
  const p=GUIDE_PAGES.find(x=>x.slug===slug);
@@ -186,7 +190,8 @@ export function guideResponse(request:Request,slug?:string):Response{
 }
 export function guideImageResponse(request:Request,slug:string):Response{
  const {host,origin}=requestHostOrigin(request); const base=canonicalOrigin(host,origin);
- const p=GUIDE_PAGES.find(x=>x.slug===slug);
+ const clean=slug.endsWith(".svg")?slug.slice(0,-4):slug;
+ const p=GUIDE_PAGES.find(x=>x.slug===clean);
  if(!p) return new Response("Not found",{status:404});
  return new Response(guideImageSvg(p,base),{headers:{"Content-Type":"image/svg+xml; charset=utf-8","Cache-Control":"public, max-age=86400"}});
 }

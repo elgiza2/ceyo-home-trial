@@ -28,3 +28,18 @@ describe("distinct full pages",()=>{
   }
  });
 });
+import { guideResponse, guideImageResponse } from "./buildGuide";
+describe("guide svg route",()=>{
+ it("serves image via page route slug.svg and image route, 404 unknown",async()=>{
+  const p=GUIDE_PAGES[0];
+  const req=new Request("https://ceyo.si/guides/"+p.slug+".svg");
+  const viaPage=guideResponse(req,p.slug+".svg");
+  expect(viaPage.status).toBe(200);
+  expect(viaPage.headers.get("content-type")).toContain("image/svg+xml");
+  expect(await viaPage.text()).toContain("<svg");
+  const viaImage=guideImageResponse(req,p.slug);
+  expect(viaImage.status).toBe(200);
+  expect(guideResponse(req,"no-such-guide.svg").status).toBe(404);
+  expect(guideResponse(req,p.slug).headers.get("content-type")).toContain("text/html");
+ });
+});
