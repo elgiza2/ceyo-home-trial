@@ -1,7 +1,9 @@
 /** @doc Bot characters: the existing classic orb plus Hamza's 3 chosen
  * characters (main black Ceyo, lavender fluffy, aurora full blue gradient),
  * each one shape only, looping fast blink. State drives motion incl.
- * thinking (eyes look side to side, gentle tilt). */
+ * thinking (eyes look side to side, gentle tilt). `hex` recolours every
+ * character normally (colour picker in bot creation); without it each
+ * character keeps its original colours (landing/auth/logo). */
 import { memo } from "react";
 import type { AgentColor } from "@/lib/agentsky/client";
 
@@ -42,6 +44,7 @@ const CSS = `
 .cc-aurora-glow{position:absolute;border-radius:50%;filter:blur(10px);animation:cc-drift 7s ease-in-out infinite}
 @keyframes cc-drift{0%,100%{translate:0 0}50%{translate:7% -6%}}
 .cc-aur-eye{position:absolute;width:8.4%;height:15.5%;border-radius:50%;background:#17142b;top:38%}
+.cc-tint{position:absolute;inset:0;pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 @media (prefers-reduced-motion:reduce){.ceyo-char,.ceyo-char .cc-eye,.cc-aurora-glow{animation:none!important}}
 `;
 
@@ -51,18 +54,20 @@ export const AgentOrb = memo(function AgentOrb({
   size = 40,
   className = "",
   character,
+  hex,
 }: {
   state?: OrbState;
   color?: AgentColor;
   size?: number;
   className?: string;
   character?: BotCharacter;
+  hex?: string;
 }) {
   const ch = character ?? characterForColor(color);
   if (ch === "classic") {
     return (
       <div className={`ag-orb ${className}`} data-state={state} data-agent-color={color} data-character="classic"
-        style={{ ["--s" as any]: `${size}px` }} role="img" aria-label={state}>
+        style={{ ["--s" as any]: `${size}px`, ...(hex ? { ["--look-fill" as any]: hex } : {}) }} role="img" aria-label={state}>
         <div className="ag-orb__halo" />
         <div className="ag-orb__dots"><i /><i /><i /></div>
         <div className="ag-orb__body" />
@@ -81,20 +86,22 @@ export const AgentOrb = memo(function AgentOrb({
       <style>{CSS}</style>
       {ch === "ceyo" && (<>
         <img className="cc-body" alt="" draggable={false} src="/brand/characters/ceyo.webp" />
+        {hex && <span className="cc-tint" style={{ background: hex, mixBlendMode: "screen", opacity: 0.92, WebkitMaskImage: "url(/brand/characters/ceyo.webp)", maskImage: "url(/brand/characters/ceyo.webp)" }} />}
         <img className="cc-eye" style={{ left: "21.53%", top: "57.18%", width: "22.22%", height: "14.06%" }} alt="" draggable={false} src="/brand/characters/eye-left.webp" />
         <img className="cc-eye" style={{ left: "56.25%", top: "57.18%", width: "22.22%", height: "14.06%" }} alt="" draggable={false} src="/brand/characters/eye-right.webp" />
       </>)}
       {ch === "lavender" && (<>
         <img className="cc-body" alt="" draggable={false} src="/brand/characters/lavender.webp" />
+        {hex && <span className="cc-tint" style={{ background: hex, mixBlendMode: "hue", WebkitMaskImage: "url(/brand/characters/lavender.webp)", maskImage: "url(/brand/characters/lavender.webp)" }} />}
         <span className="cc-cheek" style={{ left: "28.8%", top: "48.3%" }} />
         <span className="cc-cheek" style={{ left: "65.7%", top: "44%" }} />
         <span className="cc-eye cc-lav-eye" style={{ left: "40.6%", top: "37.2%", rotate: "-11deg" }} />
         <span className="cc-eye cc-lav-eye" style={{ left: "57.1%", top: "33.8%", rotate: "-11deg" }} />
       </>)}
       {ch === "aurora" && (<>
-        <span className="cc-aurora-body">
-          <span className="cc-aurora-glow" style={{ width: "82%", height: "68%", left: "-18%", bottom: "-14%", background: "radial-gradient(50% 50% at 50% 50%,rgba(138,63,255,1),rgba(138,63,255,0) 72%)" }} />
-          <span className="cc-aurora-glow" style={{ width: "105%", height: "62%", left: "2%", bottom: "-30%", background: "radial-gradient(50% 50% at 50% 50%,rgba(38,92,255,1),rgba(64,140,255,.92) 45%,rgba(64,140,255,0) 74%)" }} />
+        <span className="cc-aurora-body" style={hex ? { background: `linear-gradient(180deg,#ffffff 0%,#ffffff 18%,${hex} 58%,${hex} 100%)` } : undefined}>
+          <span className="cc-aurora-glow" style={{ width: "82%", height: "68%", left: "-18%", bottom: "-14%", background: hex ? `radial-gradient(50% 50% at 50% 50%,${hex},transparent 72%)` : "radial-gradient(50% 50% at 50% 50%,rgba(138,63,255,1),rgba(138,63,255,0) 72%)" }} />
+          <span className="cc-aurora-glow" style={{ width: "105%", height: "62%", left: "2%", bottom: "-30%", background: hex ? `radial-gradient(50% 50% at 50% 50%,${hex},transparent 74%)` : "radial-gradient(50% 50% at 50% 50%,rgba(38,92,255,1),rgba(64,140,255,.92) 45%,rgba(64,140,255,0) 74%)" }} />
           <span className="cc-aurora-glow" style={{ width: "58%", height: "50%", right: "-4%", top: "8%", background: "radial-gradient(50% 50% at 50% 50%,rgba(255,166,122,1),rgba(255,180,140,0) 70%)" }} />
         </span>
         <span className="cc-eye cc-aur-eye" style={{ left: "37%" }} />

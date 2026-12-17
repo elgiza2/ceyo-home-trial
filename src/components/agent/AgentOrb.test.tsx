@@ -20,6 +20,12 @@ describe("AgentOrb", () => {
     expect(el!.querySelector("style")!.textContent).toContain("cc-blink 2.2s");
     expect(el!.querySelector("style")!.textContent).toContain('data-state="thinking"');
   });
+  it.each(["ceyo", "lavender", "aurora"] as const)("recolours %s with the picked hex, original without", (character) => {
+    const { container } = render(<AgentOrb state="idle" size={40} character={character} hex="#ff2d46" />);
+    expect(container.innerHTML.toLowerCase()).toContain("rgb(255, 45, 70)");
+    const plain = render(<AgentOrb state="idle" size={40} character={character} />);
+    expect(plain.container.querySelector(".cc-tint")).toBeNull();
+  });
   it("maps colours to the 3 chosen characters", () => {
     expect(characterForColor("aurora")).toBe("aurora");
     expect(characterForColor("ocean")).toBe("aurora");
