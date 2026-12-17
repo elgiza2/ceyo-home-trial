@@ -228,7 +228,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
   ) : state === "waiting" ? (
     <>
-      {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && (frame || frameHtml) ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame || undefined} srcDoc={frame ? undefined : frameHtml} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
+      {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && (frame || frameHtml) ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame || undefined} srcDoc={frame ? undefined : frameHtml} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9# within 15 minutes. This page keeps checking — do not start a second payment.</p>}</div>}
       <p className="cbox-security"><ShieldCheck /> Activation follows verified payment.</p>
     </>
   ) : androidBilling ? (

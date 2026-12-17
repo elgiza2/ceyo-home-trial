@@ -122,9 +122,11 @@ export async function clearPendingDiscountLock(userId: string, tier: string, int
     const { data } = await db().from("payment_orders")
       .select("id,tier,interval,method,created_at")
       .eq("user_id", userId).eq("provider", "kashier").eq("status", "pending").gt("discount_percent", 0);
-    const stale = (data ?? []).filter((o: any) =>
-      !(o.tier === tier && o.interval === interval && o.method === method &&
-        Date.now() - new Date(o.created_at).getTime() < 30 * 60_000));
+    const stale = (data ?? []).filter((o: any) => {
+      const age = Date.now() - new Date(o.created_at).getTime();
+      if (o.method === "wallet" && age < WALLET_APPROVAL_WINDOW_MS) return false; // R2P still alive on phone
+      return !(o.tier === tier && o.interval === interval && o.method === method && age < 30 * 60_000);
+    });
     for (const o of stale)
       await db().from("payment_orders").update({ status: "failed" }).eq("id", o.id).eq("status", "pending");
   } catch { /* RPC remains the authority; never block checkout on cleanup */ }
@@ -180,6 +182,17 @@ export function normalizeWalletPhone(phone: string): string {
   return mobile;
 }
 
+export const WALLET_APPROVAL_WINDOW_MS = 15 * 60_000;
+/** Early FAILURE from RECONCILE_WALLET means "not approved yet" while the
+ * Vodafone request-to-pay is still alive on the phone (user saw the prompt
+ * after the app said cancelled). Only fail after the approval window. */
+export function walletReconcileDecision(state: string, ageMs: number): "paid" | "failed" | "pending" {
+  const st = state.toUpperCase();
+  if (st === "CAPTURED" || st === "SUCCESS" || st === "PAID") return "paid";
+  if ((st === "FAILURE" || st === "FAILED" || st === "CANCELLED" || st === "CANCELED" || st === "EXPIRED") && ageMs >= WALLET_APPROVAL_WINDOW_MS) return "failed";
+  return "pending";
+}
+
 /** Send a Vodafone Cash (or any Egyptian wallet) request-to-pay to the user's phone. */
 export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false) {
   const mobile = normalizeWalletPhone(phone);
@@ -201,18 +214,23 @@ export async function requestKashierWallet(userId: string, email: string, tier: 
 
 /** Ask Kashier for the wallet result; settles the order on success (server-to-server, cannot be faked). */
 export async function reconcileKashierWallet(userId: string, orderId: string) {
-  const { data: order } = await db().from("payment_orders").select("id,status,user_id,method").eq("id", orderId).maybeSingle();
+  const { data: order } = await db().from("payment_orders").select("id,status,user_id,method,created_at").eq("id", orderId).maybeSingle();
   if (!order || order.user_id !== userId) throw new Error("Order not found");
-  if (order.status !== "pending" || order.method !== "wallet") return { status: order.status };
+  if (order.method !== "wallet") return { status: order.status };
+  if (order.status === "paid") return { status: "paid" };
+  // Even if locally marked failed/cancelled early, the Vodafone request may
+  // still be paid on the phone: always ask Kashier and settle if captured.
   const { merchantId } = await keys();
   const res = await fep(`${FEP}${encodeURIComponent(orderId)}`, "PUT", null, { apiOperation: "RECONCILE_WALLET", merchantId, paymentMethod: { type: "wallet" } });
   const state = String(res.response?.status || res.status || "").toUpperCase();
-  if (state === "CAPTURED" || (state === "SUCCESS" && res.response?.status)) {
+  const age = Date.now() - new Date(order.created_at).getTime();
+  const decision = walletReconcileDecision(state, Number.isFinite(age) ? age : 0);
+  if (decision === "paid") {
     const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: `wallet_${orderId}` });
     if (settled.error) throw new Error("Payment received but could not be activated yet. Please retry in a moment.");
     return { status: "paid" };
   }
-  if (state === "FAILURE" || state === "FAILED") {
+  if (decision === "failed") {
     await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
     return { status: "failed" };
   }
@@ -241,7 +259,7 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   const orderId = String(data.merchantOrderId ?? "");
   const status = String(data.status ?? "").toUpperCase();
   const ref = String(data.transactionId ?? data.kashierOrderId ?? orderId);
-  const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method").eq("id", orderId).maybeSingle();
+  const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method,created_at").eq("id", orderId).maybeSingle();
   if (!order) return { ok: true as const, status: 200 };
   if (status === "SUCCESS") {
     // Amount/currency must match the server-priced order exactly.
@@ -261,7 +279,9 @@ export async function handleKashierWebhook(raw: string, signature: string) {
     const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: ref });
     if (settled.error) throw new Error("Payment settlement failed");
   } else if (status === "FAILURE" || status === "FAILED") {
-    await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
+    const age = Date.now() - new Date(order.created_at).getTime();
+    if (!(order.method === "wallet" && age < WALLET_APPROVAL_WINDOW_MS))
+      await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
   }
   return { ok: true as const, status: 200 };
 }
