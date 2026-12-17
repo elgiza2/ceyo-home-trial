@@ -21,13 +21,13 @@ describe("LANDING_COPY", () => {
     expect(LANDING_COPY.ar.text.heroEyebrow).toContain("روبوتات");
     expect(LANDING_COPY.ar.text.startCta).toBe("ابدأ مع Ceyo");
   });
-  it("English has 9 story rows and 12 FAQs", () => {
+  it("English has 9 story rows and 13 FAQs", () => {
     expect(LANDING_COPY.en.rows).toHaveLength(9);
-    expect(LANDING_COPY.en.faqs).toHaveLength(12);
+    expect(LANDING_COPY.en.faqs).toHaveLength(13);
   });
-  it("Arabic has 5 story rows and 10 FAQs", () => {
+  it("Arabic has 5 story rows and 11 FAQs", () => {
     expect(LANDING_COPY.ar.rows).toHaveLength(5);
-    expect(LANDING_COPY.ar.faqs).toHaveLength(10);
+    expect(LANDING_COPY.ar.faqs).toHaveLength(11);
   });
   it.each(LANDING_COPY.en.rows.map((r) => [r.title, r.color]))(
     "en row %s has a body and a known colour",

@@ -27,7 +27,8 @@ type Extra = Record<string, string>;
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: "Free to start, no card. Paid plans give you more daily usage: Plus $20, Pro $60, Ultra $120 a month.",
+    plansBody: "Free to start, no card. Paid plans give you more daily usage: Plus $20, Pro $60, Ultra $120 a month. Every paid plan includes Shodi Plus free — one account, both apps.",
+    shodiIncluded: "Shodi Plus included free",
     note: "Prices in USD. Local currency and payment methods are shown at checkout. Every plan is also available yearly.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free", dailyTokens: "{n} tokens a day",
@@ -41,7 +42,8 @@ export const LANDING_EXTRA: Record<string, Extra> = {
   },
   ar: {
     plansTitle: "باقات لمشروعك الجاي",
-    plansBody: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتديك استخدام يومي أكبر: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر.",
+    plansBody: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتديك استخدام يومي أكبر: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
+    shodiIncluded: "يشمل شودى Plus مجانًا",
     note: "الأسعار بالدولار. العملة المحلية وطرق الدفع بتظهر وقت الدفع. كل الباقات متاحة كمان باشتراك سنوي.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
     choose: "ابدأ مجانًا", dailyTokens: "{n} توكن في اليوم",
@@ -73,7 +75,8 @@ export function buildLandingHtml(o: LandingOptions): string {
     const p = PLAN_PRICES[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
     const href = o.appLink(`/auth?mode=signup&plan=${tier}&interval=monthly`);
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
+    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
   }).join("");
   const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
   const colors = ["aurora", "ocean", "mint", "ember", "sun", "rose"];
