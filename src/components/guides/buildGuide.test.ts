@@ -43,3 +43,20 @@ describe("guide svg route",()=>{
   expect(guideResponse(req,p.slug).headers.get("content-type")).toContain("text/html");
  });
 });
+import { guideDesign } from "./buildGuide";
+describe("distinct clean design + motion per guide",()=>{
+ it("every page unique fingerprint, 12 layouts, motion + reduced-motion",()=>{
+  const ds=GUIDE_PAGES.slice(0,100).map(guideDesign);
+  expect(new Set(ds.map(d=>d.fingerprint)).size).toBe(100);
+  expect(new Set(ds.map(d=>d.layout)).size).toBe(12);
+  expect(new Set(ds.map(d=>d.pattern)).size).toBe(6);
+  for(let i=1;i<ds.length;i++) expect(ds[i].layout).not.toBe(ds[i-1].layout);
+  for(const p of GUIDE_PAGES.slice(0,100)){
+   const html=guidePage(p,"https://ceyo.si");
+   expect(html).toContain(`data-design="${guideDesign(p).fingerprint}"`);
+   expect(html).toContain("prefers-reduced-motion");
+   expect(html).toContain("cubic-bezier(.23,1,.32,1)");
+   expect(html).toContain("animation-timeline:view()");
+  }
+ });
+});
