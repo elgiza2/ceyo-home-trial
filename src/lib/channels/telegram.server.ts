@@ -77,10 +77,11 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
     const chatId = callback.message.chat.id;
     const answer = (text?: string) => telegramRequest(token, "answerCallbackQuery", { callback_query_id: callback.id, ...(text ? { text } : {}) }).catch(() => undefined);
     const send = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: chatId, text, ...(reply_markup ? { reply_markup } : {}) }).catch(() => undefined);
+  const sendHtml = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML", reply_markup });
     const data = callback.data ?? ""; const lang = botLang(callback.from.language_code);
     try {
       const identity = await loadIdentity(db, String(callback.from.id));
-      if (!identity) { await answer(); await send(welcomeText(false, undefined, lang, await customEmojiHtml(token)), mainKeyboard(false, lang)); return Response.json({ ok: true }); }
+      if (!identity) { await answer(); await sendHtml(welcomeText(false, undefined, lang, await customEmojiHtml(token)), mainKeyboard(false, lang)); return Response.json({ ok: true }); }
       if (data.startsWith("pay:")) {
         const [, tier, interval] = data.split(":");
         const invoice = starsInvoice(chatId, identity.user_id, tier as never, (interval || "monthly") as never);
@@ -89,10 +90,10 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
         else await send("الخطة دي مش متاحة دلوقتي.");
       }
       else if (data === "subscribe") { await answer(); await send(plansText(), plansKeyboard()); }
-      else if (data === "help") { await answer(); await send(helpText(lang), mainKeyboard(true, lang)); }
+      else if (data === "help") { await answer(); await sendHtml(helpText(lang), mainKeyboard(true, lang)); }
       else if (data === "new") {
         await db.from("channel_identities").update({ conversation_id: null }).eq("id", identity.id).eq("user_id", identity.user_id);
-        await answer("محادثة جديدة ✨"); await send("بدأنا محادثة جديدة ✨ كلمني.", mainKeyboard(true));
+        await answer("محادثة جديدة ✨"); await send("بدأنا محادثة جديدة ✨ كلمني.", mainKeyboard(true, lang));
       } else if (data === "bots" || data.startsWith("bot:")) {
         if (data.startsWith("bot:")) {
           const botId = data.slice(4);
@@ -100,12 +101,12 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
           if (!bot) { await answer("البوت ده مش متاح"); return Response.json({ ok: true }); }
           await db.from("channel_identities").update({ bot_id: bot.id, conversation_id: null }).eq("id", identity.id).eq("user_id", identity.user_id);
           await answer(`دلوقتي بتكلم ${bot.name}`);
-          await send(`تمام ✅ دلوقتي بتكلم ${bot.name}. كلمني عادي.`, mainKeyboard(true));
+          await send(`تمام ✅ دلوقتي بتكلم ${bot.name}. كلمني عادي.`, mainKeyboard(true, lang));
           return Response.json({ ok: true });
         }
         const { data: bots } = await db.from("bots").select("id,name").eq("owner_id", identity.user_id).limit(20);
         await answer();
-        await send("اختار البوت اللي عايز تكلمه 👇", bots?.length ? botsKeyboard(bots, identity.bot_id) : mainKeyboard(true));
+        await send("اختار البوت اللي عايز تكلمه 👇", bots?.length ? botsKeyboard(bots, identity.bot_id) : mainKeyboard(true, lang));
       } else await answer();
     } catch { await answer("حصلت مشكلة، جرّب تاني"); }
     return Response.json({ ok: true });
@@ -115,7 +116,9 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
   if (!message || !privateSender(message)) return Response.json({ ok: true });
   const externalId = String(message.from.id);
   const send = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, ...(reply_markup ? { reply_markup } : {}) });
-  const notify = (text: string, reply_markup?: unknown) => send(text, reply_markup).catch(() => undefined); const lang = botLang(message.from.language_code); const notifyHtml = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, parse_mode: "HTML", reply_markup }).catch(() => undefined);
+  const notify = (text: string, reply_markup?: unknown) => send(text, reply_markup).catch(() => undefined);
+  const lang = botLang(message.from.language_code);
+  const notifyHtml = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, parse_mode: "HTML", reply_markup }).catch(() => undefined); const lang = botLang(message.from.language_code); const notifyHtml = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, parse_mode: "HTML", reply_markup }).catch(() => undefined);
 
   // ---- Stars payment received: activate plan (idempotent on charge id) ----
   const payment = message.successful_payment;
@@ -150,7 +153,7 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
           if (sub.error) return new Response("Payment activation unavailable", { status: 503 });
           const done = await db.from("channel_deliveries").insert({ platform: "telegram", event_id: eventId, identity_id: identity.id, status: "completed" });
           if (done.error) return new Response("Payment activation unavailable", { status: 503 });
-          await notify(`تم الاشتراك ✅ أهلًا بيك في Ceyo ${TIER_LABEL[payload.tier]} ⭐`, mainKeyboard(true));
+          await notify(`تم الاشتراك ✅ أهلًا بيك في Ceyo ${TIER_LABEL[payload.tier]} ⭐`, mainKeyboard(true, lang));
         }
       }
     }
@@ -180,7 +183,7 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
   if (code) {
     const result = await db.rpc("consume_channel_pairing", { p_platform: "telegram", p_external_user: externalId, p_token_hash: await pairingHash(code) });
     if (result.error) return new Response("Connection unavailable", { status: 503 });
-    await notify(result.data ? welcomeText(true) : "الرابط انتهى أو مش متاح. اطلب رابط جديد من وكيلك داخل التطبيق.", mainKeyboard(Boolean(result.data)));
+    await notifyHtml(result.data ? welcomeText(true, undefined, lang, await customEmojiHtml(token)) : "الرابط انتهى أو مش متاح. اطلب رابط جديد من وكيلك داخل التطبيق.", mainKeyboard(Boolean(result.data)));
     return Response.json({ ok: true });
   }
   const short = shortCode(text);
@@ -188,7 +191,7 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
     const result = await db.rpc("consume_channel_pairing", { p_platform: "telegram", p_external_user: externalId, p_token_hash: await pairingHash(`telegram:${short}`) });
     if (result.error) return new Response("Connection unavailable", { status: 503 });
     if (result.data) {
-      await notify(welcomeText(true), mainKeyboard(true));
+      await notifyHtml(welcomeText(true, undefined, lang, await customEmojiHtml(token)), mainKeyboard(true, lang));
       return Response.json({ ok: true });
     }
   }
@@ -215,7 +218,7 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
   // ---- Commands ----
   const cmd = parseCommand(text);
   if (cmd) {
-    if (cmd.command === "help") { await notify(helpText(), mainKeyboard(Boolean(identity))); return Response.json({ ok: true }); }
+    if (cmd.command === "help") { await notifyHtml(helpText(lang), mainKeyboard(Boolean(identity), lang)); return Response.json({ ok: true }); }
     if (cmd.command === "subscribe") { await notify(plansText(), plansKeyboard()); return Response.json({ ok: true }); }
     if (cmd.command === "app") { await notify("افتح تطبيق Ceyo من الزرار 👇", mainKeyboard(Boolean(identity))); return Response.json({ ok: true }); }
     if (cmd.command === "start") {
@@ -231,23 +234,24 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
         const { data: bot } = await db.from("bots").select("name").eq("id", identity.bot_id).eq("owner_id", identity.user_id).maybeSingle();
         botName = bot?.name;
       }
-      await notify(welcomeText(Boolean(identity), botName), mainKeyboard(Boolean(identity)));
+      await telegramRequest(token, "sendVideoNote", { chat_id: message.chat.id, video_note: START_ANIMATION_URL }).catch(() => telegramRequest(token, "sendAnimation", { chat_id: message.chat.id, animation: START_ANIMATION_URL }).catch(() => undefined));
+      await notifyHtml(welcomeText(Boolean(identity), botName, lang, await customEmojiHtml(token)), mainKeyboard(Boolean(identity), lang));
       return Response.json({ ok: true });
     }
     if (!identity) { await telegramRequest(token, "sendVideoNote", { chat_id: message.chat.id, video_note: START_ANIMATION_URL }).catch(() => telegramRequest(token, "sendAnimation", { chat_id: message.chat.id, animation: START_ANIMATION_URL }).catch(() => undefined)); await notifyHtml(welcomeText(false, undefined, lang, await customEmojiHtml(token)), mainKeyboard(false, lang)); return Response.json({ ok: true }); }
     if (cmd.command === "bots") {
       const { data: bots } = await db.from("bots").select("id,name").eq("owner_id", identity.user_id).limit(20);
-      await notify(bots?.length ? "اختار البوت اللي عايز تكلمه 👇" : "معندكش بوتات لسه — اعمل واحد من التطبيق.", bots?.length ? botsKeyboard(bots, identity.bot_id) : mainKeyboard(true));
+      await notify(bots?.length ? "اختار البوت اللي عايز تكلمه 👇" : "معندكش بوتات لسه — اعمل واحد من التطبيق.", bots?.length ? botsKeyboard(bots, identity.bot_id) : mainKeyboard(true, lang));
       return Response.json({ ok: true });
     }
     if (cmd.command === "new") {
       await db.from("channel_identities").update({ conversation_id: null }).eq("id", identity.id).eq("user_id", identity.user_id);
-      await notify("بدأنا محادثة جديدة ✨ كلمني.", mainKeyboard(true));
+      await notify("بدأنا محادثة جديدة ✨ كلمني.", mainKeyboard(true, lang));
       return Response.json({ ok: true });
     }
     if (cmd.command === "unlink") {
       await db.from("channel_identities").delete().eq("id", identity.id).eq("user_id", identity.user_id);
-      await notify(`اتلغى الربط 👋 تقدر تربط تاني في أي وقت من التطبيق: ${APP_URL}`, mainKeyboard(false));
+      await notify(`اتلغى الربط 👋 تقدر تربط تاني في أي وقت من التطبيق: ${APP_URL}`, mainKeyboard(false, lang));
       return Response.json({ ok: true });
     }
   }
