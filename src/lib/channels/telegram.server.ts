@@ -2,7 +2,7 @@ import { pairingCode, pairingHash, shortCode, privateSender, telegramUpdate } fr
 import { botsKeyboard, chunkText, helpText, mainKeyboard, parseCommand, welcomeText, APP_URL } from "./telegramBot";
 import { telegramRequest } from "@/lib/keys/telegram.server";
 import { redactSecrets } from "@/lib/secrets";
-import { parseStarsPayload, plansKeyboard, plansText, starsInvoice, starsOf, TIER_LABEL } from "./telegramStars";
+import { parseStarsPayload, plansKeyboard, plansText, starsInvoiceLink, starsOf, TIER_LABEL } from "./telegramStars";
 import { ensureTelegramAccount } from "./telegramAccount.server";
 
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
@@ -82,10 +82,15 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
       if (!identity) { await answer(); await send(welcomeText(false), mainKeyboard(false)); return Response.json({ ok: true }); }
       if (data.startsWith("pay:")) {
         const [, tier, interval] = data.split(":");
-        const invoice = starsInvoice(chatId, identity.user_id, tier as never, (interval || "monthly") as never);
+        const invoice = starsInvoiceLink(identity.user_id, tier as never, (interval || "monthly") as never);
         await answer();
-        if (invoice) await telegramRequest(token, "sendInvoice", invoice).catch(() => send("مقدرتش أفتح الدفع دلوقتي، جرّب تاني."));
-        else await send("الخطة دي مش متاحة دلوقتي.");
+        if (invoice) {
+          // Subscriptions only work via createInvoiceLink (30-day recurring).
+          const link = await telegramRequest(token, "createInvoiceLink", invoice).catch(() => null);
+          if (typeof link?.result === "string")
+            await send("ادفع بـ Telegram Stars من الزرار 👇", { inline_keyboard: [[{ text: "⭐ ادفع دلوقتي", url: link.result }]] });
+          else await send("مقدرتش أفتح الدفع دلوقتي، جرّب تاني.");
+        } else await send("الخطة دي مش متاحة دلوقتي.");
       }
       else if (data === "subscribe") { await answer(); await send(plansText(), plansKeyboard()); }
       else if (data === "help") { await answer(); await send(helpText(), mainKeyboard(true)); }
@@ -115,6 +120,20 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
   const externalId = String(message.from.id);
   const send = (text: string, reply_markup?: unknown) => telegramRequest(token, "sendMessage", { chat_id: message.chat.id, text, ...(reply_markup ? { reply_markup } : {}) });
   const notify = (text: string, reply_markup?: unknown) => send(text, reply_markup).catch(() => undefined);
+
+  // ---- Stars refund: revoke access idempotently ----
+  const refund = message.refunded_payment;
+  if (refund?.currency === "XTR") {
+    const { data: order } = await db.from("payment_orders").select("id,user_id,status")
+      .eq("provider", "telegram_stars").eq("provider_ref", refund.telegram_payment_charge_id).maybeSingle();
+    if (order && order.status !== "refunded") {
+      await db.from("payment_orders").update({ status: "refunded" }).eq("id", order.id);
+      await db.from("subscriptions").update({ current_period_end: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("user_id", order.user_id).eq("last_order_id", order.id);
+      await notify("تم استرداد النجوم ⭐ واتلغى الاشتراك.", mainKeyboard(true));
+    }
+    return Response.json({ ok: true });
+  }
 
   // ---- Stars payment received: activate plan (idempotent on charge id) ----
   const payment = message.successful_payment;
@@ -209,6 +228,7 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
   if (cmd) {
     if (cmd.command === "help") { await notify(helpText(), mainKeyboard(Boolean(identity))); return Response.json({ ok: true }); }
     if (cmd.command === "subscribe") { await notify(plansText(), plansKeyboard()); return Response.json({ ok: true }); }
+    if (cmd.command === "paysupport") { await notify("دعم الدفع ⭐\nللإلغاء أو الاسترداد افتح صفحة الدفع في التطبيق، أو كلمنا: support@ceyo.si", { inline_keyboard: [[{ text: "🚀 صفحة الدفع", web_app: { url: "https://telegram.ceyo.si/telegram-pay" } }]] }); return Response.json({ ok: true }); }
     if (cmd.command === "app") { await notify("افتح تطبيق Ceyo من الزرار 👇", mainKeyboard(Boolean(identity))); return Response.json({ ok: true }); }
     if (cmd.command === "start") {
       let botName: string | undefined;

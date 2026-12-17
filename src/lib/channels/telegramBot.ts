@@ -8,6 +8,7 @@ export const BOT_COMMANDS = [
   { command: "subscribe", description: "اشترك بـ Stars ⭐ / Subscribe" },
   { command: "app", description: "افتح التطبيق / Open app" },
   { command: "unlink", description: "فك الربط / Unlink" },
+  { command: "paysupport", description: "دعم الدفع / Payment support" },
 ] as const;
 
 export type BotCommand = (typeof BOT_COMMANDS)[number]["command"];
@@ -38,6 +39,7 @@ export function helpText() {
     "/subscribe — اشترك بـ Telegram Stars ⭐",
     "/app — افتح تطبيق Ceyo",
     "/unlink — فك ربط حسابك",
+    "/paysupport — دعم الدفع والاسترداد",
     "",
     "الحاجات اللي محتاجة موافقة أو تسجيل دخول بتتعمل من التطبيق نفسه.",
   ].join("\n");

@@ -26,6 +26,12 @@ export const telegramUpdate = z.object({
       is_recurring: z.boolean().optional(),
       is_first_recurring: z.boolean().optional(),
     }).optional(),
+    refunded_payment: z.object({
+      currency: z.string().max(8),
+      total_amount: z.number().int().nonnegative(),
+      invoice_payload: z.string().max(512),
+      telegram_payment_charge_id: z.string().max(256),
+    }).optional(),
   }).optional(),
   pre_checkout_query: z.object({
     id: z.string().max(512),

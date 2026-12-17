@@ -27,7 +27,16 @@ export function parseStarsPayload(payload: string) {
   return m ? { tier: m[1].toLowerCase() as Tier, interval: m[2].toLowerCase() as BillingInterval, userId: m[3] } : null;
 }
 
-/** sendInvoice body for a Stars subscription (30-day recurring for monthly). */
+/** createInvoiceLink body (Mini App openInvoice + bot link button).
+ *  Subscriptions require createInvoiceLink; sendInvoice cannot recur. */
+export function starsInvoiceLink(userId: string, tier: Tier, interval: BillingInterval) {
+  const inv = starsInvoice(0, userId, tier, interval);
+  if (!inv) return null;
+  const { chat_id: _chat, ...link } = inv;
+  return link;
+}
+
+/** Invoice fields for a Stars subscription (30-day recurring for monthly). */
 export function starsInvoice(chatId: number, userId: string, tier: Tier, interval: BillingInterval) {
   const amount = starsOf(tier, interval);
   if (!amount) return null;
@@ -57,7 +66,10 @@ export function plansText() {
 }
 
 export const plansKeyboard = () => ({
-  inline_keyboard: (Object.keys(STARS_PRICES) as Tier[]).map((tier) => [
-    { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
-  ]),
+  inline_keyboard: [
+    ...(Object.keys(STARS_PRICES) as Tier[]).map((tier) => [
+      { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
+    ]),
+    [{ text: "🚀 افتح التطبيق وادفع", web_app: { url: "https://telegram.ceyo.si/telegram-pay" } }],
+  ],
 });
