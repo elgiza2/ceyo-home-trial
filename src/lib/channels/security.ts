@@ -15,7 +15,7 @@ export const telegramUpdate = z.object({
     chat: z.object({ id: z.number().int(), type: z.string().max(32) }),
     text: z.string().max(10000).optional(),
     caption: z.string().max(10000).optional(),
-    voice: telegramFile.optional(),
+    voice: telegramFile.optional(), video_note: telegramFile.optional(),
     audio: telegramFile.optional(),
     successful_payment: z.object({
       currency: z.string().max(8),
