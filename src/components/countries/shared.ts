@@ -70,6 +70,43 @@ const START_FREE: Record<string, string> = {
   sq: "Fillo falas", mk: "Започни бесплатно", hy: "Սկսել անվճար", ka: "დაიწყე უფასოდ",
   az: "Pulsuz başla", bs: "Započni besplatno",
 };
+/** Correct public pricing copy (no token numbers, no cancelled 3-day trial). */
+const PRICING_TEXT: Record<string, string> = {
+  en: "Free to start, no card. Paid plans give you more daily usage: Plus $20, Pro $60 and Ultra $120 a month.",
+  ar: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتديك استخدام يومي أكبر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر.",
+  fr: "Commencez gratuitement, sans carte. Les formules payantes offrent plus d'utilisation quotidienne : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois.",
+  es: "Empieza gratis, sin tarjeta. Los planes de pago ofrecen más uso diario: Plus 20 $, Pro 60 $ y Ultra 120 $ al mes.",
+  pt: "Comece grátis, sem cartão. Os planos pagos oferecem mais uso diário: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
+  ru: "Начните бесплатно, без карты. Платные тарифы дают больше ежедневного использования: Plus — 20 $, Pro — 60 $, Ultra — 120 $ в месяц.",
+  de: "Kostenlos starten, ohne Karte. Bezahlte Pläne bieten mehr tägliche Nutzung: Plus 20 $, Pro 60 $ und Ultra 120 $ pro Monat.",
+  nl: "Start gratis, zonder kaart. Betaalde plannen geven meer dagelijks gebruik: Plus $20, Pro $60 en Ultra $120 per maand.",
+  it: "Inizia gratis, senza carta. I piani a pagamento offrono più utilizzo giornaliero: Plus 20 $, Pro 60 $ e Ultra 120 $ al mese.",
+  fa: "رایگان و بدون کارت شروع کنید. طرح‌های پولی استفاده روزانه بیشتری می‌دهند: Plus ماهانه ۲۰ دلار، Pro ماهانه ۶۰ دلار و Ultra ماهانه ۱۲۰ دلار.",
+  zh: "免费开始，无需银行卡。付费计划提供更多每日用量：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元。",
+  hi: "मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान में रोज़ ज़्यादा उपयोग मिलता है: Plus $20, Pro $60 और Ultra $120 प्रति माह।",
+  tr: "Ücretsiz başlayın, kart gerekmez. Ücretli planlar daha fazla günlük kullanım verir: Plus ayda 20 $, Pro 60 $, Ultra 120 $.",
+  sw: "Anza bure, bila kadi. Mipango ya kulipia hutoa matumizi zaidi ya kila siku: Plus $20, Pro $60 na Ultra $120 kwa mwezi.",
+  so: "Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay bixiyaan isticmaal maalinle oo badan: Plus $20, Pro $60 iyo Ultra $120 bishii.",
+};
+export const pricingText = (lang: string) => PRICING_TEXT[lang] ?? PRICING_TEXT.en;
+
+/** Stale generated copy: cancelled 3-day trial and/or token wording with the numbers stripped. */
+const STALE_PRICING = /3[- ]day|3 maalmood|3 أيام|٣ أيام|tokens? (a|per) day|daily tokens|توكن في اليوم|jetons par jour|tokens al día|токенов в день|Token pro Tag|up to\s+(daily\s+)?tokens|with up to\s+tokens/i;
+
+/** Returns a copy with every stale pricing/trial field replaced by correct public copy.
+ *  Applied at serve time so all country pages (visible text + FAQ JSON-LD) stay truthful
+ *  even though the generated data files still contain the old wording. */
+export function cleanCountryData(d: CountryData): CountryData {
+  const fix = (v: string) => (STALE_PRICING.test(v) ? pricingText(d.lang) : v);
+  return {
+    ...d,
+    faq: d.faq.map((f) => ({ q: f.q, a: fix(f.a) })),
+    steps: d.steps.map((s) => ({ t: s.t, d: fix(s.d) })),
+    highlights: d.highlights.map(fix),
+    ui: { ...d.ui, pricingBody: fix(d.ui?.pricingBody ?? ""), ctaBody: fix(d.ui?.ctaBody ?? "") },
+  };
+}
+
 export function startFreeText(lang: string): string {
   return START_FREE[lang] ?? START_FREE.en;
 }

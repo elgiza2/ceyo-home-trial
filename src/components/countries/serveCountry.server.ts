@@ -3,7 +3,7 @@ import { canonicalOrigin, webAppUrl } from "@/config/domains";
 import { footerPanels } from "./footerPanels";
 import { LANG_NAMES, PAGE_LANGS } from "@/components/landing/localePages";
 import { COUNTRY_PAGES } from "./list";
-import { type CountryData, type Ctx, esc, pageHead, scriptFont } from "./shared";
+import { type CountryData, type Ctx, cleanCountryData, esc, pageHead, scriptFont } from "./shared";
 import { halden } from "./designs/halden";
 import { orvante } from "./designs/orvante";
 import { evolve } from "./designs/evolve";
@@ -39,7 +39,8 @@ export async function countryPageResponse(request: Request, slug: string): Promi
   const d = (await load()).default;
   const path = `/countries/${page.slug}`;
   const abs = (s: string) => (s.startsWith("/") ? seo + s : s);
-  const data: CountryData = { ...d, images: d.images.map((i) => ({ ...i, src: abs(i.src) })) };
+  const cleaned = cleanCountryData(d);
+  const data: CountryData = { ...cleaned, images: d.images.map((i) => ({ ...i, src: abs(i.src) })) };
   const ref = url.searchParams.get("ref");
   const font = scriptFont(d.lang, d.code);
   const ctx: Ctx = {

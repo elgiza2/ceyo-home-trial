@@ -131,7 +131,8 @@ const ORG_JSON_LD = JSON.stringify({
       name: "Ceyo",
       url: "https://ceyo.si/",
       logo: "https://ceyo.si/app-icon-512.png",
-      sameAs: [],
+      sameAs: ["https://x.com/ceyo_ai", "https://www.producthunt.com/products/ceyo-2"],
+      founder: { "@type": "Person", name: "Hamza Hassan Elgzairy", url: "https://www.linkedin.com/in/hamzame" },
       description:
         "Personal bots and group chats in one calm place.",
     },
@@ -240,20 +241,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#000000" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { name: "format-detection", content: "telephone=no" },
-      { title: "Ceyo — Your Personal Bots and Group Chats" },
+      { title: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
         name: "description",
         content:
-          "Ceyo gives you a main bot that creates new bots and group chats for you. Super intelligence, made personal.",
+          "Ceyo gives you a team of personal AI bots, each with its own cloud computer, to research, code, browse and finish whole projects. Free to start, no card.",
       },
       {
         property: "og:title",
-        content: "Ceyo — Your Personal Bots and Group Chats",
+        content: "Ceyo — Personal AI Bots That Do Whole Projects",
       },
       {
         property: "og:description",
         content:
-          "Ceyo gives you a main bot that creates new bots and group chats for you. Super intelligence, made personal.",
+          "Ceyo gives you a team of personal AI bots, each with its own cloud computer, to research, code, browse and finish whole projects. Free to start, no card.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Ceyo" },

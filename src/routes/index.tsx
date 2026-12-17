@@ -38,13 +38,13 @@ export const Route = createFileRoute("/")({
   component: Home,
   head: () => ({
     meta: [
-      { title: "Ceyo — Your Personal Bots and Group Chats" },
+      { title: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
         name: "description",
         content:
           "Ceyo personal bots work on complete projects with isolated cloud computers, specialist teams, 1,000+ app connections, calls and a built-in wallet. Plans start at $20/month.",
       },
-      { property: "og:title", content: "Ceyo — Your Personal Bots and Group Chats" },
+      { property: "og:title", content: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
         property: "og:description",
         content:
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://ceyo.si/og-image.jpg" },
-      { name: "twitter:title", content: "Ceyo — Your Personal Bots and Group Chats" },
+      { name: "twitter:title", content: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
         name: "twitter:description",
         content:
