@@ -5,19 +5,26 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import path from "node:path";
+import { loadEnv } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+
+// Server routes need non-VITE secrets too. The config package still handles
+// VITE_* client injection separately; never add these values to envDefine.
+const serverEnv = loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd(), "");
+Object.assign(process.env, serverEnv);
 
 export default defineConfig({
   // Vercel builds use its server adapter; Lovable preview keeps its managed preset.
   ...(process.env.VERCEL === "1" ? { nitro: { preset: "vercel" } } : {}),
   // Email rendering must use the hoisted entities 4.5.0 copy for its legacy `entities/lib/*` imports.
-  // Never alias bare "entities": newer packages (htmlparser2 10) import `entities/decode` from their own v7 copy.
+  // Match the root exactly: newer packages (htmlparser2 10) import `entities/decode` from their own v7 copy.
   vite: {
     resolve: {
-      alias: {
-        "entities/lib/decode.js": path.resolve(__dirname, "node_modules/entities/lib/decode.js"),
-        "entities/lib/encode.js": path.resolve(__dirname, "node_modules/entities/lib/encode.js"),
-      },
+      alias: [
+        { find: "entities/lib/decode.js", replacement: path.resolve(__dirname, "node_modules/entities/lib/decode.js") },
+        { find: "entities/lib/encode.js", replacement: path.resolve(__dirname, "node_modules/entities/lib/encode.js") },
+        { find: /^entities$/, replacement: path.resolve(__dirname, "node_modules/entities") },
+      ],
     },
   },
   tanstackStart: {

@@ -1,6 +1,6 @@
 import { ATOMS, diagnoseJob, type JobLike } from "./atomTrace";
 import { promiseTimeout } from "./promiseTimeout";
-import { configStatus } from "@/routes/api/public/config-status";
+import { configStatus } from "@/lib/configStatus";
 
 /** Per-query budget: the diagnostic must answer even when the thing it
  * diagnoses is a hung database — one stuck query degrades to a named

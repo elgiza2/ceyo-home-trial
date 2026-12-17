@@ -1,3 +1,8 @@
+## Email infrastructure — notify.ceyo.si (2026-12-17)
+- [x] Activate the linked sender, update managed email packages, preserve Ceyo templates and verify protected previews.
+- [x] Automatic build and focused sender/configuration tests pass; no real external email sent during checks.
+- [ ] Publish and live-verify one real delivery in More → Emails.
+
 ## Morning record — daily voice note (2026-12-12)
 - [x] Explicit opt-in only in bot profile Scheduled tab (MorningRecordCard replaces the "Soon" placeholder): editable local time + time zone, per-source choice (calendar/tasks/email/news/weather+city), calendar/email disabled in UI when no connected account, easy off, send-a-test-now (once/day), last delivery/failure shown. Settings in bots.look.morningRecord via owner-verified /api/bot-profile; never enabled = never sends.
 - [x] Scheduling on the existing signed scheduler tick (morning task in ceyo-routines): once per local day via deterministic message id (user+bot+local date), claim-first insert, 8h late window then skip, bounded retries, time-zone/time changes re-derive the local date without duplicates.

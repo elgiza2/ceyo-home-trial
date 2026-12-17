@@ -154,7 +154,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       try {
         if (!data.user) throw new Error("Please sign in first");
         // An earlier purchase Google Play still holds unconfirmed blocks new checkouts; confirm it first.
-        if (!gift && (await recoverPlayPurchases(playProductId(tier, interval))) > 0) { done(); return; }
+        if (!gift && (await recoverPlayPurchases()) > 0) { done(); return; }
         const token = gift
           ? await purchasePlayGift(playGiftProductId(tier, interval), data.user.id)
           : await purchasePlay(playProductId(tier, interval), data.user.id, "first-two-months");

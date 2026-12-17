@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { configStatus } from "./config-status";
+import { configStatus } from "@/lib/configStatus";
 
 describe("configStatus", () => {
   it("does not require a Lovable account for server configuration", () => {

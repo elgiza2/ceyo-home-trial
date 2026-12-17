@@ -17,13 +17,16 @@ import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
+import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StartupsRouteImport } from './routes/startups'
 import { Route as SubscriptionTermsRouteImport } from './routes/subscription-terms'
+import { Route as TelegramPayRouteImport } from './routes/telegram-pay'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiAnythingRouteImport } from './routes/api/anything'
@@ -51,14 +54,11 @@ import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
 import { Route as ApiRenderPdfRouteImport } from './routes/api/render-pdf'
-import { Route as ApiTradeableAssetsRouteImport } from './routes/api/tradeable-assets'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiVideoCallRouteImport } from './routes/api/video-call'
 import { Route as ApiVoiceRouteImport } from './routes/api/voice'
 import { Route as ApiVoiceTranscribeRouteImport } from './routes/api/voice-transcribe'
 import { Route as ApiVoiceTurnRouteImport } from './routes/api/voice-turn'
-import { Route as ApiWalletRouteImport } from './routes/api/wallet'
-import { Route as ApiWalletActionRouteImport } from './routes/api/wallet-action'
 import { Route as ApiWebSearchRouteImport } from './routes/api/web-search'
 import { Route as ArIndexRouteImport } from './routes/ar.index'
 import { Route as ArCountryRouteImport } from './routes/ar.$country'
@@ -86,6 +86,7 @@ import { Route as RuIndexRouteImport } from './routes/ru.index'
 import { Route as RuCountryRouteImport } from './routes/ru.$country'
 import { Route as TrIndexRouteImport } from './routes/tr.index'
 import { Route as TrCountryRouteImport } from './routes/tr.$country'
+import { Route as V1SplatRouteImport } from './routes/v1.$'
 import { Route as ZhIndexRouteImport } from './routes/zh.index'
 import { Route as ZhCountryRouteImport } from './routes/zh.$country'
 import { Route as ApiAgentSplatRouteImport } from './routes/api/agent.$'
@@ -105,6 +106,7 @@ import { Route as ApiPublicRemindersTickRouteImport } from './routes/api/public/
 import { Route as ApiPublicTelegramKeysRouteImport } from './routes/api/public/telegram-keys'
 import { Route as ApiPublicTelnyxVoiceRouteImport } from './routes/api/public/telnyx-voice'
 import { Route as ApiSbSplatRouteImport } from './routes/api/sb.$'
+import { Route as ApiTelegramPaymentsRouteImport } from './routes/api/telegram/payments'
 import { Route as ApiTelegramWebhookRouteImport } from './routes/api/telegram/webhook'
 import { Route as ApiWhatsappKeikiRouteImport } from './routes/api/whatsapp/keiki'
 import { Route as ApiNativeVoiceSessionEndRouteImport } from './routes/api/native/voice-session.end'
@@ -162,6 +164,11 @@ const DeleteAccountRoute = DeleteAccountRouteImport.update({
   path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevelopersRoute = DevelopersRouteImport.update({
+  id: '/developers',
+  path: '/developers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
@@ -192,9 +199,19 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StartupsRoute = StartupsRouteImport.update({
+  id: '/startups',
+  path: '/startups',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SubscriptionTermsRoute = SubscriptionTermsRouteImport.update({
   id: '/subscription-terms',
   path: '/subscription-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelegramPayRoute = TelegramPayRouteImport.update({
+  id: '/telegram-pay',
+  path: '/telegram-pay',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -332,11 +349,6 @@ const ApiRenderPdfRoute = ApiRenderPdfRouteImport.update({
   path: '/api/render-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTradeableAssetsRoute = ApiTradeableAssetsRouteImport.update({
-  id: '/api/tradeable-assets',
-  path: '/api/tradeable-assets',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   id: '/api/transcribe',
   path: '/api/transcribe',
@@ -360,16 +372,6 @@ const ApiVoiceTranscribeRoute = ApiVoiceTranscribeRouteImport.update({
 const ApiVoiceTurnRoute = ApiVoiceTurnRouteImport.update({
   id: '/api/voice-turn',
   path: '/api/voice-turn',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWalletRoute = ApiWalletRouteImport.update({
-  id: '/api/wallet',
-  path: '/api/wallet',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWalletActionRoute = ApiWalletActionRouteImport.update({
-  id: '/api/wallet-action',
-  path: '/api/wallet-action',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebSearchRoute = ApiWebSearchRouteImport.update({
@@ -507,6 +509,11 @@ const TrCountryRoute = TrCountryRouteImport.update({
   path: '/tr/$country',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V1SplatRoute = V1SplatRouteImport.update({
+  id: '/v1/$',
+  path: '/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ZhIndexRoute = ZhIndexRouteImport.update({
   id: '/zh/',
   path: '/zh/',
@@ -600,6 +607,11 @@ const ApiPublicTelnyxVoiceRoute = ApiPublicTelnyxVoiceRouteImport.update({
 const ApiSbSplatRoute = ApiSbSplatRouteImport.update({
   id: '/api/sb/$',
   path: '/api/sb/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTelegramPaymentsRoute = ApiTelegramPaymentsRouteImport.update({
+  id: '/api/telegram/payments',
+  path: '/api/telegram/payments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTelegramWebhookRoute = ApiTelegramWebhookRouteImport.update({
@@ -700,13 +712,16 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/developers': typeof DevelopersRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
+  '/telegram-pay': typeof TelegramPayRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/api/anything': typeof ApiAnythingRoute
@@ -734,14 +749,11 @@ export interface FileRoutesByFullPath {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
-  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
   '/api/voice-turn': typeof ApiVoiceTurnRoute
-  '/api/wallet': typeof ApiWalletRoute
-  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -757,6 +769,7 @@ export interface FileRoutesByFullPath {
   '/pt/$country': typeof PtCountryRoute
   '/ru/$country': typeof RuCountryRoute
   '/tr/$country': typeof TrCountryRoute
+  '/v1/$': typeof V1SplatRoute
   '/zh/$country': typeof ZhCountryRoute
   '/ar/': typeof ArIndexRoute
   '/compare/': typeof CompareIndexRoute
@@ -788,6 +801,7 @@ export interface FileRoutesByFullPath {
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/sb/$': typeof ApiSbSplatRoute
+  '/api/telegram/payments': typeof ApiTelegramPaymentsRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
   '/api/native/voice-session/end': typeof ApiNativeVoiceSessionEndRoute
@@ -814,13 +828,16 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/developers': typeof DevelopersRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
+  '/telegram-pay': typeof TelegramPayRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/api/anything': typeof ApiAnythingRoute
@@ -848,14 +865,11 @@ export interface FileRoutesByTo {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
-  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
   '/api/voice-turn': typeof ApiVoiceTurnRoute
-  '/api/wallet': typeof ApiWalletRoute
-  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -871,6 +885,7 @@ export interface FileRoutesByTo {
   '/pt/$country': typeof PtCountryRoute
   '/ru/$country': typeof RuCountryRoute
   '/tr/$country': typeof TrCountryRoute
+  '/v1/$': typeof V1SplatRoute
   '/zh/$country': typeof ZhCountryRoute
   '/ar': typeof ArIndexRoute
   '/compare': typeof CompareIndexRoute
@@ -902,6 +917,7 @@ export interface FileRoutesByTo {
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/sb/$': typeof ApiSbSplatRoute
+  '/api/telegram/payments': typeof ApiTelegramPaymentsRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
   '/api/native/voice-session/end': typeof ApiNativeVoiceSessionEndRoute
@@ -929,13 +945,16 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/developers': typeof DevelopersRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
+  '/telegram-pay': typeof TelegramPayRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/api/anything': typeof ApiAnythingRoute
@@ -963,14 +982,11 @@ export interface FileRoutesById {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
-  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
   '/api/voice-turn': typeof ApiVoiceTurnRoute
-  '/api/wallet': typeof ApiWalletRoute
-  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -986,6 +1002,7 @@ export interface FileRoutesById {
   '/pt/$country': typeof PtCountryRoute
   '/ru/$country': typeof RuCountryRoute
   '/tr/$country': typeof TrCountryRoute
+  '/v1/$': typeof V1SplatRoute
   '/zh/$country': typeof ZhCountryRoute
   '/ar/': typeof ArIndexRoute
   '/compare/': typeof CompareIndexRoute
@@ -1017,6 +1034,7 @@ export interface FileRoutesById {
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/sb/$': typeof ApiSbSplatRoute
+  '/api/telegram/payments': typeof ApiTelegramPaymentsRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/api/whatsapp/keiki': typeof ApiWhatsappKeikiRoute
   '/api/native/voice-session/end': typeof ApiNativeVoiceSessionEndRoute
@@ -1045,13 +1063,16 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/delete-account'
+    | '/developers'
     | '/news'
     | '/pricing'
     | '/privacy'
     | '/research'
     | '/security'
     | '/sitemap.xml'
+    | '/startups'
     | '/subscription-terms'
+    | '/telegram-pay'
     | '/terms'
     | '/welcome'
     | '/api/anything'
@@ -1079,14 +1100,11 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
-    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-transcribe'
     | '/api/voice-turn'
-    | '/api/wallet'
-    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1102,6 +1120,7 @@ export interface FileRouteTypes {
     | '/pt/$country'
     | '/ru/$country'
     | '/tr/$country'
+    | '/v1/$'
     | '/zh/$country'
     | '/ar/'
     | '/compare/'
@@ -1133,6 +1152,7 @@ export interface FileRouteTypes {
     | '/api/public/telegram-keys'
     | '/api/public/telnyx-voice'
     | '/api/sb/$'
+    | '/api/telegram/payments'
     | '/api/telegram/webhook'
     | '/api/whatsapp/keiki'
     | '/api/native/voice-session/end'
@@ -1159,13 +1179,16 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/delete-account'
+    | '/developers'
     | '/news'
     | '/pricing'
     | '/privacy'
     | '/research'
     | '/security'
     | '/sitemap.xml'
+    | '/startups'
     | '/subscription-terms'
+    | '/telegram-pay'
     | '/terms'
     | '/welcome'
     | '/api/anything'
@@ -1193,14 +1216,11 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
-    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-transcribe'
     | '/api/voice-turn'
-    | '/api/wallet'
-    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1216,6 +1236,7 @@ export interface FileRouteTypes {
     | '/pt/$country'
     | '/ru/$country'
     | '/tr/$country'
+    | '/v1/$'
     | '/zh/$country'
     | '/ar'
     | '/compare'
@@ -1247,6 +1268,7 @@ export interface FileRouteTypes {
     | '/api/public/telegram-keys'
     | '/api/public/telnyx-voice'
     | '/api/sb/$'
+    | '/api/telegram/payments'
     | '/api/telegram/webhook'
     | '/api/whatsapp/keiki'
     | '/api/native/voice-session/end'
@@ -1273,13 +1295,16 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/delete-account'
+    | '/developers'
     | '/news'
     | '/pricing'
     | '/privacy'
     | '/research'
     | '/security'
     | '/sitemap.xml'
+    | '/startups'
     | '/subscription-terms'
+    | '/telegram-pay'
     | '/terms'
     | '/welcome'
     | '/api/anything'
@@ -1307,14 +1332,11 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
-    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-transcribe'
     | '/api/voice-turn'
-    | '/api/wallet'
-    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1330,6 +1352,7 @@ export interface FileRouteTypes {
     | '/pt/$country'
     | '/ru/$country'
     | '/tr/$country'
+    | '/v1/$'
     | '/zh/$country'
     | '/ar/'
     | '/compare/'
@@ -1361,6 +1384,7 @@ export interface FileRouteTypes {
     | '/api/public/telegram-keys'
     | '/api/public/telnyx-voice'
     | '/api/sb/$'
+    | '/api/telegram/payments'
     | '/api/telegram/webhook'
     | '/api/whatsapp/keiki'
     | '/api/native/voice-session/end'
@@ -1388,13 +1412,16 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
+  DevelopersRoute: typeof DevelopersRoute
   NewsRoute: typeof NewsRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ResearchRoute: typeof ResearchRoute
   SecurityRoute: typeof SecurityRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StartupsRoute: typeof StartupsRoute
   SubscriptionTermsRoute: typeof SubscriptionTermsRoute
+  TelegramPayRoute: typeof TelegramPayRoute
   TermsRoute: typeof TermsRoute
   WelcomeRoute: typeof WelcomeRoute
   ApiAnythingRoute: typeof ApiAnythingRoute
@@ -1422,14 +1449,11 @@ export interface RootRouteChildren {
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
   ApiRenderPdfRoute: typeof ApiRenderPdfRoute
-  ApiTradeableAssetsRoute: typeof ApiTradeableAssetsRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVideoCallRoute: typeof ApiVideoCallRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
   ApiVoiceTranscribeRoute: typeof ApiVoiceTranscribeRoute
   ApiVoiceTurnRoute: typeof ApiVoiceTurnRoute
-  ApiWalletRoute: typeof ApiWalletRoute
-  ApiWalletActionRoute: typeof ApiWalletActionRoute
   ApiWebSearchRoute: typeof ApiWebSearchRoute
   ArCountryRoute: typeof ArCountryRoute
   AuthNativeReturnRoute: typeof AuthNativeReturnRoute
@@ -1445,6 +1469,7 @@ export interface RootRouteChildren {
   PtCountryRoute: typeof PtCountryRoute
   RuCountryRoute: typeof RuCountryRoute
   TrCountryRoute: typeof TrCountryRoute
+  V1SplatRoute: typeof V1SplatRoute
   ZhCountryRoute: typeof ZhCountryRoute
   ArIndexRoute: typeof ArIndexRoute
   CompareIndexRoute: typeof CompareIndexRoute
@@ -1476,6 +1501,7 @@ export interface RootRouteChildren {
   ApiPublicTelegramKeysRoute: typeof ApiPublicTelegramKeysRoute
   ApiPublicTelnyxVoiceRoute: typeof ApiPublicTelnyxVoiceRoute
   ApiSbSplatRoute: typeof ApiSbSplatRoute
+  ApiTelegramPaymentsRoute: typeof ApiTelegramPaymentsRoute
   ApiTelegramWebhookRoute: typeof ApiTelegramWebhookRoute
   ApiWhatsappKeikiRoute: typeof ApiWhatsappKeikiRoute
   ApiPublicAgentToolsTokenRoute: typeof ApiPublicAgentToolsTokenRoute
@@ -1551,6 +1577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/developers': {
+      id: '/developers'
+      path: '/developers'
+      fullPath: '/developers'
+      preLoaderRoute: typeof DevelopersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/news': {
       id: '/news'
       path: '/news'
@@ -1593,11 +1626,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/startups': {
+      id: '/startups'
+      path: '/startups'
+      fullPath: '/startups'
+      preLoaderRoute: typeof StartupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/subscription-terms': {
       id: '/subscription-terms'
       path: '/subscription-terms'
       fullPath: '/subscription-terms'
       preLoaderRoute: typeof SubscriptionTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telegram-pay': {
+      id: '/telegram-pay'
+      path: '/telegram-pay'
+      fullPath: '/telegram-pay'
+      preLoaderRoute: typeof TelegramPayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -1789,13 +1836,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRenderPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/tradeable-assets': {
-      id: '/api/tradeable-assets'
-      path: '/api/tradeable-assets'
-      fullPath: '/api/tradeable-assets'
-      preLoaderRoute: typeof ApiTradeableAssetsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -1829,20 +1869,6 @@ declare module '@tanstack/react-router' {
       path: '/api/voice-turn'
       fullPath: '/api/voice-turn'
       preLoaderRoute: typeof ApiVoiceTurnRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/wallet': {
-      id: '/api/wallet'
-      path: '/api/wallet'
-      fullPath: '/api/wallet'
-      preLoaderRoute: typeof ApiWalletRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/wallet-action': {
-      id: '/api/wallet-action'
-      path: '/api/wallet-action'
-      fullPath: '/api/wallet-action'
-      preLoaderRoute: typeof ApiWalletActionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/web-search': {
@@ -2034,6 +2060,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/$': {
+      id: '/v1/$'
+      path: '/v1/$'
+      fullPath: '/v1/$'
+      preLoaderRoute: typeof V1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zh/': {
       id: '/zh/'
       path: '/zh'
@@ -2165,6 +2198,13 @@ declare module '@tanstack/react-router' {
       path: '/api/sb/$'
       fullPath: '/api/sb/$'
       preLoaderRoute: typeof ApiSbSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/telegram/payments': {
+      id: '/api/telegram/payments'
+      path: '/api/telegram/payments'
+      fullPath: '/api/telegram/payments'
+      preLoaderRoute: typeof ApiTelegramPaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/telegram/webhook': {
@@ -2304,13 +2344,16 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
   DeleteAccountRoute: DeleteAccountRoute,
+  DevelopersRoute: DevelopersRoute,
   NewsRoute: NewsRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ResearchRoute: ResearchRoute,
   SecurityRoute: SecurityRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StartupsRoute: StartupsRoute,
   SubscriptionTermsRoute: SubscriptionTermsRoute,
+  TelegramPayRoute: TelegramPayRoute,
   TermsRoute: TermsRoute,
   WelcomeRoute: WelcomeRoute,
   ApiAnythingRoute: ApiAnythingRoute,
@@ -2338,14 +2381,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
   ApiRenderPdfRoute: ApiRenderPdfRoute,
-  ApiTradeableAssetsRoute: ApiTradeableAssetsRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVideoCallRoute: ApiVideoCallRoute,
   ApiVoiceRoute: ApiVoiceRoute,
   ApiVoiceTranscribeRoute: ApiVoiceTranscribeRoute,
   ApiVoiceTurnRoute: ApiVoiceTurnRoute,
-  ApiWalletRoute: ApiWalletRoute,
-  ApiWalletActionRoute: ApiWalletActionRoute,
   ApiWebSearchRoute: ApiWebSearchRoute,
   ArCountryRoute: ArCountryRoute,
   AuthNativeReturnRoute: AuthNativeReturnRoute,
@@ -2361,6 +2401,7 @@ const rootRouteChildren: RootRouteChildren = {
   PtCountryRoute: PtCountryRoute,
   RuCountryRoute: RuCountryRoute,
   TrCountryRoute: TrCountryRoute,
+  V1SplatRoute: V1SplatRoute,
   ZhCountryRoute: ZhCountryRoute,
   ArIndexRoute: ArIndexRoute,
   CompareIndexRoute: CompareIndexRoute,
@@ -2392,6 +2433,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTelegramKeysRoute: ApiPublicTelegramKeysRoute,
   ApiPublicTelnyxVoiceRoute: ApiPublicTelnyxVoiceRoute,
   ApiSbSplatRoute: ApiSbSplatRoute,
+  ApiTelegramPaymentsRoute: ApiTelegramPaymentsRoute,
   ApiTelegramWebhookRoute: ApiTelegramWebhookRoute,
   ApiWhatsappKeikiRoute: ApiWhatsappKeikiRoute,
   ApiPublicAgentToolsTokenRoute: ApiPublicAgentToolsTokenRoute,
