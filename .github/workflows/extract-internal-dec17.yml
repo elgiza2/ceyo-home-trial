@@ -1,0 +1,33 @@
+name: Extract ceyo internal browser Dec 17
+on:
+  push:
+    paths: ["ceyo-internal-browser-dec17.zip"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract internal browser package
+        run: |
+          unzip -o ceyo-internal-browser-dec17.zip
+          rm ceyo-internal-browser-dec17.zip .github/workflows/extract-internal-dec17.yml
+          python3 - <<'PY'
+          import pathlib
+          d = pathlib.Path("src/config/domains.ts")
+          if d.exists():
+              s = d.read_text()
+              s = s.replace('surfaceFor(host) === "api" | "startups"', '(surfaceFor(host) === "api" || surfaceFor(host) === "startups")')
+              d.write_text(s)
+          t = pathlib.Path("src/lib/channels/telegram.server.ts")
+          s = t.read_text()
+          assert s.count("const notifyHtml") == 1, s.count("const notifyHtml")
+          assert "notifyHtml(welcomeText(Boolean(identity), botName, lang, await customEmojiHtml(token))" in s
+          print("guards ok")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply ceyo internal browser package (Dec 17)"
+          git push
