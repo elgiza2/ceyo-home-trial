@@ -1,0 +1,28 @@
+name: Extract Kashier env first Dec17
+on:
+  push:
+    branches: [main]
+    paths: [ceyo-kashier-env-first-dec17.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract zip to root and commit
+        run: |
+          set -euo pipefail
+          test -f ceyo-kashier-env-first-dec17.zip
+          unzip -l ceyo-kashier-env-first-dec17.zip
+          unzip -o ceyo-kashier-env-first-dec17.zip -d .
+          rm -f ceyo-kashier-env-first-dec17.zip .github/workflows/extract-kashier-env-first-dec17.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Apply ceyo Kashier env-first package (Dec 17)"
+          git push origin HEAD:main
