@@ -1,0 +1,52 @@
+name: Fix Kashier hang
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Patch Kashier outcome handling
+        run: |
+          python3 <<'PY'
+          import pathlib, re
+          k = pathlib.Path('src/lib/payments/kashierCard.ts')
+          s = k.read_text()
+          s = s.replace('const result = upper(p?.response?.result);', 'const result = upper(p?.response?.result ?? p?.response?.card?.result ?? p?.result ?? p?.response?.status ?? p?.response?.card?.status);', 1)
+          s = re.sub(r'const failed =[^;]*;', 'const failed = ["FAILURE", "FAILED", "DECLINED", "REJECTED", "ERROR", "CANCELLED", "CANCELED"].includes(result) || (code !== "" && code !== "00" && result !== "SUCCESS" && result !== "PENDING" && result !== "PROCESSING" && !authUrl && !authHtml);', s, count=1)
+          pending = '  if ((result === "PENDING" || result === "PROCESSING") && !authUrl && !authHtml) {\n    return "Kashier did not start card authentication (result " + result + (reason ? ": " + reason : "") + "). Please try another card.";\n  }\n  if (!result && !authUrl && !authHtml && !p?.response?.transactionId && !p?.response?.card?.transactionId) {\n    return "Kashier returned no payment result" + (reason ? ": " + reason : "") + ". Please try again.";\n  }\n'
+          assert '  return null;\n}' in s
+          s = s.replace('  return null;\n}', pending + '  return null;\n}', 1)
+          if 'kashierAuth' not in s:
+              s += '\nexport function kashierAuth(p: any): { url: string | null; html: string | null } {\n  let url: string | null = null;\n  let html: string | null = null;\n  const seen = new Set<any>();\n  const walk = (v: any): void => {\n    if (!v || typeof v !== "object" || seen.has(v)) return;\n    seen.add(v);\n    for (const [key, val] of Object.entries(v)) {\n      const keyLc = key.toLowerCase();\n      if (typeof val === "string") {\n        if (!html && (keyLc.includes("redirecthtml") || keyLc.includes("authhtml")) && val.includes("<")) html = val;\n        if (!url && val.startsWith("https://") && (keyLc.includes("redirect") || keyLc.includes("auth") || keyLc.includes("acs")) && (val.includes("kashier") || keyLc.includes("auth") || keyLc.includes("redirect") || keyLc.includes("acs"))) url = val;\n      } else {\n        walk(val);\n      }\n    }\n  };\n  walk(p);\n  return { url, html };\n}\n'
+          k.write_text(s)
+          c = pathlib.Path('src/components/billing/CheckoutSheet.tsx')
+          t = c.read_text()
+          if 'kashierAuth' not in t:
+              t = t.replace('kashierFailureMessage', 'kashierAuth, kashierFailureMessage', 1)
+          t, n1 = re.subn(r'const url = p[^;]*redirectUrl[^;]*;', 'const { url, html } = kashierAuth(p);', t, count=1)
+          t, n2 = re.subn(r'\s*const html = p[^;]*redirectHtml[^;]*;', '', t, count=1)
+          print('url/html replacements', n1, n2)
+          assert n1 == 1 and n2 == 1
+          timeout = 'let polls = 0;\n      const timer = setInterval(async () => {\n        polls += 1;\n        if (polls > 23) { clearInterval(timer); if (active) { setPhase("form"); setError("Payment confirmation timed out. If you were charged, your plan will activate shortly; otherwise please try again."); } return; }'
+          t, n3 = re.subn(r'const timer = setInterval\(async \(\) => \{', timeout, t, count=1)
+          print('timer replacements', n3)
+          assert n3 == 1
+          c.write_text(t)
+          PY
+          npx -y esbuild src/lib/payments/kashierCard.ts --outfile=/dev/null
+          npx -y esbuild src/components/billing/CheckoutSheet.tsx --loader:.tsx=tsx --outfile=/dev/null
+          rm .github/workflows/fix-kashier-hang.yml
+          git diff --stat
+      - name: Commit fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Fix Kashier checkout hang: surface pending/decline, recursive 3DS URL, polling timeout"
+          git push origin HEAD:main
