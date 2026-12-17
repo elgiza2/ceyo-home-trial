@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Desktop, UsersThree, PlugsConnected, ClockCountdown } from "@phosphor-icons/react";
 import { AgentOrb, type OrbState } from "@/components/agent/AgentOrb";
 import type { AgentColor } from "@/lib/agentsky/client";
 import "@/styles/agent.css";
@@ -25,20 +24,13 @@ const GROUP_MSGS: { color: AgentColor; state: OrbState; accent: string; en: stri
   { color: "aurora", state: "hello", accent: "#c4a8ff", en: "Markets", ar: "الأسواق", msg: { en: "Watching liquidity 24/7. Ready when you are.", ar: "براقب السيولة 24/7 وجاهز لأمرك." } },
 ];
 
-const PRO_ORBS: { color: AgentColor; state: OrbState; size: number }[] = [
-  { color: "ocean", state: "thinking", size: 30 },
-  { color: "mint", state: "tool", size: 38 },
-  { color: "mono", state: "hello", size: 48 },
-  { color: "aurora", state: "talking", size: 38 },
-  { color: "ember", state: "idle", size: 30 },
-];
 
-const PRO_PERKS = [
-  { icon: Desktop, ar: "كمبيوتر خاص على السحابة", en: "Private cloud computer" },
-  { icon: UsersThree, ar: "فريق بوتات شغّال مع بعض", en: "Multi-bot team working together" },
-  { icon: PlugsConnected, ar: "متصفح وهاتف وتطبيقاتك كلها", en: "Browser, phone & all your apps" },
-  { icon: ClockCountdown, ar: "شغّال بدالك 24/7 وأنت نايم", en: "Runs 24/7 while you sleep" },
-];
+const STARS = Array.from({ length: 80 }, (_, i) => ({
+  left: (i * 37.7 + 11) % 100,
+  top: (i * 23.3 + 5) % 78,
+  size: 1.5 + (i % 4) * 0.5,
+  delay: (i % 10) * 0.3,
+}));
 
 export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolean; onDone?: () => void }) {
   const nav = useNavigate();
@@ -58,12 +50,11 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
   const t = (a: string, e: string) => (ar ? a : e);
   const close = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); };
   const go = (n: number) => { if (n < 0 || n > 2) return; setDir(n > step ? 1 : -1); setStep(n); };
-  const goPlans = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: "/settings/plans" }); };
   // "Continue with free plan" used to only close the tour, so on /welcome the
   // router sent the user back to / (and from there to /pricing). Go to the
   // workspace when signed in, or to sign-up when signed out.
   const goFree = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: getAuthState().userId ? "/" : "/auth?mode=signup" }); };
-  const send = (i: number) => { if (sent != null) return; navigator.vibrate?.(10); setSent(i); setTimeout(() => { setSent(null); go(1); }, 520); };
+  const send = (i: number) => { if (sent != null) return; navigator.vibrate?.(10); setSent(i); setTimeout(() => { setSent(null); go(2); }, 520); };
   const fwd = ar ? -1 : 1;
 
   return (
@@ -94,7 +85,22 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
       </div>
 
       <div ref={stage} className={`wt-stage ${dir > 0 ? "in-next" : "in-prev"}`} key={step}>
+
         {step === 0 && (
+          <div className="wt-hero-scene">
+            <div className="wt-stars" aria-hidden="true">
+              {STARS.map((st, i) => <i key={i} style={{ left: `${st.left}%`, top: `${st.top}%`, width: st.size, height: st.size, animationDelay: `${st.delay}s` }} />)}
+            </div>
+            <div className="wt-hero-logo" aria-label="CEYO"><span>C</span><span>E</span><span>Y</span><span>O</span></div>
+            <div className="wt-hero-tagline">{t("فريقك الذكي، جاهز يشتغل", "Your AI crew, ready to work")}</div>
+            <div className="wt-planet" aria-hidden="true" />
+            <button type="button" className="wt-hero-char" aria-label="Ceyo" onClick={(e) => { navigator.vibrate?.(12); e.currentTarget.classList.remove("bounce"); void e.currentTarget.offsetWidth; e.currentTarget.classList.add("bounce"); }}>
+              <img src="/brand/ceyo-char-red.webp" alt="" />
+            </button>
+            <div className="wt-hi" aria-hidden="true">HI!</div>
+          </div>
+        )}
+        {step === 1 && (
           <>
             <div className="wt-bubbles">
               {TASKS.map(({ c, en, ar: a }, i) => (
@@ -111,7 +117,7 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
           </>
         )}
 
-        {step === 1 && (
+        {step === 2 && (
           <>
             <div className="wt-group">
               <div className="wt-group-head">
@@ -142,37 +148,12 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
           </>
         )}
 
-        {step === 2 && (
-          <div className="wt-pro-hero">
-            <div className="wt-pro-swarm" aria-hidden="true">
-              {PRO_ORBS.map((o, i) => (
-                <span key={o.color} className="wt-pro-mini" style={{ animationDelay: `${i * 0.25}s` }}>
-                  <AgentOrb color={o.color} state={o.state} size={o.size} />
-                </span>
-              ))}
-            </div>
-            <div className="wt-pro-kicker">{t("دعوة خاصة", "Private invite")}</div>
-            <div className="wt-brand">CEYO PRO</div>
-            <div className="wt-limited">{t("متاح لعدد محدود من المستخدمين فقط", "Open to a limited number of users only")}</div>
-            <div className="wt-pro-card">
-              {PRO_PERKS.map(({ icon: Icon, ar: a, en }) => (
-                <div key={en} className="wt-pro-perk">
-                  <Icon size={20} weight="duotone" className="wt-pro-ico" aria-hidden="true" />
-                  <span>{ar ? a : en}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {step < 2 ? (
         <button type="button" className="wt-next" onClick={() => go(step + 1)}>{t("كمّل", "Continue")}</button>
       ) : (
-        <div className="wt-pro-actions">
-          <button type="button" className="wt-pro-btn" onClick={goPlans}>{t("شوف الباقات", "See plans")}</button>
-          <button type="button" className="wt-free" onClick={goFree}>{t("كمّل بالنسخة المجانية", "Continue with free plan")}</button>
-        </div>
+        <button type="button" className="wt-next" onClick={goFree}>{t("ابدأ", "Get Started")}</button>
       )}
     </div>
   );

@@ -2,9 +2,11 @@ import { AgentOrb, type BotCharacter } from "@/components/agent/AgentOrb";
 import type { AgentColor } from "@/lib/agentsky/client";
 
 /** Decorative characters, never user-owned agent data: the 3 chosen
- * characters alongside the existing classic shape. */
+ * characters alongside the existing classic shape. The main Ceyo
+ * character is RED here (never mono/black — invisible on the black
+ * registration screen, Hamza Dec 17). */
 const SATELLITES: { color: AgentColor; character: BotCharacter }[] = [
-  { color: "mono", character: "ceyo" },
+  { color: "ember", character: "ceyo" },
   { color: "rose", character: "lavender" },
   { color: "aurora", character: "aurora" },
   { color: "mint", character: "classic" },

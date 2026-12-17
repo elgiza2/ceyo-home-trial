@@ -8,7 +8,7 @@ export type BotShape = { id: string; clip?: string; radius?: string; defaultHex:
  *  Every one of them recolours normally via the colour picker. */
 export const BOT_SHAPES: BotShape[] = [
   { id: "cloud", radius: "58% 52% 46% 54% / 60% 58% 44% 46%", defaultHex: "#ffffff" },
-  { id: "ceyo", radius: "50%", defaultHex: "#0a0605" },
+  { id: "ceyo", radius: "50%", defaultHex: "#f64943" },
   { id: "lavender", radius: "50%", defaultHex: "#c9a3e8" },
   { id: "aurora", radius: "50%", defaultHex: "#4f7cff" },
 ];
@@ -78,7 +78,11 @@ export function setBotLook(id: string, look: BotLook) {
  *  back as Ceyo pink instead of the weird colour. */
 const REMOVED_HEXES = new Set(["#1484ff", "#5ac8fa", "#8a55ff", "#bf5af2", "#8295ff", "#389dff", "#2f80ff", "#22c1e6"]);
 export function normalizeBotHex(hex: string): string {
-  return REMOVED_HEXES.has(hex.trim().toLowerCase()) ? "#ec4899" : hex;
+  const wanted = hex.trim().toLowerCase();
+  // Old main-character default was near-black (#0a0605): invisible on
+  // black pages. Saved looks carrying it come back red (Hamza Dec 17).
+  if (wanted === "#0a0605") return "#f64943";
+  return REMOVED_HEXES.has(wanted) ? "#ec4899" : hex;
 }
 
 export function lookFor(agent: { id?: string; name: string; color?: AgentColor; isDefault?: boolean }): BotLook {

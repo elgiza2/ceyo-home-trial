@@ -1,5 +1,5 @@
 /** @doc Bot characters: the existing classic orb plus Hamza's 3 chosen
- * characters (main black Ceyo, lavender fluffy, aurora full blue gradient),
+ * characters (main Ceyo (red body — black was invisible on black pages, Hamza Dec 17), lavender fluffy, aurora full blue gradient),
  * each one shape only, looping fast blink. State drives motion incl.
  * thinking (eyes look side to side, gentle tilt). `hex` recolours every
  * character normally (colour picker in bot creation); without it each
@@ -85,8 +85,8 @@ export const AgentOrb = memo(function AgentOrb({
       style={{ width: size, height: h, ["--s" as any]: `${size}px` }} role="img" aria-label={state}>
       <style>{CSS}</style>
       {ch === "ceyo" && (<>
-        <img className="cc-body" alt="" draggable={false} src="/brand/characters/ceyo.webp" />
-        {hex && <span className="cc-tint" style={{ background: hex, mixBlendMode: "screen", opacity: 0.92, WebkitMaskImage: "url(/brand/characters/ceyo.webp)", maskImage: "url(/brand/characters/ceyo.webp)" }} />}
+        <img className="cc-body" alt="" draggable={false} src={hex && hex.trim().toLowerCase() !== "#0a0605" ? "/brand/characters/ceyo.webp" : "/brand/characters/ceyo-red.webp"} />
+        {hex && hex.trim().toLowerCase() !== "#0a0605" && <span className="cc-tint" style={{ background: hex, mixBlendMode: "screen", opacity: 0.92, WebkitMaskImage: "url(/brand/characters/ceyo.webp)", maskImage: "url(/brand/characters/ceyo.webp)" }} />}
         <img className="cc-eye" style={{ left: "21.53%", top: "57.18%", width: "22.22%", height: "14.06%" }} alt="" draggable={false} src="/brand/characters/eye-left.webp" />
         <img className="cc-eye" style={{ left: "56.25%", top: "57.18%", width: "22.22%", height: "14.06%" }} alt="" draggable={false} src="/brand/characters/eye-right.webp" />
       </>)}

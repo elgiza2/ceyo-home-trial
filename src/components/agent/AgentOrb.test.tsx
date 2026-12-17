@@ -34,3 +34,16 @@ describe("AgentOrb", () => {
     expect(characterForColor("ember")).toBe("ceyo");
   });
 });
+
+describe("AgentOrb red main character (black-on-black fix)", () => {
+  it("default ceyo character uses red body, hex keeps tintable black body", () => {
+    const { container, rerender } = render(<AgentOrb character="ceyo" size={40} />);
+    expect(container.querySelector(".cc-body")?.getAttribute("src")).toBe("/brand/characters/ceyo-red.webp");
+    rerender(<AgentOrb character="ceyo" size={40} hex="#22c55e" />);
+    expect(container.querySelector(".cc-body")?.getAttribute("src")).toBe("/brand/characters/ceyo.webp");
+    // Old near-black default hex must never render the black body again.
+    rerender(<AgentOrb character="ceyo" size={40} hex="#0a0605" />);
+    expect(container.querySelector(".cc-body")?.getAttribute("src")).toBe("/brand/characters/ceyo-red.webp");
+    expect(container.querySelector(".cc-tint")).toBeNull();
+  });
+});

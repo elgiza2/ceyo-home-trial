@@ -23,6 +23,11 @@ it("maps removed shapes back onto the classic shape", () => {
   expect(normalizeBotShape("diamond")).toBe("cloud");
 });
 
+it("main Ceyo character defaults to red, old black default returns red", () => {
+  expect(BOT_SHAPES.find((shape) => shape.id === "ceyo")?.defaultHex).toBe("#f64943");
+  expect(normalizeBotHex("#0a0605")).toBe("#f64943");
+});
+
 it("keeps the primary bot a white round bot", () => {
   expect(lookFor({ name: "Ceyo", isDefault: true })).toEqual({ shape: "cloud", hex: "#ffffff" });
 });
