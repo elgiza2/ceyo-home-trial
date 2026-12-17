@@ -23,8 +23,8 @@ jobs:
           marker = '  if ((result === "PENDING"'
           assert marker in s
           s = s.replace(marker, decl + marker, 1)
-          assert s.count('const reason') == 1, s.count('const reason')
-          assert s.index('const reason') < s.index('PENDING')
+          assert s.count('const reason') == 1
+          assert s.index('const reason') < s.index(marker)
           k.write_text(s)
           PY
           npx -y esbuild src/lib/payments/kashierCard.ts --outfile=/dev/null
