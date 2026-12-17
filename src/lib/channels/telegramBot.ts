@@ -94,12 +94,12 @@ const STRINGS: Record<BotLang, Strings> = {
 const stringsFor = (lang: BotLang) => STRINGS[lang] ?? STRINGS.en;
 
 /** /start welcome: bold, clean, tidy, in the user's device language (HTML parse_mode). */
-export function welcomeText(linked: boolean, botName?: string, lang: BotLang = "en") {
+export const CUSTOM_EMOJI_PACK = "creatoper";export function welcomeText(linked: boolean, botName?: string, lang: BotLang = "en", emojiHtml = "🔴") {
   const s = stringsFor(lang);
   const name = esc(botName ?? s.a);
   return linked
-    ? `<b>${s.w}</b> 👋\n\n<b>${s.im.replace("{name}", name)}</b>\n${s.msg}\n\n<b>${s.tap}</b>`
-    : `<b>${s.w}</b> 👋\n\n<b>${s.crew}</b>\n${s.create}`;
+    ? `${emojiHtml} <b>${s.w}</b> 👋\n\n<b>${s.im.replace("{name}", name)}</b>\n${s.msg}\n\n<b>${s.tap}</b>`
+    : `${emojiHtml} <b>${s.w}</b> 👋\n\n<b>${s.crew}</b>\n${s.create}`;
 }
 
 export function helpText(lang: BotLang = "en") {
