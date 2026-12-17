@@ -72,9 +72,8 @@ import { WalletApprovalCard } from "@/components/agent/WalletApprovalCard";
 import { WalletBalanceCard } from "@/components/agent/WalletBalanceCard";
 import { SocialResultsCard } from "@/components/agent/SocialResultsCard";
 import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
-import { InternalBrowserCard } from "@/components/agent/InternalBrowserCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
-import { saveDocument } from "@/lib/ceyo/resources";
+import { parseDocumentAttachment, saveDocument } from "@/lib/ceyo/resources";
 import { toast as notify } from "sonner";
 import { Button } from "@/components/ui/button";
 import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
@@ -191,7 +190,9 @@ export function Composer({
     try {
       const pics = files.filter((f) => f.type.startsWith("image/"));
       const images = await Promise.all(pics.map(imageToDataUrl));
-      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map(readTextAttachment));
+      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map(async (f) => {
+        try { return await readTextAttachment(f); } catch { return parseDocumentAttachment(f); }
+      }));
       const refs: string[] = [];
       for (const doc of documents) {
         const saved = await saveDocument(doc);
@@ -998,7 +999,6 @@ export function HubChat({
                             if (card.name === "wallet_balance") return <WalletBalanceCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "browser_handoff") return <BrowserHandoffCard key={card.id} id={card.id} data={d} onDone={(msg) => { void s.sendInternal(msg); }} />;
-                            if (card.name === "internal_browser") return <InternalBrowserCard key={card.id} data={d} onMessage={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "wallet_approval") return <WalletApprovalCard key={card.id} data={d} />;
                             if (card.name === "integration_approval" || card.name === "action_approval") return <IntegrationApprovalCard key={card.id} data={d} ar={ar} onDone={() => window.dispatchEvent(new Event("ceyo-action-completed"))} onApproved={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "secret" || card.name === "api_key") return <SecretCard key={card.id} name={String(d.name || d.title || "API key")} ar={ar} onOpen={() => nav("/settings/vault")} />;
