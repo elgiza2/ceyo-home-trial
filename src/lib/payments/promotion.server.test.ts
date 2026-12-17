@@ -19,9 +19,9 @@ it("uses the atomic server order's 50% first-month amount, including PostgREST a
   expect(order).toMatchObject({ orderId: "existing-first-order", amount: 500, discountPercent: 50 });
   expect(rpc).toHaveBeenCalledWith("create_kashier_promotional_order", expect.objectContaining({ p_user: "owner", p_full_usd: 20, p_full_egp: 1000 }));
 });
-it("rejects the removed 60% second-month discount from storage", async () => {
+it("maps the removed 60% second-month discount to full price instead of failing checkout", async () => {
   rpc.mockResolvedValue({ data: 60, error: null });
-  await expect(subscriptionDiscount("owner", "monthly")).rejects.toThrow("could not be verified");
+  await expect(subscriptionDiscount("owner", "monthly")).resolves.toBe(0);
 });
 it("creates a full-price one-time gift order without a promotional subscription order", async () => {
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"

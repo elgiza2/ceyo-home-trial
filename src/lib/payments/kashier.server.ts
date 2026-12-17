@@ -6,8 +6,11 @@ import { priceOf } from "./plans";
 
 export async function subscriptionDiscount(userId: string, interval: string): Promise<number> {
   const { data, error } = await db().rpc("subscription_discount", { p_user: userId, p_interval: interval });
-  if (error || ![0, 50].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
-  return data;
+  if (error || ![0, 50, 60].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
+  // Legacy DB still returns the cancelled 60% second-month offer until the
+  // Dec 17 migration applies; the chosen offer is 50% first month only, so
+  // quote full price instead of failing checkout entirely.
+  return data === 60 ? 0 : data;
 }
 
 /** Start the one lifetime 7-day free Plus trial. The service-only RPC checks
@@ -105,6 +108,27 @@ async function egpRate(): Promise<number> {
 }
 export async function usdToEgpCached(usd: number) { return Math.ceil(usd * (await egpRate())); }
 
+
+/** Legacy DB function raises 'Please complete your pending discounted
+ * payment first' forever when an abandoned discounted order exists (the
+ * fix SQL sat in docs/, never applied). Supersede stale/different pending
+ * discounted orders server-side before the RPC so checkout never locks.
+ * A same-request fresh order is kept and reused by the RPC. If a superseded
+ * order was actually paid, the signed webhook still settles it. */
+export async function clearPendingDiscountLock(userId: string, tier: string, interval: string, method: string) {
+  try {
+    if (typeof db().from !== "function") return;
+    const { data } = await db().from("payment_orders")
+      .select("id,tier,interval,method,created_at")
+      .eq("user_id", userId).eq("provider", "kashier").eq("status", "pending").gt("discount_percent", 0);
+    const stale = (data ?? []).filter((o: any) =>
+      !(o.tier === tier && o.interval === interval && o.method === method &&
+        Date.now() - new Date(o.created_at).getTime() < 30 * 60_000));
+    for (const o of stale)
+      await db().from("payment_orders").update({ status: "failed" }).eq("id", o.id).eq("status", "pending");
+  } catch { /* RPC remains the authority; never block checkout on cleanup */ }
+}
+
 /** Create a pending EGP order priced on the server and sign it for Kashier's Direct API. */
 export async function createKashierOrder(userId: string, tier: string, interval: string, method: "card" | "wallet", origin: string, gift = false) {
   const usd = priceOf(tier, interval);
@@ -113,6 +137,7 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   const fullAmount = await usdToEgp(usd);
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
+  if (!gift) await clearPendingDiscountLock(userId, tier, interval, method);
   const { data: orderData, error } = gift
     ? await db().rpc("create_gift_card_order", { p_user: userId, p_order: requestedOrderId, p_code: newGiftCode(), p_tier: tier, p_interval: interval, p_amount: fullAmount, p_currency: currency, p_usd: usd, p_provider: "kashier", p_method: method }).then((result: { data: unknown; error: { message: string } | null }) => ({ ...result, data: result.data ? { id: requestedOrderId, amount: fullAmount, discount_percent: 0 } : null }))
     : await db().rpc("create_kashier_promotional_order", { p_user: userId, p_order: requestedOrderId, p_tier: tier, p_interval: interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: method });
@@ -258,6 +283,7 @@ export async function chargeDueCards(origin: string) {
     }
     const fullAmount = await usdToEgp(usd);
     const currency = "EGP";
+    await clearPendingDiscountLock(row.user_id, row.tier, row.interval, "card_renewal");
     const ins = await db().rpc("create_kashier_promotional_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: "card_renewal" });
     const order = Array.isArray(ins.data) ? ins.data[0] : ins.data;
     if (ins.error || !order) {
