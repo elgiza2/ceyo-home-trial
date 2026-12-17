@@ -1,0 +1,33 @@
+name: Extract ceyo referral Dec 17
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-telegram-referral-link-dec17.zip'
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract package
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -o ceyo-telegram-referral-link-dec17.zip -d .
+          rm ceyo-telegram-referral-link-dec17.zip
+          rm -f .github/workflows/extract-ceyo-referral-dec17.yml
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Apply ceyo referral package (Dec 17)"
+          git push
