@@ -12,7 +12,7 @@ import { CheckoutBox } from "./CheckoutBox";
 import { useUserLang } from "@/lib/authI18n";
 import "@/styles/checkout-box.css";
 import { isPlayApp, purchasePlay, purchasePlayGift } from "@/lib/native/playBilling";
-import { kashier3dsOutcome, kashierCardPayload, kashierFailureMessage } from "@/lib/payments/kashierCard";
+import { kashier3dsOutcome, kashierCardPayload, kashierAuth, kashierFailureMessage } from "@/lib/payments/kashierCard";
 import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
 import { toast } from "sonner";
@@ -100,7 +100,10 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // Only the server (verified webhook, wallet reconcile or Dodo lookup) can mark the order paid.
   useEffect(() => {
     if (!orderId || state !== "waiting") return;
+    let polls = 0;
     const t = setInterval(async () => {
+      polls += 1;
+      if (polls > 23) { clearInterval(t); setState("failed"); setError("Payment confirmation timed out. If you were charged, your plan will activate shortly; otherwise please try again."); return; }
       let status = "";
       if (check === "wallet") status = (await billing<{ status: string }>({ action: "kashier_wallet_check", orderId }).catch(() => ({ status: "" }))).status;
       else if (check === "dodo") status = (await billing<{ status: string }>({ action: "dodo_check", orderId }).catch(() => ({ status: "" }))).status;
@@ -176,8 +179,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       // Card details go straight from this device to Kashier; Ceyo's servers never see them.
       const res = await fetch(o.endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Kashier-Hash": o.hash }, body: JSON.stringify(kashierCardPayload(o, card, customerReference, `Ceyo ${name} ${interval}`)) });
       const p = await res.json().catch(() => ({}));
-      const url = p?.response?.authentication?.redirectUrl;
-      const html = p?.response?.authentication?.redirectHtml;
+      const { url, html } = kashierAuth(p);
       setCard({ number: "", name: "", exp: "", cvv: "" });
       setOrderId(o.orderId); setCheck("db");
       if (url && /^https:\/\/([a-z0-9-]+\.)*kashier\.io\//.test(url)) { setFrame(url); setState("waiting"); return; }
