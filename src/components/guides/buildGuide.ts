@@ -240,9 +240,18 @@ ${faqs.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></deta
 export function guidesIndex(origin:string):string{
  const t=THEMES[0];
  const items=GUIDE_PAGES.slice(-300).reverse().map(p=>`<a href="/guides/${p.slug}"><img src="${guideImagePath(p)}" alt="${esc(p.title)}" width="1200" height="630" loading="lazy"><span>${esc(p.title)}</span></a>`).join("");
- const body=`<section class="hero"><div class="hero-in"><div><p class="kicker">Guides · Updated daily</p><h1>AI agent guides</h1><p class="lead">Agentic AI, autonomous AI agents and personal AI assistants — complete, practical pages for real work. Each guide stands on its own: workflow, brief, costs and FAQ. Free to start, no card.</p><div class="cta"><a class="btn" href="/pricing">Free to start, no card</a></div></div><img class="hero-bot" src="/brand/ceyo-char.webp" alt="Ceyo bot" width="420" height="370"></div></section>
-<div class="wrap" style="grid-template-columns:1fr"><article><div class="rel">${items}</div></article></div>`;
- return shell(origin,"/guides","AI Agent Guides: Personal AI Assistants That Do Whole Projects","Practical guides to AI agents, agentic AI and personal AI assistants: workflows, examples and costs. Free to start, no card.",body,[{"@context":"https://schema.org","@type":"CollectionPage",name:"Ceyo AI agent guides",url:origin+"/guides"}],t,origin+"/og-image.jpg");
+ const shown=GUIDE_PAGES.slice(-300).reverse();
+ const body=`<section class="hero"><div class="hero-in"><div><p class="kicker">Guides · Updated daily</p><h1>AI agent guides</h1><p class="lead">Agentic AI, autonomous AI agents and personal AI assistants — complete, practical pages for real work. Each guide stands on its own: workflow, brief, costs and FAQ. Free to start, no card.</p><div class="cta"><a class="btn" href="/pricing">Free to start, no card</a><a class="btn ghost" href="/compare">Compare AI agents</a></div></div><img class="hero-bot" src="/brand/ceyo-char.webp" alt="Ceyo bot — personal AI agent" width="420" height="370"></div></section>
+<div class="wrap" style="grid-template-columns:1fr"><article>
+<h2>What these guides cover</h2>
+<p>People search for the best AI agent, a free AI agent, a personal AI assistant or an autonomous agent for a specific job — market research, SEO audits, coding, lead generation, support, content and more. Every Ceyo guide answers that search directly: what good output looks like, the exact workflow, a brief you can copy, what it costs (free to start, no card; Plus $20, Pro $60, Ultra $120 a month), and the mistakes that waste money. New guides are added daily as agentic AI trends move.</p>
+<p>Start with the job you actually have, judge the first output against the guide's checklist, then turn the work into a routine so it repeats without you. Comparing tools first? See <a href="/compare">Ceyo vs ChatGPT, Claude, Manus and 30 more</a>, or find <a href="/countries">Ceyo in your country and language</a>.</p>
+<h2>Latest guides (${shown.length} shown, updated daily)</h2>
+<div class="rel">${items}</div></article></div>`;
+ const ld=[{"@context":"https://schema.org","@type":"CollectionPage",name:"Ceyo AI agent guides",url:origin+"/guides",description:"Practical guides to AI agents, agentic AI and personal AI assistants: workflows, examples and costs. Free to start, no card."},
+ {"@context":"https://schema.org","@type":"ItemList",itemListElement:shown.slice(0,100).map((g,i)=>({"@type":"ListItem",position:i+1,name:g.title,url:origin+"/guides/"+g.slug}))},
+ {"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:"Ceyo",item:origin},{"@type":"ListItem",position:2,name:"Guides",item:origin+"/guides"}]}];
+ return shell(origin,"/guides","AI Agent Guides: Personal AI Assistants That Do Whole Projects","Practical guides to AI agents, agentic AI and personal AI assistants: workflows, examples and costs. Free to start, no card.",body,ld,t,origin+"/og-image.jpg");
 }
 export function guideResponse(request:Request,slug?:string):Response{
  /* /guides/$slug also matches "<slug>.svg" segments, so the page route can

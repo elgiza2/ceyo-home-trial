@@ -11,8 +11,7 @@ import { COUNTRY_PROFILES } from "./countryProfiles";
 import { footerPanels } from "@/components/countries/footerPanels";
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const CHARACTER_FOR: Record<string, string> = { aurora: "aurora", ocean: "aurora", rose: "lavender", mono: "ceyo", ember: "ceyo", mint: "ceyo", sun: "ceyo" };
-const orb = (color: string, size: number, state = "idle") => `<span class="o" data-c="${color}" data-ch="${CHARACTER_FOR[color] || "ceyo"}" data-s="${size}" data-st="${state}"></span>`;
+const orb = (color: string, size: number, state = "idle") => `<span class="o" data-c="${color}" data-s="${size}" data-st="${state}"></span>`;
 
 export type LandingOptions = {
   lang: LandingLang;
@@ -35,7 +34,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card.",
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. Each bot has its own cloud computer, browses the web, writes code and keeps working while your phone is off.",
-    title: "Ceyo — Your Personal Bots and Group Chats", pricingTitle: "Ceyo Pricing — Plans and free plan",
+    title: "Ceyo — Personal AI Agents That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
     countryTitle: "Ceyo in {c} — Personal AI bots and agents",
     desc: "Ceyo personal bots work on complete projects with their own cloud computers, specialist teams, 1,000+ app connections and calls. Free to start, no card.",
     elsewhere: "Ceyo around the world", languages: "Languages", pricingMenu: "Pricing",

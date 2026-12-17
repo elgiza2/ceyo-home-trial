@@ -60,3 +60,13 @@ describe("distinct clean design + motion per guide",()=>{
   }
  });
 });
+import { guidesIndex } from "./buildGuide";
+describe("seo quality gate dec17",()=>{
+ it("complete descs, acronym casing, index schema + internal links",()=>{
+  for(const p of GUIDE_PAGES){ expect(p.desc.length).toBeLessThanOrEqual(155); expect(p.desc.endsWith(".")).toBe(true);
+   expect(p.title).not.toMatch(/\b(Seo|Ux|Hr|Pr)\b/); }
+  const idx=guidesIndex("https://ceyo.si");
+  expect(idx).toContain("ItemList"); expect(idx).toContain("BreadcrumbList");
+  expect(idx).toContain('href="/compare"'); expect(idx).toContain("What these guides cover");
+ });
+});

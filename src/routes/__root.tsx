@@ -129,17 +129,20 @@ const ORG_JSON_LD = JSON.stringify({
       "@type": "Organization",
       "@id": "https://ceyo.si/#organization",
       name: "Ceyo",
+      alternateName: ["Ceyo AI", "ceyo.si"],
+      slogan: "Personal AI agents that do whole projects",
       url: "https://ceyo.si/",
       logo: "https://ceyo.si/app-icon-512.png",
-      sameAs: ["https://x.com/ceyo_ai", "https://www.producthunt.com/products/ceyo-2"],
+      sameAs: ["https://x.com/ceyo_ai", "https://www.producthunt.com/products/ceyo-2", "https://t.me/Ceyoai", "https://www.reddit.com/user/ceyoai/"],
       founder: { "@type": "Person", name: "Hamza Hassan Elgzairy", url: "https://www.linkedin.com/in/hamzame" },
       description:
-        "Personal bots and group chats in one calm place.",
+        "Ceyo is a team of personal AI bots, each with its own cloud computer, that complete whole projects — research, code, files, web browsing and calls. Free to start, no card.",
     },
     {
       "@type": "WebSite",
       "@id": "https://ceyo.si/#website",
       name: "Ceyo",
+      alternateName: "Ceyo AI",
       url: "https://ceyo.si/",
       publisher: { "@id": "https://ceyo.si/#organization" },
       inLanguage: ["en", "ar"],
@@ -152,7 +155,7 @@ const ORG_JSON_LD = JSON.stringify({
       operatingSystem: "Web",
       url: "https://ceyo.si/",
       description:
-        "Personal bots and group chats in one calm place.",
+        "Personal AI bots with their own cloud computers that complete whole projects. Free to start, no card; Plus $20, Pro $60, Ultra $120 a month.",
       offers: {
         "@type": "AggregateOffer",
         priceCurrency: "USD",
@@ -270,14 +273,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image:alt", content: "Ceyo — your personal AI bots" },
     ],
     links: [
-      { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
-      { rel: "icon", type: "image/png", sizes: "32x32", href: "/app-icon-32.png" },
-      { rel: "icon", type: "image/png", sizes: "192x192", href: "/app-icon-192.png" },
-      { rel: "icon", type: "image/png", sizes: "512x512", href: "/app-icon-512.png" },
-      // Tab icon: the fur-ball logo (same mark on dark and light tabs).
-      { rel: "icon", type: "image/png", sizes: "64x64", href: "/brand/ceyo-ghost-dark-64.png", media: "(prefers-color-scheme: dark)" },
-      { rel: "icon", type: "image/png", sizes: "64x64", href: "/brand/ceyo-ghost-light-64.png", media: "(prefers-color-scheme: light)" },
-      { rel: "apple-touch-icon", sizes: "180x180", href: "/app-icon-180.png" },
+      // Ceyo official icon only (never Lovable's) — versioned to bust Google's favicon cache.
+      { rel: "icon", href: "/favicon.ico?v=ceyo-official-1", sizes: "16x16 32x32 48x48 64x64" },
+      { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png?v=ceyo-official-1" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/app-icon-32.png?v=ceyo-official-1" },
+      { rel: "icon", type: "image/png", sizes: "192x192", href: "/app-icon-192.png?v=ceyo-official-1" },
+      { rel: "icon", type: "image/png", sizes: "512x512", href: "/app-icon-512.png?v=ceyo-official-1" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/app-icon-180.png?v=ceyo-official-1" },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

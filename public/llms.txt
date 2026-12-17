@@ -12,6 +12,7 @@ Ceyo is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from 
 
 - [Ceyo](https://ceyo.si/): Product overview, capabilities, pricing and frequently asked questions.
 - [Pricing](https://ceyo.si/pricing): Free plan and Plus/Pro/Ultra plans.
+- [Guides](https://ceyo.si/guides): Practical AI agent guides — workflows, briefs, examples and costs for real work, updated daily.
 - [Compare](https://ceyo.si/compare): Honest side-by-side comparisons with 30 AI tools (ChatGPT, Claude, Manus, Devin, Cursor and more).
 - [Countries](https://ceyo.si/countries): Ceyo pages for 195 countries, each in the local language.
 - [About](https://ceyo.si/about): Ceyo, Megsy LLC and founder Hamza Hassan Elgzairy.

@@ -66,6 +66,8 @@ UC = [
 AUD = ["founders","small businesses","freelancers","agencies","creators","marketers","developers","students","consultants","ecommerce sellers","real estate agents","coaches","solo operators","remote teams","startups","local businesses","authors","podcasters","sales teams","support teams"]
 # intent: slug prefix, title template, angle, score (trend weight)
 INTENTS = [
+("ai-agent-trends-for","AI Agent Trends for {uc} in 2026: What Is Changing","trend agentic ai",99),
+("agentic-ai-trends-for","Agentic AI Trends in {uc}: What Teams Are Doing Now","trend +770%",98),
 ("best-ai-agent-for","Best AI Agent for {uc} in 2026: What Actually Works","buyer comparison",95),
 ("free-ai-agent-for","Free AI Agent for {uc}: Start Without a Card","free intent",92),
 ("personal-ai-assistant-for","Personal AI Assistant for {uc}: A Practical Guide","low difficulty 12",90),
@@ -78,14 +80,23 @@ INTENTS = [
 ("ai-agent-examples","AI Agent Examples for {uc} You Can Copy Today","examples",76),
 ]
 def slugify(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")
+ACR={"seo":"SEO","ux":"UX","hr":"HR","pr":"PR","ai":"AI","crm":"CRM"}
+def titlecase(s):
+    return " ".join(ACR.get(w.lower(), w if w.isupper() else w.capitalize()) if w.lower()!="and" else "and" for w in s.split())
+def desc(title,job):
+    head=title.split(":")[0]
+    d=f"{head}: how Ceyo bots {job}, what to give them and what you get back. Free to start, no card."
+    if len(d)>155: d=f"{head}: how Ceyo bots {job}. Free to start, no card."
+    if len(d)>155: d=d[:150].rsplit(" ",1)[0].rstrip(",:;")+"."
+    return d
 def page(intent, uc, aud, date):
     ip, tt, angle, score = intent; us, ul, job, inp, out, pit = uc
     slug = f"{ip}-{us}" + (f"-for-{slugify(aud)}" if aud else "")
-    title = tt.format(uc=ul.title()) + (f" for {aud.title()}" if aud else "")
+    title = tt.format(uc=titlecase(ul)) + (f" for {titlecase(aud)}" if aud else "")
     kw = title.split(":")[0].lower()
     return {"slug":slug,"title":title,"keyword":kw,"intent":angle,"useCase":ul,"audience":aud,
       "job":job,"inputs":inp,"outputs":out,"pitfall":pit,"score":score-(0 if aud else -5),"date":date,
-      "desc":f"{title.split(':')[0]}: how Ceyo personal AI bots {job}, what to give them, what you get back, and what to watch. Free to start, no card."[:158]}
+      "desc":desc(title,job)}
 def main():
     date = sys.argv[1] if len(sys.argv)>1 else datetime.date.today().isoformat()
     pages = json.loads(DATA.read_text()) if DATA.exists() else []
@@ -111,7 +122,8 @@ def main():
     for p in picked:
         blob=json.dumps(p).lower()
         assert not any(b in blob for b in banned), p["slug"]
-        assert len(p["desc"])<=160 and len(p["title"])<=110
+        assert len(p["desc"])<=155 and p["desc"].endswith(".") and len(p["title"])<=110
+        assert not any(f" {w} " in f" {p['title']} " for w in ("Seo","Ux","Hr","Pr"))
     pages += picked
     DATA.write_text(json.dumps(pages,indent=1)+"\n")
     print(f"added {len(picked)} pages for {date}; total {len(pages)}; queue left {len(cands)-len(picked)}")

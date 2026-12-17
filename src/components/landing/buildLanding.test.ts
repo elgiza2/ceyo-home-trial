@@ -30,7 +30,7 @@ describe("buildLandingHtml", () => {
   it("renders a full HTML page in English", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
     expect(html).toContain("<html lang=\"en\" dir=\"ltr\">");
-    expect(html).toContain("Ceyo — Your Personal Bots and Group Chats");
+    expect(html).toContain("Ceyo — Personal AI Agents That Do Whole Projects");
     expect(html).toContain("Start with Ceyo");
   });
   it("renders Arabic with rtl direction", () => {
