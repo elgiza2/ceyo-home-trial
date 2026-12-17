@@ -1,0 +1,28 @@
+name: Extract Telegram miniapp Dec17
+on:
+  push:
+    branches: [main]
+    paths: [ceyo-telegram-miniapp-stars-ton-dec17.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract zip to root and commit
+        run: |
+          set -euo pipefail
+          test -f ceyo-telegram-miniapp-stars-ton-dec17.zip
+          unzip -l ceyo-telegram-miniapp-stars-ton-dec17.zip
+          unzip -o ceyo-telegram-miniapp-stars-ton-dec17.zip -d .
+          rm -f ceyo-telegram-miniapp-stars-ton-dec17.zip .github/workflows/extract-telegram-miniapp-dec17.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Apply ceyo Telegram miniapp Stars/TON package (Dec 17)"
+          git push origin HEAD:main
