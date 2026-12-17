@@ -47,7 +47,9 @@ describe("localePages", () => {
   it("marketingPaths includes home, pricing, compare, languages and countries", () => {
     const paths = marketingPaths();
     expect(paths).toContain("/");
-    expect(paths).toContain("/pricing");
+    expect(paths).not.toContain("/pricing"); // canonical is /en/pricing
+    expect(paths).toContain("/en/pricing");
+    expect(paths).not.toContain("/en"); // canonical is "/"
     expect(paths).toContain("/compare");
     expect(paths).toContain("/compare/chatgpt");
     expect(paths).toContain("/ar");
@@ -55,7 +57,7 @@ describe("localePages", () => {
     expect(paths).toContain("/countries");
     expect(paths).toContain("/countries/egypt");
     expect(paths).toContain("/guides");
-    expect(paths.length).toBeGreaterThan(3 + 30 + 20 + 1 + 195 + 100);
+    expect(paths.length).toBeGreaterThan(1 + 30 + 19 + 1 + 195 + 100);
   });
   it("marketingPaths has no duplicates", () => {
     const paths = marketingPaths();

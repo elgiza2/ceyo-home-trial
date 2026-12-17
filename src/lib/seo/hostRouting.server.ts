@@ -22,6 +22,10 @@ export async function landingHostResponse(request: Request): Promise<Response | 
   // would drop. Asset and API paths (NON_PAGE) are left alone: they are not
   // indexable pages.
   const h = bare(host);
+  // www.ceyo.si served a 200 copy of every page; send it to the canonical host.
+  if (host.toLowerCase().replace(/:\d+$/, "") === "www.ceyo.si") {
+    return Response.redirect(`https://ceyo.si${url.pathname}${url.search}`, 301);
+  }
   if ((h === "ceyo.app" || h === "www.ceyo.app") && isPublicPath(url.pathname)) {
     return Response.redirect(`https://ceyo.si${url.pathname}${url.search}`, 301);
   }

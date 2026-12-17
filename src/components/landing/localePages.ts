@@ -27,5 +27,5 @@ export const countryName = (c: Country, l: PageLang, extra?: Record<string, stri
 
 /** Every public marketing path, for the sitemap. Country pages live once each at /countries/<slug> in their own language. */
 export function marketingPaths(): string[] {
-  return ["/", "/pricing", "/compare", ...TOOLS.map((t) => `/compare/${t.slug}`), ...PAGE_LANGS.flatMap((l) => [`/${l}`, `/${l}/pricing`]), "/countries", ...COUNTRY_PAGES.map((c) => `/countries/${c.slug}`), "/guides", ...guidePages.map((g) => `/guides/${g.slug}`)];
+  return ["/", "/compare", ...TOOLS.map((t) => `/compare/${t.slug}`), ...PAGE_LANGS.flatMap((l) => (l === "en" ? [`/en/pricing`] : [`/${l}`, `/${l}/pricing`])), "/countries", ...COUNTRY_PAGES.map((c) => `/countries/${c.slug}`), "/guides", ...guidePages.map((g) => `/guides/${g.slug}`)];
 }

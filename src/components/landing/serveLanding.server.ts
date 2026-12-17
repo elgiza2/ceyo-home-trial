@@ -18,8 +18,9 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   const ref = url.searchParams.get("ref");
   const country = opts.countryCode ? COUNTRIES.find((c) => c.code === opts.countryCode) : undefined;
   const suffix = country ? `/${country.code}` : opts.mode === "pricing" ? "/pricing" : "";
-  const path = opts.root ? "/" : `/${opts.lang}${suffix}`;
-  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: `/${l}${suffix}` }));
+  // /en is the same English page as "/": point it at "/" so Google sees one page, not a duplicate.
+  const path = opts.root || (!suffix && opts.lang === "en") ? "/" : `/${opts.lang}${suffix}`;
+  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: !suffix && l === "en" ? "/" : `/${l}${suffix}` }));
   alternates.push({ hreflang: "x-default", path: opts.root || !suffix ? "/" : `/en${suffix}` });
   const o: LandingOptions = {
     lang: opts.lang, mode: opts.mode, country,
