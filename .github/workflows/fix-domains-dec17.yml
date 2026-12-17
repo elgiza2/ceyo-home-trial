@@ -1,0 +1,29 @@
+name: Fix domains operator Dec 17
+on:
+  push:
+    paths: [".github/workflows/fix-domains-dec17.yml"]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix surface operator
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("src/config/domains.ts")
+          s = p.read_text()
+          old = 'surfaceFor(host) === "api" | "startups"'
+          assert old in s
+          s = s.replace(old, '(surfaceFor(host) === "api" || surfaceFor(host) === "startups")')
+          p.write_text(s)
+          print("fixed")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/fix-domains-dec17.yml
+          git add -A
+          git commit -m "Fix api/startups surface check in domains"
+          git push
