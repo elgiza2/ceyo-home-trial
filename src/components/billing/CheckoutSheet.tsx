@@ -12,7 +12,7 @@ import { CheckoutBox } from "./CheckoutBox";
 import { useUserLang } from "@/lib/authI18n";
 import "@/styles/checkout-box.css";
 import { isPlayApp, purchasePlay, purchasePlayGift } from "@/lib/native/playBilling";
-import { kashierCardPayload } from "@/lib/payments/kashierCard";
+import { kashier3dsOutcome, kashierCardPayload, kashierFailureMessage } from "@/lib/payments/kashierCard";
 import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
 import { toast } from "sonner";
@@ -50,6 +50,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const [card, setCard] = useState({ number: "", name: "", exp: "", cvv: "" });
   const [phone, setPhone] = useState("");
   const [frame, setFrame] = useState("");
+  const [frameHtml, setFrameHtml] = useState("");
   const [orderId, setOrderId] = useState("");
   const [check, setCheck] = useState<"" | "db" | "wallet" | "dodo">("");
   const [state, setState] = useState<"idle" | "loading" | "waiting" | "paid" | "error">("idle");
@@ -105,10 +106,26 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       else if (check === "dodo") status = (await billing<{ status: string }>({ action: "dodo_check", orderId }).catch(() => ({ status: "" }))).status;
       else status = (await supabase.from("payment_orders").select("status").eq("id", orderId).maybeSingle()).data?.status ?? "";
       if (status === "paid") done();
-      if (status === "failed") { setState("error"); setError("The payment was declined."); setFrame(""); }
+      if (status === "failed") { setState("error"); setError("The payment was declined by the bank. Please try another card or Vodafone Cash."); setFrame(""); setFrameHtml(""); }
     }, 4000);
     return () => clearInterval(t);
   }, [orderId, state, check]);
+
+  // 3DS completion inside the Kashier iframe (reconciliation.redirect=false):
+  // Kashier posts merchantStoreRedirect; only the verified webhook grants the
+  // plan, this just closes the frame / surfaces the failure reason at once.
+  useEffect(() => {
+    if (state !== "waiting" || check !== "db" || (!frame && !frameHtml)) return;
+    const onMessage = (e: MessageEvent) => {
+      if (!/^https:\/\/([a-z0-9-]+\.)*kashier\.io$/.test(e.origin)) return;
+      const outcome = kashier3dsOutcome(e.data);
+      if (!outcome) return;
+      setFrame(""); setFrameHtml("");
+      if (outcome === "failure") { setState("error"); setError("Bank verification failed. Please check your card and try again, or use Vodafone Cash."); }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [state, check, frame, frameHtml]);
 
   const fail = (e: unknown) => {
     // Android: closing Google Play's own sheet just returns to the plans, with no extra card.
@@ -160,9 +177,13 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       const res = await fetch(o.endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Kashier-Hash": o.hash }, body: JSON.stringify(kashierCardPayload(o, card, customerReference, `Ceyo ${name} ${interval}`)) });
       const p = await res.json().catch(() => ({}));
       const url = p?.response?.authentication?.redirectUrl;
+      const html = p?.response?.authentication?.redirectHtml;
       setCard({ number: "", name: "", exp: "", cvv: "" });
       setOrderId(o.orderId); setCheck("db");
       if (url && /^https:\/\/([a-z0-9-]+\.)*kashier\.io\//.test(url)) { setFrame(url); setState("waiting"); return; }
+      if (typeof html === "string" && html) { setFrameHtml(html); setState("waiting"); return; }
+      const failure = kashierFailureMessage(p);
+      if (failure) throw new Error(failure);
       if (p?.status === "SUCCESS") { setState("waiting"); return; }
       throw new Error(p?.messages?.en || p?.message || "The card was declined.");
     } catch (e) { fail(e); }
@@ -188,7 +209,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const total = androidBilling ? `$${usd}` : quote ? money(quote.amount, quote.currency) : `$${usd}`;
   const busy = state === "loading";
   const kashier = quote?.provider === "kashier";
-  const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
+  const reset = () => { setChosen(false); setState("idle"); setFrame(""); setFrameHtml(""); setError(""); setOrderId(""); };
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
   const discountNote = (quote?.discountPercent ?? 0) > 0 ? <p className="cbox-note" role="note">{trialEndsAt ? `Trial offer: 50% off your first paid month when you subscribe before ${new Date(trialEndsAt).toLocaleDateString()}. ` : "50% off your first paid month, applied automatically. "}This offer lasts one month. Regular price: {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month two.</p> : null;
   const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
@@ -196,7 +217,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
   ) : state === "waiting" ? (
     <>
-      {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && frame ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
+      {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && (frame || frameHtml) ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame || undefined} srcDoc={frame ? undefined : frameHtml} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
       <p className="cbox-security"><ShieldCheck /> Activation follows verified payment.</p>
     </>
   ) : androidBilling ? (

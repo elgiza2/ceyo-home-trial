@@ -16,3 +16,26 @@ export function kashierCardPayload(order: Order, card: Card, customerReference: 
     reconciliation: { webhookUrl: order.webhookUrl, merchantRedirect: order.redirect, redirect: false },
   };
 }
+
+/** Kashier's top-level status SUCCESS only means the API call worked; the
+ * payment itself can already be FAILURE (issuer decline / failed 3DS) with
+ * no redirectUrl. Surface Kashier's own reason instead of waiting forever. */
+export function kashierFailureMessage(p: any): string | null {
+  const result = String(p?.response?.result ?? "").toUpperCase();
+  const status = String(p?.response?.status ?? "").toUpperCase();
+  const failed = result === "FAILURE" || result === "FAILED" || status === "FAILURE" || status === "FAILED" || status === "AUTHENTICATION_FAILED" || String(p?.status ?? "").toUpperCase() === "FAILURE";
+  if (!failed) return null;
+  const reason = p?.response?.transactionResponseMessage?.en || p?.messages?.en || p?.message || "The card was declined.";
+  const code = p?.response?.transactionResponseCode;
+  return code && code !== "00" ? `${reason} (${code})` : String(reason);
+}
+
+/** 3DS iframe completion message (reconciliation.redirect=false path):
+ * { message: "merchantStoreRedirect", params: { status, response } }. */
+export function kashier3dsOutcome(data: unknown): "success" | "failure" | null {
+  const d = data as any;
+  if (!d || d.message !== "merchantStoreRedirect" || !d.params) return null;
+  const status = String(d.params.status ?? "").toUpperCase();
+  if (status === "SUCCESS") return String(d.params.response?.card?.result ?? "SUCCESS").toUpperCase() === "SUCCESS" ? "success" : "failure";
+  return "failure";
+}
