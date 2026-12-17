@@ -984,7 +984,7 @@ function Computer({ nav }: { nav: Nav }) {
       <Group><Row label="Status" value="Ready" right={<Check size={18} />} /></Group>
       <p className="ceyo-note">Each bot gets its own private cloud computer (Linux with Python, Node.js and a web browser) whenever a task needs it. It starts on its own and is wiped when the task ends — just ask your bot to do the work.</p>
       <Group title="Ceyo Desktop">
-        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 2.0.0 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Desktop-Windows.zip", "_blank")} right={<Monitor size={17} />} />
+        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 2.0.0 · Windows 10/11" onClick={() => window.open("/downloads/Ceyo-Desktop-Windows.zip", "_blank")} right={<Monitor size={17} />} />
         {pairCode
           ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it in Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
           : <Row label={ar ? "اربط كمبيوترك" : "Connect your computer"} sub={ar ? "اعمل كود ربط لبرنامج Ceyo Desktop" : "Create a pairing code for Ceyo Desktop"} onClick={makePairCode} right={<Plus size={17} />} />}
@@ -1372,7 +1372,8 @@ function Referrals({ nav }: { nav: Nav }) {
       return data as ReferralSummary;
     },
   });
-  const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
+  const inTelegram = window.location.hostname === "telegram.ceyo.si" || !!(window as { Telegram?: { WebApp?: unknown } }).Telegram?.WebApp;
+  const link = q.data ? (inTelegram ? `https://t.me/Ceyoai?start=ref_${q.data.code}` : `${window.location.origin}/auth?mode=signup&ref=${q.data.code}`) : "";
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); toast.success(ar ? "تم نسخ الرابط" : "Link copied"); }
     catch { toast.error(ar ? "تعذّر النسخ" : "Could not copy"); }
@@ -1405,7 +1406,7 @@ function Referrals({ nav }: { nav: Nav }) {
                 <div className="pw-earnings">{q.data.earnings.length ? q.data.earnings.map((earning) => <p className="paywall-price" key={earning.currency}><strong>{numberFormat.format(earning.share)}</strong><span>&nbsp;{earning.currency}</span></p>) : <p className="paywall-price"><strong>0</strong></p>}</div>
               </div>
               <div className="pw-stats"><div><strong>{numberFormat.format(q.data.signups)}</strong><span>{ar ? "تسجيلات" : "Sign-ups"}</span></div><div><strong>{numberFormat.format(q.data.paid)}</strong><span>{ar ? "اشتراكات مدفوعة" : "Paid subscriptions"}</span></div></div>
-              <div className="pw-link-row" aria-label={ar ? "رابط الإحالة" : "Referral link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
+              <div className="pw-link-row" aria-label={ar ? "رابط الإحالة" : "Referral link"}><span dir="ltr" title={link}>{inTelegram ? "t.me/Ceyoai" : "ceyo"} · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
               <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "مشاركة الرابط" : "Share link"}</span></button>
             </>}
         </section>

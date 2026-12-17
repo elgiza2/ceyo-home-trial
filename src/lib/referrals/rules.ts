@@ -35,3 +35,14 @@ export function resolveOperator(username: string | undefined, rows: OperatorRow[
 export function marketerShare(amount: number, percent: number): number {
   return Math.round(amount * percent) / 100;
 }
+
+/** Telegram referral deep link: opens the @Ceyoai bot (Mini App), never the website. */
+export function telegramReferralLink(code: string): string {
+  return `https://t.me/Ceyoai?start=ref_${encodeURIComponent(code.trim().toLowerCase())}`;
+}
+
+/** "/start ref_<code>" payload -> referral code, else null. */
+export function parseTelegramReferralStart(arg: string | null | undefined): string | null {
+  const m = (arg ?? "").trim().match(/^ref_([a-z0-9]{2,32})$/i);
+  return m ? cleanRefCode(m[1]) : null;
+}
