@@ -12,7 +12,8 @@ export const Route = createFileRoute("/sitemap.xml")({
     const { host, origin } = requestHostOrigin(request);
     const base = canonicalOrigin(host, origin);
     const paths = [...new Set([...marketingPaths(), ...DOC_PATHS])];
-    const body = paths.map((p) => `<url><loc>${base}${p}</loc><lastmod>2026-12-17</lastmod><changefreq>${DOC_PATHS.includes(p) ? "monthly" : "weekly"}</changefreq><priority>${priorityOf(p)}</priority></url>`).join("");
-    return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+    const img = (p: string) => p.startsWith("/guides/") ? `<image:image><image:loc>${base}${p}.svg</image:loc></image:image>` : "";
+    const body = paths.map((p) => `<url><loc>${base}${p}</loc>${img(p)}<lastmod>2026-12-17</lastmod><changefreq>${DOC_PATHS.includes(p) ? "monthly" : "weekly"}</changefreq><priority>${priorityOf(p)}</priority></url>`).join("");
+    return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${body}</urlset>`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
   } } },
 });

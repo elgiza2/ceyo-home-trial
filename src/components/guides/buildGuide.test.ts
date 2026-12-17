@@ -13,3 +13,18 @@ describe("daily SEO guides",()=>{
    expect(html.toLowerCase()).not.toContain("token"); expect(html).not.toContain("3-day");
   }});
 });
+import { guideTheme, guideImageSvg, guideImagePath } from "./buildGuide";
+describe("distinct full pages",()=>{
+ it("8 designs in use, unique hero image per page, bot brand present",()=>{
+  expect(new Set(GUIDE_PAGES.map(p=>guideTheme(p).name)).size).toBe(8);
+  const svgs=GUIDE_PAGES.slice(0,100).map(p=>guideImageSvg(p,"https://ceyo.si"));
+  expect(new Set(svgs).size).toBe(100);
+  for(const p of GUIDE_PAGES.slice(0,100)){
+   const html=guidePage(p,"https://ceyo.si");
+   expect(html).toContain("/brand/ceyo-char.webp");
+   expect(html).toContain(guideImagePath(p));
+   expect(html).toContain('property="og:image" content="https://ceyo.si'+guideImagePath(p)+'"');
+   expect(strip(html).split(" ").length).toBeGreaterThanOrEqual(900);
+  }
+ });
+});
