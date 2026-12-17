@@ -25,4 +25,9 @@ jobs:
           git add -A
           git diff --cached --stat
           git commit -m "Apply ceyo vaaya free fallback Dec 17"
-          git push
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+            sleep 5
+          done
+          exit 1
