@@ -23,6 +23,7 @@ export function kashierCardPayload(order: Order, card: Card, customerReference: 
 export function kashierFailureMessage(p: any): string | null {
   const result = String(p?.response?.result ?? p?.response?.card?.result ?? p?.result ?? "").toUpperCase();
   const status = String(p?.response?.status ?? p?.response?.card?.status ?? "").toUpperCase();
+  const code = String(p?.response?.transactionResponseCode ?? p?.response?.card?.transactionResponseCode ?? "");
   const failed = ["FAILURE", "FAILED", "DECLINED", "REJECTED", "ERROR", "CANCELLED", "CANCELED"].includes(result) || (code !== "" && code !== "00" && result !== "SUCCESS" && result !== "PENDING" && result !== "PROCESSING" && !authUrl && !authHtml);
   const { url: authUrl, html: authHtml } = kashierAuth(p);
   const reason = p?.response?.transactionResponseMessage?.en || p?.response?.card?.transactionResponseMessage?.en || p?.messages?.en || p?.response?.message || "";
@@ -33,7 +34,6 @@ export function kashierFailureMessage(p: any): string | null {
     return "Kashier returned no payment result" + (reason ? ": " + reason : "") + ". Please try again.";
   }
   if (!failed) return null;
-  const code = p?.response?.transactionResponseCode;
   return code && code !== "00" ? `${reason} (${code})` : String(reason);
 }
 
