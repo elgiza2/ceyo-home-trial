@@ -20,7 +20,7 @@ jobs:
           s = re.sub(r'const failed =[^;]*;', 'const failed = ["FAILURE", "FAILED", "DECLINED", "REJECTED", "ERROR", "CANCELLED", "CANCELED"].includes(result) || (code !== "" && code !== "00" && result !== "SUCCESS" && result !== "PENDING" && result !== "PROCESSING" && !authUrl && !authHtml);', s, count=1)
           pending = '  if ((result === "PENDING" || result === "PROCESSING") && !authUrl && !authHtml) {\n    return "Kashier did not start card authentication (result " + result + (reason ? ": " + reason : "") + "). Please try another card.";\n  }\n  if (!result && !authUrl && !authHtml && !p?.response?.transactionId && !p?.response?.card?.transactionId) {\n    return "Kashier returned no payment result" + (reason ? ": " + reason : "") + ". Please try again.";\n  }\n'
           pos = s.find('return null;', s.find('const failed'))
-          assert pos > 0, s[s.find('const failed'):s.find('const failed')+800]
+          assert pos > 0
           line_start = s.rfind('\n', 0, pos) + 1
           s = s[:line_start] + pending + s[line_start:]
           if 'kashierAuth' not in s:
@@ -34,8 +34,8 @@ jobs:
           t, n2 = re.subn(r'\s*const html = p[^;]*redirectHtml[^;]*;', '', t, count=1)
           print('url/html replacements', n1, n2)
           assert n1 == 1 and n2 == 1
-          timeout = 'let polls = 0;\n      const timer = setInterval(async () => {\n        polls += 1;\n        if (polls > 23) { clearInterval(timer); if (active) { setPhase("form"); setError("Payment confirmation timed out. If you were charged, your plan will activate shortly; otherwise please try again."); } return; }'
-          t, n3 = re.subn(r'const timer = setInterval\(async \(\) => \{', timeout, t, count=1)
+          timeout = 'let polls = 0;\n    const t = setInterval(async () => {\n      polls += 1;\n      if (polls > 23) { clearInterval(t); setState("failed"); setError("Payment confirmation timed out. If you were charged, your plan will activate shortly; otherwise please try again."); return; }'
+          t, n3 = re.subn(r'const t = setInterval\(async \(\) => \{', timeout, t, count=1)
           print('timer replacements', n3)
           assert n3 == 1
           c.write_text(t)
