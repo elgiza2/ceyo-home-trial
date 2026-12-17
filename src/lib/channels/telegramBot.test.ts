@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { botsKeyboard, chunkText, mainKeyboard, parseCommand, welcomeText } from "./telegramBot";
+import { botLang, botsKeyboard, chunkText, helpText, mainKeyboard, parseCommand, welcomeText } from "./telegramBot";
 
 describe("parseCommand", () => {
   it("parses commands with bot suffix and args", () => {
@@ -37,6 +37,10 @@ describe("chunkText", () => {
   });
   it("welcome differs by link state", () => {
     expect(welcomeText(true, "Nova")).toContain("Nova");
-    expect(welcomeText(false)).toContain("كود تليجرام");
+    expect(welcomeText(false)).toContain("<b>أهلًا بيك في Ceyo</b>");
+    expect(welcomeText(true, "Nova", "en")).toContain("<b>Welcome to Ceyo</b>");
+    expect(botLang("ar-EG")).toBe("ar"); expect(botLang("en-US")).toBe("en"); expect(botLang(undefined)).toBe("en");
+    expect(helpText("en")).toContain("<b>How can I help?</b>");
+    expect(mainKeyboard(true, "en").inline_keyboard.flat()[0].text).toContain("Open app");
   });
 });

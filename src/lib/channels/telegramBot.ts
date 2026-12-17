@@ -8,7 +8,6 @@ export const BOT_COMMANDS = [
   { command: "subscribe", description: "اشترك بـ Stars ⭐ / Subscribe" },
   { command: "app", description: "افتح التطبيق / Open app" },
   { command: "unlink", description: "فك الربط / Unlink" },
-  { command: "paysupport", description: "دعم الدفع / Payment support" },
 ] as const;
 
 export type BotCommand = (typeof BOT_COMMANDS)[number]["command"];
@@ -24,35 +23,39 @@ export function parseCommand(text: string): { command: BotCommand; arg: string }
 
 export const APP_URL = "https://telegram.ceyo.si";
 
-export function welcomeText(linked: boolean, botName?: string) {
+export type BotLang = "ar" | "en";
+/** Device language from Telegram language_code: Arabic -> ar, everything else -> en. */
+export const botLang = (code?: string | null): BotLang => (code?.toLowerCase().startsWith("ar") ? "ar" : "en");
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Animated red bot (sendAnimation before /start text; custom-emoji pack can replace it later). */
+export const START_ANIMATION_URL = "https://telegram.ceyo.si/brand/ceyo-bot-red.gif";
+
+/** /start welcome: bold, clean, tidy, in the user's device language (HTML parse_mode). */
+export function welcomeText(linked: boolean, botName?: string, lang: BotLang = "ar") {
+  const name = esc(botName ?? (lang === "ar" ? "وكيلك" : "your agent"));
+  if (lang === "en") return linked
+    ? `<b>Welcome to Ceyo</b> 👋\n\n<b>I'm ${name}.</b>\nMessage me here — text or voice — and everything is saved to your account.\n\n<b>Tap below to open the app.</b>`
+    : `<b>Welcome to Ceyo</b> 👋\n\n<b>Your AI crew, ready to work.</b>\nOpen the app below and your account is created automatically.`;
   return linked
-    ? `اتربط حسابك ✅ أهلًا بيك في Ceyo 👋\nأنا ${botName ?? "وكيلك"}، كلمني هنا عادي — نص أو فويس — وكل حاجة بتتحفظ في حسابك.\n\nHi 👋 Talk to me here (text or voice); everything is saved to your account.`
-    : "أهلًا بيك في Ceyo 👋\nعلشان أعرفك: افتح التطبيق وقول لوكيلك «عايز كود تليجرام»، وابعتلي الكود هنا خلال دقيقة.\n\nHi 👋 Ask your agent in the app for a Telegram code and send it here within a minute.";
+    ? `<b>أهلًا بيك في Ceyo</b> 👋\n\n<b>أنا ${name}.</b>\nكلمني هنا عادي — نص أو فويس — وكل حاجة بتتحفظ في حسابك.\n\n<b>افتح التطبيق من الزرار تحت.</b>`
+    : `<b>أهلًا بيك في Ceyo</b> 👋\n\n<b>فريقك الذكي جاهز يشتغل.</b>\nافتح التطبيق من الزرار تحت وحسابك هيتعمل تلقائيًا.`;
 }
 
-export function helpText() {
-  return [
-    "أقدر أساعدك في إيه؟ كلمني عادي أو ابعت فويس 🎙️",
-    "",
-    "/bots — اختار البوت اللي بتكلمه",
-    "/new — ابدأ محادثة جديدة",
-    "/subscribe — اشترك بـ Telegram Stars ⭐",
-    "/app — افتح تطبيق Ceyo",
-    "/unlink — فك ربط حسابك",
-    "/paysupport — دعم الدفع والاسترداد",
-    "",
-    "الحاجات اللي محتاجة موافقة أو تسجيل دخول بتتعمل من التطبيق نفسه.",
-  ].join("\n");
+export function helpText(lang: BotLang = "ar") {
+  return lang === "en"
+    ? ["<b>How can I help?</b> Message me normally or send a voice note 🎙️", "", "<b>/bots</b> — choose your bot", "<b>/new</b> — new chat", "<b>/subscribe</b> — subscribe with Telegram Stars ⭐", "<b>/app</b> — open Ceyo", "<b>/unlink</b> — unlink your account"].join("\n")
+    : ["<b>أقدر أساعدك في إيه؟</b> كلمني عادي أو ابعت فويس 🎙️", "", "<b>/bots</b> — اختار البوت اللي بتكلمه", "<b>/new</b> — محادثة جديدة", "<b>/subscribe</b> — اشترك بـ Telegram Stars ⭐", "<b>/app</b> — افتح تطبيق Ceyo", "<b>/unlink</b> — فك ربط حسابك"].join("\n");
 }
 
 type Button = { text: string; callback_data?: string; url?: string; web_app?: { url: string } };
 export const keyboard = (rows: Button[][]) => ({ inline_keyboard: rows });
 
-export function mainKeyboard(linked: boolean) {
-  const rows: Button[][] = [[{ text: "🚀 افتح التطبيق", web_app: { url: APP_URL } }]];
-  if (linked) rows.push([{ text: "🤖 بوتاتي", callback_data: "bots" }, { text: "✨ محادثة جديدة", callback_data: "new" }]);
-  rows.push([{ text: "⭐ اشترك بـ Stars", callback_data: "subscribe" }]);
-  rows.push([{ text: "❓ مساعدة", callback_data: "help" }]);
+export function mainKeyboard(linked: boolean, lang: BotLang = "ar") {
+  const t = lang === "en" ? ["🚀 Open app", "🤖 My bots", "✨ New chat", "⭐ Subscribe with Stars", "❓ Help"] : ["🚀 افتح التطبيق", "🤖 بوتاتي", "✨ محادثة جديدة", "⭐ اشترك بـ Stars", "❓ مساعدة"];
+  const rows: Button[][] = [[{ text: t[0], web_app: { url: APP_URL } }]];
+  if (linked) rows.push([{ text: t[1], callback_data: "bots" }, { text: t[2], callback_data: "new" }]);
+  rows.push([{ text: t[3], callback_data: "subscribe" }]);
+  rows.push([{ text: t[4], callback_data: "help" }]);
   return keyboard(rows);
 }
 

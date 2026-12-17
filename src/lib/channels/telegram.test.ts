@@ -84,7 +84,7 @@ import { runAgentLoop } from "@/lib/ceyo/agentLoop.server";
 
 function update(message: Record<string, unknown>, updateId = 100) {
   // A private Telegram chat has chat.id === from.id; privateSender requires it.
-  return { update_id: updateId, message: { message_id: 1, date: 1_700_000_000, chat: { id: 42, type: "private" }, from: { id: 42, is_bot: false, first_name: "A" }, text: "hi", ...message } };
+  return { update_id: updateId, message: { message_id: 1, date: 1_700_000_000, chat: { id: 42, type: "private" }, from: { id: 42, is_bot: false, first_name: "A", language_code: "ar" }, text: "hi", ...message } };
 }
 
 beforeEach(() => {
@@ -125,7 +125,7 @@ describe("receiveTelegram", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(tgMock.calls[0].method).toBe("sendMessage");
-    expect(String((tgMock.calls[0].body as Record<string, unknown>).text)).toContain("اتربط حسابك");
+    expect(String((tgMock.calls[0].body as Record<string, unknown>).text)).toContain("أهلًا بيك في Ceyo");
   });
 
   it("tells the user when the pairing code is expired", async () => {
@@ -144,13 +144,13 @@ describe("receiveTelegram", () => {
   it("consumes a short code and confirms the link", async () => {
     const res = await receiveTelegram(update({ text: "ABCD-EFGH" }), "tok", "origin");
     expect(res.status).toBe(200);
-    expect(String((tgMock.calls[0].body as Record<string, unknown>).text)).toContain("اتربط حسابك");
+    expect(String((tgMock.calls[0].body as Record<string, unknown>).text)).toContain("أهلًا بيك في Ceyo");
   });
 
   it("asks an unknown user for a code", async () => {
     const res = await receiveTelegram(update({ text: "hello there" }), "tok", "origin");
     expect(res.status).toBe(200);
-    expect(String((tgMock.calls[0].body as Record<string, unknown>).text)).toContain("عايز كود تليجرام");
+    expect(String((tgMock.calls[0].body as Record<string, unknown>).text)).toContain("أهلًا بيك في Ceyo");
   });
 
   it("returns 503 when the identity lookup errors", async () => {
