@@ -263,11 +263,14 @@ export function createBotBrowser(userId: string, botId: string) {
         if (!shot.shot) throw new Error("Could not capture the page");
         return JSON.stringify({ url: shot.url, view: await describeScreen(shot.shot, input.question) });
       }
-      if (input.action === "login" || input.action === "show_user") {
+      if (input.action === "login" || input.action === "show_user" || input.action === "open_internal") {
         const liveUrl = await current.liveUrl();
         if (typeof liveUrl !== "string" || !liveUrl.startsWith("https://")) throw new Error("Browser sign-in view unavailable");
         handoff = true;
-        return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, instruction: "A live browser card with an I'm done button is shown to this user. They sign in, enter any one-time code, or solve the check themselves in that window. Stop and wait; never ask for their password or code in chat, and never type codes yourself. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
+        if (input.action === "open_internal") {
+        return JSON.stringify({ type: "ceyo.widget", widget: "internal_browser", data: { url: liveUrl, site: input.url, task: input.question }, instruction: "The Ceyo internal browser is now open inside the chat and the user is watching it live. Keep driving it yourself with navigate/read/click/fill/look; the user can take over, hand control back, or stop at any moment, and you will be told if they do. For passwords, one-time codes, CAPTCHA or card details, stop and let the user enter them in the window; never ask for them in chat." });
+      }
+      return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, instruction: "A live browser card with an I'm done button is shown to this user. They sign in, enter any one-time code, or solve the check themselves in that window. Stop and wait; never ask for their password or code in chat, and never type codes yourself. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
       }
       return JSON.stringify(result);
     },

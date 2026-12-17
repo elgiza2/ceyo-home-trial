@@ -41,7 +41,7 @@ export function withBrowserTimeout<T>(work: Promise<T>, ms = BROWSER_STEP_TIMEOU
 }
 
 export const browserAction = z.object({
-  action: z.enum(["navigate", "read", "click", "fill", "press", "login", "look", "show_user", "click_at", "type_text"]),
+  action: z.enum(["navigate", "read", "click", "fill", "press", "login", "look", "show_user", "open_internal", "click_at", "type_text"]),
   x: z.number().int().min(0).max(4000).optional(),
   y: z.number().int().min(0).max(4000).optional(),
   question: z.string().max(1000).optional(),

@@ -11,10 +11,10 @@ export function labelSpeakers(text: string) {
  *  it is a session secret and must never re-enter the model's context via
  *  an interrupted-run resume. */
 export function stripLiveBrowserUrl(result: string): string {
-  if (!result.includes("browser_handoff")) return result;
+  if (!result.includes("browser_handoff") && !result.includes("internal_browser")) return result;
   try {
     const parsed = JSON.parse(result);
-    if (!parsed || typeof parsed !== "object" || parsed.widget !== "browser_handoff") return result;
+    if (!parsed || typeof parsed !== "object" || parsed.widget !== "browser_handoff" && parsed.widget !== "internal_browser") return result;
     const { url: _top, data, ...rest } = parsed;
     const { url: _live, ...safeData } = (data ?? {}) as Record<string, unknown>;
     return JSON.stringify({ ...rest, data: safeData });
@@ -39,7 +39,9 @@ const FAILURE_NOTE = /^(Something went wrong and I couldn't finish|No answer was
  *  later reply in it. Failure notes are dropped, not fed back to the model. */
 export function sanitizeStoredContent(content: string, max = 6000): string {
   const clean = content.replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{200,}/gi, "[embedded file omitted]");
-  return clean.length <= max ? clean : `${clean.slice(0, max - 500)}\n…[earlier message shortened]…\n${clean.slice(-400)}`;
+  if (clean.length <= max) return clean;
+  if (max < 1000) return `${clean.slice(0, Math.max(0, max - 1))}…`;
+  return `${clean.slice(0, max - 500)}\n…[earlier message shortened]…\n${clean.slice(-400)}`;
 }
 
 export function normalizeChatHistory(rows: { role: string; content: string; metadata?: unknown }[], opts: { speakerLabels?: boolean } = {}) {
@@ -65,7 +67,10 @@ export function normalizeChatHistory(rows: { role: string; content: string; meta
   const lastUser = list.map((r) => r.role).lastIndexOf("user");
   return list.map((row, i) => {
     const actionResult = (row.metadata as { action_result?: unknown } | null)?.action_result;
-    if (row.role === "assistant" && typeof actionResult === "string") return { role: row.role, content: `${row.content}\nResult: ${actionResult}`, metadata: row.metadata };
+    if (row.role === "assistant" && typeof actionResult === "string") {
+      const body = opts.speakerLabels ? labelSpeakers(row.content) : row.content.replace(/\[\[speaker:[^\]]*\]\]/g, "").trim();
+      return { role: row.role, content: `${body}\nResult: ${actionResult}`, metadata: row.metadata };
+    }
     if (row.role === "assistant") return { role: row.role, content: opts.speakerLabels ? labelSpeakers(row.content) : row.content.replace(/\[\[speaker:[^\]]*\]\]/g, "").trim(), metadata: row.metadata };
     const images = (row.metadata as { images?: unknown } | null)?.images;
     const pics = Array.isArray(images) ? images.filter((u): u is string => typeof u === "string" && /^(data:image\/|https:)/.test(u)).slice(0, 4) : [];
