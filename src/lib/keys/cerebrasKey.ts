@@ -16,7 +16,7 @@
  *  add pool rows (or the named env var) under that name.
  *
  *  Candidates are health-ordered (providerFailover.ts): healthy first
- *  (Meta primary, then round-robin across provider groups, keys
+ *  (CoArena primary, then round-robin across fallback provider groups, keys
  *  least-recently-used first), half-open probes next, cooling keys as a
  *  bounded last resort so a request probes instead of dying. Failures
  *  open a per-key circuit breaker in the pool columns (failure_count /
@@ -47,10 +47,10 @@ export interface CerebrasKey {
 }
 
 /**
- * OpenAI-compatible providers. Meta Model API is the PRIMARY provider (owner order
- * 2026-12-12): its keys are tried before CoArena, Cerebras and the free
- * providers whenever healthy, and every failure falls through to them. The
- * rest are fallbacks, so one provider being down, rate limited or out of
+ * OpenAI-compatible providers. CoArena is the PRIMARY provider (owner order
+ * 2026-12-17, https://coarena.ai/account/api): its keys are tried before
+ * Meta, Cerebras and the free providers whenever healthy, and every
+ * failure falls through to them. All other providers are fallback only, so one provider being down, rate limited or out of
  * quota moves the reply to the next one at once.
  * Keys come from `provider_api_keys` rows with this provider name, or from the env var.
  * Models can be overridden per provider with <NAME>_MODELS (comma separated)
@@ -61,7 +61,7 @@ export interface CerebrasKey {
  * Providers after github are code-supported but need a key from the owner
  * (pool row or env var) before they can serve anything.
  */
-export const PRIMARY_PROVIDER_NAME = "meta";
+export const PRIMARY_PROVIDER_NAME = "coarena";
 export const META_URL = "https://api.meta.ai/v1/chat/completions";
 export const META_MODELS = ["muse-spark-1.3-contributor"] as const;
 export const FREE_PROVIDERS = [
@@ -365,8 +365,8 @@ async function getCoarenaKeys(supabase: SupabaseClient | null, includeCooling = 
 
 /**
  * Every usable key across ALL configured providers, health-ordered with
- * smart distribution: healthy Meta first, then round-robin across
- * CoArena/Cerebras/free/generic groups (LRU inside a group), then
+ * smart distribution: healthy CoArena first, then round-robin across
+ * Meta/Cerebras/free/generic fallback groups (LRU inside a group), then
  * half-open probes, then a bounded cooling tail. A provider whose
  * breaker is open never blocks a healthy fallback, and when everything
  * is cooling the soonest-expiring keys are still probed instead of the
@@ -427,7 +427,7 @@ export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
   });
 }
 
-/** Fallback keys (no Meta Model API, no CoArena): Cerebras and the free/generic providers, health-ordered — the independent backup used when the primary model returns nothing. */
+/** Fallback keys (no CoArena primary; Meta included): Cerebras and the free/generic providers, health-ordered — the independent backup used when the primary model returns nothing. */
 export async function getCerebrasFallbackKeys(): Promise<CerebrasKey[]> {
   return cachedPool("fallback", async () => {
     const supabase = adminClient();
