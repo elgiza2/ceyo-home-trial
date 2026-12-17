@@ -65,5 +65,9 @@ describe("api surface", () => {
     expect(landingRedirect("api.ceyo.si", "/v1/models")).toBeNull();
     expect(landingRedirect("api.ceyo.si", "/chat")).toBe("https://api.ceyo.si/");
     expect(landingRedirect("api.ceyo.si", "/auth")).toBe("https://api.ceyo.si/");
+    expect(surfaceFor("startups.ceyo.si")).toBe("startups");
+    expect(landingRedirect("startups.ceyo.si", "/")).toBeNull();
+    expect(landingRedirect("startups.ceyo.si", "/startups")).toBeNull();
+    expect(landingRedirect("startups.ceyo.si", "/chat")).toBe("https://startups.ceyo.si/");
   });
 });
