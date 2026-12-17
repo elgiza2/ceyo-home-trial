@@ -72,6 +72,8 @@ import { Route as EsIndexRouteImport } from './routes/es.index'
 import { Route as EsCountryRouteImport } from './routes/es.$country'
 import { Route as FrIndexRouteImport } from './routes/fr.index'
 import { Route as FrCountryRouteImport } from './routes/fr.$country'
+import { Route as GuidesIndexRouteImport } from './routes/guides.index'
+import { Route as GuidesSlugRouteImport } from './routes/guides.$slug'
 import { Route as HiIndexRouteImport } from './routes/hi.index'
 import { Route as HiCountryRouteImport } from './routes/hi.$country'
 import { Route as PtIndexRouteImport } from './routes/pt.index'
@@ -431,6 +433,16 @@ const FrCountryRoute = FrCountryRouteImport.update({
   path: '/fr/$country',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidesIndexRoute = GuidesIndexRouteImport.update({
+  id: '/guides/',
+  path: '/guides/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSlugRoute = GuidesSlugRouteImport.update({
+  id: '/guides/$slug',
+  path: '/guides/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HiIndexRoute = HiIndexRouteImport.update({
   id: '/hi/',
   path: '/hi/',
@@ -712,6 +724,7 @@ export interface FileRoutesByFullPath {
   '/en/$country': typeof EnCountryRoute
   '/es/$country': typeof EsCountryRoute
   '/fr/$country': typeof FrCountryRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/hi/$country': typeof HiCountryRoute
   '/pt/$country': typeof PtCountryRoute
   '/ru/$country': typeof RuCountryRoute
@@ -724,6 +737,7 @@ export interface FileRoutesByFullPath {
   '/en/': typeof EnIndexRoute
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
+  '/guides/': typeof GuidesIndexRoute
   '/hi/': typeof HiIndexRoute
   '/pt/': typeof PtIndexRoute
   '/ru/': typeof RuIndexRoute
@@ -820,6 +834,7 @@ export interface FileRoutesByTo {
   '/en/$country': typeof EnCountryRoute
   '/es/$country': typeof EsCountryRoute
   '/fr/$country': typeof FrCountryRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/hi/$country': typeof HiCountryRoute
   '/pt/$country': typeof PtCountryRoute
   '/ru/$country': typeof RuCountryRoute
@@ -832,6 +847,7 @@ export interface FileRoutesByTo {
   '/en': typeof EnIndexRoute
   '/es': typeof EsIndexRoute
   '/fr': typeof FrIndexRoute
+  '/guides': typeof GuidesIndexRoute
   '/hi': typeof HiIndexRoute
   '/pt': typeof PtIndexRoute
   '/ru': typeof RuIndexRoute
@@ -929,6 +945,7 @@ export interface FileRoutesById {
   '/en/$country': typeof EnCountryRoute
   '/es/$country': typeof EsCountryRoute
   '/fr/$country': typeof FrCountryRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/hi/$country': typeof HiCountryRoute
   '/pt/$country': typeof PtCountryRoute
   '/ru/$country': typeof RuCountryRoute
@@ -941,6 +958,7 @@ export interface FileRoutesById {
   '/en/': typeof EnIndexRoute
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
+  '/guides/': typeof GuidesIndexRoute
   '/hi/': typeof HiIndexRoute
   '/pt/': typeof PtIndexRoute
   '/ru/': typeof RuIndexRoute
@@ -1039,6 +1057,7 @@ export interface FileRouteTypes {
     | '/en/$country'
     | '/es/$country'
     | '/fr/$country'
+    | '/guides/$slug'
     | '/hi/$country'
     | '/pt/$country'
     | '/ru/$country'
@@ -1051,6 +1070,7 @@ export interface FileRouteTypes {
     | '/en/'
     | '/es/'
     | '/fr/'
+    | '/guides/'
     | '/hi/'
     | '/pt/'
     | '/ru/'
@@ -1147,6 +1167,7 @@ export interface FileRouteTypes {
     | '/en/$country'
     | '/es/$country'
     | '/fr/$country'
+    | '/guides/$slug'
     | '/hi/$country'
     | '/pt/$country'
     | '/ru/$country'
@@ -1159,6 +1180,7 @@ export interface FileRouteTypes {
     | '/en'
     | '/es'
     | '/fr'
+    | '/guides'
     | '/hi'
     | '/pt'
     | '/ru'
@@ -1255,6 +1277,7 @@ export interface FileRouteTypes {
     | '/en/$country'
     | '/es/$country'
     | '/fr/$country'
+    | '/guides/$slug'
     | '/hi/$country'
     | '/pt/$country'
     | '/ru/$country'
@@ -1267,6 +1290,7 @@ export interface FileRouteTypes {
     | '/en/'
     | '/es/'
     | '/fr/'
+    | '/guides/'
     | '/hi/'
     | '/pt/'
     | '/ru/'
@@ -1364,6 +1388,7 @@ export interface RootRouteChildren {
   EnCountryRoute: typeof EnCountryRoute
   EsCountryRoute: typeof EsCountryRoute
   FrCountryRoute: typeof FrCountryRoute
+  GuidesSlugRoute: typeof GuidesSlugRoute
   HiCountryRoute: typeof HiCountryRoute
   PtCountryRoute: typeof PtCountryRoute
   RuCountryRoute: typeof RuCountryRoute
@@ -1376,6 +1401,7 @@ export interface RootRouteChildren {
   EnIndexRoute: typeof EnIndexRoute
   EsIndexRoute: typeof EsIndexRoute
   FrIndexRoute: typeof FrIndexRoute
+  GuidesIndexRoute: typeof GuidesIndexRoute
   HiIndexRoute: typeof HiIndexRoute
   PtIndexRoute: typeof PtIndexRoute
   RuIndexRoute: typeof RuIndexRoute
@@ -1858,6 +1884,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guides/': {
+      id: '/guides/'
+      path: '/guides'
+      fullPath: '/guides/'
+      preLoaderRoute: typeof GuidesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/$slug': {
+      id: '/guides/$slug'
+      path: '/guides/$slug'
+      fullPath: '/guides/$slug'
+      preLoaderRoute: typeof GuidesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hi/': {
       id: '/hi/'
       path: '/hi'
@@ -2232,6 +2272,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnCountryRoute: EnCountryRoute,
   EsCountryRoute: EsCountryRoute,
   FrCountryRoute: FrCountryRoute,
+  GuidesSlugRoute: GuidesSlugRoute,
   HiCountryRoute: HiCountryRoute,
   PtCountryRoute: PtCountryRoute,
   RuCountryRoute: RuCountryRoute,
@@ -2244,6 +2285,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnIndexRoute: EnIndexRoute,
   EsIndexRoute: EsIndexRoute,
   FrIndexRoute: FrIndexRoute,
+  GuidesIndexRoute: GuidesIndexRoute,
   HiIndexRoute: HiIndexRoute,
   PtIndexRoute: PtIndexRoute,
   RuIndexRoute: RuIndexRoute,

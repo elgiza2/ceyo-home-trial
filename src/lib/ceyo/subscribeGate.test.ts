@@ -28,6 +28,6 @@ describe("subscribe gate", () => {
 });
 describe("locale pages", () => {
   it("covers 10 languages", () => expect(PAGE_LANGS.length).toBe(10));
-  it("sitemap lists every language page and each country page once", () => expect(marketingPaths()).toHaveLength(3 + 30 + PAGE_LANGS.length * 2 + 1 + COUNTRY_PAGES.length));
+  it("sitemap lists every language, country and guide page once", () => { const paths=marketingPaths(); expect(paths.length).toBeGreaterThan(3 + 30 + PAGE_LANGS.length * 2 + 1 + COUNTRY_PAGES.length + 100); expect(new Set(paths).size).toBe(paths.length); });
   it("pricing and locale pages stay on the marketer landing host", () => { expect(landingRedirect("matra.ceyo.app", "/pricing")).toBeNull(); expect(landingRedirect("matra.ceyo.app", "/ar/eg")).toBeNull(); });
 });

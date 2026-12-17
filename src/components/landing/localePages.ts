@@ -1,5 +1,6 @@
 import { TOOLS } from "@/components/compare/tools";
 import { COUNTRY_PAGES } from "@/components/countries/list";
+import guidePages from "@/components/guides/pages.json";
 /** Browser-safe list of public language pages (/<lang>). COUNTRIES only backs old /<lang>/<country> links, which redirect to /countries/<slug>. */
 export const PAGE_LANGS = ["en", "ar", "es", "fr", "de", "pt", "ru", "tr", "hi", "zh"] as const;
 export type PageLang = (typeof PAGE_LANGS)[number];
@@ -26,5 +27,5 @@ export const countryName = (c: Country, l: PageLang, extra?: Record<string, stri
 
 /** Every public marketing path, for the sitemap. Country pages live once each at /countries/<slug> in their own language. */
 export function marketingPaths(): string[] {
-  return ["/", "/pricing", "/compare", ...TOOLS.map((t) => `/compare/${t.slug}`), ...PAGE_LANGS.flatMap((l) => [`/${l}`, `/${l}/pricing`]), "/countries", ...COUNTRY_PAGES.map((c) => `/countries/${c.slug}`)];
+  return ["/", "/pricing", "/compare", ...TOOLS.map((t) => `/compare/${t.slug}`), ...PAGE_LANGS.flatMap((l) => [`/${l}`, `/${l}/pricing`]), "/countries", ...COUNTRY_PAGES.map((c) => `/countries/${c.slug}`), "/guides", ...guidePages.map((g) => `/guides/${g.slug}`)];
 }

@@ -1,0 +1,15 @@
+name: SEO daily 100 pages
+on:
+  schedule: [{ cron: "0 3 * * *" }]
+  workflow_dispatch: {}
+permissions: { contents: write }
+jobs:
+  guides:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/seo-daily.py
+      - run: |
+          git config user.name "ceyo-seo" && git config user.email "hello@ceyo.si"
+          git add src/components/guides/pages.json
+          git diff --cached --quiet || git commit -m "SEO: daily 100 guide pages" && git push
