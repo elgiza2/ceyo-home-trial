@@ -1,0 +1,34 @@
+name: Extract ceyo api startups Dec 17
+on:
+  push:
+    paths: ["ceyo-api-startups-separate-dec17.zip"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract startups package and dedupe lang
+        run: |
+          unzip -o ceyo-api-startups-separate-dec17.zip
+          rm ceyo-api-startups-separate-dec17.zip .github/workflows/extract-startups-dec17.yml
+          rm -f .github/workflows/fix-start2-dec17.yml
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("src/lib/channels/telegram.server.ts")
+          s = p.read_text()
+          total = s.count("const lang = botLang(message.from.language_code)")
+          print("message lang declarations:", total)
+          if total == 2:
+              s = s.replace("  const lang = botLang(message.from.language_code);\n", "", 1)
+          assert s.count("const lang = botLang(message.from.language_code)") == 1
+          assert "notifyHtml(welcomeText(Boolean(identity), botName, lang, await customEmojiHtml(token))" in s
+          p.write_text(s)
+          print("ok")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply ceyo api startups package and fix /start lang"
+          git push
