@@ -51,6 +51,7 @@ function safeEqual(a: string, b: string) {
 }
 
 async function keys() {
+  const envMerchant=(process.env.KASHIER_MERCHANT_ID||"").trim(); const envKey=(process.env.KASHIER_PAYMENT_API_KEY||process.env.KASHIER_API_KEY||"").trim(); if(envMerchant&&envKey) return {merchantId:envMerchant,apiKey:envKey};
   const { data, error } = await supabaseAdmin.rpc("read_kashier_credentials");
   if (error) throw new PaymentsUnavailable("Kashier credential storage is unavailable");
   if (data && typeof data === "object" && !Array.isArray(data)) {
