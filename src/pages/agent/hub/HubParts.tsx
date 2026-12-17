@@ -1,4 +1,4 @@
-import { lookFor, normalizeBotShape, shapeStyle, type BotLook } from "./botLooks";
+import { lookFor, normalizeBotShape, shapeImage, shapeStyle, type BotLook } from "./botLooks";
 import { useEffect, useState, type ReactNode } from "react";
 import { readGroupAvatar } from "./chatPrefs";
 import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Mic, Plus, Search, Users, X } from "lucide-react";
@@ -42,7 +42,9 @@ export function BotAvatar({
       style={shapeStyle(resolved) as import("react").CSSProperties}
       aria-label={agent.name}
     >
-      <AgentOrb color={agent.color} hex={resolved.hex} size={size} state={state} character={resolved.shape === "ceyo" || resolved.shape === "lavender" || resolved.shape === "aurora" ? resolved.shape : "classic"} />
+      {shapeImage(resolved.shape)
+        ? <img className="hub-bot-img" src={shapeImage(resolved.shape)} alt="" width={size} height={size} draggable={false} />
+        : <AgentOrb color={agent.color} size={size} state={state} />}
     </span>
   );
 }

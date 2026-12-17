@@ -1,27 +1,36 @@
 /** Bot character looks: shape + solid colour, stored on this device per bot id. */
 import type { AgentColor } from "@/lib/agentsky/client";
 
-export type BotShape = { id: string; clip?: string; radius?: string; defaultHex: string };
+export type BotShape = { id: string; clip?: string; radius?: string; defaultHex: string; image?: string };
 
-/** Bot creation offers exactly 4 characters (owner order 2026-12-17):
- *  the existing classic shape plus Hamza's 3 chosen characters.
- *  Every one of them recolours normally via the colour picker. */
+/** Original four bot shapes (owner order 2026-12-12: revert to how the
+ *  bots were before the new characters — cloud, heart, ghost, bolt). */
 export const BOT_SHAPES: BotShape[] = [
   { id: "cloud", radius: "58% 52% 46% 54% / 60% 58% 44% 46%", defaultHex: "#ffffff" },
-  { id: "ceyo", radius: "50%", defaultHex: "#f64943" },
-  { id: "lavender", radius: "50%", defaultHex: "#c9a3e8" },
-  { id: "aurora", radius: "50%", defaultHex: "#4f7cff" },
+  { id: "heart", clip: "polygon(50% 94%,14% 60%,3% 42%,3% 24%,12% 10%,28% 5%,42% 10%,50% 22%,58% 10%,72% 5%,88% 10%,97% 24%,97% 42%,86% 60%)", defaultHex: "#ff2d46" },
+  { id: "ghost", clip: "polygon(50% 2%,74% 8%,90% 26%,96% 50%,96% 98%,80% 86%,64% 98%,50% 86%,36% 98%,20% 86%,4% 98%,4% 50%,10% 26%,26% 8%)", defaultHex: "#ec4899" },
+  { id: "bolt", clip: "polygon(58% 0%,18% 56%,46% 56%,36% 100%,84% 40%,54% 40%)", defaultHex: "#ffd60a" },
+  // Shodi HQ characters, alongside the original four (owner order Dec 17).
+  { id: "shodi-shodi", defaultHex: "#ec4899", image: "/brand/characters/shodi-shodi.webp" },
+  { id: "shodi-anchor", defaultHex: "#ec4899", image: "/brand/characters/shodi-anchor.webp" },
+  { id: "shodi-challenger", defaultHex: "#ec4899", image: "/brand/characters/shodi-challenger.webp" },
+  { id: "shodi-quietflame", defaultHex: "#ec4899", image: "/brand/characters/shodi-quietflame.webp" },
+  { id: "shodi-stargazer", defaultHex: "#ec4899", image: "/brand/characters/shodi-stargazer.webp" },
+  { id: "shodi-storyweaver", defaultHex: "#ec4899", image: "/brand/characters/shodi-storyweaver.webp" },
+  { id: "shodi-sunbeam", defaultHex: "#ec4899", image: "/brand/characters/shodi-sunbeam.webp" },
+  { id: "shodi-wanderer", defaultHex: "#ec4899", image: "/brand/characters/shodi-wanderer.webp" },
+  { id: "shodi-wildcard", defaultHex: "#ec4899", image: "/brand/characters/shodi-wildcard.webp" },
 ];
 
-/** Removed shapes (incl. heart/ghost/bolt and the rejected Dec 12
- *  characters) map onto the classic shape, so saved bots never break. */
+/** Removed shapes (incl. the rejected Dec 12 characters) map onto the
+ *  original four, so saved bots keep a stable look and never break. */
 const LEGACY_SHAPES: Record<string, string> = {
   circle: "cloud", square: "cloud", puff: "cloud", drop: "cloud", pill: "cloud",
   pebble: "cloud", blob: "cloud", arch: "cloud", hexagon: "cloud", egg: "cloud",
   leaf: "cloud", ticket: "cloud",
-  heart: "cloud", heart2: "cloud", flower: "cloud",
-  ghost: "cloud", moon: "cloud", shield: "cloud",
-  bolt: "cloud", diamond: "cloud", triangle: "cloud", hex: "cloud", octagon: "cloud", cross: "cloud",
+  heart2: "heart", flower: "heart",
+  moon: "ghost", shield: "ghost",
+  diamond: "bolt", triangle: "bolt", hex: "bolt", octagon: "bolt", cross: "bolt",
   cat: "cloud", robot: "cloud", sprite: "cloud",
   owl: "cloud", panda: "cloud", astro: "cloud",
   nova: "cloud", boba: "cloud", sprout: "cloud",
@@ -78,19 +87,19 @@ export function setBotLook(id: string, look: BotLook) {
  *  back as Ceyo pink instead of the weird colour. */
 const REMOVED_HEXES = new Set(["#1484ff", "#5ac8fa", "#8a55ff", "#bf5af2", "#8295ff", "#389dff", "#2f80ff", "#22c1e6"]);
 export function normalizeBotHex(hex: string): string {
-  const wanted = hex.trim().toLowerCase();
-  // Old main-character default was near-black (#0a0605): invisible on
-  // black pages. Saved looks carrying it come back red (Hamza Dec 17).
-  if (wanted === "#0a0605") return "#f64943";
-  return REMOVED_HEXES.has(wanted) ? "#ec4899" : hex;
+  return REMOVED_HEXES.has(hex.trim().toLowerCase()) ? "#ec4899" : hex;
 }
+
+function hash(value: string) { let h = 0; for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) | 0; return Math.abs(h); }
 
 export function lookFor(agent: { id?: string; name: string; color?: AgentColor; isDefault?: boolean }): BotLook {
   if (agent.isDefault) return { shape: "cloud", hex: "#ffffff" };
   const stored = agent.id ? readAll()[agent.id] : undefined;
   if (stored?.shape && typeof stored.shape === "string")
     return { shape: normalizeBotShape(stored.shape), hex: typeof stored.hex === "string" && HEX.test(stored.hex) ? normalizeBotHex(stored.hex) : FALLBACK[agent.color || "mono"] };
-  return { shape: "cloud", hex: FALLBACK[agent.color || "mono"] };
+  const seed = hash(agent.id || agent.name);
+  // Defaults stay on the original four; HQ bots are picker-chosen.
+  return { shape: BOT_SHAPES[seed % 4].id, hex: FALLBACK[agent.color || "mono"] };
 }
 
 export function shapeStyle(look: BotLook): Record<string, string> {
@@ -101,4 +110,8 @@ export function shapeStyle(look: BotLook): Record<string, string> {
 export function agentColorFor(hex: string): AgentColor {
   const wanted = (hex || "").trim().toLowerCase();
   return BOT_COLORS.find((c) => c.hex === wanted)?.agent || "mono";
+}
+
+export function shapeImage(id: string): string | undefined {
+  return BOT_SHAPES.find((s) => s.id === normalizeBotShape(id))?.image;
 }
