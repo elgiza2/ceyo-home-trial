@@ -1,8 +1,9 @@
 import { it, expect } from "vitest";
 import { BOT_COLORS, BOT_SHAPES, lookFor, normalizeBotHex, normalizeBotShape } from "./botLooks";
 
-it("offers only the original four bot shapes", () => {
-  expect(BOT_SHAPES.map((shape) => shape.id)).toEqual(["cloud", "heart", "ghost", "bolt"]);
+it("offers the original four plus the 3 chosen characters", () => {
+  expect(BOT_SHAPES.map((shape) => shape.id)).toEqual(["cloud", "heart", "ghost", "bolt", "ceyo", "lavender", "aurora"]);
+  for (const id of ["ceyo", "lavender", "aurora"]) expect(normalizeBotShape(id)).toBe(id);
   const shapes = Array.from({ length: 40 }, (_, i) => lookFor({ id: `bot-${i}`, name: "Bot" }).shape);
   expect(shapes.every((shape) => ["cloud", "heart", "ghost", "bolt"].includes(shape))).toBe(true);
   expect(new Set(shapes).size).toBeGreaterThan(1);

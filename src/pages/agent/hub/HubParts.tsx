@@ -42,7 +42,7 @@ export function BotAvatar({
       style={shapeStyle(resolved) as import("react").CSSProperties}
       aria-label={agent.name}
     >
-      <AgentOrb color={agent.color} size={size} state={state} />
+      <AgentOrb color={agent.color} size={size} state={state} character={resolved.shape === "ceyo" || resolved.shape === "lavender" || resolved.shape === "aurora" ? resolved.shape : "classic"} />
     </span>
   );
 }

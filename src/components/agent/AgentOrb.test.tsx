@@ -1,19 +1,30 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AgentOrb } from "./AgentOrb";
+import { AgentOrb, characterForColor } from "./AgentOrb";
 
 describe("AgentOrb", () => {
   it.each(["thinking", "tool"] as const)("keeps the bot character while %s", (state) => {
     const { container } = render(<AgentOrb state={state} size={24} />);
-
     expect(container.querySelector(`.ag-orb[data-state='${state}']`)).not.toBeNull();
     expect(container.querySelector(".megsy-thinking-star")).toBeNull();
   });
-
-  it("keeps the orb for idle state", () => {
-    const { container } = render(<AgentOrb state="idle" size={24} />);
-
-    expect(container.querySelector(".ag-orb[data-state='idle']")).not.toBeNull();
-    expect(container.querySelector(".megsy-thinking-star")).toBeNull();
+  it("keeps the classic orb when character=classic (existing first shape)", () => {
+    const { container } = render(<AgentOrb state="idle" size={24} character="classic" />);
+    expect(container.querySelector(".ag-orb[data-character='classic'] .ag-orb__body")).not.toBeNull();
+  });
+  it.each(["ceyo", "lavender", "aurora"] as const)("renders chosen character %s in thinking state with blinking eyes", (character) => {
+    const { container } = render(<AgentOrb state="thinking" size={40} character={character} />);
+    const el = container.querySelector(`.ag-orb[data-character='${character}'][data-state='thinking']`);
+    expect(el).not.toBeNull();
+    expect(el!.querySelectorAll(".cc-eye").length).toBe(2);
+    expect(el!.querySelector("style")!.textContent).toContain("cc-blink 2.2s");
+    expect(el!.querySelector("style")!.textContent).toContain('data-state="thinking"');
+  });
+  it("maps colours to the 3 chosen characters", () => {
+    expect(characterForColor("aurora")).toBe("aurora");
+    expect(characterForColor("ocean")).toBe("aurora");
+    expect(characterForColor("rose")).toBe("lavender");
+    expect(characterForColor("mono")).toBe("ceyo");
+    expect(characterForColor("ember")).toBe("ceyo");
   });
 });

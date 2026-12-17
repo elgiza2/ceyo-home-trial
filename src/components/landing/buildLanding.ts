@@ -11,7 +11,8 @@ import { COUNTRY_PROFILES } from "./countryProfiles";
 import { footerPanels } from "@/components/countries/footerPanels";
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const orb = (color: string, size: number, state = "idle") => `<span class="o" data-c="${color}" data-s="${size}" data-st="${state}"></span>`;
+const CHARACTER_FOR: Record<string, string> = { aurora: "aurora", ocean: "aurora", rose: "lavender", mono: "ceyo", ember: "ceyo", mint: "ceyo", sun: "ceyo" };
+const orb = (color: string, size: number, state = "idle") => `<span class="o" data-c="${color}" data-ch="${CHARACTER_FOR[color] || "ceyo"}" data-s="${size}" data-st="${state}"></span>`;
 
 export type LandingOptions = {
   lang: LandingLang;

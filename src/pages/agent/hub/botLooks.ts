@@ -10,6 +10,10 @@ export const BOT_SHAPES: BotShape[] = [
   { id: "heart", clip: "polygon(50% 94%,14% 60%,3% 42%,3% 24%,12% 10%,28% 5%,42% 10%,50% 22%,58% 10%,72% 5%,88% 10%,97% 24%,97% 42%,86% 60%)", defaultHex: "#ff2d46" },
   { id: "ghost", clip: "polygon(50% 2%,74% 8%,90% 26%,96% 50%,96% 98%,80% 86%,64% 98%,50% 86%,36% 98%,20% 86%,4% 98%,4% 50%,10% 26%,26% 8%)", defaultHex: "#ec4899" },
   { id: "bolt", clip: "polygon(58% 0%,18% 56%,46% 56%,36% 100%,84% 40%,54% 40%)", defaultHex: "#ffd60a" },
+  // Hamza's 3 chosen characters (2026-12-17), alongside the existing shapes.
+  { id: "ceyo", radius: "50%", defaultHex: "#0a0605" },
+  { id: "lavender", radius: "50%", defaultHex: "#c9a3e8" },
+  { id: "aurora", radius: "50%", defaultHex: "#4f7cff" },
 ];
 
 /** Removed shapes (incl. the rejected Dec 12 characters) map onto the
@@ -88,7 +92,7 @@ export function lookFor(agent: { id?: string; name: string; color?: AgentColor; 
   if (stored?.shape && typeof stored.shape === "string")
     return { shape: normalizeBotShape(stored.shape), hex: typeof stored.hex === "string" && HEX.test(stored.hex) ? normalizeBotHex(stored.hex) : FALLBACK[agent.color || "mono"] };
   const seed = hash(agent.id || agent.name);
-  return { shape: BOT_SHAPES[seed % BOT_SHAPES.length].id, hex: FALLBACK[agent.color || "mono"] };
+  return { shape: BOT_SHAPES[seed % 4].id, hex: FALLBACK[agent.color || "mono"] };
 }
 
 export function shapeStyle(look: BotLook): Record<string, string> {

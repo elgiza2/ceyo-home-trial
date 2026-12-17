@@ -1,11 +1,23 @@
-import { AgentOrb } from "@/components/agent/AgentOrb";
+import { AgentOrb, type BotCharacter } from "@/components/agent/AgentOrb";
+import type { AgentColor } from "@/lib/agentsky/client";
 
-/** Decorative characters, never user-owned agent data. */
+/** Decorative characters, never user-owned agent data: the 3 chosen
+ * characters alongside the existing classic shape. */
+const SATELLITES: { color: AgentColor; character: BotCharacter }[] = [
+  { color: "mono", character: "ceyo" },
+  { color: "rose", character: "lavender" },
+  { color: "aurora", character: "aurora" },
+  { color: "mint", character: "classic" },
+  { color: "ember", character: "ceyo" },
+  { color: "rose", character: "lavender" },
+  { color: "ocean", character: "aurora" },
+  { color: "sun", character: "classic" },
+];
 export default function AuthAgentOrbit() {
   return <div className="auth-agent-orbit" aria-hidden="true">
-    {(["mint", "rose", "sun", "ember", "ocean", "aurora", "mono", "mint"] as const).map((color, index) =>
-      <div key={`${color}-${index}`} className={`auth-agent-satellite auth-agent-satellite-${index}`}>
-        <AgentOrb color={color} size={68} state="idle" />
+    {SATELLITES.map(({ color, character }, index) =>
+      <div key={`${character}-${index}`} className={`auth-agent-satellite auth-agent-satellite-${index}`}>
+        <AgentOrb color={color} character={character} size={68} state="idle" />
       </div>
     )}
   </div>;
