@@ -17,7 +17,12 @@ jobs:
           APP_URL: ${{ vars.CEYO_APP_URL }}
           SCHEDULER_SECRET: ${{ secrets.CEYO_CRON_SECRET }}
         run: |
-          test -n "$APP_URL" && test -n "$SCHEDULER_SECRET"
+          APP_URL="${APP_URL:-https://ceyo.si}"
+          APP_URL="${APP_URL%/}"
+          if [ -z "$SCHEDULER_SECRET" ]; then
+            echo "::error::Missing repository secret CEYO_CRON_SECRET. Add it in Settings > Secrets and variables > Actions, using the same value as the stored Ceyo scheduler secret."
+            exit 1
+          fi
           curl --fail --silent --show-error --max-time 1700 --request POST \
             --header "Authorization: Bearer $SCHEDULER_SECRET" \
             "$APP_URL/api/public/ceyo-routines"
