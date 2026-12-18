@@ -31,6 +31,7 @@ import { disabledTools } from "./botSkills";
 import { botTaskUpdateText, compareQueuedTasks, completionGate, detectActionRequest, isGateReplacedText, ledgerReport, taskLang, toolLedgerFromEvents, type ToolRecord } from "./taskReliability";
 import { languageMismatch } from "./orchestrator";
 import { postBotTaskUpdate, taskRegistryReady } from "./taskRegistry.server";
+import { backgroundJobIdForKey } from "./chatTurnClaim";
 import { createCachedSchemaProbe } from "./schemaProbe";
 
 export const JOB_SLICE_MAX_STEPS = 15;
@@ -695,7 +696,7 @@ export interface StartBackgroundTaskResult {
   position?: number;
 }
 
-export async function startLongTask(payload: { origin: string; system: string; goal: string; userId: string; conversationId: string; botId: string | null; cursorAt: string; notifyCall?: boolean; source?: string }): Promise<StartBackgroundTaskResult> {
+export async function startLongTask(payload: { origin: string; system: string; goal: string; userId: string; conversationId: string; botId: string | null; cursorAt: string; notifyCall?: boolean; source?: string; idempotencyKey?: string }): Promise<StartBackgroundTaskResult> {
   const secret = await schedulerSecret();
   if (!secret) throw new Error("Background jobs are not configured");
   const db = await adminDb();
@@ -711,7 +712,7 @@ export async function startLongTask(payload: { origin: string; system: string; g
     .eq("user_id", payload.userId).in("status", ACTIVE_STATUSES).limit(20);
   const ahead = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at && row.status !== "waiting_user");
   const queued = ahead.length >= JOB_MAX_CONCURRENT_PER_USER;
-  const row: Record<string, unknown> = { user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };
+  const row: Record<string, unknown> = { ...(payload.idempotencyKey ? { id: backgroundJobIdForKey(payload.idempotencyKey) } : {}), user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };
   if (slicing) {
     row.budget_steps = JOB_BUDGET_STEPS;
     row.deadline_at = new Date(Date.now() + JOB_DEADLINE_MS).toISOString();
@@ -726,8 +727,15 @@ export async function startLongTask(payload: { origin: string; system: string; g
     row.tool_log = [];
     row.last_update_at = nowIso();
   }
-  const { data: job, error } = await db.from("agent_jobs").insert(row).select("id").single();
-  if (error || !job) throw new Error("Could not save job");
+  const { data: inserted, error } = await db.from("agent_jobs")
+    .upsert(row, { onConflict: "id", ignoreDuplicates: true }).select("id");
+  if (error) throw new Error("Could not save job");
+  if (!inserted?.length) {
+    // Same trigger message + goal already started this job (replayed
+    // turn / duplicate tool call): join it — no second ack, no re-trigger.
+    return { jobId: String(row.id), existing: true, slicing, queued };
+  }
+  const job = inserted[0];
   if (queued) {
     await postBotTaskUpdate(db, { id: job.id, user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal }, "queued");
     return { jobId: job.id, existing: false, slicing, queued: true, position: ahead.length - JOB_MAX_CONCURRENT_PER_USER + 1 };

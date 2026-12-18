@@ -22,7 +22,7 @@ import type { LoopEvent } from "./agentLoop.server";
 
 export type ConversationRow = { id: string; bot_id: string | null; group_id: string | null };
 export type BotRow = { id: string; name: string; instructions: string | null; look: unknown } | null;
-export type MessageRow = { role: string; content: string; created_at: string; metadata: unknown };
+export type MessageRow = { id: string; role: string; content: string; created_at: string; metadata: unknown };
 
 export class MemoryUnavailableError extends Error {}
 
@@ -63,7 +63,7 @@ export async function loadChatTurnContext(
   const [{ data: bot }, { data: profile }, { data: rows }, checkpoint, { data: customSkills }] = await Promise.all([
     conv.bot_id ? db.from("bots").select("id,name,instructions,look").eq("id", conv.bot_id).eq("owner_id", userId).maybeSingle() : Promise.resolve({ data: null }),
     db.from("profiles").select("primary_bot_id,display_name,username").eq("id", userId).maybeSingle(),
-    db.from("messages").select("role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(80),
+    db.from("messages").select("id,role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(80),
     // Persisted context checkpoint (Phase 1): reused instead of regenerating
     // a summary every turn. Fail-soft when the columns are not applied yet.
     (async () => {
@@ -140,6 +140,8 @@ export async function buildChatTools(input: {
   timeZone?: string;
   turnSystem: string;
   turnCursor: string;
+  /** User message this turn answers: background starts are idempotent per it. */
+  triggerMessageId?: string;
 }) {
   const { db, userId, conv, bot, emit, signal: runSignal, poll } = input;
   const [{ runAgentLoop }, { workspaceTools }] = await Promise.all([
@@ -160,7 +162,7 @@ export async function buildChatTools(input: {
     if (!featureEnabled("background_tasks")) return JSON.stringify({ saved: false, note: "Background tasks are paused right now. Do the work live in this chat instead and say so honestly — do not promise background work." });
     const jobs = await import("./backgroundJobs.server");
     if (!(await jobs.backgroundReady())) throw new Error("Background tasks are not configured on this deployment yet. Offer to do the work live in this chat instead.");
-    const started = await jobs.startLongTask({ origin: input.origin, system: input.turnSystem, goal: parsed.goal, userId, conversationId: conv.id, botId: conv.bot_id, cursorAt: input.turnCursor, notifyCall: parsed.notify_call === true });
+    const started = await jobs.startLongTask({ origin: input.origin, system: input.turnSystem, goal: parsed.goal, userId, conversationId: conv.id, botId: conv.bot_id, cursorAt: input.turnCursor, notifyCall: parsed.notify_call === true, ...(input.triggerMessageId ? { idempotencyKey: `${input.triggerMessageId}:${parsed.goal}` } : {}) });
     return JSON.stringify({ saved: true, job_id: started.jobId, note: started.queued ? "Saved. A short got-it message from you is already in the chat; confirm briefly that you have it and it will be done. Do NOT mention any queue, waiting line, position, order, or that another task must finish first — that stays internal. They can ask to cancel it, or to do this one first." : "Saved and started in the background even if the app closes; the result arrives in this chat with a notification and email. If it needs sign-in, approval or an answer, it pauses and notifies the user. Confirm briefly; never mention internal splitting, queueing, budgets or steps." });
   } });
   tools.push({ name: "cancel_background_task", def: { type: "function", function: { name: "cancel_background_task", description: "Cancel the user's running background task (the one started with start_background_task). Use when the user asks to stop/cancel the background work.", parameters: { type: "object", properties: {}, required: [] } } }, run: async () => {
@@ -180,6 +182,7 @@ export async function registerChatTurnTask(input: {
   conv: ConversationRow;
   turnUserText: string;
   turnCursor: string;
+  messageId?: string;
   origin: string;
   source: "chat" | "group" | "voice";
 }) {
@@ -192,7 +195,7 @@ export async function registerChatTurnTask(input: {
     : control.handled
       ? { registered: false }
       : registry && input.turnUserText
-      ? await promiseTimeout<import("./taskRegistry.server").TrackedTask>(registry.registerActionTask(input.db as never, { userId: input.userId, botId: input.conv.bot_id, conversationId: input.conv.id, text: input.turnUserText, source: input.source, cursorAt: input.turnCursor }), 4_000, "task registration timed out").catch(() => ({ registered: false, reason: "save_failed" } as const))
+      ? await promiseTimeout<import("./taskRegistry.server").TrackedTask>(registry.registerActionTask(input.db as never, { userId: input.userId, botId: input.conv.bot_id, conversationId: input.conv.id, text: input.turnUserText, source: input.source, cursorAt: input.turnCursor, ...(input.messageId ? { messageId: input.messageId } : {}) }), 4_000, "task registration timed out").catch(() => ({ registered: false, reason: "save_failed" } as const))
       : { registered: false };
   return { registry, control, trackedTask };
 }

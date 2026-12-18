@@ -24,7 +24,13 @@ const db = {
       select: () => query, eq: () => query, order: () => query, limit: () => query,
       gt: () => query, contains: () => query, is: () => query,
       insert: () => query, update: () => query, delete: () => query,
-      upsert: (row: unknown) => { fixtures.upsert(row); return query; },
+      upsert: (row: { id?: string }) => {
+        fixtures.upsert(row);
+        // PostgREST upsert().select() returns the inserted rows; the
+        // turn claim reads that to tell a fresh claim from a replay.
+        const inserted = [{ id: row.id }];
+        return { ...query, select: () => ({ then: (resolve: (r: { data: unknown; error: null }) => unknown) => Promise.resolve(resolve({ data: inserted, error: null })) }) };
+      },
       maybeSingle: async () => ({ data, error: null }),
       then: (resolve: (result: { data: unknown; error: null }) => unknown) => Promise.resolve(resolve({ data, error: null })),
     };

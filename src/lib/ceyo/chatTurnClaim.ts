@@ -1,0 +1,85 @@
+/**
+ * One user message = one processed turn (Dec 19 live replay fix).
+ *
+ * Every reply, quota-gate answer, tracked task and background job is
+ * bound to the user message that triggered it through a deterministic
+ * id. A reconnect, a second tab, a client retry or a queue-loop pass
+ * therefore collides with the SAME row instead of replaying older
+ * tasks and re-acking them. Pure helpers only — the claim writes live
+ * in the callers (ceyo-chat route, subscribeGate, task registry).
+ */
+import { taskUpdateMessageId } from "./taskReliability";
+
+/** Assistant reply row id for the turn answering `triggerMessageId`. */
+export const chatReplyMessageId = (conversationId: string, triggerMessageId: string): string =>
+  taskUpdateMessageId(conversationId, "chat-reply", triggerMessageId);
+
+/** Quota/subscribe gate answer id: one per blocked user message, ever. */
+export const subscribeGateMessageId = (conversationId: string, triggerMessageId: string): string =>
+  taskUpdateMessageId(conversationId, "subscribe-gate", triggerMessageId);
+
+/** Tracked-task job id bound to the asking user message. */
+export const trackedJobIdForMessage = (conversationId: string, triggerMessageId: string): string =>
+  taskUpdateMessageId(conversationId, "tracked-task", triggerMessageId);
+
+/** Background job id for an idempotency key (trigger message + goal). */
+export const backgroundJobIdForKey = (idempotencyKey: string): string =>
+  taskUpdateMessageId("background-job", "start", idempotencyKey);
+
+export type ClaimRow = {
+  id?: string;
+  role: string;
+  content: string;
+  created_at: string;
+  metadata?: unknown;
+};
+
+const meta = (row: ClaimRow): Record<string, unknown> =>
+  row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : {};
+
+/**
+ * History for the turn answering `claimedId`: everything up to and
+ * including that user message. Later user messages are NOT folded in —
+ * each gets its own claimed turn — so a queue pass can never re-answer
+ * (or re-ack) the whole backlog in every turn. Assistant rows after
+ * the claimed message belong to other turns and are dropped too.
+ */
+export function rowsForClaimedTurn<T extends ClaimRow>(rows: T[], claimedId: string): T[] {
+  const claimed = rows.find((r) => r.id === claimedId);
+  if (!claimed) return rows;
+  return rows.filter((r) => r.created_at < claimed.created_at || r.id === claimedId);
+}
+
+/** Oldest still-queued user message after `cursor` (FIFO, one per turn). */
+export function nextQueuedMessage<T extends ClaimRow>(rows: T[], cursor: string): T | undefined {
+  return rows
+    .filter((r) => r.role === "user" && r.created_at > cursor && meta(r).queued === true && !meta(r).deleted_at)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+}
+
+export type ReplyClaimDecision = "run" | "attach" | "done" | "interrupted";
+
+/**
+ * What a POST for an already-claimed trigger may do:
+ * - no reply row yet            -> run (this request owns the turn)
+ * - reply still in progress     -> attach (never a second run)
+ * - reply finished              -> done (already answered; no replay)
+ * - reply cut off / incomplete  -> run only on an explicit retry,
+ *                                  otherwise report interrupted once
+ */
+export function replyClaimDecision(
+  existing: { content?: string | null; metadata?: unknown } | null | undefined,
+  opts: { retry?: boolean; now?: number } = {},
+): ReplyClaimDecision {
+  if (!existing) return "run";
+  const m = existing.metadata && typeof existing.metadata === "object"
+    ? (existing.metadata as Record<string, unknown>)
+    : {};
+  if (m.in_progress === true) {
+    const heartbeat = Date.parse(String(m.heartbeat || 0));
+    if (Number.isFinite(heartbeat) && (opts.now ?? Date.now()) - heartbeat < 45_000) return "attach";
+    return opts.retry ? "run" : "interrupted";
+  }
+  if (m.incomplete === true || m.interrupted === true) return opts.retry ? "run" : "interrupted";
+  return "done";
+}

@@ -150,7 +150,7 @@ function watchSavedReply(sessionId: string, messageId: string) {
       push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       const claim = newLive();
       running.set(sessionId, claim);
-      void startReply(sessionId, claim).catch(() => {});
+      void startReply(sessionId, claim, undefined, true).catch(() => {});
       return;
     }
     if (stale) push({ id: messageId + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: messageId + "-cut" }] });
@@ -178,7 +178,7 @@ async function reclaimStaleReply(sessionId: string, messageId: string, transcrip
   return attempts.length < 3 && attempts.every((r) => r.role === "assistant" && r.metadata?.interrupted === true);
 }
 
-async function startReply(sessionId: string, claimed?: Live) {
+async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: string, retry = false) {
   const live: Live = claimed ?? newLive();
   if (running.get(sessionId) !== live) {
     running.get(sessionId)?.ctl.abort();
@@ -203,7 +203,7 @@ async function startReply(sessionId: string, claimed?: Live) {
         method: "POST",
         signal: live.ctl.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ conversationId: sessionId, timeZone: (() => { try { return readSetting("ceyo_timezone") || Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } })() }),
+        body: JSON.stringify({ conversationId: sessionId, ...(triggerMessageId ? { messageId: triggerMessageId } : {}), ...(retry ? { retry: true } : {}), timeZone: (() => { try { return readSetting("ceyo_timezone") || Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } })() }),
       }).finally(() => clearTimeout(headerTimer));
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -224,8 +224,12 @@ async function startReply(sessionId: string, claimed?: Live) {
     }
     // A message sent in the last moment of a run may have missed it: answer it now.
     if (!failed && !live.ctl.signal.aborted && !running.has(sessionId)) {
-      const { data: last } = await db.from("messages").select("role").eq("conversation_id", sessionId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (last?.role === "user") void startReply(sessionId);
+      // Only a message still marked queued (sent mid-run, missed by the
+      // steering poll) starts another turn, bound to its own id. Any
+      // other trailing user message already had its claimed turn —
+      // restarting for it replayed older tasks.
+      const { data: last } = await db.from("messages").select("id,role,metadata").eq("conversation_id", sessionId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (last?.role === "user" && last.metadata?.queued === true) void startReply(sessionId, undefined, last.id);
     }
   })();
 }
@@ -293,7 +297,7 @@ async function addUserMessageOnce(sessionId: string, text: string, images: strin
     appendLive(live, e);
     return e;
   }
-  await startReply(sessionId, claimed!);
+  await startReply(sessionId, claimed!, messageId);
   return e;
 }
 
@@ -610,7 +614,7 @@ export const agentApi = {
       const claim = newLive();
       running.set(id, claim);
       void reclaimStaleReply(id, stale.id, stale.transcript, stale.createdAt).then((ok) => {
-        if (ok) { void startReply(id, claim).catch(() => {}); return; }
+        if (ok) { void startReply(id, claim, undefined, true).catch(() => {}); return; }
         // Not resumable (too old, already tried, or another device took it): show the notice with the Retry button.
         if (running.get(id) === claim) running.delete(id);
         const cut: RawEvent[] = [{ id: stale.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: stale.id + "-cut" }] }, { id: stale.id + "-idle", type: "session.status_idle", stop_reason: { type: "interrupted" } }];
@@ -623,7 +627,7 @@ export const agentApi = {
       const age = Date.now() - Date.parse(last.created_at);
       let done = true;
       try { done = sessionStorage.getItem(resumeKey(last.id)) === "1"; if (!done) sessionStorage.setItem(resumeKey(last.id), "1"); } catch { /* storage unavailable: skip */ }
-      if (!done && age > 12000 && age < 10 * 60000) { const claim = newLive(); running.set(id, claim); void startReply(id, claim).catch(() => {}); }
+      if (!done && age > 12000 && age < 10 * 60000) { const claim = newLive(); running.set(id, claim); void startReply(id, claim, last.id).catch(() => {}); }
     }
     const live = before ? null : running.get(id);
     const ids = new Set(events.map((event) => event.id));
@@ -692,14 +696,14 @@ export const agentApi = {
       const claim = newLive();
       running.set(id, claim);
       const ok = await reclaimStaleReply(id, inProgress.id, transcript, inProgress.created_at).catch(() => false);
-      if (ok) { void startReply(id, claim).catch(() => {}); return { status: "running" as const }; }
+      if (ok) { void startReply(id, claim, undefined, true).catch(() => {}); return { status: "running" as const }; }
       if (running.get(id) === claim) running.delete(id);
     }
     const last = list.find((m) => !isInternalMessage(m.metadata) && !m.metadata?.deleted_at);
     if (last?.role !== "user") return { status: "idle" as const };
     const claim = newLive();
     running.set(id, claim);
-    void startReply(id, claim).catch(() => {});
+    void startReply(id, claim, last.id, true).catch(() => {});
     return { status: "running" as const };
   },
   requests: async (_id: string) => ({ requests: [] as AgentRequest[], sessions: [] as any[] }),

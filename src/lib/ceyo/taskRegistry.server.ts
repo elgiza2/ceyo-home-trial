@@ -33,6 +33,7 @@ import {
 } from "./taskReliability";
 
 import { createCachedSchemaProbe } from "./schemaProbe";
+import { trackedJobIdForMessage } from "./chatTurnClaim";
 
 type Db = any;
 const nowIso = () => new Date().toISOString();
@@ -109,6 +110,8 @@ export async function registerActionTask(
     source: TaskSource;
     systemPrompt?: string;
     cursorAt?: string;
+    /** Triggering user message: binds the record so a replayed turn joins it. */
+    messageId?: string;
   },
 ): Promise<TrackedTask> {
   const detection = detectActionRequest(input.text);
@@ -131,6 +134,7 @@ export async function registerActionTask(
     if (existing) return { registered: true, jobId: existing.id, mode, kind: detection.kind, existing: true };
 
     const row: Record<string, unknown> = {
+      ...(input.messageId ? { id: trackedJobIdForMessage(input.conversationId, input.messageId) } : {}),
       user_id: input.userId,
       conversation_id: input.conversationId,
       bot_id: input.botId,
@@ -147,12 +151,18 @@ export async function registerActionTask(
       row.tool_log = [];
       row.last_update_at = nowIso();
     }
-    const { data, error } = await db.from("agent_jobs").insert(row).select("id").single();
-    if (error || !data) {
+    const { data, error } = await db.from("agent_jobs")
+      .upsert(row, { onConflict: "id", ignoreDuplicates: true }).select("id");
+    if (error) {
       console.warn("[task-registry] could not register action task; continuing unregistered:", error?.message);
       return { registered: false, mode, reason: "save_failed" };
     }
-    return { registered: true, jobId: data.id, mode, kind: detection.kind };
+    // No inserted row = this exact message already registered (replay):
+    // join the existing record instead of creating a duplicate task/ack.
+    if (!data?.length) {
+      return { registered: true, jobId: String(row.id), mode, kind: detection.kind, existing: true };
+    }
+    return { registered: true, jobId: data[0].id, mode, kind: detection.kind };
   } catch (error) {
     console.warn("[task-registry] registration failed; continuing unregistered", error);
     return { registered: false, mode, reason: "save_failed" };
@@ -223,7 +233,7 @@ export async function postBotTaskUpdate(
   const text = opts.text || botTaskUpdateText(kind, taskLang(job.goal || ""), opts.detail || "");
   const id = taskUpdateMessageId(job.id, kind, opts.discriminator || opts.detail || "");
   try {
-    const { error } = await db.from("messages").upsert(
+    const { data: inserted, error } = await db.from("messages").upsert(
       {
         id,
         user_id: job.user_id,
@@ -234,11 +244,13 @@ export async function postBotTaskUpdate(
         metadata: { fromJob: job.id, taskUpdate: kind, ...(opts.detail ? { waiting: opts.detail } : {}) },
       },
       { onConflict: "id", ignoreDuplicates: true },
-    );
+    ).select("id");
     if (error) {
       console.error("[task-registry] bot task update could not be saved:", error.message);
       return false;
     }
+    // Duplicate ack suppressed entirely: no second push, no re-touch.
+    if (!inserted?.length) return false;
     await db.from("conversations").update({ updated_at: nowIso() }).eq("id", job.conversation_id);
     if (opts.push) {
       const { sendPhonePush } = await import("./phonePush.server");

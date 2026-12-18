@@ -85,7 +85,7 @@ describe("POST /api/ceyo-chat — auth, validation and gating", () => {
     const res = await call({ conversationId: UUID });
     expect(res.status).toBe(402);
     expect(await res.text()).toBe("subscribe");
-    expect(mockSubscribeGate).toHaveBeenCalledWith(db, "user-1", conv, { hasAccess: false, plan: "free" });
+    expect(mockSubscribeGate).toHaveBeenCalledWith(db, "user-1", conv, { hasAccess: false, plan: "free" }, undefined);
   });
 
   it("returns a terminal SSE error when usage cannot be checked", async () => {
