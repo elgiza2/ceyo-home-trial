@@ -1,70 +1,32 @@
-# Ceyo
+# ceyo-shodi-internal-key-dec18-v4
 
-## Current work (Dec 18, 2026)
+Root cause: `public.ceyo_api_keys` (plus `ceyo_api_usage`,
+`ceyo_api_jobs`) does not exist in Ceyo Supabase project
+`kcrssdgsefhpzoidlhhm` — the DDL was only in
+`docs/sql/20261217-ceyo-api.sql` marked "apply in SQL editor, not
+migrations" and was never applied. Live proof: Shodi health
+`ceyoMintLast 503 internal_key_unavailable_PGRST205`; api.ceyo.si
+gateway (`authApiKey`) and the mint both use `supabaseAdmin` on the
+same project, so no ceyo_live key can be created or verified until
+the tables exist. No existing keys can break: the table is absent.
 
-- Owner clarification: **publishing is on Lovable, but the database and
-  keys are stored in Supabase, not Lovable.** No Lovable secret or Vercel
-  env is the primary store for any service key; host env holds only the
-  Supabase bootstrap (`SUPABASE_URL` / service-role / publishable) and is
-  otherwise fallback only.
-- Supabase pool-first audit done for Composio (`composio`), Keenable
-  (`keenable`), Murf (`murf` + `murf_voice_id`), Future AGI
-  (`futureagi` / `futureagi_secret` / `future_agi_enabled`, still OFF
-  until card approval), the cross-server master key
-  (`ceyo_master_api_key`), and `/auth/shodi` (Quantum-style design +
-  build fixes, carried in the same publish package). Canonical provider
-  mappings live in `src/lib/keys/secrets.server.ts`; the API-site gateway
-  now reads `provider_api_keys` by `status='active'` (it previously
-  filtered on a non-existent `is_active` column, so pool keys never
-  loaded there).
-- Two different Shodi keys, never conflated:
-  1. Ceyo API user key `ceyo_live_…` — hash only in Ceyo Supabase
-     `ceyo_api_keys` (Hamza's row), raw value only in Shodi Apps 1
-     `waneesa_provider_api_keys` provider `ceyo`.
-  2. Cross-server master key — Ceyo `provider_api_keys` provider
-     `ceyo_master_api_key`, same value in Shodi Apps 1
-     `waneesa_provider_api_keys` provider `ceyo_master_api_key`.
-  The Apps 1 plaintext `ceyo_api_keys` table is wrong/noncanonical and
-  must not be used. Contracts: `docs/cross-shodi-master-api.md`,
-  `docs/cross-shodi-auth.md`.
-- Shodi internal key (Dec 18, 2026, Hamza: make an internal key from
-  Ceyo's own database, no api.ceyo.si sign-in): master action
-  `internal_api_key` (master-key only, no user token) mints a
-  `ceyo_live_…` key, stores only its hash in `ceyo_api_keys` under the
-  owner's account (name `Shodi internal`, previous internal keys older
-  than 5 minutes revoked), and returns the raw value once to the Shodi
-  server, which stores it in Apps 1 `waneesa_provider_api_keys`
-  provider `ceyo` and self-provisions whenever that row is missing.
-  Shodi proxy side is deployed live (her-proxy production
-  `dpl_7bEds8WydMcb6SdkjffbaxQ4BmEM`, READY, aliases shodi.ceyo.si +
-  her-proxy.vercel.app); live health still `ceyoConfigured:false`
-  until this Ceyo package is published on Lovable, after which the
-  first health/chat call provisions the key and Ceyo becomes primary.
-- Ceyo API (api.ceyo.si): extract the publish zip to `main`, Lovable
-  publish, point api.ceyo.si DNS to the same project, host-route
-  root -> /developers on the api host only, apply `docs/sql`, key
-  creation via `/developers` (`newApiKey` + `hashKey`, shown once).
-  Real: text Groq/Mistral pool, voice Cartesia+Groq Whisper, image
-  Gemini/Pollinations, video queued job (worker/provider must fill
-  `result_url` before claiming video generation live).
-
-## Verification (local only — nothing here is live yet)
-
-- Dec 18, 2026 targeted tests: 11 files / 145 tests passed (secrets
-  provider mappings, providerKey pool+env fallback incl.
-  keenable/murf/futureagi, apiSite gateway pool-first, catalog/master
-  key, Murf, Future AGI off-by-default, Keenable mapping, Composio,
-  config-status).
-- `npx tsc --noEmit` clean; `npm run build` succeeded (auth/shodi route
-  present in the server output).
-- Dec 18, 2026 internal-key round: `masterApi.test.ts` 6/6 passed;
-  Shodi proxy tests 3/3 (pool routing + internal-key
-  self-provisioning mock: mint -> store in Apps 1 -> chat primary
-  `ceyo`, raw value absent from health/chat bodies); her-proxy
-  production deployment READY and live health checked (still
-  `ceyoConfigured:false`, primary groq — Ceyo side not published yet).
-- NOT verified live: GitHub extract, Lovable publish, Supabase key rows
-  (by provider name only, values never in chat/repo), `/auth/shodi` on
-  app.ceyo.si, master `health`/entitlement/agent, and the Shodi proxy
-  reading its Supabase rows. Do not claim any of these until checked on
-  the live surface.
+## Browser steps (exact)
+1. Upload this zip to root of `main` in private
+   `elgiza2/cosmic-momentum-compass` (same auto-apply extract flow
+   as v1-v3), wait for the auto-apply commit.
+2. Lovable project "Cosmic Momentum Compass": if it prompts to
+   apply the new database migration
+   `20261218113000_ceyo_api_tables.sql`, approve/apply it, then
+   Publish.
+3. If Lovable does not apply it: Supabase dashboard -> project
+   `kcrssdgsefhpzoidlhhm` -> SQL Editor -> paste the full contents
+   of `supabase/migrations/20261218113000_ceyo_api_tables.sql` ->
+   Run. (Idempotent; safe to re-run. Do not use the magic link
+   Hamza sent; use the already signed-in dashboard account.)
+4. Verify: GET https://shodi.ceyo.si/health (first call mints) ->
+   `ceyoConfigured:true`, `primaryProvider:"ceyo"`, no
+   `ceyoMintLast` 503. Then a real chat message ->
+   header `X-Waneesa-Provider: ceyo`, sane reply (not "ok").
+   Mint throttle is 5 min per instance, so if health still shows
+   the old 503 timestamp, wait for `ceyoMintLast.at` + 5 min and
+   re-check before concluding failure.
