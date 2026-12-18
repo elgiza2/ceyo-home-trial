@@ -542,7 +542,7 @@ export function extractCalculations(text: string): string[] {
   for (const m of t.matchAll(chain)) {
     const raw = m[1].trim();
     if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(raw.replace(/\s/g, ""))) continue; // a date
-    const operands = raw.match(/\d+(?:\.\d+)?/g) ?? [];
+    const operands: string[] = raw.match(/\d+(?:\.\d+)?/g) ?? [];
     const big = operands.some((o) => o.replace(".", "").length >= 4);
     if (!hasVerb && !big && !raw.includes("^")) continue;
     push(raw.replace(/×/g, "*").replace(/÷/g, "/").replace(/\bx\b/gi, "*"));
@@ -699,11 +699,48 @@ export function parseRoutineRequest(text: string): RoutineRequest | null {
   };
 }
 
+/** Internal instruction/directive lines that must NEVER reach the user.
+ *  Live Dec 19: a failed final step dumped raw search evidence — including
+ *  "[Server already ran… Answer ONLY from those sources…]" instruction
+ *  text — straight into chat. Evidence is sanitized line-by-line here. */
+const INTERNAL_LINE = /(server already ran|answer only from|never invent|cite them as|do not (?:call|repeat|claim|present)|not executed|self-check|alternative route|tool output truncated|output shortened|earlier conversation recap|not finished yet|verification|system prompt|tool_call|function_call)/i;
+
+export function sanitizeEvidenceForUser(name: string, result: string): string {
+  let text = stripDataBlobs(String(result ?? ""));
+  // Drop bracketed instruction blocks wholesale: [Server already ran …],
+  // [Not finished yet: …] etc. are directives to the model, not findings.
+  text = text.replace(/\[(?:server already|not finished|earlier conversation|the user just sent)[\s\S]*?\]\s*/gi, "");
+  const lines = text.split("\n").filter((l) => !INTERNAL_LINE.test(l));
+  text = lines.join("\n").trim();
+  if (["web_search", "news_search", "read_url"].includes(name)) {
+    // Search/read evidence renders as a clean source list only — titles
+    // and links the user can open, never the raw result payload.
+    const seen = new Set<string>(); const items: string[] = [];
+    for (const m of text.matchAll(/\[([^\]]{3,160})\]\((https?:\/\/[^)\s]+)\)/g)) {
+      if (seen.has(m[2])) continue; seen.add(m[2]);
+      items.push(`- [${m[1].trim()}](${m[2]})`);
+      if (items.length >= 8) break;
+    }
+    if (items.length < 8) for (const m of text.matchAll(/(?:^|\n)\s*(?:[-*]\s*)?(?:\[\d+\]\s*)?([^\n]{3,160})\n\s*URL:\s*(https?:\/\/\S+)/g)) {
+      if (seen.has(m[2])) continue; seen.add(m[2]);
+      items.push(`- [${m[1].trim()}](${m[2]})`);
+      if (items.length >= 8) break;
+    }
+    if (items.length) return items.join("\n");
+    // No parseable sources: fall through to short cleaned text below.
+  }
+  // Non-search evidence (calculate/run_code/create_routine): short cleaned
+  // result only, JSON payloads never shown raw.
+  if (/^\s*[{[]/.test(text)) return "";
+  return text.slice(0, 1200).trim();
+}
+
 /**
  * Honest salvage answer when the model/provider dies AFTER real tool work
- * succeeded (search+file collapse, live Dec 15): deliver the evidence that
- * exists and say plainly what did not finish — never a bare error that
- * throws away a successful search, and never a completion claim.
+ * succeeded and automatic finalization retries are exhausted: deliver the
+ * sanitized evidence that exists and say plainly what did not finish —
+ * never raw tool/source/instruction text, never a completion claim, and
+ * never "say continue" (resuming is the system's job, not the user's).
  */
 export function salvageAnswerText(input: {
   lang: "ar" | "en";
@@ -712,14 +749,11 @@ export function salvageAnswerText(input: {
 }): string {
   const ar = input.lang === "ar";
   const blocks = input.evidence
-    .filter((e) => e.result.trim())
     .slice(-3)
-    .map((e) => e.result.replace(/\n*\[Server already ran[\s\S]*$/, "").trim().slice(0, 3500));
+    .map((e) => sanitizeEvidenceForUser(e.name, e.result))
+    .filter(Boolean);
   const head = ar
-    ? `معلش، حصلت مشكلة عندي في آخر خطوة ومقدرتش أكمل الصياغة${input.fileRequested ? " ولا أجهز الملف" : ""}، بس الشغل اللي اتعمل فعلًا موجود هنا:\n\n`
-    : `Sorry — something broke on my side at the last step and I couldn't finish the write-up${input.fileRequested ? " or prepare the file" : ""}, but the work that actually got done is here:\n\n`;
-  const tail = ar
-    ? "\n\nقول «كمل» وهكمل من النقطة دي."
-    : "\n\nSay \"continue\" and I'll pick up from here.";
-  return head + blocks.join("\n\n") + tail;
+    ? `معلش، حصلت مشكلة عندي في آخر خطوة ومقدرتش أكمل الصياغة${input.fileRequested ? " ولا أجهز الملف" : ""}، بس اللي اتجمع فعلًا من شغلك موجود هنا:\n\n`
+    : `Sorry — something broke on my side at the last step and I couldn't finish the write-up${input.fileRequested ? " or prepare the file" : ""}, but what I actually gathered for your request is here:\n\n`;
+  return head + blocks.join("\n\n");
 }
