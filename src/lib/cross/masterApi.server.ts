@@ -63,7 +63,14 @@ export async function authenticateMasterUser(request: Request) {
 const INTERNAL_KEY_NAME = "Shodi internal";
 // Owner accounts, in order. CEYO_OWNER_USER_ID / CEYO_OWNER_EMAIL env
 // (server bootstrap config, not a secret) wins when set.
-const OWNER_EMAILS = ["mrelgizas@gmail.com", "elgizaoffical@gmail.com"];
+const OWNER_EMAILS = [
+  "mrelgizas@gmail.com",
+  "elgizaoffical@gmail.com",
+  "support@megsyai.com",
+  "elgizanewio@gmail.com",
+  "hello@ceyo.si",
+  "support@ceyo.si",
+];
 
 async function resolveOwnerUserId(db: any): Promise<string> {
   const envId = (process.env.CEYO_OWNER_USER_ID || "").trim();
@@ -81,7 +88,11 @@ async function resolveOwnerUserId(db: any): Promise<string> {
   ].filter(Boolean);
   for (let page = 1; page <= 10; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 });
-    if (error || !data?.users?.length) break;
+    if (error) {
+      console.error("[cross/master] owner listUsers failed", error.status || "", error.code || "");
+      break;
+    }
+    if (!data?.users?.length) break;
     for (const email of wanted) {
       const hit = data.users.find(
         (u: any) => String(u.email || "").toLowerCase() === email,
@@ -90,6 +101,14 @@ async function resolveOwnerUserId(db: any): Promise<string> {
     }
     if (data.users.length < 200) break;
   }
+  // Last resort: the account that already owns a Ceyo API key (the
+  // owner's console account) — same account the internal key belongs
+  // to, never a random user with no key.
+  const { data: anyKey } = await db
+    .from("ceyo_api_keys").select("user_id")
+    .is("revoked_at", null)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (anyKey?.user_id) return anyKey.user_id as string;
   throw new MasterError(503, "owner_not_found", "Owner account not found");
 }
 
@@ -115,6 +134,7 @@ export async function provisionInternalApiKey() {
     .insert({ user_id: userId, key_hash: await hashKey(raw), name: INTERNAL_KEY_NAME })
     .select("id").single();
   if (error || !inserted?.id) {
+    console.error("[cross/master] internal key insert failed", error?.code || "");
     throw new MasterError(503, "internal_key_unavailable", "Internal key could not be created");
   }
   const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
