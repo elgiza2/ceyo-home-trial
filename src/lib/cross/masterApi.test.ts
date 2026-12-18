@@ -19,6 +19,7 @@ describe("parseMasterRequest", () => {
   it("parses health and entitlement", () => {
     expect(parseMasterRequest({ action: "health" })).toEqual({ action: "health" });
     expect(parseMasterRequest({ action: "entitlement" })).toEqual({ action: "entitlement" });
+    expect(parseMasterRequest({ action: "internal_api_key" })).toEqual({ action: "internal_api_key" });
   });
   it("parses a bounded agent turn", () => {
     const id = "123e4567-e89b-42d3-a456-426614174000";

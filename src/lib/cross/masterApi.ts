@@ -1,8 +1,13 @@
 /**
  * Master API contract (Ceyo ⇄ Shodi server-to-server). Pure helpers only:
  * no secret values, no I/O. The master key itself lives exclusively in
- * server env/pool (`CEYO_MASTER_API_KEY` on Ceyo, same name on the Shodi
- * proxy) and is never sent to any app or chat. Contract:
+ * Supabase: Ceyo `provider_api_keys` provider `ceyo_master_api_key`, and
+ * the same value in Shodi (Apps 1) `waneesa_provider_api_keys` provider
+ * `ceyo_master_api_key`. Publishing is on Lovable, but no Lovable secret
+ * or Vercel env is its primary store (env is fallback only), and it is
+ * never sent to any app or chat. This is a DIFFERENT key from the Ceyo
+ * API user key (`ceyo_live_…`, hash in Ceyo `ceyo_api_keys`, raw value
+ * only in Shodi `waneesa_provider_api_keys` provider `ceyo`). Contract:
  * docs/cross-shodi-master-api.md
  */
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -12,11 +17,17 @@ export const MASTER_USER_TOKEN_HEADER = "x-ceyo-user-token";
 export const MASTER_MIN_KEY_LENGTH = 32;
 export const MASTER_MAX_MESSAGE_CHARS = 8_000;
 
-export type MasterAction = "health" | "entitlement" | "agent";
+export type MasterAction = "health" | "entitlement" | "agent" | "internal_api_key";
 
 export type MasterRequest =
   | { action: "health" }
   | { action: "entitlement" }
+  // Server-to-server only (master key, no user token): mint Shodi's
+  // internal ceyo_live key. Hash lands in Ceyo ceyo_api_keys under the
+  // owner's account; the raw value is returned once, only to the
+  // master-authenticated Shodi server, which stores it in its own
+  // Supabase pool. Never exposed to an app or a user.
+  | { action: "internal_api_key" }
   | {
       action: "agent";
       message: string;
@@ -40,6 +51,7 @@ export function parseMasterRequest(body: unknown): MasterRequest | null {
   const b = body as Record<string, unknown>;
   if (b.action === "health") return { action: "health" };
   if (b.action === "entitlement") return { action: "entitlement" };
+  if (b.action === "internal_api_key") return { action: "internal_api_key" };
   if (b.action !== "agent") return null;
   const message = typeof b.message === "string" ? b.message.trim() : "";
   if (!message || message.length > MASTER_MAX_MESSAGE_CHARS) return null;

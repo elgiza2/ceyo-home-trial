@@ -4,19 +4,37 @@ Decided Dec 17, 2026: Shodi's server can run the Ceyo agent (the user's
 primary bot, its memory/skills and its workspace tools) through one
 server-to-server Master API, instead of Shodi holding its own provider
 keys for agent work. **No secret value is in this document, in any app,
-or in chat.** The master key exists only in server stores:
+or in chat.**
 
-- Ceyo: `provider_api_keys` pool row `ceyo_master_api_key`, or Lovable
-  secret `CEYO_MASTER_API_KEY` (Cosmic Momentum Compass).
-- Shodi proxy (Vercel `her-proxy`): env `CEYO_MASTER_API_KEY`, same value,
-  pasted directly into Vercel by the operator/browser — never via chat.
+Owner clarification Dec 18, 2026: **publishing is on Lovable, but the
+database and keys are stored in Supabase, not Lovable.** No Lovable
+secret and no Vercel env is the primary store for either key below;
+host env is fallback only, except the Supabase bootstrap itself
+(`SUPABASE_URL` / service-role / publishable), which must stay in the
+host env so the server can reach Supabase at all.
 
-Generate a fresh random key of at least 32 characters (48+ recommended),
-paste it into both stores in the same sitting, publish/redeploy both,
-then verify with `health`. Rotate by replacing both values together;
-the old value stops working as soon as Ceyo republishes. A missing or
-short key fails closed (`503 master_not_configured`) — there is no
-default or fallback key.
+Two DIFFERENT keys — never conflated:
+
+1. **Ceyo API user key (`ceyo_live_…`)** — a normal per-user API key.
+   Only its SHA-256 hash belongs in Ceyo Supabase `ceyo_api_keys`
+   (Hamza's row; created via `/developers`, shown once). The raw value
+   belongs only in Shodi Supabase (Apps 1) `waneesa_provider_api_keys`
+   with provider `ceyo`, where the Shodi server reads it. The Apps 1
+   plaintext `ceyo_api_keys` table created in the browser is
+   wrong/noncanonical and must not be used.
+2. **Cross-server master key** (this document) — server-to-server only:
+   - Ceyo Supabase: `provider_api_keys`, provider `ceyo_master_api_key`,
+     `status = 'active'` (read pool-first via
+     `poolSecret("CEYO_MASTER_API_KEY")` in `verifyMasterKey`).
+   - Shodi Supabase (Apps 1): `waneesa_provider_api_keys`, provider
+     `ceyo_master_api_key`, same value.
+
+Generate a fresh random master key of at least 32 characters (48+
+recommended), write it into both Supabase rows in the same sitting
+(never via chat), publish Ceyo on Lovable / redeploy the Shodi proxy,
+then verify with `health`. Rotate by replacing both Supabase values
+together. A missing or short key fails closed
+(`503 master_not_configured`) — there is no default or fallback key.
 
 ## Endpoint
 
@@ -40,6 +58,22 @@ unavailable`.
 ### `{ "action": "health" }`
 
 `{ ok: true, service: "ceyo-master-api", version: 1, capabilities: ["entitlement", "agent"] }`
+
+### `{ "action": "internal_api_key" }` (master key only, no user token)
+
+Mints Shodi's internal `ceyo_live_…` key from Ceyo's own database
+(Hamza, Dec 18 2026 — no api.ceyo.si sign-in / email code). The hash
+is stored in Ceyo `ceyo_api_keys` under the owner's account with name
+`Shodi internal` (owner resolved from `CEYO_OWNER_USER_ID` /
+`CEYO_OWNER_EMAIL` server config, else an existing internal key's
+account, else the owner's known emails); previous internal keys older
+than 5 minutes are revoked. Response `{ ok, apiKey, name }` goes only
+to the master-authenticated Shodi server, which stores the raw value
+in Apps 1 `waneesa_provider_api_keys` provider `ceyo`, disables older
+`ceyo` rows, and self-provisions whenever that row is missing
+(throttled per instance). The raw value is never returned to an app
+or user and never logged. Errors: `503 owner_not_found`,
+`503 internal_key_unavailable`, plus the master-key errors above.
 
 ### `{ "action": "entitlement" }`
 
@@ -68,21 +102,30 @@ so instead of claiming access. Message cap 8,000 characters.
 
 - `POST /v1/ceyo/agent` — device auth + `X-Ceyo-Access-Token` header,
   body `{ message, conversationId?, clientMessageId?, timeZone? }`.
-  Forwards to the Master API with the env key; returns the same JSON.
+  Forwards to the Master API with the master key read from Shodi
+  Supabase (Apps 1) `waneesa_provider_api_keys` provider
+  `ceyo_master_api_key`; returns the same JSON.
 - `POST /v1/ceyo/entitlement` — same headers, no body needed.
 - `GET /health` reports `ceyoMasterConfigured: true|false` (no value).
 - Unconfigured key ⇒ `503 ceyo_master_not_configured`; the app falls
   back to its normal provider chain. Fail closed, never a guessed key.
 
-Optional env: `CEYO_MASTER_URL` overrides the endpoint (default
-`https://app.ceyo.si/api/cross/master`).
+Optional non-secret config: `CEYO_MASTER_URL` overrides the endpoint
+(default `https://app.ceyo.si/api/cross/master`).
 
 ## Operator checklist (no values here)
 
 1. Publish the Ceyo package (GitHub extract + Lovable publish).
-2. Create the key and paste it directly into Lovable secret
-   `CEYO_MASTER_API_KEY` (Cosmic) and Vercel env `CEYO_MASTER_API_KEY`
-   (`her-proxy`); redeploy the proxy. Do not send it through chat.
+   Lovable is publishing only — do not put either key in a Lovable
+   secret or a Vercel env as its primary store.
+2. In Supabase only (never via chat): write the master key to Ceyo
+   `provider_api_keys` provider `ceyo_master_api_key` and the same
+   value to Shodi Apps 1 `waneesa_provider_api_keys` provider
+   `ceyo_master_api_key`; separately, ensure Hamza's `ceyo_live_…`
+   hash row exists in Ceyo `ceyo_api_keys` and its raw value in Shodi
+   Apps 1 `waneesa_provider_api_keys` provider `ceyo` (ignore/delete
+   the noncanonical Apps 1 plaintext `ceyo_api_keys` table — do not
+   read from it). Redeploy the Shodi proxy so it re-reads Supabase.
 3. Verify: proxy `GET /health` shows `ceyoMasterConfigured: true`;
    `POST /v1/ceyo/entitlement` with a signed-in test account returns
    its real tier; `POST /v1/ceyo/agent` with a search question returns

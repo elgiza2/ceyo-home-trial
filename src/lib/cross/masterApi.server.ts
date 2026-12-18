@@ -1,10 +1,16 @@
 /**
  * Master API server side (Ceyo ⇄ Shodi). Two credentials, both required
  * for user-scoped actions:
- *  1. `x-ceyo-master-key` — server-to-server key, stored ONLY in the
- *     provider_api_keys pool (provider `ceyo_master_api_key`) or the
- *     Lovable secret `CEYO_MASTER_API_KEY`, and in the Shodi proxy env
- *     under the same name. Never in an app, never in chat.
+ *  1. `x-ceyo-master-key` — server-to-server key, stored ONLY in
+ *     Supabase: Ceyo `provider_api_keys` provider `ceyo_master_api_key`
+ *     (read pool-first via poolSecret("CEYO_MASTER_API_KEY"); env is
+ *     fallback only, no Lovable secret required), and the same value in
+ *     Shodi (Apps 1) `waneesa_provider_api_keys` provider
+ *     `ceyo_master_api_key`. Never in an app, never in chat. Distinct
+ *     from the `ceyo_live_…` API user key (hash in Ceyo `ceyo_api_keys`;
+ *     raw value only in Shodi `waneesa_provider_api_keys` provider
+ *     `ceyo`; the Apps 1 plaintext `ceyo_api_keys` table is wrong /
+ *     noncanonical and must not be used).
  *  2. `x-ceyo-user-token` — the signed-in user's own Ceyo access token,
  *     so identity, RLS, usage metering and entitlement stay per-user.
  * Fail closed: unconfigured/weak master key => 503, wrong key => 401,
@@ -52,6 +58,72 @@ export async function authenticateMasterUser(request: Request) {
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) throw new MasterError(401, "unauthorized", "Please sign in");
   return { db, userId: data.user.id };
+}
+
+const INTERNAL_KEY_NAME = "Shodi internal";
+// Owner accounts, in order. CEYO_OWNER_USER_ID / CEYO_OWNER_EMAIL env
+// (server bootstrap config, not a secret) wins when set.
+const OWNER_EMAILS = ["mrelgizas@gmail.com", "elgizaoffical@gmail.com"];
+
+async function resolveOwnerUserId(db: any): Promise<string> {
+  const envId = (process.env.CEYO_OWNER_USER_ID || "").trim();
+  if (envId) return envId;
+  // Reuse the account of an existing internal key when one exists, so
+  // rotation never drifts to a different account.
+  const { data: existing } = await db
+    .from("ceyo_api_keys").select("user_id")
+    .eq("name", INTERNAL_KEY_NAME).is("revoked_at", null)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (existing?.user_id) return existing.user_id as string;
+  const wanted = [
+    (process.env.CEYO_OWNER_EMAIL || "").trim().toLowerCase(),
+    ...OWNER_EMAILS,
+  ].filter(Boolean);
+  for (let page = 1; page <= 10; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 });
+    if (error || !data?.users?.length) break;
+    for (const email of wanted) {
+      const hit = data.users.find(
+        (u: any) => String(u.email || "").toLowerCase() === email,
+      );
+      if (hit?.id) return hit.id as string;
+    }
+    if (data.users.length < 200) break;
+  }
+  throw new MasterError(503, "owner_not_found", "Owner account not found");
+}
+
+/**
+ * Mint Shodi's internal ceyo_live key (Hamza, Dec 18 2026: make an
+ * internal key from Ceyo's own database instead of registering through
+ * api.ceyo.si sign-in). Master-key authenticated by the route; no user
+ * token. Only the SHA-256 hash is stored here (ceyo_api_keys, owner's
+ * account); the raw value is returned once to the Shodi server, which
+ * stores it in Apps 1 waneesa_provider_api_keys provider="ceyo".
+ * Previous internal keys older than 5 minutes are revoked, so a race
+ * between two Shodi instances cannot revoke the key the other just
+ * stored; the next rotation cleans the rest up.
+ */
+export async function provisionInternalApiKey() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { hashKey, newApiKey } = await import("@/lib/ceyo/apiSite/catalog");
+  const db = supabaseAdmin as any;
+  const userId = await resolveOwnerUserId(db);
+  const raw = newApiKey();
+  const { data: inserted, error } = await db
+    .from("ceyo_api_keys")
+    .insert({ user_id: userId, key_hash: await hashKey(raw), name: INTERNAL_KEY_NAME })
+    .select("id").single();
+  if (error || !inserted?.id) {
+    throw new MasterError(503, "internal_key_unavailable", "Internal key could not be created");
+  }
+  const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
+  await db.from("ceyo_api_keys")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("name", INTERNAL_KEY_NAME).is("revoked_at", null)
+    .neq("id", inserted.id).lt("created_at", cutoff)
+    .then(() => {}, () => {});
+  return { ok: true as const, apiKey: raw, name: INTERNAL_KEY_NAME };
 }
 
 export async function masterEntitlement(userId: string) {
