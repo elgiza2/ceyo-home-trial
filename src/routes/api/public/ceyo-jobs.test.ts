@@ -74,11 +74,11 @@ describe("POST /api/public/ceyo-jobs", () => {
     expect(mockRunJob).toHaveBeenCalledWith("", "https://x");
   });
 
-  it("returns 500 with the error message when the job run throws", async () => {
+  it("returns 500 with a generic error when the job run throws", async () => {
     mockRunJob.mockRejectedValue(new Error("job crashed badly"));
     const res = await call({ jobId: "job-9" }, "Bearer cron-secret-123");
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "job crashed badly" });
+    expect(await res.json()).toEqual({ error: "Job failed" });
   });
 
   it("requires an exact Bearer match — a prefix of the secret is not enough", async () => {

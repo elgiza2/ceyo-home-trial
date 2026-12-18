@@ -240,16 +240,46 @@ describe("sliced background jobs", () => {
     expect(mockSlice).not.toHaveBeenCalled();
   });
 
-  it("queues a second task behind the running one instead of swallowing it", async () => {
+  it("starts a second bot task in parallel instead of queueing it behind the first", async () => {
     seedJob({ status: "running", lease_until: new Date(Date.now() + 60_000).toISOString() });
-    const started = await startLongTask({ origin: "https://app.example", system: "s", goal: "another", userId: "user-1", conversationId: "conv-1", botId: "bot-1", cursorAt: new Date().toISOString() });
-    expect(started.queued).toBe(true);
-    expect(started.position).toBe(2);
+    const started = await startLongTask({ origin: "https://app.example", system: "s", goal: "another", userId: "user-1", conversationId: "conv-1", botId: "bot-2", cursorAt: new Date().toISOString() });
+    expect(started.queued).toBe(false);
     expect(started.jobId).not.toBe(JOB_ID);
     expect(store.agent_jobs).toHaveLength(2);
-    expect(store.agent_jobs[1].status).toBe("queued");
-    // The bot itself tells the user in the chat that it is queued.
+    expect(fetch).toHaveBeenCalledWith("https://app.example/api/public/ceyo-jobs", expect.anything());
+  });
+
+  it("queues only the fourth concurrent task instead of swallowing it", async () => {
+    for (let i = 0; i < 3; i++) {
+      seedJob({ id: `123e4567-e89b-12d3-a456-42661417400${i}`, bot_id: `bot-${i + 1}`, status: "running", lease_until: new Date(Date.now() + 60_000).toISOString() });
+    }
+    const started = await startLongTask({ origin: "https://app.example", system: "s", goal: "fourth", userId: "user-1", conversationId: "conv-1", botId: "bot-4", cursorAt: new Date().toISOString() });
+    expect(started.queued).toBe(true);
+    expect(started.position).toBe(1);
+    expect(store.agent_jobs).toHaveLength(4);
+    expect(store.agent_jobs[3].status).toBe("queued");
     expect(store.messages.some((m) => m.metadata?.taskUpdate === "queued")).toBe(true);
+  });
+
+  it("tick runs three due tasks for the same user concurrently and delivers each", async () => {
+    for (let i = 0; i < 3; i++) {
+      seedJob({ id: `123e4567-e89b-12d3-a456-42661417400${i}`, bot_id: `bot-${i + 1}`, goal: `task ${i + 1}` });
+    }
+    let active = 0;
+    let maxActive = 0;
+    mockSlice.mockImplementation(async () => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      active -= 1;
+      return { done: true, text: "Done.", stepsUsed: 5 };
+    });
+    const out = await runDueJobs("https://app.example");
+    expect(out).toHaveLength(3);
+    expect(out.every((row) => row.status === "completed")).toBe(true);
+    expect(maxActive).toBe(3);
+    expect(store.agent_jobs.every((job) => job.status === "completed")).toBe(true);
+    expect(store.messages.filter((m) => m.metadata?.taskUpdate === "completed")).toHaveLength(3);
   });
 
   it("cancel closes a queued job; resume acknowledges effects and requeues", async () => {

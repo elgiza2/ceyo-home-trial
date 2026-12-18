@@ -8,8 +8,9 @@
  * checkpoint, and the next tick resumes exactly there. Effectful tools are
  * ledgered in agent_job_effects so a resume never repeats an external
  * action; an unknown outcome pauses the job as waiting_user instead of
- * guessing. Defaults: 200 steps total, 6-hour deadline, one RUNNING job
- * per user with later asks queued behind it (priority, then FIFO — never
+ * guessing. Defaults: 200 steps total, 6-hour deadline, up to three RUNNING jobs
+ * per user (different bots can work at the same time) with later asks queued
+ * behind them (priority, then FIFO — never
  * swallowed), user cancellation with a chat confirmation, bot updates in
  * the same chat (queued/started/milestone/waiting/failed/cancelled), and
  * completion notice by chat message + push + email (voice call only when
@@ -38,7 +39,8 @@ export const JOB_BUDGET_STEPS = 200;
 export const JOB_DEADLINE_MS = 6 * 3_600_000;
 export const JOB_LEASE_MS = 10 * 60_000;
 export const JOB_MAX_ATTEMPTS = 3;
-const TICK_JOB_LIMIT = 3;
+export const JOB_MAX_CONCURRENT_PER_USER = 3;
+const TICK_JOB_LIMIT = 6;
 const ACTIVE_STATUSES = ["queued", "running", "waiting_user"];
 
 type Db = any;
@@ -171,21 +173,24 @@ async function deliverFinal(db: Db, job: JobRow, text: string, transcript: LoopE
 }
 
 /**
- * A terminal job frees the user's slot: start the next queued task
+ * A terminal job frees one of the user's slots: start queued tasks
  * (priority, then FIFO) instead of leaving it for the scheduler tick.
  * The tick remains the backstop when no origin is known here.
  */
 async function promoteNextQueued(db: Db, userId: string, origin?: string): Promise<void> {
   try {
     const { data: activeRows } = await db.from("agent_jobs").select("id,kind")
-      .eq("user_id", userId).in("status", ["running"]).limit(10); // waiting_user is paused, never blocks the queue
-    if ((activeRows || []).some(isBackgroundRow)) return;
+      .eq("user_id", userId).in("status", ["running"]).limit(20); // waiting_user is paused, never blocks the queue
+    const running = (activeRows || []).filter(isBackgroundRow).length;
+    const slots = JOB_MAX_CONCURRENT_PER_USER - running;
+    if (slots <= 0) return;
     const { data: queued } = await db.from("agent_jobs").select("id,priority,created_at,kind")
       .eq("user_id", userId).eq("status", "queued").is("cancel_requested_at", null).limit(20);
-    const next = [...(queued || [])].filter(isBackgroundRow).sort(compareQueuedTasks)[0];
-    if (!next) return;
-    await db.from("agent_jobs").update({ next_run_at: nowIso(), updated_at: nowIso() }).eq("id", next.id).eq("status", "queued");
-    if (origin) await triggerJob(origin, next.id);
+    const next = [...(queued || [])].filter(isBackgroundRow).sort(compareQueuedTasks).slice(0, slots);
+    for (const job of next) {
+      await db.from("agent_jobs").update({ next_run_at: nowIso(), updated_at: nowIso() }).eq("id", job.id).eq("status", "queued");
+      if (origin) await triggerJob(origin, job.id);
+    }
   } catch (error) {
     console.warn("[background-jobs] promoting the next queued task failed; scheduler tick will pick it up", error);
   }
@@ -461,17 +466,20 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
 /** Claim one due job (queued, due, not cancelled) and run its next slice. */
 async function runSlicedJob(db: Db, jobId: string, origin?: string): Promise<string> {
   const now = nowIso();
-  // Queue discipline: one background task runs per user; later asks wait
-  // in line (priority, then FIFO) instead of being swallowed or running
-  // over the first. Enforced here so a direct trigger cannot jump it.
+  // Queue discipline: up to three background tasks run per user, so
+  // different bots can work at the same time; later asks wait in line
+  // (priority, then FIFO). Enforced here so a direct trigger cannot jump it.
   const { data: self } = await db.from("agent_jobs").select("id,user_id,status,priority,created_at,kind").eq("id", jobId).maybeSingle();
   if (!self || self.status !== "queued" || !isBackgroundRow(self)) return "skipped";
   const { data: siblings } = await db.from("agent_jobs")
     .select("id,status,priority,created_at,kind,cancel_requested_at")
     .eq("user_id", self.user_id).in("status", ACTIVE_STATUSES).limit(20);
   const others = (siblings || []).filter((row: JobRow) => row.id !== jobId && isBackgroundRow(row) && !row.cancel_requested_at);
-  if (others.some((row: JobRow) => row.status === "running")) return "queued_behind"; // waiting_user does not block
-  if (others.some((row: JobRow) => row.status === "queued" && compareQueuedTasks(row, self) < 0)) return "queued_behind";
+  const running = others.filter((row: JobRow) => row.status === "running").length;
+  const slots = JOB_MAX_CONCURRENT_PER_USER - running;
+  if (slots <= 0) return "queued_behind"; // waiting_user does not block
+  const queuedAhead = others.filter((row: JobRow) => row.status === "queued" && compareQueuedTasks(row, self) < 0).length;
+  if (queuedAhead >= slots) return "queued_behind";
   const { data: job, error } = await db.from("agent_jobs")
     .update({ status: "running", lease_until: new Date(Date.now() + JOB_LEASE_MS).toISOString(), updated_at: now })
     .eq("id", jobId).eq("status", "queued").is("cancel_requested_at", null)
@@ -565,7 +573,7 @@ export async function runJob(jobId: string, origin?: string): Promise<string> {
  * Scheduler tick for background jobs: recover expired leases (resume from
  * checkpoint; unknown effects pause for the user), honour cancellations,
  * resume waiting jobs the user replied to, then run one slice each for up
- * to TICK_JOB_LIMIT due jobs (one per user) concurrently.
+ * to TICK_JOB_LIMIT due jobs (up to three per user) concurrently.
  */
 export async function runDueJobs(origin?: string): Promise<{ id: string; status: string }[]> {
   const db = await adminDb();
@@ -575,13 +583,13 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
     const { error: recoveryError } = await db.from("agent_jobs").update({ status: "failed", error: "Task interrupted. Review any delivered result before starting it again." }).eq("status", "running").lt("updated_at", expired);
     if (recoveryError) throw new Error("Could not recover interrupted tasks");
     const before = new Date(Date.now() - 60_000).toISOString();
-    const { data, error: queueError } = await db.from("agent_jobs").select("id,user_id").eq("status", "queued").lt("created_at", before).order("created_at").limit(12);
+    const { data, error: queueError } = await db.from("agent_jobs").select("id,user_id").eq("status", "queued").lt("created_at", before).order("created_at").limit(20);
     if (queueError) throw new Error("Could not read queued tasks");
     const out: { id: string; status: string }[] = [];
-    const seenLegacyUsers = new Set<string>();
+    const legacyPerUser = new Map<string, number>();
     for (const j of data || []) {
-      if (seenLegacyUsers.has(j.user_id) || out.length >= 3) continue;
-      seenLegacyUsers.add(j.user_id);
+      if ((legacyPerUser.get(j.user_id) ?? 0) >= JOB_MAX_CONCURRENT_PER_USER || out.length >= TICK_JOB_LIMIT) continue;
+      legacyPerUser.set(j.user_id, (legacyPerUser.get(j.user_id) ?? 0) + 1);
       try { out.push({ id: j.id, status: await runJobLegacy(db, j.id) }); } catch { out.push({ id: j.id, status: "failed" }); }
     }
     return out;
@@ -652,15 +660,20 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
   dueQuery = phase2 ? dueQuery.order("priority", { ascending: false }).order("created_at") : dueQuery.order("created_at");
   const { data: due, error: queueError } = await dueQuery.limit(20);
   if (queueError) throw new Error("Could not read queued tasks");
-  // A user whose head task is running/waiting keeps the rest queued.
+  // Up to three tasks per user run in parallel (different bots at once);
+  // anything beyond that stays queued for the next freed slot.
   const { data: activeRows } = await db.from("agent_jobs").select("user_id,kind")
-    .in("status", ["running"]).is("cancel_requested_at", null).limit(50); // waiting_user does not block
-  const busyUsers = new Set((activeRows || []).filter(isBackgroundRow).map((row: JobRow) => row.user_id));
-  const seenUsers = new Set<string>();
+    .in("status", ["running"]).is("cancel_requested_at", null).limit(100); // waiting_user does not block
+  const runningPerUser = new Map<string, number>();
+  for (const row of (activeRows || []).filter(isBackgroundRow)) {
+    runningPerUser.set(row.user_id, (runningPerUser.get(row.user_id) ?? 0) + 1);
+  }
+  const pickedPerUser = new Map<string, number>();
   const picked: string[] = [];
   for (const job of [...(due || [])].filter(isBackgroundRow).sort(compareQueuedTasks)) {
-    if (seenUsers.has(job.user_id) || busyUsers.has(job.user_id)) continue;
-    seenUsers.add(job.user_id);
+    const used = (runningPerUser.get(job.user_id) ?? 0) + (pickedPerUser.get(job.user_id) ?? 0);
+    if (used >= JOB_MAX_CONCURRENT_PER_USER) continue;
+    pickedPerUser.set(job.user_id, (pickedPerUser.get(job.user_id) ?? 0) + 1);
     picked.push(job.id);
     if (picked.length >= TICK_JOB_LIMIT) break;
   }
@@ -690,14 +703,14 @@ export async function startLongTask(payload: { origin: string; system: string; g
   if (!conv) throw new Error("Conversation not found");
   const slicing = await backgroundSlicingReady(db);
   const phase2 = slicing ? await taskRegistryReady(db).catch(() => false) : false;
-  // Queue, never swallow: one background task runs per user, a second ask
-  // is saved behind it (urgent first, then FIFO) and starts on its own
-  // when the head finishes. The bot tells the user it is queued.
+  // Queue, never swallow: up to three background tasks run per user at
+  // once; further asks are saved behind them (urgent first, then FIFO)
+  // and start on their own when a slot frees.
   const { data: activeRows } = await db.from("agent_jobs")
     .select("id,status,kind,priority,created_at,cancel_requested_at")
     .eq("user_id", payload.userId).in("status", ACTIVE_STATUSES).limit(20);
   const ahead = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at && row.status !== "waiting_user");
-  const queued = ahead.length > 0;
+  const queued = ahead.length >= JOB_MAX_CONCURRENT_PER_USER;
   const row: Record<string, unknown> = { user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };
   if (slicing) {
     row.budget_steps = JOB_BUDGET_STEPS;
@@ -717,7 +730,7 @@ export async function startLongTask(payload: { origin: string; system: string; g
   if (error || !job) throw new Error("Could not save job");
   if (queued) {
     await postBotTaskUpdate(db, { id: job.id, user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal }, "queued");
-    return { jobId: job.id, existing: false, slicing, queued: true, position: ahead.length + 1 };
+    return { jobId: job.id, existing: false, slicing, queued: true, position: ahead.length - JOB_MAX_CONCURRENT_PER_USER + 1 };
   }
   await triggerJob(payload.origin, job.id);
   return { jobId: job.id, existing: false, slicing, queued: false };
