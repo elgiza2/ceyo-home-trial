@@ -1,0 +1,30 @@
+name: Extract ceyo internal key Dec 18 v3 package
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-shodi-internal-key-dec18-v3.zip'
+      - '.github/workflows/extract-ceyo-internal-key-dec18-v3.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: "!contains(github.event.head_commit.message, 'auto-apply')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract package
+        run: |
+          if [ -f ceyo-shodi-internal-key-dec18-v3.zip ]; then
+            unzip -o ceyo-shodi-internal-key-dec18-v3.zip -d .
+            rm -f ceyo-shodi-internal-key-dec18-v3.zip
+          fi
+          rm -f .github/workflows/extract-ceyo-internal-key-dec18-v3.yml
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Apply ceyo-shodi-internal-key-dec18-v3.zip (auto-apply)"
+          git push
