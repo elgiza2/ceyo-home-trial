@@ -9,21 +9,48 @@ export async function authApiKey(req:Request){
  db().from("ceyo_api_keys").update({last_used_at:new Date().toISOString()}).eq("id",data.id).then(()=>{});
  return data;
 }
-async function providerKey(name:string){
- const {data}=await db().from("provider_api_keys").select("api_key").eq("provider",name).eq("is_active",true).limit(1).maybeSingle();
- return data?.api_key || process.env[name.toUpperCase()+"_API_KEY"] || null;
+// Supabase pool first (provider_api_keys, status='active' — there is no
+// is_active column); env is fallback only, never a required Lovable secret.
+export async function apiSiteProviderKey(name:string){
+ const {data,error}=await db().from("provider_api_keys").select("api_key").eq("provider",name).eq("status","active").order("last_used_at",{ascending:true,nullsFirst:true}).limit(1).maybeSingle();
+ const pooled=!error && typeof data?.api_key==="string" ? data.api_key.trim() : "";
+ return pooled || process.env[name.toUpperCase()+"_API_KEY"]?.trim() || null;
 }
+const providerKey=apiSiteProviderKey;
 async function logUsage(key:any,kind:string,model:string,ok:boolean){
  await db().from("ceyo_api_usage").insert({api_key_id:key.id,user_id:key.user_id,kind,model,ok}).then(()=>{});
 }
-// Text: Groq -> Mistral -> Gemini pool failover (OpenAI-compatible where possible)
+// Text: full Ceyo provider chain (same pool/order as the main chat:
+// Meta, Gemini, Groq, OpenRouter, Mistral, GitHub, Cloudflare, Z.AI,
+// Cerebras, keyless last) — the old Groq->Mistral-only lane 502'd
+// whenever those two keys were dead, even though the pool was healthy.
+// Tools pass through so Shodi's create_panel etc. work via Ceyo.
 export async function textChat(key:any,body:any){
- const providers=[["groq","https://api.groq.com/openai/v1/chat/completions","llama-3.3-70b-versatile"],["mistral","https://api.mistral.ai/v1/chat/completions","mistral-small-latest"]];
- for(const [name,url,model] of providers){
-  const pk=await providerKey(name); if(!pk) continue;
-  const r=await fetch(url,{method:"POST",headers:{Authorization:`Bearer ${pk}`,"Content-Type":"application/json"},body:JSON.stringify({model,messages:body.messages||[{role:"user",content:String(body.prompt||"")}],temperature:body.temperature??.7})}).catch(()=>null);
-  if(r?.ok){const j=await r.json(); await logUsage(key,"text","ceyo-text",true);
-   return {id:"chat_"+Date.now(),object:"chat.completion",model:"ceyo-text",choices:j.choices,usage:j.usage};}
+ const { FREE_PROVIDERS, cloudflareAccountId } = await import("@/lib/keys/cerebrasKey");
+ const lanes:any[] = [...FREE_PROVIDERS,
+  {name:"cerebras",url:"https://api.cerebras.ai/v1/chat/completions",env:"CEREBRAS_API_KEY",models:["gpt-oss-120b","llama-3.3-70b"]}];
+ for(const p of lanes){
+  let url=p.url;
+  if(p.name==="cloudflare"){ const acct=cloudflareAccountId() || (await providerKey("cloudflare_account_id")) || "";
+   if(!acct) continue; url=url.replace("{account_id}",acct); }
+  if(!url) continue;
+  const pk=(await providerKey(p.name)) || process.env[p.env]?.trim() || (p.keyless ? "unused" : null);
+  if(!pk) continue;
+  for(const model of p.models){
+   const payload:any={model,messages:body.messages||[{role:"user",content:String(body.prompt||"")}],temperature:body.temperature??.7,stream:false};
+   if(Array.isArray(body.tools)&&body.tools.length){payload.tools=body.tools; if(body.tool_choice)payload.tool_choice=body.tool_choice;}
+   if(body.max_tokens)payload.max_tokens=body.max_tokens;
+   const r=await fetch(url,{method:"POST",headers:{Authorization:`Bearer ${pk}`,"Content-Type":"application/json"},body:JSON.stringify(payload)}).catch(()=>null);
+   if(!r?.ok){ if(r) console.error(`[apiSite] ${p.name}/${model} -> ${r.status}`); continue; }
+   const j=await r.json().catch(()=>null);
+   const msg=j?.choices?.[0]?.message;
+   const content=String(msg?.content||"").trim();
+   const hasTools=Array.isArray(msg?.tool_calls)&&msg.tool_calls.length>0;
+   if(!j?.choices?.length||(!content&&!hasTools)) continue;
+   if(!hasTools&&content.length<=4&&/^(ok|okay|تمام|حاضر|ماشي)[.!\s]*$/i.test(content)) continue;
+   await logUsage(key,"text","ceyo-text",true);
+   return {id:"chat_"+Date.now(),object:"chat.completion",model:"ceyo-text",choices:j.choices,usage:j.usage};
+  }
  }
  await logUsage(key,"text","ceyo-text",false); throw new Error("No text provider available right now");
 }
