@@ -1,0 +1,22 @@
+name: Extract ceyo-shodi-internal-key-dec18-v5
+on:
+  push:
+    paths:
+      - '.github/workflows/extract-ceyo-internal-key-dec18-v5.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip and clean up
+        run: |
+          set -e
+          unzip -o ceyo-shodi-internal-key-dec18-v5.zip
+          rm -f ceyo-shodi-internal-key-dec18-v5.zip .github/workflows/extract-ceyo-internal-key-dec18-v5.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply ceyo-shodi-internal-key-dec18-v5 (auto-apply)" || echo "nothing to commit"
+          git push
