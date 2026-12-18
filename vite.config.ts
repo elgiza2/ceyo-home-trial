@@ -24,6 +24,11 @@ export default defineConfig({
         { find: "entities/lib/decode.js", replacement: path.resolve(__dirname, "node_modules/entities/lib/decode.js") },
         { find: "entities/lib/encode.js", replacement: path.resolve(__dirname, "node_modules/entities/lib/encode.js") },
         { find: /^entities$/, replacement: path.resolve(__dirname, "node_modules/entities") },
+        // worker-mailer imports cloudflare:sockets (SMTP); stub it out on Vercel,
+        // where HTTP mail providers are used instead.
+        ...(process.env.VERCEL === "1"
+          ? [{ find: "cloudflare:sockets", replacement: path.resolve(__dirname, "src/lib/compat/cloudflare-sockets.stub.ts") }]
+          : []),
       ],
     },
   },
