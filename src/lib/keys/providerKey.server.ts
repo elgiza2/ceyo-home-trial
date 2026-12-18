@@ -161,3 +161,4 @@ export async function markProviderKeyOk(provider: KeyProvider, key: string): Pro
 
 /** True for statuses where another key may succeed. */
 export const isKeyFailure = (status: number) => [0, 401, 402, 403, 408, 429].includes(status) || status >= 500;
+export const providerKey = getProviderKey;
