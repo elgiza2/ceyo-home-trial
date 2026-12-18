@@ -1,0 +1,29 @@
+name: Extract ceyo final-step fix Dec 19
+'on':
+  push:
+    paths:
+      - ceyo-final-step-fix-dec19.zip
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and extract exactly 4 files
+        run: |
+          set -eu
+          unzip -l ceyo-final-step-fix-dec19.zip
+          unzip -Z1 ceyo-final-step-fix-dec19.zip | sort > /tmp/actual.txt
+          printf '%s\n' 'src/lib/ceyo/agentLoop.server.ts' 'src/lib/ceyo/selfHealing.ts' 'src/lib/ceyo/serverDirectActions.test.ts' 'src/lib/ceyo/taskReliability.ts' | sort > /tmp/expected.txt
+          diff -u /tmp/expected.txt /tmp/actual.txt
+          test "$(grep -c . /tmp/actual.txt)" = "4"
+          unzip -o ceyo-final-step-fix-dec19.zip
+          rm ceyo-final-step-fix-dec19.zip .github/workflows/extract-ceyo-final-step-dec19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git diff --cached --name-only
+          git commit -m "Fix Ceyo long-task finalization retry and evidence sanitization"
+          git push
