@@ -72,16 +72,18 @@ const OWNER_EMAILS = [
   "support@ceyo.si",
 ];
 
-async function resolveOwnerUserId(db: any): Promise<string> {
+async function resolveOwnerCandidates(db: any): Promise<string[]> {
+  const out: string[] = [];
+  const add = (id: any) => { if (id && !out.includes(id)) out.push(id as string); };
   const envId = (process.env.CEYO_OWNER_USER_ID || "").trim();
-  if (envId) return envId;
+  if (envId) add(envId);
   // Reuse the account of an existing internal key when one exists, so
   // rotation never drifts to a different account.
   const { data: existing } = await db
     .from("ceyo_api_keys").select("user_id")
     .eq("name", INTERNAL_KEY_NAME).is("revoked_at", null)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (existing?.user_id) return existing.user_id as string;
+  add(existing?.user_id);
   const wanted = [
     (process.env.CEYO_OWNER_EMAIL || "").trim().toLowerCase(),
     ...OWNER_EMAILS,
@@ -97,7 +99,7 @@ async function resolveOwnerUserId(db: any): Promise<string> {
       const hit = data.users.find(
         (u: any) => String(u.email || "").toLowerCase() === email,
       );
-      if (hit?.id) return hit.id as string;
+      add(hit?.id);
     }
     if (data.users.length < 200) break;
   }
@@ -108,8 +110,9 @@ async function resolveOwnerUserId(db: any): Promise<string> {
     .from("ceyo_api_keys").select("user_id")
     .is("revoked_at", null)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (anyKey?.user_id) return anyKey.user_id as string;
-  throw new MasterError(503, "owner_not_found", "Owner account not found");
+  add(anyKey?.user_id);
+  if (!out.length) throw new MasterError(503, "owner_not_found", "Owner account not found");
+  return out;
 }
 
 /**
@@ -127,15 +130,30 @@ export async function provisionInternalApiKey() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { hashKey, newApiKey } = await import("@/lib/ceyo/apiSite/catalog");
   const db = supabaseAdmin as any;
-  const userId = await resolveOwnerUserId(db);
+  const candidates = await resolveOwnerCandidates(db);
   const raw = newApiKey();
-  const { data: inserted, error } = await db
-    .from("ceyo_api_keys")
-    .insert({ user_id: userId, key_hash: await hashKey(raw), name: INTERNAL_KEY_NAME })
-    .select("id").single();
-  if (error || !inserted?.id) {
-    console.error("[cross/master] internal key insert failed", error?.code || "");
-    throw new MasterError(503, "internal_key_unavailable", "Internal key could not be created");
+  const keyHash = await hashKey(raw);
+  // Live diagnosis Dec 18 2026: insert failed (internal_key_unavailable)
+  // for the first resolved owner. Try every owner candidate (an auth
+  // user without a profile row can FK-fail while the console account
+  // works) and insert shapes (plan/name defaults vary by migration).
+  let inserted: any = null;
+  let lastCode = "";
+  outer: for (const userId of candidates) {
+    const shapes = [
+      { user_id: userId, key_hash: keyHash, name: INTERNAL_KEY_NAME },
+      { user_id: userId, key_hash: keyHash, name: INTERNAL_KEY_NAME, plan: "free" },
+      { user_id: userId, key_hash: keyHash },
+    ];
+    for (const shape of shapes) {
+      const res = await db.from("ceyo_api_keys").insert(shape).select("id").single();
+      if (!res.error && res.data?.id) { inserted = res.data; break outer; }
+      lastCode = String(res.error?.code || "unknown").replace(/[^a-z0-9_]/gi, "").slice(0, 32);
+      console.error("[cross/master] internal key insert failed", lastCode);
+    }
+  }
+  if (!inserted?.id) {
+    throw new MasterError(503, `internal_key_unavailable_${lastCode || "unknown"}`, "Internal key could not be created");
   }
   const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
   await db.from("ceyo_api_keys")
