@@ -1,0 +1,38 @@
+name: Extract Ceyo replay duplicate ack Dec 19
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ceyo-replay-duplicate-ack-fix-dec19.zip
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and commit
+        run: |
+          set -euo pipefail
+          count=$(unzip -Z1 ceyo-replay-duplicate-ack-fix-dec19.zip | grep -v '/$' | wc -l)
+          echo "File count: $count"
+          test "$count" -eq 11
+          if unzip -Z1 ceyo-replay-duplicate-ack-fix-dec19.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe path in zip"
+            exit 1
+          fi
+          unzip -Z1 ceyo-replay-duplicate-ack-fix-dec19.zip
+          unzip -o ceyo-replay-duplicate-ack-fix-dec19.zip
+          rm ceyo-replay-duplicate-ack-fix-dec19.zip
+          rm .github/workflows/extract-ceyo-replay-duplicate-ack-dec19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Fix Ceyo replay and duplicate ack handling"
+          git push
