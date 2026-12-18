@@ -1,0 +1,39 @@
+name: Extract Ceyo multi-bot long tasks Dec 19
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-multi-bot-long-tasks-dec19.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply multi-bot long-task fix
+        run: |
+          set -euo pipefail
+          ZIP="ceyo-multi-bot-long-tasks-dec19.zip"
+          test -f "$ZIP"
+          echo "Zip contents:"
+          unzip -Z1 "$ZIP"
+          FILES="$(unzip -Z1 "$ZIP" | grep -v '/$' | sort)"
+          EXPECTED="$(printf '%s\n' 'src/lib/ceyo/backgroundJobs.server.ts' 'src/lib/ceyo/backgroundJobs.test.ts' 'src/routes/api/public/ceyo-jobs.test.ts' | sort)"
+          if [ "$FILES" != "$EXPECTED" ]; then
+            echo "Unexpected zip contents; refusing to apply."
+            echo "Expected:"
+            echo "$EXPECTED"
+            echo "Actual:"
+            echo "$FILES"
+            exit 1
+          fi
+          unzip -o "$ZIP"
+          rm "$ZIP" .github/workflows/extract-ceyo-multi-bot-dec19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- src/lib/ceyo/backgroundJobs.server.ts src/lib/ceyo/backgroundJobs.test.ts src/routes/api/public/ceyo-jobs.test.ts "$ZIP" .github/workflows/extract-ceyo-multi-bot-dec19.yml
+          git status --short
+          git commit -m "Fix Ceyo multi-bot long tasks (auto-apply ceyo-multi-bot-long-tasks-dec19)"
+          git push
