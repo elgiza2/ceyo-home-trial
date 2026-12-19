@@ -1,0 +1,40 @@
+name: Extract ceyo-agent-execute-not-promise-dec19
+
+on:
+  push:
+    paths:
+      - 'ceyo-agent-execute-not-promise-dec19.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract zip over repo
+        run: |
+          set -e
+          unzip -o ceyo-agent-execute-not-promise-dec19.zip
+          rm -f ceyo-agent-execute-not-promise-dec19.zip
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('src/pages/Index.tsx')
+          if p.exists():
+              s = p.read_text()
+              s = re.sub(r'\s*<PricingPromoCard[^>]*/>', '', s)
+              s = re.sub(r"import\s+\{[^}]*PricingPromoCard[^}]*\}\s+from\s+'[^']*';\n", '', s)
+              p.write_text(s)
+          PY
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Apply ceyo-agent-execute-not-promise-dec19"
+          git push origin main
