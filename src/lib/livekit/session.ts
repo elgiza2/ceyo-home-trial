@@ -43,6 +43,25 @@ export const LIVEKIT_LLM_FALLBACK_MODEL = "google/gemini-3.1-flash-lite";
  */
 export const LIVEKIT_DUPLEX_MODEL = "openai/gpt-live-1.1";
 export const LIVEKIT_DUPLEX_FALLBACK_MODEL = "openai/gpt-live-1";
+/**
+ * GPT-Live-1.2 (`gpt-live-1.2`) shipped in the OpenAI API on Dec 18, 2026
+ * (full-duplex video, speech_eagerness, Egyptian Arabic voices yomna/nader),
+ * but as of Dec 19, 2026 LiveKit Inference still lists only gpt-live-1 and
+ * gpt-live-1.1 — Ceyo voice runs on LiveKit credits with no OpenAI key, so
+ * 1.2 is NOT the default yet. The moment LiveKit Inference lists it, set
+ * CEYO_GPT_LIVE_MODEL=openai/gpt-live-1.2 on the agent worker to switch
+ * with no code change. Only allowlisted slugs are honored.
+ */
+export const LIVEKIT_DUPLEX_CANDIDATE_MODEL = "openai/gpt-live-1.2";
+const DUPLEX_MODEL_ALLOWLIST: ReadonlySet<string> = new Set([
+  LIVEKIT_DUPLEX_MODEL,
+  LIVEKIT_DUPLEX_FALLBACK_MODEL,
+  LIVEKIT_DUPLEX_CANDIDATE_MODEL,
+]);
+export function duplexModelForEnv(env: Record<string, string | undefined>): string {
+  const wanted = (env.CEYO_GPT_LIVE_MODEL || "").trim();
+  return DUPLEX_MODEL_ALLOWLIST.has(wanted) ? wanted : LIVEKIT_DUPLEX_MODEL;
+}
 export const LIVEKIT_TTS_MODEL = "cartesia/sonic-3.6";
 export const LIVEKIT_TTS_FALLBACK_MODEL = "inworld/inworld-tts-2";
 /** Languages sonic-3.6 cannot speak; these use the Inworld model directly. */

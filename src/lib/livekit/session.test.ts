@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCallInstructions, chatMessageText, parseDispatchMetadata, ttsModelForVoice, LIVEKIT_DEFAULT_VOICE_ID, wantsHangup,
+import { buildCallInstructions, chatMessageText, duplexModelForEnv, parseDispatchMetadata, ttsModelForVoice, LIVEKIT_DEFAULT_VOICE_ID, wantsHangup,
 } from "./session";
 
 describe("dispatch metadata", () => {
@@ -51,5 +51,17 @@ describe("wantsHangup (close only when the user asks)", () => {
   it("never closes on greetings, silence talk, or other topics", () => {
     for (const t of ["سلام عليكم", "ازيك عامل ايه", "اقفل الباب", "ازاي اقفل الحساب", "don't hang up", "", "كمل كلامك"])
       expect(wantsHangup(t), t).toBe(false);
+  });
+});
+
+describe("duplexModelForEnv (GPT-Live 1.2 readiness)", () => {
+  it("defaults to gpt-live-1.1, the newest LiveKit Inference lists", () => {
+    expect(duplexModelForEnv({})).toBe("openai/gpt-live-1.1");
+  });
+  it("switches to gpt-live-1.2 only when explicitly enabled", () => {
+    expect(duplexModelForEnv({ CEYO_GPT_LIVE_MODEL: "openai/gpt-live-1.2" })).toBe("openai/gpt-live-1.2");
+  });
+  it("ignores unknown slugs", () => {
+    expect(duplexModelForEnv({ CEYO_GPT_LIVE_MODEL: "openai/gpt-live-9" })).toBe("openai/gpt-live-1.1");
   });
 });

@@ -46,7 +46,7 @@ import {
 } from "@livekit/agents";
 import {
   LIVEKIT_AGENT_NAME,
-  LIVEKIT_DUPLEX_MODEL,
+  duplexModelForEnv,
   LIVEKIT_LLM_FALLBACK_MODEL,
   LIVEKIT_LLM_MODEL,
   STT_FALLBACK_LANGUAGES,
@@ -356,7 +356,9 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
   if (useLive) {
     const session = new voice.AgentSession({
       llm: new inference.DuplexModel({
-        model: LIVEKIT_DUPLEX_MODEL,
+        // Default gpt-live-1.1 (LiveKit Inference); CEYO_GPT_LIVE_MODEL can
+        // switch to gpt-live-1.2 the moment LiveKit Inference lists it.
+        model: duplexModelForEnv(process.env),
         voice: "marin",
         modelOptions: { delegation: "client" },
       }),
@@ -513,7 +515,7 @@ export default defineAgent({
       turnLlm.speakerVoice.interrupt = () => { try { currentHandle?.interrupt(true); } catch { /* stopped */ } };
     }
     // Proof in deploy logs of which language this call actually listens in.
-    console.log(`[ceyo-voice-agent] call language=${meta.language} live=${useLive} model=${useLive ? LIVEKIT_DUPLEX_MODEL : LIVEKIT_STT_MODEL} reason=${realCallReason(meta.reason)}`);
+    console.log(`[ceyo-voice-agent] call language=${meta.language} live=${useLive} model=${useLive ? duplexModelForEnv(process.env) : LIVEKIT_STT_MODEL} reason=${realCallReason(meta.reason)}`);
     try {
       await session.start({ agent, room: ctx.room });
       if (useLive) {
