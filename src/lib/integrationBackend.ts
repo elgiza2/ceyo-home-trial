@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Integration } from "./integrationsData";
 import { getUserLang } from "./authI18n";
+import { isHttpsUrl, openExternalBrowser, shouldUseExternalBrowser } from "./native/externalBrowser";
 import { integrationAccounts, integrationConnect, integrationConnectOAuthApp, integrationDisconnect, integrationPermissions, integrationPermissionSet, integrationToolkits } from "./ceyo/integrations.functions";
 
 export type ToolkitInfo = { slug: string; name: string; description: string; logo?: string; categories: string[]; available?: boolean; authType?: Integration["authType"]; docsUrl?: string; domain?: string };
@@ -126,7 +127,24 @@ export async function loadIntegrationConnections(catalog: Integration[]): Promis
   return { connectedApps, appMeta, accounts };
 }
 export async function startIntegrationConnection(integration: Integration, preopened?: Window | null) {
-  // Callers that must await anything first (chat connect card) open the
+  // Android app: NEVER pre-open about:blank. The WebView shell hands
+  // window.open() to Chrome as a separate tab that the returned handle
+  // cannot navigate, stranding the user on a blank page. Get the real
+  // connect URL first, then open it in the external browser/Custom Tab
+  // (Google/provider OAuth breaks inside the in-app WebView anyway).
+  // /connected returns via intent deep link into the app.
+  if (shouldUseExternalBrowser()) {
+    preopened?.close();
+    const result = await integrationConnect({ data: { app: integration.app, lang: getUserLang() } });
+    if ("needsOAuthApp" in result && result.needsOAuthApp) {
+      return { mode: "needs_oauth_app" as const, popup: null, needsOAuthApp: result.needsOAuthApp as NeedsOAuthApp };
+    }
+    const url = (result as { url?: string }).url;
+    if (!isHttpsUrl(url)) throw new Error("Connection link is unavailable. Try again.");
+    const mode = await openExternalBrowser(url);
+    return { mode, popup: null };
+  }
+  // Web callers that must await anything first (chat connect card) open the
   // popup synchronously inside the tap and pass it in: opening it after an
   // await loses the user gesture and the browser blocks it as a popup.
   const popup = preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
@@ -136,11 +154,11 @@ export async function startIntegrationConnection(integration: Integration, preop
       popup?.close();
       return { mode: "needs_oauth_app" as const, popup: null, needsOAuthApp: result.needsOAuthApp as NeedsOAuthApp };
     }
-    const url = (result as { url: string }).url;
+    const url = (result as { url?: string }).url;
+    if (!isHttpsUrl(url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
     if (!popup) {
-      // Popup blocked / Android WebView with no popup support: go in this
-      // tab instead of dead-ending on "Allow popups". /connected returns
-      // via deep link (Android) or Settings (web).
+      // Popup blocked: go in this tab instead of dead-ending on
+      // "Allow popups". /connected returns to Settings on web.
       window.location.assign(url);
       return { mode: "redirect" as const, popup: null };
     }
@@ -151,9 +169,16 @@ export async function startIntegrationConnection(integration: Integration, preop
 /** OAuth-only toolkit: submit the user's own developer-app credentials.
  *  They go straight to the server function (then Composio); never stored. */
 export async function startOAuthAppConnection(integration: Integration, clientId: string, clientSecret: string) {
+  if (shouldUseExternalBrowser()) {
+    const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
+    if (!isHttpsUrl(result.url)) throw new Error("Connection link is unavailable. Try again.");
+    const mode = await openExternalBrowser(result.url);
+    return { mode, popup: null };
+  }
   const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   try {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
+    if (!isHttpsUrl(result.url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
     if (!popup) { window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
     popup.location.href = result.url;
     return { mode: "oauth" as const, popup };

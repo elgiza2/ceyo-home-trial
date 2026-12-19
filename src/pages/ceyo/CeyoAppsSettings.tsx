@@ -137,7 +137,9 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleCount, query, tab, categorySlug]);
   const finishConnect = async (item: Integration, popup: Window | null, before: number) => {
-    if (popup) await waitForConnectionRefresh(async () => {
+    // Also wait when popup is null: on Android the connect page opened in
+    // the external browser, so polling is how we learn it finished.
+    await waitForConnectionRefresh(async () => {
       const state = await loadIntegrationConnections(catalogRef.current);
       setConnected(state.connectedApps); setAccounts(state.accounts);
       return state.accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length > before;

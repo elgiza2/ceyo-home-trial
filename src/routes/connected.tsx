@@ -44,7 +44,11 @@ function Connected() {
     const timer = window.setTimeout(() => {
       if (window.opener) { window.close(); return; }
       if (/android/i.test(navigator.userAgent)) {
-        window.location.assign(`ceyo://connected?app=${encodeURIComponent(q.get("app") || "")}&ok=${bad ? "0" : "1"}`);
+        // intent:// with explicit package forces the return into the Ceyo
+        // app (same pattern as /auth/native-return) instead of a chooser
+        // or a dead custom-scheme page in the external browser.
+        const params = new URLSearchParams({ app: q.get("app") || "", ok: bad ? "0" : "1" });
+        window.location.assign(`intent://connected?${params}#Intent;scheme=ceyo;package=si.ceyo.app;end`);
         return;
       }
       window.location.assign("/settings/apps");

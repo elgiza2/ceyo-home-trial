@@ -2,6 +2,7 @@ import { ReplyMoreMenu, ReportableCard, ReportTargetScope, useReportContent } fr
 import { userErrorText } from "@/lib/errors";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
+import { shouldUseExternalBrowser } from "@/lib/native/externalBrowser";
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
 import { RevealImage } from "@/components/chat/RevealImage";
@@ -561,10 +562,12 @@ export function HubChat({
 
   /** Opens the app's sign-in right away, watches for the new account and tells the bot to carry on. */
   const connectInline = async (app: { id?: string; name: string }) => {
-    // Open the popup synchronously inside the tap: the imports + account
-    // count below are awaits, and opening after them loses the user
-    // gesture so browsers block the connect window as a popup.
-    const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+    // Web: open the popup synchronously inside the tap (opening after the
+    // awaits below loses the user gesture and gets popup-blocked).
+    // Android app: never pre-open about:blank — the shell hands it to
+    // Chrome as a tab we cannot navigate, stranding the user blank.
+    // startIntegrationConnection opens the real URL externally instead.
+    const popup = shouldUseExternalBrowser() ? null : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
     try {
       const [{ integrations }, backend] = await Promise.all([import("@/lib/integrationsData"), import("@/lib/integrationBackend")]);
       const key = (app.id || app.name).toLowerCase().replace(/[\s_-]+/g, "");
