@@ -10,14 +10,13 @@
   --zu-accent:var(--ceyo-accent,#ec4899);
   --zu-accent-bright:var(--ceyo-accent-bright,#f472b6);
   --zu-accent-soft:var(--ceyo-accent-soft,rgba(236,72,153,.14));
-  min-height:100dvh;padding:max(18px,env(safe-area-inset-top)) 16px 32px;
-  background:var(--zu-bg);color:var(--zu-ink);font-family:inherit}
+  /* Page frame, back button and title come from the shared settings
+     Shell, exactly like every other settings page. */
+  color:var(--zu-ink);font-family:inherit}
 html[data-theme="light"] .zu-page{
   --zu-bg:#ffffff;--zu-card:#f4f4f6;--zu-card-2:#eaeaee;
   --zu-ink:#1c1c1e;--zu-muted:#6b6b70;--zu-line:rgba(0,0,0,.08);
   color-scheme:light}
-.zu-back{padding:8px 14px;border:1px solid var(--zu-line);border-radius:99px;background:var(--zu-card);color:var(--zu-ink);font-family:inherit;font-size:14px;cursor:pointer}
-.zu-title{margin:16px 0 18px;font-size:22px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--zu-ink)}
 .zu-card{display:block;width:100%;margin-bottom:10px;padding:14px 16px 16px;border:1px solid var(--zu-line);border-radius:18px;background:var(--zu-card);color:inherit;text-align:start;font-family:inherit}
 button.zu-card{cursor:pointer}
 button.zu-card:active{background:var(--zu-card-2)}

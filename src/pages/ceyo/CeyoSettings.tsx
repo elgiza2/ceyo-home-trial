@@ -357,9 +357,8 @@ function Usage({ nav }: { nav: Nav }) {
     { en: "Phone and video calls with your bots", ar: "مكالمات صوت وفيديو مع البوتات" },
   ];
   return (
+    <Shell title={title} back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
     <div className="zu-page" dir={ar ? "rtl" : "ltr"}>
-      <button type="button" className="zu-back" onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}>{ar ? "رجوع" : "Back"}</button>
-      <h1 className="zu-title">{title}</h1>
       {usage.isError && <button type="button" className="zu-card" onClick={() => void usage.refetch()}><div className="zu-row"><span>{ar ? "تعذر التحميل" : "Could not load usage"}</span><em>{ar ? "حاول تاني" : "Try again"}</em></div></button>}
       <div className="zu-card">
         <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? "…" : paid ? (ar ? "مفتوح" : "Unlimited") : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
@@ -379,6 +378,7 @@ function Usage({ nav }: { nav: Nav }) {
         </div>
       </>}
     </div>
+    </Shell>
   );
 }
 
