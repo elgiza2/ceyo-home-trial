@@ -1,0 +1,37 @@
+name: Extract Ceyo premium free limit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-premium-free-limit-dec19.zip'
+      - '.github/workflows/extract-ceyo-premium-free-limit.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+      - name: Extract premium free limit zip
+        run: |
+          set -e
+          for i in 1 2 3; do
+            if [ -f ceyo-premium-free-limit-dec19.zip ]; then
+              unzip -o ceyo-premium-free-limit-dec19.zip
+              rm -f ceyo-premium-free-limit-dec19.zip
+            fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Apply Ceyo premium free limit"
+          git push
