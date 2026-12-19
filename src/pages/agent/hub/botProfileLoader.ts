@@ -18,7 +18,13 @@ type Row = Record<string, unknown>;
 async function rows(promise: PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[] | null> {
   try {
     const { data, error } = await promise;
-    if (error) return null;
+    if (error) {
+      // Optional phase tables that were never applied are simply empty,
+      // not a load failure the user must retry.
+      const msg = String((error as { message?: unknown })?.message ?? error);
+      if (/does not exist|schema cache|Could not find the table/i.test(msg)) return [];
+      return null;
+    }
     return Array.isArray(data) ? (data as Row[]) : [];
   } catch {
     return null;
@@ -34,6 +40,7 @@ async function approvalsProjection(botId: string): Promise<{ approvals: BotProfi
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ botId }),
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
     const json = await res.json().catch(() => null);

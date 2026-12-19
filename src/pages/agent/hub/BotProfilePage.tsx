@@ -133,7 +133,14 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const empty = (title: string, body: string) => (
     <div className="bp-empty"><strong>{title}</strong><p>{body}</p></div>
   );
-  const failedNote = data && data.sourcesFailed.length > 0 && (
+  const tabSources: Record<ProfileTab, string[]> = {
+    activity: ["jobs", "team", "updates", "all"],
+    approvals: ["approvals", "all"],
+    browser: ["browser", "approvals", "all"],
+    scheduled: ["routines", "conversations", "all"],
+    identity: ["bot", "memory", "all"],
+  };
+  const failedNote = data && data.sourcesFailed.some((f) => tabSources[tab].includes(f)) && (
     <p className="bp-note" role="status">
       {L("Some of this couldn't load just now.", "في حاجات مقدرناش نجيبها دلوقتي.")}
       <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{L("Retry", "حاول تاني")}</button>

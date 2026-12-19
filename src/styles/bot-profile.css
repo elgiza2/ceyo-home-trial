@@ -313,3 +313,7 @@ html[data-theme="light"] .bp-danger { color: #c81e1e !important; }
 .bp-expand{padding-inline-start:2px}
 .bp-id-cards{gap:14px;margin-top:20px}
 .bp-section{margin-top:34px}
+
+/* Tabs must scroll, never shrink into overlap; skeletons stay slim. */
+.bp-tabs button{flex:0 0 auto}
+.bp-skeleton{height:56px;border-radius:16px}

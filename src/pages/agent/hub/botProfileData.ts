@@ -163,9 +163,19 @@ export function activityFromUpdates(rows: Row[], botId: string): ActivityItem[] 
 
 export function mergeActivity(...lists: ActivityItem[][]): ActivityItem[] {
   const seen = new Set<string>();
+  const seenContent = new Set<string>();
   return lists.flat()
-    .filter((a) => a.title && !seen.has(a.id) && (seen.add(a.id), true))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .filter((a) => {
+      if (!a.title || seen.has(a.id)) return false;
+      seen.add(a.id);
+      // Repeated identical acks/updates (same text + status, same day) are
+      // one activity, not a stack of duplicate "In progress" rows.
+      const key = `${a.status}|${a.title.trim().toLowerCase()}|${a.at.slice(0, 10)}`;
+      if (seenContent.has(key)) return false;
+      seenContent.add(key);
+      return true;
+    })
     .slice(0, 60);
 }
 
@@ -281,7 +291,8 @@ export function formatWhen(at: string, ar: boolean, now = Date.now()): string {
   const d = new Date(t);
   const today = new Date(now);
   const sameDay = d.toDateString() === today.toDateString();
-  const yesterday = new Date(now - 86_400_000).toDateString() === d.toDateString();
+  const y = new Date(today); y.setDate(y.getDate() - 1);
+  const yesterday = y.toDateString() === d.toDateString();
   const time = new Intl.DateTimeFormat(ar ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }).format(d);
   if (sameDay) return time;
   if (yesterday) return ar ? `امبارح ${time}` : `Yesterday ${time}`;
@@ -298,14 +309,18 @@ export function formatDate(at: string | null, ar: boolean): string {
 export interface DayGroup { key: "today" | "yesterday" | "earlier"; items: ActivityItem[] }
 
 export function groupActivityByDay(items: ActivityItem[], now = Date.now()): DayGroup[] {
-  const today = new Date(now).toDateString();
-  const yesterday = new Date(now - 86_400_000).toDateString();
+  const todayDate = new Date(now);
+  const today = todayDate.toDateString();
+  const y = new Date(todayDate); y.setDate(y.getDate() - 1);
+  const yesterday = y.toDateString();
   const groups: DayGroup[] = [
     { key: "today", items: [] }, { key: "yesterday", items: [] }, { key: "earlier", items: [] },
   ];
   for (const item of items) {
-    const day = new Date(item.at).toDateString();
-    groups[day === today ? 0 : day === yesterday ? 1 : 2].items.push(item);
+    const when = new Date(item.at);
+    const day = when.toDateString();
+    // Future-dated items belong with today, never buried under "earlier".
+    groups[day === today || when.getTime() > now ? 0 : day === yesterday ? 1 : 2].items.push(item);
   }
   return groups.filter((g) => g.items.length);
 }

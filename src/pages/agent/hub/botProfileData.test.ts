@@ -55,6 +55,10 @@ describe("activity mappers — this bot only", () => {
     ], "bot-a");
     expect(updates.map((u) => u.id)).toEqual(["update:m1"]);
   });
+  it("merge collapses repeated identical in-progress acks same day", () => {
+    const ack = (id: string, ago: number) => ({ id, title: "تمام، وصلتني وهعملها لك", detail: "", at: iso(ago), status: "queued", kind: "update" as const });
+    expect(mergeActivity([ack("update:1", 1000), ack("update:2", 2000), ack("update:3", 3000)])).toHaveLength(1);
+  });
   it("merge dedupes, sorts newest first and groups by day", () => {
     const merged = mergeActivity([act("completed", 1000), act("completed", 1000)], [act("running", 0), act("failed", 3 * 86_400_000)]);
     expect(merged.map((a) => a.status)).toEqual(["running", "completed", "failed"]);
