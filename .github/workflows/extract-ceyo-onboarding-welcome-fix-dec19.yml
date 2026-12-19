@@ -1,0 +1,36 @@
+name: Extract ceyo onboarding welcome fix dec19
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-onboarding-welcome-fix-dec19.zip'
+      - '.github/workflows/extract-ceyo-onboarding-welcome-fix-dec19.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip into repo
+        run: |
+          set -e
+          test -f ceyo-onboarding-welcome-fix-dec19.zip
+          echo "=== Zip contents ==="
+          unzip -l ceyo-onboarding-welcome-fix-dec19.zip
+          count=$(unzip -Z1 ceyo-onboarding-welcome-fix-dec19.zip | grep -v '/$' | wc -l)
+          echo "File count: $count"
+          test "$count" -eq 12
+          if unzip -Z1 ceyo-onboarding-welcome-fix-dec19.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then echo "Unsafe path in zip"; exit 1; fi
+          unzip -o ceyo-onboarding-welcome-fix-dec19.zip
+          rm -f ceyo-onboarding-welcome-fix-dec19.zip
+          rm -f .github/workflows/extract-ceyo-onboarding-welcome-fix-dec19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          echo "=== Changed files ==="
+          git status --short
+          git diff --cached --stat
+          git commit -m "Auto-apply ceyo onboarding welcome fix Dec 19: 12 files" || { echo "Nothing to commit"; exit 0; }
+          git push
