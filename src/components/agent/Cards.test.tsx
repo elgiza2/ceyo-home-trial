@@ -8,7 +8,7 @@ vi.mock("@/lib/agentsky/client", () => ({
   AgentApiError: class AgentApiError extends Error {},
 }));
 
-import { MediaCard } from "./Cards";
+import { MediaCard, PlanCard } from "./Cards";
 import type { MediaPayload } from "@/lib/agentsky/transcript";
 
 const base: MediaPayload = {
@@ -31,32 +31,58 @@ beforeEach(() => {
 describe("MediaCard image failures", () => {
   it("re-polls for fresh URLs after a failed load and shows the new image", async () => {
     render(<MediaCard media={base} lang="en" />);
-    const img = screen.getByAltText("a cat");
+    const img = document.querySelector("img")!;
     expect(img).toHaveAttribute("src", "https://example.com/bad.png");
     fireEvent.error(img);
-    await waitFor(() => expect(screen.getByAltText("a cat")).toHaveAttribute("src", "https://example.com/good.png"));
+    await waitFor(() => expect(document.querySelector("img")!).toHaveAttribute("src", "https://example.com/good.png"));
     expect(mocks.mediaStatus).toHaveBeenCalledTimes(1);
   });
 
-  it("shows retry + download instead of a broken icon when the fresh URLs fail too", async () => {
+  it("shows only the image: no buttons, links, or text", () => {
+    const { container } = render(<MediaCard media={base} lang="en" onAction={() => {}} />);
+    expect(container.querySelector("img")).toBeTruthy();
+    expect(container.querySelectorAll("button, a")).toHaveLength(0);
+    expect(container.textContent).toBe("");
+  });
+
+  it("shows a clean placeholder instead of a broken icon when fresh URLs fail too", async () => {
     mocks.mediaStatus.mockResolvedValue({ status: "COMPLETED", urls: ["https://example.com/bad.png"] });
-    render(<MediaCard media={base} lang="en" />);
-    fireEvent.error(screen.getByAltText("a cat"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument());
-    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("href", "https://example.com/bad.png");
-    expect(screen.queryByAltText("a cat")).toBeNull();
-    // The automatic re-poll already ran once; the fallback must not loop it.
+    const { container } = render(<MediaCard media={base} lang="en" />);
+    fireEvent.error(document.querySelector("img")!);
+    await waitFor(() => expect(container.querySelector("[data-img-generating]")).toBeTruthy());
+    expect(container.querySelectorAll("button, a")).toHaveLength(0);
+    expect(container.textContent).toBe("");
     expect(mocks.mediaStatus).toHaveBeenCalledTimes(1);
   });
+});
 
-  it("manual retry re-polls and shows the image when it recovers", async () => {
-    mocks.mediaStatus
-      .mockResolvedValueOnce({ status: "COMPLETED", urls: ["https://example.com/bad.png"] })
-      .mockResolvedValueOnce({ status: "COMPLETED", urls: ["https://example.com/good.png"] });
-    render(<MediaCard media={base} lang="en" />);
-    fireEvent.error(screen.getByAltText("a cat"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(screen.getByAltText("a cat")).toHaveAttribute("src", "https://example.com/good.png"));
+describe("PlanCard direction 1 timeline", () => {
+  const steps = [
+    { title: "Open site", status: "done" },
+    { title: "Sign in", status: "in_progress" },
+    { title: "Finish", status: "pending" },
+  ];
+  it("renders thin timeline without card box, with progress count", () => {
+    const { container } = render(<PlanCard title="Plan" steps={steps} lang="en" />);
+    expect(container.querySelector(".ag-plan--timeline")).toBeTruthy();
+    expect(container.querySelector(".ag-card")).toBeNull();
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(container.querySelectorAll(".ag-plan__step")).toHaveLength(3);
+    expect(container.querySelector(".is-running .ag-plan__spin")).toBeTruthy();
+  });
+  it("failed step shows retry and calls onRetry", () => {
+    const onRetry = vi.fn();
+    render(<PlanCard title="Plan" steps={[{ title: "Open", status: "done" }, { title: "Pay", status: "failed" }]} lang="en" onRetry={onRetry} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+  it("collapse toggles steps", () => {
+    const { container } = render(<PlanCard title="Plan" steps={steps} lang="ar" />);
+    fireEvent.click(screen.getByRole("button", { name: "اطوي الخطة" }));
+    expect(container.querySelector(".is-collapsed")).toBeTruthy();
+  });
+  it("all done shows Done", () => {
+    render(<PlanCard title="Plan" steps={[{ title: "A", status: "done" }]} lang="en" />);
+    expect(screen.getByText("Done")).toBeInTheDocument();
   });
 });

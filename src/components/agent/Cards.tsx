@@ -1,6 +1,6 @@
 /** @doc Interactive cards inside agent turns: images/videos, video proposal, question, approval, task and plan. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, FileText, Film, Lock, Check, ListTodo, ShieldCheck, Sparkles, Loader2, Maximize2, RefreshCw, Pencil, X } from "lucide-react";
+import { Download, FileText, Film, Lock, Check, ListTodo, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { agentApi, mediaStatus, AgentApiError, type AgentRequest, type MediaModelInfo } from "@/lib/agentsky/client";
 import type { MediaPayload, VideoProposal } from "@/lib/agentsky/transcript";
 import { ImageGeneratingPlaceholder, RevealImage } from "@/components/chat/RevealImage";
@@ -19,8 +19,6 @@ function ratio(aspect?: string) {
 
 export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPayload; lang: Lang; aspect?: string; onAction?: (text: string) => void }) {
   const [lightbox, setLightbox] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [editText, setEditText] = useState("");
   const [status, setStatus] = useState(media.status);
   const [urls, setUrls] = useState<string[]>(media.urls ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +86,9 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
 
   return (
     <div className="ag-card ag-fade-in max-w-[520px]">
-      {failed ? (
+      {failed && !isVideo ? (
+        <div className="ag-media overflow-hidden" style={{ aspectRatio: ratio(aspect) }}><ImageGeneratingPlaceholder aspectRatio={ratio(aspect)} borderRadius={0} /></div>
+      ) : failed ? (
         <div className="ag-media p-8 text-center text-sm text-[color:var(--ag-muted)]" style={{ aspectRatio: "16 / 9" }}>
           {error || tr(lang, "This one didn't work. Ask me to try again.", "دي معرفتش تخلص. اطلب مني أجرب تاني.")}
         </div>
@@ -102,7 +102,7 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
           <div className="ag-media__shine" />
           <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-white/10 via-transparent to-black/20" />
           </>}
-          <div className="relative flex w-full max-w-[280px] flex-col items-center gap-3 px-6 text-sm font-medium">
+          {isVideo && <div className="relative flex w-full max-w-[280px] flex-col items-center gap-3 px-6 text-sm font-medium">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-black/45 text-white backdrop-blur">
               {isVideo ? <Film size={20} /> : <Sparkles size={20} />}
             </span>
@@ -113,23 +113,16 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
               <div className="ag-media__progress h-full w-1/3 rounded-full bg-white/85" />
             </div>
             <p className="line-clamp-2 text-center text-[12px] font-normal opacity-75">{media.prompt}</p>
-          </div>
+          </div>}
         </div>
       ) : allFailed ? (
-        <div className="ag-media flex flex-col items-center justify-center gap-3 p-8 text-center text-sm text-[color:var(--ag-muted)]" style={{ aspectRatio: "16 / 9" }}>
-          <p>{tr(lang, "This image couldn't be loaded.", "الصورة دي معرفتش تتحمل.")}</p>
-          <span className="flex flex-wrap items-center justify-center gap-2">
-            <button type="button" onClick={() => void refresh(true)} className="rounded-full border border-[color:var(--ag-line)] px-4 py-2 text-sm font-medium text-[color:var(--ag-ink)]">{tr(lang, "Try again", "حاول تاني")}</button>
-            <a href={urls[0]} download={`megsy-${media.runId}-0.png`} target="_blank" rel="noreferrer" className="rounded-full border border-[color:var(--ag-line)] px-4 py-2 text-sm font-medium text-[color:var(--ag-ink)]">{tr(lang, "Download", "تحميل")}</a>
-          </span>
-        </div>
+        <div className="ag-media overflow-hidden" style={{ aspectRatio: ratio(aspect) }}><ImageGeneratingPlaceholder aspectRatio={ratio(aspect)} borderRadius={0} /></div>
       ) : (
         <div className={`grid ${cols} gap-[2px]`}>
           {urls.map((u, i) => (
             <div key={`${u}:${retryNonce}`} className="ag-media group" style={{ aspectRatio: ratio(aspect) }}>
-              {isVideo ? <video src={u} controls playsInline loop /> : <button type="button" className="block h-full w-full" aria-label={tr(lang, "View full size", "عرض بالحجم الكامل")} onClick={() => setLightbox(u)}><RevealImage fill borderRadius={0} src={u} alt={media.prompt} onError={() => onImgError(u)} /></button>}
-              {!isVideo && <button type="button" onClick={() => setLightbox(u)} aria-label={tr(lang, "Fullscreen", "ملء الشاشة")} className="absolute start-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 focus:opacity-100"><Maximize2 size={16} /></button>}
-              <a
+              {isVideo ? <video src={u} controls playsInline loop /> : <span className="block h-full w-full" onClick={() => setLightbox(u)}><RevealImage fill borderRadius={0} src={u} alt="" onError={() => onImgError(u)} /></span>}
+              {isVideo && <a
                 href={u}
                 download={`ceyo-${media.runId}-${i}.${isVideo ? "mp4" : u.startsWith("data:image/svg") ? "svg" : "png"}`}
                 target="_blank"
@@ -138,30 +131,15 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
                 aria-label={tr(lang, "Download", "تحميل")}
               >
                 <Download size={16} />
-              </a>
+              </a>}
             </div>
           ))}
         </div>
       )}
-      <div className="flex items-center gap-2 px-3.5 py-2.5 text-[12.5px] text-[color:var(--ag-muted)]">
-        {isVideo ? <Film size={13} /> : <Sparkles size={13} />}
-        <span className="min-w-0 flex-1 truncate">{media.prompt}</span>
-        {!isVideo && onAction && urls.length > 0 && !pending && <>
-          <button type="button" className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 font-medium" onClick={() => onAction(tr(lang, `Draw it again, a fresh variation: ${media.prompt}`, `ارسمها تاني بنسخة جديدة: ${media.prompt}`))}><RefreshCw size={13} />{tr(lang, "Again", "تاني")}</button>
-          <button type="button" className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 font-medium" onClick={() => setEditing((v) => !v)}><Pencil size={13} />{tr(lang, "Edit", "عدّل")}</button>
-        </>}
-      </div>
-      {editing && onAction && (
-        <div className="flex gap-2 px-3.5 pb-3">
-          <input value={editText} onChange={(e) => setEditText(e.target.value)} placeholder={tr(lang, "What should change?", "عايز تعدل إيه؟")} className="min-w-0 flex-1 rounded-full border border-[color:var(--ag-line)] bg-transparent px-3 py-2 text-sm" />
-          <button type="button" disabled={!editText.trim()} className="shrink-0 rounded-full bg-[#ec4899] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40" onClick={() => { onAction(tr(lang, `Edit this image (${media.prompt}): ${editText.trim()}`, `عدّل الصورة دي (${media.prompt}): ${editText.trim()}`)); setEditing(false); setEditText(""); }}>{tr(lang, "Draw", "ارسم")}</button>
-        </div>
-      )}
+      {isVideo && <div className="flex items-center gap-2 px-3.5 py-2.5 text-[12.5px] text-[color:var(--ag-muted)]"><Film size={13} /><span className="min-w-0 flex-1 truncate">{media.prompt}</span></div>}
       {lightbox && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-[90] grid place-items-center bg-black/92 p-4" onClick={() => setLightbox(null)}>
-          <img src={lightbox} alt={media.prompt} className="max-h-[92vh] max-w-full rounded-2xl object-contain" />
-          <button type="button" aria-label={tr(lang, "Close", "اقفل")} className="absolute end-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white"><X size={20} /></button>
-          <a href={lightbox} download={`ceyo-${media.runId}.${lightbox.startsWith("data:image/svg") ? "svg" : "png"}`} onClick={(e) => e.stopPropagation()} className="absolute bottom-5 flex items-center gap-2 rounded-full bg-[#ec4899] px-5 py-2.5 text-sm font-semibold text-white"><Download size={16} />{tr(lang, "Download", "تحميل")}</a>
+          <img src={lightbox} alt="" className="max-h-[92vh] max-w-full rounded-2xl object-contain" />
         </div>
       )}
     </div>
@@ -396,28 +374,54 @@ export function TaskCard({ title, dueAt, lang, onOpen }: { title: string; dueAt:
   );
 }
 
-export function PlanCard({ title, steps, lang }: { title: string; steps: { title: string; status: string }[]; lang: Lang }) {
-  const done = steps.filter((s) => s.status === "done").length;
+type PlanStepState = "done" | "running" | "failed" | "pending";
+function planStepState(status: string): PlanStepState {
+  const s = String(status || "").toLowerCase();
+  if (["done", "completed", "complete", "succeeded", "success"].includes(s)) return "done";
+  if (["in_progress", "in-progress", "running", "working", "active"].includes(s)) return "running";
+  if (["failed", "failure", "error", "timed_out", "cancelled", "canceled"].includes(s)) return "failed";
+  return "pending";
+}
+
+/* Direction 1 (owner pick Dec 19): thin timeline, no background box.
+   A hairline rail connects step dots; progress is a 2px gradient bar. */
+export function PlanCard({ title, steps, lang, onRetry }: { title: string; steps: { title: string; status: string }[]; lang: Lang; onRetry?: () => void }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const states = steps.map((s) => planStepState(s.status));
+  const done = states.filter((s) => s === "done").length;
+  const failed = states.some((s) => s === "failed");
   const all = steps.length > 0 && done === steps.length;
+  const live = !all && !failed && states.some((s) => s === "running");
   return (
-    <div className="ag-card ag-fade-in ag-plan max-w-[560px]" data-complete={all}>
-      <div className="ag-card__head justify-between">
-        <span className="flex min-w-0 items-center gap-2">
-          {all && <span className="ag-plan-tick ag-plan-tick--lg"><Check size={12} strokeWidth={3} /></span>}
-          <span className="truncate">{title || tr(lang, "Plan", "الخطة")}</span>
+    <div className={`ag-plan ag-plan--timeline ag-fade-in${collapsed ? " is-collapsed" : ""}`} data-complete={all} data-failed={failed}>
+      <div className="ag-plan__head">
+        <span className="ag-plan__title">
+          <span className={`ag-plan__dot${all ? " is-done" : failed ? " is-failed" : live ? " is-live" : ""}`} aria-hidden />
+          <span>{title || tr(lang, "Plan", "الخطة")}</span>
         </span>
-        <span className="text-[12.5px] font-normal text-[color:var(--ag-muted)]">{all ? tr(lang, "Done", "خلصت") : `${done}/${steps.length}`}</span>
+        <span className="ag-plan__count">{all ? tr(lang, "Done", "خلصت") : `${done}/${steps.length}`}</span>
+        <button type="button" className="ag-plan__collapse" aria-expanded={!collapsed} aria-label={tr(lang, collapsed ? "Expand plan" : "Collapse plan", collapsed ? "افتح الخطة" : "اطوي الخطة")} onClick={() => setCollapsed((v) => !v)}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden><path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
       </div>
-      <div className="ag-plan-bar"><span style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%` }} /></div>
-      <div className="ag-card__body space-y-2">
-        {steps.map((s, i) => (
-          <div key={i} className="flex items-start gap-2.5 text-[13.5px]" data-status={s.status}>
-            {s.status === "done" ? <span className="ag-plan-tick"><Check size={11} strokeWidth={3} /></span>
-              : s.status === "in_progress" ? <span className="ag-plan-live" aria-label={tr(lang, "Working", "شغال")} />
-              : <span className="ag-plan-todo" />}
-            <span className={s.status === "done" ? "text-[color:var(--ag-muted)]" : s.status === "in_progress" ? "font-medium" : ""}>{s.title}</span>
-          </div>
-        ))}
+      <div className="ag-plan__bar" role="progressbar" aria-valuenow={done} aria-valuemax={steps.length}><span style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%` }} /></div>
+      <div className="ag-plan__steps">
+        {steps.map((s, i) => {
+          const state = states[i];
+          return (
+            <div key={i} className={`ag-plan__step is-${state}`} data-status={state}>
+              <span className="ag-plan__ic" aria-label={state === "running" ? tr(lang, "Working", "شغال") : state === "failed" ? tr(lang, "Failed", "فشلت") : undefined}>
+                {state === "done" ? <Check size={11} strokeWidth={3} />
+                  : state === "running" ? <span className="ag-plan__spin" />
+                  : state === "failed" ? "!" : null}
+              </span>
+              <span className="ag-plan__txt">{s.title}</span>
+              {state === "failed" && onRetry && (
+                <button type="button" className="ag-plan__retry" onClick={onRetry}>{tr(lang, "Retry", "حاول تاني")}</button>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
