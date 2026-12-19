@@ -35,7 +35,6 @@ const brainPreview = {
     { id: "m1", content: "بيحب الجري الصبح", bot_id: "bot-a", kind: "preference" },
     { id: "m2", content: "Shared fact", bot_id: null, kind: "fact" },
   ],
-  skills: [{ id: "s1", name: "Weekly report", description: "When I ask", instructions: "steps", enabled: true }],
 };
 
 function renderPage(over: Record<string, unknown> = {}) {
@@ -55,6 +54,10 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getAllByRole("heading", { name: "Layla" })).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("Working");
     expect(screen.getByText("Today")).toBeTruthy();
+    expect(container.querySelector(".bp-status i")).toBeNull();
+    expect(container.querySelector(".bp-chip")).toBeNull();
+    expect(container.querySelector(".bp-progress")).toBeTruthy();
+    expect(screen.queryByText("Skills")).toBeNull();
     expect(screen.getByText("Build my workout plan")).toBeTruthy();
   });
 
@@ -63,8 +66,11 @@ describe("BotProfilePage phase 6", () => {
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.getAttribute("aria-label")))
       .toEqual(["Activity", "Approvals", "Browser tasks", "Scheduled", "Identity"]);
-    fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
+    const approvalsTab = screen.getByRole("tab", { name: "Approvals" });
+    expect(approvalsTab.querySelector("i, .bp-dot, .bp-badge")).toBeNull();
+    fireEvent.click(approvalsTab);
     expect(screen.getByText("Browser action on example.com")).toBeTruthy();
+    expect(screen.queryByText("Skills")).toBeNull();
     expect(screen.getByText("Waiting for approval")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Browser tasks" }));
     expect(screen.getByText("example.com")).toBeTruthy();

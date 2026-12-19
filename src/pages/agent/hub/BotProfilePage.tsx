@@ -10,16 +10,15 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, Bell, Brain, CalendarClock, ChevronLeft, ChevronRight, Copy, Fingerprint,
-  Globe, Library, Monitor, Pause, Pencil, Play, Plus, Share2, ShieldCheck,
-  Sparkles, Star, Trash2, X,
+  ChevronLeft, ChevronRight, Copy,
+  Pause, Pencil, Play, Plus, Share2, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { useUserLang } from "@/lib/authI18n";
 import { ResourceList } from "@/components/agent/ResourceList";
 import { BotAvatar } from "./HubParts";
-import { MemoryBank, SkillsList } from "./BotBrain";
+import { MemoryBank } from "./BotBrain";
 import {
   PROFILE_TABS, deriveLiveStatus, formatDate, formatWhen, groupActivityByDay,
   isActiveStatus, recurrenceLabel, shareCardText, statusLabel,
@@ -30,10 +29,6 @@ import { MorningRecordCard } from "./MorningRecordCard";
 import type { MorningSettings } from "@/lib/ceyo/morningRecord";
 import "@/styles/bot-profile.css";
 
-const TAB_ICONS: Record<ProfileTab, typeof Activity> = {
-  activity: Activity, approvals: ShieldCheck, browser: Globe,
-  scheduled: CalendarClock, identity: Fingerprint,
-};
 const TAB_LABELS: Record<ProfileTab, [string, string]> = {
   activity: ["Activity", "النشاط"],
   approvals: ["Approvals", "الموافقات"],
@@ -59,8 +54,8 @@ export interface BotProfilePageProps {
   /** Preview-only brain data; omitted in the product (real loads). */
   brainPreview?: {
     memories: { id: string; content: string; bot_id: string | null; kind: string }[];
-    skills: { id: string; name: string; description: string; instructions: string; enabled: boolean }[];
   };
+  onStopWork?: () => void;
   onToggleRoutine?: (item: ScheduledItem) => Promise<boolean>;
   onSaveMorning?: (settings: MorningSettings) => Promise<boolean>;
   onTestMorning?: () => Promise<string>;
@@ -159,16 +154,13 @@ export function BotProfilePage(props: BotProfilePageProps) {
         <div className="bp-list">
           {group.items.map((item) => (
             <div className="bp-row" key={item.id}>
-              <span className="bp-row-icon" data-active={isActiveStatus(item.status)}>
-                {item.kind === "team" ? <Sparkles size={18} /> : <Activity size={18} />}
-              </span>
               <span className="bp-row-main">
                 <span className="bp-row-title" dir="auto">{item.title}</span>
                 {item.detail && <span className="bp-row-detail" dir="auto">{item.detail}</span>}
               </span>
               <span className="bp-row-meta">
                 <span className="bp-row-time">{formatWhen(item.at, ar)}</span>
-                <span className="bp-chip" data-tone={chipTone(item.status)}>{statusLabel(item.status, ar)}</span>
+                <span className="bp-status-text" data-tone={chipTone(item.status)}>{statusLabel(item.status, ar)}</span>
               </span>
             </div>
           ))}
@@ -184,14 +176,13 @@ export function BotProfilePage(props: BotProfilePageProps) {
       <div className="bp-list">
         {data.approvals.map((item) => (
           <div className="bp-row" key={item.id}>
-            <span className="bp-row-icon" data-active={item.status === "pending"}><ShieldCheck size={18} /></span>
             <span className="bp-row-main">
               <span className="bp-row-title" dir="auto">{item.title}</span>
               {item.detail && <span className="bp-row-detail" dir="ltr">{item.detail}</span>}
             </span>
             <span className="bp-row-meta">
               <span className="bp-row-time">{formatWhen(item.at, ar)}</span>
-              <span className="bp-chip" data-tone={chipTone(item.status)}>{statusLabel(item.status, ar)}</span>
+              <span className="bp-status-text" data-tone={chipTone(item.status)}>{statusLabel(item.status, ar)}</span>
             </span>
           </div>
         ))}
@@ -207,7 +198,6 @@ export function BotProfilePage(props: BotProfilePageProps) {
           <div className="bp-list">
             {data.browser.map((item) => (
               <div className="bp-row" key={item.id}>
-                <span className="bp-row-icon" data-active={item.status === "running"}><Globe size={18} /></span>
                 <span className="bp-row-main">
                   <span className="bp-row-title" dir="auto">
                     {item.title || L("Browser is open now", "متصفح البوت مفتوح دلوقتي")}
@@ -216,7 +206,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
                 </span>
                 <span className="bp-row-meta">
                   <span className="bp-row-time">{formatWhen(item.at, ar)}</span>
-                  <span className="bp-chip" data-tone={chipTone(item.status)}>{statusLabel(item.status, ar)}</span>
+                  <span className="bp-status-text" data-tone={chipTone(item.status)}>{statusLabel(item.status, ar)}</span>
                 </span>
               </div>
             ))}
@@ -274,21 +264,15 @@ export function BotProfilePage(props: BotProfilePageProps) {
         </button>
       </div>
 
-      <h3 className="bp-section">{L("Skills", "المهارات")}</h3>
-      <SkillsList botId={agent.id}
-        initialCustom={props.brainPreview?.skills}
-        initialLook={props.brainPreview ? {} : undefined} />
 
       <h3 className="bp-section">{L("More", "حاجات تانية")}</h3>
       <div className="bp-list">
         <button type="button" className="bp-row" onClick={() => setSub("library")}>
-          <span className="bp-row-icon"><Library size={18} /></span>
           <span className="bp-row-main"><span className="bp-row-title">{L("Library", "المكتبة")}</span></span>
           <ChevronRight size={18} className="bp-row-chev" />
         </button>
         {props.onComputer && (
           <button type="button" className="bp-row" onClick={props.onComputer}>
-            <span className="bp-row-icon"><Monitor size={18} /></span>
             <span className="bp-row-main"><span className="bp-row-title">{L("Computer", "الكمبيوتر")}</span></span>
             <ChevronRight size={18} className="bp-row-chev" />
           </button>
@@ -299,19 +283,16 @@ export function BotProfilePage(props: BotProfilePageProps) {
             try { localStorage.setItem(`ceyo_bot_notify:${agent.id}`, next ? "1" : "0"); } catch { /* storage unavailable */ }
             return next;
           })}>
-          <span className="bp-row-icon"><Bell size={18} /></span>
           <span className="bp-row-main"><span className="bp-row-title">{L("Notifications", "الإشعارات")}</span></span>
-          <span className="bp-chip">{notify ? L("On", "شغالة") : L("Off", "مقفولة")}</span>
+          <span className="bp-status-text">{notify ? L("On", "شغالة") : L("Off", "مقفولة")}</span>
         </button>
         {props.onMakePrimary && (
           <button type="button" className="bp-row" onClick={props.onMakePrimary}>
-            <span className="bp-row-icon"><Star size={18} /></span>
             <span className="bp-row-main"><span className="bp-row-title">{L("Make primary bot", "اجعله البوت الأساسي")}</span></span>
           </button>
         )}
         {props.onDelete && (
           <button type="button" className="bp-row" onClick={props.onDelete}>
-            <span className="bp-row-icon"><Trash2 size={18} /></span>
             <span className="bp-row-main"><span className="bp-row-title bp-danger">{L("Delete bot", "حذف البوت")}</span></span>
           </button>
         )}
@@ -401,10 +382,14 @@ export function BotProfilePage(props: BotProfilePageProps) {
         <h1 className="bp-name" dir="auto">{agent.name}</h1>
         {liveLabel && (
           <span className="bp-status" data-live={live.status} role="status">
-            <i aria-hidden />{liveLabel}
+            {liveLabel}
           </span>
         )}
         {liveDetail && <p className="bp-status-detail">{liveDetail}</p>}
+        {liveLabel && <div className="bp-progress" role="progressbar" aria-label={liveLabel}><i /></div>}
+        {liveLabel && props.onStopWork && (
+          <button type="button" className="bp-stop" onClick={props.onStopWork}>{L("Stop", "إيقاف")}</button>
+        )}
       </div>
 
       {sub ? (
@@ -415,17 +400,15 @@ export function BotProfilePage(props: BotProfilePageProps) {
         <>
           <div className="bp-tabs" role="tablist" aria-label={L("Bot profile sections", "أقسام ملف البوت")} onKeyDown={onTabKey}>
             {PROFILE_TABS.map((t) => {
-              const Icon = TAB_ICONS[t];
               return (
                 <button key={t} id={`bp-tab-${t}`} type="button" role="tab"
                   aria-selected={tab === t} aria-label={TAB_LABELS[t][ar ? 1 : 0]}
                   data-active={tab === t} onClick={() => setTab(t)}>
-                  <Icon size={21} aria-hidden />
+                  {TAB_LABELS[t][ar ? 1 : 0]}
                 </button>
               );
             })}
           </div>
-          <p className="bp-tab-label">{TAB_LABELS[tab][ar ? 1 : 0]}</p>
           <div className="bp-panel" role="tabpanel" aria-label={TAB_LABELS[tab][ar ? 1 : 0]}>
             {failedNote}
             {tab === "activity" && activityPanel}
@@ -483,7 +466,6 @@ function AutoExtractToggle({ ar, value, onChange }: {
   if (on === null) return null;
   return (
     <div className="bp-toggle-row">
-      <span className="bp-row-icon"><Brain size={18} /></span>
       <span className="bp-row-main">
         <strong>{L("Automatic memory", "الحفظ التلقائي")}</strong>
         <small>{L("Save important facts from your chats automatically.",
@@ -543,7 +525,6 @@ function ScheduledPanel({ ar, loading, items, onToggle, empty, morning, onSaveMo
                   <div key={item.id}>
                     <button type="button" className="bp-row" aria-expanded={open}
                       onClick={() => setOpenId(open ? null : item.id)}>
-                      <span className="bp-row-icon" data-active={state === "running"}><CalendarClock size={18} /></span>
                       <span className="bp-row-main">
                         <span className="bp-row-title" dir="auto">{item.title}</span>
                         <span className="bp-row-detail">
@@ -554,7 +535,7 @@ function ScheduledPanel({ ar, loading, items, onToggle, empty, morning, onSaveMo
                         </span>
                       </span>
                       <span className="bp-row-meta">
-                        <span className="bp-chip" data-tone={state === "running" ? "active" : state === "overdue" ? "bad" : undefined}>
+                        <span className="bp-status-text" data-tone={state === "running" ? "active" : state === "overdue" ? "bad" : undefined}>
                           {statusLabel(state, ar)}
                         </span>
                       </span>

@@ -289,3 +289,27 @@ html[data-theme="light"] .bp-danger { color: #c81e1e !important; }
 .bp-morning-note, .bp-morning-last {
   margin: 0; color: var(--bp-mute); font-size: 13px; line-height: 1.5;
 }
+
+/* Direction 2 — open: wide card, huge whitespace, no dots/badges/skills. */
+.bp-hero{margin:18px 16px 0;padding:38px 24px 34px;border:1px solid var(--bp-line);border-radius:36px;background:var(--bp-card)}
+.bp-name{font-size:34px;margin-top:20px}
+.bp-status{border:0;background:transparent;padding:0;min-height:0;font-size:15px}
+.bp-status i{display:none}
+.bp-progress{width:min(280px,80%);height:3px;margin-top:22px;border-radius:99px;background:var(--bp-line);overflow:hidden}
+.bp-progress i{display:block;width:40%;height:100%;border-radius:99px;background:var(--bp-pink);animation:bpSlide 1.4s ease-in-out infinite}
+@keyframes bpSlide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){.bp-progress i{animation:none;width:100%}}
+.bp-stop{margin-top:18px;min-height:44px;padding:0 22px;border:1px solid var(--bp-line);border-radius:999px;background:transparent;color:var(--bp-ink);font-weight:700}
+.bp-tabs{margin:26px 16px 4px;background:transparent;border:0;padding:0;gap:6px;overflow-x:auto;scrollbar-width:none}
+.bp-tabs button{min-height:44px;padding:0 14px;font-size:14px;font-weight:650;white-space:nowrap}
+.bp-tabs button[data-active="true"]{background:var(--bp-card2)}
+.bp-panel{padding:22px 20px 56px}
+.bp-row{min-height:64px;padding:18px 2px;align-items:center}
+.bp-row-icon{display:none}
+.bp-chip,.bp-status-text{padding:0;border-radius:0;background:transparent!important;font-size:12.5px;font-weight:650;color:var(--bp-mute);white-space:nowrap}
+.bp-status-text[data-tone="active"]{color:var(--bp-pink)}
+.bp-status-text[data-tone="bad"]{color:#ff6961}
+.bp-status-text[data-tone="ok"]{color:#30d158}
+.bp-expand{padding-inline-start:2px}
+.bp-id-cards{gap:14px;margin-top:20px}
+.bp-section{margin-top:34px}
