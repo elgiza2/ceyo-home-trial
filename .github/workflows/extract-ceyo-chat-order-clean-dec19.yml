@@ -21,8 +21,8 @@ jobs:
           unzip -o ceyo-chat-order-clean-dec19.zip
           rm -f src/pages/agent/hub/HubPromoCards.tsx
           rm -f src/styles/hub-promo.css
-          find . -path ./.git -prune -o -name 'HubPromoCards.tsx' -print -delete
-          find . -path ./.git -prune -o -name 'hub-promo.css' -print -delete
+          find src -name 'HubPromoCards.tsx' -delete
+          find src -name 'hub-promo.css' -delete
           rm -f ceyo-chat-order-clean-dec19.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
