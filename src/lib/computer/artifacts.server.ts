@@ -62,3 +62,16 @@ export async function exportArtifact(computer: Computer, userId: string, raw: un
   exportedPaths.get(computer)!.add(input.path);
   return JSON.stringify({ type: "ceyo.file", id, name, mime: input.mime, size: bytes.byteLength, artifact: true, instruction: "File saved privately; the chat displays its download card." });
 }
+
+/** Save raw bytes (e.g. a browser screenshot) as a private artifact. */
+export async function exportBytesArtifact(userId: string, bytes: Uint8Array, name: string, mime: string, botId?: string | null) {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const id = crypto.randomUUID();
+  const displayName = nameWithExtension(name, mime);
+  const path = artifactStoragePath(userId, id, displayName, mime);
+  const upload = await db.storage.from("agent-artifacts").upload(path, bytes, { contentType: mime });
+  if (upload.error) throw new Error(`Could not save screenshot: ${String(upload.error.message || upload.error).slice(0, 200)}`);
+  const saved = await db.from("agent_artifacts").insert({ id, user_id: userId, name: displayName, mime, size_bytes: bytes.byteLength, storage_path: path, bot_id: botId ?? null });
+  if (saved.error) { await db.storage.from("agent-artifacts").remove([path]); throw new Error(`Could not register screenshot: ${String(saved.error.message || saved.error).slice(0, 200)}`); }
+  return { id, name: displayName, mime, size: bytes.byteLength };
+}

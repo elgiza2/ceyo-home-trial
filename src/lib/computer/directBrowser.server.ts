@@ -73,9 +73,20 @@ export async function directBrowser(connectUrl: string, input: z.infer<typeof br
       await page("Input.dispatchMouseEvent", { type: "mouseReleased", x: input.x, y: input.y, button: "left", clickCount: 1 });
     }
     if (input.action === "type_text") await page("Input.insertText", { text: input.value || "" });
+    // Let click/fill/press/type effects paint before observing/capturing.
+    if (["click", "fill", "press", "click_at", "type_text"].includes(input.action)) await new Promise(resolve => setTimeout(resolve, 450));
     const observation = await evaluate(`({url:location.href,text:(document.body?.innerText||'').slice(0,12000),controls:Array.from(document.querySelectorAll('input,button,a,textarea,select')).slice(0,80).map(e=>({tag:e.tagName,id:e.id,name:e.name,type:e.type,text:(e.innerText||e.getAttribute('aria-label')||'').slice(0,100)}))})`);
-    if (input.action === "look") observation.shot = (await page("Page.captureScreenshot", { format: "jpeg", quality: 60 })).data;
-    return observation as { url: string; shot?: string; text: string; controls: unknown[] };
+    // Screenshot after EVERY browser step, not only look: the user sees the
+    // current site state in chat after each action. Retry once smaller;
+    // failure is reported as shotError instead of failing the action.
+    for (const quality of [72, 45]) {
+      try {
+        const shot = (await page("Page.captureScreenshot", { format: "jpeg", quality, captureBeyondViewport: false })).data;
+        if (typeof shot === "string" && shot.length > 100) { observation.shot = shot; break; }
+        observation.shotError = "Screenshot capture returned no image";
+      } catch (error) { observation.shotError = String(error).slice(0, 200); }
+    }
+    return observation as { url: string; shot?: string; shotError?: string; text: string; controls: unknown[] };
   } finally { fail(); socket.close(); }
 }
 

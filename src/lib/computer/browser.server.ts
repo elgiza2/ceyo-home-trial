@@ -4,6 +4,7 @@ import { directBrowser } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
 import { hyperbrowser, hyperbrowserCanFallback, hyperbrowserConnectUrl } from "./hyperbrowser.server";
 import { userErrorText } from "@/lib/errors";
+import { exportBytesArtifact } from "./artifacts.server";
 
 const API = "https://api.browserbase.com/v1";
 const PROVIDER_STATUS: Record<number, string> = {
@@ -258,21 +259,43 @@ export function createBotBrowser(userId: string, botId: string) {
         }
       }
       lastActionAt = Date.now();
+      // Save + attach a screenshot after every step. Capture/save failure
+      // never fails the action: the card says so and the text result stands.
+      const { shot: shotB64, shotError, ...safeResult } = result as any;
+      let screenshot: { id: string; name: string; mime: string; size: number } | null = null;
+      let screenshotError = shotError ? String(shotError).slice(0, 200) : null;
+      if (typeof shotB64 === "string" && shotB64.length > 100) {
+        try {
+          const bytes = Uint8Array.from(atob(shotB64), (c) => c.charCodeAt(0));
+          screenshot = await exportBytesArtifact(userId, bytes, `screenshot-${input.action}-${Date.now()}.jpg`, "image/jpeg", botId);
+        } catch (error) { screenshotError = String(error).slice(0, 200); }
+      } else if (!screenshotError) screenshotError = "Screenshot capture returned no image";
+      const shotCard = { screenshot, screenshotError, action: input.action, site: safeResult.url || input.url };
       if (input.action === "look") {
-        const shot = result;
-        if (!shot.shot) throw new Error("Could not capture the page");
-        return JSON.stringify({ url: shot.url, view: await describeScreen(shot.shot, input.question) });
+        if (!shotB64) return JSON.stringify({ type: "ceyo.widget", widget: "screenshot", data: shotCard, result: safeResult, instruction: "Screenshot capture failed this step; the text observation is shown instead. Tell the user briefly and continue." });
+        let view = "";
+        try { view = await describeScreen(shotB64, input.question); } catch { view = "Vision description unavailable; screenshot is shown to the user."; }
+        return JSON.stringify({ type: "ceyo.widget", widget: "screenshot", data: shotCard, url: safeResult.url, view, result: safeResult, instruction: "A screenshot of the current page is shown to the user in chat." });
       }
-      if (input.action === "login" || input.action === "show_user" || input.action === "open_internal") {
+      if (input.action === "login" || input.action === "show_user") {
         const liveUrl = await current.liveUrl();
         if (typeof liveUrl !== "string" || !liveUrl.startsWith("https://")) throw new Error("Browser sign-in view unavailable");
         handoff = true;
-        if (input.action === "open_internal") {
-        return JSON.stringify({ type: "ceyo.widget", widget: "internal_browser", data: { url: liveUrl, site: input.url, task: input.question }, instruction: "The Ceyo internal browser is now open inside the chat and the user is watching it live. Keep driving it yourself with navigate/read/click/fill/look; the user can take over, hand control back, or stop at any moment, and you will be told if they do. For passwords, one-time codes, CAPTCHA or card details, stop and let the user enter them in the window; never ask for them in chat." });
+        return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question, ...shotCard }, instruction: "A live browser card with an I'm done button is shown to this user. They sign in, enter any one-time code, or solve the check themselves in that window. Stop and wait; never ask for their password or code in chat, and never type codes yourself. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
       }
-      return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, instruction: "A live browser card with an I'm done button is shown to this user. They sign in, enter any one-time code, or solve the check themselves in that window. Stop and wait; never ask for their password or code in chat, and never type codes yourself. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
+      // Computer card: every navigation surfaces the live window in chat
+      // (same card updates in place), not only sign-in handoffs. Without
+      // this the bot could claim "I opened it" with nothing for the user
+      // to see or take over. Fail-soft: no live view, plain result.
+      if (input.action === "navigate") {
+        try {
+          const liveUrl = await current.liveUrl();
+          if (typeof liveUrl === "string" && liveUrl.startsWith("https://")) {
+            return JSON.stringify({ type: "ceyo.widget", widget: "computer", data: { cardId: `computer:${current.id}`, url: liveUrl, site: input.url, status: "live", ...shotCard }, result: safeResult, instruction: "A live computer card is shown to this user in chat; they can watch and take control. Keep working; do not repeat the card or ask them to open the site themselves." });
+          }
+        } catch { /* live view unavailable: keep the plain result */ }
       }
-      return JSON.stringify(result);
+      return JSON.stringify({ type: "ceyo.widget", widget: "screenshot", data: shotCard, result: safeResult, instruction: screenshot ? "A screenshot of the current page after this step is shown to the user in chat." : "Screenshot capture failed this step; tell the user briefly and continue with the text result." });
     },
     async close() {
       if (uncertain) return; // an unconfirmed provider start keeps the lease until it expires

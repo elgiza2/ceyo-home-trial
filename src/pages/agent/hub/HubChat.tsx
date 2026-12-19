@@ -72,6 +72,7 @@ import { WalletApprovalCard } from "@/components/agent/WalletApprovalCard";
 import { WalletBalanceCard } from "@/components/agent/WalletBalanceCard";
 import { SocialResultsCard } from "@/components/agent/SocialResultsCard";
 import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
+import { ComputerCard } from "@/components/agent/ComputerCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
 import { saveDocument } from "@/lib/ceyo/resources";
 import { toast as notify } from "sonner";
@@ -952,7 +953,7 @@ export function HubChat({
                       ) : (
                       <ReportTargetScope target={{ messageId: b.messageId, botId: speaker.id, sessionId, excerpt: b.text }}><div className="cx-agent-body">
                         {shouldShowAuthor({ isGroup: Boolean(group), speakerId: speaker.id, prevRole: prev?.role ?? null, prevSpeakerId: prev?.speaker?.id ?? null }) && <span className="cx-author" dir="auto">{b.speaker?.name || title}</span>}
-                        {b.lastPart && b.turn.cards?.filter((c: any) => c.kind === "plan").map((c: any) => <PlanCard key={c.id} title={c.title} steps={c.steps} lang={lang} />)}
+                        {b.lastPart && b.turn.cards?.filter((c: any) => c.kind === "plan").map((c: any) => <PlanCard key={c.id} title={c.title} steps={c.steps} lang={lang} onRetry={!demo && sessionId ? () => void s.retryReply() : undefined} />)}
                         {b.turn.morning && b.partIndex === 0 ? (
                           <div className="cx-bubble-wrap">
                             <div data-no-translate className="cx-bubble cx-bubble-agent cx-morning-bubble" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
@@ -996,6 +997,8 @@ export function HubChat({
                             if (card.name === "connect_app") return <ConnectAppsCard key={card.id} apps={readConnectApps(d)} title={d.title || d.question} ar={ar} onAuthorize={(app) => void connectInline(app)} />;
                             if (card.name === "wallet_balance") return <WalletBalanceCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
+                            if (card.name === "computer") return <ComputerCard key={card.id} data={d} ar={ar} />;
+                            if (card.name === "screenshot") return d.screenshot?.id ? <FilePreview key={card.id} id={d.screenshot.id} name={d.screenshot.name || "screenshot.jpg"} mime={d.screenshot.mime || "image/jpeg"} /> : <p key={card.id} className="cx-sending" role="status">{ar ? "معرفناش ناخد سكرين شوت للخطوة دي" : "Screenshot unavailable for this step"}</p>;
                             if (card.name === "browser_handoff") return <BrowserHandoffCard key={card.id} id={card.id} data={d} onDone={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "wallet_approval") return <WalletApprovalCard key={card.id} data={d} />;
                             if (card.name === "integration_approval" || card.name === "action_approval") return <IntegrationApprovalCard key={card.id} data={d} ar={ar} onDone={() => window.dispatchEvent(new Event("ceyo-action-completed"))} onApproved={(msg) => { void s.sendInternal(msg); }} />;
