@@ -761,8 +761,19 @@ export async function startLongTask(payload: { origin: string; system: string; g
   // once; further asks are saved behind them (urgent first, then FIFO)
   // and start on their own when a slot frees.
   const { data: activeRows } = await db.from("agent_jobs")
-    .select("id,status,kind,priority,created_at,cancel_requested_at")
+    .select("id,status,kind,priority,created_at,cancel_requested_at,conversation_id,goal")
     .eq("user_id", payload.userId).in("status", ACTIVE_STATUSES).limit(20);
+  // Replay guard: the same ask already active in this conversation joins
+  // that job — a replayed turn (new trigger id, model re-call, voice path
+  // without an idempotency key) must not spawn a duplicate job + ack.
+  const normalizeGoal = (g: string) => g.trim().replace(/\s+/g, " ").toLowerCase();
+  const duplicate = (activeRows || []).find((row: JobRow) => isBackgroundRow(row)
+    && row.conversation_id === payload.conversationId
+    && normalizeGoal(String(row.goal || "")) === normalizeGoal(payload.goal));
+  if (duplicate) {
+    const aheadCount = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at && row.status !== "waiting_user").length;
+    return { jobId: duplicate.id, existing: true, slicing, queued: aheadCount >= JOB_MAX_CONCURRENT_PER_USER };
+  }
   const ahead = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at && row.status !== "waiting_user");
   const queued = ahead.length >= JOB_MAX_CONCURRENT_PER_USER;
   const row: Record<string, unknown> = { ...(payload.idempotencyKey ? { id: backgroundJobIdForKey(payload.idempotencyKey) } : {}), user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };

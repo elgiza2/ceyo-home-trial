@@ -233,6 +233,17 @@ export async function postBotTaskUpdate(
   const text = opts.text || botTaskUpdateText(kind, taskLang(job.goal || ""), opts.detail || "");
   const id = taskUpdateMessageId(job.id, kind, opts.discriminator || opts.detail || "");
   try {
+    // Anti-flood: the queued got-it is identical for every task, so a
+    // burst of queued/replayed tasks must not fill the chat with copies.
+    // One such ack per conversation per 15 minutes; the model's own
+    // reply still confirms each new ask.
+    if (kind === "queued") {
+      const since = new Date(Date.now() - 15 * 60_000).toISOString();
+      const { data: recent } = await db.from("messages").select("id")
+        .eq("conversation_id", job.conversation_id).eq("role", "assistant").eq("content", text)
+        .gt("created_at", since).limit(1);
+      if (recent?.length) return false;
+    }
     const { data: inserted, error } = await db.from("messages").upsert(
       {
         id,

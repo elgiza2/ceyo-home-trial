@@ -80,6 +80,7 @@ import { Button } from "@/components/ui/button";
 import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
 import { isPendingMessageConfirmed } from "@/lib/chat/pendingMessage";
 import { isInterruptedReply } from "./interruptedReply";
+import { collapseAckFlood } from "./ackFlood";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import { useUsage } from "@/hooks/useUsage";
 import { canMutateOwnMessage, clampWindowStart, createTapGuard, expandWindowStart, initialWindowStart, shouldShowAuthor, shouldWarnUsage } from "@/lib/chat/chatStability";
@@ -105,6 +106,8 @@ type Bubble = {
   delivery?: "sending" | "failed";
   edited?: boolean;
   deleted?: boolean;
+  hasCards?: boolean;
+  foldedAcks?: number;
 };
 
 function fmtTime(at?: string) {
@@ -350,6 +353,15 @@ export function HubChat({
   const actionGuard = useRef(createTapGuard(700));
   const [toast, setToast] = useState<{ title: string; body?: string; tone?: "error"; id?: string } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Close on outside tap / Escape. The scrim must close on click, not
+  // pointerdown: unmounting it on pointerdown let the following click
+  // fall through to the three-dot button and toggle the menu back open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); };
+  }, [menuOpen]);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [findIdx, setFindIdx] = useState(0);
@@ -642,10 +654,12 @@ export function HubChat({
       parts.forEach((part, partIndex) => {
         const speaker = group && part.speaker ? agents.find((a) => group.memberIds.includes(a.id) && a.name === part.speaker) : undefined;
         const messageId = demo ? undefined : turn.messageId;
-        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at: lastAt, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false });
+        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at: lastAt, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(turn.cards?.length) });
       });
     });
-    return out;
+    // Existing ack floods collapse to one bubble so the real chat is visible again.
+    const { visible, folded } = collapseAckFlood(out);
+    return visible.map((b) => folded.has(b) ? { ...b, foldedAcks: folded.get(b) } : b);
   }, [s.turns, group, agents, agent, demo, ar, firstMessage, sessionId, pinOverrides]);
   const lastAgentIndex = (() => { for (let k = bubbles.length - 1; k >= 0; k--) if (bubbles[k].role === "agent") return k; return -1; })();
   useEffect(() => {
@@ -855,7 +869,7 @@ export function HubChat({
         <div className="cx-head-actions">
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-head-menu" aria-label="Menu" title={ar ? "المزيد" : "More"} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></Button>
         </div>
-        {menuOpen && <div className="cx-scrim" onPointerDown={() => setMenuOpen(false)} />}
+        {menuOpen && <div className="cx-scrim" data-testid="cx-menu-scrim" onClick={() => setMenuOpen(false)} />}
         {menuOpen && (
           <div className="cx-pop cx-pop-down" role="menu">
             <button type="button" onClick={() => { setMenuOpen(false); onProfile(); }}><UserRound size={19} />{ar ? "عرض البروفايل" : "View Profile"}</button>
@@ -1008,6 +1022,7 @@ export function HubChat({
                               )}
                               {b.turn.running && isLastAgent && <span className="cx-stream-caret" aria-hidden />}
                               {reaction && <em className="cx-reaction">{reaction}</em>}
+                              {b.foldedAcks ? <small className="cx-edited">{ar ? `و${b.foldedAcks} تأكيد مكرر مطوي` : `${b.foldedAcks} duplicate confirmations folded`}</small> : null}
                             </div>
                             {isLastAgent && <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />}
                           </div>

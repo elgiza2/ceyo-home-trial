@@ -261,6 +261,25 @@ describe("sliced background jobs", () => {
     expect(store.messages.some((m) => m.metadata?.taskUpdate === "queued")).toBe(true);
   });
 
+  it("replayed same ask joins the active job instead of spawning a duplicate + ack", async () => {
+    seedJob({ status: "running", goal: "اعمل التقرير", lease_until: new Date(Date.now() + 60_000).toISOString() });
+    const again = await startLongTask({ origin: "https://app.example", system: "s", goal: "  اعمل   التقرير ", userId: "user-1", conversationId: "conv-1", botId: "bot-1", cursorAt: new Date().toISOString() });
+    expect(again.existing).toBe(true);
+    expect(again.jobId).toBe(JOB_ID);
+    expect(store.agent_jobs).toHaveLength(1);
+    expect((store.messages ?? []).filter((m) => m.metadata?.taskUpdate === "queued")).toHaveLength(0);
+  });
+
+  it("queued got-it ack is sent once per conversation, not once per queued task", async () => {
+    for (let i = 0; i < 3; i++) {
+      seedJob({ id: `123e4567-e89b-12d3-a456-42661417400${i}`, bot_id: `bot-${i + 1}`, goal: `running ${i}`, status: "running", lease_until: new Date(Date.now() + 60_000).toISOString() });
+    }
+    await startLongTask({ origin: "https://app.example", system: "s", goal: "fourth", userId: "user-1", conversationId: "conv-1", botId: "bot-4", cursorAt: new Date().toISOString(), idempotencyKey: "fourth" });
+    await startLongTask({ origin: "https://app.example", system: "s", goal: "fifth", userId: "user-1", conversationId: "conv-1", botId: "bot-5", cursorAt: new Date().toISOString(), idempotencyKey: "fifth" });
+    expect(store.agent_jobs).toHaveLength(5);
+    expect(store.messages.filter((m) => m.metadata?.taskUpdate === "queued")).toHaveLength(1);
+  });
+
   it("tick runs three due tasks for the same user concurrently and delivers each", async () => {
     for (let i = 0; i < 3; i++) {
       seedJob({ id: `123e4567-e89b-12d3-a456-42661417400${i}`, bot_id: `bot-${i + 1}`, goal: `task ${i + 1}` });

@@ -136,3 +136,28 @@ describe("phase 3 HubChat", () => {
     expect(css).toMatch(/\.cx-send[\s\S]*?background: #ec4899 !important/);
   });
 });
+
+describe("three-dot menu close", () => {
+  it("closes on second tap (scrim click over button) and on outside tap, without reopening", () => {
+    renderChat({ turns: [userTurn(1)] });
+    const btn = screen.getByRole("button", { name: "Menu" });
+    fireEvent.click(btn);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    // Second tap lands on the scrim covering the button: pointerdown must
+    // NOT unmount it (that let the click fall through and reopen), click closes.
+    const scrim = screen.getByTestId("cx-menu-scrim");
+    fireEvent.pointerDown(scrim);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.click(scrim);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // Reopen, then outside tap (scrim click) closes.
+    fireEvent.click(btn);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("cx-menu-scrim"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    // Escape closes too.
+    fireEvent.click(btn);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
