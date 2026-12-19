@@ -141,6 +141,12 @@ export async function startVoiceSession(
     );
   }
   if (!creds) return fail(503, "livekit_not_configured", LIVEKIT_NOT_CONFIGURED);
+  // Concurrency check runs in parallel with bot/conversation resolution
+  // below instead of serializing after every query (it only needs creds +
+  // userId). Bounded + fail-open inside countActiveCallRooms.
+  const activeRoomsPromise = import("./token.server")
+    .then(({ countActiveCallRooms }) => countActiveCallRooms(creds, userId))
+    .catch(() => null);
 
   // Resolve the conversation + bot from verified ownership.
   let conv: { id: string; bot_id: string | null; group_id: string | null } | null = null;
@@ -215,9 +221,9 @@ export async function startVoiceSession(
 
   // One live call per user (checked against LiveKit rooms; a failed check
   // is logged and does not block calls forever).
-  const { mintLivekitCallToken, callRoomName, countActiveCallRooms } = await import("./token.server");
+  const { mintLivekitCallToken, callRoomName } = await import("./token.server");
   const { MAX_CALL_SECONDS, MAX_CONCURRENT_CALLS_PER_USER, CALL_TOKEN_TTL_SECONDS } = await import("./session");
-  const active = await countActiveCallRooms(creds, userId);
+  const active = await activeRoomsPromise;
   if (active === null) console.warn("[voice-session] concurrency check unavailable; allowing call");
   else if (active >= MAX_CONCURRENT_CALLS_PER_USER)
     return fail(409, "already_in_call", "You're already in a call");

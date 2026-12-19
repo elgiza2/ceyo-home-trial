@@ -190,7 +190,7 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
           signal: controller.signal,
           botId: call.agent.id || undefined,
           nativePrimary: call.nativePrimary,
-          micPromise: call.micPromise,
+          micPromise: attempt === 0 ? call.micPromise : undefined,
           invokedAt: call.invokedAt,
           onTiming: (event, ms) => notifyNativeVoice(`timing ${event}=${ms}ms`),
           conversationId: call.conversationId,
@@ -222,6 +222,13 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
           setLoadFailed(true);
           setError("Couldn't load the call. Tap to reload.");
           setPhase("ready");
+          return;
+        }
+        const transient = e instanceof Error && /did not join|timed out|connection dropped|Voice service unavailable/i.test(e.message);
+        if (transient && attempt < 2) {
+          // A lost/slow agent dispatch must not strand the user on an error
+          // for minutes of manual retries: re-dispatch fresh automatically.
+          setTimeout(() => { if (!cancelled) setAttempt((n) => n + 1); }, 800 * (attempt + 1));
           return;
         }
         const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
@@ -463,6 +470,13 @@ function VideoCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
         }
         await c.streamToVideoElement(videoId);
       } catch (e) {
+        const transient = e instanceof Error && /did not join|timed out|connection dropped|Voice service unavailable/i.test(e.message);
+        if (transient && attempt < 2) {
+          // A lost/slow agent dispatch must not strand the user on an error
+          // for minutes of manual retries: re-dispatch fresh automatically.
+          setTimeout(() => { if (!cancelled) setAttempt((n) => n + 1); }, 800 * (attempt + 1));
+          return;
+        }
         const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
         failed(denied ? (ar ? "اسمح للتطبيق باستخدام الميكروفون" : "Allow microphone access to talk") : ar ? "تعذّر بدء الفيديو. حاول تاني وتأكد إن مفيش مكالمة تانية مفتوحة." : "Could not start video. Retry and check no other call is open.");
       }

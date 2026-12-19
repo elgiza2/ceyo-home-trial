@@ -593,5 +593,18 @@ export default defineAgent({
 });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  cli.runApp(new ServerOptions({ agent: import.meta.filename, agentName: LIVEKIT_AGENT_NAME }));
+  cli.runApp(new ServerOptions({
+    agent: import.meta.filename,
+    agentName: LIVEKIT_AGENT_NAME,
+    // Warm pool: idle processes keep imports/model clients hot so a call
+    // tap does not pay cold-start. sessionEndTimeout defaults to FIVE
+    // MINUTES in the SDK — a finished call held its process that long and
+    // the next dispatch queued behind it ("call takes >5 minutes to
+    // open"). Cap teardown at seconds; metering already runs in finally.
+    numIdleProcesses: 2,
+    sessionEndTimeout: 10_000,
+    shutdownProcessTimeout: 10_000,
+    drainTimeout: 30_000,
+    initializeProcessTimeout: 30_000,
+  }));
 }

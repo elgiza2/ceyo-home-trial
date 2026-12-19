@@ -14,6 +14,12 @@ export function preloadCall(immediate = false): void {
     void import("@/lib/audio/voiceClient")
       .then(({ getVoices }) => getVoices())
       .catch(() => {});
+    // Warm auth session + the token endpoint's TLS/server path so the tap
+    // does not pay cold connection setup (measured ~2s unauthenticated).
+    void import("@/integrations/supabase/client")
+      .then(({ supabase }) => supabase.auth.getSession())
+      .catch(() => {});
+    void fetch("/api/livekit-call", { method: "OPTIONS" }).catch(() => {});
   };
   if (immediate) { warm(); return; }
   const idle = (window as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;

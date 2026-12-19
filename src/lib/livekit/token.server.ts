@@ -50,6 +50,16 @@ export function callRoomPrefix(userId: string): string {
  * (caller decides; a failed check must not silently claim "no call" nor
  * block every call forever).
  */
+const ROOM_CHECK_TIMEOUT_MS = 2_500;
+const ROOM_DELETE_TIMEOUT_MS = 3_000;
+
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("livekit room check timed out")), ms)),
+  ]);
+}
+
 export async function countActiveCallRooms(
   creds: LivekitCredentials,
   userId: string,
@@ -62,14 +72,14 @@ export async function countActiveCallRooms(
     const client = deps.listRooms && deps.listParticipants
       ? null
       : new RoomServiceClient(creds.url.replace(/^wss:/, "https:"), creds.apiKey, creds.apiSecret);
-    const rooms = deps.listRooms ? await deps.listRooms() : await client!.listRooms();
+    const rooms = await withDeadline(deps.listRooms ? deps.listRooms() : client!.listRooms(), ROOM_CHECK_TIMEOUT_MS);
     const prefix = callRoomPrefix(userId);
     const mine = rooms.filter((r) => r.name.startsWith(prefix) && (r.numParticipants ?? 0) > 0);
     if (!mine.length) return 0;
     const listParticipants = deps.listParticipants ?? ((room: string) => client!.listParticipants(room));
     const counts = await Promise.all(mine.map(async (r) => {
       try {
-        const participants = await listParticipants(r.name);
+        const participants = await withDeadline(listParticipants(r.name), ROOM_CHECK_TIMEOUT_MS);
         return participants.some((p) => p.identity === `user-${userId}`) ? 1 : 0;
       } catch {
         return 1; // cannot prove it is a ghost: stay conservative
@@ -94,10 +104,10 @@ export async function deleteCallRoom(
   deps: { deleteRoom?: (room: string) => Promise<void> } = {},
 ): Promise<boolean> {
   try {
-    if (deps.deleteRoom) await deps.deleteRoom(room);
+    if (deps.deleteRoom) await withDeadline(deps.deleteRoom(room), ROOM_DELETE_TIMEOUT_MS);
     else {
       const client = new RoomServiceClient(creds.url.replace(/^wss:/, "https:"), creds.apiKey, creds.apiSecret);
-      await client.deleteRoom(room);
+      await withDeadline(client.deleteRoom(room), ROOM_DELETE_TIMEOUT_MS);
     }
     return true;
   } catch (error) {
