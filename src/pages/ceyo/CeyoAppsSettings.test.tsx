@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ load: vi.fn(), disconnect: vi.fn() }));
 vi.mock("@/lib/integrationBackend", () => ({
   integrationSlug: (value: string) => value,
+  canonicalAppSlug: (value: string) => value.replace(/_mcp$/, ""),
+  sameApp: (a: string, b: string) => a.replace(/_mcp$/, "") === b.replace(/_mcp$/, ""),
+  integrationMatchesQuery: (item: any, q: string) => `${item.name} ${item.description} ${item.app}`.toLowerCase().includes(q),
   loadIntegrationConnections: api.load,
   loadToolkitCatalog: vi.fn(async () => { throw new Error("offline"); }),
   disconnectIntegration: api.disconnect,

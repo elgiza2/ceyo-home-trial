@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import type { Integration } from "@/lib/integrationsData";
 
@@ -30,7 +30,7 @@ const SIMPLE_ICON_ALIASES: Record<string, string> = {
   googledocs: "googledocs", microsoft_teams: "microsoftteams", outlook: "microsoftoutlook",
   twitter: "x", monday: "mondaydotcom", google_analytics: "googleanalytics", google_ads: "googleads",
   meta_ads: "meta", azure: "microsoftazure", square: "square", open_table: "opentable", aws: "amazonwebservices", google_cloud: "googlecloud",
-  postgres: "postgresql", perplexityai: "perplexity", make: "make", zoho: "zoho",
+  postgres: "postgresql", perplexityai: "perplexity", make: "make", zoho: "zoho", vercel_mcp: "vercel", vercel_token_auth: "vercel",
 };
 /** Real domains for favicon fallback when the catalogue has none. */
 const DOMAIN_OVERRIDES: Record<string, string> = {
@@ -43,7 +43,7 @@ const DOMAIN_OVERRIDES: Record<string, string> = {
   twitter: "x.com", linkedin: "linkedin.com", youtube: "youtube.com", whatsapp: "whatsapp.com",
   telegram: "telegram.org", discord: "discord.com", spotify: "spotify.com", salesforce: "salesforce.com",
   hubspot: "hubspot.com", stripe: "stripe.com", shopify: "shopify.com", wordpress: "wordpress.com",
-  mailchimp: "mailchimp.com", supabase: "supabase.com", vercel: "vercel.com", openai: "openai.com",
+  mailchimp: "mailchimp.com", supabase: "supabase.com", vercel: "vercel.com", vercel_mcp: "vercel.com", vercel_token_auth: "vercel.com", openai: "openai.com",
   reddit: "reddit.com", twitch: "twitch.tv", tiktok: "tiktok.com", calendly: "calendly.com",
   zapier: "zapier.com", todoist: "todoist.com", zendesk: "zendesk.com", intercom: "intercom.com",
   twilio: "twilio.com", sendgrid: "sendgrid.com", firebase: "firebase.google.com", ebay: "ebay.com",
@@ -76,7 +76,7 @@ const FULL_BLEED_SLUGS = new Set([
   "dropbox", "box", "evernote", "todoist", "trello", "asana", "monday", "clickup", "miro",
   "figma", "canva", "adobe", "photoshop", "illustrator", "premiere_pro", "after_effects",
   "github", "gitlab", "docker", "kubernetes", "aws", "google_cloud", "firebase",
-  "openai", "anthropic", "perplexityai", "hugging_face", "replicate", "elevenlabs",
+  "openai", "anthropic", "perplexityai", "hugging_face", "replicate", "elevenlabs", "vercel", "vercel_mcp", "vercel_token_auth",
   "salesforce", "hubspot", "zendesk", "intercom", "freshdesk", "pipedrive", "zoho",
   "shopify", "wordpress", "webflow", "wix", "squarespace", "mailchimp", "sendgrid", "twilio",
   "zoom", "calendly", "typeform", "zapier", "make", "airtable", "linear",
@@ -198,6 +198,9 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, 
   // when remounted rows waited for a load event that lazy-loading deferred
   // (owner Dec 12 02:53).
   const [loaded, setLoaded] = useState(() => !!logoCache.get(item.app));
+  // Row reuse / catalogue swap can hand this component a different app:
+  // a stale fallback index past the new source list left a letter tile.
+  useEffect(() => { setIdx(0); setLoaded(!!logoCache.get(item.app)); }, [item.app]);
   const src = sources[idx];
   const showLetter = !src || !loaded;
   const bleed = !!src && (isFullBleedBrand(item) || isFaviconSource(src) || bleedCache.get(item.app) === true);

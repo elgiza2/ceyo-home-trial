@@ -560,19 +560,24 @@ export function HubChat({
 
   /** Opens the app's sign-in right away, watches for the new account and tells the bot to carry on. */
   const connectInline = async (app: { id?: string; name: string }) => {
+    // Open the popup synchronously inside the tap: the imports + account
+    // count below are awaits, and opening after them loses the user
+    // gesture so browsers block the connect window as a popup.
+    const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
     try {
       const [{ integrations }, backend] = await Promise.all([import("@/lib/integrationsData"), import("@/lib/integrationBackend")]);
       const key = (app.id || app.name).toLowerCase().replace(/[\s_-]+/g, "");
       const item = integrations.find((i) => [i.id, i.app, i.name].some((v) => (v || "").toLowerCase().replace(/[\s_-]+/g, "") === key)) || ({ id: key, app: key, name: app.name, domain: `${key}.com`, description: "" } as never);
-      const slug = backend.integrationSlug(item.app);
-      const count = async () => (await backend.loadIntegrationConnections([item])).accounts.filter((a) => a.app === slug && a.status === "ACTIVE").length;
+      const count = async () => (await backend.loadIntegrationConnections([item])).accounts.filter((a) => backend.sameApp(a.app, item.app) && a.status === "ACTIVE").length;
       const before = await count();
-      const result = await backend.startIntegrationConnection(item);
+      const result = await backend.startIntegrationConnection(item, popup);
+      if (result.mode === "redirect") return;
       if (result.mode === "needs_oauth_app") throw new Error(ar ? `اربط ${item.name} من الإعدادات ← ربط التطبيقات، هيحتاج بيانات تطبيق المطور بتاعك` : `Connect ${item.name} from Settings → Connect apps; it needs your own developer app credentials`);
       await backend.waitForConnectionRefresh(async () => (await count()) > before, result.popup);
       setToast({ title: ar ? `اتربط ${item.name}` : `${item.name} connected`, body: ar ? "الوكيل هيكمل شغله دلوقتي" : "Your bot is continuing" });
       void s.sendInternal(ar ? `اتربط ${item.name}. اتأكد من الحساب وكمّل الطلب الأصلي من النتائج المحفوظة من غير إعادة الخطوات اللي خلصت.` : `Connection completed for ${item.name}. Verify the account and continue the existing task from saved results; do not redo completed actions.`);
     } catch (error) {
+      popup?.close();
       setToast({ title: ar ? "الربط ما كملش" : "Not connected", body: error instanceof Error ? error.message : "", tone: "error" });
     }
   };

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
-import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
+import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, integrationMatchesQuery, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
 import { IntegrationLogo, prefetchIntegrationIcons } from "@/components/chat/integrations/IntegrationRow";
 import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
@@ -140,7 +140,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     if (popup) await waitForConnectionRefresh(async () => {
       const state = await loadIntegrationConnections(catalogRef.current);
       setConnected(state.connectedApps); setAccounts(state.accounts);
-      return state.accounts.filter((a) => a.app === integrationSlug(item.app) && a.status === "ACTIVE").length > before;
+      return state.accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length > before;
     }, popup);
     toast.success(`${item.name} connected`);
     await refresh();
@@ -148,9 +148,10 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const toggle = async (item: Integration) => {
     setBusy(item.app);
     try {
-      const before = accounts.filter((a) => a.app === integrationSlug(item.app) && a.status === "ACTIVE").length;
+      const before = accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length;
       const result = await startIntegrationConnection(item);
       if (result.mode === "needs_oauth_app") { setOauthNeeds(result.needsOAuthApp); return; }
+      if (result.mode === "redirect") return; // navigating to the provider in this tab
       await finishConnect(item, result.popup, before);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not connect"); } finally { setBusy(""); }
   };
@@ -158,9 +159,10 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     if (!clientId.trim() || !clientSecret.trim()) { toast.error("Enter both the Client ID and Client Secret"); return; }
     setBusy(item.app);
     try {
-      const before = accounts.filter((a) => a.app === integrationSlug(item.app) && a.status === "ACTIVE").length;
+      const before = accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length;
       const result = await startOAuthAppConnection(item, clientId.trim(), clientSecret.trim());
       setClientSecret(""); setOauthNeeds(null);
+      if (result.mode === "redirect") return;
       await finishConnect(item, result.popup, before);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not connect"); } finally { setBusy(""); }
   };
@@ -180,14 +182,17 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     catch (e) { toast.error(e instanceof Error ? e.message : "Could not save permission"); }
   };
 
-  const detail = appId ? catalog.find((item) => item.app === appId) : undefined;
+  // Match by canonical identity too: the URL may carry the static slug
+  // (google_sheets / vercel) while the live catalogue row is googlesheets /
+  // vercel_mcp — exact match dropped the user back to the list mid-open.
+  const detail = appId ? catalog.find((item) => item.app === appId || item.id === appId || sameApp(item.app, appId)) : undefined;
   // Only a real ACTIVE Composio account counts as connected. INITIATED /
   // EXPIRED leftovers from abandoned connect attempts must never render as
   // a connected account (owner bug Dec 12 02:31).
-  const detailAccounts = detail ? accounts.filter((a) => a.app === integrationSlug(detail.app) && a.status === "ACTIVE") : [];
+  const detailAccounts = detail ? accounts.filter((a) => sameApp(a.app, detail.app) && a.status === "ACTIVE") : [];
   const accountLabel = (account: IntegrationAccount) =>
     account.label && !/^[a-z0-9_]+-[a-z0-9]{6,}$/i.test(account.label) ? account.label : detail?.name || account.label;
-  const isConnected = (item: Integration) => !!connected[item.app];
+  const isConnected = (item: Integration) => !!(connected[item.app] || connected[canonicalAppSlug(item.app)]);
 
   const head = (title: string, back: () => void) => (
     <div className="cn-head">
@@ -198,11 +203,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
 
   const deferredQuery = useDeferredValue(query);
   const openApp = useCallback((app: string) => nav(`/settings/apps/${encodeURIComponent(app)}`), [nav]);
-  const searchText = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of catalog) map.set(item.id, `${item.name} ${item.description} ${item.app} ${item.category}`.toLowerCase());
-    return map;
-  }, [catalog]);
+  const searchText = useMemo(() => new Map<string, Integration>(catalog.map((i) => [i.id, i])), [catalog]);
   const sectionSlugOf = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of catalog) map.set(item.id, sectionOf(item).slug);
@@ -212,17 +213,17 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const connectedKey = useMemo(() => Object.keys(connected).filter((k) => connected[k]).sort().join(","), [connected]);
   // Sort once per catalogue/connected-set; searching only filters the
   // pre-sorted list (no 2,259-row localeCompare sort per keystroke).
-  const sortedCatalog = useMemo(() => sortConnectors(catalog, (item) => !!connected[item.app]),
+  const sortedCatalog = useMemo(() => sortConnectors(catalog, (item) => !!(connected[item.app] || connected[canonicalAppSlug(item.app)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [catalog, connectedKey]);
   const pool = useMemo(() => sortedCatalog.filter((item) =>
-    (!q || searchText.get(item.id)?.includes(q)) && (tab === "available" || connected[item.app])),
+    (!q || integrationMatchesQuery(item, q)) && (tab === "available" || isConnected(item))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sortedCatalog, q, tab, connectedKey, searchText]);
   useEffect(() => {
     const popular = [
       ...FEATURED_SLUGS.map((slug) => catalog.find((i) => integrationSlug(i.app) === slug)).filter((i): i is Integration => !!i),
-      ...catalog.filter((i) => connected[i.app]),
+      ...catalog.filter((i) => isConnected(i)),
       ...pool.slice(0, 18),
     ];
     prefetchIntegrationIcons([...new Map(popular.map((i) => [i.app, i])).values()]);
@@ -248,7 +249,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     const slug = integrationSlug(detail.app);
     const p = resolvePermissions(perms, slug, autoApprove);
     const hasAccount = detailAccounts.length > 0;
-    const needsOAuthForm = detail.available !== false && (detail.authType === "oauth_app" || oauthNeeds?.slug === slug);
+    const needsOAuthForm = detail.available !== false && (detail.authType === "oauth_app" || (!!oauthNeeds && sameApp(oauthNeeds.slug, detail.app)));
     const selector = (kind: keyof AppPermissions, label: string) => (
       <PermSelector label={label} value={p[kind]} onChange={(mode) => void changePermission(detail, kind, mode)} />
     );
@@ -257,7 +258,8 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         <div className="cn-perm-copy"><strong>{title}</strong>{subText && <small>{subText}</small>}</div>{control}
       </div>
     );
-    const addBtn = <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer" }} disabled={busy === detail.app} onClick={() => needsOAuthForm ? undefined : void toggle(detail)}>Add</button>;
+    const focusOAuthForm = () => { const el = document.getElementById("cn-oauth-client-id"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); window.setTimeout(() => el?.focus(), 350); };
+    const addBtn = <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer" }} disabled={busy === detail.app} onClick={() => needsOAuthForm ? focusOAuthForm() : void toggle(detail)}>Add</button>;
     const permControl = (kind: keyof AppPermissions, label: string) => hasAccount ? selector(kind, label) : addBtn;
     return <div className="cn-page">
       {head("", () => backToPrevious(() => nav("/settings/apps")))}
@@ -280,7 +282,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
               </div>
             ))}
             {detail.available !== false && (
-              <button type="button" className="cn-row" disabled={busy === detail.app} onClick={() => needsOAuthForm ? undefined : void toggle(detail)}>
+              <button type="button" className="cn-row" disabled={busy === detail.app} onClick={() => needsOAuthForm ? focusOAuthForm() : void toggle(detail)}>
                 <span className="cn-row-copy"><strong className="cn-add">{busy === detail.app ? "…" : "Add new account"}</strong></span>
               </button>
             )}
@@ -310,7 +312,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         {needsOAuthForm && <>
           <p className="cn-note">{detail.name} connects through your own developer app. Create an app in {detail.name}'s developer settings, then paste its Client ID and Client Secret here. They are sent only to the connection service and never stored by Ceyo.{(oauthNeeds?.docsUrl || detail.docsUrl) && <> <a href={oauthNeeds?.docsUrl || detail.docsUrl} target="_blank" rel="noreferrer">How to create the app</a></>}</p>
           <div className="cn-oauth">
-            <input aria-label="Client ID" placeholder="Client ID" autoComplete="off" value={clientId} onChange={(e) => setClientId(e.target.value)} />
+            <input id="cn-oauth-client-id" aria-label="Client ID" placeholder="Client ID" autoComplete="off" value={clientId} onChange={(e) => setClientId(e.target.value)} />
             <input aria-label="Client Secret" placeholder="Client Secret" type="password" autoComplete="off" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} />
           </div>
           <button type="button" className="cn-connect-big" disabled={busy === detail.app} onClick={() => void submitOAuthApp(detail)}>{busy === detail.app ? "…" : hasAccount ? "Add account" : "Connect"}</button>

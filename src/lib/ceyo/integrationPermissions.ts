@@ -12,8 +12,12 @@ export function resolvePermissions(
   slug: string,
   autoApproveApps?: unknown,
 ): AppPermissions {
-  const entry = all && typeof all === "object" ? all[slug] : undefined;
-  const legacyAllow = Array.isArray(autoApproveApps) && autoApproveApps.includes(slug);
+  // Permissions were stored under whichever slug variant the catalogue
+  // showed (vercel vs vercel_mcp); read every variant so a Deny set on one
+  // row still applies when the agent uses the account under another slug.
+  const variants = [slug, slug.replace(/_mcp$/, ""), `${slug.replace(/_mcp$/, "")}_mcp`];
+  const entry = all && typeof all === "object" ? variants.map((v) => all[v]).find(Boolean) : undefined;
+  const legacyAllow = Array.isArray(autoApproveApps) && variants.some((v) => autoApproveApps.includes(v));
   const pick = (value: unknown, fallback: PermissionMode): PermissionMode =>
     value === "allow" || value === "ask" || value === "deny" ? value : fallback;
   return {
@@ -55,5 +59,7 @@ export function botConnectorAllowlist(look: unknown): string[] | null {
 }
 export function botConnectorAllowed(look: unknown, app: string): boolean {
   const list = botConnectorAllowlist(look);
-  return list === null || list.includes(app.toLowerCase());
+  if (list === null) return true;
+  const variants = [app.toLowerCase(), app.toLowerCase().replace(/_mcp$/, "")];
+  return list.some((v) => variants.includes(v) || variants.includes(v.replace(/_mcp$/, "")));
 }

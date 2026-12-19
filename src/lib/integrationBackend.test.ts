@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { integrationSlug, loadIntegrationConnections, loadToolkitCatalog, toolkitToIntegration } from "./integrationBackend";
+import { canonicalAppSlug, integrationMatchesQuery, integrationSlug, loadIntegrationConnections, loadToolkitCatalog, sameApp, toolkitToIntegration } from "./integrationBackend";
 import type { Integration } from "./integrationsData";
 
 const accountsFn = vi.hoisted(() => vi.fn());
@@ -101,5 +101,37 @@ describe("toolkit catalog", () => {
   it("throws on an empty catalog so the UI keeps the static fallback", async () => {
     toolkitsFn.mockResolvedValueOnce({ toolkits: [] });
     await expect(loadToolkitCatalog([gmail])).rejects.toThrow("empty");
+  });
+});
+
+describe("canonical identity + search (Dec 19 audit)", () => {
+  it("treats Vercel slug variants as one app", () => {
+    expect(canonicalAppSlug("vercel_mcp")).toBe("vercel");
+    expect(canonicalAppSlug("vercel_token_auth")).toBe("vercel");
+    expect(sameApp("vercel_mcp", "vercel")).toBe(true);
+    expect(sameApp("stripe_mcp", "stripe")).toBe(false);
+  });
+  it("marks the static Vercel row connected from a vercel_mcp account", async () => {
+    const vercel = { ...gmail, id: "vercel", name: "Vercel", app: "vercel" } as Integration;
+    accountsFn.mockResolvedValueOnce({ accounts: [{ id: "v1", app: "vercel_mcp", label: "me", status: "ACTIVE" }] });
+    const state = await loadIntegrationConnections([vercel]);
+    expect(state.connectedApps.vercel).toBe(true);
+  });
+  it("dedupes live Vercel variants into one row, preferring non-oauth_app", async () => {
+    const vercel = { ...gmail, id: "vercel", name: "Vercel", app: "vercel" } as Integration;
+    toolkitsFn.mockResolvedValueOnce({ toolkits: [
+      { slug: "vercel_mcp", name: "Vercel MCP", description: "", categories: [], authType: "oauth_app" },
+      { slug: "vercel_token_auth", name: "Vercel", description: "", categories: [], authType: "own_credentials" },
+    ] });
+    const catalog = await loadToolkitCatalog([vercel]);
+    expect(catalog.filter((i) => i.name === "Vercel")).toHaveLength(1);
+    expect(catalog[0].app).toBe("vercel_token_auth");
+  });
+  it("search matches reordered words and categories", () => {
+    const sheets = { ...gmail, id: "googlesheets", name: "Google Sheets", app: "googlesheets", description: "Spreadsheets", categories: ["productivity"] } as Integration;
+    expect(integrationMatchesQuery(sheets, "sheets google")).toBe(true);
+    expect(integrationMatchesQuery(sheets, "googlesheets")).toBe(true);
+    expect(integrationMatchesQuery(sheets, "productivity sheets")).toBe(true);
+    expect(integrationMatchesQuery(sheets, "sheets notion")).toBe(false);
   });
 });

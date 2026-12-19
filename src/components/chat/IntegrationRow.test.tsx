@@ -25,7 +25,7 @@ describe("IntegrationLogo", () => {
     render(<IntegrationLogo item={item()} />);
     const img = screen.getByAltText("Gmail");
     fireEvent.error(img);
-    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=128");
+    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=64");
   });
 });
 
@@ -44,12 +44,12 @@ describe("full-bleed brand icons", () => {
     // square app icon source first, not a padded glyph
     expect(img.getAttribute("src")).toContain("google.com/s2/favicons?domain=facebook.com");
   });
-  it("glyph brands keep the padded white tile", () => {
+  it("favicon sources fill the tile (square app icon)", () => {
     const { container } = render(<IntegrationLogo item={item()} size={40} />);
     const tile = container.firstChild as HTMLElement;
     const img = screen.getByAltText("Gmail");
-    expect(tile.dataset.fullBleed).toBeUndefined();
-    expect(img.style.objectFit).toBe("contain");
+    expect(tile.dataset.fullBleed).toBe("true");
+    expect(img.style.objectFit).toBe("cover");
   });
 });
 
@@ -113,7 +113,7 @@ describe("favicon from official website domain (owner Dec 12 03:38)", () => {
     const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app", logoUrl: undefined });
     expect(integrationDomain(app)).toBe("somenewapp.example.com");
     const sources = logoSources(app);
-    expect(sources).toContain("https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128");
+    expect(sources).toContain("https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=64");
     expect(sources).toContain("https://icons.duckduckgo.com/ip3/somenewapp.example.com.ico");
     expect(sources).toContain("https://somenewapp.example.com/favicon.ico");
   });
@@ -130,7 +130,7 @@ describe("favicon from official website domain (owner Dec 12 03:38)", () => {
     for (const [slug, domain] of [["stripe", "stripe.com"], ["productboard", "productboard.com"], ["open_table", "opentable.com"]] as const) {
       const app = item({ id: slug, app: slug, name: slug, domain: undefined, pipedreamSlug: slug, logoUrl: `https://logos.composio.dev/api/${slug}` });
       expect(integrationDomain(app)).toBe(domain);
-      expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+      expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
     }
   });
 });

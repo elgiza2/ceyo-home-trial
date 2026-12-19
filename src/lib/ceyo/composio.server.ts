@@ -2,13 +2,17 @@ import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { z } from "zod";
 import { actionInput } from "./toolSchemas";
 const BASE = "https://backend.composio.dev/api/v3.1";
-import { toolkitSlug } from "./toolkitSlug";
-export { toolkitSlug };
+import { canonicalAppSlug, sameApp, toolkitSlug } from "./toolkitSlug";
+export { canonicalAppSlug, sameApp, toolkitSlug };
 
+// Key Supabase pool first: provider_api_keys provider "composio";
+// COMPOSIO_API_KEY env is fallback only (no Lovable secret required).
 export async function composio(path: string, method = "GET", body?: unknown) {
   const key = await getProviderKey("composio");
   if (!key) throw new Error("Composio is not configured");
-  const response = await fetch(`${BASE}${path}`, { method, headers: { "x-api-key": key, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  // Bounded: a hung provider request used to hang the catalogue/connect
+  // flow forever with a blank popup and no error.
+  const response = await fetch(`${BASE}${path}`, { method, headers: { "x-api-key": key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(20_000), ...(body ? { body: JSON.stringify(body) } : {}) });
   if (!response.ok) {
     await response.text();
     console.error(`Composio request failed [${response.status}]`);
@@ -85,33 +89,57 @@ function mapToolkit(t: any): ToolkitInfo | null {
 }
 
 let toolkitCache: { at: number; items: ToolkitInfo[] } | null = null;
+let toolkitInflight: Promise<ToolkitInfo[]> | null = null;
 const TOOLKIT_CACHE_MS = 6 * 60 * 60 * 1000;
 
 /** The full Composio toolkit catalog (1000+), paginated and cached in memory. */
 export async function listToolkits(now = Date.now()): Promise<ToolkitInfo[]> {
   if (toolkitCache && now - toolkitCache.at < TOOLKIT_CACHE_MS) return toolkitCache.items;
-  const bySlug = new Map<string, ToolkitInfo>();
-  let cursor = "";
-  for (let page = 0; page < 30; page++) {
-    const result = await composio(`/toolkits?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
-    for (const raw of result.items || []) {
-      const item = mapToolkit(raw);
-      if (item && !bySlug.has(item.slug)) bySlug.set(item.slug, item);
+  // One shared fetch: concurrent page opens used to each paginate the
+  // whole catalogue (12+ provider requests apiece).
+  if (toolkitInflight) return toolkitInflight;
+  toolkitInflight = (async () => {
+    const bySlug = new Map<string, ToolkitInfo>();
+    let cursor = "";
+    for (let page = 0; page < 30; page++) {
+      let result: any;
+      try {
+        result = await composio(`/toolkits?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+      } catch (error) {
+        // A late page failing must not throw away the pages already
+        // fetched and drop the UI back to the stale static catalogue.
+        if (page > 0 && bySlug.size) break;
+        throw error;
+      }
+      for (const raw of result.items || []) {
+        const item = mapToolkit(raw);
+        if (item && !bySlug.has(item.slug)) bySlug.set(item.slug, item);
+      }
+      cursor = String(result.next_cursor || "");
+      if (!cursor) break;
     }
-    cursor = String(result.next_cursor || "");
-    if (!cursor) break;
-  }
-  const items = [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
-  if (items.length) toolkitCache = { at: now, items };
-  return items;
+    const items = [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
+    if (items.length) toolkitCache = { at: now, items };
+    return items;
+  })().finally(() => { toolkitInflight = null; });
+  return toolkitInflight;
 }
 
 export type ConnectedAccount = { id: string; app: string; label: string; status: string };
 export async function accounts(userId: string): Promise<ConnectedAccount[]> {
-  const result = await composio(`/connected_accounts?user_ids=${encodeURIComponent(userId)}&limit=100`);
+  // Paginated: a single limit=100 page silently hid every account past
+  // the first hundred (abandoned INITIATED attempts eat the page too).
+  const raw: any[] = [];
+  let cursor = "";
+  for (let page = 0; page < 10; page++) {
+    const result = await composio(`/connected_accounts?user_ids=${encodeURIComponent(userId)}&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    raw.push(...(result.items || []));
+    cursor = String(result.next_cursor || "");
+    if (!cursor) break;
+  }
   // Strict owner match: an account is only ever shown/used when Composio
   // says it belongs to this exact user (no inferred/fake connections).
-  return (result.items || [])
+  return raw
     .filter((a: any) => (a.user_id || a.userId || a.entity_id) === userId)
     .map((a: any) => ({
       id: String(a.id),
@@ -212,14 +240,32 @@ async function userHash(userId: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(userId));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
 }
+/** Connect/API slug candidates for brands Composio lists under several
+ *  slugs. The static catalogue says "vercel", the live one "vercel_mcp":
+ *  asking Composio for a slug it does not have made Vercel unconnectable
+ *  whenever the static row was tapped. Probe detail and use the first
+ *  slug the provider actually knows. */
+export function connectSlugCandidates(app: string): string[] {
+  const raw = app.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (canonicalAppSlug(app) === "vercel") {
+    return [...new Set([raw, "vercel_mcp", "vercel_token_auth", "vercel"].filter((x) => x.startsWith("vercel")))];
+  }
+  return [toolkitSlug(app)];
+}
 export async function connectAccount(userId: string, app: string, callback: string, store?: OAuthConfigStore): Promise<ConnectResult> {
-  const slug = toolkitSlug(z.string().min(1).max(100).parse(app));
+  const parsed = z.string().min(1).max(100).parse(app);
+  let slug = toolkitSlug(parsed);
   let detail: ToolkitDetail | null = null;
-  try {
-    detail = await toolkitDetail(slug);
-  } catch (error) {
-    if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
-    // Detail lookup only routes OAuth-only toolkits; shared flow still decides.
+  for (const candidate of connectSlugCandidates(parsed)) {
+    try {
+      detail = await toolkitDetail(candidate);
+      slug = candidate;
+      break;
+    } catch (error) {
+      if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
+      // Unknown slug variant: try the next candidate. If none resolve,
+      // the shared flow below still decides with the default slug.
+    }
   }
   if (detail && isOAuthOnly(detail.schemes, detail.managedSchemes)) {
     // OAuth-only: never reuse another user's developer-app config. Reuse
@@ -237,10 +283,10 @@ export async function connectAccount(userId: string, app: string, callback: stri
     const scheme = detail.schemes.map((s) => s.toUpperCase()).includes("OAUTH2") ? "OAUTH2" : detail.schemes[0].toUpperCase();
     return { needsOAuthApp: { slug, scheme, fields: detail.fields, docsUrl: detail.docsUrl } };
   }
-  const configs = await composio(`/auth_configs?toolkit_slug=${encodeURIComponent(slug)}`);
+  const configs = await composio(`/auth_configs?toolkit_slug=${encodeURIComponent(slug)}&limit=100`);
   // Reuse an existing shared config of either type (managed or custom key),
   // but never a per-user OAuth config (named ceyo-u-<hash>-<slug>).
-  let config = configs.items?.find((c: any) => c.toolkit?.slug === slug && c.status !== "DISABLED" && !String(c.name || "").startsWith("ceyo-u-"));
+  let config = configs.items?.find((c: any) => sameApp(c.toolkit?.slug || "", slug) && c.status !== "DISABLED" && !String(c.name || "").startsWith("ceyo-u-"));
   if (!config) config = await createAuthConfig(slug, detail);
   if (!config?.id) throw new Error("This app can't be connected yet");
   return { url: await linkAccount(userId, slug, config.id, callback) };
@@ -296,7 +342,7 @@ export async function connectWithOAuthApp(
   return { url: await linkAccount(userId, slug, String(config.id), callback) };
 }
 export async function findTools(app: string, search = "") {
-  const result = await composio(`/tools?toolkit_slug=${toolkitSlug(app)}&search=${encodeURIComponent(search)}&limit=20`);
+  const result = await composio(`/tools?toolkit_slug=${encodeURIComponent(toolkitSlug(app))}&search=${encodeURIComponent(search)}&limit=20`);
   return (result.items || []).map((t: any) => ({ slug: t.slug, name: t.name, description: t.description, input_parameters: t.input_parameters }));
 }
 export async function executeAction(userId: string, input: unknown) {
@@ -304,7 +350,7 @@ export async function executeAction(userId: string, input: unknown) {
   const account = await ownedAccount(userId, data.account_id);
   if (account.status !== "ACTIVE") throw new Error("Account is not active");
   const metadata = await composio(`/tools/${encodeURIComponent(data.tool_slug)}`);
-  if (toolkitSlug(metadata.toolkit?.slug || "") !== account.app) throw new Error("Tool does not belong to this account's app");
+  if (!sameApp(metadata.toolkit?.slug || "", account.app)) throw new Error("Tool does not belong to this account's app");
   const result = await composio(`/tools/execute/${encodeURIComponent(data.tool_slug)}`, "POST", { connected_account_id: account.id, user_id: userId, arguments: data.arguments });
   if (result.successful === false) throw new Error(String(result.error || "Action failed"));
   return result;

@@ -38,9 +38,21 @@ export async function loadToolkitCatalog(staticCatalog: Integration[]): Promise<
     bySlug.set(integrationSlug(item.app), item);
     bySlug.set(integrationSlug(item.app).replace(/_/g, ""), item);
   }
-  const rows = toolkits.map((toolkit) => toolkitToIntegration(toolkit,
+  const mapped = toolkits.map((toolkit) => toolkitToIntegration(toolkit,
     bySlug.get(toolkit.slug) || bySlug.get(toolkit.slug.replace(/_/g, "")) ||
     (toolkit.slug === "vercel_mcp" ? bySlug.get("vercel") : undefined)));
+  // One row per brand: Composio lists some brands under several toolkit
+  // slugs (vercel_mcp + vercel_token_auth both rendered as "Vercel", and
+  // connecting one never marked the other connected). Prefer the row that
+  // connects without the user's own developer app, then the plain slug.
+  const rank = (i: Integration) => (i.authType === "oauth_app" ? 2 : 0) + (i.app.endsWith("_mcp") ? 1 : 0);
+  const deduped = new Map<string, Integration>();
+  for (const row of mapped) {
+    const key = canonicalAppSlug(row.app);
+    const prev = deduped.get(key);
+    if (!prev || rank(row) < rank(prev)) deduped.set(key, row);
+  }
+  const rows = [...deduped.values()];
   // Vercel must always be listed/searchable even if the live catalog only
   // returns it under a variant slug or drops it between pages.
   if (!rows.some((r) => /vercel/i.test(`${r.id} ${r.name}`))) {
@@ -58,8 +70,20 @@ export interface IntegrationConnectionSnapshot {
   accounts: IntegrationAccount[];
   providerWarning?: string | null;
 }
-import { toolkitSlug } from "./ceyo/toolkitSlug";
+import { canonicalAppSlug, sameApp, toolkitSlug } from "./ceyo/toolkitSlug";
 export const integrationSlug = toolkitSlug;
+export { canonicalAppSlug, sameApp };
+
+/** Directory search: every word must match somewhere (name, description,
+ *  slug, categories, domain), ignoring spaces/underscores/hyphens, so
+ *  "google sheets", "sheets google" and "googlesheets" all find it. The old
+ *  whole-phrase includes() missed reordered/multi-word queries entirely. */
+export function integrationMatchesQuery(item: Integration, query: string): boolean {
+  const norm = (v: string) => v.toLowerCase().replace(/[\s_-]+/g, "");
+  const haystack = norm([item.name, item.description, item.app, item.id, item.category, ...(item.categories || []), item.domain || ""].join(" "));
+  const words = query.toLowerCase().split(/[\s_-]+/).filter(Boolean);
+  return words.every((w) => haystack.includes(norm(w)));
+}
 /** Server messages that mean "connections are unavailable", not a user error. */
 const UNAVAILABLE = /not configured|valid project API key/i;
 export async function requireSignedInUser() {
@@ -85,39 +109,55 @@ export async function loadIntegrationConnections(catalog: Integration[]): Promis
   const bySlug = new Map<string, IntegrationAccount[]>();
   for (const account of accounts) {
     if (account.status !== "ACTIVE") continue;
-    const list = bySlug.get(account.app) || [];
-    list.push(account); bySlug.set(account.app, list);
+    const key = canonicalAppSlug(account.app);
+    const list = bySlug.get(key) || [];
+    list.push(account); bySlug.set(key, list);
   }
   for (const integration of catalog) {
-    const matches = bySlug.get(integrationSlug(integration.app)) || [];
+    const matches = bySlug.get(canonicalAppSlug(integration.app)) || [];
+    // Key by both the catalogue app id and the canonical slug: the static
+    // catalogue (google_sheets / vercel) is swapped for the live one
+    // (googlesheets / vercel_mcp) seconds after paint, and keying only by
+    // the row id made every connected badge vanish on the swap.
     connectedApps[integration.app] = matches.length > 0;
+    connectedApps[canonicalAppSlug(integration.app)] = matches.length > 0;
     if (matches.length) appMeta[integration.app] = { accounts: matches, account_name: matches.map((a) => a.label).join(", ") };
   }
   return { connectedApps, appMeta, accounts };
 }
-export async function startIntegrationConnection(integration: Integration) {
-  const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
-  if (!popup) throw new Error("Allow popups to authorize this account");
+export async function startIntegrationConnection(integration: Integration, preopened?: Window | null) {
+  // Callers that must await anything first (chat connect card) open the
+  // popup synchronously inside the tap and pass it in: opening it after an
+  // await loses the user gesture and the browser blocks it as a popup.
+  const popup = preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   try {
     const result = await integrationConnect({ data: { app: integration.app, lang: getUserLang() } });
     if ("needsOAuthApp" in result && result.needsOAuthApp) {
-      popup.close();
+      popup?.close();
       return { mode: "needs_oauth_app" as const, popup: null, needsOAuthApp: result.needsOAuthApp as NeedsOAuthApp };
     }
-    popup.location.href = (result as { url: string }).url;
+    const url = (result as { url: string }).url;
+    if (!popup) {
+      // Popup blocked / Android WebView with no popup support: go in this
+      // tab instead of dead-ending on "Allow popups". /connected returns
+      // via deep link (Android) or Settings (web).
+      window.location.assign(url);
+      return { mode: "redirect" as const, popup: null };
+    }
+    popup.location.href = url;
     return { mode: "oauth" as const, popup };
-  } catch (error) { popup.close(); throw error; }
+  } catch (error) { popup?.close(); throw error; }
 }
 /** OAuth-only toolkit: submit the user's own developer-app credentials.
  *  They go straight to the server function (then Composio); never stored. */
 export async function startOAuthAppConnection(integration: Integration, clientId: string, clientSecret: string) {
   const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
-  if (!popup) throw new Error("Allow popups to authorize this account");
   try {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
+    if (!popup) { window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
     popup.location.href = result.url;
     return { mode: "oauth" as const, popup };
-  } catch (error) { popup.close(); throw error; }
+  } catch (error) { popup?.close(); throw error; }
 }
 export async function disconnectIntegration(integration: Integration, accountId?: string) {
   if (!accountId) throw new Error(`Choose the ${integration.name} account to disconnect`);
@@ -137,8 +177,12 @@ export async function waitForConnectionRefresh(refresh: () => Promise<boolean>, 
     for (let attempt = 0; attempt < 72; attempt++) {
       await new Promise((resolve) => window.setTimeout(resolve, 2500));
       if (signaled === false) throw new Error("Authorization was not completed");
-      if (await refresh()) return;
-      if (signaled && attempt > 4) throw new Error("Authorization finished but the account is not active yet. Try refreshing your accounts.");
+      // A transient network error while polling must not abort the wait:
+      // the account may already be connected on the provider side.
+      let done = false;
+      try { done = await refresh(); } catch { /* keep polling */ }
+      if (done) return;
+      if (signaled && attempt > 20) throw new Error("Authorization finished but the account is not active yet. Try refreshing your accounts.");
       if (popup?.closed && attempt > 12) throw new Error("Authorization was not completed");
     }
     throw new Error("Authorization is still pending. Try refreshing your accounts.");
@@ -150,5 +194,5 @@ export type { AppPermissions, IntegrationPermissions, PermissionMode } from "./c
 export { resolvePermissions } from "./ceyo/integrationPermissions";
 export async function loadIntegrationPermissions() { return integrationPermissions(); }
 export async function setIntegrationPermission(app: string, kind: "read" | "write" | "background", mode: "allow" | "ask" | "deny") {
-  await integrationPermissionSet({ data: { app: integrationSlug(app), kind, mode } });
+  await integrationPermissionSet({ data: { app: canonicalAppSlug(app), kind, mode } });
 }
