@@ -110,7 +110,7 @@ export function logoSources(item: Integration): string[] {
   const simple = slug ? `https://cdn.simpleicons.org/${slug}` : "";
   const domain = integrationDomain(item);
   const favicons = domain ? [
-    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`,
+    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`,
     `https://icons.duckduckgo.com/ip3/${domain}.ico`,
     // The site's own icon, straight from its official domain.
     `https://${domain}/favicon.ico`,
@@ -152,12 +152,45 @@ function rememberLogo(app: string, src: string) {
   logoCache.set(app, src);
   persistLogoCaches();
 }
+/** Sources that 404'd/too-small this session: never retry them for that app
+ *  (sequential fallback probing was the main icon delay). */
+const failedSources = new Map<string, Set<string>>();
+function markFailed(app: string, src: string) {
+  const set = failedSources.get(app) || new Set<string>();
+  set.add(src); failedSources.set(app, set);
+}
+export function resolvedLogoSource(item: Integration): string | undefined {
+  const all = logoSources(item);
+  const cached = logoCache.get(item.app);
+  const ordered = cached && all.includes(cached) ? [cached, ...all.filter((x) => x !== cached)] : all;
+  const failed = failedSources.get(item.app);
+  return ordered.find((x) => !failed?.has(x));
+}
+const prefetched = new Set<string>();
+/** Warm browser cache for popular/visible icons at idle, max 6 at a time,
+ *  using the exact source the row will render (cached winner first). */
+export function prefetchIntegrationIcons(items: Integration[], limit = 24) {
+  if (typeof window === "undefined") return;
+  const queue = items.slice(0, limit).map(resolvedLogoSource).filter((src): src is string => !!src && !prefetched.has(src));
+  queue.forEach((src) => prefetched.add(src));
+  let i = 0;
+  const pump = () => {
+    for (let n = 0; n < 6 && i < queue.length; n++, i++) {
+      const img = new Image(); img.decoding = "async"; img.src = queue[i];
+    }
+    if (i < queue.length) setTimeout(pump, 120);
+  };
+  if ("requestIdleCallback" in window) (window as any).requestIdleCallback(pump, { timeout: 800 });
+  else setTimeout(pump, 60);
+}
 
-export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40 }: { item: Integration; size?: number }) {
+export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, priority = false }: { item: Integration; size?: number; priority?: boolean }) {
   const sources = useMemo(() => {
     const all = logoSources(item);
     const cached = logoCache.get(item.app);
-    return cached && all.includes(cached) ? [cached, ...all.filter((s) => s !== cached)] : all;
+    const ordered = cached && all.includes(cached) ? [cached, ...all.filter((s) => s !== cached)] : all;
+    const failed = failedSources.get(item.app);
+    return ordered.filter((s) => !failed?.has(s));
   }, [item]);
   const [idx, setIdx] = useState(0);
   // A previously-resolved source is in the browser cache: show it at once
@@ -180,14 +213,16 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40 }
         boxShadow: bleed ? "none" : "inset 0 0 0 1px rgba(0,0,0,.06)",
       }}
     >
-      {showLetter && <span className="text-sm font-semibold" style={{ color: bleed || !src ? "#fff" : "#1c1c1e" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
+      {showLetter && <span className="animate-pulse text-sm font-semibold" data-icon-placeholder style={{ color: bleed || !src ? "#fff" : "#1c1c1e" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
       {src && (
         <img
           src={src}
           alt={item.name}
-          loading="eager"
+          width={size}
+          height={size}
+          loading={priority ? "eager" : "lazy"}
           decoding="async"
-          fetchPriority="low"
+          fetchPriority={priority ? "high" : "low"}
           className="absolute"
           style={bleed
             ? { inset: 0, width: "100%", height: "100%", objectFit: "cover", background: "transparent", opacity: loaded ? 1 : 0 }
@@ -201,7 +236,7 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40 }
             // Zoom/GitHub/Dropbox 32px — visual audit Dec 12). Reject both
             // so the crisp catalogue SVG fallback gets its chance.
             const tooSmall = img.naturalWidth > 0 && (img.naturalWidth <= 16 || (isFaviconSource(src) && img.naturalWidth <= 32));
-            if (tooSmall && idx < sources.length - 1) {
+            if (tooSmall && idx < sources.length - 1) { markFailed(item.app, src);
               // Skip the other favicon mirrors too — same tiny image.
               const next = isFaviconSource(src) ? sources.findIndex((x, i) => i > idx && !isFaviconSource(x)) : idx + 1;
               setIdx(next > idx ? next : idx + 1); return;
@@ -211,7 +246,7 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40 }
             // and ran canvas work during scroll (lag). Known full-bleed
             // brands + favicon sources cover the filled-tile cases.
           }}
-          onError={() => { setLoaded(false); setIdx((i) => i + 1); }}
+          onError={() => { markFailed(item.app, src); setLoaded(false); setIdx((i) => i + 1); }}
         />
       )}
     </span>

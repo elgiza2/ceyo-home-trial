@@ -277,10 +277,26 @@ public class MegsyBridge {
             case "notifications":
                 if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) { activity.runOnUiThread(() -> activity.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 51)); return; }
                 i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx().getPackageName()); break;
+            case "microphone":
+            case "mic":
+                if (activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { activity.runOnUiThread(() -> activity.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 58)); return; }
+                i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx().getPackageName())); break;
             case "alarms": i = Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx().getPackageName())) : null; break;
             default: return;
         }
         if (i == null) return;
         Intent fi = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         activity.runOnUiThread(() -> { try { activity.startActivity(fi); } catch (Exception e) { activity.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } }); }
+
+    @JavascriptInterface public boolean hasPermission(String kind) { if (!trusted() || kind == null) return false;
+        switch (kind) {
+            case "notifications": return NotificationManagerCompat.from(ctx()).areNotificationsEnabled();
+            case "contacts": return activity.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            case "location": return activity.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            case "mic": case "microphone": return activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            default: return false;
+        } }
+
+    @JavascriptInterface public void requestPermission(String kind) { if (!trusted() || kind == null) return;
+        openSettings("mic".equals(kind) ? "microphone" : kind); }
 }

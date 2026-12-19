@@ -55,7 +55,7 @@ type Nav = (to: string, opts?: { replace?: boolean }) => void;
 
 function Shell({ title, back, children, action, className = "" }: { title: string; back: () => void; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div key={title} className={`agent-hub ceyo-page ceyo-settings ${className}`}>
+    <div className={`agent-hub ceyo-page ceyo-settings ${className}`}>
       <div className="ceyo-top app-floating-controls" aria-label="Page actions">
         <Button variant="ghost" size="icon" type="button" className="gx-round" aria-label={title === "Settings" ? "Close" : "Back"} onClick={back}>
           {title === "Settings" ? <X size={20} /> : <ChevronLeft size={20} />}
@@ -350,15 +350,15 @@ function Usage({ nav }: { nav: Nav }) {
   const used = usage.data && usage.data.tokenLimit > 0 ? Math.min(100, Math.round(usage.data.tokensToday / usage.data.tokenLimit * 100)) : 0;
   const title = paid ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan` : (ar ? "الباقة المجانية" : "Free plan");
   const perks = [
-    { icon: <PhLightning weight="bold" />, en: "Up to 20x more tokens a day", ar: "توكنات أكتر لحد 20 ضعف في اليوم" },
-    { icon: <PhDesktop weight="bold" />, en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
-    { icon: <PhUsersThree weight="bold" />, en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
-    { icon: <PhPlugs weight="bold" />, en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
-    { icon: <PhPhoneCall weight="bold" />, en: "Phone and video calls with your bots", ar: "مكالمات صوت وفيديو مع البوتات" },
+    { en: "Up to 20x more tokens a day", ar: "توكنات أكتر لحد 20 ضعف في اليوم" },
+    { en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
+    { en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
+    { en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
+    { en: "Phone and video calls with your bots", ar: "مكالمات صوت وفيديو مع البوتات" },
   ];
   return (
     <div className="zu-page" dir={ar ? "rtl" : "ltr"}>
-      <button type="button" className="zu-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}><PhCaretLeft weight="bold" /></button>
+      <button type="button" className="zu-back" onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}>{ar ? "رجوع" : "Back"}</button>
       <h1 className="zu-title">{title}</h1>
       {usage.isError && <button type="button" className="zu-card" onClick={() => void usage.refetch()}><div className="zu-row"><span>{ar ? "تعذر التحميل" : "Could not load usage"}</span><em>{ar ? "حاول تاني" : "Try again"}</em></div></button>}
       <div className="zu-card">
@@ -374,7 +374,7 @@ function Usage({ nav }: { nav: Nav }) {
       ) : <>
         <div className="zu-pitch"><h2>{ar ? "افتح أقوى ما في Ceyo" : "Unlock the best of Ceyo"}</h2><p>{ar ? "اشترك لحد يومي أعلى وبوتات أكتر" : "Subscribe for a higher daily limit and more bots"}</p></div>
         <div className="zu-offer">
-          <ul>{perks.map((f) => <li key={f.en}><span aria-hidden>{f.icon}</span>{ar ? f.ar : f.en}</li>)}</ul>
+          <ul>{perks.map((f) => <li key={f.en}>{ar ? f.ar : f.en}</li>)}</ul>
           <button type="button" onClick={() => nav("/settings/plans")}>{ar ? "شوف الباقات" : "See plans"}</button>
         </div>
       </>}
@@ -1044,7 +1044,11 @@ function Permissions({ nav }: { nav: Nav }) {
   const kinds = devicePermissionKinds(native);
 
   const refreshDevice = () => {
-    if (native) { setNativeSt(phoneStatus()); return; }
+    if (native) {
+      setNativeSt(phoneStatus());
+      try { if (localStorage.getItem("ceyo.perm.mic") === "granted") setMicGranted(true); } catch { /* ignore */ }
+      return;
+    }
     if (typeof Notification !== "undefined") setNotifState(Notification.permission);
     try {
       setLocGranted(localStorage.getItem("ceyo.perm.location") === "granted");
@@ -1058,10 +1062,19 @@ function Permissions({ nav }: { nav: Nav }) {
     const onVisible = () => { if (!document.hidden) refreshDevice(); };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    // Granting a native permission happens in an in-place system dialog (or
+    // system Settings) that fires no visibility/focus event in the WebView,
+    // so the row stayed "Off" forever after approval. Poll the real device
+    // readback while this page is open, like PhoneSettings already does.
+    const timer = window.setInterval(() => { if (!document.hidden) refreshDevice(); }, 1000);
     return () => {
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
+      window.removeEventListener("pageshow", onVisible);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [native]);
 
   const requestMicCam = async () => {
@@ -1074,6 +1087,7 @@ function Permissions({ nav }: { nav: Nav }) {
       stream.getTracks().forEach((t) => t.stop());
       try { localStorage.setItem("ceyo.perm.mic", "granted"); } catch { /* ignore */ }
       setMicGranted(true);
+      refreshDevice();
       toast.success(ar ? "تم تفعيل الميكروفون" : "Microphone enabled");
     } catch {
       toast(ar ? "لم يتم منح صلاحية الميكروفون" : "Microphone permission denied");
@@ -1108,9 +1122,15 @@ function Permissions({ nav }: { nav: Nav }) {
         <PermissionPromptSheet
           kind={promptKind}
           ar={ar}
-          onDone={() => {
+          onDone={(allowed) => {
+            const kind = promptKind;
             setPromptKind(null);
+            // Show the approved state immediately, then confirm by readback.
+            if (allowed && kind === "notifications") setNotifState("granted");
+            if (allowed && kind === "location") setLocGranted(true);
+            if (allowed && kind === "contacts") setContactsGranted(true);
             refreshDevice();
+            window.setTimeout(refreshDevice, 600);
           }}
         />
       )}
@@ -1123,7 +1143,7 @@ function Permissions({ nav }: { nav: Nav }) {
           {native ? <Row icon={<Bell size={22} />} label={ar ? "الإشعارات" : "Notifications"} sub={ar ? "التذكيرات، الردود، والمهام المكتملة" : "Reminders, replies, completed tasks"} value={nativeSt ? (notifOn ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")) : (ar ? "غير متاحة" : "Unavailable")} disabled={!nativeSt} onClick={() => phoneOpenSettings("notifications")} /> : item(<Bell size={22} />, ar ? "الإشعارات" : "Notifications", ar ? "التذكيرات، الردود، والمهام المكتملة" : "Reminders, replies, completed tasks", notifOn, () => setPromptKind("notifications"))}
           {kinds.includes("contacts") && item(<Users size={22} />, ar ? "جهات الاتصال" : "Contacts", ar ? "إرسال رسائل والاتصال بجهات اتصالك" : "Message and call your contacts", native ? nativeSt?.contacts === true : contactsGranted, () => native ? phoneOpenSettings("contacts") : setPromptKind("contacts"))}
           {kinds.includes("location") && item(<MapPin size={22} />, ar ? "الموقع الجغرافي" : "Location", ar ? "تذكيرات حسب المكان والطقس والأماكن القريبة" : "Location reminders, weather & nearby places", native ? nativeSt?.location === true : locGranted, () => native ? phoneOpenSettings("location") : setPromptKind("location"))}
-          {kinds.includes("microphone") && item(<Mic size={22} />, ar ? "الميكروفون والمكالمات" : "Microphone & Calls", ar ? "المكالمات الصوتية والرسائل الصوتية" : "Voice calls and voice messages", native ? nativeSt?.microphone === true : micGranted, () => void requestMicCam())}
+          {kinds.includes("microphone") && item(<Mic size={22} />, ar ? "الميكروفون والمكالمات" : "Microphone & Calls", ar ? "المكالمات الصوتية والرسائل الصوتية" : "Voice calls and voice messages", (native && nativeSt?.microphone === true) || micGranted, () => void requestMicCam())}
           {kinds.includes("alarms") && <Row icon={<AlarmClock size={22} />} label={ar ? "المنبهات الدقيقة" : "Exact Alarms"} sub={ar ? "ضبط منبهات ومواعيد حقيقية على الهاتف" : "Schedule real alarms on your phone"} value={nativeSt ? (ar ? "فتح" : "Open") : (ar ? "غير متاحة" : "Unavailable")} disabled={!nativeSt} onClick={() => phoneOpenSettings("alarms")} />}
           {kinds.includes("overlay") && <Row icon={<Mic size={22} />} label={ar ? "المساعد العائم" : "Floating assistant"} value={nativeSt?.overlay === true ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")} checked={nativeSt?.overlay === true} onClick={() => phoneOpenSettings("overlay")} />}
           {kinds.includes("full_screen_calls") && <Row icon={<Bell size={22} />} label={ar ? "المكالمات بملء الشاشة" : "Full-screen calls"} value={nativeSt?.full_screen_calls === true ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")} checked={nativeSt?.full_screen_calls === true} onClick={() => phoneOpenSettings("full_screen_calls")} />}
@@ -1372,8 +1392,7 @@ function Referrals({ nav }: { nav: Nav }) {
       return data as ReferralSummary;
     },
   });
-  const inTelegram = window.location.hostname === "telegram.ceyo.si" || !!(window as { Telegram?: { WebApp?: unknown } }).Telegram?.WebApp;
-  const link = q.data ? (inTelegram ? `https://t.me/Ceyoai?start=ref_${q.data.code}` : `${window.location.origin}/auth?mode=signup&ref=${q.data.code}`) : "";
+  const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); toast.success(ar ? "تم نسخ الرابط" : "Link copied"); }
     catch { toast.error(ar ? "تعذّر النسخ" : "Could not copy"); }
@@ -1406,7 +1425,7 @@ function Referrals({ nav }: { nav: Nav }) {
                 <div className="pw-earnings">{q.data.earnings.length ? q.data.earnings.map((earning) => <p className="paywall-price" key={earning.currency}><strong>{numberFormat.format(earning.share)}</strong><span>&nbsp;{earning.currency}</span></p>) : <p className="paywall-price"><strong>0</strong></p>}</div>
               </div>
               <div className="pw-stats"><div><strong>{numberFormat.format(q.data.signups)}</strong><span>{ar ? "تسجيلات" : "Sign-ups"}</span></div><div><strong>{numberFormat.format(q.data.paid)}</strong><span>{ar ? "اشتراكات مدفوعة" : "Paid subscriptions"}</span></div></div>
-              <div className="pw-link-row" aria-label={ar ? "رابط الإحالة" : "Referral link"}><span dir="ltr" title={link}>{inTelegram ? "t.me/Ceyoai" : "ceyo"} · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
+              <div className="pw-link-row" aria-label={ar ? "رابط الإحالة" : "Referral link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
               <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "مشاركة الرابط" : "Share link"}</span></button>
             </>}
         </section>

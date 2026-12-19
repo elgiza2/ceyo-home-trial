@@ -90,7 +90,7 @@ export type ScreenMode = "off" | "notify" | "silence";
 export function phoneScreenMode(value: ScreenMode): void {
   const a = api(); if (a?.setOption) safe(() => a.setOption?.(JSON.stringify({ key: "screen_mode", value })));
 }
-export function phoneOpenSettings(which: "assistant" | "contacts" | "location" | "listener" | "notifications" | "alarms" | "overlay" | "full_screen_calls" | "battery" | "test_voice"): void {
+export function phoneOpenSettings(which: "assistant" | "contacts" | "location" | "microphone" | "listener" | "notifications" | "alarms" | "overlay" | "full_screen_calls" | "battery" | "test_voice"): void {
   const a = api(); if (a?.openSettings) safe(() => a.openSettings?.(which));
 }
 export type PhoneAssistantStatus = Partial<Record<"app_lock" | "notifications" | "contacts" | "location" | "microphone" | "full_screen_calls" | "listener" | "assistant" | "car_on" | "guard_links" | "guard_bills" | "morning_on" | "night_on" | "wake_on" | "screening" | "bundled_voice" | "overlay" | "battery" | "recognizer", boolean>> & { wake_status?: string; screen_mode?: ScreenMode; recognizer_name?: string; recognizers?: string } & Partial<Record<"morning_h" | "morning_m" | "night_h" | "night_m" | "digest_count" | "spent_today", number>>;
@@ -103,28 +103,45 @@ export function phoneStatus(): PhoneAssistantStatus | null {
   } catch { return null; }
 }
 
+export type PhonePermissionKind = "notifications" | "contacts" | "location" | "mic" | "camera";
+
+/** Real granted state for a permission kind from a phoneStatus() snapshot. */
+export function permissionGrantedFromStatus(status: PhoneAssistantStatus | null, kind: PhonePermissionKind): boolean {
+  if (!status) return false;
+  if (kind === "mic") return status.microphone === true;
+  if (kind === "camera") return false;
+  return status[kind] === true;
+}
+
 /** Ask the phone for a runtime permission and resolve with the REAL
- *  result the native side reports back (never assumed success). */
-export function phoneRequestPermission(kind: "notifications" | "contacts" | "location" | "mic" | "camera"): Promise<boolean> {
+ *  result the native side reports back (never assumed success).
+ *  Installed builds have no ceyoPermissionResult callback and no
+ *  hasPermission(): granting happens in an in-place system dialog that
+ *  fires no visibility/focus event in the WebView, so poll the real
+ *  status() readback until it flips instead of waiting blind. */
+export function phoneRequestPermission(kind: PhonePermissionKind): Promise<boolean> {
   const a = api();
   if (!a?.requestPermission && !a?.openSettings) return Promise.resolve(false);
   try { if (a.hasPermission?.(kind)) return Promise.resolve(true); } catch { /* fall through */ }
+  if (permissionGrantedFromStatus(phoneStatus(), kind)) return Promise.resolve(true);
   return new Promise((resolve) => {
     const w = window as unknown as { ceyoPermissionResult?: (k: string, granted: boolean) => void };
     const prev = w.ceyoPermissionResult;
     let done = false;
     const finish = (ok: boolean) => {
       if (done) return; done = true;
+      window.clearInterval(poll);
+      window.clearTimeout(deadline);
       w.ceyoPermissionResult = prev;
       resolve(ok);
     };
     w.ceyoPermissionResult = (k, granted) => { if (k === kind) finish(!!granted); else prev?.(k, granted); };
-    setTimeout(() => {
-      // No callback (old build): trust only a real granted check.
+    const poll = window.setInterval(() => {
       let ok = false;
       try { ok = !!a.hasPermission?.(kind); } catch { ok = false; }
-      finish(ok);
-    }, 30000);
-    safe(() => (a.requestPermission ? a.requestPermission(kind) : a.openSettings?.(kind)));
+      if (ok || permissionGrantedFromStatus(phoneStatus(), kind)) finish(true);
+    }, 500);
+    const deadline = window.setTimeout(() => finish(permissionGrantedFromStatus(phoneStatus(), kind)), 30000);
+    safe(() => (a.requestPermission ? a.requestPermission(kind) : a.openSettings?.(kind === "mic" ? "microphone" : kind)));
   });
 }

@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "luc
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
-import { IntegrationLogo } from "@/components/chat/integrations/IntegrationRow";
+import { IntegrationLogo, prefetchIntegrationIcons } from "@/components/chat/integrations/IntegrationRow";
 import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { backToPrevious } from "@/hooks/useSmartBack";
@@ -17,8 +17,8 @@ let catalogCache: Integration[] | null = null;
 const PAGE_SIZE = 30;
 const HOME_PER_SECTION = 5;
 
-const Logo = memo(function Logo({ item, size, large }: { item: Integration; size: number; large?: boolean }) {
-  return <span className={large ? "cn-logo cn-logo-lg" : "cn-logo"}><IntegrationLogo item={item} size={size} /></span>;
+const Logo = memo(function Logo({ item, size, large, priority }: { item: Integration; size: number; large?: boolean; priority?: boolean }) {
+  return <span className={large ? "cn-logo cn-logo-lg" : "cn-logo"}><IntegrationLogo item={item} size={size} priority={priority} /></span>;
 });
 
 /** Memoised row: defined outside the page so rows (and their logos) do not
@@ -32,7 +32,7 @@ const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, onO
     <button type="button" className={featured ? "cn-row cn-row-featured" : "cn-row"}
       aria-label={connected ? `${item.name}, connected` : item.name}
       onClick={() => onOpen(item.app)}>
-      <Logo item={item} size={featured ? 54 : 42} />
+      <Logo item={item} size={featured ? 54 : 42} priority={featured} />
       <span className="cn-row-copy"><strong>{item.name}</strong>{featured && <small>{item.description}</small>}</span>
       {item.available === false
         ? <span className="cn-row-state">Unavailable</span>
@@ -220,8 +220,14 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sortedCatalog, q, tab, connectedKey, searchText]);
   useEffect(() => {
-    for (const slug of FEATURED_SLUGS) { const img = new Image(); img.src = `https://logos.composio.dev/api/${slug}`; }
-  }, []);
+    const popular = [
+      ...FEATURED_SLUGS.map((slug) => catalog.find((i) => integrationSlug(i.app) === slug)).filter((i): i is Integration => !!i),
+      ...catalog.filter((i) => connected[i.app]),
+      ...pool.slice(0, 18),
+    ];
+    prefetchIntegrationIcons([...new Map(popular.map((i) => [i.app, i])).values()]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog, connectedKey]);
   const featured = useMemo(() => FEATURED_SLUGS
     .map((slug) => catalog.find((i) => integrationSlug(i.app) === slug))
     .filter((i): i is Integration => !!i), [catalog]);
@@ -257,7 +263,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       {head("", () => backToPrevious(() => nav("/settings/apps")))}
       <div className="cn-scroll" ref={scrollRef}>
         <div className="cn-detail-hero">
-          <Logo item={detail} size={76} large /><h2>{detail.name}</h2><p>{detail.description}</p>
+          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p>
         </div>
         {error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>

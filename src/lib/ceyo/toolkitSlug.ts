@@ -15,7 +15,11 @@ const aliases: Record<string, string> = {
   youtube_data_api: "youtube",
   facebook_pages: "facebook",
   instagram_business: "instagram",
+  vercel_token_auth: "vercel",
+  vercel_mcp: "vercel_mcp",
 };
 
-export const toolkitSlug = (app: string) =>
-  aliases[app.trim().toLowerCase()] || app.replace(/[^a-z0-9]/gi, "").toLowerCase();
+export const toolkitSlug = (app: string) => {
+  const normalized = app.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  return aliases[normalized] || normalized;
+};

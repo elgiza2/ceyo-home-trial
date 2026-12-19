@@ -11,7 +11,7 @@ export type NeedsOAuthApp = { slug: string; scheme: string; fields: { name: stri
 export function toolkitToIntegration(toolkit: ToolkitInfo, enrichment?: Integration): Integration {
   return {
     id: toolkit.slug,
-    name: toolkit.name || enrichment?.name || toolkit.slug,
+    name: enrichment && toolkit.slug.endsWith("_mcp") ? enrichment.name : toolkit.name || enrichment?.name || toolkit.slug,
     description: enrichment?.description || toolkit.description || `Connect ${toolkit.name} and let your bots work in it.`,
     category: toolkit.categories[0] || enrichment?.category || "Apps",
     categories: toolkit.categories,
@@ -38,8 +38,16 @@ export async function loadToolkitCatalog(staticCatalog: Integration[]): Promise<
     bySlug.set(integrationSlug(item.app), item);
     bySlug.set(integrationSlug(item.app).replace(/_/g, ""), item);
   }
-  return toolkits.map((toolkit) => toolkitToIntegration(toolkit,
-    bySlug.get(toolkit.slug) || bySlug.get(toolkit.slug.replace(/_/g, ""))));
+  const rows = toolkits.map((toolkit) => toolkitToIntegration(toolkit,
+    bySlug.get(toolkit.slug) || bySlug.get(toolkit.slug.replace(/_/g, "")) ||
+    (toolkit.slug === "vercel_mcp" ? bySlug.get("vercel") : undefined)));
+  // Vercel must always be listed/searchable even if the live catalog only
+  // returns it under a variant slug or drops it between pages.
+  if (!rows.some((r) => /vercel/i.test(`${r.id} ${r.name}`))) {
+    const vercel = staticCatalog.find((i) => integrationSlug(i.app) === "vercel");
+    if (vercel) rows.push({ ...vercel, app: "vercel", available: true });
+  }
+  return rows;
 }
 
 export type IntegrationMeta = Record<string, any>;

@@ -285,3 +285,8 @@ html[data-theme="light"] .cx-chat .cx-composer .cx-plus{
 /* Expanded composer: rounded rectangle, never a tall pill/circle. */
 .cx-chat .cx-composer[data-multiline="true"] textarea{border-radius:18px!important}
 .cx-chat .cx-composer textarea{max-height:140px;overflow-y:auto}
+
+/* Typing smoothness: off-screen history rows skip layout/paint so keyboard
+   resize + composer growth never repaint the whole transcript per keystroke. */
+html:root .cx-chat .cx-row-wrap{content-visibility:auto;contain-intrinsic-size:auto 72px}
+html:root .cx-composer textarea{contain:layout style}

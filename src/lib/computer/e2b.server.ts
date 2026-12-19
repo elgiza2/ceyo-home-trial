@@ -18,6 +18,7 @@ export type Computer = {
   writeFile: (path: string, bytes: Uint8Array, mime?: string) => Promise<void>;
   prepareMedia: () => Promise<{ ok: boolean; output: string }>;
   prepareVideoStack: () => Promise<{ ok: boolean; output: string }>;
+  prepareDevEnv: () => Promise<{ ok: boolean; output: string }>;
   close: () => Promise<void>;
 };
 
@@ -112,6 +113,27 @@ if [ ! -f .ready ]; then
   touch .ready
 fi
 echo "video stack ready: $(ls node_modules | grep -E '^(puppeteer|gsap|three|remotion|hyperframes)$' | tr '\\n' ' ') ffmpeg=$(command -v ffmpeg || echo bundled)"`, "bash", 300000);
+    },
+
+    async prepareDevEnv() {
+      // Full dev environment, cached per thread sandbox. Never claim a project
+      // cannot build/preview before this + install/build/preview fallbacks ran.
+      return computer.run(`set +e
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"
+mkdir -p /home/user/.local/bin
+if [ ! -f /home/user/.dev-env-ready ]; then
+  command -v git >/dev/null || (sudo -n apt-get -qq update && sudo -n apt-get -qq install -y git curl unzip >/dev/null 2>&1)
+  command -v bun >/dev/null || curl -fsSL https://bun.sh/install | bash >/dev/null 2>&1
+  command -v pnpm >/dev/null || npm i -g --silent pnpm yarn >/dev/null 2>&1
+  command -v wrangler >/dev/null || npm i -g --silent wrangler >/dev/null 2>&1
+  if ! command -v supabase >/dev/null; then
+    arch=$(uname -m); case "$arch" in x86_64) a=amd64;; aarch64|arm64) a=arm64;; *) a=amd64;; esac
+    curl -fsSL "https://github.com/supabase/cli/releases/latest/download/supabase_linux_$a.tar.gz" -o /tmp/supabase.tgz 2>/dev/null && tar -xzf /tmp/supabase.tgz -C /home/user/.local/bin supabase 2>/dev/null && chmod +x /home/user/.local/bin/supabase
+  fi
+  touch /home/user/.dev-env-ready
+fi
+echo "node $(node -v 2>/dev/null) npm $(npm -v 2>/dev/null) bun $(bun -v 2>/dev/null || echo missing) pnpm $(pnpm -v 2>/dev/null || echo missing) yarn $(yarn -v 2>/dev/null || echo missing) wrangler $(wrangler -v 2>/dev/null | head -1 || echo missing) supabase $(supabase -v 2>/dev/null || echo missing) git $(git --version 2>/dev/null)"
+echo "WORKFLOW: clone into /home/user/<repo>; detect lockfile (bun.lockb/bun.lock->bun install, pnpm-lock->pnpm i, yarn.lock->yarn, else npm i; on failure try next manager and --ignore-scripts only if native build blocks); build with package.json build script (Rolldown/Vite/Next/etc all run here); preview: start dev/preview server on 0.0.0.0:4173 in background (wrangler dev --port 4173 --ip 0.0.0.0 for Workers, else <pm> run preview/dev -- --host 0.0.0.0 --port 4173), curl localhost:4173, screenshot it, export dist zip/html. Resource limits: split installs, NODE_OPTIONS=--max-old-space-size=3072, retry with bun<->npm. Only report a blocker with the exact failing command+error after all fallbacks."`, "bash", 300000);
     },
     async readFile(path) {
       if (!path.startsWith("/home/user/") || path.split("/").includes("..")) throw new Error("Export files only from /home/user/");

@@ -43,21 +43,26 @@ describe("page scroll retention", () => {
 });
 describe("clean navigation direction", () => {
   it("forward slides from the end side, back from the start side, RTL flips", () => {
-    expect(navSlideOffset("PUSH")).toBe(14);
-    expect(navSlideOffset("REPLACE")).toBe(14);
-    expect(navSlideOffset("POP")).toBe(-14);
-    expect(navSlideOffset("PUSH", true)).toBe(-14);
-    expect(navSlideOffset("POP", true)).toBe(14);
+    expect(navSlideOffset("PUSH")).toBe(24);
+    expect(navSlideOffset("REPLACE")).toBe(24);
+    expect(navSlideOffset("POP")).toBe(-24);
+    expect(navSlideOffset("PUSH", true)).toBe(-24);
+    expect(navSlideOffset("POP", true)).toBe(24);
+  });
+  it("settings depth decides direction even for REPLACE back buttons", () => {
+    expect(navSlideOffset("REPLACE", false, "/settings/apps", "/settings")).toBe(-24);
+    expect(navSlideOffset("PUSH", false, "/settings", "/settings/apps")).toBe(24);
+    expect(navSlideOffset("REPLACE", true, "/settings/apps", "/settings")).toBe(24);
   });
   it("animates the wrapper on page change, not on first paint", () => {
-    const animate = vi.fn();
+    const animate = vi.fn(() => ({}));
     // jsdom has no WAAPI; stub it on the prototype for this test.
     (HTMLElement.prototype as any).animate = animate;
     const view = render(<PageTransition location={location} navType="PUSH"><div /></PageTransition>);
     expect(animate).not.toHaveBeenCalled();
     view.rerender(<PageTransition location={{ ...location, pathname: "/settings/apps" }} navType="PUSH"><div /></PageTransition>);
     expect(animate).toHaveBeenCalledTimes(1);
-    expect(animate.mock.calls[0][0][0].transform).toContain("14px");
+    expect(animate.mock.calls[0][0][0].transform).toContain("24px");
     delete (HTMLElement.prototype as any).animate;
   });
 });

@@ -16,8 +16,7 @@ html[data-theme="light"] .zu-page{
   --zu-bg:#ffffff;--zu-card:#f4f4f6;--zu-card-2:#eaeaee;
   --zu-ink:#1c1c1e;--zu-muted:#6b6b70;--zu-line:rgba(0,0,0,.08);
   color-scheme:light}
-.zu-back{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--zu-line);border-radius:50%;background:var(--zu-card);color:var(--zu-ink);font-size:20px;cursor:pointer}
-[dir=rtl] .zu-back svg{transform:scaleX(-1)}
+.zu-back{padding:8px 14px;border:1px solid var(--zu-line);border-radius:99px;background:var(--zu-card);color:var(--zu-ink);font-family:inherit;font-size:14px;cursor:pointer}
 .zu-title{margin:16px 0 18px;font-size:22px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--zu-ink)}
 .zu-card{display:block;width:100%;margin-bottom:10px;padding:14px 16px 16px;border:1px solid var(--zu-line);border-radius:18px;background:var(--zu-card);color:inherit;text-align:start;font-family:inherit}
 button.zu-card{cursor:pointer}
@@ -33,8 +32,7 @@ button.zu-card:active{background:var(--zu-card-2)}
 .zu-pitch p{margin:4px 0 0;color:var(--zu-muted);font-size:14px;line-height:1.5}
 .zu-offer{padding:16px;border:1px solid var(--zu-line);border-radius:18px;background:var(--zu-card);color:var(--zu-ink)}
 .zu-offer ul{list-style:none;margin:0 0 16px;padding:0 4px;display:grid;gap:12px}
-.zu-offer li{display:flex;align-items:flex-start;gap:12px;font-size:15px;line-height:1.4;color:var(--zu-ink)}
-.zu-offer li span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--zu-accent-soft);color:var(--zu-accent-bright);font-size:17px;line-height:1}
+.zu-offer li{font-size:15px;line-height:1.4;color:var(--zu-ink)}
 .zu-offer button,.zu-manage{width:100%;height:44px;border:0;border-radius:99px;background:var(--zu-accent);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .zu-offer button:active,.zu-manage:active{opacity:.85}
 .zu-manage{margin-top:12px;background:var(--zu-card);border:1px solid var(--zu-line);color:var(--zu-ink)}

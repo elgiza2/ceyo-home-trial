@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { capturePhonePrompt, consumePhonePrompt, phoneReply, takePhoneVoiceReply, phoneOption, phoneStatus } from "./assistantBridge";
+import { capturePhonePrompt, consumePhonePrompt, phoneReply, takePhoneVoiceReply, phoneOption, phoneStatus, permissionGrantedFromStatus, phoneRequestPermission } from "./assistantBridge";
 
 describe("phone prompts", () => {
   beforeEach(() => sessionStorage.clear());
@@ -55,5 +55,25 @@ describe("actual phone replies", () => {
   it("does not deliver cancelled or still-running turns", () => {
     expect(phoneReply({ text: "partial", running: false, stopped: true, error: null })).toBe("");
     expect(phoneReply({ text: "partial", running: true, stopped: false, error: null })).toBe("");
+  });
+});
+
+describe("permission readback", () => {
+  it("maps each kind to its real status field (mic -> microphone)", () => {
+    const st = { wake_on: false, notifications: true, contacts: false, location: true, microphone: true };
+    expect(permissionGrantedFromStatus(st, "notifications")).toBe(true);
+    expect(permissionGrantedFromStatus(st, "contacts")).toBe(false);
+    expect(permissionGrantedFromStatus(st, "location")).toBe(true);
+    expect(permissionGrantedFromStatus(st, "mic")).toBe(true);
+    expect(permissionGrantedFromStatus(null, "mic")).toBe(false);
+  });
+  it("resolves true by polling status after approval, with no native callback (installed builds)", async () => {
+    let granted = false;
+    window.MegsyAndroid = {
+      openSettings() { setTimeout(() => { granted = true; }, 50); },
+      status: () => JSON.stringify({ wake_on: false, contacts: granted }),
+    } as unknown as typeof window.MegsyAndroid;
+    await expect(phoneRequestPermission("contacts")).resolves.toBe(true);
+    delete window.MegsyAndroid;
   });
 });

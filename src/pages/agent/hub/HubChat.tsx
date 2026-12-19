@@ -2,7 +2,7 @@ import { ReplyMoreMenu, ReportableCard, ReportTargetScope, useReportContent } fr
 import { userErrorText } from "@/lib/errors";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
 import { RevealImage } from "@/components/chat/RevealImage";
 import { appCopyRestricted } from "@/lib/appInteractionPolicy";
@@ -85,6 +85,9 @@ import { useUsage } from "@/hooks/useUsage";
 import { canMutateOwnMessage, clampWindowStart, createTapGuard, expandWindowStart, initialWindowStart, shouldShowAuthor, shouldWarnUsage } from "@/lib/chat/chatStability";
 
 const DrawingCanvasModal = lazy(() => import("./DrawingCanvasModal"));
+// Typing re-renders Composer per keystroke; these controls must not follow.
+const MemoAttachMenu = memo(AttachMenu);
+const MemoHoldToRecord = memo(HoldToRecord);
 
 type Bubble = {
   key: string;
@@ -165,13 +168,33 @@ export function Composer({
     draftKeyRef.current = draftKey;
     setText(loadDraft(draftKey)); setFiles([]);
   }, [draftKey]);
-  useEffect(() => { saveDraft(draftKey, text); }, [draftKey, text]);
+  // Debounced: a synchronous localStorage write per keystroke janks typing
+  // on low-end phones. Flush on unmount / tab hide so drafts still survive.
+  const draftRef = useRef({ draftKey, text });
+  draftRef.current = { draftKey, text };
   useEffect(() => {
-    const el = textarea.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-    setMultiline(isMultiline(el.scrollHeight));
+    const t = window.setTimeout(() => saveDraft(draftKey, text), 400);
+    return () => window.clearTimeout(t);
+  }, [draftKey, text]);
+  useEffect(() => {
+    const flush = () => saveDraft(draftRef.current.draftKey, draftRef.current.text);
+    const onVis = () => { if (document.visibilityState === "hidden") flush(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { document.removeEventListener("visibilitychange", onVis); flush(); };
+  }, []);
+  const lastHeight = useRef(0);
+  useEffect(() => {
+    // Coalesce to one layout read per frame and skip when height is unchanged:
+    // height:auto + scrollHeight per keystroke forced a full reflow each tap.
+    const raf = requestAnimationFrame(() => {
+      const el = textarea.current;
+      if (!el) return;
+      el.style.height = "auto";
+      const h = Math.min(el.scrollHeight, 140);
+      el.style.height = `${h}px`;
+      if (h !== lastHeight.current) { lastHeight.current = h; setMultiline(isMultiline(el.scrollHeight)); }
+    });
+    return () => cancelAnimationFrame(raf);
   }, [text]);
   useEffect(() => { if (replyTo) textarea.current?.focus(); }, [replyTo]);
   // A prompt handed over by the phone (assistant sheet, widget, share sheet, alerts) is sent or drafted once.
@@ -204,6 +227,7 @@ export function Composer({
     finally { submitGuard.current = false; setUploading(false); }
   };
 
+  const sendRecordingRef = useRef<(blob: Blob) => Promise<void>>(async () => {});
   const sendRecording = async (blob: Blob) => {
     setUploading(true);
     try {
@@ -217,6 +241,9 @@ export function Composer({
     finally { if (recordingAlive.current) setUploading(false); }
   };
 
+  sendRecordingRef.current = sendRecording;
+  const addFiles = useCallback((picked: File[]) => setFiles((c) => [...c, ...picked].slice(0, 6)), []);
+  const sendRecordingCb = useCallback((blob: Blob) => { void sendRecordingRef.current(blob); }, []);
   const mentionQuery = members.length ? /(?:^|\s)@([^\s@]*)$/.exec(text)?.[1] : undefined;
   const mentionMatches = mentionQuery === undefined ? [] : members.filter((m) => m.name.toLowerCase().includes(mentionQuery.toLowerCase())).slice(0, 6);
   const pickMention = (m: AgentInfo) => { setText((t) => t.replace(/@([^\s@]*)$/, `@${m.name} `)); textarea.current?.focus(); };
@@ -242,7 +269,7 @@ export function Composer({
           : <span key={`${f.name}-${i}`} className="cx-file-chip"><Paperclip size={13} /><span>{f.name}</span><button type="button" aria-label="Remove file" onClick={() => setFiles((c) => c.filter((_, j) => j !== i))}><X size={13} /></button></span>)}</div>
       )}
       <div className="cx-composer" data-listening={listening} data-multiline={multiline || undefined}>
-        <AttachMenu ar={ar} onFiles={(picked) => setFiles((c) => [...c, ...picked].slice(0, 6))} />
+        <MemoAttachMenu ar={ar} onFiles={addFiles} />
         <textarea
           ref={textarea}
           rows={1}
@@ -256,7 +283,7 @@ export function Composer({
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && shouldSendOnEnter(hasFinePointer())) { e.preventDefault(); submit(); }
           }}
         />
-        <HoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecording} />
+        <MemoHoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecordingCb} />
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
         ) : onCall && !listening ? (

@@ -24,8 +24,11 @@ describe("toolkitSlug", () => {
     [" Google_Sheets ", "googlesheets"],
     ["gmail", "gmail"],
     ["Slack", "slack"],
-    ["my-app_v2", "myappv2"],
-    ["App Name!", "appname"],
+    ["my-app_v2", "my_app_v2"],
+    ["vercel_mcp", "vercel_mcp"],
+    ["Vercel MCP", "vercel_mcp"],
+    ["vercel_token_auth", "vercel"],
+    ["App Name!", "app_name"],
     ["NOTION", "notion"],
   ])("%j -> %j", (app, expected) => {
     expect(toolkitSlug(app)).toBe(expected);

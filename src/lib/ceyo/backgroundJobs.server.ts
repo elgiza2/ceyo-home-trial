@@ -570,6 +570,58 @@ export async function runJob(jobId: string, origin?: string): Promise<string> {
   return (await backgroundSlicingReady(db)) ? runSlicedJob(db, jobId, origin) : runJobLegacy(db, jobId);
 }
 
+
+/** A chat reply whose server heartbeat stopped (user left / connection
+ * dropped / worker killed) is resumed as a background job by the
+ * scheduler — execution must never depend on the client staying open. */
+export const STALE_CHAT_REPLY_MS = 120_000;
+export function isStaleChatReply(metadata: Record<string, unknown> | null | undefined, nowMs = Date.now()): boolean {
+  if (metadata?.in_progress !== true) return false;
+  const heartbeat = Date.parse(String(metadata.heartbeat || ""));
+  return Number.isFinite(heartbeat) && nowMs - heartbeat > STALE_CHAT_REPLY_MS;
+}
+export function staleChatGoal(request: string, transcript: unknown): string {
+  const events = Array.isArray(transcript) ? transcript : [];
+  const notes = events.flatMap((e: any) => {
+    const text = e?.type === "agent.message" ? (e.parts || []).map((part: any) => part?.text || "").join("") : e?.type === "agent.tool_result" ? String(e.part?.result || e.result || "") : "";
+    return text.trim() ? [text.trim().slice(0, 800)] : [];
+  }).slice(-12).join("\n---\n").slice(0, 6000);
+  return `Continue and finish this request; the user may have left the app and the first attempt was interrupted.\n\nOriginal request:\n${request.slice(0, 4000)}${notes ? `\n\nProgress already made (do not repeat completed actions; verify any uncertain outcome before repeating it):\n${notes}` : ""}\n\nDeliver the finished result in this chat.`;
+}
+async function recoverStaleChatReplies(db: Db, origin?: string): Promise<{ id: string; status: string }[]> {
+  const { data } = await db.from("messages").select("id,user_id,conversation_id,bot_id,created_at,metadata")
+    .eq("role", "assistant").contains("metadata", { in_progress: true }).order("created_at").limit(20);
+  const out: { id: string; status: string }[] = [];
+  for (const row of data || []) {
+    const metadata = (row.metadata || {}) as Record<string, unknown>;
+    if (!isStaleChatReply(metadata)) continue;
+    // Claim first (single winner vs client reclaim / another tick).
+    const { data: claimed } = await db.from("messages")
+      .update({ metadata: { ...metadata, in_progress: false, interrupted: true, resumed_background: true } as never })
+      .eq("id", row.id).contains("metadata", { in_progress: true }).select("id");
+    if (!claimed?.length) continue;
+    try {
+      const triggerId = typeof metadata.reply_to === "string" ? metadata.reply_to : null;
+      const { data: trigger } = triggerId
+        ? await db.from("messages").select("content,created_at").eq("id", triggerId).maybeSingle()
+        : await db.from("messages").select("content,created_at").eq("conversation_id", row.conversation_id).eq("role", "user").lt("created_at", row.created_at).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!trigger?.content) continue;
+      const started = await startLongTask({
+        origin: origin || "", system: "You are Ceyo, the user's personal AI bot. Finish the interrupted request and deliver the result in the user's language.",
+        goal: staleChatGoal(trigger.content, metadata.transcript), userId: row.user_id, conversationId: row.conversation_id,
+        botId: row.bot_id ?? null, cursorAt: trigger.created_at || row.created_at, source: "chat",
+        idempotencyKey: `stale-chat:${row.id}`,
+      });
+      out.push({ id: started.jobId, status: "resumed_chat" });
+    } catch (error) {
+      // Restore the stale marker so the next tick retries the resume.
+      await db.from("messages").update({ metadata: metadata as never }).eq("id", row.id);
+      console.error("[background-jobs] stale chat resume failed", error);
+    }
+  }
+  return out;
+}
+
 /**
  * Scheduler tick for background jobs: recover expired leases (resume from
  * checkpoint; unknown effects pause for the user), honour cancellations,
@@ -578,6 +630,7 @@ export async function runJob(jobId: string, origin?: string): Promise<string> {
  */
 export async function runDueJobs(origin?: string): Promise<{ id: string; status: string }[]> {
   const db = await adminDb();
+  const resumed = await recoverStaleChatReplies(db, origin).catch((e) => { console.error("[background-jobs] stale chat recovery failed", e); return []; });
   if (!(await backgroundSlicingReady(db))) {
     // Never blindly replay abandoned work: an external side effect may have happened.
     const expired = new Date(Date.now() - JOB_SILENCE_LIMIT_MS).toISOString();
@@ -593,7 +646,7 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
       legacyPerUser.set(j.user_id, (legacyPerUser.get(j.user_id) ?? 0) + 1);
       try { out.push({ id: j.id, status: await runJobLegacy(db, j.id) }); } catch { out.push({ id: j.id, status: "failed" }); }
     }
-    return out;
+    return [...resumed, ...out];
   }
 
   const now = nowIso();
@@ -679,7 +732,7 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
     if (picked.length >= TICK_JOB_LIMIT) break;
   }
   const settled = await Promise.allSettled(picked.map((id) => runSlicedJob(db, id, origin)));
-  return picked.map((id, i) => ({ id, status: settled[i].status === "fulfilled" ? settled[i].value : "failed" }));
+  return [...resumed, ...picked.map((id, i) => ({ id, status: settled[i].status === "fulfilled" ? settled[i].value : "failed" }))];
 }
 
 /** Back-compat name used by the scheduler route. */

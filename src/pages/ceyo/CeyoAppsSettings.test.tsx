@@ -16,7 +16,7 @@ vi.mock("@/lib/integrationBackend", () => ({
   waitForConnectionRefresh: vi.fn(),
 }));
 vi.mock("@/lib/authStore", () => ({ getAuthState: () => ({ userId: "owner" }), subscribeAuthState: () => () => {} }));
-vi.mock("@/components/chat/integrations/IntegrationRow", () => ({ IntegrationLogo: () => null }));
+vi.mock("@/components/chat/integrations/IntegrationRow", () => ({ IntegrationLogo: () => null, prefetchIntegrationIcons: () => {} }));
 vi.mock("@/hooks/useSmartBack", () => ({ backToPrevious: (fallback: () => void) => fallback() }));
 import CeyoAppsSettings from "./CeyoAppsSettings";
 

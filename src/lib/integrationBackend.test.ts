@@ -80,6 +80,24 @@ describe("toolkit catalog", () => {
     expect(catalog.map((i) => i.app)).toEqual(["gmail"]);
   });
 
+  it("always lists Vercel searchable even if live catalog drops it", async () => {
+    const vercel = { ...gmail, id: "vercel", name: "Vercel", app: "vercel", category: "Deployment" } as Integration;
+    toolkitsFn.mockResolvedValueOnce({ toolkits: [
+      { slug: "gmail", name: "Gmail", description: "", logo: "", categories: [], available: true, authType: "managed" },
+    ] });
+    const catalog = await loadToolkitCatalog([gmail, vercel]);
+    expect(catalog.find((i) => i.name === "Vercel")).toMatchObject({ app: "vercel", available: true });
+  });
+
+  it("shows vercel_mcp as Vercel", async () => {
+    const vercel = { ...gmail, id: "vercel", name: "Vercel", app: "vercel", category: "Deployment" } as Integration;
+    toolkitsFn.mockResolvedValueOnce({ toolkits: [
+      { slug: "vercel_mcp", name: "Vercel MCP", description: "", logo: "", categories: [], available: true, authType: "oauth_app" },
+    ] });
+    const catalog = await loadToolkitCatalog([vercel]);
+    expect(catalog[0]).toMatchObject({ name: "Vercel", app: "vercel_mcp" });
+  });
+
   it("throws on an empty catalog so the UI keeps the static fallback", async () => {
     toolkitsFn.mockResolvedValueOnce({ toolkits: [] });
     await expect(loadToolkitCatalog([gmail])).rejects.toThrow("empty");
