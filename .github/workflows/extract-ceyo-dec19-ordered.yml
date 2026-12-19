@@ -1,6 +1,7 @@
-name: Extract ceyo dec19 ordered packages
+name: Extract Ceyo Dec19 ordered
 on:
   push:
+    branches: [main]
     paths:
       - 'ceyo-multi-send-queue-fix-dec19.zip'
       - 'ceyo-current-request-binding-dec19.zip'
@@ -14,6 +15,10 @@ on:
       - 'ceyo-ai-permissions-fix-dec19.zip'
       - 'ceyo-library-gallery-ios28-nav-dec19.zip'
       - 'ceyo-chat-media-gallery3-dec19.zip'
+      - 'ceyo-bot-profile-open2-dec19.zip'
+      - 'ceyo-home-button-borders-dec19.zip'
+      - 'ceyo-full-preview-oneline-dec19.zip'
+      - 'ceyo-usage-back-button-dec19.zip'
   workflow_dispatch:
 permissions:
   contents: write
@@ -30,7 +35,7 @@ jobs:
       - name: Extract publish packages in order
         run: |
           applied=""
-          for z in ceyo-multi-send-queue-fix-dec19.zip ceyo-current-request-binding-dec19.zip ceyo-dev-env-dec19.zip ceyo-vercel-integration-fix-dec19.zip ceyo-integration-icons-fast-dec19.zip ceyo-typing-lag-fix-dec19.zip ceyo-background-continuation-dec19.zip ceyo-usage-no-icons-dec19.zip ceyo-settings-nav-animation-dec19.zip ceyo-ai-permissions-fix-dec19.zip ceyo-library-gallery-ios28-nav-dec19.zip ceyo-chat-media-gallery3-dec19.zip; do
+          for z in ceyo-multi-send-queue-fix-dec19.zip ceyo-current-request-binding-dec19.zip ceyo-dev-env-dec19.zip ceyo-vercel-integration-fix-dec19.zip ceyo-integration-icons-fast-dec19.zip ceyo-typing-lag-fix-dec19.zip ceyo-background-continuation-dec19.zip ceyo-usage-no-icons-dec19.zip ceyo-settings-nav-animation-dec19.zip ceyo-ai-permissions-fix-dec19.zip ceyo-library-gallery-ios28-nav-dec19.zip ceyo-chat-media-gallery3-dec19.zip ceyo-bot-profile-open2-dec19.zip ceyo-home-button-borders-dec19.zip ceyo-full-preview-oneline-dec19.zip ceyo-usage-back-button-dec19.zip; do
             if [ -f "$z" ]; then
               echo "=== $z ==="
               unzip -l "$z"
