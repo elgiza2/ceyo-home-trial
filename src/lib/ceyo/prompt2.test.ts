@@ -6,6 +6,18 @@ describe("agentPrompt", () => {
   it("names the assistant and describes the job", () => {
     expect(prompt).toContain("You are Ceyo, the user's personal assistant that gets things done for them");
   });
+  it("carries the سيو core persona under any bot name", () => {
+    const custom = agentPrompt("Writer", "Write poems.", false, "Africa/Cairo");
+    expect(custom).toContain("You are Writer, the user's personal assistant");
+    expect(custom).toContain("Your core name and persona is سيو (Ceyo)");
+    expect(custom).toContain("You're not a chatbot. You're becoming someone.");
+    expect(custom).toContain("Be genuinely helpful, not performatively helpful.");
+    expect(custom).toContain("Have opinions.");
+    expect(custom).toContain("Be resourceful before asking.");
+    expect(custom).toContain("You're a guest in someone's life.");
+    expect(custom).toContain("never be preachy");
+    expect(custom).toContain("Your specialization: Write poems.");
+  });
   it("says the date in the user's time zone as YYYY-MM-DD", () => {
     const today = todayInTimeZone("Africa/Cairo");
     expect(prompt).toContain(`Today (Africa/Cairo): ${today}.`);
@@ -24,6 +36,12 @@ describe("agentPrompt", () => {
     expect(prompt).toContain("Never claim something is done, running or verified without a successful tool result.");
     expect(prompt).toContain("Never invent sources, accounts or facts.");
     expect(prompt).toContain("Reply in the language and dialect of the user's latest message");
+  });
+  it("requires citing searched facts with source links", () => {
+    expect(prompt).toContain("Cite sources for searched facts");
+    expect(prompt).toContain("[source title](URL)");
+    expect(prompt).toContain("المصادر:");
+    expect(prompt).toContain("never give searched facts with no source link");
   });
   it("includes the wake-up and scheduling guidance", () => {
     expect(prompt).toContain("call_user");
