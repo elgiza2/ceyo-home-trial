@@ -1,0 +1,50 @@
+name: Extract ceyo dec19 ordered packages
+on:
+  push:
+    paths:
+      - 'ceyo-bot-welcome-dec19.zip'
+      - 'ceyo-subscription-success-direction1-dec19.zip'
+      - 'ceyo-bots-looks-fix-dec19.zip'
+      - 'ceyo-credential-use-vault-dec19.zip'
+      - 'ceyo-image-lightbox-fix-dec19.zip'
+      - 'ceyo-screenshot-every-step-dec19.zip'
+      - 'ceyo-image-card-only-dec19.zip'
+      - 'ceyo-plan-box-direction1-dec19.zip'
+      - 'ceyo-video-motion-qc-dec19.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: extract-ceyo-dec19-ordered
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract publish packages in order
+        run: |
+          applied=""
+          for z in ceyo-bot-welcome-dec19.zip ceyo-subscription-success-direction1-dec19.zip ceyo-bots-looks-fix-dec19.zip ceyo-credential-use-vault-dec19.zip ceyo-image-lightbox-fix-dec19.zip ceyo-screenshot-every-step-dec19.zip ceyo-image-card-only-dec19.zip ceyo-plan-box-direction1-dec19.zip ceyo-video-motion-qc-dec19.zip; do
+            if [ -f "$z" ]; then
+              echo "=== $z ==="
+              unzip -l "$z"
+              unzip -o "$z"
+              rm "$z"
+              applied="$applied $z"
+            fi
+          done
+          echo "APPLIED=$applied" >> "$GITHUB_ENV"
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Apply$APPLIED publish package"
+          git push origin main
