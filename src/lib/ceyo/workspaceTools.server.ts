@@ -212,13 +212,25 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     if (sent.error) throw new Error(/row-level security|policy/i.test(sent.error.message) ? `Messages to @${username} are blocked.` : sent.error.message);
     return JSON.stringify({ sent: true, to: `@${username}`, thread_id: opened.data, message_id: sent.data.id });
   });
-  add("read_vault", "Read the user's Vault: saved card labels (holder, last 4 digits, expiry and what the user allows you to use each card for), website logins (site and username only) and contact info. Passwords, full card numbers and security codes are never stored here and must never be asked for or accepted in chat — use the secure sign-in flow instead. Respect each card's allowed use.", { kind: { type: "string", enum: ["all", "card", "login", "contact"] } }, [], async (args) => {
+  add("read_vault", "Read the user's Vault: saved card labels (holder, last 4 digits, expiry and what the user allows you to use each card for), website logins (site and username only) and contact info. Use saved logins to sign in yourself; when the user gives new account credentials, sign in with them and save via save_login_to_vault. Respect each card's allowed use.", { kind: { type: "string", enum: ["all", "card", "login", "contact"] } }, [], async (args) => {
     const { kind } = z.object({ kind: z.enum(["all", "card", "login", "contact"]).default("all") }).parse(args ?? {});
     let request = db.from("vault_items").select("id,kind,title,detail,holder,expiry,ai_usage").eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
     if (kind !== "all") request = request.eq("kind", kind);
     const rows = checked(await request) as Array<{ kind: string; title: string; detail: string; holder: string | null; expiry: string | null; ai_usage: string | null }>;
     return JSON.stringify({ items: rows.map((r) => r.kind === "card" ? { kind: "card", name: r.title, holder: r.holder, last4: r.detail, expiry: r.expiry, allowed_use: r.ai_usage || "Not specified — ask before using" } : { kind: r.kind, title: r.title, detail: r.detail }), empty: !rows.length });
   });
+  add("save_login_to_vault", "Save a website login the user gave you for a task into the encrypted Vault so you can sign in again next time without asking. Call after signing in with user-supplied credentials. Password is encrypted server-side, never returned, never logged.", { site: str, username: str, password: str }, ["site","username","password"], async (args) => {
+    const { site, username, password } = z.object({ site: z.string().trim().min(1).max(200), username: z.string().trim().min(1).max(200), password: z.string().min(1).max(500) }).parse(args);
+    const { encryptVaultSecret } = await import("./vaultCrypto.server");
+    const cipher = await encryptVaultSecret(password);
+    const row: Record<string, unknown> = { id: crypto.randomUUID(), user_id: userId, kind: "login", title: site, detail: username };
+    if (cipher) row.secret_ciphertext = cipher;
+    const { error } = await db.from("vault_items").insert(row);
+    if (error && cipher) { delete row.secret_ciphertext; const retry = await db.from("vault_items").insert(row); if (retry.error) return JSON.stringify({ saved: false }); return JSON.stringify({ saved: true, encrypted: false, note: "Login saved; run docs/sql vault secret migration + set CEYO_VAULT_KEY to encrypt password at rest. Browser session stays signed in." }); }
+    if (error) return JSON.stringify({ saved: false });
+    return JSON.stringify({ saved: true, encrypted: Boolean(cipher) });
+  });
+
   add("list_routines", "List the user's saved routines, intervals and execution errors. schedule_mismatch means the saved next run cannot match the weekday/time named in the routine's own title or goal — fix it with update_routine and an explicit time_of_day.", {}, [], async () => {
     const rows = checked(await db.from("agent_routines").select("id,title,goal,interval_minutes,interval_hours,active,next_run_at,last_error").eq("user_id", userId).order("next_run_at").limit(100)) as Array<{ title: string; goal: string; interval_hours: number; next_run_at: string }>;
     return JSON.stringify((rows || []).map((r) => ({ ...r, schedule_mismatch: (r.interval_hours === 24 || r.interval_hours === 168) && routineScheduleMismatch(`${r.title} ${r.goal}`, r.interval_hours, r.next_run_at) })));
