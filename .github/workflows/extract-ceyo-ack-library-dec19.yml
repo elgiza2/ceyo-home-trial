@@ -1,0 +1,24 @@
+name: Extract ceyo ack then library dec19
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-ack-dedupe-dec19.zip'
+      - 'ceyo-library-thumbnails-filter-dec19.zip'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip in order and commit
+        run: |
+          unzip -o ceyo-ack-dedupe-dec19.zip
+          unzip -o ceyo-library-thumbnails-filter-dec19.zip
+          rm -f ceyo-ack-dedupe-dec19.zip ceyo-library-thumbnails-filter-dec19.zip .github/workflows/extract-ceyo-ack-library-dec19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Extract ceyo ack dedupe then library thumbnails dec19"
+          git push
