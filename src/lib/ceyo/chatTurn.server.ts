@@ -49,7 +49,7 @@ export type ChatTurnContext = {
  */
 export async function loadChatTurnContext(
   db: SupabaseClient,
-  input: { userId: string; conv: ConversationRow; timeZone?: string; extraGuidance?: string },
+  input: { userId: string; conv: ConversationRow; timeZone?: string; extraGuidance?: string; triggerMessageId?: string },
 ): Promise<ChatTurnContext> {
   const { userId, conv } = input;
   // Everything here is on the pre-first-token path and independent:
@@ -106,8 +106,10 @@ export async function loadChatTurnContext(
   const system = agentPrompt(bot?.name || "Sam", bot?.instructions || "", primary, input.timeZone, userName ? { displayName: userName } : undefined)
     + skillGuidance + voiceGuidance + (input.extraGuidance || "") + cardsOff + memory.block;
   const alreadyRunning = (rows || []).some((m: MessageRow) => {
-    const meta = m.metadata as { in_progress?: unknown; heartbeat?: unknown } | null;
-    return m.role === "assistant" && meta?.in_progress === true && Date.now() - Date.parse(String(meta.heartbeat || 0)) < 45_000;
+    const meta = m.metadata as { in_progress?: unknown; heartbeat?: unknown; reply_to?: unknown } | null;
+    // Only a fresh reply bound to the newest user message blocks this turn.
+    // A stale/other-turn in-progress row must not swallow a new message.
+    return m.role === "assistant" && meta?.in_progress === true && meta?.reply_to === (input.triggerMessageId || latestUser?.id) && Date.now() - Date.parse(String(meta.heartbeat || 0)) < 45_000;
   });
   return {
     conv, bot: bot as BotRow, profile, rows: (rows || []) as MessageRow[], cursor, history,

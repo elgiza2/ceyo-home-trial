@@ -73,7 +73,7 @@ import { WalletBalanceCard } from "@/components/agent/WalletBalanceCard";
 import { SocialResultsCard } from "@/components/agent/SocialResultsCard";
 import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
-import { parseDocumentAttachment, saveDocument } from "@/lib/ceyo/resources";
+import { saveDocument } from "@/lib/ceyo/resources";
 import { toast as notify } from "sonner";
 import { Button } from "@/components/ui/button";
 import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
@@ -190,9 +190,7 @@ export function Composer({
     try {
       const pics = files.filter((f) => f.type.startsWith("image/"));
       const images = await Promise.all(pics.map(imageToDataUrl));
-      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map(async (f) => {
-        try { return await readTextAttachment(f); } catch { return parseDocumentAttachment(f); }
-      }));
+      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map(readTextAttachment));
       const refs: string[] = [];
       for (const doc of documents) {
         const saved = await saveDocument(doc);
@@ -596,7 +594,7 @@ export function HubChat({
       ...(group ? [{ id: "d2", type: "agent", text: group.memberIds.slice(0, 2).map((id) => `[[speaker: ${agents.find((a) => a.id === id)?.name}]] @${agents.find((a) => a.id === group.memberIds[0])?.name} ${ar ? "تمام، هبدأ دلوقتي." : "On it."}`).join("\n\n"), steps: [], cards: [] }] : [{ id: "d2", type: "agent", text: ar ? "أكيد، هقسمها لثلاث خطوات." : "Sure, three steps.", steps: [], cards: [] }]),
     ] : [...s.turns];
     if (!demo && firstMessage && (!firstMessage.sessionId || firstMessage.sessionId === sessionId) && !isPendingMessageConfirmed(source, firstMessage.id)) {
-      source.unshift({ ...firstMessage, type: "user", delivery: firstMessage.failed ? "failed" : "sending" });
+      source.push({ ...firstMessage, type: "user", delivery: firstMessage.failed ? "failed" : "sending" });
     }
     source.forEach((turn: any, turnIndex) => {
       if (turn.type === "user") {

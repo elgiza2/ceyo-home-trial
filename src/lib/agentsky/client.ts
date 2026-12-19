@@ -12,6 +12,7 @@ import { insertLiveEvents, orderHistoryEvents } from "./orderEvents";
 import { HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 export { HISTORY_FIRST_PAGE, HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
+import { botWelcomeText, deterministicWelcomeId, groupWelcomeText, welcomeLanguage } from "./welcomeMessages";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
 
 export type AgentColor = "aurora" | "ocean" | "ember" | "mint" | "sun" | "rose" | "mono";
@@ -27,6 +28,7 @@ export type AgentInfo = {
   mediaOnly?: boolean;
   createdAt: string;
   voiceSettings?: AgentVoiceSettings;
+  look?: { shape: string; hex: string };
 };
 
 export type MediaModelInfo = {
@@ -88,7 +90,7 @@ function fail(error: any): never {
 }
 function toAgent(b: any, primary: string | null): AgentInfo {
   const color = COLORS.includes(b.look?.color) ? b.look.color : "aurora";
-  return { id: b.id, name: b.name, description: b.description || "", color, prompt: b.instructions || "", isDefault: b.id === primary, createdAt: b.created_at, voiceSettings: b.look?.voiceSettings };
+  return { id: b.id, name: b.name, description: b.description || "", color, prompt: b.instructions || "", isDefault: b.id === primary, createdAt: b.created_at, voiceSettings: b.look?.voiceSettings, look: b.look?.shape ? { shape: b.look.shape, hex: b.look.hex } : undefined };
 }
 const toSession = (c: any): SessionInfo => ({ id: c.id, agentId: c.bot_id || "", title: c.title || "Ceyo", status: running.has(c.id) ? "running" : "idle", createdAt: c.created_at });
 
@@ -362,7 +364,30 @@ async function checkPhoneCalls(token: string) {
   for (const id of (j?.changed ?? []) as string[]) changeSubs.forEach((f) => f(id));
 }
 
-const agentInput = (a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings }) => ({ name: a.name, description: a.description, instructions: a.prompt, look: { color: a.color, ...(a.voiceSettings ? { voiceSettings: a.voiceSettings } : {}) } });
+const agentInput = (a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings; look?: { shape: string; hex: string } }) => ({ name: a.name, description: a.description, instructions: a.prompt, look: { color: a.color, ...(a.look ? { shape: a.look.shape, hex: a.look.hex } : {}), ...(a.voiceSettings ? { voiceSettings: a.voiceSettings } : {}) } });
+
+
+/** Post the one-time welcome for a new bot/group. Deterministic ids +
+ * ignoreDuplicates make retries safe; failures never block creation. */
+async function postWelcome(opts: { conversationId: string; user: string; botId: string; seed: string; text: string }) {
+  try {
+    await db.from("messages").upsert(
+      { id: deterministicWelcomeId(opts.seed), conversation_id: opts.conversationId, user_id: opts.user, bot_id: opts.botId, role: "assistant", content: opts.text, metadata: { welcome: true } },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+  } catch { /* welcome is best-effort, creation already succeeded */ }
+}
+function welcomeLang() {
+  try { return welcomeLanguage(readSetting("ceyo_language"), navigator.language); } catch { return "en" as const; }
+}
+
+async function sendBotWelcome(user: string, agent: AgentInfo, description?: string) {
+  try {
+    const { data: thread, error } = await db.rpc("open_bot_thread", { p_bot: agent.id });
+    if (error || !thread?.id) return;
+    await postWelcome({ conversationId: thread.id, user, botId: agent.id, seed: `bot-welcome:${agent.id}`, text: botWelcomeText(agent.name, welcomeLang(), description) });
+  } catch { /* best-effort */ }
+}
 
 export const agentApi = {
   ensureVoiceAssignments: async (voices: Voice[]) => {
@@ -405,8 +430,22 @@ export const agentApi = {
     return (data ?? []).filter((g: any) => g.coordinator_id).map((g: any) => ({ id: g.id, name: g.name, coordinatorId: g.coordinator_id, category: g.category, createdAt: g.created_at, memberIds: (g.bot_group_members || []).sort((a: any, b: any) => a.position - b.position).map((m: any) => m.bot_id) }));
   },
   saveGroup: async (g: { id?: string; name: string; coordinatorId: string; memberIds: string[]; category: string }) => {
+    const isNew = !g.id || g.id.startsWith("group-");
     const { data, error } = await db.rpc("save_bot_group", { p_name: g.name, p_coordinator: g.coordinatorId, p_members: g.memberIds, p_category: g.category, p_id: g.id?.startsWith("group-") ? null : g.id || null });
     if (error) fail(error);
+    if (isNew && data?.id) {
+      // Lead/coordinator bot sends the group's one clean welcome.
+      try {
+        const user = await uid();
+        const { data: lead } = await db.from("bots").select("name").eq("id", g.coordinatorId).maybeSingle();
+        const conversationId = deterministicWelcomeId(`group-conversation:${data.id}`);
+        await db.from("conversations").upsert(
+          { id: conversationId, user_id: user, group_id: data.id, bot_id: g.coordinatorId, title: g.name },
+          { onConflict: "id", ignoreDuplicates: true },
+        );
+        await postWelcome({ conversationId, user, botId: g.coordinatorId, seed: `group-welcome:${data.id}`, text: groupWelcomeText(g.name, lead?.name || "Ceyo", welcomeLang()) });
+      } catch { /* best-effort */ }
+    }
     return { ...g, id: data.id, createdAt: data.created_at };
   },
   deleteGroup: async (groupId: string) => {
@@ -415,14 +454,16 @@ export const agentApi = {
     if (error) fail(error);
     return {};
   },
-  createAgent: async (a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings }) => {
+  createAgent: async (a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings; look?: { shape: string; hex: string } }) => {
     const user = await uid();
     // Phase 5: atomic guarded creation when the SQL is applied (advisory
     // lock + free-limit count + insert in one transaction). Fail-soft to
     // the checked insert below until then; a limit refusal is final.
     const guarded = await db.rpc("create_bots_guarded", { p_bots: [agentInput(a)] });
     if (!guarded.error && Array.isArray(guarded.data) && guarded.data[0]) {
-      return { agent: toAgent({ ...guarded.data[0], look: agentInput(a).look, instructions: a.prompt, created_at: new Date().toISOString() }, null) };
+      const agent = toAgent({ ...guarded.data[0], look: agentInput(a).look, instructions: a.prompt, created_at: new Date().toISOString() }, null);
+      await sendBotWelcome(user, agent, a.description);
+      return { agent };
     }
     if (guarded.error && /BOT_LIMIT|free plan/i.test(guarded.error.message)) {
       throw new AgentApiError(400, "bot_limit", "The free plan includes one bot. Subscribe to add more bots.");
@@ -438,9 +479,11 @@ export const agentApi = {
     }
     const { data, error } = await db.from("bots").insert({ owner_id: user, ...agentInput(a) }).select("*").single();
     if (error) fail(error);
-    return { agent: toAgent(data, null) };
+    const agent = toAgent(data, null);
+    await sendBotWelcome(user, agent, a.description);
+    return { agent };
   },
-  updateAgent: async (id: string, a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings }) => {
+  updateAgent: async (id: string, a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings; look?: { shape: string; hex: string } }) => {
     const user = await uid();
     const { data: current, error: readError } = await db.from("bots").select("look").eq("id", id).eq("owner_id", user).single();
     if (readError) fail(readError);
@@ -699,8 +742,8 @@ export const agentApi = {
       if (ok) { void startReply(id, claim, undefined, true).catch(() => {}); return { status: "running" as const }; }
       if (running.get(id) === claim) running.delete(id);
     }
-    const last = list.find((m) => !isInternalMessage(m.metadata) && !m.metadata?.deleted_at);
-    if (last?.role !== "user") return { status: "idle" as const };
+    const last = list.find((m) => m.role === "user" && !isInternalMessage(m.metadata) && !m.metadata?.deleted_at);
+    if (!last) return { status: "idle" as const };
     const claim = newLive();
     running.set(id, claim);
     void startReply(id, claim, last.id, true).catch(() => {});

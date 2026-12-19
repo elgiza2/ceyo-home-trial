@@ -30,7 +30,7 @@ export function trialDaysLeft(trialEndsAt: string | null | undefined, now = Date
   if (!Number.isFinite(end)) return null;
   return Math.max(0, Math.ceil((end - now) / 86_400_000));
 }
-/** Free tier: 50,000 tokens per UTC day, no card, one bot. Paid plans raise the daily cap. */
+/** Free tier: 500,000 tokens per UTC day, no card, one bot. Token numbers stay internal — never publish them in public copy. */
 export const FREE_DAILY_TOKEN_LIMIT = PLAN_DAILY_TOKEN_LIMITS.free;
 /** Free plan includes exactly one bot; paid plans (and the Plus trial) can add more. */
 export const FREE_BOT_LIMIT = 1;
@@ -39,12 +39,12 @@ export const dailyLimitForPlan = dailyTokenLimitForPlan;
 /** Today's token cap is used up. Paid users can move to a higher plan; everyone's cap renews tomorrow. */
 export const DAILY_LIMIT_MESSAGE = "You've used today's tokens. Your limit renews tomorrow — subscribe for a higher daily limit.";
 /** An account with no access at all (fail-closed; the free plan normally always has access). */
-export const NO_ACCESS_MESSAGE = "You're on the free plan: 50,000 tokens a day, no card needed.";
+export const NO_ACCESS_MESSAGE = "You're on the free plan, no card needed.";
 /** The 7-day Plus trial ended without subscribing; the account is back on free. */
 export const TRIAL_ENDED_MESSAGE = "Your 7-day free Plus trial has ended. Subscribe to keep Plus, or continue on the free plan.";
 const USAGE_MESSAGES: Record<string, string> = {
   [DAILY_LIMIT_MESSAGE]: "استخدمت توكنات النهارده كلها. الحد بيتجدد بكرة — اشترك لحد يومي أعلى.",
-  [NO_ACCESS_MESSAGE]: "انت على الباقة المجانية: 50,000 توكن في اليوم، من غير كارت.",
+  [NO_ACCESS_MESSAGE]: "انت على الباقة المجانية، من غير كارت.",
   [TRIAL_ENDED_MESSAGE]: "تجربة Plus المجانية لمدة 7 أيام خلصت. اشترك عشان تكمل على Plus، أو كمّل على الباقة المجانية.",
 };
 /** Trial-era messages the database may still return until its usage RPCs are updated;
@@ -58,8 +58,9 @@ export function usageMessageText(message: string, ar: boolean): string {
 }
 /** Why a customer without access is blocked. */
 export function blockedMessage(status: Pick<UsageStatus, "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive" | "trialEnded">>): string {
+  if (status.tokensToday >= status.tokenLimit && status.tokenLimit > 0) return DAILY_LIMIT_MESSAGE;
   if (!status.hasAccess) return status.trialEnded && !status.trialActive ? TRIAL_ENDED_MESSAGE : NO_ACCESS_MESSAGE;
-  return status.tokensToday >= status.tokenLimit ? DAILY_LIMIT_MESSAGE : NO_ACCESS_MESSAGE;
+  return NO_ACCESS_MESSAGE;
 }
 
 export type SubscriptionRow = { plan?: string | null; tier?: string | null; product_id?: string | null; provider?: string | null; interval?: string | null; status?: string | null; amount?: number | string | null; amount_cents?: number | string | null; current_period_end?: string | number | null; expires_at?: string | number | null; end_date?: string | number | null; next_billing_date?: string | number | null };
@@ -154,7 +155,14 @@ export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPai
   const realTier = activePaidTier(rows, profilePlan, now, profileTrialEndsAt)
     ?? (status.isPaid ? (normalizePlanTier(status.plan) === "free" ? "plus" : normalizePlanTier(status.plan) as Tier) : null);
   const tier = realTier ?? (status.trialActive ? "plus" : null);
-  if (!tier) return status;
+  if (!tier) {
+    // Free is permanent, not trial-only: legacy DB RPCs return
+    // hasAccess=false for free accounts, which sent every free user to
+    // the subscribe gate. Free access is bounded only by the daily cap.
+    const tokensToday = Number(status.tokensToday) || 0;
+    const tokenLimit = Math.max(Number(status.tokenLimit) || 0, PLAN_DAILY_TOKEN_LIMITS.free);
+    return { ...status, plan: "free", isPaid: false, tokensToday, tokenLimit, hasAccess: tokensToday < tokenLimit };
+  }
   const tokensToday = Number(status.tokensToday) || 0;
   const tokenLimit = Math.max(Number(status.tokenLimit) || 0, PLAN_DAILY_TOKEN_LIMITS[tier]);
   // A real paid entitlement supersedes a stale trialEnded flag: without

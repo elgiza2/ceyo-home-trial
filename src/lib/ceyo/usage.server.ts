@@ -124,6 +124,11 @@ export async function chargeUsage(userId: string, operationKey: string): Promise
       const paid = await paidCapState(supabaseAdmin, userId, data as Record<string, unknown>);
       if (paid?.hasRoom) return;
       if (paid) throw new Error(DAILY_LIMIT_MESSAGE);
+      // Free is permanent: legacy charge RPC refuses free accounts as
+      // trial/no-access. Allow while under the free daily cap.
+      const freeTokens = num((data as Record<string, unknown>).tokensToday) ?? await readTokensToday(supabaseAdmin, userId).catch(() => null);
+      if (freeTokens !== null && freeTokens < PLAN_DAILY_TOKEN_LIMITS.free) return;
+      if (freeTokens !== null) throw new Error(DAILY_LIMIT_MESSAGE);
       if (code === "trial_ended") throw new Error(TRIAL_ENDED_MESSAGE);
       if (code === "daily_limit" || code === "quota_exceeded" || code === "limit_reached") throw new Error(DAILY_LIMIT_MESSAGE);
       throw new Error(NO_ACCESS_MESSAGE);

@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, MemoryUnavailableError } = await import("@/lib/ceyo/chatTurn.server");
     let ctx: Awaited<ReturnType<typeof loadChatTurnContext>>;
     try {
-      ctx = await loadChatTurnContext(db, { userId, conv, timeZone: input.data.timeZone });
+      ctx = await loadChatTurnContext(db, { userId, conv, timeZone: input.data.timeZone, triggerMessageId: input.data.messageId });
     } catch (error) {
       if (error instanceof MemoryUnavailableError) { console.error("[ceyo-chat] memory load failed:", chatDiag(error)); return chatFailure("I couldn't load my saved memory just now. Your message is saved; please try again in a moment.", "memory_unavailable"); }
       throw error;

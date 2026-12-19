@@ -281,3 +281,7 @@ html[data-theme="light"] .cx-chat .cx-composer .cx-plus-wrap>.cx-circle,
 html[data-theme="light"] .cx-chat .cx-composer .cx-plus{
   background:#fff;color:#1c1c1e;box-shadow:0 4px 16px rgba(0,0,0,.1);
 }
+
+/* Expanded composer: rounded rectangle, never a tall pill/circle. */
+.cx-chat .cx-composer[data-multiline="true"] textarea{border-radius:18px!important}
+.cx-chat .cx-composer textarea{max-height:140px;overflow-y:auto}
