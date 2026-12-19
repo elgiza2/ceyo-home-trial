@@ -379,7 +379,7 @@
 .hub-row-menu button svg{color:#bbb}
 .hub-row-menu button[data-danger="true"],.hub-row-menu button[data-danger="true"] svg{color:#ff6b6b}
 .hub-menu-chev{margin-inline-start:auto}
-.hub-home-bottom .hub-apps-btn,.hub-home-bottom .hub-apps-btn:hover,.hub-home-bottom .hub-apps-btn[data-active="true"]{width:46px;height:46px;border:0;background:transparent;box-shadow:none;backdrop-filter:none;color:var(--hub-ink)}
+.hub-home-bottom .hub-apps-btn,.hub-home-bottom .hub-apps-btn:hover,.hub-home-bottom .hub-apps-btn[data-active="true"]{width:46px;height:46px;border:1px solid var(--hub-line-strong);border-radius:999px;background:var(--hub-surface);box-shadow:var(--hub-shadow);backdrop-filter:none;color:var(--hub-ink)}
 .hub-search-overlay .hub-search-bottom{border:0;box-shadow:none;background:transparent}
 .hub-search-overlay .hub-search-filters{background:transparent;border:0}
 .hub-search-overlay .hub-search-bottom{padding:0;gap:12px}
@@ -417,9 +417,9 @@
 .hub-home-header{position:absolute;inset-inline:0;top:0;min-height:var(--hub-home-header-h);background:transparent;border:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
 .hub-home-header > *{pointer-events:auto}
 .hub-home-scroll{padding-top:var(--hub-home-header-h)}
-.hub-home-header .hub-icon-button{border:0 !important;background:var(--hub-surface) !important;box-shadow:none !important;color:var(--hub-ink);border-radius:999px}
+.hub-home-header .hub-icon-button{border:1px solid var(--hub-line-strong) !important;background:var(--hub-surface) !important;box-shadow:var(--hub-shadow) !important;color:var(--hub-ink);border-radius:999px}
 .hub-home-header .hub-icon-button:hover,.hub-home-header .hub-icon-button[data-active="true"]{background:var(--hub-surface-raised) !important}
-.hub-home-header .hub-user-avatar{box-shadow:none;background:var(--hub-surface);border:0}
+.hub-home-header .hub-user-avatar{box-shadow:var(--hub-shadow);background:var(--hub-surface);border:1px solid var(--hub-line-strong);border-radius:999px}
 
 .hub-apps-menu{position:absolute;inset-inline-start:0;bottom:58px;top:auto;z-index:62;min-width:214px;padding:6px;border-radius:20px;background:#1c1c1e;border:1px solid rgba(255,255,255,.08);box-shadow:0 16px 36px rgba(0,0,0,.65);backdrop-filter:none;transform-origin:bottom left}
 .hub-apps-menu button{display:flex;width:100%;min-height:0;align-items:center;gap:13px;padding:12px 14px;border:0;border-radius:13px;background:none;color:#fff;font-size:15px;font-weight:500;text-align:start;transition:background 120ms ease}
