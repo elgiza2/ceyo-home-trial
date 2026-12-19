@@ -85,9 +85,11 @@ describe("buildLandingHtml", () => {
     expect(html).toContain("application/ld+json");
     expect(html).toContain('hreflang="ar"');
   });
-  it("links the signup CTA into the app", () => {
+  it("links the Start CTA to Welcome before signup, keeping the plan", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain("https://app.ceyo.si/auth?mode=signup");
+    expect(html).toContain("https://app.ceyo.si/welcome");
+    expect(html).toContain("https://app.ceyo.si/welcome?plan=plus&amp;interval=monthly");
+    expect(html).not.toContain("/auth?mode=signup");
   });
   it("falls back to English copy for an unknown language", () => {
     const html = buildLandingHtml({ lang: "xx" as never, appLink });

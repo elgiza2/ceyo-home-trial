@@ -6,8 +6,7 @@ import "@/styles/agent.css";
 import "@/styles/welcome-tour.css";
 import { loadPaywallFont } from "@/lib/paywallFont";
 import { getAuthState } from "@/lib/authStore";
-
-const KEY = "ceyo.welcome.v1";
+import { hasSeenWelcome, markWelcomeSeen, signupPathFromSearch } from "@/lib/welcomeGate";
 
 const TASKS = [
   { c: "#dcfc7c", en: "Run my whole project launch, start to finish", ar: "امسك إطلاق مشروعي كله من الأول للآخر" },
@@ -43,17 +42,17 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
   const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try { if (force || !localStorage.getItem(KEY)) { loadPaywallFont(); setOpen(true); } else { onDone?.(); } } catch { onDone?.(); }
+    try { if (force || !hasSeenWelcome()) { loadPaywallFont(); setOpen(true); } else { onDone?.(); } } catch { onDone?.(); }
   }, [force]);
 
   if (!open) return null;
   const t = (a: string, e: string) => (ar ? a : e);
-  const close = () => { try { localStorage.setItem(KEY, "1"); localStorage.setItem("megsy_seen_welcome_v2", "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); };
+  const close = () => { markWelcomeSeen(); setOpen(false); onDone?.(); };
   const go = (n: number) => { if (n < 0 || n > 2) return; setDir(n > step ? 1 : -1); setStep(n); };
-  // "Continue with free plan" used to only close the tour, so on /welcome the
-  // router sent the user back to / (and from there to /pricing). Go to the
-  // workspace when signed in, or to sign-up when signed out.
-  const goFree = () => { try { localStorage.setItem(KEY, "1"); localStorage.setItem("megsy_seen_welcome_v2", "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: getAuthState().userId ? "/" : "/auth?mode=signup" }); };
+  // Get Started: Welcome is done, continue to signup (plan/ref preserved).
+  // When the gate supplies onDone it owns the destination; otherwise go to
+  // the workspace when signed in, or to sign-up when signed out.
+  const goFree = () => { markWelcomeSeen(); setOpen(false); if (onDone) { onDone(); return; } void nav({ to: getAuthState().userId ? "/" : signupPathFromSearch(window.location.search) }); };
   const send = (i: number) => { if (sent != null) return; navigator.vibrate?.(10); setSent(i); setTimeout(() => { setSent(null); go(2); }, 520); };
   const fwd = ar ? -1 : 1;
 

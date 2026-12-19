@@ -15,7 +15,7 @@ const orb = (color: string, size: number, state = "idle") => `<span class="o" da
 
 export type LandingOptions = {
   lang: LandingLang;
-  /** Builds a link into the web app for a path like /auth?mode=signup. */
+  /** Builds a link into the web app for a path like /welcome (guest Start entry). */
   appLink: (path: string) => string;
   mode?: "home" | "pricing";
   country?: Country;
@@ -66,7 +66,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   const rtl = ar;
   const copy = LANDING_COPY[lang as "en" | "ar"] ?? LANDING_I18N[lang]?.copy ?? LANDING_COPY.en;
   const cname = o.country ? countryName(o.country, lang, LANDING_I18N[lang]?.countries) : "";
-  const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/auth?mode=signup") };
+  const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/welcome") };
   if (o.country) { values.heroEyebrow = fill(t.inCountry, "c", cname); values.heroBody = fill(t.countryBody, "c", cname); }
   if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = t.pricingBody; }
   values.heroEyebrowTag = values.heroEyebrow ? `<p class="eyebrow">${esc(values.heroEyebrow)}</p>` : "";
@@ -74,7 +74,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   const pricing = (["plus", "pro", "ultra"] as const).map((tier) => {
     const p = PLAN_PRICES[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
-    const href = o.appLink(`/auth?mode=signup&plan=${tier}&interval=monthly`);
+    const href = o.appLink(`/welcome?plan=${tier}&interval=monthly`);
     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
     return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
   }).join("");
@@ -100,7 +100,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     const L = ar ? prof.ar : prof.en;
     const h = ar ? `Ceyo لـ${L.who} في ${cname}` : `Ceyo for ${L.who.toLowerCase()} in ${cname}`;
     const uses = L.uses.map((u, i) => `<li>${orb(colors[i % colors.length], 26)}<span>${esc(u)}</span></li>`).join("");
-    const sec = `<section class="section" id="local"><div class="wrap local-grid reveal"><figure class="local-photo"><img src="${esc(prof.img)}" alt="${esc(prof.place)}, ${esc(cname)}" width="1200" height="630" loading="eager"><figcaption>${esc(prof.place)} · ${esc(L.city)}</figcaption></figure><div><h2>${esc(h)}</h2><ul class="local-uses">${uses}</ul><a class="btn" href="${esc(o.appLink("/auth?mode=signup"))}">${esc(values.startCta ?? "Start")}</a></div></div></section>`;
+    const sec = `<section class="section" id="local"><div class="wrap local-grid reveal"><figure class="local-photo"><img src="${esc(prof.img)}" alt="${esc(prof.place)}, ${esc(cname)}" width="1200" height="630" loading="eager"><figcaption>${esc(prof.place)} · ${esc(L.city)}</figcaption></figure><div><h2>${esc(h)}</h2><ul class="local-uses">${uses}</ul><a class="btn" href="${esc(o.appLink("/welcome"))}">${esc(values.startCta ?? "Start")}</a></div></div></section>`;
     html = html.replace('<section class="triptych"', `${sec}<section class="triptych"`);
   }
 
