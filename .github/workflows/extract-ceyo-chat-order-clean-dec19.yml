@@ -17,17 +17,15 @@ jobs:
       - name: Extract zip and remove promo files
         run: |
           set -e
-          ls -la
-          unzip -o ceyo-chat-order-clean-dec19.zip
+          if [ -f ceyo-chat-order-clean-dec19.zip ]; then unzip -o ceyo-chat-order-clean-dec19.zip; rm -f ceyo-chat-order-clean-dec19.zip; fi
           rm -f src/pages/agent/hub/HubPromoCards.tsx
           rm -f src/styles/hub-promo.css
           find src -name 'HubPromoCards.tsx' -delete
           find src -name 'hub-promo.css' -delete
-          rm -f ceyo-chat-order-clean-dec19.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git status --short
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Extract ceyo chat order clean dec19"
+          git commit -m "Extract ceyo chat order clean dec19 and remove promo cards"
           git push
