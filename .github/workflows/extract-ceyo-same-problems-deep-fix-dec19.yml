@@ -1,0 +1,26 @@
+name: Extract ceyo-same-problems-deep-fix-dec19
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-same-problems-deep-fix-dec19.zip'
+      - '.github/workflows/extract-ceyo-same-problems-deep-fix-dec19.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract
+        run: |
+          unzip -o ceyo-same-problems-deep-fix-dec19.zip -d .
+          rm -f ceyo-same-problems-deep-fix-dec19.zip .github/workflows/extract-ceyo-same-problems-deep-fix-dec19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Apply ceyo-same-problems-deep-fix-dec19"
+          git push
