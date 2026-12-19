@@ -334,6 +334,31 @@ html:root .agent-hub.ceyo-vault .ceyo-vault-menu { inset-inline-end:0;inset-inli
 [dir="rtl"] .ceyo-permissions-screen .ceyo-switch[data-on="true"] i { transform: translateX(-18px); }
 [dir="rtl"] .ceyo-permissions-screen .ceyo-top .gx-round svg { transform: scaleX(-1); }
 
+/* Phone permissions, direction 2 (cards): one wide card per permission,
+   name + plain description + footer status/toggle, huge whitespace. */
+.ceyo-permissions-screen .ceyo-perm-group { margin: 26px 2px 6px; color: var(--st-muted); font-size: 14px; }
+.ceyo-permissions-screen .ceyo-perm-cards { display: flex; flex-direction: column; }
+.ceyo-permissions-screen .ceyo-perm-card {
+  display: block; width: 100%; margin-top: 16px; padding: 26px 24px;
+  border: 0; border-radius: 26px; background: var(--st-card);
+  color: var(--st-ink); font: inherit; text-align: start; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background .25s ease, transform .15s ease;
+}
+html[data-theme="dark"] .ceyo-permissions-screen .ceyo-perm-card { background: #0d0d0d; }
+.ceyo-permissions-screen .ceyo-perm-card:active:not(:disabled) { transform: scale(.99); }
+.ceyo-permissions-screen .ceyo-perm-card:disabled { opacity: .55; cursor: default; }
+.ceyo-permissions-screen .ceyo-perm-card-name { display: block; font-size: 19px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.ceyo-permissions-screen .ceyo-perm-card-desc { display: block; margin-top: 6px; color: var(--st-muted); font-size: 14px; line-height: 1.85; }
+.ceyo-permissions-screen .ceyo-perm-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+.ceyo-permissions-screen .ceyo-perm-card-status { font-size: 15px; font-weight: 600; color: var(--st-faint); transition: color .25s ease; }
+.ceyo-permissions-screen .ceyo-perm-card-status[data-on="true"] { color: var(--st-ink); }
+.ceyo-permissions-screen .ceyo-perm-open { padding: 9px 20px; border-radius: 999px; background: var(--st-card-2); color: var(--st-ink); font-size: 14.5px; font-weight: 600; }
+.ceyo-permissions-screen .ceyo-note { margin: 34px 2px 0; color: var(--st-faint); font-size: 13.5px; line-height: 1.9; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .ceyo-permissions-screen .ceyo-perm-card { transition: none; }
+  .ceyo-permissions-screen .ceyo-perm-card:active:not(:disabled) { transform: none; }
+}
+
 /* Compact subscription summary and secondary referral disclosures. */
 .ceyo-subscription-overview { padding: 18px 0 28px; }
 .ceyo-subscription-label { color: var(--st-muted); font-size: 13px; }
@@ -503,3 +528,83 @@ html:root .agent-hub.ceyo-page.ceyo-settings:not(.ceyo-settings-main) .ceyo-ref-
   content-visibility: auto;
   contain-intrinsic-size: auto 44px;
 }
+
+/* Agent Computer — direction 3 "screen": calm browser frame, huge whitespace */
+.ceyo-computer-screen .ceyo-computer-frame {
+  margin: 8px 0 34px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 28px;
+  overflow: hidden;
+  background: #050505;
+}
+.ceyo-computer-frame-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+  color: rgba(255,255,255,.55); font-size: 13px;
+}
+.ceyo-computer-frame-body {
+  position: relative;
+  padding: 64px 28px 72px;
+  text-align: center;
+}
+.ceyo-computer-frame-body strong {
+  display: block; font-size: 44px; font-weight: 650; letter-spacing: -.02em; color: #fff;
+}
+.ceyo-computer-frame-body p {
+  margin: 16px auto 0; max-width: 340px;
+  color: rgba(255,255,255,.55); font-size: 14.5px; line-height: 1.7;
+}
+.ceyo-computer-cursor {
+  position: absolute; width: 18px; height: 24px; background: #fff;
+  clip-path: polygon(0 0, 100% 62%, 58% 66%, 78% 100%, 60% 100%, 42% 70%, 0 100%);
+  animation: ceyo-computer-cursor 7s ease-in-out infinite;
+}
+@keyframes ceyo-computer-cursor {
+  0%,100% { transform: translate(0,0); opacity:.9; }
+  35% { transform: translate(-90px,34px); opacity:1; }
+  65% { transform: translate(70px,58px); opacity:.85; }
+}
+.ceyo-computer-cursor { inset-inline-end: 18%; top: 38%; }
+@media (prefers-reduced-motion: reduce) {
+  .ceyo-computer-cursor { animation: none; }
+}
+html[data-theme="light"] .ceyo-computer-screen .ceyo-computer-frame { background:#fff; border-color:rgba(0,0,0,.12); }
+html[data-theme="light"] .ceyo-computer-frame-bar { color:rgba(0,0,0,.5); border-bottom-color:rgba(0,0,0,.08); }
+html[data-theme="light"] .ceyo-computer-frame-body strong { color:#000; }
+html[data-theme="light"] .ceyo-computer-frame-body p { color:rgba(0,0,0,.55); }
+html[data-theme="light"] .ceyo-computer-cursor { background:#000; }
+
+/* Memory direction 3 "Space": wide cards, huge whitespace, same content/actions. */
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-scroll { padding-bottom: 64px; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-transfer,
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-step {
+  margin: 0 0 28px; padding: 28px 24px;
+  border: 1px solid var(--st-line); border-radius: 28px; background: var(--st-card);
+}
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-heading { align-items: flex-start; gap: 16px; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-heading h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-heading p { margin-top: 8px; font-size: 14px; line-height: 1.65; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-export {
+  margin-top: 22px; padding: 0 20px; border-radius: 20px; background: transparent;
+}
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-export summary { min-height: 56px; font-size: 15px; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-editor-title { margin-bottom: 16px; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-memory-editor-title h2 { font-size: 17px; font-weight: 600; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-textarea {
+  min-height: 190px; padding: 0; border: 0; background: transparent;
+  font-size: 15px; line-height: 1.7; resize: vertical;
+}
+html:root .agent-hub.ceyo-page.ceyo-memory-space .ceyo-textarea:focus { outline: none; box-shadow: none; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .st-btn-wide {
+  min-height: 56px; margin-bottom: 44px; border-radius: 999px; font-size: 16px;
+}
+html:root .agent-hub.ceyo-page.ceyo-memory-space .st-memory-list { display: grid; gap: 14px; }
+html:root .agent-hub.ceyo-page.ceyo-memory-space .st-memory-list .ceyo-row {
+  height: auto; padding: 22px; border: 1px solid var(--st-line);
+  border-radius: 24px; background: var(--st-card); white-space: normal; text-align: start;
+}
+html:root .agent-hub.ceyo-page.ceyo-memory-space .st-memory-list .ceyo-row-label strong {
+  font-size: 15px; font-weight: 400; line-height: 1.65;
+}
+html:root .agent-hub.ceyo-page.ceyo-memory-space .st-empty { padding: 36px 24px; text-align: center; font-size: 15px; }

@@ -5,8 +5,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import {
-  AlarmClock, ArrowUpRight, Bell, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, Contrast, Copy, CreditCard,
-  Gift, KeyRound, Lightbulb, MapPin, Mic, Link2, Moon, Bot, Monitor, Share2, Users, Globe, Plug, CalendarClock, Phone as PhoneIcon, PhoneIncoming, PhoneOutgoing, Plus, Search, Smartphone, Star, Sun, Trash2, User, Vault, WalletCards, X,
+  ArrowUpRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, Contrast, Copy, CreditCard,
+  Gift, KeyRound, Lightbulb, Link2, Moon, Bot, Monitor, Share2, Globe, Plug, CalendarClock, Phone as PhoneIcon, PhoneIncoming, PhoneOutgoing, Plus, Search, Smartphone, Star, Sun, Trash2, User, Vault, WalletCards, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { useUsage } from "@/hooks/useUsage";
@@ -983,9 +983,17 @@ function Computer({ nav }: { nav: Nav }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };
   return (
-    <Shell title="Agent Computer" back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
-      <Group><Row label="Status" value="Ready" right={<Check size={18} />} /></Group>
-      <p className="ceyo-note">Each bot gets its own private cloud computer (Linux with Python, Node.js and a web browser) whenever a task needs it. It starts on its own and is wiped when the task ends — just ask your bot to do the work.</p>
+    <Shell title="Agent Computer" className="ceyo-computer-screen" back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
+      <section className="ceyo-computer-frame" aria-label={ar ? "حالة وكيل الكمبيوتر" : "Agent Computer status"}>
+        <div className="ceyo-computer-frame-bar"><span>{ar ? "كمبيوتر البوت" : "Bot computer"}</span><span>{ar ? "جاهز" : "Ready"}</span></div>
+        <div className="ceyo-computer-frame-body">
+          <strong>{ar ? "جاهز" : "Ready"}</strong>
+          <p>{ar
+            ? "كل بوت ليه كمبيوتر سحابي خاص بيه وقت ما المهمة تحتاجه. بيشتغل لوحده وبيتمسح لما المهمة تخلص — اطلب من البوت بس."
+            : "Each bot gets its own private cloud computer whenever a task needs it. It starts on its own and is wiped when the task ends — just ask your bot to do the work."}</p>
+          <i className="ceyo-computer-cursor" aria-hidden="true" />
+        </div>
+      </section>
       <Group title="Ceyo Desktop">
         <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 2.0.0 · Windows 10/11" onClick={() => window.open("/downloads/Ceyo-Desktop-Windows.zip", "_blank")} right={<Monitor size={17} />} />
         {pairCode
@@ -1099,25 +1107,36 @@ function Permissions({ nav }: { nav: Nav }) {
 
   const notifOn = native ? nativeSt?.notifications === true : notifState === "granted";
 
-  const item = (
-    icon: ReactNode,
+  // Direction 2 (cards): each permission is one wide card — name, plain
+  // description, then a footer with the live status word and the toggle
+  // (or an Open pill for exact alarms). Same handlers and readback as
+  // before, so approval still shows immediately.
+  const card = (
     title: string,
     sub: string,
     on: boolean,
     onClick: () => void,
-  ) => {
-    return (
-      <Row
-        icon={icon}
-        label={title}
-        sub={sub}
-        value={on ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")}
-        checked={on}
-        onClick={onClick}
-        right={<Toggle on={on} />}
-      />
-    );
-  };
+    opts?: { open?: boolean; disabled?: boolean; status?: string },
+  ) => (
+    <button
+      type="button"
+      className="ceyo-perm-card"
+      aria-pressed={on}
+      disabled={opts?.disabled}
+      onClick={onClick}
+    >
+      <span className="ceyo-perm-card-name">{title}</span>
+      {sub && <span className="ceyo-perm-card-desc">{sub}</span>}
+      <span className="ceyo-perm-card-foot">
+        <span className="ceyo-perm-card-status" data-on={on}>
+          {opts?.status ?? (on ? (ar ? "مفعّلة" : "On") : opts?.open ? (ar ? "فتح" : "Open") : (ar ? "مقفولة" : "Off"))}
+        </span>
+        {opts?.open
+          ? <span className="ceyo-perm-open" data-on={on}>{on ? (ar ? "مفعّلة" : "On") : (ar ? "فتح" : "Open")}</span>
+          : <Toggle on={on} />}
+      </span>
+    </button>
+  );
 
   return (
     <div dir={ar ? "rtl" : "ltr"}>
@@ -1142,15 +1161,18 @@ function Permissions({ nav }: { nav: Nav }) {
         back={() => backToPrevious(() => nav("/settings", { replace: true }))}
         className="ceyo-permissions-screen"
       >
-        <Group title={ar ? "الأساسيات" : "Essentials"}>
-          {native ? <Row icon={<Bell size={22} />} label={ar ? "الإشعارات" : "Notifications"} sub={ar ? "التذكيرات، الردود، والمهام المكتملة" : "Reminders, replies, completed tasks"} value={nativeSt ? (notifOn ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")) : (ar ? "غير متاحة" : "Unavailable")} disabled={!nativeSt} onClick={() => phoneOpenSettings("notifications")} /> : item(<Bell size={22} />, ar ? "الإشعارات" : "Notifications", ar ? "التذكيرات، الردود، والمهام المكتملة" : "Reminders, replies, completed tasks", notifOn, () => setPromptKind("notifications"))}
-          {kinds.includes("contacts") && item(<Users size={22} />, ar ? "جهات الاتصال" : "Contacts", ar ? "إرسال رسائل والاتصال بجهات اتصالك" : "Message and call your contacts", native ? nativeSt?.contacts === true : contactsGranted, () => native ? phoneOpenSettings("contacts") : setPromptKind("contacts"))}
-          {kinds.includes("location") && item(<MapPin size={22} />, ar ? "الموقع الجغرافي" : "Location", ar ? "تذكيرات حسب المكان والطقس والأماكن القريبة" : "Location reminders, weather & nearby places", native ? nativeSt?.location === true : locGranted, () => native ? phoneOpenSettings("location") : setPromptKind("location"))}
-          {kinds.includes("microphone") && item(<Mic size={22} />, ar ? "الميكروفون والمكالمات" : "Microphone & Calls", ar ? "المكالمات الصوتية والرسائل الصوتية" : "Voice calls and voice messages", (native && nativeSt?.microphone === true) || micGranted, () => void requestMicCam())}
-          {kinds.includes("alarms") && <Row icon={<AlarmClock size={22} />} label={ar ? "المنبهات الدقيقة" : "Exact Alarms"} sub={ar ? "ضبط منبهات ومواعيد حقيقية على الهاتف" : "Schedule real alarms on your phone"} value={nativeSt ? (ar ? "فتح" : "Open") : (ar ? "غير متاحة" : "Unavailable")} disabled={!nativeSt} onClick={() => phoneOpenSettings("alarms")} />}
-          {kinds.includes("overlay") && <Row icon={<Mic size={22} />} label={ar ? "المساعد العائم" : "Floating assistant"} value={nativeSt?.overlay === true ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")} checked={nativeSt?.overlay === true} onClick={() => phoneOpenSettings("overlay")} />}
-          {kinds.includes("full_screen_calls") && <Row icon={<Bell size={22} />} label={ar ? "المكالمات بملء الشاشة" : "Full-screen calls"} value={nativeSt?.full_screen_calls === true ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")} checked={nativeSt?.full_screen_calls === true} onClick={() => phoneOpenSettings("full_screen_calls")} />}
-        </Group>
+        <p className="ceyo-perm-group">{ar ? "الأساسيات" : "Essentials"}</p>
+        <div className="ceyo-perm-cards">
+          {native
+            ? card(ar ? "الإشعارات" : "Notifications", ar ? "التذكيرات، الردود، والمهام المكتملة" : "Reminders, replies, completed tasks", notifOn, () => phoneOpenSettings("notifications"), { disabled: !nativeSt, status: nativeSt ? undefined : (ar ? "غير متاحة" : "Unavailable") })
+            : card(ar ? "الإشعارات" : "Notifications", ar ? "التذكيرات، الردود، والمهام المكتملة" : "Reminders, replies, completed tasks", notifOn, () => setPromptKind("notifications"))}
+          {kinds.includes("contacts") && card(ar ? "جهات الاتصال" : "Contacts", ar ? "إرسال رسائل والاتصال بجهات اتصالك" : "Message and call your contacts", native ? nativeSt?.contacts === true : contactsGranted, () => native ? phoneOpenSettings("contacts") : setPromptKind("contacts"))}
+          {kinds.includes("location") && card(ar ? "الموقع الجغرافي" : "Location", ar ? "تذكيرات حسب المكان والطقس والأماكن القريبة" : "Location reminders, weather & nearby places", native ? nativeSt?.location === true : locGranted, () => native ? phoneOpenSettings("location") : setPromptKind("location"))}
+          {kinds.includes("microphone") && card(ar ? "الميكروفون والمكالمات" : "Microphone & Calls", ar ? "المكالمات الصوتية والرسائل الصوتية" : "Voice calls and voice messages", (native && nativeSt?.microphone === true) || micGranted, () => void requestMicCam())}
+          {kinds.includes("alarms") && card(ar ? "المنبهات الدقيقة" : "Exact Alarms", ar ? "ضبط منبهات ومواعيد حقيقية على الهاتف" : "Schedule real alarms on your phone", false, () => phoneOpenSettings("alarms"), { open: true, disabled: !nativeSt, status: nativeSt ? undefined : (ar ? "غير متاحة" : "Unavailable") })}
+          {kinds.includes("overlay") && card(ar ? "المساعد العائم" : "Floating assistant", "", nativeSt?.overlay === true, () => phoneOpenSettings("overlay"))}
+          {kinds.includes("full_screen_calls") && card(ar ? "المكالمات بملء الشاشة" : "Full-screen calls", "", nativeSt?.full_screen_calls === true, () => phoneOpenSettings("full_screen_calls"))}
+        </div>
         <p className="ceyo-note">{ar ? "كل صلاحية اختيارية تمامًا، وتقدر تشغلها أو توقفها في أي وقت." : "Every permission is optional — enable or revoke any of them anytime."}</p>
       </Shell>
     </div>
@@ -1186,7 +1208,7 @@ function Memory({ nav }: { nav: Nav }) {
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not add memory"); } finally { setSaving(false); }
   };
   return (
-    <Shell title="Import Memory" back={() => backToPrevious(() => nav("/settings", { replace: true }))} className="ceyo-memory-screen">
+    <Shell title="Import Memory" back={() => backToPrevious(() => nav("/settings", { replace: true }))} className="ceyo-memory-screen ceyo-memory-space">
       <section className="ceyo-memory-transfer">
         <div className="ceyo-memory-heading"><span className="ceyo-row-icon"><Copy size={22} /></span><div><h2>Bring your memories</h2><p>Copy the prompt to your other assistant.</p></div><Button variant="ghost" size="icon" aria-label="Copy memory export prompt" onClick={() => void copyPrompt()}><Copy size={20} /></Button></div>
         <details className="ceyo-memory-export"><summary>Export prompt<ChevronDown size={18} /></summary><p>{MEMORY_PROMPT}</p></details>
