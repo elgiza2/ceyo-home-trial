@@ -58,10 +58,17 @@ describe("OnboardingGate — setup states", () => {
     expect(mocks.writeCache).toHaveBeenCalledWith("onboarded", true, expect.any(String));
   });
 
-  it("treats owning bots as completed setup even without the flag", async () => {
+  it("does not treat owning bots as completed setup without the flag", async () => {
     mocks.bots.mockResolvedValue({ count: 3 });
-    renderGate();
-    await screen.findByText("Workspace loaded");
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<OnboardingGate><div>Workspace loaded</div></OnboardingGate>} />
+          <Route path="/onboarding" element={<div>Onboarding page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Onboarding page");
   });
 
   it("redirects to /onboarding when setup is incomplete and no bots exist", async () => {

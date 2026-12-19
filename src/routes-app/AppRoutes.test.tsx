@@ -102,7 +102,7 @@ describe("AppRoutes — route tree", () => {
       walk(p.element);
     };
     walk(tree);
-    for (const path of ["/", "/index", "/g/:username", "/welcome"]) {
+    for (const path of ["/", "/index", "/g/:username"]) {
       const route = flat.find((n) => (n.props as { path?: string })?.path === path);
       const guard = (route?.props as { element?: El })?.element;
       expect((guard?.props as { guestEntry?: string })?.guestEntry).toBe("/auth?mode=signup");

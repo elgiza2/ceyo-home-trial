@@ -34,13 +34,18 @@ import OnboardingPage from "./OnboardingPage";
 function setupSignedIn(profileOver: Record<string, unknown> = {}, bots = 0) {
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "h@example.com" } }, error: null });
   const profileChain = {
-    maybeSingle: vi.fn().mockResolvedValue({
-      data: { display_name: "Hamza", avatar_url: null, onboarding_completed: false, username: null, ...profileOver },
-      error: null,
-    }),
+    maybeSingle: vi.fn()
+      .mockResolvedValueOnce({
+        data: { display_name: "Hamza", avatar_url: null, onboarding_completed: false, username: null, ...profileOver },
+        error: null,
+      })
+      .mockResolvedValue({
+        data: { display_name: "Hamza", username: profileOver.username ?? "hamza", onboarding_completed: true },
+        error: null,
+      }),
   };
   const selectChain = { eq: vi.fn().mockReturnValue(profileChain) };
-  const updateChain = { eq: vi.fn().mockResolvedValue({ error: null }) };
+  const updateChain = { eq: vi.fn().mockReturnValue({ select: vi.fn().mockResolvedValue({ data: [{ id: "user-1" }], error: null }) }) };
   const botsChain = { eq: vi.fn().mockResolvedValue({ count: bots, error: null }) };
   mocks.from.mockImplementation((table: string) => {
     if (table === "profiles") {
@@ -98,10 +103,11 @@ describe("OnboardingPage — extra", () => {
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
   });
 
-  it("redirects home when the user already has bots", async () => {
+  it("still runs setup when the user already has bots but never completed it", async () => {
     setupSignedIn({}, 2);
     render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
+    await waitFor(() => expect(screen.getByPlaceholderText("Your name")).toBeTruthy());
+    expect(mocks.nav).not.toHaveBeenCalled();
   });
 
   it("shows step 1 with the profile name prefilled", async () => {

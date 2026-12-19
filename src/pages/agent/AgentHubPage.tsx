@@ -48,7 +48,6 @@ import { runOnIdle } from "@/lib/lazyOnIdle";
 const loadPeople = () => import("./hub/people/People");
 const loadPanels = () => import("./hub/HubPanels");
 const loadBotProfile = () => import("./hub/BotProfilePage");
-const WelcomeTour = lazyWithRetry(() => import("./hub/WelcomeTour").then((m) => ({ default: m.WelcomeTour })));
 const PeopleSection = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.PeopleSection })));
 const PeopleChat = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.PeopleChat })));
 const NewPeopleChat = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.NewPeopleChat })));
@@ -119,8 +118,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [local, setLocal] = useState<HubLocalState>(demo ? { ...EMPTY_HUB_LOCAL, groups: [DEMO_GROUP] } : EMPTY_HUB_LOCAL);
   const [storageReady, setStorageReady] = useState(demo);
   const [busy, setBusy] = useState(false);
-  const [welcomeDone, setWelcomeDone] = useState(false);
-  const finishWelcome = useCallback(() => setWelcomeDone(true), []);
   const [formError, setFormError] = useState("");
   const [plusOpen, setPlusOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
@@ -459,8 +456,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         </div>
       </header>
 
-      {!demo && <Suspense fallback={null}><WelcomeTour ar={ar} onDone={finishWelcome} /></Suspense>}
-      {!demo && permissionQueueReady(ws.ready, welcomeDone) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
+      {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
         {primary ? (
           <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>

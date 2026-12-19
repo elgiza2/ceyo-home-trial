@@ -50,9 +50,6 @@ export default function OnboardingPage() {
         // with blank fields and let complete_onboarding create/finish it.
         if (!alive) return;
         if (p?.onboarding_completed) return nav("/", { replace: true });
-        const { count } = await supabase.from("bots").select("id", { count: "exact", head: true }).eq("owner_id", data.user.id);
-        if (!alive) return;
-        if ((count ?? 0) > 0) return nav("/", { replace: true });
         setUid(data.user.id);
         if (p?.display_name) setName(p.display_name);
         if (p?.avatar_url) setAvatar(p.avatar_url);
@@ -85,14 +82,18 @@ export default function OnboardingPage() {
     if (!uid || busy) return;
     setBusy(true); setErr("");
     try {
-      if (!hadUsername) { await peopleApi.setUsername(username); setHadUsername(true); }
-      const { error: invErr } = await supabase.from("profiles").update({ group_invites: invites } as never).eq("id", uid);
-      if (invErr) throw invErr;
+      // complete_onboarding creates the profile row when the signup trigger
+      // missed it; username/invites updates before it silently hit 0 rows.
       const { data, error } = await supabase.rpc("complete_onboarding", {
         p_name: name.trim(), p_avatar: avatar ?? "", p_age: 22, p_type: "other",
         p_bot_name: "Ceyo", p_description: "", p_instructions: "", p_look: {} as never,
       });
       if (error || !data) throw new Error("Setup failed");
+      if (!hadUsername) { await peopleApi.setUsername(username); setHadUsername(true); }
+      const { data: invRows, error: invErr } = await supabase.from("profiles").update({ group_invites: invites } as never).eq("id", uid).select("id");
+      if (invErr || !invRows?.length) throw invErr ?? new Error("Profile update failed");
+      const { data: saved, error: verifyErr } = await supabase.from("profiles").select("display_name,username,onboarding_completed").eq("id", uid).maybeSingle();
+      if (verifyErr || !saved?.onboarding_completed || saved.display_name !== name.trim() || saved.username !== username) throw new Error("Setup was not saved");
       nav("/", { replace: true });
     } catch (e) {
       const taken = e instanceof Error && /taken|exist|duplicate/i.test(e.message);

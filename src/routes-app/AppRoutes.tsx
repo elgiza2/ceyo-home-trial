@@ -24,6 +24,7 @@ import {
 } from "./lazyPages";
 
 const OnboardingPage = lazy(() => import("@/pages/onboarding/OnboardingPage"));
+const WelcomeTour = lazy(() => import("@/pages/agent/hub/WelcomeTour").then((m) => ({ default: m.WelcomeTour })));
 const CeyoAppsSettings = lazy(() => import("@/pages/ceyo/CeyoAppsSettings"));
 const CeyoSettings = lazy(() => import("@/pages/ceyo/CeyoSettings"));
 const GiftCardsPage = lazy(() => import("@/pages/ceyo/GiftCardsPage"));
@@ -48,7 +49,7 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
     <Route path="/index" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
     <Route path="/g/:username" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
-    <Route path="/welcome" element={guard(home, "/auth?mode=signup")} />
+    <Route path="/welcome" element={<WelcomeTour ar={typeof navigator !== "undefined" && /^ar/i.test(navigator.language)} force />} />
     <Route path="/landing" element={<Navigate to="/auth?mode=signup" replace />} />
     <Route path="/onboarding" element={guard(<OnboardingPage />)} />
 

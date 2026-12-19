@@ -29,6 +29,7 @@ const __hasSession = () => {
 
 const __firstVisitWelcome = (() => {
   try {
+    if (window.location.hostname === "telegram.ceyo.si") return false;
     if (typeof window === "undefined") return false;
     const p = window.location.pathname.replace(/\/+$/, "") || "/";
     if (p !== "/" && p !== "/index" && p !== "/chat") return false;
@@ -38,7 +39,6 @@ const __firstVisitWelcome = (() => {
       localStorage.setItem("megsy_seen_welcome_v2", "1");
       return false;
     }
-    localStorage.setItem("megsy_seen_welcome_v2", "1");
     window.history.replaceState(window.history.state, "", "/welcome");
     return true;
   } catch {
@@ -103,8 +103,10 @@ void initUserLang();
 // If the app is opened inside Telegram (Mini App), auto-sign-in the user
 // via /harmony/auth. Runs in the background — landing renders immediately
 // and the session appears once the request completes.
-if (typeof window !== "undefined" && isInsideTelegram()) {
-  void tryAutoLoginTelegram();
+if (typeof window !== "undefined" && (window.location.hostname === "telegram.ceyo.si" || isInsideTelegram())) {
+  void tryAutoLoginTelegram().then((ok) => {
+    if (ok && /^\/(welcome|auth|pricing)(\/|$)/.test(window.location.pathname)) window.location.replace("/");
+  });
 }
 
 

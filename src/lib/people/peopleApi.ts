@@ -1,6 +1,7 @@
 /** @doc Browser client for person-to-person messaging: usernames, direct chats and people groups with bots. */
 import { supabase } from "@/integrations/supabase/client";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
+import { getAuthState, subscribeAuthEvents } from "@/lib/authStore";
 
 const db = supabase as any;
 
@@ -33,9 +34,28 @@ export async function myUserId() {
 }
 
 /** Last thread list, keyed by id. The home list already knows each thread's kind and name, so an opened chat can show the right header immediately instead of waiting for its own thread fetch (which left group headers showing "User" while loading). */
+// Owner-bound: after an account switch the previous account's thread
+// names/members/last messages must never seed the new account's header.
+let threadSummaryOwner: string | null = null;
+let threadSummaryWatching = false;
 const threadSummaryCache = new Map<string, ThreadSummary>();
 export function cachedThreadSummary(threadId: string): ThreadSummary | null {
+  const current = getAuthState().userId;
+  if (threadSummaryOwner && current && threadSummaryOwner !== current) return null;
   return threadSummaryCache.get(threadId) ?? null;
+}
+function watchThreadSummaryOwner() {
+  if (threadSummaryWatching) return;
+  threadSummaryWatching = true;
+  try {
+    subscribeAuthEvents((_event, session) => {
+      const next = session?.user?.id ?? null;
+      if (threadSummaryOwner && next !== threadSummaryOwner) {
+        threadSummaryCache.clear();
+        threadSummaryOwner = next;
+      }
+    });
+  } catch { /* auth store unavailable in isolated tests */ }
 }
 
 export const peopleApi = {
@@ -48,8 +68,9 @@ export const peopleApi = {
     const username = normalizeUsername(value);
     if (!USERNAME_RE.test(username)) throw new Error("3–20 lowercase letters, numbers or _");
     const id = await myUserId();
-    const r = await db.from("profiles").update({ username }).eq("id", id);
+    const r = await db.from("profiles").update({ username }).eq("id", id).select("id,username").maybeSingle();
     if (r.error) throw new Error(/duplicate|unique/i.test(r.error.message) ? "This username is taken" : r.error.message);
+    if (!r.data || r.data.username !== username) throw new Error("Username was not saved");
     return username;
   },
   search: async (q: string): Promise<PersonInfo[]> => {
@@ -60,6 +81,8 @@ export const peopleApi = {
     const [list, counts] = await Promise.all([db.rpc("my_people_threads"), db.rpc("people_unread_counts")]);
     const unread = new Map((check(counts) as { thread_id: string; unread_count: number }[]).map((r) => [r.thread_id, Number(r.unread_count)]));
     const summaries = ((check(list) as ThreadSummary[]) || []).map((t) => ({ ...t, unreadCount: unread.get(t.id) || 0 }));
+    watchThreadSummaryOwner();
+    threadSummaryOwner = getAuthState().userId;
     threadSummaryCache.clear();
     for (const t of summaries) threadSummaryCache.set(t.id, t);
     return summaries;
@@ -82,7 +105,7 @@ export const peopleApi = {
   },
   openDirect: async (username: string): Promise<string> => check(await db.rpc("open_direct_thread", { p_username: normalizeUsername(username) })) as string,
   createGroup: async (name: string, usernames: string[], botIds: string[]): Promise<string> =>
-    check(await db.rpc("create_people_group", { p_name: name, p_usernames: usernames.map(normalizeUsername), p_bot_ids: botIds })) as string,
+    check(await db.rpc("create_people_group", { p_name: name.trim(), p_usernames: [...new Set(usernames.map(normalizeUsername).filter(Boolean))], p_bot_ids: [...new Set(botIds)] })) as string,
   addMember: async (threadId: string, username: string) => { check(await db.rpc("add_people_member", { p_thread: threadId, p_username: normalizeUsername(username) })); },
   addBot: async (threadId: string, botId: string) => { check(await db.rpc("add_people_bot", { p_thread: threadId, p_bot: botId })); },
   leave: async (threadId: string) => { check(await db.rpc("leave_people_thread", { p_thread: threadId })); },
@@ -107,7 +130,7 @@ export const peopleApi = {
       // Idempotent retry: the same client id already landed.
       if (messageId && (r.error.code === "23505" || /duplicate key/i.test(r.error.message || ""))) {
         const { data: saved } = await db.from("people_messages").select("*").eq("id", messageId).eq("sender_id", sender).maybeSingle();
-        if (saved) return saved as PeopleMessage;
+        if (saved && saved.thread_id === threadId && saved.content === content) return saved as PeopleMessage;
       }
       throw new Error(/row-level security|policy/i.test(r.error.message) ? "You can't message this person" : r.error.message);
     }
@@ -125,7 +148,7 @@ export const peopleApi = {
   block: async (userId: string) => {
     const me = await myUserId();
     const r = await db.from("people_blocks").insert({ blocker_id: me, blocked_id: userId });
-    if (r.error && !/duplicate/i.test(r.error.message)) throw new Error(r.error.message);
+    if (r.error && r.error.code !== "23505" && !/duplicate/i.test(r.error.message || "")) throw new Error(r.error.message);
   },
   unblock: async (userId: string) => {
     const me = await myUserId();

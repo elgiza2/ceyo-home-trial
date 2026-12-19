@@ -10,7 +10,7 @@ vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.nav }));
 vi.mock("@/lib/theme", () => ({ forceDarkTheme: () => {} }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: { getUser: mocks.getUser }, rpc: mocks.rpc,
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }), update: () => ({ eq: async () => ({ error: null }) }) }),
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }), update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "user" }], error: null }) }) }) }),
 } }));
 import OnboardingPage from "./OnboardingPage";
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -28,7 +28,7 @@ describe("first-run recovery", () => {
   });
   it("saves setup through one atomic operation and allows retry after failure", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
-    mocks.profile.mockResolvedValue({ data: { display_name: "Test", username: "tester", onboarding_completed: false }, error: null });
+    mocks.profile.mockResolvedValueOnce({ data: { display_name: "Test", username: "tester", onboarding_completed: false }, error: null }).mockResolvedValue({ data: { display_name: "Test", username: "tester", onboarding_completed: true }, error: null });
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "Failed" } }).mockResolvedValueOnce({ data: "same-bot", error: null });
     render(<OnboardingPage />);
     await screen.findByPlaceholderText("Your name");

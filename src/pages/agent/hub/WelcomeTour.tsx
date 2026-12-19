@@ -48,12 +48,12 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
 
   if (!open) return null;
   const t = (a: string, e: string) => (ar ? a : e);
-  const close = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); };
+  const close = () => { try { localStorage.setItem(KEY, "1"); localStorage.setItem("megsy_seen_welcome_v2", "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); };
   const go = (n: number) => { if (n < 0 || n > 2) return; setDir(n > step ? 1 : -1); setStep(n); };
   // "Continue with free plan" used to only close the tour, so on /welcome the
   // router sent the user back to / (and from there to /pricing). Go to the
   // workspace when signed in, or to sign-up when signed out.
-  const goFree = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: getAuthState().userId ? "/" : "/auth?mode=signup" }); };
+  const goFree = () => { try { localStorage.setItem(KEY, "1"); localStorage.setItem("megsy_seen_welcome_v2", "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: getAuthState().userId ? "/" : "/auth?mode=signup" }); };
   const send = (i: number) => { if (sent != null) return; navigator.vibrate?.(10); setSent(i); setTimeout(() => { setSent(null); go(2); }, 520); };
   const fwd = ar ? -1 : 1;
 
@@ -95,7 +95,7 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
             <div className="wt-hero-tagline">{t("فريقك الذكي، جاهز يشتغل", "Your AI crew, ready to work")}</div>
             <div className="wt-planet" aria-hidden="true" />
             <button type="button" className="wt-hero-char" aria-label="Ceyo" onClick={(e) => { navigator.vibrate?.(12); e.currentTarget.classList.remove("bounce"); void e.currentTarget.offsetWidth; e.currentTarget.classList.add("bounce"); }}>
-              <img src="/brand/ceyo-char-red.webp" alt="" />
+              <img src="/brand/ceyo-char.webp" alt="" />
             </button>
             <div className="wt-hi" aria-hidden="true">HI!</div>
           </div>
