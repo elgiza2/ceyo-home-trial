@@ -8,7 +8,7 @@ vi.mock("@/lib/agentsky/client", () => ({
   AgentApiError: class AgentApiError extends Error {},
 }));
 
-import { MediaCard, PlanCard } from "./Cards";
+import { FileCard, MediaCard, PlanCard } from "./Cards";
 import type { MediaPayload } from "@/lib/agentsky/transcript";
 
 const base: MediaPayload = {
@@ -84,5 +84,31 @@ describe("PlanCard direction 1 timeline", () => {
   it("all done shows Done", () => {
     render(<PlanCard title="Plan" steps={[{ title: "A", status: "done" }]} lang="en" />);
     expect(screen.getByText("Done")).toBeInTheDocument();
+  });
+});
+
+describe("Chat media direction 3 gallery", () => {
+  it("single image is full-width gallery, tap opens fullscreen lightbox", async () => {
+    const { container } = render(<MediaCard media={base} lang="en" />);
+    expect(container.querySelector('[data-gallery="direction-3"]')).toBeTruthy();
+    expect(container.querySelector(".ag-card")).toBeNull();
+    fireEvent.click(container.querySelector('[aria-label="Open image"]')!);
+    await waitFor(() => expect(document.querySelector('[data-testid="media-lightbox"]')).toBeTruthy());
+  });
+  it("multiple images render horizontal snap strip", () => {
+    const { container } = render(<MediaCard media={{ ...base, urls: ["https://e/1.png","https://e/2.png","https://e/3.png"] }} lang="en" />);
+    expect(container.querySelector(".ag-media-strip")).toBeTruthy();
+    expect(container.querySelectorAll(".ag-media-strip__item")).toHaveLength(3);
+  });
+  it("video is tall with fullscreen opener, no prompt text", () => {
+    const { container } = render(<MediaCard media={{ ...base, kind: "video", urls: ["https://e/v.mp4"] }} lang="en" />);
+    expect(container.querySelector("video")).toBeTruthy();
+    expect(screen.getByLabelText("Open fullscreen")).toBeTruthy();
+    expect(container.textContent).not.toContain("a cat");
+  });
+  it("file renders large tile", () => {
+    const { container } = render(<FileCard name="report.pdf" size={2048} lang="en" />);
+    expect(container.querySelector('[data-file-tile="direction-3"]')).toBeTruthy();
+    expect(screen.getByText("report.pdf")).toBeInTheDocument();
   });
 });

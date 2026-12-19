@@ -1,9 +1,10 @@
 /** @doc Interactive cards inside agent turns: images/videos, video proposal, question, approval, task and plan. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, FileText, Film, Lock, Check, ListTodo, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import { Download, FileText, Film, Lock, Check, ListTodo, ShieldCheck, Sparkles, Loader2, Maximize2 } from "lucide-react";
 import { agentApi, mediaStatus, AgentApiError, type AgentRequest, type MediaModelInfo } from "@/lib/agentsky/client";
 import type { MediaPayload, VideoProposal } from "@/lib/agentsky/transcript";
 import { ImageGeneratingPlaceholder, RevealImage } from "@/components/chat/RevealImage";
+import { MediaLightbox } from "./MediaLightbox";
 
 type Lang = "en" | "ar";
 const tr = (lang: Lang, en: string, ar: string) => (lang === "ar" ? ar : en);
@@ -18,7 +19,7 @@ function ratio(aspect?: string) {
 /* ---------------- Media ---------------- */
 
 export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPayload; lang: Lang; aspect?: string; onAction?: (text: string) => void }) {
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<string | null>(null); // direction 3 gallery: tap opens fullscreen
   const [status, setStatus] = useState(media.status);
   const [urls, setUrls] = useState<string[]>(media.urls ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -81,11 +82,11 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
 
   const isVideo = media.kind === "video";
   const failed = FAIL.has(status);
-  const cols = urls.length > 1 ? "grid-cols-2" : "grid-cols-1";
+  const strip = urls.length > 1;
   const allFailed = !isVideo && urls.length > 0 && urls.every((u) => failedUrls.has(u));
 
   return (
-    <div className="ag-card ag-fade-in max-w-[520px]">
+    <div className="ag-media-gallery ag-fade-in w-full" data-gallery="direction-3">
       {failed && !isVideo ? (
         <div className="ag-media overflow-hidden" style={{ aspectRatio: ratio(aspect) }}><ImageGeneratingPlaceholder aspectRatio={ratio(aspect)} borderRadius={0} /></div>
       ) : failed ? (
@@ -118,10 +119,11 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
       ) : allFailed ? (
         <div className="ag-media overflow-hidden" style={{ aspectRatio: ratio(aspect) }}><ImageGeneratingPlaceholder aspectRatio={ratio(aspect)} borderRadius={0} /></div>
       ) : (
-        <div className={`grid ${cols} gap-[2px]`}>
+        <div className={strip ? "ag-media-strip" : "w-full"}>
           {urls.map((u, i) => (
-            <div key={`${u}:${retryNonce}`} className="ag-media group" style={{ aspectRatio: ratio(aspect) }}>
-              {isVideo ? <video src={u} controls playsInline loop /> : <span className="block h-full w-full" onClick={() => setLightbox(u)}><RevealImage fill borderRadius={0} src={u} alt="" onError={() => onImgError(u)} /></span>}
+            <div key={`${u}:${retryNonce}`} className={`ag-media group ${strip ? "ag-media-strip__item" : "w-full"}`} style={{ aspectRatio: isVideo && !aspect ? "9 / 16" : ratio(aspect), maxHeight: isVideo ? "78dvh" : undefined }}>
+              {isVideo ? <video src={u} controls playsInline loop /> : <span className="block h-full w-full cursor-zoom-in" role="button" aria-label={tr(lang, "Open image", "افتح الصورة")} onClick={() => setLightbox(u)}><RevealImage fill borderRadius={0} src={u} alt="" onError={() => onImgError(u)} /></span>}
+              {isVideo && <button type="button" onClick={() => setLightbox(u)} aria-label={tr(lang, "Open fullscreen", "افتح ملء الشاشة")} className="absolute end-2 bottom-12 grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white backdrop-blur"><Maximize2 size={15} /></button>}
               {isVideo && <a
                 href={u}
                 download={`ceyo-${media.runId}-${i}.${isVideo ? "mp4" : u.startsWith("data:image/svg") ? "svg" : "png"}`}
@@ -136,12 +138,7 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
           ))}
         </div>
       )}
-      {isVideo && <div className="flex items-center gap-2 px-3.5 py-2.5 text-[12.5px] text-[color:var(--ag-muted)]"><Film size={13} /><span className="min-w-0 flex-1 truncate">{media.prompt}</span></div>}
-      {lightbox && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[90] grid place-items-center bg-black/92 p-4" onClick={() => setLightbox(null)}>
-          <img src={lightbox} alt="" className="max-h-[92vh] max-w-full rounded-2xl object-contain" />
-        </div>
-      )}
+      {lightbox && <MediaLightbox open onClose={() => setLightbox(null)} name={media.prompt || "media"} url={lightbox} mime={isVideo ? "video/mp4" : "image/png"} />}
     </div>
   );
 }
@@ -452,10 +449,10 @@ export function FileCard({ name, url, content, mime, size, lang }: { name: strin
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   };
   return (
-    <button type="button" onClick={download} className="ag-file ag-fade-in" title={tr(lang, "Download", "تحميل")}>
-      <span className="ag-file__icon"><FileText size={16} /><span className="ag-file__ext">{ext}</span></span>
+    <button type="button" onClick={download} className="ag-file ag-file--tile ag-fade-in" data-file-tile="direction-3" title={tr(lang, "Download", "تحميل")}>
+      <span className="ag-file__icon"><FileText size={24} /><span className="ag-file__ext">{ext}</span></span>
       <span className="min-w-0 flex-1 text-start">
-        <span className="block truncate text-[13.5px] font-medium">{name}</span>
+        <span className="block truncate text-[15px] font-semibold">{name}</span>
         <span className="block text-[12px] text-[color:var(--ag-muted)]">{formatSize(size) || tr(lang, "File", "ملف")}</span>
       </span>
       <Download size={15} className="flex-none text-[color:var(--ag-muted)]" />
