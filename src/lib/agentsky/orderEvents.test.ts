@@ -13,6 +13,18 @@ describe("orderHistoryEvents", () => {
     ]);
     expect(out.map((e) => e.id)).toEqual(["u1", "u2", "r2", "a2", "i2"]);
   });
+  it("duplicate ids keep the freshest copy, embedded user does not pull run earlier", () => {
+    const out = orderHistoryEvents([
+      { id: "u1", type: "user.message", at: "2026-12-13T01:00:00Z" },
+      { id: "u1", type: "user.message", at: "2026-12-13T01:00:00Z", edited: true } as never,
+      { id: "r1", type: "session.status_running", at: "2026-12-13T01:00:05Z" },
+      { id: "u0", type: "user.message", at: "2026-12-12T00:00:00Z" },
+      { id: "a1", type: "agent.message", at: "2026-12-13T01:00:06Z" },
+      { id: "i1", type: "session.status_idle", at: "2026-12-13T01:00:07Z" },
+    ]);
+    expect(out.map((e) => e.id)).toEqual(["u1", "r1", "u0", "a1", "i1"]);
+    expect((out[0] as never as { edited?: boolean }).edited).toBe(true);
+  });
   it("keeps live unstamped events at the end, stable", () => {
     const out = orderHistoryEvents([
       { id: "live", type: "agent.message" },

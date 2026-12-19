@@ -17,32 +17,25 @@ import {
   Clock,
   Copy,
   Flag,
-  Loader2,
   MessageSquareDot,
   MoreHorizontal,
-  Plus,
   Paperclip,
   Pencil,
-  Camera,
-  ImageIcon,
   Pin,
   PinOff,
   Reply,
   Search,
-  SmilePlus,
   TextCursor,
   Trash2,
   UserRound,
   X,
   CircleAlert,
-  Mic,
   AudioLines,
   WifiOff,
   RotateCcw,
-  MapPin,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { agentApi, type AgentInfo, type SessionInfo } from "@/lib/agentsky/client";
+import { agentApi, type AgentInfo } from "@/lib/agentsky/client";
 import { refreshSessions, workspace } from "@/lib/agentsky/store";
 import { useAgentSession } from "@/hooks/useAgentSession";
 import { MediaCard, PlanCard, TaskCard, VideoProposalCard } from "@/components/agent/Cards";
@@ -57,7 +50,7 @@ import { MediaCreator } from "./MediaCreator";
 import "@/styles/chat-previews.css";
 import { prefersVoiceReply, type AgentVoiceSettings, type RecordingOrigin } from "@/lib/audio/agentVoice";
 import { cacheRecording } from "@/lib/audio/recordingCache";
-import { microphoneRecording, transcribeRecording, unlockCallAudio } from "@/lib/audio/voiceClient";
+import { transcribeRecording, unlockCallAudio } from "@/lib/audio/voiceClient";
 import { ChoiceCard, ConnectAppsCard, SecretCard, readConnectApps } from "./HubCards";
 import { AgentProposalCard } from "@/components/agent/AgentProposalCard";
 import { orbStateFor, type AgentTurn } from "@/lib/agentsky/transcript";
@@ -312,7 +305,6 @@ export function HubChat({
   agent,
   group,
   agents,
-  sessions,
   sessionId,
   tier,
   models,
@@ -320,7 +312,6 @@ export function HubChat({
   onSession,
   onBack,
   onProfile,
-  onHide,
   onDelete,
   onMarkUnread,
 }: {
@@ -330,7 +321,6 @@ export function HubChat({
   agent: AgentInfo;
   group?: AgentGroup;
   agents: AgentInfo[];
-  sessions: SessionInfo[];
   sessionId: string | null;
   tier: "free" | "pro";
   models: Parameters<typeof VideoProposalCard>[0]["models"];
@@ -338,12 +328,9 @@ export function HubChat({
   onSession: (id: string | null) => void;
   onBack: () => void;
   onProfile: () => void;
-  onHide: () => void;
   onDelete?: () => void;
   onMarkUnread?: () => void;
-  onSwitchBot?: (id: string) => void;
 }) {
-  void sessions; void onHide;
   const nav = useNavigate();
   const [starting, setStarting] = useState(false);
   const [firstMessage, setFirstMessage] = useState<{ id: string; text: string; images: string[]; at: string; sessionId: string | null; voiceOrigin?: "recording"; recordingId?: string; failed?: boolean } | null>(null);
@@ -1324,7 +1311,6 @@ function workingLabel(steps: { kind: string; label: string; status: string }[], 
     return ar ? "براجع المطلوب" : "Checking your request";
   }
   if (state === "talking") return ar ? "بكتب الرد" : "Writing the reply";
-  void tick;
   const recent = [...steps].reverse().find((st) => st.status === "done" && st.kind !== "thought");
   if (recent) return ar ? "براجع اللي لقيته" : "Reviewing what I found";
   return ar ? "بفكر في طلبك" : "Thinking about your request";

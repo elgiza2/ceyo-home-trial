@@ -9,6 +9,7 @@ import { readEventStream } from "./readEventStream";
 import { isInternalMessage } from "./internalMessages";
 import { newestTimelineIds } from "./botTimeline";
 import { insertLiveEvents, orderHistoryEvents } from "./orderEvents";
+import { sortSessions } from "./chatOrder";
 import { HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 export { HISTORY_FIRST_PAGE, HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
@@ -45,6 +46,7 @@ export type SessionInfo = {
   title: string;
   status: string;
   createdAt: string;
+  updatedAt?: string;
 };
 
 export type AgentRequest = {
@@ -92,7 +94,7 @@ function toAgent(b: any, primary: string | null): AgentInfo {
   const color = COLORS.includes(b.look?.color) ? b.look.color : "aurora";
   return { id: b.id, name: b.name, description: b.description || "", color, prompt: b.instructions || "", isDefault: b.id === primary, createdAt: b.created_at, voiceSettings: b.look?.voiceSettings, look: b.look?.shape ? { shape: b.look.shape, hex: b.look.hex } : undefined };
 }
-const toSession = (c: any): SessionInfo => ({ id: c.id, agentId: c.bot_id || "", title: c.title || "Ceyo", status: running.has(c.id) ? "running" : "idle", createdAt: c.created_at });
+const toSession = (c: any): SessionInfo => ({ id: c.id, agentId: c.bot_id || "", title: c.title || "Ceyo", status: running.has(c.id) ? "running" : "idle", createdAt: c.created_at, updatedAt: c.updated_at || c.created_at });
 
 /* Live replies: one in-flight request per conversation, with buffered events for late subscribers. */
 type Live = { ctl: AbortController; events: RawEvent[]; subs: Set<(e: RawEvent) => void> };
@@ -531,9 +533,9 @@ export const agentApi = {
   },
   sessions: async () => {
     const user = await uid();
-    const { data, error } = await db.from("conversations").select("id,user_id,bot_id,group_id,title,is_hidden,created_at,updated_at,stop_requested_at").eq("user_id", user).eq("is_hidden", false).order("updated_at", { ascending: false }).limit(100);
+    const { data, error } = await db.from("conversations").select("id,user_id,bot_id,group_id,title,is_hidden,created_at,updated_at,stop_requested_at").eq("user_id", user).eq("is_hidden", false).order("updated_at", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
     if (error) fail(error);
-    return { sessions: (data ?? []).map(toSession) };
+    return { sessions: sortSessions((data ?? []).map(toSession)) };
   },
   createSession: async (p: { agentId?: string; text: string; images?: string[]; messageId?: string; origin?: RecordingOrigin }) => {
     if (!p.agentId) throw new AgentApiError(400, "bot_required", "Choose your bot first");
@@ -548,7 +550,7 @@ export const agentApi = {
     return { session: toSession(data) };
   },
   session: async (id: string) => {
-    const { data, error } = await db.from("conversations").select("id,bot_id,title,created_at").eq("id", id).single();
+    const { data, error } = await db.from("conversations").select("id,bot_id,title,created_at,updated_at").eq("id", id).single();
     if (error) fail(error);
     return { session: toSession(data) };
   },
@@ -631,7 +633,8 @@ export const agentApi = {
       if (error) fail(error);
       return page ?? [];
     }));
-    for (const page of pages) data.push(...page);
+    const seenRows = new Set<string>();
+    for (const page of pages) for (const row of page) if (!seenRows.has(row.id)) { seenRows.add(row.id); data.push(row); }
     data.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     const hasMore = data.length > limit;
     if (hasMore) data.splice(0, data.length - limit);

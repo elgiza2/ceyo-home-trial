@@ -31,8 +31,8 @@ function renderChat(over: Record<string, unknown> = {}, props: Record<string, un
   mocks.session = baseSession(over);
   return render(
     <HubChat lang="ar" voiceSettings={voice} voicePreferences={{}} agent={agent} agents={[agent, agent2]}
-      sessions={[]} sessionId="s1" tier="free" models={[] as never}
-      onSession={vi.fn()} onBack={vi.fn()} onProfile={vi.fn()} onHide={vi.fn()} {...props} />,
+      sessionId="s1" tier="free" models={[] as never}
+      onSession={vi.fn()} onBack={vi.fn()} onProfile={vi.fn()} {...props} />,
   );
 }
 const userTurn = (i: number, over: Record<string, unknown> = {}) => ({ type: "user", id: `u${i}`, text: `رسالة ${i}`, images: [], at: new Date().toISOString(), ...over });
@@ -88,8 +88,8 @@ describe("phase 3 HubChat", () => {
     mocks.session = baseSession({ turns: [userTurn(1)], running: true });
     rerender(
       <HubChat lang="ar" voiceSettings={voice} voicePreferences={{}} agent={agent} agents={[agent]}
-        sessions={[]} sessionId="s1" tier="free" models={[] as never}
-        onSession={vi.fn()} onBack={vi.fn()} onProfile={vi.fn()} onHide={vi.fn()} />,
+        sessionId="s1" tier="free" models={[] as never}
+        onSession={vi.fn()} onBack={vi.fn()} onProfile={vi.fn()} />,
     );
     const working = container.querySelector(".cx-working");
     expect(working).not.toBeNull();

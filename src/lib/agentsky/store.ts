@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
 import { agentApi, type AgentInfo, type MediaModelInfo, type SessionInfo } from "./client";
+import { dedupeById, mergeSessions, sortSessions } from "./chatOrder";
 
 type State = {
   ready: boolean;
@@ -24,7 +25,7 @@ const emptyState = (): State => ({
 type CachedWs = Pick<State, "agents" | "tier" | "models" | "sessions">;
 const fromCache = (owner: string | null): State | null => {
   const c = readCache<CachedWs>("workspace", owner);
-  return c && Array.isArray(c.agents) ? { ...emptyState(), ...c, ready: true, sessions: Array.isArray(c.sessions) ? c.sessions : [] } : null;
+  return c && Array.isArray(c.agents) ? { ...emptyState(), ...c, ready: true, sessions: sortSessions(Array.isArray(c.sessions) ? c.sessions : []) } : null;
 };
 // Paint the last known workspace instantly; the network refresh replaces it.
 let state: State = fromCache(cachedOwner()) ?? emptyState();
@@ -64,11 +65,11 @@ export function loadWorkspace(force = false) {
       if (bootstrapResult.status === "rejected") throw bootstrapResult.reason;
       const b = bootstrapResult.value;
       lastLoadedAt = Date.now();
-      const sessions = sessionsResult.status === "fulfilled" ? sessionsResult.value.sessions : [];
+      const sessions = sessionsResult.status === "fulfilled" ? mergeSessions(state.sessions, sessionsResult.value.sessions) : state.sessions;
       set({
         ready: true,
         error: null,
-        agents: b.agents,
+        agents: dedupeById(b.agents),
         tier: b.tier,
         models: b.models,
         sessions,
@@ -93,6 +94,7 @@ function syncWorkspaceOwner(userId: string | null) {
   if (workspaceOwner === userId) return;
   workspaceOwner = userId;
   loadGeneration++;
+  sessionsGeneration++;
   loading = null;
   lastLoadedAt = 0;
   state = fromCache(userId) ?? emptyState();
@@ -121,10 +123,15 @@ function startAuthSync() {
   void subscription;
 }
 
+let sessionsGeneration = 0;
 export async function refreshSessions() {
+  const generation = ++sessionsGeneration;
+  const owner = workspaceOwner;
   try {
     const s = await agentApi.sessions();
-    set({ sessions: s.sessions });
+    // A slower older refresh (or another account's) must not overwrite newer state.
+    if (generation !== sessionsGeneration || owner !== workspaceOwner) return;
+    set({ sessions: mergeSessions(state.sessions, s.sessions) });
   } catch {
     /* keep last list */
   }
@@ -132,13 +139,13 @@ export async function refreshSessions() {
 
 export const workspace = {
   upsertSession(s: SessionInfo) {
-    set({ sessions: [s, ...state.sessions.filter((x) => x.id !== s.id)] });
+    set({ sessions: sortSessions([{ ...s, updatedAt: s.updatedAt || new Date().toISOString() }, ...state.sessions.filter((x) => x.id !== s.id)]) });
   },
   removeSession(id: string) {
     set({ sessions: state.sessions.filter((x) => x.id !== id) });
   },
   addAgent(a: AgentInfo) {
-    set({ agents: [...state.agents.filter((x) => x.id !== a.id), a] });
+    set({ agents: dedupeById([...state.agents.filter((x) => x.id !== a.id), a]) });
   },
   updateAgent(a: AgentInfo) {
     set({ agents: state.agents.map((x) => (x.id === a.id ? a : x)) });

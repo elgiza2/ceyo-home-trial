@@ -67,7 +67,10 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       const ids = new Set(r.events.map((e) => e.id));
       // A history request can finish before a just-sent message is persisted.
       // Failed sends are retained too: they are the user's words, never dropped.
-      const retained = previous.filter((e) => e.type === "user.message" && !ids.has(e.id));
+      // Only unconfirmed sends survive a snapshot: a confirmed user row
+      // missing from fresh history was deleted or fell out of the window —
+      // retaining it resurrects stale/duplicate bubbles forever.
+      const retained = previous.filter((e) => e.type === "user.message" && !ids.has(e.id) && ((e as any).delivery === "sending" || (e as any).delivery === "failed"));
       let next: RawEvent[];
       if (r.status === "running" && previous.length) {
         // While running, never replace the live stream with an older database snapshot.
@@ -209,7 +212,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     const sid = sessionId;
     const ctl = new AbortController();
     let retry = 0;
-    if (!initial.length) setLoading(true);
+    setLoading(true);
     reload(sid, "first")
       .catch((e) => {
         if (ctl.signal.aborted) return;
