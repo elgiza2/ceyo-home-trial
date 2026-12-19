@@ -6,9 +6,11 @@ import type { Integration } from "@/lib/integrationsData";
 const item = { id: "gmail", app: "gmail", name: "Gmail", description: "", category: "Mail", type: "oauth", domain: "gmail.com" } as Integration;
 
 describe("IntegrationLogo performance", () => {
-  it("uses small CDN favicon size", () => {
-    expect(logoSources(item).join(" ")).toContain("sz=64");
-    expect(logoSources(item).join(" ")).not.toContain("sz=128");
+  it("official logo first, high-res favicon fallback", () => {
+    const withLogo = { ...item, logoUrl: "https://logos.composio.dev/api/gmail" } as Integration;
+    expect(logoSources(withLogo)[0]).toBe("https://logos.composio.dev/api/gmail");
+    expect(logoSources(item).join(" ")).toContain("sz=128");
+    expect(logoSources(item).join(" ")).not.toContain("sz=64");
   });
   it("lazy loads by default with placeholder and dimensions", () => {
     const { container } = render(<IntegrationLogo item={item} size={42} />);

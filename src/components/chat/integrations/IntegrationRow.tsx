@@ -110,18 +110,19 @@ export function logoSources(item: Integration): string[] {
   const simple = slug ? `https://cdn.simpleicons.org/${slug}` : "";
   const domain = integrationDomain(item);
   const favicons = domain ? [
-    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`,
-    `https://icons.duckduckgo.com/ip3/${domain}.ico`,
-    // The site's own icon, straight from its official domain.
-    `https://${domain}/favicon.ico`,
+    // 128px: a 40px tile on a retina phone needs it; sz=64 looked blurry.
+    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`,
     `https://unavatar.io/${domain}?fallback=false`,
+    `https://icons.duckduckgo.com/ip3/${domain}.ico`,
+    // The site's own icon, straight from its official domain (last:
+    // usually a tiny 16/32px .ico).
+    `https://${domain}/favicon.ico`,
   ] : [];
-  // One preferred source first; fallbacks fire only on error (no parallel
-  // probes). Full-bleed brands prefer the square app icon (favicon) so the
-  // tile is covered edge-to-edge; glyph brands prefer the catalogue logo.
-  const ordered = isFullBleedBrand(item)
-    ? [...favicons, composio, simple]
-    : [composio, simple, ...favicons];
+  // Official first: the catalogue logo (brand's own mark), then the crisp
+  // Simple Icons SVG, then high-res favicons. Preferring favicons for
+  // full-bleed brands served tiny blurry squares over the official logo
+  // (owner Dec 19: icons terrible). Fallbacks fire only on error.
+  const ordered = [composio, simple, ...favicons];
   return [...new Set(ordered.filter(Boolean))];
 }
 
@@ -131,9 +132,9 @@ export function logoSources(item: Integration): string[] {
 const logoCache = new Map<string, string>();
 const bleedCache = new Map<string, boolean>();
 try {
-  const saved = JSON.parse(localStorage.getItem("ceyo-logo-cache-v3") || "{}") as Record<string, string>;
+  const saved = JSON.parse(localStorage.getItem("ceyo-logo-cache-v4") || "{}") as Record<string, string>;
   for (const [k, v] of Object.entries(saved)) logoCache.set(k, v);
-  const bleed = JSON.parse(localStorage.getItem("ceyo-logo-bleed-v3") || "{}") as Record<string, boolean>;
+  const bleed = JSON.parse(localStorage.getItem("ceyo-logo-bleed-v4") || "{}") as Record<string, boolean>;
   for (const [k, v] of Object.entries(bleed)) bleedCache.set(k, v);
 } catch { /* private mode */ }
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -142,8 +143,8 @@ function persistLogoCaches() {
   persistTimer = setTimeout(() => {
     persistTimer = null;
     try {
-      localStorage.setItem("ceyo-logo-cache-v3", JSON.stringify(Object.fromEntries([...logoCache].slice(-400))));
-      localStorage.setItem("ceyo-logo-bleed-v3", JSON.stringify(Object.fromEntries([...bleedCache].slice(-400))));
+      localStorage.setItem("ceyo-logo-cache-v4", JSON.stringify(Object.fromEntries([...logoCache].slice(-400))));
+      localStorage.setItem("ceyo-logo-bleed-v4", JSON.stringify(Object.fromEntries([...bleedCache].slice(-400))));
     } catch { /* full */ }
   }, 800);
 }
@@ -203,7 +204,9 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, 
   useEffect(() => { setIdx(0); setLoaded(!!logoCache.get(item.app)); }, [item.app]);
   const src = sources[idx];
   const showLetter = !src || !loaded;
-  const bleed = !!src && (isFullBleedBrand(item) || isFaviconSource(src) || bleedCache.get(item.app) === true);
+  // Full-bleed only for square app-icon sources; an official glyph logo
+  // stretched cover-cropped looks broken, so it sits contained on white.
+  const bleed = !!src && (isFaviconSource(src) || bleedCache.get(item.app) === true);
 
   return (
     <span
@@ -216,7 +219,7 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, 
         boxShadow: bleed ? "none" : "inset 0 0 0 1px rgba(0,0,0,.06)",
       }}
     >
-      {showLetter && <span className="animate-pulse text-sm font-semibold" data-icon-placeholder style={{ color: bleed || !src ? "#fff" : "#1c1c1e" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
+      {showLetter && <span className="text-sm font-semibold" data-icon-placeholder style={{ color: bleed || !src ? "#fff" : "#1c1c1e" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
       {src && (
         <img
           src={src}

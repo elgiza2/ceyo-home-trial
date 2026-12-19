@@ -25,24 +25,19 @@ describe("IntegrationLogo", () => {
     render(<IntegrationLogo item={item()} />);
     const img = screen.getByAltText("Gmail");
     fireEvent.error(img);
-    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=64");
+    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=128");
   });
 });
 
 describe("full-bleed brand icons", () => {
-  it("facebook fills the whole tile edge-to-edge, no white frame", () => {
+  it("facebook uses the crisp official glyph, not a blurry favicon", () => {
     const fb = item({ id: "facebook", app: "facebook", name: "Facebook", domain: "facebook.com", pipedreamSlug: "facebook" });
     const { container } = render(<IntegrationLogo item={fb} size={40} />);
     const tile = container.firstChild as HTMLElement;
     const img = screen.getByAltText("Facebook");
-    expect(tile.dataset.fullBleed).toBe("true");
-    expect(tile.style.background).toBe("transparent");
-    expect(tile.style.boxShadow).toBe("none");
-    expect(img.style.width).toBe("100%");
-    expect(img.style.height).toBe("100%");
-    expect(img.style.objectFit).toBe("cover");
-    // square app icon source first, not a padded glyph
-    expect(img.getAttribute("src")).toContain("google.com/s2/favicons?domain=facebook.com");
+    expect(tile.dataset.fullBleed).toBeUndefined();
+    expect(img.style.objectFit).toBe("contain");
+    expect(img.getAttribute("src")).toContain("cdn.simpleicons.org/facebook");
   });
   it("favicon sources fill the tile (square app icon)", () => {
     const { container } = render(<IntegrationLogo item={item()} size={40} />);
@@ -101,9 +96,6 @@ describe("wrong-icon fixes (visual audit Dec 12 2026)", () => {
     const wa = item({ id: "whatsapp", app: "whatsapp", name: "WhatsApp", domain: "whatsapp.com", pipedreamSlug: "whatsapp", logoUrl: "https://logos.composio.dev/api/whatsapp" });
     render(<IntegrationLogo item={wa} />);
     const img = screen.getByAltText("WhatsApp") as HTMLImageElement;
-    expect(img.getAttribute("src")).toContain("google.com/s2/favicons");
-    Object.defineProperty(img, "naturalWidth", { value: 23, configurable: true });
-    fireEvent.load(img);
     expect(img.getAttribute("src")).toContain("logos.composio.dev/api/whatsapp");
   });
 });
@@ -113,7 +105,7 @@ describe("favicon from official website domain (owner Dec 12 03:38)", () => {
     const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app", logoUrl: undefined });
     expect(integrationDomain(app)).toBe("somenewapp.example.com");
     const sources = logoSources(app);
-    expect(sources).toContain("https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=64");
+    expect(sources).toContain("https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128");
     expect(sources).toContain("https://icons.duckduckgo.com/ip3/somenewapp.example.com.ico");
     expect(sources).toContain("https://somenewapp.example.com/favicon.ico");
   });
@@ -130,7 +122,7 @@ describe("favicon from official website domain (owner Dec 12 03:38)", () => {
     for (const [slug, domain] of [["stripe", "stripe.com"], ["productboard", "productboard.com"], ["open_table", "opentable.com"]] as const) {
       const app = item({ id: slug, app: slug, name: slug, domain: undefined, pipedreamSlug: slug, logoUrl: `https://logos.composio.dev/api/${slug}` });
       expect(integrationDomain(app)).toBe(domain);
-      expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
+      expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
     }
   });
 });

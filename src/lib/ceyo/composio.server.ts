@@ -248,48 +248,54 @@ async function userHash(userId: string): Promise<string> {
 export function connectSlugCandidates(app: string): string[] {
   const raw = app.trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (canonicalAppSlug(app) === "vercel") {
-    return [...new Set([raw, "vercel_mcp", "vercel_token_auth", "vercel"].filter((x) => x.startsWith("vercel")))];
+    // vercel_mcp is the connectable toolkit (deployments); the plain
+    // "vercel" slug resolves in detail but has no connectable auth, so
+    // trying it first dead-ended the Authorize card (Dec 19 screenshot).
+    return [...new Set(["vercel_mcp", "vercel_token_auth", raw, "vercel"].filter((x) => x.startsWith("vercel")))];
   }
   return [toolkitSlug(app)];
 }
 export async function connectAccount(userId: string, app: string, callback: string, store?: OAuthConfigStore): Promise<ConnectResult> {
   const parsed = z.string().min(1).max(100).parse(app);
-  let slug = toolkitSlug(parsed);
-  let detail: ToolkitDetail | null = null;
-  for (const candidate of connectSlugCandidates(parsed)) {
+  // Try every slug candidate end to end: a variant whose detail resolves
+  // but which has no connectable auth (plain "vercel") must not dead-end
+  // the flow while a sibling slug (vercel_mcp) connects fine.
+  let oauthFallback: ConnectResult | null = null;
+  for (const slug of connectSlugCandidates(parsed)) {
+    let detail: ToolkitDetail | null = null;
     try {
-      detail = await toolkitDetail(candidate);
-      slug = candidate;
-      break;
+      detail = await toolkitDetail(slug);
     } catch (error) {
       if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
-      // Unknown slug variant: try the next candidate. If none resolve,
-      // the shared flow below still decides with the default slug.
+      // Detail unavailable: still try existing configs for this slug.
     }
-  }
-  if (detail && isOAuthOnly(detail.schemes, detail.managedSchemes)) {
-    // OAuth-only: never reuse another user's developer-app config. Reuse
-    // only this user's own stored config; otherwise ask the UI to collect
-    // their client id/secret.
-    const ownConfigId = store ? await store.get(slug).catch(() => null) : null;
-    if (ownConfigId) {
-      try {
-        return { url: await linkAccount(userId, slug, ownConfigId, callback) };
-      } catch (error) {
-        if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
-        // Stored config may be gone/disabled: fall through to re-collect.
+    if (detail && isOAuthOnly(detail.schemes, detail.managedSchemes)) {
+      // OAuth-only: never reuse another user's developer-app config. Reuse
+      // only this user's own stored config; otherwise ask the UI to collect
+      // their client id/secret (only after no sibling slug connects).
+      const ownConfigId = store ? await store.get(slug).catch(() => null) : null;
+      if (ownConfigId) {
+        try {
+          return { url: await linkAccount(userId, slug, ownConfigId, callback) };
+        } catch (error) {
+          if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
+          // Stored config may be gone/disabled: fall through to re-collect.
+        }
       }
+      const scheme = detail.schemes.map((s) => s.toUpperCase()).includes("OAUTH2") ? "OAUTH2" : detail.schemes[0].toUpperCase();
+      oauthFallback = oauthFallback || { needsOAuthApp: { slug, scheme, fields: detail.fields, docsUrl: detail.docsUrl } };
+      continue;
     }
-    const scheme = detail.schemes.map((s) => s.toUpperCase()).includes("OAUTH2") ? "OAUTH2" : detail.schemes[0].toUpperCase();
-    return { needsOAuthApp: { slug, scheme, fields: detail.fields, docsUrl: detail.docsUrl } };
+    const configs = await composio(`/auth_configs?toolkit_slug=${encodeURIComponent(slug)}&limit=100`);
+    // Reuse an existing shared config of either type (managed or custom key),
+    // but never a per-user OAuth config (named ceyo-u-<hash>-<slug>).
+    let config = configs.items?.find((c: any) => sameApp(c.toolkit?.slug || "", slug) && c.status !== "DISABLED" && !String(c.name || "").startsWith("ceyo-u-"));
+    if (!config) config = await createAuthConfig(slug, detail);
+    if (!config?.id) continue;
+    return { url: await linkAccount(userId, slug, config.id, callback) };
   }
-  const configs = await composio(`/auth_configs?toolkit_slug=${encodeURIComponent(slug)}&limit=100`);
-  // Reuse an existing shared config of either type (managed or custom key),
-  // but never a per-user OAuth config (named ceyo-u-<hash>-<slug>).
-  let config = configs.items?.find((c: any) => sameApp(c.toolkit?.slug || "", slug) && c.status !== "DISABLED" && !String(c.name || "").startsWith("ceyo-u-"));
-  if (!config) config = await createAuthConfig(slug, detail);
-  if (!config?.id) throw new Error("This app can't be connected yet");
-  return { url: await linkAccount(userId, slug, config.id, callback) };
+  if (oauthFallback) return oauthFallback;
+  throw new Error("This app can't be connected yet");
 }
 
 // Friendly per-user throttle on OAuth-app submissions (each creates a config).

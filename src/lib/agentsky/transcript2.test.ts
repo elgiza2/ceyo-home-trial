@@ -733,6 +733,11 @@ describe("buildTranscript", () => {
     const failed = buildTranscript([ev("p1", ["[~] Research", "Build"]), { id: "e1", type: "session.error", message: "boom" } as RawEvent], "en", false);
     const failedCard = (failed[0] as AgentTurn).cards.find((c) => c.kind === "plan") as { steps: { status: string }[] };
     expect(failedCard.steps.map((x) => x.status)).toEqual(["failed", "pending"]);
+    // Dec 19 screenshot: trailing markers, turn ends awaiting Authorize —
+    // plan must not read Done and markers must leave the titles.
+    const waiting = buildTranscript([ev("p1", ["Check project [x]", "Connect Vercel [~]", "Deploy [ ]"]), { id: "i1", type: "session.status_idle" } as RawEvent], "en", false);
+    const waitingCard = (waiting[0] as AgentTurn).cards.find((c) => c.kind === "plan") as { steps: { title: string; status: string }[] };
+    expect(waitingCard.steps.map((x) => [x.title, x.status])).toEqual([["Check project", "done"], ["Connect Vercel", "in_progress"], ["Deploy", "pending"]]);
   });
   it("turns raw choice JSON in agent text into a question card", () => {
     const turns = buildTranscript(

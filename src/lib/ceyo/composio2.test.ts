@@ -193,6 +193,20 @@ describe("connectAccount", () => {
     }));
     await expect(connectAccount("u1", "broken_app", "https://app.example.com/cb")).rejects.toThrow("This app can't be connected yet");
   });
+  it("vercel card connects via vercel_mcp even when plain vercel has no auth", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (url.includes("/toolkits/vercel_mcp")) return new Response(JSON.stringify({ slug: "vercel_mcp", auth_schemes: ["OAUTH2"], composio_managed_auth_schemes: ["OAUTH2"] }), { status: 200 });
+      if (url.includes("/toolkits/vercel")) return new Response(JSON.stringify({ slug: "vercel", auth_schemes: [], composio_managed_auth_schemes: [] }), { status: 200 });
+      if (url.includes("/auth_configs?")) return new Response(JSON.stringify({ items: [] }), { status: 200 });
+      if (url.endsWith("/auth_configs")) {
+        expect(JSON.parse(String(init.body)).toolkit.slug).toBe("vercel_mcp");
+        return new Response(JSON.stringify({ auth_config: { id: "cfg-vercel" } }), { status: 200 });
+      }
+      if (url.includes("/connected_accounts/link")) return new Response(JSON.stringify({ link: "https://connect.composio.dev/link/vercel" }), { status: 200 });
+      return new Response(JSON.stringify({}), { status: 200 });
+    }));
+    await expect(connectAccount("u1", "vercel", "https://app.example.com/cb")).resolves.toEqual({ url: "https://connect.composio.dev/link/vercel" });
+  });
   it("throws when the app has no authorization setup", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url.includes("/auth_configs?")) return new Response(JSON.stringify({ items: [] }), { status: 200 });

@@ -22,7 +22,7 @@ export type Card =
   | { kind: "video"; id: string; proposal: VideoProposal }
   | { kind: "question"; id: string; question: string; options: string[]; allowFreeText: boolean; answered: boolean }
   | { kind: "task"; id: string; title: string; dueAt: string | null; taskKind: string }
-  | { kind: "plan"; id: string; title: string; steps: { title: string; status: string }[] }
+  | { kind: "plan"; id: string; title: string; steps: { title: string; status: string; explicit?: boolean }[] }
   | { kind: "file"; id: string; name: string; url?: string; content?: string; mime?: string; size?: number }
   | { kind: "service-action"; id: string; data: ServiceAction }
   | { kind: "widget"; id: string; name: string; data: Record<string, unknown> };
@@ -460,21 +460,25 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
     if (!Array.isArray(rawSteps) || !rawSteps.length) return;
     const prev = t.cards.find((c) => c.kind === "plan") as Extract<Card, { kind: "plan" }> | undefined;
     const doneTitles = new Set((prev?.steps || []).filter((x) => x.status === "done").map((x) => x.title.trim().toLowerCase()));
-    const parse = (st: unknown): { title: string; status: string } => {
+    const parse = (st: unknown): { title: string; status: string; explicit?: boolean } => {
       if (typeof st === "string") {
-        const m = st.match(/^\s*\[([^\]]*)\]\s*/);
+        // Models write the marker leading ("[~] step") or trailing
+        // ("step [~]", Dec 19 screenshot); trailing used to stay in the
+        // title with status pending, then clean-finish auto-done made
+        // the whole plan read Done while Authorize was still pending.
+        const m = st.match(/^\s*\[([^\]]*)\]\s*/) || st.match(/\s*\[([^\]]*)\]\s*$/);
         const mark = (m?.[1] || "").trim().toLowerCase();
         const status = ["x", "✓", "done"].includes(mark) ? "done"
           : ["~", "-", ">", "in_progress", "running"].includes(mark) ? "in_progress"
           : ["!", "failed", "error"].includes(mark) ? "failed" : "pending";
-        return { title: st.replace(/^\s*\[[^\]]*\]\s*/, "").trim(), status };
+        return { title: st.replace(/^\s*\[[^\]]*\]\s*/, "").replace(/\s*\[[^\]]*\]\s*$/, "").trim(), status, explicit: m ? true : undefined };
       }
       const o = (st || {}) as { title?: unknown; name?: unknown; status?: unknown; state?: unknown };
       const raw = String(o.status ?? o.state ?? "pending").toLowerCase();
       const status = ["done", "completed", "complete", "succeeded", "success"].includes(raw) ? "done"
         : ["in_progress", "in-progress", "running", "working", "active"].includes(raw) ? "in_progress"
         : ["failed", "failure", "error", "timed_out", "cancelled", "canceled"].includes(raw) ? "failed" : "pending";
-      return { title: String(o.title ?? o.name ?? "").trim(), status };
+      return { title: String(o.title ?? o.name ?? "").replace(/\s*\[[^\]]*\]\s*$/, "").trim(), status, explicit: o.status != null || o.state != null ? true : undefined };
     };
     const steps = rawSteps.map(parse).filter((x) => x.title).map((step) => {
       if (step.status !== "done" && doneTitles.has(step.title.toLowerCase())) step.status = "done";
@@ -686,7 +690,10 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         if (next) next.status = "in_progress";
       }
     } else if (finishedTurns.has(turn) && !turn.error && !turn.stopped) {
-      for (const x of c.steps) if (x.status === "pending" || x.status === "in_progress") x.status = "done";
+      // Explicit unfinished markers win: a turn ending on an Authorize
+      // card / connect failure is not a completed plan.
+      if (!c.steps.some((x) => x.explicit && (x.status === "pending" || x.status === "in_progress")))
+        for (const x of c.steps) if (x.status === "pending" || x.status === "in_progress") x.status = "done";
     } else if (turn.error || turn.stopped) {
       const current = c.steps.find((x) => x.status === "in_progress") || c.steps.find((x) => x.status === "pending");
       if (current && finishedTurns.has(turn)) current.status = "failed";
