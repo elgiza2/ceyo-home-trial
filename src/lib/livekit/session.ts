@@ -84,9 +84,23 @@ export const CALL_TOKEN_TTL_SECONDS = 30 * 60;
  * STT + TTS + agent minutes on LiveKit Inference, USD.
  */
 export const VOICE_COST_ESTIMATE_USD_PER_MINUTE = 0.03;
-export function estimateVoiceCostUsd(durationSeconds: number): number {
+/** Internal daily-allowance conversion for voice (never publish): a call
+ * minute counts toward the same daily token cap as chat, priced by model.
+ * GPT-Live-1.2 lists at $0.05/min audio; 1.1/pipeline use the existing
+ * LiveKit estimate. 100k allowance tokens per estimated USD. */
+export function voiceRateForModel(model?: string | null): { usdPerMinute: number; tokensPerMinute: number } {
+  const m = (model || "").toLowerCase();
+  const usdPerMinute = m.includes("gpt-live-1.2") ? 0.05 : m.includes("gpt-live-1.1") ? 0.04 : VOICE_COST_ESTIMATE_USD_PER_MINUTE;
+  return { usdPerMinute, tokensPerMinute: Math.round(usdPerMinute * 100_000) };
+}
+export function estimateVoiceCostUsd(durationSeconds: number, model?: string | null): number {
   const minutes = Math.max(0, durationSeconds) / 60;
-  return Math.round(minutes * VOICE_COST_ESTIMATE_USD_PER_MINUTE * 10_000) / 10_000;
+  return Math.round(minutes * voiceRateForModel(model).usdPerMinute * 10_000) / 10_000;
+}
+/** Allowance tokens for a call, prorated per second (no started-minute rounding). */
+export function voiceUsageTokens(durationSeconds: number, model?: string | null): number {
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 0;
+  return Math.ceil((durationSeconds / 60) * voiceRateForModel(model).tokensPerMinute);
 }
 
 /**

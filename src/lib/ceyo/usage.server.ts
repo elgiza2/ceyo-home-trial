@@ -147,10 +147,17 @@ export async function recordDailyTokens(userId: string, tokens: number): Promise
   // wipe out a user's whole day in one record. The old ceiling was a full
   // top-tier day: one bad figure ended anyone's day. A real metered step
   // (visible output + bounded reasoning + new input) stays far below this.
-  const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: Math.min(Math.ceil(tokens), MAX_STEP_TOKENS) });
-  // Supabase returns errors instead of throwing; ignoring this silently
-  // undercounted the daily limit whenever the RPC failed.
-  if (error) throw new Error("Could not record usage.");
+  // Chunked: one call/step stays capped, but a long voice call legitimately
+  // exceeds one step ceiling and must count in full, not truncate silently.
+  let remaining = Math.ceil(tokens);
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, MAX_STEP_TOKENS);
+    const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: chunk });
+    // Supabase returns errors instead of throwing; ignoring this silently
+    // undercounted the daily limit whenever the RPC failed.
+    if (error) throw new Error("Could not record usage.");
+    remaining -= chunk;
+  }
 }
 
 export type Entitlement = { rows: SubscriptionRow[]; profilePlan: string | null; profileTrialEndsAt: string | null };

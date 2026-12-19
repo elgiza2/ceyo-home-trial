@@ -26,7 +26,6 @@ import {
   approvalSpokenLine,
   cleanForSpeech,
   detailsInChatLine,
-  estimateVoiceCostUsd,
   splitSpeechSentences,
 } from "./session";
 import { deriveCallTurnKey, deterministicUuid, verifyVoiceTurnAny, VOICE_TURN_SIGNATURE_HEADER, VOICE_TURN_TIMESTAMP_HEADER } from "./voiceTurnSign";
@@ -52,6 +51,7 @@ const bodySchema = z.discriminatedUnion("kind", [
     ttsChars: z.number().int().min(0).max(1_000_000).default(0),
     sttSeconds: z.number().min(0).max(4 * 3600).default(0),
     usage: z.unknown().optional(),
+    model: z.string().max(80).optional(),
   }),
 ]);
 export type VoiceTurnBody = z.infer<typeof bodySchema>;
@@ -224,25 +224,18 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
   }
 
   if (body.kind === "end") {
-    const minutes = Math.round((body.durationSeconds / 60) * 100) / 100;
-    const estCostUsd = estimateVoiceCostUsd(body.durationSeconds);
-    let recorded = false;
-    try {
-      const { error } = await (db as any).from("voice_call_sessions").upsert({
-        id: body.callId, user_id: body.userId, bot_id: body.botId,
-        conversation_id: conv.id, group_id: conv.group_id,
-        started_at: body.startedAt || null, ended_at: new Date().toISOString(),
-        duration_seconds: Math.round(body.durationSeconds), turns: body.turns,
-        tts_chars: body.ttsChars, stt_seconds: Math.round(body.sttSeconds),
-        est_cost_usd: estCostUsd, language: body.language,
-        metadata: { usage: body.usage ?? null, source: "worker" },
-      }, { onConflict: "id" });
-      recorded = !error;
-      if (error) console.warn("[voice-turn] call metering not recorded (apply docs/sql/20261212-voice-phase4.sql):", error.message);
-    } catch (error) {
-      console.warn("[voice-turn] call metering failed; call unaffected", error);
-    }
-    return json({ ok: true, minutes, estCostUsd, recorded });
+    // Counts toward the daily allowance (per minute by model), idempotent
+    // against the client follow-up report for the same call.
+    const { recordVoiceCallUsage } = await import("./voiceMetering.server");
+    const metered = await recordVoiceCallUsage(db, {
+      callId: body.callId, userId: body.userId, botId: body.botId,
+      conversationId: conv.id, groupId: conv.group_id,
+      startedAt: body.startedAt || null, durationSeconds: body.durationSeconds,
+      turns: body.turns, ttsChars: body.ttsChars, sttSeconds: body.sttSeconds,
+      language: body.language, model: body.model ?? null,
+      usage: body.usage ?? null, source: "worker",
+    });
+    return json({ ok: true, ...metered });
   }
 
   // ---- kind: turn (NDJSON sentence stream) ----

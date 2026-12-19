@@ -367,6 +367,9 @@ function Usage({ nav }: { nav: Nav }) {
       {!paid && usage.data && <div className="zu-card">
         <div className="zu-row"><span>{ar ? "حد اليوم" : "Daily limit"}</span><em>{usage.data.tokensToday.toLocaleString("en-US")} / {usage.data.tokenLimit.toLocaleString("en-US")} {ar ? "توكن" : "tokens"}</em></div>
       </div>}
+      {usage.data && <div className="zu-card">
+        <div className="zu-row"><span>{ar ? "مكالمات صوتية النهارده" : "Voice calls today"}</span><em>{usage.data.voiceMinutesToday ?? 0} {ar ? "دقيقة" : "min"}</em></div>
+      </div>}
       {usage.exhausted && usage.data && <p className="zu-note" role="alert">{usageMessageText(blockedMessage(usage.data), ar)}</p>}
       {paid ? (
         <button type="button" className="zu-manage" onClick={() => nav("/settings/subscription")}>{ar ? "إدارة الاشتراك" : "Manage subscription"}</button>

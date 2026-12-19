@@ -25,15 +25,15 @@ export const Route = createFileRoute("/api/call-followup")({ server: { handlers:
         await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("user_id", userId);
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { estimateVoiceCostUsd } = await import("@/lib/livekit/session");
-          const duration = Math.round(input.durationSeconds || 0);
-          await (supabaseAdmin as any).from("voice_call_sessions").upsert({
-            id: input.callId, user_id: userId, bot_id: input.botId,
-            conversation_id: conversationId, group_id: conv.group_id,
-            ended_at: new Date().toISOString(), duration_seconds: duration,
-            est_cost_usd: estimateVoiceCostUsd(duration), language: input.language,
-            metadata: { source: "client-followup" },
-          }, { onConflict: "id", ignoreDuplicates: true });
+          const { recordVoiceCallUsage } = await import("@/lib/livekit/voiceMetering.server");
+          // Same idempotent metering as the worker end report: charges the
+          // daily allowance once, delta only if this report is longer.
+          await recordVoiceCallUsage(supabaseAdmin, {
+            callId: input.callId, userId, botId: input.botId,
+            conversationId, groupId: conv.group_id,
+            durationSeconds: Math.round(input.durationSeconds || 0),
+            language: input.language, source: "client-followup",
+          });
         } catch { /* metering table pending; call already saved in chat */ }
       }
       return Response.json({ conversationId, savedLive: true });

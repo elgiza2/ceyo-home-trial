@@ -9,6 +9,8 @@ export type UsageStatus = {
   trialEligible?: boolean; trialEnded?: boolean;
   tokensToday: number; tokenLimit: number;
   allowanceUsd: number; spentUsd: number; remainingUsd: number; stepUsd: number;
+  /** Voice calls today: minutes + allowance tokens they counted. */
+  voiceMinutesToday?: number; voiceTokensToday?: number;
 };
 export function usagePercent(status: UsageStatus): number {
   // The limit users hit is the DAILY TOKEN cap, and reconcileUsageStatus

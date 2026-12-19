@@ -40,9 +40,25 @@ export const getUsageStatus = createServerFn({ method: "POST" }).handler(async (
     remainingUsd: Math.max(0, num(data.remainingUsd) ?? 0),
     stepUsd: num(data.stepUsd) ?? 0.01,
   };
+  // Voice minutes today (owner-scoped read; fail-soft to 0 before the
+  // metering table exists). Call tokens already count in tokensToday.
+  let voiceMinutesToday = 0; let voiceTokensToday = 0;
+  try {
+    const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
+    const { data: calls } = await (db as any).from("voice_call_sessions")
+      .select("duration_seconds,metadata").eq("user_id", userId)
+      .gte("ended_at", dayStart.toISOString()).limit(200);
+    for (const c of calls ?? []) {
+      voiceMinutesToday += Math.max(0, Number(c.duration_seconds) || 0) / 60;
+      const t = Number((c.metadata as any)?.usageTokens);
+      if (Number.isFinite(t) && t > 0) voiceTokensToday += t;
+    }
+    voiceMinutesToday = Math.round(voiceMinutesToday * 10) / 10;
+  } catch { /* metering table pending */ }
+  const withVoice = { ...base, voiceMinutesToday, voiceTokensToday };
   try {
     const { fetchEntitlement } = await import("./usage.server");
     const ent = await fetchEntitlement(db as never, userId);
-    return reconcileUsageStatus(base, ent.rows, ent.profilePlan, Date.now(), ent.profileTrialEndsAt);
-  } catch { return reconcileUsageStatus(base, [], null); }
+    return reconcileUsageStatus(withVoice, ent.rows, ent.profilePlan, Date.now(), ent.profileTrialEndsAt);
+  } catch { return reconcileUsageStatus(withVoice, [], null); }
 });

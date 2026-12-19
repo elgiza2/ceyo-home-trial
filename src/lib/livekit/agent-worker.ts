@@ -183,7 +183,7 @@ export async function postVoiceControl(meta: LivekitCallMetadata, payload: Recor
 type VoiceConnOptions = NonNullable<Parameters<llm.LLM["chat"]>[0]["connOptions"]>;
 const DEFAULT_CONN_OPTIONS: VoiceConnOptions = { maxRetry: 0, retryIntervalMs: 2000, timeoutMs: 10000 };
 
-export type CallStats = { turns: number; ttsChars: number; startedAt: number; pendingFallback?: { turnId: string; transcript: string } | null };
+export type CallStats = { turns: number; ttsChars: number; startedAt: number; voiceModel?: string; pendingFallback?: { turnId: string; transcript: string } | null };
 
 /** Injected after the session exists: speak one sentence in a member's voice. */
 export type SpeakerVoice = { speak: ((text: string, speaker: string) => Promise<void>) | null; interrupt: (() => void) | null };
@@ -353,6 +353,7 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
   // (main bot memory/tools/storage); the model owns only conversation.
   // Group calls keep the pipeline (member voices in turn).
   const useLive = useTurnEndpoint && !meta.groupId;
+  stats.voiceModel = useLive ? duplexModelForEnv(process.env) : "pipeline";
   if (useLive) {
     const session = new voice.AgentSession({
       llm: new inference.DuplexModel({
@@ -588,6 +589,7 @@ export default defineAgent({
         turns: stats.turns,
         ttsChars: stats.ttsChars,
         sttSeconds: durationSeconds,
+        model: stats.voiceModel,
         usage,
       }).catch(() => null);
     }
