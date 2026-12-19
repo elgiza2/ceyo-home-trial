@@ -4,6 +4,7 @@ import { ResourceList } from "@/components/agent/ResourceList";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useUserLang } from "@/lib/authI18n";
 import "@/styles/ceyo.css";
+import "@/styles/library-gallery.css";
 
 /**
  * Global Library: every file the user's bots saved, across all bots
@@ -16,8 +17,9 @@ export default function LibraryPage() {
   const lang = useUserLang();
   const ar = lang === "ar-eg";
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all"|"images"|"videos"|"docs"|"files">("all");
   return (
-    <section className="cx-sub">
+    <section className="cx-sub library-gallery">
       <header className="cx-sub-head">
         <button type="button" className="cx-circle cx-glass cx-lg" aria-label={ar ? "رجوع" : "Back"} onClick={goBack}>
           <ChevronLeft size={22} />
@@ -37,7 +39,12 @@ export default function LibraryPage() {
           />
         </div>
       </div>
-      <ResourceList kind="files" query={query} />
+      <nav className="library-filter-bar" aria-label={ar ? "فلترة المكتبة" : "Library filter"}>
+        {([["all",ar?"الكل":"All"],["images",ar?"صور":"Images"],["videos",ar?"فيديو":"Videos"],["docs",ar?"مستندات":"Docs"],["files",ar?"ملفات":"Files"]] as const).map(([key,label])=>(
+          <button key={key} type="button" data-active={filter===key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>
+        ))}
+      </nav>
+      <ResourceList kind="files" query={query} gallery filter={filter} />
     </section>
   );
 }

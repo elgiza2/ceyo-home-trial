@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, Trash2, Play, Pause, RefreshCw } from "lucide-react";
+import { Download, Trash2, Play, Pause, RefreshCw, Image as ImageIcon, Film, FileText, File } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { loadPreviewFile, textToObjectUrl } from "@/lib/previewFile";
 import { debounced } from "@/lib/realtimeGuard";
 import { MediaLightbox } from "@/components/agent/MediaLightbox";
 
-export function ResourceList({ kind, query = "", botId, primary = false }: { kind: "files" | "routines"; query?: string; botId?: string; primary?: boolean }) {
+export function ResourceList({ kind, query = "", botId, primary = false, gallery = false, filter = "all" }: { kind: "files" | "routines"; query?: string; botId?: string; primary?: boolean; gallery?: boolean; filter?: "all"|"images"|"videos"|"docs"|"files" }) {
   const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [error, setError] = useState("");
@@ -139,6 +139,9 @@ export function ResourceList({ kind, query = "", botId, primary = false }: { kin
     seenKeys.add(key);
     return true;
   });
+  const kindOf = (r:any) => { const m=(r.mime||"").toLowerCase(), n=(r.name||"").toLowerCase(); if(m.startsWith("image/")||/\.(png|jpe?g|webp|gif|svg|avif)$/.test(n)) return "images"; if(m.startsWith("video/")||/\.(mp4|webm|mov|m4v)$/.test(n)) return "videos"; if(m.includes("pdf")||m.includes("document")||m.startsWith("text/")||/\.(pdf|docx?|txt|md|rtf|odt)$/.test(n)) return "docs"; return "files"; };
+  const visible = gallery && filter!=="all" ? deduped.filter((r)=>kindOf(r)===filter) : deduped;
+  if (gallery && kind==="files") return <div className="library-grid">{!visible.length && <p className="library-empty">No saved files</p>}{visible.map((row)=>{const k=kindOf(row); const Icon=k==="images"?ImageIcon:k==="videos"?Film:k==="docs"?FileText:File; return <div key={row.id} className="library-tile" data-kind={k}><button type="button" className="library-tile-main" disabled={previewing===row.id} aria-label={`Preview ${row.name}`} onClick={()=>void openRow(row)}><Icon size={34} strokeWidth={1.4}/><strong>{row.name||row.title}</strong><small>{new Date(row.created_at).toLocaleDateString()}</small></button><div className="library-tile-actions"><Button variant="ghost" size="icon-sm" aria-label={`Download ${row.name}`} onClick={()=>download(row)}><Download/></Button><Button variant="ghost" size="icon-sm" aria-label={`Delete ${row.name}`} onClick={()=>void remove(row.id)}><Trash2/></Button></div></div>;})}{lightbox && <MediaLightbox open onClose={closeLightbox} name={lightbox.name} url={lightbox.url} mime={lightbox.mime} onDownload={() => void download(lightbox.row)} />}</div>;
   return <div className="px-4">{!deduped.length && <p className="py-8 text-muted-foreground">{kind === "files" ? "No saved files" : "No routines"}</p>}{deduped.map((row) => { const recurrence = routineRecurrenceText(row); return (<div key={row.id} className="flex items-start gap-2 border-b border-border py-3">
     <div className="min-w-0 flex-1">{kind === "files" ? <button type="button" className="block min-w-0 cursor-pointer text-start" disabled={previewing === row.id} aria-label={`Preview ${row.name}`} onClick={() => void openRow(row)}><strong className="block break-words">{row.name || row.title}</strong></button> : <strong className="block break-words">{row.name || row.title}</strong>}{kind === "routines" && <><p className="text-sm text-muted-foreground break-words">{row.goal}</p>{recurrence && <p className="text-xs text-muted-foreground">{recurrence}</p>}<small className={routineState(row, now) === "overdue" ? "text-destructive" : "text-muted-foreground"}>{({ paused: "Paused", running: "Running", overdue: "Overdue", scheduled: "Scheduled" })[routineState(row, now)]}</small>{row.active && <p className="text-xs text-muted-foreground">{routineState(row, now) === "overdue" ? "Due: " : "Next: "}<span dir="ltr">{new Date(row.next_run_at).toLocaleString()}</span></p>}{row.last_error && <p className="break-words text-sm text-destructive">{row.last_error}</p>}{row.last_result && <details className="mt-2"><summary className="cursor-pointer text-sm text-muted-foreground">Last result</summary><p className="mt-1 whitespace-pre-wrap break-words text-sm">{row.last_result}</p></details>}</>}</div>
     {kind === "files" ? <Button variant="ghost" size="icon-sm" aria-label={`Download ${row.name}`} onClick={() => download(row)}><Download /></Button> : <Button variant="ghost" size="icon-sm" disabled={pending !== null} aria-busy={pending === row.id} title={row.active ? "Pause" : "Resume"} aria-label={row.active ? `Pause ${row.title}` : `Resume ${row.title}`} onClick={() => void toggleRoutine(row)}>{row.active ? <Pause /> : <Play />}</Button>}
