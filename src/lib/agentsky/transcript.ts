@@ -35,6 +35,7 @@ export type UserTurn = { type: "user"; id: string; text: string; images: string[
 export type AgentTurn = {
   type: "agent";
   id: string;
+  at?: string;
   messageId?: string;
   morning?: import("@/lib/ceyo/morningRecord").MorningMessageMeta;
   pinned?: boolean;
@@ -324,11 +325,11 @@ function reasoningTitle(text: string, lang: Lang, done: boolean) {
 
 type Flat =
   | { k: "user"; id: string; text: string; images: string[]; at?: string; voiceOrigin?: "recording"; recordingId?: string; pinned?: boolean; delivery?: "sending" | "failed"; edited?: boolean; deleted?: boolean }
-  | { k: "text"; id: string; stream: string; text: string }
+  | { k: "text"; id: string; stream: string; text: string; at?: string }
   | { k: "reasoning"; id: string; stream: string; text: string }
   | { k: "call"; id: string; callId: string; name: string; args: any }
   | { k: "result"; id: string; callId: string; name: string; ok: boolean; result: any }
-  | { k: "run"; messageId?: string; pinned?: boolean; morning?: import("@/lib/ceyo/morningRecord").MorningMessageMeta }
+  | { k: "run"; messageId?: string; pinned?: boolean; at?: string; morning?: import("@/lib/ceyo/morningRecord").MorningMessageMeta }
   | { k: "idle"; reason: string }
   | { k: "interrupt" }
   | { k: "error"; message: string }
@@ -340,12 +341,12 @@ function flatten(events: RawEvent[]): Flat[] {
   const seen = new Set<string>();
   const seenCall = new Set<string>();
   const seenResult = new Set<string>();
-  const pushPart = (p: any, evId: string, i: number) => {
+  const pushPart = (p: any, evId: string, i: number, at?: string) => {
     if (!p) return;
     const id = `${evId}:${i}`;
     switch (p.type) {
       case "text":
-        if (p.text) out.push({ k: "text", id, stream: String(p.stream_id ?? evId), text: p.text });
+        if (p.text) out.push({ k: "text", id, stream: String(p.stream_id ?? evId), text: p.text, at });
         break;
       case "reasoning":
         if (p.text && !p.redacted) out.push({ k: "reasoning", id, stream: String(p.stream_id ?? evId), text: p.text });
@@ -376,12 +377,12 @@ function flatten(events: RawEvent[]): Flat[] {
         break;
       }
       case "agent.message":
-        (e.parts ?? []).forEach((p, i) => pushPart(p, e.id, i));
+        (e.parts ?? []).forEach((p, i) => pushPart(p, e.id, i, e.at));
         break;
       case "agent.reasoning":
       case "agent.tool_use":
       case "agent.tool_result":
-        pushPart(e.part, e.id, 0);
+        pushPart(e.part, e.id, 0, e.at);
         break;
       case "agent.plan": {
         // Server-authoritative plan snapshot (update_plan emits this in
@@ -396,7 +397,7 @@ function flatten(events: RawEvent[]): Flat[] {
         break;
       }
       case "session.status_running":
-        out.push({ k: "run", messageId: e.messageId, pinned: e.pinned, morning: e.morning });
+        out.push({ k: "run", messageId: e.messageId, pinned: e.pinned, morning: e.morning, at: e.at });
         break;
       case "session.status_idle":
         out.push({ k: "idle", reason: e.stop_reason?.type || "end_turn" });
@@ -445,13 +446,13 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
       }
     }
   };
-  const agent = (): AgentTurn => {
+  const agent = (at?: string): AgentTurn => {
     if (!cur) {
-      cur = { type: "agent", id: `a${turns.length}`, steps: [], text: "", cards: [], running: true, stopped: false, error: null };
+      cur = { type: "agent", id: `a${turns.length}`, at, steps: [], text: "", cards: [], running: true, stopped: false, error: null };
       textStreams.length = 0;
       textByStream.clear();
       turns.push(cur);
-    }
+    } else if (!cur.at && at) cur.at = at;
     return cur;
   };
   const finishedTurns = new Set<AgentTurn>();
@@ -515,14 +516,14 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         break;
       }
       case "run": {
-        const t = agent();
+        const t = agent(f.at);
         if (f.messageId) t.messageId = f.messageId;
         if (typeof f.pinned === "boolean") t.pinned = f.pinned;
         if (f.morning) t.morning = f.morning;
         break;
       }
       case "text": {
-        const t = agent();
+        const t = agent(f.at);
         if (!textByStream.has(f.stream)) textStreams.push(f.stream);
         textByStream.set(f.stream, (textByStream.get(f.stream) || "") + f.text);
         // narration ends any open thought

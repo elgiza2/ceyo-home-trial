@@ -54,10 +54,10 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
    *  the newest complete segments that fit instead of dropping the cache
    *  entirely (long chats then still open instantly). */
   const cacheHistory = useCallback((sid: string, snapshot: RawEvent[]) => {
-    if (writeCache("events:v2:" + sid, snapshot)) return;
+    if (writeCache("events:v3:" + sid, snapshot)) return;
     for (const budget of [380, 300, 200]) {
       const trimmed = trimHistoryForCache(snapshot, budget * 1024);
-      if (trimmed.length && trimmed !== snapshot && writeCache("events:v2:" + sid, trimmed)) return;
+      if (trimmed.length && trimmed !== snapshot && writeCache("events:v3:" + sid, trimmed)) return;
     }
   }, []);
 
@@ -199,7 +199,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
   useEffect(() => {
     generation.current++;
     // Show the last saved conversation instantly, then refresh in the background.
-    const cached = sessionId ? readCache<RawEvent[]>("events:v2:" + sessionId) : null;
+    const cached = sessionId ? readCache<RawEvent[]>("events:v3:" + sessionId) : null;
     const initial = Array.isArray(cached) ? cached.filter((e) => e && typeof e.id === "string") : [];
     setEvents(initial);
     setRunning(false);
@@ -251,8 +251,15 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
               retry = 0;
               lastEventAt.current = Date.now();
               if (e.type === "session.reconnecting") { setConnection("reconnecting"); return; }
-              if (!e.id || seen.current.has(e.id)) return;
+              if (!e.id) return;
+              // Status toggles apply even for an already-seen id: history can
+              // contain the synthesized idle copy first, and dropping the
+              // live terminal event left "thinking" under a finished reply.
               if (e.type === "session.status_running") setRunning(true);
+              if (seen.current.has(e.id)) {
+                if (e.type === "session.status_idle" || e.type === "session.error") { setRunning(false); setStopping(false); }
+                return;
+              }
               if (e.type === "session.error") setError(localizeChatError(typeof (e as any).message === "string" ? (e as any).message : "The agent could not reply. Your message is saved.", lang));
               if (e.type === "session.status_idle" || e.type === "session.error") {
                 setRunning(false);

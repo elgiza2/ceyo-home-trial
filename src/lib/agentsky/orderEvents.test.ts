@@ -25,6 +25,30 @@ describe("orderHistoryEvents", () => {
     expect(out.map((e) => e.id)).toEqual(["u1", "r1", "u0", "a1", "i1"]);
     expect((out[0] as never as { edited?: boolean }).edited).toBe(true);
   });
+  it("plain ack/limit replies stay at their row time, not below newer messages", () => {
+    const ack = (id: string, at: string) => [
+      { id: id + "-run", type: "session.status_running", at },
+      { id: id + "-t", type: "agent.message", at },
+      { id: id + "-idle", type: "session.status_idle", at },
+    ];
+    const out = orderHistoryEvents([
+      { id: "u-hi", type: "user.message", at: "2026-12-19T14:20:00Z" },
+      ...ack("ack1", "2026-12-19T09:00:00Z"),
+      { id: "u-how", type: "user.message", at: "2026-12-19T14:21:00Z" },
+      ...ack("limit", "2026-12-19T14:21:05Z"),
+    ]);
+    expect(out.map((e) => e.id)).toEqual(["ack1-run", "ack1-t", "ack1-idle", "u-hi", "u-how", "limit-run", "limit-t", "limit-idle"]);
+  });
+  it("same-millisecond user message precedes its ack; run stamp beats old inner stamps", () => {
+    const out = orderHistoryEvents([
+      { id: "a-run", type: "session.status_running", at: "2026-12-19T14:20:00Z" },
+      { id: "a-old-tool", type: "agent.tool_result", at: "2026-12-19T08:00:00Z" },
+      { id: "a-t", type: "agent.message", at: "2026-12-19T14:20:01Z" },
+      { id: "a-idle", type: "session.status_idle", at: "2026-12-19T14:20:01Z" },
+      { id: "u1", type: "user.message", at: "2026-12-19T14:20:00Z" },
+    ]);
+    expect(out.map((e) => e.id)).toEqual(["u1", "a-run", "a-old-tool", "a-t", "a-idle"]);
+  });
   it("keeps live unstamped events at the end, stable", () => {
     const out = orderHistoryEvents([
       { id: "live", type: "agent.message" },

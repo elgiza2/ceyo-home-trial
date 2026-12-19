@@ -650,7 +650,7 @@ export function HubChat({
       parts.forEach((part, partIndex) => {
         const speaker = group && part.speaker ? agents.find((a) => group.memberIds.includes(a.id) && a.name === part.speaker) : undefined;
         const messageId = demo ? undefined : turn.messageId;
-        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at: lastAt, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(turn.cards?.length) });
+        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at: turn.at || lastAt, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(turn.cards?.length) });
       });
     });
     // Existing ack floods collapse to one bubble so the real chat is visible again.

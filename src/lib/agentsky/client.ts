@@ -655,28 +655,28 @@ export const agentApi = {
       } else {
         if (m.metadata?.in_progress === true) {
           const transcript = (Array.isArray(m.metadata.transcript) ? m.metadata.transcript : []) as RawEvent[];
-          events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id });
+          events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id, at: m.created_at });
           events.push(...transcript.filter((event) => event.type !== "session.status_running" && !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => event.at ? event : { ...event, at: m.created_at }));
           // Only the newest page may watch/resume a reply; an older page is
           // display-only (its in-progress rows are long finished or cut).
           if (!before && isFreshProgress(m.metadata)) { inProgress = m.id; continue; }
           if (!before && m === (data ?? [])[(data ?? []).length - 1] && !running.has(id) && !resumeClaim) { resumeClaim = { id: m.id, transcript, createdAt: m.created_at }; continue; }
-          events.push({ id: m.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: m.id + "-cut" }] });
-          events.push({ id: m.id + "-idle", type: "session.status_idle", stop_reason: { type: "interrupted" } });
+          events.push({ id: m.id + "-cut", type: "agent.message", at: m.created_at, parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: m.id + "-cut" }] });
+          events.push({ id: m.id + "-idle", type: "session.status_idle", at: m.created_at, stop_reason: { type: "interrupted" } });
           continue;
         }
         if (Array.isArray(m.metadata?.transcript)) {
           const transcript = m.metadata.transcript as RawEvent[];
-          if (!transcript.some((event) => event.type === "session.status_running")) events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id, pinned: m.metadata?.pinned === true });
-          events.push(...transcript.filter((event) => !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => ({ ...(event.at ? event : { ...event, at: m.created_at }), ...(event.type === "session.status_running" ? { messageId: m.id, pinned: m.metadata?.pinned === true } : {}) })));
-          events.push({ id: m.id + "-idle", type: "session.status_idle", stop_reason: { type: "end_turn" } });
+          if (!transcript.some((event) => event.type === "session.status_running")) events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id, pinned: m.metadata?.pinned === true, at: m.created_at });
+          events.push(...transcript.filter((event) => !(event.type === "user.message" && mutatedUsers.has(event.id))).map((event) => ({ ...(event.at ? event : { ...event, at: m.created_at }), ...(event.type === "session.status_running" ? { messageId: m.id, pinned: m.metadata?.pinned === true, at: event.at || m.created_at } : {}) })));
+          events.push({ id: m.id + "-idle", type: "session.status_idle", at: m.created_at, stop_reason: { type: "end_turn" } });
           continue;
         }
         const morning = morningMetaFromMetadata(m.metadata) ?? undefined;
-        events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id, pinned: m.metadata?.pinned === true, morning });
-        for (const e of (m.metadata?.events ?? []) as RawEvent[]) events.push({ ...e, id: m.id + e.id });
-        events.push({ id: m.id + "-t", type: "agent.message", parts: [{ type: "text", text: m.content, stream_id: m.id }] });
-        events.push({ id: m.id + "-idle", type: "session.status_idle", stop_reason: { type: "end_turn" } });
+        events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id, pinned: m.metadata?.pinned === true, morning, at: m.created_at });
+        for (const e of (m.metadata?.events ?? []) as RawEvent[]) events.push({ ...e, id: m.id + e.id, at: e.at || m.created_at });
+        events.push({ id: m.id + "-t", type: "agent.message", at: m.created_at, parts: [{ type: "text", text: m.content, stream_id: m.id }] });
+        events.push({ id: m.id + "-idle", type: "session.status_idle", at: m.created_at, stop_reason: { type: "end_turn" } });
       }
     }
     if (inProgress && !running.has(id)) watchSavedReply(id, inProgress);
