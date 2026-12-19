@@ -10,3 +10,11 @@ describe("htmlVideoJob", () => {
     expect(() => htmlVideoJob({ html: "x", duration: 200 })).toThrow();
   });
 });
+describe("motion QC", () => {
+  it("fails static renders and seeks CSS animations", () => {
+    const job = htmlVideoJob({ html: "<div>hi</div>", duration: 30 });
+    expect(job.script).toContain("STATIC_VIDEO_QC_FAILED");
+    expect(job.script).toContain("getAnimations");
+    expect(job.script).toContain("timeScale");
+  });
+});
