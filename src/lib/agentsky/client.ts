@@ -187,8 +187,21 @@ async function reclaimStaleReply(sessionId: string, messageId: string, transcrip
 
 /** Oldest message still queued behind a finished/dead run, if any. */
 async function oldestQueued(sessionId: string): Promise<string | undefined> {
-  const { data } = await db.from("messages").select("id,metadata").eq("conversation_id", sessionId).eq("role", "user").contains("metadata", { queued: true }).order("created_at").limit(20);
-  return (data ?? []).find((m: any) => !m.metadata?.deleted_at)?.id;
+  const [{ data }, { data: replies }] = await Promise.all([
+    db.from("messages").select("id,metadata").eq("conversation_id", sessionId).eq("role", "user").contains("metadata", { queued: true }).order("created_at").limit(20),
+    db.from("messages").select("metadata").eq("conversation_id", sessionId).eq("role", "assistant").order("created_at", { ascending: false }).limit(100),
+  ]);
+  // Consumed/answered queued rows are stale flags: never replay them.
+  const answered = new Set((replies ?? []).map((r: any) => r.metadata?.reply_to).filter(Boolean));
+  for (const m of data ?? []) {
+    if (m.metadata?.deleted_at) continue;
+    if (answered.has(m.id)) {
+      void db.from("messages").update({ metadata: { ...m.metadata, queued: false, consumed_stale: true } }).eq("id", m.id).contains("metadata", { queued: true });
+      continue;
+    }
+    return m.id;
+  }
+  return undefined;
 }
 
 async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: string, retry = false) {

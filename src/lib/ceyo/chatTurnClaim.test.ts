@@ -7,6 +7,9 @@ import {
   replyClaimDecision,
   staleQueuedMessages,
   rowsForClaimedTurn,
+  descendingRowsForClaimedTurn,
+  isControlSteer,
+  otherActiveReply,
   subscribeGateMessageId,
   trackedJobIdForMessage,
   type ClaimRow,
@@ -114,5 +117,26 @@ describe("old finished request never re-runs", () => {
   });
   it("after filter excludes backlog before current trigger", () => {
     expect(oldestQueuedMessage(rows, new Set(), { after: "2026-12-19T00:00:02Z" })?.id).toBe("new");
+  });
+});
+
+describe("second task isolation / no replay-all", () => {
+  const rows=[row("u1","user","2026-12-19T00:00:01Z"),row("a1","assistant","2026-12-19T00:00:02Z",{reply_to:"u1"}),row("u2","user","2026-12-19T00:00:03Z",{queued:true}),row("u3","user","2026-12-19T00:00:04Z",{queued:true})];
+  it("descending claimed history ends (chronologically) at current, not oldest",()=>{
+    const d=descendingRowsForClaimedTurn(rows,"u2");
+    expect(d.map(r=>r.id)).toEqual(["u2","a1","u1"]);
+    expect([...d].reverse().at(-1)?.id).toBe("u2");
+  });
+  it("only control words steer; second task stays queued",()=>{
+    expect(isControlSteer("وقف")).toBe(true);
+    expect(isControlSteer("stop please")).toBe(true);
+    expect(isControlSteer("اعمل مهمة تانية")).toBe(false);
+    expect(isControlSteer("build another app")).toBe(false);
+  });
+  it("detects other active reply for serialization",()=>{
+    const now=Date.parse("2026-12-19T01:00:00Z");
+    const active=[row("a9","assistant","2026-12-19T00:59:50Z",{in_progress:true,reply_to:"u1",heartbeat:new Date(now-1000).toISOString()})];
+    expect(otherActiveReply(active,"u2",now)?.id).toBe("a9");
+    expect(otherActiveReply(active,"u1",now)).toBeUndefined();
   });
 });

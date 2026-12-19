@@ -6,7 +6,7 @@ import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
 import { hasInteractiveHandoff, needsBrowserLogin } from "@/lib/ceyo/taskOutcome";
 import { promiseTimeout } from "@/lib/ceyo/promiseTimeout";
 import { chatDiag } from "@/lib/ceyo/chatDiag";
-import { chatReplyMessageId, oldestQueuedMessage, replyClaimDecision, staleQueuedMessages, rowsForClaimedTurn } from "@/lib/ceyo/chatTurnClaim";
+import { chatReplyMessageId, oldestQueuedMessage, replyClaimDecision, staleQueuedMessages, descendingRowsForClaimedTurn, isControlSteer, otherActiveReply } from "@/lib/ceyo/chatTurnClaim";
 
 /**
  * Text chat turn. Context/tools/group/finalize come from the shared chat
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     // row below instead of replaying older tasks.
     const trigger = (input.data.messageId ? ctx.rows.find((m) => m.id === input.data.messageId && m.role === "user") : undefined) || latestUser;
     const history = trigger && latestUser && trigger.id !== latestUser.id
-      ? normalizeChatHistory(rowsForClaimedTurn([...ctx.rows].reverse(), trigger.id), { speakerLabels: Boolean(conv.group_id) })
+      ? normalizeChatHistory(descendingRowsForClaimedTurn([...ctx.rows].reverse(), trigger.id), { speakerLabels: Boolean(conv.group_id) })
       : ctx.history;
     // The reply keeps running when the user leaves the chat or the connection drops;
     // it stops only when the user presses stop (conversations.stop_requested_at).
@@ -85,6 +85,8 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         // Old queued backlog must never steer (hijack) the current
         // request: only messages sent after this turn's trigger steer it.
         if (trigger && message.created_at <= trigger.created_at) continue;
+        // Second task mid-run: leave queued for its own isolated turn.
+        if (!isControlSteer(message.content || "")) continue;
         const consumed = await promiseTimeout(
           (async () => db.from("messages").update({ metadata: { ...metadata, queued: false, steered: true } as never }).eq("id", message.id).eq("user_id", userId).contains("metadata", { queued: true }).select("id"))(),
           10_000,
@@ -99,6 +101,20 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       return steerTexts;
     };
     const { runAgentLoop } = await import("@/lib/ceyo/agentLoop.server");
+    const otherActive = otherActiveReply(ctx.rows as never, trigger?.id);
+    if (otherActive && trigger && !input.data.retry) {
+      // Same chat, another turn already running (second device/tab/task):
+      // queue THIS trigger for the owner's queue loop instead of running
+      // in parallel over the whole history and replaying old requests.
+      const meta = (trigger.metadata && typeof trigger.metadata === "object" ? trigger.metadata : {}) as Record<string, unknown>;
+      if (meta.queued !== true) await db.from("messages").update({ metadata: { ...meta, queued: true } as never }).eq("id", trigger.id).eq("user_id", userId);
+      const enc = new TextEncoder();
+      return new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.reconnecting" })}\n\n`));
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } })}\n\n`));
+        controller.close();
+      } }), { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });
+    }
     if (ctx.alreadyRunning) {
       const attach = new TextEncoder();
       return new Response(new ReadableStream({ start(controller) {
@@ -299,7 +315,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       if (!claimedQueued?.length) { processedTriggers.add(waiting.id); continue; } // another run claimed it; try next queued
       turnTriggerId = waiting.id;
       turnTriggerText = waiting.content;
-      turnHistory = normalizeChatHistory(rowsForClaimedTurn(chronological, waiting.id), { speakerLabels: Boolean(conv.group_id) });
+      turnHistory = normalizeChatHistory(descendingRowsForClaimedTurn(chronological, waiting.id), { speakerLabels: Boolean(conv.group_id) });
       turnCursor = waiting.created_at;
       lastSeen = turnCursor > lastSeen ? turnCursor : lastSeen;
       }

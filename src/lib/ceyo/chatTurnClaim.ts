@@ -50,6 +50,29 @@ export function rowsForClaimedTurn<T extends ClaimRow>(rows: T[], claimedId: str
   return rows.filter((r) => r.created_at < claimed.created_at || r.id === claimedId);
 }
 
+/**
+ * Same truncation in the DESCENDING order normalizeChatHistory expects
+ * (it reverses rows into chronological history). Passing chronological
+ * rows there reversed the whole conversation: the model saw the oldest
+ * request last and re-ran every request from the start (Dec 19 live).
+ */
+export function descendingRowsForClaimedTurn<T extends ClaimRow>(rows: T[], claimedId: string): T[] {
+  return [...rowsForClaimedTurn(rows, claimedId)].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+}
+
+/** Only explicit control words steer a running turn. A second task sent
+ * mid-run is NOT folded into the first: it stays queued and gets its own
+ * isolated claimed turn, so neither task hijacks or replays the other. */
+export function isControlSteer(text: string): boolean {
+  const t = text.trim().toLowerCase();
+  return /^(stop|pause|cancel|wait|hold on|never ?mind|وقف|اوقف|أوقف|الغي|إلغاء|استنى|استني|اصبر|خلاص وقف)(\b|\s|!|\.|،|$)/.test(t);
+}
+
+/** Fresh in-progress reply owned by a DIFFERENT trigger in same chat. */
+export function otherActiveReply<T extends ClaimRow>(rows: T[], triggerId: string|undefined, now=Date.now()): T|undefined {
+  return rows.find(r=>r.role==='assistant' && meta(r).in_progress===true && meta(r).reply_to!==triggerId && now-Date.parse(String(meta(r).heartbeat||0))<45_000);
+}
+
 /** Oldest still-queued user message after `cursor` (FIFO, one per turn). */
 export function nextQueuedMessage<T extends ClaimRow>(rows: T[], cursor: string): T | undefined {
   return rows
