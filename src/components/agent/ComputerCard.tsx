@@ -12,7 +12,7 @@ export function ComputerCard({ data, ar }: { data: Record<string, unknown>; ar?:
   if (done) return (
     <div className="cx-card cx-computer cx-computer-done" aria-label={ar ? "كمبيوتر سيو" : "Ceyo computer"}>
       <span className="cx-computer-icon"><Check size={16} /></span>
-      <span className="cx-computer-text"><b>{site || (ar ? "الكمبيوتر" : "Computer")}</b><small>{ar ? "خلص وقفل" : "Done — closed"}</small></span>
+      <span className="cx-computer-text"><b>{site || (ar ? "الكمبيوتر" : "Computer")}</b><small aria-hidden="true">-</small></span>
     </div>
   );
   const frame = url ? (
@@ -22,7 +22,7 @@ export function ComputerCard({ data, ar }: { data: Record<string, unknown>; ar?:
     <div className="cx-computer-full" role="dialog" aria-label={ar ? "كمبيوتر سيو" : "Ceyo computer"}>
       <div className="cx-computer-bar">
         <button type="button" className="cx-computer-back" onClick={() => setOpen(false)}><ArrowLeft size={18} />{ar ? "رجوع" : "Back"}</button>
-        <span className="cx-computer-site"><i />{site || (ar ? "الكمبيوتر" : "Computer")}</span>
+        <span className="cx-computer-site">{site || (ar ? "الكمبيوتر" : "Computer")}<small aria-hidden="true">-</small></span>
       </div>
       {frame}
     </div>
@@ -31,7 +31,7 @@ export function ComputerCard({ data, ar }: { data: Record<string, unknown>; ar?:
     <div className="cx-card cx-computer" aria-label={ar ? "كمبيوتر سيو" : "Ceyo computer"}>
       <div className="cx-computer-head">
         <span className="cx-computer-icon"><Monitor size={18} /></span>
-        <span className="cx-computer-text"><b>{site || (ar ? "الكمبيوتر" : "Computer")}</b><small><i />{ar ? "شغال دلوقتي" : "Live now"}</small></span>
+        <span className="cx-computer-text"><b>{site || (ar ? "الكمبيوتر" : "Computer")}</b><small aria-hidden="true">-</small></span>
       </div>
       {(data as any).screenshot?.id ? <FilePreview id={(data as any).screenshot.id} name={(data as any).screenshot.name || "screenshot.jpg"} mime={(data as any).screenshot.mime || "image/jpeg"} /> : null}
       {frame}

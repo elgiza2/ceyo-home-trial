@@ -10,6 +10,7 @@ describe("ComputerCard done state", () => {
     rerender(<ComputerCard data={{ url: "https://live.example/x", site: "example.com", status: "done" }} />);
     expect(screen.queryByText("Take control")).toBeNull();
     expect(container.querySelector("iframe")).toBeNull();
-    expect(screen.getByText(/Done/)).toBeTruthy();
+    expect(screen.getByText("-")).toBeTruthy();
+    expect(screen.queryByText(/Done|Live now/)).toBeNull();
   });
 });
