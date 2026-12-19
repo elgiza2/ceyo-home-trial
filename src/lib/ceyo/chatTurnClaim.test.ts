@@ -3,6 +3,7 @@ import {
   backgroundJobIdForKey,
   chatReplyMessageId,
   nextQueuedMessage,
+  oldestQueuedMessage,
   replyClaimDecision,
   rowsForClaimedTurn,
   subscribeGateMessageId,
@@ -83,5 +84,19 @@ describe("replyClaimDecision", () => {
     const incomplete = { content: "note", metadata: { incomplete: true } };
     expect(replyClaimDecision(incomplete, { now })).toBe("interrupted");
     expect(replyClaimDecision(incomplete, { now, retry: true })).toBe("run");
+  });
+});
+
+describe("oldestQueuedMessage (multi-send stuck fix)", () => {
+  const rows = [
+    row("u1", "user", "2026-12-19T00:00:01Z", { queued: true }),
+    row("a1", "assistant", "2026-12-19T00:00:02Z"),
+    row("u2", "user", "2026-12-19T00:00:03Z", { queued: true }),
+    row("u3", "user", "2026-12-19T00:00:04Z", { queued: true, deleted_at: "x" }),
+  ];
+  it("finds queued behind cursor/reply, oldest first, skipping processed", () => {
+    expect(oldestQueuedMessage(rows)?.id).toBe("u1");
+    expect(oldestQueuedMessage(rows, new Set(["u1"]))?.id).toBe("u2");
+    expect(oldestQueuedMessage(rows, new Set(["u1", "u2"]))).toBeUndefined();
   });
 });

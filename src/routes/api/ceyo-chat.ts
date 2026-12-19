@@ -6,7 +6,7 @@ import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
 import { hasInteractiveHandoff, needsBrowserLogin } from "@/lib/ceyo/taskOutcome";
 import { promiseTimeout } from "@/lib/ceyo/promiseTimeout";
 import { chatDiag } from "@/lib/ceyo/chatDiag";
-import { chatReplyMessageId, nextQueuedMessage, replyClaimDecision, rowsForClaimedTurn } from "@/lib/ceyo/chatTurnClaim";
+import { chatReplyMessageId, oldestQueuedMessage, replyClaimDecision, rowsForClaimedTurn } from "@/lib/ceyo/chatTurnClaim";
 
 /**
  * Text chat turn. Context/tools/group/finalize come from the shared chat
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       const [, polled] = await Promise.all([
         promiseTimeout(checkStop(), 10_000, "stop check timed out").catch(() => undefined),
         promiseTimeout(
-          (async () => db.from("messages").select("id,content,created_at,metadata").eq("conversation_id", conv.id).eq("role", "user").gt("created_at", lastSeen).order("created_at").limit(50))(),
+          (async () => db.from("messages").select("id,content,created_at,metadata").eq("conversation_id", conv.id).eq("role", "user").contains("metadata", { queued: true }).order("created_at").limit(50))(),
           20_000,
           "steering check timed out",
         ).catch((e) => (/timed out/.test((e as Error)?.message || "") ? null : Promise.reject(e))),
@@ -70,7 +70,6 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       if (!polled) return [];
       const { data, error } = polled;
       if (error) throw new Error(error.message);
-      if (data?.length) lastSeen = data[data.length - 1].created_at;
       // Steering (item 2): a message sent while work runs — the client
       // marks it queued:true — steers the RUNNING work instead of waiting
       // for its own turn. Consume it (queued:false, steered:true) so the
@@ -127,14 +126,15 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       };
       // The in-progress reply is saved server-side so a reloaded page can resume it.
       let progressId = "";
+      let progressTriggerId: string | undefined;
       let inflight: Promise<unknown> = Promise.resolve();
       const saveProgress = async () => {
         const id = progressId;
         if (!id) return;
-        await db.from("messages").update({ metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: events } as never }).eq("id", id).eq("user_id", userId).contains("metadata", { in_progress: true });
+        await db.from("messages").update({ metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: events, ...(progressTriggerId ? { reply_to: progressTriggerId } : {}) } as never }).eq("id", id).eq("user_id", userId).contains("metadata", { in_progress: true });
       };
       const progress = setInterval(() => { inflight = saveProgress().catch(() => undefined); void checkStop().catch(() => undefined); }, 5000);
-      const endProgress = async () => { progressId = ""; await inflight; };
+      const endProgress = async () => { progressId = ""; progressTriggerId = undefined; await inflight; };
       onSteer = emit;
       // Keep-alive: long tool runs send no bytes, and idle connections get cut by proxies/mobile browsers.
       const beat = setInterval(() => { try { controller.enqueue(encoder.encode(": ping\n\n")); } catch { clearInterval(beat); } }, 15000);
@@ -154,13 +154,15 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         return Promise.race([run, timeout]).finally(() => clearTimeout(timer));
       };
       runSignal.addEventListener("abort", () => { clearTimeout(hardStop); clearInterval(beat); clearInterval(progress); });
-      for (let turn = 0; turn < 6; turn++) {
+      const processedTriggers = new Set<string>();
+      for (let turn = 0; turn < 20; turn++) {
+      let attachOnly = false;
       rid = turnTriggerId ? chatReplyMessageId(conv.id, turnTriggerId) : crypto.randomUUID();
       events = [];
       failed = false;
       { const { data: claimed, error: placeholderError } = await db.from("messages").upsert({ id: rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: "", metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: [], ...(turnTriggerId ? { reply_to: turnTriggerId } : {}) } as never }, { onConflict: "id", ignoreDuplicates: true }).select("id");
         if (placeholderError) console.error("Could not save reply placeholder", placeholderError.message);
-        else if (claimed?.length) progressId = rid;
+        else if (claimed?.length) { progressId = rid; progressTriggerId = turnTriggerId; }
         else {
           // This message already has a reply row: attach / done /
           // interrupted — never process the same message twice. An
@@ -169,14 +171,19 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
           const decision = replyClaimDecision(existing, { retry: input.data.retry === true });
           if (decision === "run") {
             await db.from("messages").update({ content: "", metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: [], ...(turnTriggerId ? { reply_to: turnTriggerId } : {}) } as never }).eq("id", rid).eq("user_id", userId);
-            progressId = rid;
+            progressId = rid; progressTriggerId = turnTriggerId;
           } else {
-            claimBlocked = true;
-            emit({ id: `${rid}-idle`, type: "session.status_idle", stop_reason: { type: decision === "interrupted" ? "interrupted" : "end_turn" } });
-            break;
+            // Attach = another run owns this trigger and its queue loop
+            // owns queued messages too. Done/interrupted must NOT strand
+            // queued messages: fall through to the queue loop below.
+            attachOnly = decision === "attach";
+            claimBlocked = attachOnly;
+            if (turnTriggerId) processedTriggers.add(turnTriggerId);
+            if (attachOnly) { emit({ id: `${rid}-idle`, type: "session.status_idle", stop_reason: { type: "end_turn" } }); break; }
           }
         } }
-      emit({ id: `${rid}-run`, type: "session.status_running" });
+      const skipRun = !progressId;
+      if (!skipRun) emit({ id: `${rid}-run`, type: "session.status_running" });
       // Phase 2 task reliability: the SERVER records every action request
       // before the model runs (not a model decision), and cancel/resume/
       // answer control messages move waiting tasks deterministically.
@@ -184,6 +191,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         const last = [...turnHistory].reverse().find((m) => m.role === "user") as { content?: unknown } | undefined;
         return typeof last?.content === "string" ? last.content : Array.isArray(last?.content) ? last.content.map((part: any) => part?.text ?? "").join(" ") : "";
       })();
+      if (!skipRun) {
       const { registry, control, trackedTask } = await registerChatTurnTask({
         db, userId, conv, turnUserText, turnCursor, ...(turnTriggerId ? { messageId: turnTriggerId } : {}),
         origin: new URL(request.url).origin,
@@ -265,19 +273,23 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         }
         if (!runSignal.aborted) emit({ id: `${rid}-error`, type: "session.error", message: `${error instanceof Error ? (/^(fetch failed|network|terminated)/i.test(error.message) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : /[a-z]{4}/i.test(error.message) ? "Something went wrong and I couldn't finish. Please send it again." : error.message) : "I couldn't finish. Please send it again."}` });
       }
-      if (failed || runSignal.aborted || needsBrowserLogin(events)) break;
+      }
+      if (turnTriggerId) processedTriggers.add(turnTriggerId);
+      // A failed turn must not strand messages queued behind it; only an
+      // explicit user stop ends the queue.
+      if (runSignal.aborted) break;
       // Queue: messages sent while this reply ran each get their own
       // claimed answer, oldest first, with history truncated at that
       // message — never the whole backlog re-answered every turn.
-      const { data: fresh } = await db.from("messages").select("id,role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(80);
+      const { data: fresh } = await db.from("messages").select("id,role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(200);
       const chronological = [...(fresh || [])].reverse();
-      const waiting = nextQueuedMessage(chronological, turnCursor);
+      const waiting = oldestQueuedMessage(chronological, processedTriggers);
       if (!waiting) break;
       const waitingMeta = (waiting.metadata || {}) as Record<string, unknown>;
       const { data: claimedQueued } = await db.from("messages")
         .update({ metadata: { ...waitingMeta, queued: false, claimed_by: chatReplyMessageId(conv.id, waiting.id) } as never })
         .eq("id", waiting.id).eq("user_id", userId).contains("metadata", { queued: true }).select("id");
-      if (!claimedQueued?.length) break; // another run claimed it
+      if (!claimedQueued?.length) { processedTriggers.add(waiting.id); continue; } // another run claimed it; try next queued
       turnTriggerId = waiting.id;
       turnTriggerText = waiting.content;
       turnHistory = normalizeChatHistory(rowsForClaimedTurn(chronological, waiting.id), { speakerLabels: Boolean(conv.group_id) });

@@ -57,6 +57,19 @@ export function nextQueuedMessage<T extends ClaimRow>(rows: T[], cursor: string)
     .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
 }
 
+/**
+ * Oldest still-queued user message regardless of cursor. The cursor is
+ * the newest row at context load, so a message sent while the bot was
+ * working can already be BEHIND it (saved before the server loaded, or
+ * after a failed turn) — a cursor-gated queue then never sees it and
+ * the chat sits "working" forever. Queued flag is the source of truth.
+ */
+export function oldestQueuedMessage<T extends ClaimRow>(rows: T[], excludeIds: ReadonlySet<string> = new Set()): T | undefined {
+  return rows
+    .filter((r) => r.role === "user" && r.id && !excludeIds.has(r.id) && meta(r).queued === true && !meta(r).deleted_at)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+}
+
 export type ReplyClaimDecision = "run" | "attach" | "done" | "interrupted";
 
 /**

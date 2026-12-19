@@ -157,6 +157,11 @@ function watchSavedReply(sessionId: string, messageId: string) {
     }
     if (stale) push({ id: messageId + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: messageId + "-cut" }] });
     push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: stale ? "interrupted" : "end_turn" } });
+    // Messages queued behind the watched reply must not strand when it ends.
+    if (!live.ctl.signal.aborted && !running.has(sessionId)) {
+      const queuedId = await oldestQueued(sessionId).catch(() => undefined);
+      if (queuedId && !running.has(sessionId)) void startReply(sessionId, undefined, queuedId).catch(() => {});
+    }
   })();
 }
 
@@ -178,6 +183,12 @@ async function reclaimStaleReply(sessionId: string, messageId: string, transcrip
   if (lastUser < 0) return false;
   const attempts = rows.slice(0, lastUser);
   return attempts.length < 3 && attempts.every((r) => r.role === "assistant" && r.metadata?.interrupted === true);
+}
+
+/** Oldest message still queued behind a finished/dead run, if any. */
+async function oldestQueued(sessionId: string): Promise<string | undefined> {
+  const { data } = await db.from("messages").select("id,metadata").eq("conversation_id", sessionId).eq("role", "user").contains("metadata", { queued: true }).order("created_at").limit(20);
+  return (data ?? []).find((m: any) => !m.metadata?.deleted_at)?.id;
 }
 
 async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: string, retry = false) {
@@ -225,13 +236,14 @@ async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: 
       if (running.get(sessionId) === live) running.delete(sessionId);
     }
     // A message sent in the last moment of a run may have missed it: answer it now.
-    if (!failed && !live.ctl.signal.aborted && !running.has(sessionId)) {
+    if (!live.ctl.signal.aborted && !running.has(sessionId)) {
       // Only a message still marked queued (sent mid-run, missed by the
-      // steering poll) starts another turn, bound to its own id. Any
-      // other trailing user message already had its claimed turn —
+      // steering poll) starts another turn, bound to its own id — even
+      // when this turn failed, and even when a reply row sits after it.
+      // Any other trailing user message already had its claimed turn —
       // restarting for it replayed older tasks.
-      const { data: last } = await db.from("messages").select("id,role,metadata").eq("conversation_id", sessionId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (last?.role === "user" && last.metadata?.queued === true) void startReply(sessionId, undefined, last.id);
+      const queuedId = await oldestQueued(sessionId).catch(() => undefined);
+      if (queuedId && !running.has(sessionId)) void startReply(sessionId, undefined, queuedId).catch(() => {});
     }
   })();
 }
