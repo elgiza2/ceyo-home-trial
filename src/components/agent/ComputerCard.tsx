@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Monitor, MousePointerClick } from "lucide-react";
+import { ArrowLeft, Check, Monitor, MousePointerClick } from "lucide-react";
 import { FilePreview } from "@/pages/agent/hub/FilePreview";
 
 /** Live computer window in chat: watch inline, take control full-screen, back. */
@@ -8,6 +8,13 @@ export function ComputerCard({ data, ar }: { data: Record<string, unknown>; ar?:
   const url = rawUrl && typeof window !== "undefined" && new URL(rawUrl).origin === window.location.origin ? "" : rawUrl;
   const site = typeof data.site === "string" ? data.site.replace(/^https?:\/\//, "").split("/")[0] : "";
   const [open, setOpen] = useState(false);
+  const done = ["done", "closed", "finished", "completed"].includes(String(data.status || ""));
+  if (done) return (
+    <div className="cx-card cx-computer cx-computer-done" aria-label={ar ? "كمبيوتر سيو" : "Ceyo computer"}>
+      <span className="cx-computer-icon"><Check size={16} /></span>
+      <span className="cx-computer-text"><b>{site || (ar ? "الكمبيوتر" : "Computer")}</b><small>{ar ? "خلص وقفل" : "Done — closed"}</small></span>
+    </div>
+  );
   const frame = url ? (
     <iframe title={ar ? "كمبيوتر سيو" : "Ceyo computer"} src={url} sandbox="allow-same-origin allow-scripts allow-forms allow-popups" allow="clipboard-read; clipboard-write" className="cx-computer-frame" />
   ) : null;

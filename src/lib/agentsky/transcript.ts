@@ -422,6 +422,7 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
   const reasoningSteps = new Map<string, Step>();
   const callSteps = new Map<string, Step>();
   const textStreams: string[] = [];
+  let computerTurn: AgentTurn | null = null;
   const textByStream = new Map<string, string>();
 
   const flushText = () => {
@@ -596,17 +597,18 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
           const data = (p.data ?? {}) as Record<string, unknown>;
           // Interactive cards update IN PLACE: same cardId in a later turn
           // replaces the original card, no new bubble/card appears.
-          const cardId = p.widget === "interactive_card" && typeof data.cardId === "string" ? data.cardId : null;
+          const cardId = (p.widget === "interactive_card" || p.widget === "computer") && typeof data.cardId === "string" ? data.cardId : null;
           let placed = false;
           if (cardId) for (const turn of turns) if (turn.type === "agent") {
-            const j = turn.cards.findIndex((c) => c.kind === "widget" && c.name === "interactive_card" && (c.data as any)?.cardId === cardId);
-            if (j >= 0) { turn.cards[j] = { ...turn.cards[j], data } as Card; placed = true; break; }
+            const j = turn.cards.findIndex((c) => c.kind === "widget" && c.name === p.widget && (c.data as any)?.cardId === cardId);
+            if (j >= 0) { turn.cards[j] = { ...turn.cards[j], data } as Card; placed = true; if (p.widget === "computer") computerTurn = cur; break; }
           }
           if (!placed) {
             const card: Card = { kind: "widget", id: cardId || f.callId, name: String(p.widget), data };
             const i = t.cards.findIndex((c) => c.id === card.id);
             if (i >= 0) t.cards[i] = card;
             else t.cards.push(card);
+            if (p.widget === "computer") computerTurn = cur;
           }
         }
         break;
@@ -638,6 +640,13 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
     flushText();
     if (!running) close(false);
   }
+  // The computer card is live only while the turn that last drove the
+  // browser is still running; once the task ends (or a later task runs
+  // without it) it collapses to a done state instead of staying open.
+  const computerLive = running && !!cur && computerTurn === cur;
+  for (const turn of turns) if (turn.type === "agent") for (const c of turn.cards)
+    if (c.kind === "widget" && c.name === "computer")
+      c.data = { ...(c.data as Record<string, unknown>), status: computerLive ? "live" : "done" };
   return turns;
 }
 

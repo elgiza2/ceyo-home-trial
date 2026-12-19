@@ -962,9 +962,19 @@ html[data-theme="light"] .cx-handoff-head b{color:#111}
 .cx-chat .cx-scroll{padding-bottom:110px!important}
 .agent-hub .cx-chat .cx-head .cx-glass,.agent-hub .cx-chat .cx-title-pill,.agent-hub .cx-chat .cx-head-calls,.agent-hub .cx-chat .cx-head .cx-circle,.cx-chat .cx-head .cx-circle,.cx-chat .cx-title-pill,.cx-chat .cx-head-calls,.agent-hub .cx-chat .cx-composer,.cx-chat .cx-composer{background:var(--cx-card)!important;border:1px solid var(--cx-line)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 6px 20px rgba(0,0,0,.22)!important}
 
-/* Ceyo internal browser: live window in chat, AI drives, user can take over */
-.cx-ibrowser-frame{aspect-ratio:16/11}
-.cx-ibrowser-actions{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-.cx-ibrowser-dot{margin-left:auto;width:10px;height:10px;border-radius:50%;background:#34c759;flex:none}
-.cx-ibrowser-dot-user{background:#ff9f0a}
-.cx-ibrowser-dot-stopped,.cx-ibrowser-dot-done{background:rgba(255,255,255,.35)}
+.cx-computer{padding:14px;background:#000}
+.cx-computer-done{display:flex;align-items:center;gap:10px;padding:10px 14px;opacity:.75}
+.cx-computer-head{display:flex;align-items:center;gap:10px}
+.cx-computer-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);color:#fff}
+.cx-computer-text b{display:block;color:#fff;font-size:15px}
+.cx-computer-text small{display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.55);font-size:12.5px}
+.cx-computer-text i,.cx-computer-site i{width:7px;height:7px;border-radius:50%;background:#34d399;animation:cx-pulse 1.6s ease-in-out infinite}
+@keyframes cx-pulse{50%{opacity:.35}}
+.cx-computer-frame{display:block;width:100%;aspect-ratio:16/10;margin-top:12px;border:0;border-radius:14px;background:#111}
+.cx-computer-main{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;margin-top:12px;border:0;border-radius:999px;background:#fff;color:#111;font-size:14.5px;font-weight:600}
+.cx-computer-main:disabled{opacity:.4}
+.cx-computer-full{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#000}
+.cx-computer-bar{display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 14px 12px}
+.cx-computer-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:14.5px;font-weight:600}
+.cx-computer-site{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.75);font-size:14px}
+.cx-computer-full .cx-computer-frame{flex:1;width:100%;aspect-ratio:auto;margin:0;border-radius:0}
