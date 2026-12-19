@@ -6,7 +6,7 @@ import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
 import { hasInteractiveHandoff, needsBrowserLogin } from "@/lib/ceyo/taskOutcome";
 import { promiseTimeout } from "@/lib/ceyo/promiseTimeout";
 import { chatDiag } from "@/lib/ceyo/chatDiag";
-import { chatReplyMessageId, oldestQueuedMessage, replyClaimDecision, rowsForClaimedTurn } from "@/lib/ceyo/chatTurnClaim";
+import { chatReplyMessageId, oldestQueuedMessage, replyClaimDecision, staleQueuedMessages, rowsForClaimedTurn } from "@/lib/ceyo/chatTurnClaim";
 
 /**
  * Text chat turn. Context/tools/group/finalize come from the shared chat
@@ -82,6 +82,9 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         // non-queued message has its own claimed turn; folding it in
         // here too answered (and acked) it twice.
         if (metadata?.queued !== true || metadata?.deleted_at) continue;
+        // Old queued backlog must never steer (hijack) the current
+        // request: only messages sent after this turn's trigger steer it.
+        if (trigger && message.created_at <= trigger.created_at) continue;
         const consumed = await promiseTimeout(
           (async () => db.from("messages").update({ metadata: { ...metadata, queued: false, steered: true } as never }).eq("id", message.id).eq("user_id", userId).contains("metadata", { queued: true }).select("id"))(),
           10_000,
@@ -197,7 +200,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         origin: new URL(request.url).origin,
         source: conv.group_id ? "group" : "chat",
       });
-      const turnSystem = system + (control.note ? `\n${control.note}` : "");
+      const turnSystem = system + `\n\n# Current request binding\nExecute ONLY the latest user message in this turn${turnTriggerId ? ` (id ${turnTriggerId})` : ""}. Older requests in history are context only: finished ones must never be re-run, and unfinished older ones must not replace the current request unless the current message explicitly asks to continue them.` + (control.note ? `\n${control.note}` : "");
       try {
         const tools = await buildChatTools({
           db, userId, conv, bot, primary, emit, signal: runSignal, poll,
@@ -283,7 +286,11 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       // message — never the whole backlog re-answered every turn.
       const { data: fresh } = await db.from("messages").select("id,role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(200);
       const chronological = [...(fresh || [])].reverse();
-      const waiting = oldestQueuedMessage(chronological, processedTriggers);
+      for (const stale of staleQueuedMessages(chronological, conv.id)) {
+        await db.from("messages").update({ metadata: { ...((stale.metadata || {}) as Record<string, unknown>), queued: false, consumed_stale: true } as never }).eq("id", stale.id).eq("user_id", userId).contains("metadata", { queued: true });
+        processedTriggers.add(stale.id!);
+      }
+      const waiting = oldestQueuedMessage(chronological, processedTriggers, { conversationId: conv.id });
       if (!waiting) break;
       const waitingMeta = (waiting.metadata || {}) as Record<string, unknown>;
       const { data: claimedQueued } = await db.from("messages")

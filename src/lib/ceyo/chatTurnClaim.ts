@@ -64,10 +64,31 @@ export function nextQueuedMessage<T extends ClaimRow>(rows: T[], cursor: string)
  * after a failed turn) — a cursor-gated queue then never sees it and
  * the chat sits "working" forever. Queued flag is the source of truth.
  */
-export function oldestQueuedMessage<T extends ClaimRow>(rows: T[], excludeIds: ReadonlySet<string> = new Set()): T | undefined {
+/** User ids that already have an assistant reply bound to them. */
+export function answeredUserIds(rows: ClaimRow[], conversationId?: string): Set<string> {
+  const ids = new Set<string>();
+  for (const r of rows) {
+    if (r.role !== "assistant") continue;
+    const replyTo = meta(r).reply_to;
+    if (typeof replyTo === "string") ids.add(replyTo);
+  }
+  if (conversationId) for (const r of rows) {
+    if (r.role === "user" && r.id && rows.some((a) => a.id === chatReplyMessageId(conversationId, r.id!))) ids.add(r.id);
+  }
+  return ids;
+}
+
+export function oldestQueuedMessage<T extends ClaimRow>(rows: T[], excludeIds: ReadonlySet<string> = new Set(), opts: { after?: string; conversationId?: string } = {}): T | undefined {
+  const answered = answeredUserIds(rows, opts.conversationId);
   return rows
-    .filter((r) => r.role === "user" && r.id && !excludeIds.has(r.id) && meta(r).queued === true && !meta(r).deleted_at)
+    .filter((r) => r.role === "user" && r.id && !excludeIds.has(r.id) && !answered.has(r.id) && meta(r).queued === true && !meta(r).deleted_at && (!opts.after || r.created_at > opts.after))
     .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+}
+
+/** Queued rows that are already answered: stale flags, never re-run. */
+export function staleQueuedMessages<T extends ClaimRow>(rows: T[], conversationId?: string): T[] {
+  const answered = answeredUserIds(rows, conversationId);
+  return rows.filter((r) => r.role === "user" && r.id && answered.has(r.id) && meta(r).queued === true);
 }
 
 export type ReplyClaimDecision = "run" | "attach" | "done" | "interrupted";

@@ -5,6 +5,7 @@ import {
   nextQueuedMessage,
   oldestQueuedMessage,
   replyClaimDecision,
+  staleQueuedMessages,
   rowsForClaimedTurn,
   subscribeGateMessageId,
   trackedJobIdForMessage,
@@ -98,5 +99,20 @@ describe("oldestQueuedMessage (multi-send stuck fix)", () => {
     expect(oldestQueuedMessage(rows)?.id).toBe("u1");
     expect(oldestQueuedMessage(rows, new Set(["u1"]))?.id).toBe("u2");
     expect(oldestQueuedMessage(rows, new Set(["u1", "u2"]))).toBeUndefined();
+  });
+});
+
+describe("old finished request never re-runs", () => {
+  const rows = [
+    row("old", "user", "2026-12-19T00:00:01Z", { queued: true }),
+    row("a-old", "assistant", "2026-12-19T00:00:02Z", { reply_to: "old" }),
+    row("new", "user", "2026-12-19T00:00:03Z", { queued: true }),
+  ];
+  it("skips answered queued backlog, picks current", () => {
+    expect(oldestQueuedMessage(rows, new Set(), { conversationId: "c1" })?.id).toBe("new");
+    expect(staleQueuedMessages(rows, "c1").map((r) => r.id)).toEqual(["old"]);
+  });
+  it("after filter excludes backlog before current trigger", () => {
+    expect(oldestQueuedMessage(rows, new Set(), { after: "2026-12-19T00:00:02Z" })?.id).toBe("new");
   });
 });
