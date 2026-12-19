@@ -332,7 +332,8 @@ type Flat =
   | { k: "idle"; reason: string }
   | { k: "interrupt" }
   | { k: "error"; message: string }
-  | { k: "progress"; callId: string; elapsedMs: number };
+  | { k: "progress"; callId: string; elapsedMs: number }
+  | { k: "plan"; title: string; steps: unknown };
 
 function flatten(events: RawEvent[]): Flat[] {
   const out: Flat[] = [];
@@ -382,6 +383,13 @@ function flatten(events: RawEvent[]): Flat[] {
       case "agent.tool_result":
         pushPart(e.part, e.id, 0);
         break;
+      case "agent.plan": {
+        // Server-authoritative plan snapshot (update_plan emits this in
+        // addition to the tool call; some paths strip tool args, and
+        // background runs may only carry this event).
+        out.push({ k: "plan", title: String((e as any).title || ""), steps: (e as any).steps });
+        break;
+      }
       case "agent.progress": {
         const part: any = (e as any).part || {};
         if (part.call_id) out.push({ k: "progress", callId: part.call_id, elapsedMs: Number(part.elapsed_ms) || 0 });
@@ -445,6 +453,36 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
       turns.push(cur);
     }
     return cur;
+  };
+  const finishedTurns = new Set<AgentTurn>();
+  const applyPlan = (t: AgentTurn, title: string, rawSteps: unknown) => {
+    if (!Array.isArray(rawSteps) || !rawSteps.length) return;
+    const prev = t.cards.find((c) => c.kind === "plan") as Extract<Card, { kind: "plan" }> | undefined;
+    const doneTitles = new Set((prev?.steps || []).filter((x) => x.status === "done").map((x) => x.title.trim().toLowerCase()));
+    const parse = (st: unknown): { title: string; status: string } => {
+      if (typeof st === "string") {
+        const m = st.match(/^\s*\[([^\]]*)\]\s*/);
+        const mark = (m?.[1] || "").trim().toLowerCase();
+        const status = ["x", "✓", "done"].includes(mark) ? "done"
+          : ["~", "-", ">", "in_progress", "running"].includes(mark) ? "in_progress"
+          : ["!", "failed", "error"].includes(mark) ? "failed" : "pending";
+        return { title: st.replace(/^\s*\[[^\]]*\]\s*/, "").trim(), status };
+      }
+      const o = (st || {}) as { title?: unknown; name?: unknown; status?: unknown; state?: unknown };
+      const raw = String(o.status ?? o.state ?? "pending").toLowerCase();
+      const status = ["done", "completed", "complete", "succeeded", "success"].includes(raw) ? "done"
+        : ["in_progress", "in-progress", "running", "working", "active"].includes(raw) ? "in_progress"
+        : ["failed", "failure", "error", "timed_out", "cancelled", "canceled"].includes(raw) ? "failed" : "pending";
+      return { title: String(o.title ?? o.name ?? "").trim(), status };
+    };
+    const steps = rawSteps.map(parse).filter((x) => x.title).map((step) => {
+      if (step.status !== "done" && doneTitles.has(step.title.toLowerCase())) step.status = "done";
+      return step;
+    });
+    if (!steps.length) return;
+    const plan: Card = { kind: "plan", id: "plan", title: title || prev?.title || "", steps };
+    const i = t.cards.findIndex((c) => c.kind === "plan");
+    if (i >= 0) t.cards[i] = plan; else t.cards.unshift(plan);
   };
   const close = (stopped = false) => {
     if (!cur) return;
@@ -538,20 +576,7 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
             else t.cards.push(card);
           }
         }
-        if (n.includes("update_plan")) {
-          // A re-plan must not wipe progress: a step the agent already marked
-          // [x] stays done even if a later update_plan call lists it without it.
-          const prev = t.cards.find((c) => c.kind === "plan") as Extract<Card, { kind: "plan" }> | undefined;
-          const doneTitles = new Set((prev?.steps || []).filter((s) => s.status === "done").map((s) => s.title.trim().toLowerCase()));
-          const plan: Card = { kind: "plan", id: "plan", title: firstText(ca.title, ca.name), steps: Array.isArray(ca.steps) ? ca.steps.map((st: unknown) => {
-            const step = typeof st === "string" ? { title: st.replace(/^\s*\[(x|X| )\]\s*/, ""), status: /^\s*\[(x|X)\]/.test(st) ? "done" : "pending" } : { ...(st as { title: string; status: string }) };
-            if (step.status !== "done" && doneTitles.has(step.title.trim().toLowerCase())) step.status = "done";
-            return step;
-          }) : [] };
-          const i = t.cards.findIndex((c) => c.kind === "plan");
-          if (i >= 0) t.cards[i] = plan;
-          else t.cards.unshift(plan);
-        }
+        if (n.includes("update_plan")) applyPlan(t, firstText(ca.title, ca.name), ca.steps);
         break;
       }
       case "result": {
@@ -613,6 +638,10 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         }
         break;
       }
+      case "plan": {
+        applyPlan(agent(), f.title, f.steps);
+        break;
+      }
       case "progress": {
         // Long tool heartbeat: the active step shows real elapsed time
         // instead of a frozen typing indicator for minutes.
@@ -628,9 +657,11 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         if (cur) (cur as AgentTurn).stopped = true;
         break;
       case "idle":
+        if (cur) finishedTurns.add(cur);
         close(false);
         break;
       case "error":
+        finishedTurns.add(agent());
         agent().error = f.message;
         close(false);
         break;
@@ -643,6 +674,23 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
   // The computer card is live only while the turn that last drove the
   // browser is still running; once the task ends (or a later task runs
   // without it) it collapses to a done state instead of staying open.
+  // Plan status transitions the model forgets to report: while the turn
+  // runs, the first unfinished step is the one being worked on; a turn
+  // that finished cleanly completes its plan instead of leaving it stuck
+  // at N-1/N forever; an errored/stopped turn fails its current step.
+  for (const turn of turns) if (turn.type === "agent") for (const c of turn.cards) if (c.kind === "plan") {
+    if (running && cur === turn) {
+      if (!c.steps.some((x) => x.status === "in_progress")) {
+        const next = c.steps.find((x) => x.status === "pending");
+        if (next) next.status = "in_progress";
+      }
+    } else if (finishedTurns.has(turn) && !turn.error && !turn.stopped) {
+      for (const x of c.steps) if (x.status === "pending" || x.status === "in_progress") x.status = "done";
+    } else if (turn.error || turn.stopped) {
+      const current = c.steps.find((x) => x.status === "in_progress") || c.steps.find((x) => x.status === "pending");
+      if (current && finishedTurns.has(turn)) current.status = "failed";
+    }
+  }
   const computerLive = running && !!cur && computerTurn === cur;
   for (const turn of turns) if (turn.type === "agent") for (const c of turn.cards)
     if (c.kind === "widget" && c.name === "computer")
