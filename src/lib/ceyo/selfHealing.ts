@@ -272,7 +272,7 @@ export function looksLikeContinuationAsk(question: string): boolean {
 /** Plan steps the model has not marked [x] yet — the loop's own record
  *  that work remains, whatever the draft final claims. */
 export function unfinishedPlanSteps(plan: readonly string[]): string[] {
-  return (plan || []).map((s) => String(s).trim()).filter((s) => s && !/^\[x\]/i.test(s) && !/^~~/.test(s));
+  return (plan || []).map((s) => String(s).trim()).filter((s) => s && !/^\[x\]/i.test(s) && !/\[x\]\s*$/i.test(s) && !/^~~/.test(s));
 }
 
 /** A no-tool-call reply that only promises the next step ("Now I'll search…",
@@ -280,7 +280,7 @@ export function unfinishedPlanSteps(plan: readonly string[]): string[] {
  *  the task mid-way with nothing done after it. */
 export function looksLikeContinuationPromise(text: string): boolean {
   const t = (text || "").trim();
-  if (!t || t.length > 1600) return false;
+  if (!t) return false; // long promise replies escaped the old 1600 cap
   const tail = t.slice(-600);
   // NOTE: no \b around Arabic — JS \b is ASCII-only, so "هبدأ " never
   // matched and a promise-only final ("هبدأ في الخطوات دي دلوقتي وأبلغك

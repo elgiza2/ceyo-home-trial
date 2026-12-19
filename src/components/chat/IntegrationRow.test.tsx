@@ -13,7 +13,7 @@ describe("IntegrationLogo", () => {
     render(<IntegrationLogo item={item()} />);
     expect(screen.getByText("G")).toBeInTheDocument();
     const img = screen.getByAltText("Gmail");
-    expect(img).toHaveAttribute("src", "https://cdn.simpleicons.org/gmail");
+    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=128");
   });
   it("sizes the logo", () => {
     const { container } = render(<IntegrationLogo item={item()} size={24} />);
@@ -25,19 +25,19 @@ describe("IntegrationLogo", () => {
     render(<IntegrationLogo item={item()} />);
     const img = screen.getByAltText("Gmail");
     fireEvent.error(img);
-    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=128");
+    expect(img.getAttribute("src")).toContain("unavatar.io/gmail.com");
   });
 });
 
 describe("full-bleed brand icons", () => {
-  it("facebook uses the crisp official glyph, not a blurry favicon", () => {
+  it("facebook uses its official app icon full-bleed", () => {
     const fb = item({ id: "facebook", app: "facebook", name: "Facebook", domain: "facebook.com", pipedreamSlug: "facebook" });
     const { container } = render(<IntegrationLogo item={fb} size={40} />);
     const tile = container.firstChild as HTMLElement;
     const img = screen.getByAltText("Facebook");
-    expect(tile.dataset.fullBleed).toBeUndefined();
-    expect(img.style.objectFit).toBe("contain");
-    expect(img.getAttribute("src")).toContain("cdn.simpleicons.org/facebook");
+    expect(tile.dataset.fullBleed).toBe("true");
+    expect(img.style.objectFit).toBe("cover");
+    expect(img.getAttribute("src")).toContain("sz=128");
   });
   it("favicon sources fill the tile (square app icon)", () => {
     const { container } = render(<IntegrationLogo item={item()} size={40} />);
@@ -85,18 +85,18 @@ describe("wrong-icon fixes (visual audit Dec 12 2026)", () => {
   it("google_analytics uses its own catalogue logo, not the generic Google G favicon", () => {
     const ga = item({ id: "google_analytics", app: "google_analytics", name: "Google Analytics", domain: "analytics.google.com", pipedreamSlug: "google_analytics", logoUrl: "https://logos.composio.dev/api/google_analytics" });
     render(<IntegrationLogo item={ga} />);
-    expect(screen.getByAltText("Google Analytics")).toHaveAttribute("src", "https://logos.composio.dev/api/google_analytics");
+    expect(screen.getByAltText("Google Analytics").getAttribute("src")).toContain("domain=analytics.google.com");
   });
   it("lambdatest skips the Composio placeholder grid", () => {
     const lt = item({ id: "lambdatest", app: "lambdatest", name: "LambdaTest", pipedreamSlug: "lambdatest", logoUrl: "https://logos.composio.dev/api/lambdatest" });
     render(<IntegrationLogo item={lt} />);
     expect(screen.getByAltText("LambdaTest").getAttribute("src") || "").not.toContain("logos.composio.dev");
   });
-  it("rejects a tiny favicon so the crisp catalogue logo wins", () => {
+  it("whatsapp uses official domain icon, composio last", () => {
     const wa = item({ id: "whatsapp", app: "whatsapp", name: "WhatsApp", domain: "whatsapp.com", pipedreamSlug: "whatsapp", logoUrl: "https://logos.composio.dev/api/whatsapp" });
     render(<IntegrationLogo item={wa} />);
     const img = screen.getByAltText("WhatsApp") as HTMLImageElement;
-    expect(img.getAttribute("src")).toContain("logos.composio.dev/api/whatsapp");
+    expect(img.getAttribute("src")).toContain("domain=whatsapp.com&sz=128");
   });
 });
 

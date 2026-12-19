@@ -201,7 +201,12 @@ async function toolkitDetail(slug: string): Promise<ToolkitDetail> {
 }
 async function tryCreateConfig(slug: string, auth_config: Record<string, unknown>) {
   const created = await composio("/auth_configs", "POST", { toolkit: { slug }, auth_config });
-  return created.auth_config?.id ? created.auth_config : null;
+  // Response shape varies by API version: {auth_config:{id}}, {id}, {auth_config_id}.
+  // Reading only auth_config.id made every toolkit without a pre-existing
+  // config unconnectable ("This app can't be connected yet") even though
+  // Composio had just created the config.
+  const id = created?.auth_config?.id || created?.id || created?.auth_config_id;
+  return id ? { ...(created.auth_config || {}), id } : null;
 }
 /** Create a shared auth config for a toolkit with no reusable one. Managed
  *  auth first; bring-your-own-key toolkits reject it, so fall back to a
@@ -211,21 +216,24 @@ async function createAuthConfig(slug: string, detail: ToolkitDetail | null) {
   const schemes = detail?.schemes || [];
   const managedSchemes = detail?.managedSchemes ?? null;
   // Skip the doomed managed attempt when the toolkit reports no managed schemes.
-  if (!managedSchemes || managedSchemes.length > 0) {
-    try {
-      const config = await tryCreateConfig(slug, { type: "use_composio_managed_auth", credentials: {}, restrict_to_following_tools: [] });
-      if (config) return config;
-    } catch (error) {
-      if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
-    }
+  // Always attempt managed first: detail metadata (managedSchemes) is
+  // sometimes empty/stale for toolkits Composio can still manage, and
+  // skipping it dead-ended Vercel. A rejection is cheap and logged.
+  try {
+    const config = await tryCreateConfig(slug, { type: "use_composio_managed_auth", credentials: {}, restrict_to_following_tools: [] });
+    if (config) return config;
+  } catch (error) {
+    if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
+    console.error(`Composio managed auth config failed for ${slug}: ${error instanceof Error ? error.message : error}`);
   }
-  const scheme = ["API_KEY", "BEARER_TOKEN"].find((s) => schemes.includes(s)) || schemes.find((s) => !OAUTH_SCHEMES.includes(s.toUpperCase()));
-  if (scheme) {
+  const candidates = [...new Set([["API_KEY", "BEARER_TOKEN"].find((x) => schemes.includes(x)), ...schemes].filter((x): x is string => !!x && !OAUTH_SCHEMES.includes(x.toUpperCase())))];
+  for (const scheme of candidates) {
     try {
       const config = await tryCreateConfig(slug, { type: "use_custom_auth", authScheme: scheme, credentials: {}, restrict_to_following_tools: [] });
       if (config) return config;
     } catch (error) {
       if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
+      console.error(`Composio custom auth config (${scheme}) failed for ${slug}: ${error instanceof Error ? error.message : error}`);
     }
   }
   return null;
@@ -261,7 +269,9 @@ export async function connectAccount(userId: string, app: string, callback: stri
   // but which has no connectable auth (plain "vercel") must not dead-end
   // the flow while a sibling slug (vercel_mcp) connects fine.
   let oauthFallback: ConnectResult | null = null;
+  let lastError: Error | null = null;
   for (const slug of connectSlugCandidates(parsed)) {
+   try {
     let detail: ToolkitDetail | null = null;
     try {
       detail = await toolkitDetail(slug);
@@ -287,15 +297,22 @@ export async function connectAccount(userId: string, app: string, callback: stri
       continue;
     }
     const configs = await composio(`/auth_configs?toolkit_slug=${encodeURIComponent(slug)}&limit=100`);
+    const items = configs.items || configs.auth_configs || (Array.isArray(configs) ? configs : []);
     // Reuse an existing shared config of either type (managed or custom key),
     // but never a per-user OAuth config (named ceyo-u-<hash>-<slug>).
-    let config = configs.items?.find((c: any) => sameApp(c.toolkit?.slug || "", slug) && c.status !== "DISABLED" && !String(c.name || "").startsWith("ceyo-u-"));
+    let config = items.find((c: any) => sameApp(c.toolkit?.slug || c.toolkit_slug || slug, slug) && c.status !== "DISABLED" && !String(c.name || "").startsWith("ceyo-u-"));
     if (!config) config = await createAuthConfig(slug, detail);
-    if (!config?.id) continue;
+    if (!config?.id) { lastError = new Error(`No connectable auth config for ${slug}`); continue; }
     return { url: await linkAccount(userId, slug, config.id, callback) };
+   } catch (error) {
+     if (error instanceof Error && KEY_ERROR.test(error.message)) throw error;
+     // One slug failing (list/create/link) must not abort siblings.
+     lastError = error instanceof Error ? error : new Error(String(error));
+     console.error(`Composio connect failed for ${slug}: ${lastError.message}`);
+   }
   }
   if (oauthFallback) return oauthFallback;
-  throw new Error("This app can't be connected yet");
+  throw new Error(lastError ? `Connection failed: ${lastError.message}` : "This app can't be connected yet");
 }
 
 // Friendly per-user throttle on OAuth-app submissions (each creates a config).

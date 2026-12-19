@@ -1218,7 +1218,7 @@ async function runLoopCore(
     // count) must not stand as if work is underway — say plainly it has
     // not been executed yet.
     if (!keepProgress && looksLikeContinuationPromise(base)
-      && !toolLedger.some((r) => r.status === "ok" && !["web_search", "news_search", "read_url", "search_documents", "update_plan", "ask_user", "find_tools", "find_skills", "load_skill"].includes(r.name))) {
+      && !toolLedger.some((r) => r.status === "ok" && !["web_search", "news_search", "read_url", "search_documents", "update_plan", "ask_user", "find_tools", "find_skills", "load_skill", "connect_app", "request_secure_login", "request_integration_action", "list_connected_accounts", "find_integration_tools"].includes(r.name))) {
       base += /[\u0600-\u06FF]/.test(base) || taskLang(lastUserText) === "ar"
         ? "\n\nلسه ما اتنفذش فعليًا لحد دلوقتي — قولي أكمل وأبدأ التنفيذ على طول."
         : "\n\nThis has not actually been executed yet — tell me to continue and I will start right away.";

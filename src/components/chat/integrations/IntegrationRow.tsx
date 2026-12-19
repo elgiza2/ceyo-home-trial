@@ -107,7 +107,7 @@ export function logoSources(item: Integration): string[] {
     .toLowerCase()
     .replace(/[_\s]+/g, "")
     .replace(/[^a-z0-9-]/g, "");
-  const simple = slug ? `https://cdn.simpleicons.org/${slug}` : "";
+  const simple = slug ? `https://cdn.simpleicons.org/${slug}/white` : "";
   const domain = integrationDomain(item);
   const favicons = domain ? [
     // 128px: a 40px tile on a retina phone needs it; sz=64 looked blurry.
@@ -118,11 +118,12 @@ export function logoSources(item: Integration): string[] {
     // usually a tiny 16/32px .ico).
     `https://${domain}/favicon.ico`,
   ] : [];
-  // Official first: the catalogue logo (brand's own mark), then the crisp
-  // Simple Icons SVG, then high-res favicons. Preferring favicons for
-  // full-bleed brands served tiny blurry squares over the official logo
-  // (owner Dec 19: icons terrible). Fallbacks fire only on error.
-  const ordered = [composio, simple, ...favicons];
+  // Official domain icon first (128px, full-bleed app icon), then crisp
+  // Simple Icons SVG (white glyph on the dark tile), Composio logo LAST:
+  // logos.composio.dev serves a grey placeholder grid / low-res mark for
+  // many toolkits that "loads" fine, so putting it first (Dec 19) meant
+  // the real icon never got a chance — owner: icons terrible, again.
+  const ordered = [...favicons.slice(0,2), simple, composio, ...favicons.slice(2)];
   return [...new Set(ordered.filter(Boolean))];
 }
 
@@ -132,9 +133,9 @@ export function logoSources(item: Integration): string[] {
 const logoCache = new Map<string, string>();
 const bleedCache = new Map<string, boolean>();
 try {
-  const saved = JSON.parse(localStorage.getItem("ceyo-logo-cache-v4") || "{}") as Record<string, string>;
+  const saved = JSON.parse(localStorage.getItem("ceyo-logo-cache-v5") || "{}") as Record<string, string>;
   for (const [k, v] of Object.entries(saved)) logoCache.set(k, v);
-  const bleed = JSON.parse(localStorage.getItem("ceyo-logo-bleed-v4") || "{}") as Record<string, boolean>;
+  const bleed = JSON.parse(localStorage.getItem("ceyo-logo-bleed-v5") || "{}") as Record<string, boolean>;
   for (const [k, v] of Object.entries(bleed)) bleedCache.set(k, v);
 } catch { /* private mode */ }
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -143,8 +144,8 @@ function persistLogoCaches() {
   persistTimer = setTimeout(() => {
     persistTimer = null;
     try {
-      localStorage.setItem("ceyo-logo-cache-v4", JSON.stringify(Object.fromEntries([...logoCache].slice(-400))));
-      localStorage.setItem("ceyo-logo-bleed-v4", JSON.stringify(Object.fromEntries([...bleedCache].slice(-400))));
+      localStorage.setItem("ceyo-logo-cache-v5", JSON.stringify(Object.fromEntries([...logoCache].slice(-400))));
+      localStorage.setItem("ceyo-logo-bleed-v5", JSON.stringify(Object.fromEntries([...bleedCache].slice(-400))));
     } catch { /* full */ }
   }, 800);
 }
@@ -214,12 +215,12 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, 
       data-full-bleed={bleed || undefined}
       style={{
         width: size, height: size,
-        background: bleed ? "transparent" : src ? "#fff" : `hsl(${[...item.app].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 42%)`,
+        background: bleed ? "transparent" : src ? "#17171a" : `hsl(${[...item.app].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 42%)`,
         borderRadius: Math.round(size * 0.28),
         boxShadow: bleed ? "none" : "inset 0 0 0 1px rgba(0,0,0,.06)",
       }}
     >
-      {showLetter && <span className="text-sm font-semibold" data-icon-placeholder style={{ color: bleed || !src ? "#fff" : "#1c1c1e" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
+      {showLetter && <span className="text-sm font-semibold" data-icon-placeholder style={{ color: "#fff" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
       {src && (
         <img
           src={src}
