@@ -1,0 +1,28 @@
+name: Extract ceyo seyo persona dec19
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-seyo-persona-dec19.zip'
+      - '.github/workflows/extract-ceyo-seyo-persona-dec19.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and apply
+        run: |
+          set -e
+          if [ ! -f ceyo-seyo-persona-dec19.zip ]; then echo "zip already applied"; exit 0; fi
+          echo "=== zip contents ==="
+          unzip -l ceyo-seyo-persona-dec19.zip
+          unzip -o ceyo-seyo-persona-dec19.zip
+          rm ceyo-seyo-persona-dec19.zip
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git status --short
+          git commit -m "Auto-apply ceyo seyo persona dec19" || echo "nothing to commit"
+          git push
