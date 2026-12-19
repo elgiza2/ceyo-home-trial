@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePlanTier } from "@/lib/payments/plans";
 
 /** Disconnecting one control client must not destroy the remote task session. */
 export const browserSessionLifetime = { timeout: 600, keepAlive: true };
@@ -217,5 +218,7 @@ export const BROWSER_MINUTE_LIMITS: Record<string, number> = {
   ultra: 600,
 };
 export function browserMinuteLimit(plan: string | null | undefined): number {
-  return BROWSER_MINUTE_LIMITS[String(plan || "free").toLowerCase()] ?? BROWSER_MINUTE_LIMITS.free;
+  // Normalize every billing spelling (premium/ceyo_plus_monthly/Plus):
+  // an exact-match lookup gave subscribers the free 30 minutes.
+  return BROWSER_MINUTE_LIMITS[normalizePlanTier(plan)] ?? BROWSER_MINUTE_LIMITS.free;
 }

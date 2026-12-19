@@ -16,12 +16,12 @@ export const TRIAL_TIER: Tier = "plus";
 export const TRIAL_DISCOUNT_PERCENT = 50;
 
 /** Daily token allowance per plan, renewing every UTC day. The free tier is
- * permanent (50,000 tokens/day, one bot, no card); eligible new users may also
+ * permanent (500,000 tokens/day, one bot, no card); eligible new users may also
  * start the 7-day Plus trial above. The database RPCs enforce the caps and must
  * be updated by the operator (Lovable) with the confirmed limits; this map is the
  * app-side source of truth for gating fallbacks and display. */
 export const PLAN_DAILY_TOKEN_LIMITS: Record<"free" | Tier, number> = {
-  free: 50_000,
+  free: 500_000,
   plus: 250_000,
   pro: 500_000,
   ultra: 1_000_000,
@@ -31,7 +31,7 @@ export const PLAN_DAILY_TOKEN_LIMITS: Record<"free" | Tier, number> = {
  * Normalize every plan spelling billing has ever written to a current tier.
  * Rows in the wild include "Plus", "ceyo_plus_monthly", "pro_plus" and legacy
  * Megsy names (starter/premium/business/...). The old exact-match lookup sent
- * all of those to the FREE cap, so a subscribed account hit the 50k free
+ * all of those to the FREE cap, so a subscribed account hit the free
  * limit. Unknown/empty/free/trial names stay free; a recognized paid name
  * never resolves below Plus.
  */
@@ -46,9 +46,14 @@ export function normalizePlanTier(plan: string | null | undefined): "free" | Tie
   return "free";
 }
 export const isPaidPlanName = (plan: string | null | undefined): boolean => normalizePlanTier(plan) !== "free";
-/** Daily token cap for a plan name; unknown/empty plans get the free-tier cap. */
+/** Daily token cap for a plan name; unknown/empty plans get the free-tier cap.
+ * A paid plan must NEVER cap below free: since the free cap was raised to
+ * 500k (above Plus's 250k), a Plus/Premium subscriber was stopped at the
+ * lower paid number and read it as "still on the free limit". The paid
+ * allowance is therefore floored at the free allowance until the owner
+ * re-prices the tiers. */
 export function dailyTokenLimitForPlan(plan: string | null | undefined): number {
-  return PLAN_DAILY_TOKEN_LIMITS[normalizePlanTier(plan)];
+  return Math.max(PLAN_DAILY_TOKEN_LIMITS.free, PLAN_DAILY_TOKEN_LIMITS[normalizePlanTier(plan)]);
 }
 
 /** Price for a tier/interval, or null when that combination is not sold. */

@@ -11,7 +11,7 @@ const future = "2027-01-13T00:00:00Z", past = "2026-11-13T00:00:00Z";
 const cappedFree = { plan: "free", isPaid: false, hasAccess: false, trialActive: false, tokensToday: 60_000, tokenLimit: 50_000 };
 
 describe("plan name normalization (subscribed != free cap)", () => {
-  it.each([["Plus", 250_000], ["ceyo_plus_monthly", 250_000], ["pro_plus", 500_000], ["PRO", 500_000], ["premium", 1_000_000], ["business", 1_000_000], ["starter", 250_000], ["free", 50_000], ["unknown-plan", 50_000], [null, 50_000]])(
+  it.each([["Plus", 500_000], ["ceyo_plus_monthly", 500_000], ["pro_plus", 500_000], ["PRO", 500_000], ["premium", 1_000_000], ["business", 1_000_000], ["starter", 500_000], ["free", 500_000], ["unknown-plan", 500_000], [null, 500_000]])(
     "%s -> %i", (plan, limit) => expect(dailyTokenLimitForPlan(plan as string)).toBe(limit));
   expect(normalizePlanTier("trial")).toBe("free");
 });
@@ -41,18 +41,20 @@ describe("activePaidTier", () => {
 });
 
 describe("reconcileUsageStatus", () => {
-  it("subscribed account at 60k tokens is NOT stopped by the 50k free cap", () => {
+  it("subscribed account at 60k tokens is NOT stopped by a stale low RPC cap", () => {
     const s = reconcileUsageStatus(cappedFree, [{ plan: "plus", status: "active", current_period_end: null }], null, NOW);
-    expect(s).toMatchObject({ plan: "plus", isPaid: true, tokenLimit: 250_000, hasAccess: true });
+    expect(s).toMatchObject({ plan: "plus", isPaid: true, tokenLimit: 500_000, hasAccess: true });
   });
-  it("paid cap still bounds: plus at 250k is capped, not unlimited", () => {
-    const s = reconcileUsageStatus({ ...cappedFree, tokensToday: 250_000 }, [{ plan: "plus", status: "active", current_period_end: future }], null, NOW);
-    expect(s.hasAccess).toBe(false); expect(s.tokenLimit).toBe(250_000);
+  it("paid cap still bounds, never below free: plus at 500k is capped, not unlimited", () => {
+    const s = reconcileUsageStatus({ ...cappedFree, tokensToday: 500_000 }, [{ plan: "plus", status: "active", current_period_end: future }], null, NOW);
+    expect(s.hasAccess).toBe(false); expect(s.tokenLimit).toBe(500_000);
+    // Regression: at the old Plus number a subscriber must still have room.
+    expect(reconcileUsageStatus({ ...cappedFree, tokensToday: 250_000 }, [{ plan: "plus", status: "active", current_period_end: future }], null, NOW).hasAccess).toBe(true);
   });
   it("RPC paid-but-free-cap and trial are raised; free user untouched", () => {
-    expect(reconcileUsageStatus({ ...cappedFree, isPaid: true, plan: "free" }, [], null, NOW).tokenLimit).toBe(250_000);
+    expect(reconcileUsageStatus({ ...cappedFree, isPaid: true, plan: "free" }, [], null, NOW).tokenLimit).toBe(500_000);
     expect(reconcileUsageStatus({ ...cappedFree, trialActive: true }, [], null, NOW)).toMatchObject({ isPaid: true, hasAccess: true });
-    expect(reconcileUsageStatus(cappedFree, [], "free", NOW)).toEqual(cappedFree);
+    expect(reconcileUsageStatus(cappedFree, [], "free", NOW)).toMatchObject({ plan: "free", isPaid: false, tokenLimit: 500_000, hasAccess: true });
   });
 });
 
@@ -71,9 +73,9 @@ describe("chargeUsage paid override", () => {
   });
   it("still stops a paid user over the PAID cap and a free user at free cap", async () => {
     rpc.mockResolvedValue({ data: { ok: false, code: "daily_limit" }, error: null });
-    from.mockImplementation(tables([{ plan: "plus", status: "active", current_period_end: future }], 250_000));
+    from.mockImplementation(tables([{ plan: "plus", status: "active", current_period_end: future }], 500_000));
     await expect(chargeUsage("owner", "op")).rejects.toThrow("renews tomorrow");
-    from.mockImplementation(tables([], 50_000));
+    from.mockImplementation(tables([], 500_000));
     await expect(chargeUsage("owner", "op")).rejects.toThrow("renews tomorrow");
   });
 });
@@ -91,8 +93,8 @@ describe("live row shapes (fix7)", () => {
     expect(activePaidTier([{ plan: "monthly", current_period_end: future }], "plus", NOW)).toBe("plus");
   });
   it("paid plan spellings never resolve free", () => {
-    expect(dailyTokenLimitForPlan("paid")).toBe(250_000);
-    expect(dailyTokenLimitForPlan("ceyo-plus-monthly")).toBe(250_000);
+    expect(dailyTokenLimitForPlan("paid")).toBe(500_000);
+    expect(dailyTokenLimitForPlan("ceyo-plus-monthly")).toBe(500_000);
   });
   it("charge override trusts RPC isPaid hint under paid cap", async () => {
     rpc.mockResolvedValue({ data: { ok: false, code: "daily_limit", isPaid: true, tokensToday: 60_000 }, error: null });
@@ -126,7 +128,7 @@ describe("missed paths after fix4/fix7", () => {
 
   it("paid account over the PAID cap gets the daily-limit message, never free/trial text", async () => {
     rpc.mockResolvedValue({ data: { ok: false, code: "trial_ended" }, error: null });
-    from.mockImplementation(tables2({ subs: [{ plan: "plus", current_period_end: future }], tokens: 250_000 }));
+    from.mockImplementation(tables2({ subs: [{ plan: "plus", current_period_end: future }], tokens: 500_000 }));
     await expect(chargeUsage("owner", "op")).rejects.toThrow("renews tomorrow");
     await expect(chargeUsage("owner", "op")).rejects.not.toThrow(/trial has ended|free plan/);
   });
@@ -135,7 +137,7 @@ describe("missed paths after fix4/fix7", () => {
     expect(activePaidTier([{ plan: "monthly", tier: "pro", current_period_end: future }], null, NOW)).toBe("pro");
     expect(activePaidTier([{ plan: "", product_id: "ceyo_ultra_yearly", current_period_end: future }], null, NOW)).toBe("ultra");
     expect(dailyTokenLimitForPlan("pro+")).toBe(500_000);
-    expect(dailyTokenLimitForPlan("ceyo.plus.monthly")).toBe(250_000);
+    expect(dailyTokenLimitForPlan("ceyo.plus.monthly")).toBe(500_000);
   });
 
   it("paid-provider row with unrecognizable plan and future period is paid", () => {
@@ -165,10 +167,10 @@ describe("missed paths after fix4/fix7", () => {
     const recent = new Date(Date.now() - 86_400_000).toISOString();
     from.mockImplementation(tables2({ orders: [{ tier: "pro", interval: "monthly", status: "paid", purpose: "subscription", provider: "kashier", updated_at: recent }], tokens: 60_000 }));
     await expect(chargeUsage("owner", "op")).resolves.toBeUndefined();
-    from.mockImplementation(tables2({ orders: [{ tier: "pro", interval: "monthly", status: "paid", purpose: "gift", provider: "kashier", updated_at: recent }], tokens: 60_000 }));
+    from.mockImplementation(tables2({ orders: [{ tier: "pro", interval: "monthly", status: "paid", purpose: "gift", provider: "kashier", updated_at: recent }], tokens: 500_000 }));
     await expect(chargeUsage("owner", "op")).rejects.toThrow("renews tomorrow");
     const old = new Date(Date.now() - 90 * 86_400_000).toISOString();
-    from.mockImplementation(tables2({ orders: [{ tier: "pro", interval: "monthly", status: "paid", purpose: "subscription", provider: "kashier", updated_at: old }], tokens: 60_000 }));
+    from.mockImplementation(tables2({ orders: [{ tier: "pro", interval: "monthly", status: "paid", purpose: "subscription", provider: "kashier", updated_at: old }], tokens: 500_000 }));
     await expect(chargeUsage("owner", "op")).rejects.toThrow("renews tomorrow");
   });
 
@@ -224,12 +226,32 @@ describe("getUsageStatus reconciliation (missed paths)", () => {
       {},
     );
     const s = await getUsageStatus(db, "owner");
-    expect(s).toMatchObject({ isPaid: true, tokensToday: 60_000, tokenLimit: 250_000, hasAccess: true });
+    expect(s).toMatchObject({ isPaid: true, tokensToday: 60_000, tokenLimit: 500_000, hasAccess: true });
   });
 
   it("recordDailyTokens caps one bogus step far below a free day, not a full top-tier day", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     await recordDailyTokens("owner", 5_000_000);
     expect(rpc).toHaveBeenCalledWith("record_trial_tokens", { p_user: "owner", p_tokens: 32_768 });
+  });
+});
+
+describe("premium/free-limit regression (Dec 19)", () => {
+  afterEach(() => vi.clearAllMocks());
+  it("provider live-status spellings count as paid with no period end", () => {
+    for (const status of ["SUBSCRIPTION_STATE_ACTIVE", "completed", "succeeded", "approved", "in_grace_period"]) {
+      expect(activePaidTier([{ plan: "premium", status, current_period_end: null }], null, NOW)).toBe("ultra");
+    }
+    expect(activePaidTier([{ plan: "plus", status: "terminated", current_period_end: future }], null, NOW)).toBeNull();
+  });
+  it("paid order written as completed (not paid) reconciles a subscriber", async () => {
+    rpc.mockResolvedValue({ data: { ok: false, code: "daily_limit" }, error: null });
+    const recent = new Date(Date.now() - 86_400_000).toISOString();
+    const rows: Record<string, unknown[]> = { payment_orders: [{ tier: "plus", interval: "monthly", status: "completed", purpose: "subscription", provider: "kashier", updated_at: recent }], trial_token_usage: [{ tokens: 60_000 }] };
+    from.mockImplementation((table: string) => {
+      const q: any = { select: () => q, eq: () => q, order: () => q, limit: () => Promise.resolve({ data: rows[table] ?? [], error: null }), maybeSingle: () => Promise.resolve({ data: (rows[table] ?? [])[0] ?? null, error: null }) };
+      return q;
+    });
+    await expect(chargeUsage("owner", "op")).resolves.toBeUndefined();
   });
 });

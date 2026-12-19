@@ -51,8 +51,8 @@ describe("PLAN_PRICES", () => {
 
 describe("PLAN_DAILY_TOKEN_LIMITS", () => {
   it.each([
-    ["free", 50_000],
-    ["plus", 250_000],
+    ["free", 500_000],
+    ["plus", 250_000], // raw tier number; effective cap is floored at free below
     ["pro", 500_000],
     ["ultra", 1_000_000],
   ])("%s allows %s tokens/day", (plan, expected) => {
@@ -62,23 +62,23 @@ describe("PLAN_DAILY_TOKEN_LIMITS", () => {
 
 describe("dailyTokenLimitForPlan", () => {
   it.each([
-    ["free", 50_000],
-    ["Free", 50_000],
-    ["FREE", 50_000],
-    ["plus", 250_000],
-    ["Plus", 250_000],
-    ["PLUS", 250_000],
+    ["free", 500_000],
+    ["Free", 500_000],
+    ["FREE", 500_000],
+    ["plus", 500_000],
+    ["Plus", 500_000],
+    ["PLUS", 500_000],
     ["pro", 500_000],
     ["Pro", 500_000],
     ["ultra", 1_000_000],
     ["Ultra", 1_000_000],
-    [null, 50_000],
-    [undefined, 50_000],
-    ["", 50_000],
-    ["unknown", 50_000],
-    ["trial", 50_000],
-    ["plus ", 250_000], // trimmed: a subscribed row must not fall to the free cap
-    [" plus", 250_000],
+    [null, 500_000],
+    [undefined, 500_000],
+    ["", 500_000],
+    ["unknown", 500_000],
+    ["trial", 500_000],
+    ["plus ", 500_000], // trimmed: a subscribed row must not fall to the free cap
+    [" plus", 500_000],
     ["pro-plus", 500_000], // legacy spelling resolves to its paid tier, never free
   ])("dailyTokenLimitForPlan(%s) = %s", (plan, expected) => {
     expect(dailyTokenLimitForPlan(plan as string | null | undefined)).toBe(expected);

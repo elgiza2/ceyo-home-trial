@@ -62,8 +62,14 @@ export function createBotBrowser(userId: string, botId: string) {
       const { data: rows, error } = await (db as any).from("agent_browser_usage").select("minutes").eq("user_id", userId).gte("started_at", since);
       if (error || !rows) return; // table not applied yet: metering records once it exists
       const used = rows.reduce((sum: number, r: { minutes: number }) => sum + (Number(r.minutes) || 0), 0);
-      const { data: profile } = await db.from("profiles").select("plan").eq("id", userId).maybeSingle();
-      const limit = browserMinuteLimit(profile?.plan);
+      // Real entitlement, not profiles.plan alone: settle_payment_order
+      // writes subscriptions without touching the profile, so a paying
+      // account read as free here and got the free minute cap.
+      const { fetchEntitlement } = await import("@/lib/ceyo/usage.server");
+      const { activePaidTier } = await import("@/lib/ceyo/usage");
+      const ent = await fetchEntitlement(db, userId).catch(() => null);
+      const tier = ent ? activePaidTier(ent.rows, ent.profilePlan, Date.now(), ent.profileTrialEndsAt) : null;
+      const limit = browserMinuteLimit(tier ?? ent?.profilePlan);
       if (used >= limit) throw new Error(`Browser minutes for this plan are used up (${Math.round(used)}/${limit} this month). Tell the user in one short line and continue with web_search/read_url instead.`);
     } catch (error) {
       if (error instanceof Error && /Browser minutes/.test(error.message)) throw error;

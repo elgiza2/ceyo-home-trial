@@ -66,8 +66,12 @@ export function blockedMessage(status: Pick<UsageStatus, "hasAccess" | "tokensTo
 }
 
 export type SubscriptionRow = { plan?: string | null; tier?: string | null; product_id?: string | null; provider?: string | null; interval?: string | null; status?: string | null; amount?: number | string | null; amount_cents?: number | string | null; current_period_end?: string | number | null; expires_at?: string | number | null; end_date?: string | number | null; next_billing_date?: string | number | null };
-const DEAD_STATUSES = new Set(["expired", "refunded", "revoked", "failed", "incomplete_expired", "cancelled_immediately", "canceled_immediately"]);
-const LIVE_STATUSES = ["", "active", "trialing", "past_due", "paid", "lifetime", "subscribed", "current", "in_trial", "on_trial"];
+const DEAD_STATUSES = new Set(["expired", "refunded", "revoked", "failed", "incomplete_expired", "cancelled_immediately", "canceled_immediately", "cancelled_now", "canceled_now", "terminated", "voided", "chargeback"]);
+/** Every spelling a provider writes for a live/paid subscription. Missing
+ * one (Play's SUBSCRIPTION_STATE_ACTIVE, Kashier/Dodo "completed"/
+ * "succeeded") classified a paying account as free whenever the row had
+ * no future period end. */
+const LIVE_STATUSES = ["", "active", "trialing", "past_due", "paid", "lifetime", "subscribed", "current", "in_trial", "on_trial", "completed", "complete", "success", "succeeded", "successful", "approved", "verified", "confirmed", "subscription_state_active", "subscription_state_in_grace_period", "in_grace_period", "grace_period", "renewing", "auto_renewing"];
 /** Providers that only write a subscription row after a real payment. A row
  * from one of these with a future period end (or a positive amount) is a paid
  * subscription even when its plan column carries an unrecognizable spelling
@@ -166,7 +170,9 @@ export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPai
     return { ...status, plan: "free", isPaid: false, tokensToday, tokenLimit, hasAccess: tokensToday < tokenLimit };
   }
   const tokensToday = Number(status.tokensToday) || 0;
-  const tokenLimit = Math.max(Number(status.tokenLimit) || 0, PLAN_DAILY_TOKEN_LIMITS[tier]);
+  // Floored at the free cap (dailyTokenLimitForPlan): a subscriber must
+  // never be capped below a free account.
+  const tokenLimit = Math.max(Number(status.tokenLimit) || 0, dailyTokenLimitForPlan(tier));
   // A real paid entitlement supersedes a stale trialEnded flag: without
   // this, a subscriber who once trialled and then paid was told "your trial
   // has ended" (checkUsageAvailable / settings) instead of the daily limit.

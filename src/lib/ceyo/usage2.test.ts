@@ -56,13 +56,13 @@ describe("plan constants", () => {
   });
   it.each([
     ["free", 500000],
-    ["plus", 250000],
+    ["plus", 500000],
     ["pro", 500000],
     ["ultra", 1000000],
     ["unknown", 500000],
     ["", 500000],
     ["PRO", 500000],
-    ["Plus", 250000],
+    ["Plus", 500000],
   ])("dailyLimitForPlan(%j) = %d", (plan, expected) => {
     expect(dailyLimitForPlan(plan)).toBe(expected);
   });

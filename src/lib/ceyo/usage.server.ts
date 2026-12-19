@@ -124,6 +124,11 @@ export async function chargeUsage(userId: string, operationKey: string): Promise
       const paid = await paidCapState(supabaseAdmin, userId, data as Record<string, unknown>);
       if (paid?.hasRoom) return;
       if (paid) throw new Error(DAILY_LIMIT_MESSAGE);
+      // Free is permanent: legacy charge RPC refuses free accounts as
+      // trial/no-access. Allow while under the free daily cap.
+      const freeTokens = num((data as Record<string, unknown>).tokensToday) ?? await readTokensToday(supabaseAdmin, userId).catch(() => null);
+      if (freeTokens !== null && freeTokens < PLAN_DAILY_TOKEN_LIMITS.free) return;
+      if (freeTokens !== null) throw new Error(DAILY_LIMIT_MESSAGE);
       if (code === "trial_ended") throw new Error(TRIAL_ENDED_MESSAGE);
       if (code === "daily_limit" || code === "quota_exceeded" || code === "limit_reached") throw new Error(DAILY_LIMIT_MESSAGE);
       throw new Error(NO_ACCESS_MESSAGE);
@@ -142,10 +147,17 @@ export async function recordDailyTokens(userId: string, tokens: number): Promise
   // wipe out a user's whole day in one record. The old ceiling was a full
   // top-tier day: one bad figure ended anyone's day. A real metered step
   // (visible output + bounded reasoning + new input) stays far below this.
-  const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: Math.min(Math.ceil(tokens), MAX_STEP_TOKENS) });
-  // Supabase returns errors instead of throwing; ignoring this silently
-  // undercounted the daily limit whenever the RPC failed.
-  if (error) throw new Error("Could not record usage.");
+  // Chunked: one call/step stays capped, but a long voice call legitimately
+  // exceeds one step ceiling and must count in full, not truncate silently.
+  let remaining = Math.ceil(tokens);
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, MAX_STEP_TOKENS);
+    const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: chunk });
+    // Supabase returns errors instead of throwing; ignoring this silently
+    // undercounted the daily limit whenever the RPC failed.
+    if (error) throw new Error("Could not record usage.");
+    remaining -= chunk;
+  }
 }
 
 export type Entitlement = { rows: SubscriptionRow[]; profilePlan: string | null; profileTrialEndsAt: string | null };
@@ -225,13 +237,19 @@ async function readProfile(db: SupabaseClient<any, any, any>, userId?: string): 
  * forever, and gift orders never subscribe the purchaser. */
 async function readPaidOrders(db: SupabaseClient<any, any, any>, userId: string): Promise<SubscriptionRow[]> {
   if (typeof db.from !== "function") return [];
+  // Providers do not all write status="paid" (Kashier/Dodo also write
+  // completed/succeeded/approved); filtering on "paid" alone missed those
+  // subscribers entirely. Read recent orders and accept every paid
+  // spelling in JS, so a newer pending attempt cannot hide a paid one.
   let q = db.from("payment_orders").select("tier,interval,status,purpose,provider,updated_at,created_at");
-  q = q.eq("user_id", userId).eq("status", "paid");
-  const res = await withTimeout(q.order("updated_at", { ascending: false }).limit(5), 2_500);
+  q = q.eq("user_id", userId);
+  const res = await withTimeout(q.order("updated_at", { ascending: false }).limit(20), 2_500);
   if (res.error || !Array.isArray(res.data)) return [];
+  const PAID_ORDER_STATUSES = new Set(["paid", "completed", "complete", "success", "succeeded", "successful", "approved", "verified", "confirmed", "settled"]);
   const now = Date.now();
   const rows: SubscriptionRow[] = [];
   for (const o of res.data as Record<string, unknown>[]) {
+    if (!PAID_ORDER_STATUSES.has(String(o.status ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_"))) continue;
     if (String(o.purpose ?? "subscription").toLowerCase() === "gift") continue;
     const paidAt = periodEndMs((o.updated_at ?? o.created_at) as string | null);
     if (paidAt === null) continue;
@@ -264,7 +282,9 @@ async function paidCapState(admin: SupabaseClient<any, any, any>, userId: string
     }
     if (!tier) return null;
     const tokens = dbTokens ?? hintedTokens ?? 0;
-    const limit = PLAN_DAILY_TOKEN_LIMITS[tier];
+    // Floored at the free cap: Plus (250k) sat below free (500k), so a
+    // subscriber was stopped earlier than a free account.
+    const limit = dailyTokenLimitForPlan(tier);
     return { tier, tokens, limit, hasRoom: Number.isFinite(tokens) && tokens < limit };
   } catch { return null; }
 }

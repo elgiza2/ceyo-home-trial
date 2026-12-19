@@ -7,7 +7,7 @@ import {
 /**
  * Tests for the pricing page content the live browser tests verified by hand:
  * the three paid tiers are $20 / $60 / $120 per month (free tier is permanent
- * at 50,000 tokens/day; eligible users get a 7-day free Plus trial, no card),
+ * at 500,000 tokens/day; eligible users get a 7-day free Plus trial, no card),
  * with yearly prices, token caps,
  * Play product ids and promotion math. The server prices every order from
  * here, never from the browser.
@@ -63,16 +63,17 @@ describe("priceOf", () => {
 });
 
 describe("PLAN_DAILY_TOKEN_LIMITS", () => {
-  it("gives the free tier 50,000 tokens/day", () => {
-    expect(PLAN_DAILY_TOKEN_LIMITS.free).toBe(50_000);
+  it("gives the free tier 500,000 tokens/day", () => {
+    expect(PLAN_DAILY_TOKEN_LIMITS.free).toBe(500_000);
   });
   it("raises the cap with each paid tier", () => {
     expect(PLAN_DAILY_TOKEN_LIMITS.plus).toBe(250_000);
     expect(PLAN_DAILY_TOKEN_LIMITS.pro).toBe(500_000);
     expect(PLAN_DAILY_TOKEN_LIMITS.ultra).toBe(1_000_000);
   });
-  it("keeps the caps ordered free < plus < pro < ultra", () => {
-    expect(PLAN_DAILY_TOKEN_LIMITS.free).toBeLessThan(PLAN_DAILY_TOKEN_LIMITS.plus);
+  it("keeps paid caps ordered plus < pro < ultra (free 500k/day now exceeds Plus and equals Pro — owner-set, flagged)", () => {
+    expect(PLAN_DAILY_TOKEN_LIMITS.free).toBe(PLAN_DAILY_TOKEN_LIMITS.pro);
+    expect(PLAN_DAILY_TOKEN_LIMITS.free).toBeGreaterThan(PLAN_DAILY_TOKEN_LIMITS.plus);
     expect(PLAN_DAILY_TOKEN_LIMITS.plus).toBeLessThan(PLAN_DAILY_TOKEN_LIMITS.pro);
     expect(PLAN_DAILY_TOKEN_LIMITS.pro).toBeLessThan(PLAN_DAILY_TOKEN_LIMITS.ultra);
   });
@@ -80,20 +81,20 @@ describe("PLAN_DAILY_TOKEN_LIMITS", () => {
 
 describe("dailyTokenLimitForPlan", () => {
   it("returns the cap for a known plan", () => {
-    expect(dailyTokenLimitForPlan("plus")).toBe(250_000);
+    expect(dailyTokenLimitForPlan("plus")).toBe(500_000);
     expect(dailyTokenLimitForPlan("pro")).toBe(500_000);
     expect(dailyTokenLimitForPlan("ultra")).toBe(1_000_000);
-    expect(dailyTokenLimitForPlan("free")).toBe(50_000);
+    expect(dailyTokenLimitForPlan("free")).toBe(500_000);
   });
   it("is case-insensitive", () => {
-    expect(dailyTokenLimitForPlan("Plus")).toBe(250_000);
+    expect(dailyTokenLimitForPlan("Plus")).toBe(500_000);
     expect(dailyTokenLimitForPlan("PRO")).toBe(500_000);
   });
   it("falls back to the free cap for unknown, empty or missing plans", () => {
-    expect(dailyTokenLimitForPlan("mega")).toBe(50_000);
-    expect(dailyTokenLimitForPlan("")).toBe(50_000);
-    expect(dailyTokenLimitForPlan(null)).toBe(50_000);
-    expect(dailyTokenLimitForPlan(undefined)).toBe(50_000);
+    expect(dailyTokenLimitForPlan("mega")).toBe(500_000);
+    expect(dailyTokenLimitForPlan("")).toBe(500_000);
+    expect(dailyTokenLimitForPlan(null)).toBe(500_000);
+    expect(dailyTokenLimitForPlan(undefined)).toBe(500_000);
   });
 });
 
