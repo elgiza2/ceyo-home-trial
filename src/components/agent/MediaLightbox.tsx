@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Download, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { PreviewGlassBar, previewBarButtonClass } from "./PreviewGlassBar";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -77,23 +78,27 @@ export function MediaLightbox({ open, onClose, name, url, mime, onDownload }: {
         aria-describedby={undefined}
       >
         <DialogTitle className="sr-only">{name}</DialogTitle>
-        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-end gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <PreviewGlassBar
+          name={name}
+          leading={(
+            <DialogClose asChild>
+              <Button variant="ghost" size="icon" className={previewBarButtonClass} aria-label="Close">
+                <X />
+              </Button>
+            </DialogClose>
+          )}
+        >
           {onDownload && (
-            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-5" aria-label={`Download ${name}`} onClick={onDownload}>
+            <Button variant="ghost" size="icon" className={previewBarButtonClass} aria-label={`Download ${name}`} onClick={onDownload}>
               <Download />
             </Button>
           )}
-          <DialogClose asChild>
-            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-5" aria-label="Close">
-              <X />
-            </Button>
-          </DialogClose>
-        </div>
+        </PreviewGlassBar>
         {isVideo ? (
-          <video controls autoPlay playsInline src={url} className="h-full w-full object-contain" />
+          <div className="flex h-full w-full items-center pb-20"><video controls autoPlay playsInline src={url} className="max-h-full w-full object-contain" /></div>
         ) : (
           <div
-            className="flex h-full w-full touch-none items-center justify-center overflow-hidden"
+            className="flex h-full w-full touch-none items-center justify-center overflow-hidden pb-20"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endPointer}
