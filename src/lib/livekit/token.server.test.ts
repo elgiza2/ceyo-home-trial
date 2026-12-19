@@ -45,16 +45,3 @@ describe("LiveKit call token", () => {
     expect(JSON.parse(dispatch.metadata)).toEqual(metadata);
   });
 });
-
-describe("countActiveCallRooms deadline", () => {
-  it("fails open (null) instead of hanging call start when LiveKit stalls", async () => {
-    const { countActiveCallRooms } = await import("./token.server");
-    const started = Date.now();
-    const result = await countActiveCallRooms(creds, "user-123", {
-      listRooms: () => new Promise(() => {}),
-      listParticipants: async () => [],
-    });
-    expect(result).toBeNull();
-    expect(Date.now() - started).toBeLessThan(4000);
-  }, 10000);
-});

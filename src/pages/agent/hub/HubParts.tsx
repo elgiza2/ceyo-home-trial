@@ -19,6 +19,27 @@ export function useGroupAvatar(id: string) {
   return v;
 }
 
+/** Distinct silhouettes for the four drawn bots — no background disc,
+ *  each shape is its own character (cloud / heart / ghost / bolt). */
+const SHAPE_PATHS: Record<string, string> = {
+  cloud: "M32 14c2-6 8-10 14-9 7 1 12 7 12 13 6 1 10 6 9 12-1 7-7 11-14 11H22c-7 0-13-5-13-12 0-6 5-11 11-12 2-4 7-6 12-3z",
+  heart: "M32 56C14 42 8 32 8 22 8 13 14 7 22 7c5 0 8 3 10 6 2-3 5-6 10-6 8 0 14 6 14 15 0 10-6 20-24 34z",
+  ghost: "M32 5c12 0 21 9 21 22v30l-7-6-7 6-7-6-7 6-7-6-7 6V27C11 14 20 5 32 5z",
+  bolt: "M38 3 14 38h14l-6 23L48 25H33z",
+};
+
+export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; size: number }) {
+  const dark = hex.toLowerCase() === "#151515";
+  const eye = dark ? "#ffffff" : "#151515";
+  return (
+    <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <path d={SHAPE_PATHS[shape] || SHAPE_PATHS.cloud} fill={hex} />
+      <ellipse cx="25" cy="30" rx="3" ry="5" fill={eye} />
+      <ellipse cx="39" cy="30" rx="3" ry="5" fill={eye} />
+    </svg>
+  );
+}
+
 export function BotAvatar({
   agent,
   size = 46,
@@ -36,17 +57,20 @@ export function BotAvatar({
   useEffect(() => { const f = () => force((n) => n + 1); window.addEventListener("ceyo-bot-look", f); return () => window.removeEventListener("ceyo-bot-look", f); }, []);
   const raw = look || lookFor(agent);
   const resolved = { ...raw, shape: normalizeBotShape(raw.shape) };
+  const img = shapeImage(resolved.shape);
   return (
     <span
-      className={`hub-bot-avatar ${agent.isDefault ? "hub-primary-orb" : ""} ${className}`}
+      className={`hub-bot-avatar ${agent.isDefault && !look ? "hub-primary-orb" : ""} ${className}`}
       data-agent-color={agent.color}
       data-look={resolved.shape}
       style={shapeStyle(resolved) as import("react").CSSProperties}
       aria-label={agent.name}
     >
-      {shapeImage(resolved.shape)
-        ? <img className="hub-bot-img" src={shapeImage(resolved.shape)} alt="" width={size} height={size} draggable={false} />
-        : <AgentOrb color={agent.color} size={size} state={state} />}
+      {img
+        ? <img className="hub-bot-img" src={img} alt="" width={size} height={size} draggable={false} />
+        : agent.isDefault && !look
+          ? <AgentOrb color={agent.color} size={size} state={state} />
+          : <BotShapeSvg shape={resolved.shape} hex={resolved.hex} size={size} />}
     </span>
   );
 }

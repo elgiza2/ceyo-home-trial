@@ -141,8 +141,8 @@ export function botTaskUpdateText(kind: TaskUpdateKind, lang: TaskLang, detail =
       return ar ? "خلصت، النتيجة جاهزة فوق." : "All done — the result is ready above.";
     case "completed_partial":
       return ar
-        ? "وصلت لحد الوقت/المحاولات المسموح قبل ما تخلص كلها، فبعتلك اللي تم فعلًا فوق ووضحت اللي لسه ناقص. هكملها تلقائيًا من نفس النقطة وأبعتلك النتيجة."
-        : "I hit the time/attempt limit before finishing everything, so I sent what actually got done above and marked what’s left. I’ll resume it automatically from the same point and send the result.";
+        ? "وصلت لحد الوقت/المحاولات المسموح قبل ما تخلص كلها، فبعتلك اللي تم فعلًا فوق ووضحت اللي لسه ناقص. قول «كمل» وهكمل من نفس النقطة."
+        : "I hit the time/attempt limit before finishing everything, so I sent what actually got done above and marked what’s left. Say “continue” and I’ll pick up from the same point.";
     case "waiting": {
       if (detail.startsWith("unknown_effect")) {
         return ar
@@ -449,8 +449,8 @@ const INCOMPLETE_ADMISSION =
 /** The honest replacement text when a claim has no evidence behind it. */
 export function noEvidenceGateText(lang: TaskLang): string {
   return lang === "ar"
-    ? "استنى، أنا لسه ما نفذتش حاجة فعليًا، فمش هقولك إنها خلصت. لو قصدك حاجة تانية وضحلي."
-    : "Hold on — I haven’t actually done anything yet, so I won’t tell you it’s finished. Clarify if you meant something else.";
+    ? "استنى، أنا لسه ما نفذتش حاجة فعليًا، فمش هقولك إنها خلصت. قول «كمل» وهعملها دلوقتي قدامك، أو وضحلي لو قصدك حاجة تانية."
+    : "Hold on — I haven’t actually done anything yet, so I won’t tell you it’s finished. Say “continue” and I’ll do it right here, or clarify if you meant something else.";
 }
 
 /** True when the text IS the gate's no-evidence replacement (loop already gated). */

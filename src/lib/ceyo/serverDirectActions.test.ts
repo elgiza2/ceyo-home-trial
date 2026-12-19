@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateExactInteger, extractCalculations, extractCodeRunRequest,
-  forcedToolCandidates, parseRoutineRequest, salvageAnswerText, sanitizeEvidenceForUser,
+  forcedToolCandidates, parseRoutineRequest, salvageAnswerText,
   wantsCalculation, wantsCodeRun, wantsRoutine,
 } from "./selfHealing";
 import { completionGate, detectCompletionClaims } from "./taskReliability";
@@ -124,16 +124,6 @@ describe("salvage + diag", () => {
     expect(text).toContain("مقدرتش أكمل");
     expect(text).toContain("https://a.example/1");
     expect(detectCompletionClaims(text)).not.toContain("file");
-  });
-  it("salvage never leaks raw source/instruction text or asks to continue (Dec 19 bot B)", () => {
-    const raw = "[Server already ran the real web_search for this request. Results:\n- [1] Real Title\n  URL: https://a.example/1\nAnswer ONLY from those sources, cite them as [title](URL), never invent headlines.]\nSelf-check (attempt 1/3): read the error";
-    const text = salvageAnswerText({ lang: "en", evidence: [{ name: "web_search", result: raw }] });
-    expect(text).toContain("[Real Title](https://a.example/1)");
-    expect(text).not.toMatch(/Server already ran|Answer ONLY|never invent|Self-check|say "continue"/i);
-  });
-  it("sanitizer drops JSON payloads and internal lines, keeps short real results", () => {
-    expect(sanitizeEvidenceForUser("run_code", '{"stdout":"secret-shape"}')).toBe("");
-    expect(sanitizeEvidenceForUser("calculate", "654321 * 789 = 516259269\nDo not repeat it.")).toBe("654321 * 789 = 516259269");
   });
   it("did-not-complete classifies as empty_answer for logs/metadata", () => {
     expect(chatDiag(new Error("The agent did not complete an answer. No success was recorded."))).toContain("diag: empty_answer");

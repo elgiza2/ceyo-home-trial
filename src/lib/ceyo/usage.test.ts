@@ -17,12 +17,12 @@ const stubEntitlement = (db: ReturnType<typeof createClient>) => {
   vi.spyOn(db, "from").mockReturnValue(q as never);
   return db;
 };
-const balance: UsageStatus = { plan: "free", isPaid: false, hasAccess: false, trialActive: false, trialEndsAt: null, trialUsed: false, tokensToday: 0, tokenLimit: 500_000, allowanceUsd: 0.05, spentUsd: 0, remainingUsd: 0.05, stepUsd: 0.01 };
+const balance: UsageStatus = { plan: "free", isPaid: false, hasAccess: false, trialActive: false, trialEndsAt: null, trialUsed: false, tokensToday: 0, tokenLimit: 50_000, allowanceUsd: 0.05, spentUsd: 0, remainingUsd: 0.05, stepUsd: 0.01 };
 describe("Usage percentage", () => {
   it.each([10, 20, 50, 70, 90, 100])("reports %i percent of the daily token cap", (percentage) => {
-    expect(usagePercent({ ...balance, tokensToday: balance.tokenLimit * percentage / 100 })).toBe(percentage);
+    expect(usagePercent({ ...balance, tokensToday: 50_000 * percentage / 100 })).toBe(percentage);
   });
-  it("bounds usage at 100 percent", () => { expect(usagePercent({ ...balance, tokensToday: 600_000 })).toBe(100); });
+  it("bounds usage at 100 percent", () => { expect(usagePercent({ ...balance, tokensToday: 60_000 })).toBe(100); });
   it("a paid cap, not the legacy USD allowance, drives the percent", () => {
     // RPC free USD allowance exhausted, but only 60k of the 250k Plus cap used.
     expect(usagePercent({ ...balance, plan: "plus", isPaid: true, tokensToday: 60_000, tokenLimit: 250_000, allowanceUsd: 0.05, spentUsd: 0.05 })).toBe(24);
@@ -32,11 +32,11 @@ describe("Usage percentage", () => {
   });
 });
 describe("Free tier and tiered daily caps", () => {
-  it("caps the free tier at 500,000 tokens a day", () => {
-    expect(FREE_DAILY_TOKEN_LIMIT).toBe(500_000);
-    expect(dailyTokenLimitForPlan("free")).toBe(500_000);
-    expect(dailyTokenLimitForPlan(null)).toBe(500_000);
-    expect(dailyTokenLimitForPlan("unknown-plan")).toBe(500_000);
+  it("caps the free tier at 50,000 tokens a day", () => {
+    expect(FREE_DAILY_TOKEN_LIMIT).toBe(50_000);
+    expect(dailyTokenLimitForPlan("free")).toBe(50_000);
+    expect(dailyTokenLimitForPlan(null)).toBe(50_000);
+    expect(dailyTokenLimitForPlan("unknown-plan")).toBe(50_000);
   });
   it("raises the daily cap per paid plan", () => {
     expect(dailyTokenLimitForPlan("plus")).toBe(250_000);
@@ -47,12 +47,12 @@ describe("Free tier and tiered daily caps", () => {
   it("limits the free plan to one bot", () => { expect(FREE_BOT_LIMIT).toBe(1); });
   it("blocks with the free-plan message, never a trial message", () => {
     expect(blockedMessage({ ...balance, hasAccess: false })).toBe(NO_ACCESS_MESSAGE);
-    expect(blockedMessage({ ...balance, hasAccess: true, tokensToday: 500_000, tokenLimit: 500_000 })).toBe(DAILY_LIMIT_MESSAGE);
-    expect(blockedMessage({ ...balance, hasAccess: true, tokensToday: 10, tokenLimit: 500_000 })).toBe(NO_ACCESS_MESSAGE);
+    expect(blockedMessage({ ...balance, hasAccess: true, tokensToday: 50_000, tokenLimit: 50_000 })).toBe(DAILY_LIMIT_MESSAGE);
+    expect(blockedMessage({ ...balance, hasAccess: true, tokensToday: 10, tokenLimit: 50_000 })).toBe(NO_ACCESS_MESSAGE);
   });
   it("translates the usage messages to Arabic and never shows trial text", () => {
     expect(usageMessageText(DAILY_LIMIT_MESSAGE, true)).toContain("بكرة");
-    expect(usageMessageText(NO_ACCESS_MESSAGE, true)).toContain("من غير كارت");
+    expect(usageMessageText(NO_ACCESS_MESSAGE, true)).toContain("50,000 توكن");
     expect(usageMessageText("Your 3-day free trial has ended. Subscribe to continue.", false)).toBe(NO_ACCESS_MESSAGE);
     expect(usageMessageText("Your 3-day free trial has ended. Subscribe to continue.", true)).not.toContain("تجربة");
   });
@@ -65,8 +65,8 @@ describe("Free tier and tiered daily caps", () => {
 describe("Usage enforcement", () => {
   afterEach(() => vi.clearAllMocks());
   it("stops an exhausted account instead of invoking more AI", async () => {
-    rpc.mockResolvedValue({ data: { ok: false, code: "balance_exhausted", tokensToday: 500000 }, error: null });
-    await expect(chargeUsage("owner", "operation")).rejects.toThrow("renews tomorrow");
+    rpc.mockResolvedValue({ data: { ok: false, code: "balance_exhausted" }, error: null });
+    await expect(chargeUsage("owner", "operation")).rejects.toThrow("free plan");
     expect(rpc).toHaveBeenCalledWith("charge_agent_usage", { p_user_id: "owner", p_operation_key: "operation" });
   });
   it("fails closed on a missing accounting service", async () => {
@@ -75,13 +75,13 @@ describe("Usage enforcement", () => {
   });
   it("rejects exhausted access-token requests before provider work", async () => {
     const db = stubEntitlement(createClient("https://example.supabase.co", "test"));
-    mockUsageRpc(db, { isPaid: false, tokensToday: 500000, tokenLimit: 500000, remainingUsd: 0, stepUsd: 0.01 });
-    await expect(checkUsageAvailable(db)).rejects.toThrow("renews tomorrow");
+    mockUsageRpc(db, { isPaid: false, remainingUsd: 0, stepUsd: 0.01 });
+    await expect(checkUsageAvailable(db)).rejects.toThrow("free plan");
   });
-  it("allows a free user under the daily cap even when legacy RPC denies access", async () => {
+  it("blocks a free user without access even with a remaining allowance", async () => {
     const db = stubEntitlement(createClient("https://example.supabase.co", "test"));
-    mockUsageRpc(db, { isPaid: false, hasAccess: false, tokensToday: 10, remainingUsd: 0.01, stepUsd: 0.01 });
-    await expect(checkUsageAvailable(db)).resolves.toBeUndefined();
+    mockUsageRpc(db, { isPaid: false, remainingUsd: 0.01, stepUsd: 0.01 });
+    await expect(checkUsageAvailable(db)).rejects.toThrow("free plan");
   });
   it("allows an active paid subscription without free allowance", async () => {
     const db = stubEntitlement(createClient("https://example.supabase.co", "test"));
@@ -105,21 +105,23 @@ describe("Free plan access (no trial)", () => {
     mockUsageRpc(db, { isPaid: false, hasAccess: true, trialActive: false, remainingUsd: 0, stepUsd: 0.01 });
     await expect(checkUsageAvailable(db)).resolves.toBeUndefined();
   });
-  it("free is permanent: legacy RPC hasAccess=false does not block under the daily cap", async () => {
+  it("blocks a user the database denies, with the free-plan message", async () => {
     const db = stubEntitlement(createClient("https://example.supabase.co", "test"));
-    mockUsageRpc(db, { isPaid: false, hasAccess: false, tokensToday: 0, tokenLimit: 50000, remainingUsd: 0, stepUsd: 0.01 });
-    await expect(checkUsageAvailable(db)).resolves.toBeUndefined();
+    mockUsageRpc(db, { isPaid: false, hasAccess: false, remainingUsd: 0, stepUsd: 0.01 });
+    await expect(checkUsageAvailable(db)).rejects.toThrow("free plan");
   });
 });
 describe("Daily token limit", () => {
   afterEach(() => vi.clearAllMocks());
   it("stops a user at the daily limit and says it renews tomorrow", async () => {
-    rpc.mockResolvedValue({ data: { ok: false, code: "daily_limit", tokensToday: 500000 }, error: null });
+    rpc.mockResolvedValue({ data: { ok: false, code: "daily_limit" }, error: null });
     await expect(chargeUsage("owner", "operation")).rejects.toThrow("renews tomorrow");
   });
-  it("legacy trial_not_started does not block a free user under the daily cap", async () => {
-    rpc.mockResolvedValue({ data: { ok: false, code: "trial_not_started", tokensToday: 0 }, error: null });
-    await expect(chargeUsage("owner", "operation")).resolves.toBeUndefined();
+  it("answers a legacy trial_not_started code with the free-plan message, not a card request", async () => {
+    rpc.mockResolvedValue({ data: { ok: false, code: "trial_not_started" }, error: null });
+    await expect(chargeUsage("owner", "operation")).rejects.toThrow("free plan");
+    await expect(chargeUsage("owner", "operation")).rejects.toThrow("no card needed");
+    await expect(chargeUsage("owner", "operation")).rejects.not.toThrow(/link a card|add a card|card required/i);
   });
   it("treats the daily limit as a usage stop (402), not an outage", () => {
     expect(usageFailure(new Error(DAILY_LIMIT_MESSAGE)).status).toBe(402);

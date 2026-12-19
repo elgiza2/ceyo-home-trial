@@ -124,11 +124,6 @@ export async function chargeUsage(userId: string, operationKey: string): Promise
       const paid = await paidCapState(supabaseAdmin, userId, data as Record<string, unknown>);
       if (paid?.hasRoom) return;
       if (paid) throw new Error(DAILY_LIMIT_MESSAGE);
-      // Free is permanent: legacy charge RPC refuses free accounts as
-      // trial/no-access. Allow while under the free daily cap.
-      const freeTokens = num((data as Record<string, unknown>).tokensToday) ?? await readTokensToday(supabaseAdmin, userId).catch(() => null);
-      if (freeTokens !== null && freeTokens < PLAN_DAILY_TOKEN_LIMITS.free) return;
-      if (freeTokens !== null) throw new Error(DAILY_LIMIT_MESSAGE);
       if (code === "trial_ended") throw new Error(TRIAL_ENDED_MESSAGE);
       if (code === "daily_limit" || code === "quota_exceeded" || code === "limit_reached") throw new Error(DAILY_LIMIT_MESSAGE);
       throw new Error(NO_ACCESS_MESSAGE);
@@ -147,17 +142,10 @@ export async function recordDailyTokens(userId: string, tokens: number): Promise
   // wipe out a user's whole day in one record. The old ceiling was a full
   // top-tier day: one bad figure ended anyone's day. A real metered step
   // (visible output + bounded reasoning + new input) stays far below this.
-  // Chunked: one call/step stays capped, but a long voice call legitimately
-  // exceeds one step ceiling and must count in full, not truncate silently.
-  let remaining = Math.ceil(tokens);
-  while (remaining > 0) {
-    const chunk = Math.min(remaining, MAX_STEP_TOKENS);
-    const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: chunk });
-    // Supabase returns errors instead of throwing; ignoring this silently
-    // undercounted the daily limit whenever the RPC failed.
-    if (error) throw new Error("Could not record usage.");
-    remaining -= chunk;
-  }
+  const { error } = await supabaseAdmin.rpc("record_trial_tokens", { p_user: userId, p_tokens: Math.min(Math.ceil(tokens), MAX_STEP_TOKENS) });
+  // Supabase returns errors instead of throwing; ignoring this silently
+  // undercounted the daily limit whenever the RPC failed.
+  if (error) throw new Error("Could not record usage.");
 }
 
 export type Entitlement = { rows: SubscriptionRow[]; profilePlan: string | null; profileTrialEndsAt: string | null };
