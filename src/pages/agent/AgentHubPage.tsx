@@ -321,7 +321,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     setBusy(true);
     setFormError("");
     try {
-      const payload = { name: value.name, description: value.description, prompt: value.prompt, color: value.color, voiceSettings: value.voice };
+      const payload = { name: value.name, description: value.description, prompt: value.prompt, color: value.color, voiceSettings: value.voice, look: value.look };
       const result = initial ? await agentApi.updateAgent(initial.id, payload) : await agentApi.createAgent(payload);
       if (initial) workspace.updateAgent(result.agent); else workspace.addAgent(result.agent);
       const id = result.agent.id;

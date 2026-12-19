@@ -114,16 +114,13 @@ export function AgentForm({
         <div className="gx-create-preview"><BotAvatar agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} /></div>
         <input className="gx-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
         {title !== "" && <p className="st-field-label">{ar ? "الشكل" : "Shape"}</p>}
-        <style>{".gx-create .gx-shapes{grid-template-columns:repeat(4,1fr)!important}"}</style>
         <div className="gx-shapes">{BOT_SHAPES.map((s) => (
-          <button type="button" key={s.id} aria-label={s.id} data-active={shape === s.id} onClick={() => { setShape(s.id); setHex(s.defaultHex); }}>
-            <BotAvatar agent={{ name: s.id, color: "mono", isDefault: false }} look={{ shape: s.id, hex: shape === s.id ? hex : s.defaultHex }} size={40} />
+          <button type="button" key={s.id} aria-label={s.id} data-active={shape === s.id} onClick={() => setShape(s.id)}>
+            <BotAvatar agent={{ name: s.id, color: "mono", isDefault: false }} look={{ shape: s.id, hex }} size={40} />
           </button>
         ))}</div>
         {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
-        <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={`${c.hex}-${c.agent}`} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
-        {title !== "" && <p className="st-field-label">Persona</p>}
-        {title !== "" && <textarea className="cx-persona" dir="auto" maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="How should this bot behave? e.g. A friendly fitness coach who answers in short, motivating messages." aria-label="Persona" />}
+        <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
       </div>
       {error && <p className="gx-error" role="alert">{userErrorText(error)}</p>}
       <div className="gx-create-foot"><button type="button" className="gx-create-cta" disabled={!ok} onClick={submit}>{busy ? "…" : cta || (initial ? (ar ? "حفظ" : "Save") : (ar ? "إنشاء" : "Create"))}</button></div>

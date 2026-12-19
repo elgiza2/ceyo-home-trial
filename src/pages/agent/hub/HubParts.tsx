@@ -26,12 +26,14 @@ export function BotAvatar({
   className = "",
   look,
 }: {
-  agent: Pick<AgentInfo, "name" | "color" | "isDefault"> & { id?: string };
+  agent: Pick<AgentInfo, "name" | "color" | "isDefault" | "look"> & { id?: string };
   size?: number;
   state?: OrbState;
   className?: string;
   look?: BotLook;
 }) {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((n) => n + 1); window.addEventListener("ceyo-bot-look", f); return () => window.removeEventListener("ceyo-bot-look", f); }, []);
   const raw = look || lookFor(agent);
   const resolved = { ...raw, shape: normalizeBotShape(raw.shape) };
   return (

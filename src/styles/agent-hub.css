@@ -475,6 +475,6 @@ html[data-theme="light"] .agent-hub {
   .agent-hub[data-content-open="true"] .hub-content .cx-sub { min-height: 100dvh; }
 }
 
-.hub-bot-img{display:block;object-fit:contain;animation:hub-bot-float 3.2s ease-in-out infinite}
+.hub-bot-avatar:has(.hub-bot-img){background:var(--look-fill);border-radius:50%}.hub-bot-img{display:block;object-fit:contain;animation:hub-bot-float 3.2s ease-in-out infinite}
 @keyframes hub-bot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
 @media (prefers-reduced-motion:reduce){.hub-bot-img{animation:none}}
