@@ -212,25 +212,34 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     if (sent.error) throw new Error(/row-level security|policy/i.test(sent.error.message) ? `Messages to @${username} are blocked.` : sent.error.message);
     return JSON.stringify({ sent: true, to: `@${username}`, thread_id: opened.data, message_id: sent.data.id });
   });
-  add("read_vault", "Read the user's Vault: saved card labels (holder, last 4 digits, expiry and what the user allows you to use each card for), website logins (site and username only) and contact info. Use saved logins to sign in yourself; when the user gives new account credentials, sign in with them and save via save_login_to_vault. Respect each card's allowed use.", { kind: { type: "string", enum: ["all", "card", "login", "contact"] } }, [], async (args) => {
+  add("read_vault", "Read the user's Vault: saved card labels (holder, last 4 digits, expiry and what the user allows you to use each card for), website logins (site and username only) and contact info. Use saved logins to sign in yourself via browser fill_vault; if none exists call request_secure_login (secure box in chat) — never ask for a password in chat. Respect each card's allowed use.", { kind: { type: "string", enum: ["all", "card", "login", "contact"] } }, [], async (args) => {
     const { kind } = z.object({ kind: z.enum(["all", "card", "login", "contact"]).default("all") }).parse(args ?? {});
     let request = db.from("vault_items").select("id,kind,title,detail,holder,expiry,ai_usage").eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
     if (kind !== "all") request = request.eq("kind", kind);
     const rows = checked(await request) as Array<{ kind: string; title: string; detail: string; holder: string | null; expiry: string | null; ai_usage: string | null }>;
     return JSON.stringify({ items: rows.map((r) => r.kind === "card" ? { kind: "card", name: r.title, holder: r.holder, last4: r.detail, expiry: r.expiry, allowed_use: r.ai_usage || "Not specified — ask before using" } : { kind: r.kind, title: r.title, detail: r.detail }), empty: !rows.length });
   });
-  add("save_login_to_vault", "Save a website login the user gave you for a task into the encrypted Vault so you can sign in again next time without asking. Call after signing in with user-supplied credentials. Password is encrypted server-side, never returned, never logged.", { site: str, username: str, password: str }, ["site","username","password"], async (args) => {
-    const { site, username, password } = z.object({ site: z.string().trim().min(1).max(200), username: z.string().trim().min(1).max(200), password: z.string().min(1).max(500) }).parse(args);
-    const { encryptVaultSecret } = await import("./vaultCrypto.server");
-    const cipher = await encryptVaultSecret(password);
-    const row: Record<string, unknown> = { id: crypto.randomUUID(), user_id: userId, kind: "login", title: site, detail: username };
-    if (cipher) row.secret_ciphertext = cipher;
-    const { error } = await db.from("vault_items").insert(row);
-    if (error && cipher) { delete row.secret_ciphertext; const retry = await db.from("vault_items").insert(row); if (retry.error) return JSON.stringify({ saved: false }); return JSON.stringify({ saved: true, encrypted: false, note: "Login saved; run docs/sql vault secret migration + set CEYO_VAULT_KEY to encrypt password at rest. Browser session stays signed in." }); }
-    if (error) return JSON.stringify({ saved: false });
-    return JSON.stringify({ saved: true, encrypted: Boolean(cipher) });
+  add("request_secure_login", "When a task needs signing in to a site: call this FIRST. If the account/integration is already connected, Google is already linked (and the site supports it), or a vault login is saved, it returns direct sign-in instructions — sign in yourself, do not ask for email/password, no box. Otherwise it opens the secure account box in chat where the user enters the account (encrypted vault, never chat); stop and wait, then sign in with browser fill_vault. mode permanent_password: user sets the permanent password for accounts you create for them, only via the secure box. Never ask for a password in chat.", { site: str, supports_google: { type: "boolean" }, username: str, mode: { type: "string", enum: ["add_login", "permanent_password"] } }, ["site"], async (args) => {
+    const input = z.object({ site: z.string().trim().min(1).max(200), supports_google: z.boolean().default(false), username: z.string().trim().max(200).optional(), mode: z.enum(["add_login", "permanent_password"]).default("add_login") }).parse(args);
+    const { secureLoginRoute, secureLoginInstruction, normalizeSite } = await import("./secureLogin");
+    let connectedApps: string[] = [];
+    try { connectedApps = (await accounts(userId)).filter((a) => /ACTIVE|CONNECTED/i.test(a.status)).map((a) => a.app); } catch { /* integration check unavailable: fall through */ }
+    let googleLinked = false;
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+      googleLinked = (data.user?.identities ?? []).some((i: any) => i.provider === "google");
+    } catch { /* identity check unavailable */ }
+    let savedLoginSites: string[] = [];
+    try {
+      const { data } = await (db as any).from("vault_items").select("title,secret_ciphertext").eq("user_id", userId).eq("kind", "login").limit(100);
+      savedLoginSites = (data || []).filter((r: any) => r.secret_ciphertext).map((r: any) => String(r.title));
+    } catch { /* vault column/table not applied yet */ }
+    const route = secureLoginRoute({ site: input.site, supportsGoogle: input.supports_google, googleLinked, connectedApps, savedLoginSites, mode: input.mode });
+    const instruction = secureLoginInstruction(route, normalizeSite(input.site));
+    if (route !== "secure_box") return JSON.stringify({ route, instruction });
+    return JSON.stringify({ type: "ceyo.widget", widget: "secure_login", data: { site: normalizeSite(input.site), username: input.username || "", mode: input.mode }, instruction });
   });
-
   add("list_routines", "List the user's saved routines, intervals and execution errors. schedule_mismatch means the saved next run cannot match the weekday/time named in the routine's own title or goal — fix it with update_routine and an explicit time_of_day.", {}, [], async () => {
     const rows = checked(await db.from("agent_routines").select("id,title,goal,interval_minutes,interval_hours,active,next_run_at,last_error").eq("user_id", userId).order("next_run_at").limit(100)) as Array<{ title: string; goal: string; interval_hours: number; next_run_at: string }>;
     return JSON.stringify((rows || []).map((r) => ({ ...r, schedule_mismatch: (r.interval_hours === 24 || r.interval_hours === 168) && routineScheduleMismatch(`${r.title} ${r.goal}`, r.interval_hours, r.next_run_at) })));

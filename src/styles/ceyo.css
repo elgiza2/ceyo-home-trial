@@ -978,3 +978,5 @@ html[data-theme="light"] .cx-handoff-head b{color:#111}
 .cx-computer-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:14.5px;font-weight:600}
 .cx-computer-site{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.75);font-size:14px}
 .cx-computer-full .cx-computer-frame{flex:1;width:100%;aspect-ratio:auto;margin:0;border-radius:0}
+
+.cx-secure-field{display:grid;gap:6px;margin-top:12px;color:rgba(255,255,255,.75);font-size:13px}.cx-secure-field input{min-height:44px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06);color:#fff;padding:0 14px;font-size:15px;outline:none}.cx-secure-field input:focus{border-color:rgba(255,255,255,.45)}

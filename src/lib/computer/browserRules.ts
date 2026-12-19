@@ -41,7 +41,7 @@ export function withBrowserTimeout<T>(work: Promise<T>, ms = BROWSER_STEP_TIMEOU
 }
 
 export const browserAction = z.object({
-  action: z.enum(["navigate", "read", "click", "fill", "press", "login", "look", "show_user", "open_internal", "click_at", "type_text"]),
+  action: z.enum(["navigate", "read", "click", "fill", "press", "login", "look", "show_user", "click_at", "type_text", "fill_vault"]),
   x: z.number().int().min(0).max(4000).optional(),
   y: z.number().int().min(0).max(4000).optional(),
   question: z.string().max(1000).optional(),
@@ -201,7 +201,7 @@ export function secretFieldRefusal(input: BrowserActionInput): string | null {
   if (!["fill", "type_text"].includes(input.action)) return null;
   const label = `${input.selector ?? ""} ${input.question ?? ""}`;
   if (!SECRET_FIELD.test(label)) return null;
-  return "Do not type passwords, one-time codes or card details yourself, and never ask the user to send them in chat. Call login (or show_user) with this page's URL so the user enters it in the live browser window, then continue after they tap I'm done.";
+  return "Do not type passwords, one-time codes or card details yourself, and never ask the user to send them in chat. For a password: if a saved vault login exists use browser fill_vault (server-side); else call request_secure_login to open the secure account box in chat. One-time codes/cards: call login/show_user for the live window.";
 }
 
 /**
