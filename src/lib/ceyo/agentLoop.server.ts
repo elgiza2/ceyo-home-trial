@@ -1212,7 +1212,17 @@ async function runLoopCore(
     // ledger's done/not-done line appended. Handoffs (approval/login/
     // question cards) are not completion claims and pass untouched.
     const gated = keepProgress ? null : completionGate({ text: cleanReplyText(final), ledger: toolLedger, actionAsk: actionAsk || Boolean(slice), lang: taskLang(lastUserText) });
-    const base = gated ? gated.text : cleanReplyText(final);
+    let base = gated ? gated.text : cleanReplyText(final);
+    // Last line of defence: a promise-only final that survived every nudge
+    // with no successful execution tool behind it (search/read/plan do not
+    // count) must not stand as if work is underway — say plainly it has
+    // not been executed yet.
+    if (!keepProgress && looksLikeContinuationPromise(base)
+      && !toolLedger.some((r) => r.status === "ok" && !["web_search", "news_search", "read_url", "search_documents", "update_plan", "ask_user", "find_tools", "find_skills", "load_skill"].includes(r.name))) {
+      base += /[\u0600-\u06FF]/.test(base) || taskLang(lastUserText) === "ar"
+        ? "\n\nلسه ما اتنفذش فعليًا لحد دلوقتي — قولي أكمل وأبدأ التنفيذ على طول."
+        : "\n\nThis has not actually been executed yet — tell me to continue and I will start right away.";
+    }
     // Deterministic citations: when search/read tools returned sources and
     // the answer links none of them, append the sources list ourselves —
     // both to the returned/saved text AND as a transcript event, because
@@ -2000,14 +2010,18 @@ async function runLoopCore(
       // actually continue; if everything is truly done it marks the plan
       // [x] and delivers the final. Bounded (2) and never on the last steps.
       const openPlan = unfinishedPlanSteps(plan);
-      if (!steer.length && unfinishedNudges < 2 && text.trim() && left > 2 && stepTools.length > 0 && !pendingAsks.length
-        && (actionAsk || bigTask || slice)
-        && (((openPlan.length > 0 && planTouched && toolsUsed > 0)) || looksLikeContinuationPromise(text))
+      // A promise-only final triggers this gate on its own, whatever the
+      // last user words looked like: live Dec 19 the user only corrected a
+      // name ("Vercal"), so actionAsk/bigTask were false, search had run
+      // (toolsUsed>0, so the action nudge was skipped too) and "هبدأ…
+      // وأبلغك بالنتيجة" was accepted as the final — twice, nothing done.
+      if (!steer.length && unfinishedNudges < 3 && text.trim() && left > 2 && stepTools.length > 0 && !pendingAsks.length
+        && (((actionAsk || bigTask || slice) && openPlan.length > 0 && planTouched && toolsUsed > 0) || looksLikeContinuationPromise(text))
         && !looksLikeGiveUp(text)) {
         unfinishedNudges++;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: `[Not finished yet: ${openPlan.length ? `your plan still has unchecked deliverables (${openPlan.join("; ")}). ` : ""}Do not stop at a progress note or a promise. Continue NOW with your tools, finish every remaining part of the original request, mark plan steps [x] with update_plan as they finish, and only then give the final answer with the finished result/artifact. If a part is truly blocked, try a different route first, then state that one blocker plainly in the final.]` });
+        messages.push({ role: "user", content: `[Not finished yet: ${openPlan.length ? `your plan still has unchecked deliverables (${openPlan.join("; ")}). ` : ""}Do not stop at a progress note or a promise — saying you will start, link, deploy or report back is NOT doing it. Execute NOW with your tools in this same turn (searching/reading alone does not count as execution), verify the real result from the tool output, finish every remaining part of the original request, mark plan steps [x] with update_plan as they finish, and only then give the final answer with the finished, verified result/artifact. If a part is truly blocked, try a different route first, then state that one blocker plainly in the final.]` });
         continue;
       }
       if (!steer.length && !verified && toolsUsed > 0 && text.trim() && left > 1) {

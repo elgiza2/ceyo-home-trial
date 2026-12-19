@@ -243,7 +243,7 @@ export function capToolResultForModel(result: string, max = 12_000): string {
   return `${result.slice(0, head)}\n…[tool output truncated: ${result.length} chars total; narrow the query or read a specific part if you need more]…\n${result.slice(-(max - head))}`;
 }
 
-export const PLANNING_RULES = `Think, act, observe and verify internally until the goal is delivered. Speak naturally like a friend: one short sentence before substantial external work, then separate updates only for real discoveries or a change of approach. Never narrate tools, execution steps/counts or internal provider/fetching costs unless explicitly asked. Ordinary conversation, lookups and short requests need no plan or task card. For genuinely large multi-part work, call update_plan FIRST with 3-5 short deliverables (real deliverable names, not tools), then work through it, marking finished steps [x] by calling update_plan again. Use the most suitable available tool; do not force simple work into start_long_task. When an action fails, inspect the cause and switch to a genuinely different route (browser fails -> read_url/web_search/http_request; read_url fails -> browser or another source; a connected app fails -> the service's own site in the browser or connect_app; code fails -> a different approach, not the same code again; an Apify Actor fails -> another Actor or find_tools) — try at least 2 distinct routes before reporting any blocker, and never replay a write with an unknown outcome or repeat an exact call that already failed repeatedly. Verify before claiming completion. Ask the user ONLY when the answer would change the outcome: a different recipient, amount, date, a public or irreversible result, a cost, or a needed sign-in/approval. Everything else: pick a sensible default, mention it in one short line, and keep going. When you truly must ask, batch every open question into ONE ask_user call. Explain real user purchases and necessary payments honestly. Final answer: the result itself, short and friendly, with descriptively named links/files and unfinished parts stated plainly.`;
+export const PLANNING_RULES = `Think, act, observe and verify internally until the goal is delivered. Speak naturally like a friend: one short sentence before substantial external work, then separate updates only for real discoveries or a change of approach. Never narrate tools, execution steps/counts or internal provider/fetching costs unless explicitly asked. Ordinary conversation, lookups and short requests need no plan or task card. For genuinely large multi-part work, call update_plan FIRST with 3-5 short deliverables (real deliverable names, not tools), then work through it, marking finished steps [x] by calling update_plan again. Use the most suitable available tool; do not force simple work into start_long_task. When an action fails, inspect the cause and switch to a genuinely different route (browser fails -> read_url/web_search/http_request; read_url fails -> browser or another source; a connected app fails -> the service's own site in the browser or connect_app; code fails -> a different approach, not the same code again; an Apify Actor fails -> another Actor or find_tools) — try at least 2 distinct routes before reporting any blocker, and never replay a write with an unknown outcome or repeat an exact call that already failed repeatedly. Never end a turn on a promise ("I'll start/link/deploy/report back", "هبدأ… وأبلغك بالنتيجة"): execute with tools in the same turn and verify the result, or state the one real blocker plainly. Verify before claiming completion. Ask the user ONLY when the answer would change the outcome: a different recipient, amount, date, a public or irreversible result, a cost, or a needed sign-in/approval. Everything else: pick a sensible default, mention it in one short line, and keep going. When you truly must ask, batch every open question into ONE ask_user call. Explain real user purchases and necessary payments honestly. Final answer: the result itself, short and friendly, with descriptively named links/files and unfinished parts stated plainly.`;
 
 /** Big multi-part work starts with a short plan, before any other tool. */
 export const BIG_TASK_PLAN_DIRECTIVE = "This is big multi-part work: before any other tool (asking the user or an approval card excepted), call update_plan with 3-5 short deliverables — the real things you will hand over, not tool names or execution steps. Then start on the first one and mark each [x] as it finishes.";
@@ -280,12 +280,18 @@ export function unfinishedPlanSteps(plan: readonly string[]): string[] {
  *  the task mid-way with nothing done after it. */
 export function looksLikeContinuationPromise(text: string): boolean {
   const t = (text || "").trim();
-  if (!t || t.length > 900) return false;
-  const tail = t.slice(-400);
-  return /\b(?:now|next|then|first),?\s+i(?:'ll| will| am going to|'m going to)\s+(?:search|look|check|open|read|run|create|build|write|make|generate|send|fetch|compare|analy[sz]e|start|continue|proceed|gather|collect|prepare|finish|complete)\b/i.test(tail)
-    || /\bi(?:'ll| will)\s+(?:now\s+)?(?:search|look into|check|open|read|run|create|build|write|make|generate|send|fetch|compare|analy[sz]e|gather|collect|prepare|finish|complete)\b[^.!?]*[.!…]?\s*$/i.test(tail)
-    || /(?:دلوقتي|الآن|بعد كده|بعدين|أولاً|اولا)\s+(?:ه|سأ|سوف\s+أ)(?:بحث|دور|شوف|فتح|قرأ|قرا|شغل|عمل|كتب|جهز|حضر|بدأ|بدا|كمل|راجع|قارن|حلل|جمع)/.test(tail)
-    || /(?:هبدأ|هبدا|سأبدأ|هكمل|سأكمل|هبحث|سأبحث|هدور|هشوف|هعمل|سأعمل|هجهز|هراجع)\b[^.!؟?]*[.!…]?\s*$/.test(tail);
+  if (!t || t.length > 1600) return false;
+  const tail = t.slice(-600);
+  // NOTE: no \b around Arabic — JS \b is ASCII-only, so "هبدأ " never
+  // matched and a promise-only final ("هبدأ في الخطوات دي دلوقتي وأبلغك
+  // بالنتيجة فور انتهائها", live Dec 19, twice) ended the task with
+  // nothing executed.
+  return /\b(?:now|next|then|first),?\s+i(?:'ll| will| am going to|'m going to)\s+(?:search|look|check|open|read|run|create|build|write|make|generate|send|fetch|compare|analy[sz]e|start|continue|proceed|gather|collect|prepare|finish|complete|link|connect|deploy|publish|upload|set up)\b/i.test(tail)
+    || /\bi(?:'ll| will)\s+(?:now\s+)?(?:search|look into|check|open|read|run|create|build|write|make|generate|send|fetch|compare|analy[sz]e|gather|collect|prepare|finish|complete|link|connect|deploy|publish|upload|start|begin|report back|let you know)\b[^.!?]*[.!…]?\s*$/i.test(tail)
+    || /\b(?:i(?:'ll| will)\s+)?(?:report back|let you know)\b[^.!?]*(?:when|once|as soon as)\b/i.test(tail)
+    || /(?:دلوقتي|الآن|بعد كده|بعدين|أولاً|اولا|فورًا|فورا)\s+(?:ه|سأ|سوف\s+أ)(?:بحث|دور|شوف|فتح|قرأ|قرا|شغل|عمل|كتب|جهز|حضر|بدأ|بدا|كمل|راجع|قارن|حلل|جمع|ربط|نشر|رفع|نفذ|صلح|عدل|بعت|رسل)/.test(tail)
+    || /(?:هبدأ|هبدا|سأبدأ|سوف أبدأ|أبدأ الآن|هكمل|سأكمل|هبحث|سأبحث|هدور|هشوف|هعمل|سأعمل|هجهز|سأجهز|هراجع|هربط|سأربط|أربط|هنشر|سأنشر|هنفذ|سأنفذ|هرفع|سأرفع|هشغل|سأشغل|هصلح|هعدل|هبعت|سأرسل)/.test(tail)
+    || /(?:أبلغك|هبلغك|سأبلغك|أوافيك|هوافيك|سأوافيك|أقولك|هقولك)[^.!؟?]*(?:النتيجة|فور|لما|أول ما|عند الانتهاء|انتهائها|تخلص|يخلص)/.test(tail);
 }
 
 /** Long / explicitly multi-step work: server-direct shortcuts (one search
@@ -542,7 +548,7 @@ export function extractCalculations(text: string): string[] {
   for (const m of t.matchAll(chain)) {
     const raw = m[1].trim();
     if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(raw.replace(/\s/g, ""))) continue; // a date
-    const operands = raw.match(/\d+(?:\.\d+)?/g) ?? [];
+    const operands: string[] = raw.match(/\d+(?:\.\d+)?/g) ?? [];
     const big = operands.some((o) => o.replace(".", "").length >= 4);
     if (!hasVerb && !big && !raw.includes("^")) continue;
     push(raw.replace(/×/g, "*").replace(/÷/g, "/").replace(/\bx\b/gi, "*"));
@@ -699,11 +705,48 @@ export function parseRoutineRequest(text: string): RoutineRequest | null {
   };
 }
 
+/** Internal instruction/directive lines that must NEVER reach the user.
+ *  Live Dec 19: a failed final step dumped raw search evidence — including
+ *  "[Server already ran… Answer ONLY from those sources…]" instruction
+ *  text — straight into chat. Evidence is sanitized line-by-line here. */
+const INTERNAL_LINE = /(server already ran|answer only from|never invent|cite them as|do not (?:call|repeat|claim|present)|not executed|self-check|alternative route|tool output truncated|output shortened|earlier conversation recap|not finished yet|verification|system prompt|tool_call|function_call)/i;
+
+export function sanitizeEvidenceForUser(name: string, result: string): string {
+  let text = stripDataBlobs(String(result ?? ""));
+  // Drop bracketed instruction blocks wholesale: [Server already ran …],
+  // [Not finished yet: …] etc. are directives to the model, not findings.
+  text = text.replace(/\[(?:server already|not finished|earlier conversation|the user just sent)[\s\S]*?\]\s*/gi, "");
+  const lines = text.split("\n").filter((l) => !INTERNAL_LINE.test(l));
+  text = lines.join("\n").trim();
+  if (["web_search", "news_search", "read_url"].includes(name)) {
+    // Search/read evidence renders as a clean source list only — titles
+    // and links the user can open, never the raw result payload.
+    const seen = new Set<string>(); const items: string[] = [];
+    for (const m of text.matchAll(/\[([^\]]{3,160})\]\((https?:\/\/[^)\s]+)\)/g)) {
+      if (seen.has(m[2])) continue; seen.add(m[2]);
+      items.push(`- [${m[1].trim()}](${m[2]})`);
+      if (items.length >= 8) break;
+    }
+    if (items.length < 8) for (const m of text.matchAll(/(?:^|\n)\s*(?:[-*]\s*)?(?:\[\d+\]\s*)?([^\n]{3,160})\n\s*URL:\s*(https?:\/\/\S+)/g)) {
+      if (seen.has(m[2])) continue; seen.add(m[2]);
+      items.push(`- [${m[1].trim()}](${m[2]})`);
+      if (items.length >= 8) break;
+    }
+    if (items.length) return items.join("\n");
+    // No parseable sources: fall through to short cleaned text below.
+  }
+  // Non-search evidence (calculate/run_code/create_routine): short cleaned
+  // result only, JSON payloads never shown raw.
+  if (/^\s*[{[]/.test(text)) return "";
+  return text.slice(0, 1200).trim();
+}
+
 /**
  * Honest salvage answer when the model/provider dies AFTER real tool work
- * succeeded (search+file collapse, live Dec 15): deliver the evidence that
- * exists and say plainly what did not finish — never a bare error that
- * throws away a successful search, and never a completion claim.
+ * succeeded and automatic finalization retries are exhausted: deliver the
+ * sanitized evidence that exists and say plainly what did not finish —
+ * never raw tool/source/instruction text, never a completion claim, and
+ * never "say continue" (resuming is the system's job, not the user's).
  */
 export function salvageAnswerText(input: {
   lang: "ar" | "en";
@@ -712,14 +755,11 @@ export function salvageAnswerText(input: {
 }): string {
   const ar = input.lang === "ar";
   const blocks = input.evidence
-    .filter((e) => e.result.trim())
     .slice(-3)
-    .map((e) => e.result.replace(/\n*\[Server already ran[\s\S]*$/, "").trim().slice(0, 3500));
+    .map((e) => sanitizeEvidenceForUser(e.name, e.result))
+    .filter(Boolean);
   const head = ar
-    ? `معلش، حصلت مشكلة عندي في آخر خطوة ومقدرتش أكمل الصياغة${input.fileRequested ? " ولا أجهز الملف" : ""}، بس الشغل اللي اتعمل فعلًا موجود هنا:\n\n`
-    : `Sorry — something broke on my side at the last step and I couldn't finish the write-up${input.fileRequested ? " or prepare the file" : ""}, but the work that actually got done is here:\n\n`;
-  const tail = ar
-    ? "\n\nقول «كمل» وهكمل من النقطة دي."
-    : "\n\nSay \"continue\" and I'll pick up from here.";
-  return head + blocks.join("\n\n") + tail;
+    ? `معلش، حصلت مشكلة عندي في آخر خطوة ومقدرتش أكمل الصياغة${input.fileRequested ? " ولا أجهز الملف" : ""}، بس اللي اتجمع فعلًا من شغلك موجود هنا:\n\n`
+    : `Sorry — something broke on my side at the last step and I couldn't finish the write-up${input.fileRequested ? " or prepare the file" : ""}, but what I actually gathered for your request is here:\n\n`;
+  return head + blocks.join("\n\n");
 }

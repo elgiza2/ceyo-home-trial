@@ -41,6 +41,11 @@ describe("multi-step detection (server-direct shortcuts must not hijack)", () =>
   it("recognises continuation promises, continuation asks and open plan steps", () => {
     expect(looksLikeContinuationPromise("Found the sources. Now I'll search for the prices.")).toBe(true);
     expect(looksLikeContinuationPromise("لقيت المصادر. دلوقتي هبحث عن الأسعار.")).toBe(true);
+    // Live Dec 19 (twice): promise-only final, Arabic \b never matched.
+    expect(looksLikeContinuationPromise("تمام يا مستر تومي، كنت تقصد منصة Vercel للنشر، وضحت الصورة. عشان أربط مستودع Notcoin Reward Garden بـ Vercel وأبدأ النشر، هجهز البيئة وأربط المشروع بحسابك على Vercel عشان نرفع الكود فوراً. هبدأ في الخطوات دي دلوقتي وأبلغك بالنتيجة فور انتهائها.")).toBe(true);
+    expect(looksLikeContinuationPromise("أنا في انتظار تأكيدك للمنصة الصحيحة لأبدأ التنفيذ الفعلي وأوافيك بالنتيجة الموثقة.")).toBe(true);
+    expect(looksLikeContinuationPromise("I'll link the repo and deploy it, and report back when it is done.")).toBe(true);
+    expect(looksLikeContinuationPromise("تم الربط والنشر، والموقع شغال على الرابط ده.")).toBe(false);
     expect(looksLikeContinuationPromise("Here is the finished report with all the numbers.")).toBe(false);
     expect(looksLikeContinuationAsk("Shall I continue with the rest?")).toBe(true);
     expect(looksLikeContinuationAsk("أكمل الشغل؟")).toBe(true);
@@ -172,5 +177,28 @@ describe("agent loop completion", () => {
       ] });
     expect(work).toHaveBeenCalledTimes(1);
     expect(result).toContain("other route");
+  });
+
+  it("promise-only final after a name correction still executes (live Dec 19)", async () => {
+    setup();
+    const search = vi.fn(async () => "Vercel docs");
+    const work = vi.fn(async () => "linked and deployed, verified live");
+    queueFetch([
+      () => toolReply("web_search", {}, "c0"),
+      () => reply({ content: "تمام، كنت تقصد Vercel. هجهز البيئة وأربط المشروع بحسابك عشان نرفع الكود فوراً. هبدأ في الخطوات دي دلوقتي وأبلغك بالنتيجة فور انتهائها." }),
+      () => toolReply("work_tool", {}, "c2"),
+      () => reply({ content: "تم الربط والنشر واتأكدت إن الموقع شغال." }),
+      () => reply({ content: "تم الربط والنشر واتأكدت إن الموقع شغال." }),
+    ]);
+    const result = await runAgentLoop("Partner",
+      [{ role: "user", content: "اربط المشروع بـ Vercel وانشره" }, { role: "assistant", content: "تقصد Veracle؟" }, { role: "user", content: "Vercal" }],
+      () => {}, new AbortController().signal, async () => [],
+      { extras: [
+        { name: "web_search", def: def("web_search"), run: search },
+        { name: "work_tool", def: def("work_tool"), run: work },
+      ] });
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(result).toContain("تم الربط");
+    expect(result).not.toContain("لسه ما اتنفذش");
   });
 });
