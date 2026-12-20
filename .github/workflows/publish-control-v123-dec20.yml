@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'ceyo-control-landing-main.zip'
+      - 'landing/**'
       - '.github/workflows/publish-control-v123-dec20.yml'
 permissions:
   contents: write
@@ -17,23 +17,17 @@ jobs:
       - name: Publish Ceyo Control v1.2.3 landing to public/control
         run: |
           set -e
-          unzip -l ceyo-control-landing-main.zip
-          rm -rf /tmp/control && mkdir -p /tmp/control
-          unzip -o ceyo-control-landing-main.zip -d /tmp/control >/dev/null
-          find /tmp/control -type f | sort
-          INDEX=$(find /tmp/control -path '*/public/control/index.html' -type f | head -1)
-          if [ -z "$INDEX" ]; then INDEX=$(find /tmp/control -name index.html -type f | sort | head -1); fi
-          echo "index: $INDEX"
-          test -n "$INDEX"
-          grep -q '1.2.3' "$INDEX"
-          grep -qF '$20' "$INDEX"
-          grep -qF '$60' "$INDEX"
-          grep -qF '$120' "$INDEX"
+          find landing -type f | sort
+          test -f landing/index.html
+          test -f landing/ceyo-control.apk
+          grep -q '1.2.3' landing/index.html
+          grep -qF '$20' landing/index.html
+          grep -qF '$60' landing/index.html
+          grep -qF '$120' landing/index.html
           echo 'pricing amounts found:'
-          grep -oE '\$[0-9]+(/month|/year)?' "$INDEX" | sort | uniq -c || true
-          SRC=$(dirname "$INDEX")
+          grep -oE '\$[0-9]+(/month|/year)?' landing/index.html | sort | uniq -c || true
           mkdir -p public/control
-          cp -R "$SRC"/. public/control/
+          cp -R landing/. public/control/
           test -f public/control/index.html
           test -f public/control/ceyo-control.apk
           grep -q '1.2.3' public/control/index.html
@@ -44,10 +38,11 @@ jobs:
           echo "apk sha256: $SHA"
           grep -qi "$SHA" public/control/index.html
           ls -la public/control
-          rm -f ceyo-control-landing-main.zip .github/workflows/publish-control-v123-dec20.yml
+          rm -rf landing
+          rm -f .github/workflows/publish-control-v123-dec20.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A public/control ceyo-control-landing-main.zip .github/workflows/publish-control-v123-dec20.yml
+          git add -A public/control landing .github/workflows/publish-control-v123-dec20.yml
           git status --short
           git diff --cached --stat
           git commit -m 'Publish Ceyo Control v1.2.3 landing to public/control' || exit 0
