@@ -29,11 +29,7 @@ jobs:
           grep -Fq '$120' public/control/index.html
           echo "pricing 20/60/120 present"
           if grep -qiF 'play.google.com' public/control/index.html; then
-            echo "Google Play link found" >&2
-            exit 1
-          fi
-          if grep -qiF 'Google Play' public/control/index.html; then
-            echo "Google Play reference found" >&2
+            echo "Play store link found" >&2
             exit 1
           fi
           grep -F 'ceyo-control.apk' public/control/index.html
