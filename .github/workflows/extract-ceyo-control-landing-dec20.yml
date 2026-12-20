@@ -17,35 +17,26 @@ jobs:
           set -euo pipefail
           rm -rf public/control
           mkdir -p public/control
-          if [ -f landing/index.html ]; then
-            cp -a landing/. public/control/
-          elif [ -f ceyo-control-landing.zip ]; then
-            unzip -l ceyo-control-landing.zip
-            rm -rf /tmp/ceyo-control-extract
-            mkdir -p /tmp/ceyo-control-extract
-            unzip -o ceyo-control-landing.zip -d /tmp/ceyo-control-extract
-            cp -a /tmp/ceyo-control-extract/landing/. public/control/
-          else
-            echo "landing/index.html not found" >&2
-            ls -la
-            exit 1
-          fi
+          cp -a landing/. public/control/
           if [ -f ceyo-control.apk ]; then
             cp -f ceyo-control.apk public/control/ceyo-control.apk
           fi
           test -f public/control/index.html
           test -f public/control/ceyo-control.apk
           ls -lahR public/control
-          echo "Prices found:"
-          grep -oE '\\$[0-9]+' public/control/index.html | sort -u || true
-          grep -q '\\$20' public/control/index.html
-          grep -q '\\$60' public/control/index.html
-          grep -q '\\$120' public/control/index.html
-          if grep -qiE 'play\\.google\\.com|Google Play' public/control/index.html; then
+          grep -Fq '$20' public/control/index.html
+          grep -Fq '$60' public/control/index.html
+          grep -Fq '$120' public/control/index.html
+          echo "pricing 20/60/120 present"
+          if grep -qiF 'play.google.com' public/control/index.html; then
+            echo "Google Play link found" >&2
+            exit 1
+          fi
+          if grep -qiF 'Google Play' public/control/index.html; then
             echo "Google Play reference found" >&2
             exit 1
           fi
-          grep -oE 'href="[^"]*ceyo-control\\.apk[^"]*"' public/control/index.html || true
+          grep -F 'ceyo-control.apk' public/control/index.html
       - name: Generate control route serving the landing
         run: |
           set -euo pipefail
