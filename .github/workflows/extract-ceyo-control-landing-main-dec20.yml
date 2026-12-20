@@ -1,0 +1,45 @@
+name: Extract Ceyo Control landing main
+"on":
+  push:
+    branches: [main]
+    paths: [ceyo-control-landing-main.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract control landing to public/control
+        run: |
+          set -euxo pipefail
+          test -f ceyo-control-landing-main.zip
+          unzip -l ceyo-control-landing-main.zip
+          rm -rf /tmp/control-src && mkdir -p /tmp/control-src
+          unzip -o ceyo-control-landing-main.zip -d /tmp/control-src
+          rm -rf /tmp/control-src/__MACOSX
+          find /tmp/control-src -name .DS_Store -delete
+          if [ -f /tmp/control-src/public/control/index.html ]; then SRC=/tmp/control-src/public/control;
+          elif [ -f /tmp/control-src/control/index.html ]; then SRC=/tmp/control-src/control;
+          elif [ -f /tmp/control-src/index.html ]; then SRC=/tmp/control-src;
+          else SRC=$(dirname "$(find /tmp/control-src -name index.html -printf '%d %p\n' | sort -n | head -1 | cut -d' ' -f2-)"); fi
+          echo "SRC=$SRC"
+          test -f "$SRC/index.html"
+          ls -laR "$SRC"
+          if [ -f public/control/ceyo-control.apk ]; then cp -a public/control/ceyo-control.apk /tmp/ceyo-control.apk.keep; fi
+          rm -rf public/control && mkdir -p public/control
+          cp -a "$SRC"/. public/control/
+          if [ ! -f public/control/ceyo-control.apk ] && [ -f /tmp/ceyo-control.apk.keep ]; then cp -a /tmp/ceyo-control.apk.keep public/control/ceyo-control.apk; fi
+          test -f public/control/index.html
+          ls -laR public/control
+          grep -R -o -E '\\$(20|60|120)' public/control | sort | uniq -c || true
+          grep -R -i 'play.google.com' public/control || echo 'No Google Play link found'
+          rm -f ceyo-control-landing-main.zip .github/workflows/extract-ceyo-control-landing-main-dec20.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Publish Ceyo Control landing main to public/control'
+          git push
