@@ -81,11 +81,11 @@ export function shortPhoneReply(task:string,ok:boolean,language="ar"):string{
   return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
 }
 
-/** Multi-step spoken commands stay on the instant path too: (NOTE: JS \b is ASCII-only and never matches after Arabic letters — that bug made «افتح الواتس ودوس على أول شات» fall into the slow model loop and end in silence.)
+/** Multi-step spoken commands stay on the instant path too:
  * "افتح الواتس وبعدين دوس على المؤقت" -> "open WhatsApp then tap المؤقت"
  * (the phone runner already executes "then" chains step by step). */
 export function parsePhoneCommand(raw: string): { task: string; label: string } | null {
-  const parts = (raw || "").replace(/\s+و(?=(?:افتح|دوس|اضغط|اكتب|ارجع|انزل|اطلع|ابحث|دور|شغل|ادخل|روح|خد|اقرا|اتصل|كلم)(?:\s|$))/g, " وبعدين ").split(/\s*(?:وبعدين|وبعدها|وبعد كده|بعدين|ثم|then|،|,)\s*/i).map((x) => x.trim()).filter(Boolean);
+  const parts = (raw || "").replace(/\s+و(?=(?:افتح|دوس|اضغط|اكتب|ارجع|انزل|اطلع|ابحث|دور|شغل|ادخل|روح|خد|اقرا|اتصل|كلم)\b)/g, " وبعدين ").split(/\s*(?:وبعدين|وبعدها|وبعد كده|بعدين|ثم|then|،|,)\s*/i).map((x) => x.trim()).filter(Boolean);
   if (parts.length > 1 && parts.length <= 4) {
     const parsed = parts.map((part) => parseSingle(part));
     if (parsed.every(Boolean)) {

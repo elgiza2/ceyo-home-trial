@@ -181,6 +181,10 @@ export async function streamControlCommands(request: Request): Promise<Response>
             () => { void pushQueued(); })
           .subscribe();
       } catch { channel = null; }
+      // Server-side safety claim: Realtime can miss/delay (subscribe race,
+      // cross-instance insert); never leave a command queued unseen.
+      const claimTimer = setInterval(() => { if (!closed) void pushQueued(); }, 700);
+      (stream as any)._claimTimer = claimTimer;
       heartbeat = setInterval(() => {
         if (closed) return;
         try { controller.enqueue(enc.encode(`: ping ${Date.now()}\n\n`)); } catch { closed = true; }
@@ -202,6 +206,7 @@ export async function streamControlCommands(request: Request): Promise<Response>
     cancel() {
       closed = true;
       if (heartbeat) clearInterval(heartbeat);
+      if ((stream as any)._claimTimer) clearInterval((stream as any)._claimTimer);
       liveStreams.get(device.id)?.delete((stream as any)._wakeFn);
       wakeLoop?.();
       try { if (channel) void db.removeChannel(channel); } catch { /* gone */ }
@@ -300,7 +305,9 @@ export async function runPhoneTask(userId: string, task: string, waitMs = 55_000
     }
     const left = deadline - Date.now();
     if (left <= 0) break;
-    await waitWake(`command:${row.id}`, left);
+    // Cross-instance: result wake is in-memory only, so re-check DB fast
+    // instead of hanging the full wait when another instance got the result.
+    await waitWake(`command:${row.id}`, Math.min(left, 200));
   }
   return {
     device: device.name, pending: true, command_id: row.id,

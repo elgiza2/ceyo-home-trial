@@ -544,7 +544,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
       return JSON.stringify(await runPhoneTask(userId, input.task, 55_000, { sensitiveApproved: true, source: "chat" })).slice(0, 12000);
     }
     const { runPhoneTask } = await import("./control.server");
-    return JSON.stringify(await runPhoneTask(userId, input.task, 55_000, { source: ctx.source === "voice" ? "voice" : "chat" })).slice(0, 12000);
+    return JSON.stringify(await runPhoneTask(userId, input.task, ctx.source === "voice" ? 12_000 : 30_000, { source: ctx.source === "voice" ? "voice" : "chat" })).slice(0, 12000);
   });
   add("wallet_overview", "Read the user's own crypto wallet: receive addresses per network and current balances. Never reveals keys.", {}, [], async () => {
     const { getOrCreateWallet, walletBalances } = await import("@/lib/wallet/wallet.server");
