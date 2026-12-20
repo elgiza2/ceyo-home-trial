@@ -1,0 +1,60 @@
+name: publish-control-v123-dec20
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ceyo-control-landing-main.zip'
+      - '.github/workflows/publish-control-v123-dec20.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish Ceyo Control v1.2.3 landing to public/control
+        run: |
+          set -e
+          unzip -l ceyo-control-landing-main.zip
+          rm -rf /tmp/control && mkdir -p /tmp/control
+          unzip -o ceyo-control-landing-main.zip -d /tmp/control >/dev/null
+          find /tmp/control -type f | sort
+          INDEX=$(find /tmp/control -path '*/public/control/index.html' -type f | head -1)
+          if [ -z "$INDEX" ]; then INDEX=$(find /tmp/control -name index.html -type f | sort | head -1); fi
+          echo "index: $INDEX"
+          test -n "$INDEX"
+          grep -q '1.2.3' "$INDEX"
+          grep -qF '$20' "$INDEX"
+          grep -qF '$60' "$INDEX"
+          grep -qF '$120' "$INDEX"
+          echo 'pricing amounts found:'
+          grep -oE '\$[0-9]+(/month|/year)?' "$INDEX" | sort | uniq -c || true
+          SRC=$(dirname "$INDEX")
+          mkdir -p public/control
+          cp -R "$SRC"/. public/control/
+          test -f public/control/index.html
+          test -f public/control/ceyo-control.apk
+          grep -q '1.2.3' public/control/index.html
+          grep -qF '$20' public/control/index.html
+          grep -qF '$60' public/control/index.html
+          grep -qF '$120' public/control/index.html
+          SHA=$(sha256sum public/control/ceyo-control.apk | cut -d' ' -f1)
+          echo "apk sha256: $SHA"
+          grep -qi "$SHA" public/control/index.html
+          ls -la public/control
+          rm -f ceyo-control-landing-main.zip .github/workflows/publish-control-v123-dec20.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A public/control ceyo-control-landing-main.zip .github/workflows/publish-control-v123-dec20.yml
+          git status --short
+          git diff --cached --stat
+          git commit -m 'Publish Ceyo Control v1.2.3 landing to public/control' || exit 0
+          for i in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+            sleep 3
+          done
+          exit 1
