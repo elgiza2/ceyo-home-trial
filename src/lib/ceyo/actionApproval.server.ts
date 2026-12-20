@@ -9,12 +9,13 @@ import { fetchPublic, publicBrowserUrl } from "@/lib/computer/browserRules";
  * server-written auth app_metadata.auto_approve_sites, so the browser can
  * never grant itself approvals.
  */
-export type SiteActionKind = "browser" | "http" | "webhook" | "desktop";
+export type SiteActionKind = "browser" | "http" | "webhook" | "desktop" | "phone";
 export const SITE_ACTION_SLUGS: Record<SiteActionKind, string> = {
   browser: "CEYO_BROWSER_ACTION",
   http: "CEYO_HTTP_REQUEST",
   webhook: "CEYO_DISPATCH_WEBHOOK",
   desktop: "CEYO_DESKTOP_COMMAND",
+  phone: "CEYO_PHONE_TASK",
 };
 export function isSiteActionSlug(slug: string): boolean {
   return Object.values(SITE_ACTION_SLUGS).includes(slug);
@@ -123,6 +124,10 @@ export async function executeApprovedSiteAction(userId: string, pending: { tool_
   if (args.kind === "desktop") {
     const { runDesktopCommand } = await import("./desktop.server");
     return { result: await runDesktopCommand(userId, payload.command as never, (payload.args ?? {}) as Record<string, unknown>, 55_000) };
+  }
+  if (args.kind === "phone") {
+    const { runPhoneTask } = await import("./control.server");
+    return { result: await runPhoneTask(userId, String(payload.task || ""), 55_000) };
   }
   if (args.kind === "browser") {
     if (!args.botId) throw new Error("Browser action has no bot");

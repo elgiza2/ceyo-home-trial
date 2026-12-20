@@ -49,8 +49,22 @@ async function readEmail(db: Db, request: Request, userId: string): Promise<stri
 }
 
 async function handle(request: Request) {
-  const { authenticate } = await import("@/lib/ceyo/auth.server");
-  const auth = await authenticate(request).catch(() => null);
+  // Two real callers: the signed-in user (browser/app session) and a linked
+  // Ceyo Control phone (device token from the ceyo.si/link approval flow).
+  let auth: { db: any; userId: string } | null = null;
+  const bearer = /^Bearer\s+(.+)$/i.exec((request.headers.get("authorization") || "").trim())?.[1]?.trim() || "";
+  if (bearer.startsWith("ceyo_ctrl_")) {
+    try {
+      const { authenticateControlDevice } = await import("@/lib/ceyo/control.server");
+      const { db, device } = await authenticateControlDevice(request);
+      auth = { db, userId: device.user_id };
+    } catch {
+      return Response.json({ error: "This phone was unlinked. Link it again in Ceyo Control." }, { status: 401, headers: noStore });
+    }
+  } else {
+    const { authenticate } = await import("@/lib/ceyo/auth.server");
+    auth = await authenticate(request).catch(() => null);
+  }
   if (!auth) return Response.json({ error: "Please sign in" }, { status: 401, headers: noStore });
 
   const { getUsageStatus } = await import("@/lib/ceyo/usage.server");

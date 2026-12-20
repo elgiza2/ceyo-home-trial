@@ -529,6 +529,14 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     }
     return JSON.stringify(await runDesktopCommand(userId, input.command, input.args)).slice(0, 12000);
   });
+  add("phone_control", "Control the user's linked Android phone via Ceyo Control (separate companion app, linked at ceyo.si/control). Use when the user asks you to do something on their phone: open an app, tap a button, type, scroll, read the screen. task = one clear instruction, steps separated by 'then', e.g. 'open Clock then tap Timer then tap Start'. The phone shows the character cursor and asks the user to approve taps/typing on the phone; it never types passwords, codes or card numbers. Needs the user's approval card first.", { task: str }, ["task"], async (args) => {
+    const input = z.object({ task: z.string().trim().min(2).max(1000) }).parse(args);
+    const { gateSiteAction } = await import("./actionApproval.server");
+    const gated = await gateSiteAction({ userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "phone", host: "ceyo-control", summary: `Phone: ${input.task.slice(0, 120)}`, payload: { task: input.task } });
+    if (gated) return gated;
+    const { runPhoneTask } = await import("./control.server");
+    return JSON.stringify(await runPhoneTask(userId, input.task)).slice(0, 12000);
+  });
   add("wallet_overview", "Read the user's own crypto wallet: receive addresses per network and current balances. Never reveals keys.", {}, [], async () => {
     const { getOrCreateWallet, walletBalances } = await import("@/lib/wallet/wallet.server");
     const addresses = await getOrCreateWallet(userId);

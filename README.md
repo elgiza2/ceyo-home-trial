@@ -2,6 +2,13 @@
 
 ## Current work (Dec 18, 2026)
 
+- Ceyo Control v8 (Dec 20, 2026, local package): separate Android companion
+  links via ceyo.si/link (signup first there if signed out, then automatic
+  return), orders come from Ceyo chat through the approval-gated
+  `phone_control` tool and `/api/control/*` queue. Apply
+  `docs/sql/20261220-control-link.sql` in Supabase before live linking works.
+  English UI everywhere.
+
 - Premium/free-limit fix (Dec 19, 2026, local only): paid daily cap is
   floored at the free cap (Plus sat below free), provider live-status
   spellings and paid-order spellings reconcile as paid, browser minutes
