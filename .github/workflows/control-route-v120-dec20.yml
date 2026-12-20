@@ -1,0 +1,58 @@
+name: Serve Ceyo Control v1.2.0 landing at /control
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/control-route-v120-dec20.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate src/routes/control.tsx from public/control
+        run: |
+          set -eux
+          python3 - <<'PY'
+          import json, pathlib
+          html = pathlib.Path('public/control/index.html').read_text()
+          assert 'v1.2.0' in html, 'v1.2.0 missing'
+          assert '$20' in html and '$60' in html and '$120' in html, 'pricing missing'
+          assert 'play.google.com' not in html, 'Play link present'
+          if '<base ' not in html:
+              html = html.replace('<head>', '<head><base href="/control/">', 1)
+          lines = [
+              'import { createFileRoute } from "@tanstack/react-router";',
+              'const HTML = ' + json.dumps(html) + ';',
+              'export const Route = createFileRoute("/control")({',
+              '  server: {',
+              '    handlers: {',
+              '      GET: async () =>',
+              '        new Response(HTML, {',
+              '          headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" },',
+              '        }),',
+              '    },',
+              '  },',
+              '});',
+              '',
+          ]
+          pathlib.Path('src/routes/control.tsx').write_text('\n'.join(lines))
+          print('control.tsx bytes', pathlib.Path('src/routes/control.tsx').stat().st_size)
+          PY
+          grep -q 'v1.2.0' src/routes/control.tsx
+          rm -f .github/workflows/control-route-v120-dec20.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'No changes to commit'
+            exit 0
+          fi
+          git commit -m 'Serve Ceyo Control v1.2.0 landing at /control'
+          git push
