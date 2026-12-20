@@ -173,7 +173,7 @@ export async function runPhoneTask(userId: string, task: string, waitMs = 55_000
   }).select("id").single());
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 400));
     const current = checked(await db.from("control_commands")
       .select("status,result,error").eq("id", row.id).maybeSingle());
     if (current?.status === "done") return { device: device.name, result: current.result };

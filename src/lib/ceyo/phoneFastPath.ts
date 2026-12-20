@@ -1,0 +1,59 @@
+/** Immediate voice phone commands: bypass model/context/tools entirely.
+ * Normalizes Arabic/English spoken commands to the English steps the
+ * phone understands. Returns null for anything not clearly a phone command. */
+const APPS: Record<string,string> = {
+  "الواتس":"WhatsApp","واتساب":"WhatsApp","الواتساب":"WhatsApp","واتس":"WhatsApp","whatsapp":"WhatsApp",
+  "الساعة":"Clock","الساعه":"Clock","clock":"Clock","الكاميرا":"Camera","camera":"Camera",
+  "الصور":"Photos","المعرض":"Gallery","الاعدادات":"Settings","الإعدادات":"Settings","settings":"Settings",
+  "تيليجرام":"Telegram","تليجرام":"Telegram","telegram":"Telegram","انستجرام":"Instagram","instagram":"Instagram",
+  "فيسبوك":"Facebook","facebook":"Facebook","يوتيوب":"YouTube","youtube":"YouTube",
+  "كروم":"Chrome","chrome":"Chrome","المتصفح":"Chrome","خرائط":"Maps","الخرائط":"Maps","maps":"Maps",
+  "المكالمات":"Phone","الهاتف":"Phone","الرسايل":"Messages","الرسائل":"Messages","messages":"Messages",
+  "الملاحظات":"Notes","notes":"Notes","المنبه":"Clock","المؤقت":"Clock",
+};
+const clean=(s:string)=>s.trim().replace(/[.!؟?،,]+$/,"").replace(/\s+/g," ");
+export function parsePhoneCommand(raw:string):{task:string;label:string}|null{
+  let t=clean(raw||""); if(!t||t.length>160) return null;
+  const low=t.toLowerCase();
+  // strip phone context + politeness
+  t=t.replace(/^(من فضلك|لو سمحت|please)\s+/i,"")
+     .replace(/\s+(في|على|ف)\s+(تليفوني|تلفوني|الموبايل|الهاتف|فونى|فوني|my phone|the phone)$/i,"")
+     .replace(/\s+on my phone$/i,"");
+  const l=t.toLowerCase();
+  let m:RegExpMatchArray|null;
+  if(/^(ارجع|رجوع|back|go back)$/i.test(t)) return{task:"back",label:"back"};
+  if(/^(الرئيسية|الرئيسيه|الهوم|home|go home)$/i.test(t)) return{task:"home",label:"home"};
+  if(/^(انزل|نزل لتحت|سكرول|scroll( down)?)$/i.test(t)) return{task:"scroll down",label:"scroll"};
+  if(/^(اطلع|طلع لفوق|scroll up)$/i.test(t)) return{task:"scroll up",label:"scroll"};
+  if(/^(اقرا الشاشة|اقرأ الشاشة|ايه اللي على الشاشة|read( the)? screen|what('s| is) on( the)? screen)$/i.test(t)) return{task:"read screen",label:"screen"};
+  if(m=t.match(/^(?:افتح|افتحي|شغل|شغّل|open|launch|start)\s+(.+)$/i)){
+    let name=clean(m[1]).replace(/^(تطبيق|برنامج|app)\s+/i,"");
+    const app=APPS[name.toLowerCase()]||APPS[name]||name;
+    // only fast-path known apps or explicit phone context in original
+    if(APPS[name.toLowerCase()]||APPS[name]||/تليفون|موبايل|phone/i.test(raw)) return{task:`open ${app}`,label:app};
+    return null;
+  }
+  if(m=t.match(/^(?:دوس|اضغط|انقر|tap|click|press)\s+(?:على\s+)?(.+)$/i)){
+    const target=clean(m[1]).replace(/^(زرار|زر|button)\s+/i,"");
+    if(target&&target.length<=40) return{task:`tap ${target}`,label:target};
+  }
+  if(m=t.match(/^(?:اكتب|type|write)\s+(.+)$/i)){
+    const text=clean(m[1]); if(text) return{task:`type ${text}`,label:"type"};
+  }
+  if(m=t.match(/^(?:ابحث عن|دور على|search( for)?)\s+(.+)$/i)){
+    if(/تليفون|موبايل|phone/i.test(raw)) return{task:`search ${clean(m[2])}`,label:"search"};
+  }
+  return null;
+}
+export function shortPhoneReply(task:string,ok:boolean,language="ar"):string{
+  const ar=!language.startsWith("en");
+  if(!ok) return ar?"ما قدرتش أنفذها. جرّب تاني.":"Couldn't do that. Try again.";
+  const m=task.match(/^open (.+)$/i);
+  if(m) return ar?`فتحت ${m[1]==="WhatsApp"?"واتساب":m[1]}. إيه اللي بعده؟`:`Opened ${m[1]}. What next?`;
+  if(task==="back") return ar?"رجعت. إيه اللي بعده؟":"Back. What next?";
+  if(task==="home") return ar?"تمام. إيه اللي بعده؟":"Home. What next?";
+  if(task.startsWith("tap ")) return ar?"دوست. إيه اللي بعده؟":"Tapped. What next?";
+  if(task.startsWith("type ")) return ar?"كتبت. إيه اللي بعده؟":"Typed. What next?";
+  if(task.startsWith("scroll")) return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
+  return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
+}

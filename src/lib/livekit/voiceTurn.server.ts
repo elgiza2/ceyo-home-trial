@@ -189,6 +189,20 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
       const resolved = await resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language });
       if (resolved) return json({ ok: true, stored: true, commandStarted: false, voiceApproval: true, spoken: resolved.spoken });
     } catch { /* fall through to normal handling */ }
+    // Immediate phone command: execute NOW, never as a background job.
+    try {
+      const { parsePhoneCommand, shortPhoneReply } = await import("@/lib/ceyo/phoneFastPath");
+      const cmd = parsePhoneCommand(body.transcript);
+      if (cmd) {
+        const { isSensitivePhoneTask } = await import("@/lib/ceyo/phoneSensitivity");
+        if (!isSensitivePhoneTask(cmd.task)) {
+          const { runPhoneTask } = await import("@/lib/ceyo/control.server");
+          const r:any = await runPhoneTask(body.userId, cmd.task, 20_000, { source: "voice" }).catch((e:any)=>({error:String(e?.message||e)}));
+          const spoken = shortPhoneReply(cmd.task, !r?.error && !r?.pending, body.language);
+          return json({ ok: true, stored: true, commandStarted: true, executed: !r?.error, spoken });
+        }
+      }
+    } catch { /* fall through */ }
     const { isSmallTalk } = await import("@/lib/ceyo/orchestrator");
     const shouldExecute = body.execute !== false && !isSmallTalk(body.transcript);
     if (!shouldExecute) return json({ ok: true, stored: true, commandStarted: false });
@@ -304,6 +318,36 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         } catch (e) { console.warn("[voice-turn] voice approval resolve failed", e instanceof Error ? e.message.slice(0, 200) : String(e)); }
         void db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id).then(()=>undefined,()=>undefined);
 
+        // Immediate phone command fast path: no model, no context load,
+        // no tools build — straight to the phone, short reply.
+        try {
+          const { parsePhoneCommand, shortPhoneReply } = await import("@/lib/ceyo/phoneFastPath");
+          const cmd = parsePhoneCommand(body.transcript);
+          if (cmd) {
+            const { isSensitivePhoneTask } = await import("@/lib/ceyo/phoneSensitivity");
+            let spoken: string;
+            if (isSensitivePhoneTask(cmd.task)) {
+              const { requestVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
+              await requestVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, botId: conv.bot_id, task: cmd.task });
+              spoken = body.language.startsWith("ar") ? "دي خطوة حساسة. قول وافق أنفذ، أو إلغاء." : "That's sensitive. Say approve to do it, or cancel.";
+            } else {
+              const { runPhoneTask } = await import("@/lib/ceyo/control.server");
+              const r:any = await runPhoneTask(body.userId, cmd.task, 20_000, { source: "voice" }).catch((e:any)=>({error:String(e?.message||e)}));
+              spoken = r?.pending ? (body.language.startsWith("ar") ? "بعتها للتليفون، لسه ما ردش." : "Sent to your phone; no answer yet.")
+                : shortPhoneReply(cmd.task, !r?.error, body.language);
+              if (cmd.task === "read screen" && r?.result) spoken = String(r.result).slice(0, 500);
+            }
+            await db.from("messages").upsert({
+              id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+              role: "assistant", content: spoken,
+              metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, phoneFastPath: true },
+            }, { onConflict: "id", ignoreDuplicates: true });
+            speak(spoken);
+            send({ type: "final", conversationId: conv.id, messageId: assistantId, fullText: spoken, waiting: false });
+            controller.close();
+            return;
+          }
+        } catch (e) { console.warn("[voice-turn] phone fast path failed", e instanceof Error ? e.message.slice(0,200) : String(e)); }
         const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, VOICE_CALL_GUIDANCE, MemoryUnavailableError } =
           await import("@/lib/ceyo/chatTurn.server");
         let ctx: Awaited<ReturnType<typeof loadChatTurnContext>>;
