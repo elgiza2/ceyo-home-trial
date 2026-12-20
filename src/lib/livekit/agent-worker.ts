@@ -66,6 +66,14 @@ import {
   type LivekitCallMetadata,
 } from "./session";
 import { voiceTurnHeaders, voiceTurnSecret } from "./voiceTurnSign";
+import { parsePhoneCommand } from "../ceyo/phoneFastPath";
+
+/** Reply-always guard: a clear phone command must never end in silence
+ * because the duplex model neither delegated nor spoke. */
+export const PHONE_WATCHDOG_MS = 2500;
+export function isPhoneWatchdogCommand(text: string): boolean {
+  return Boolean(parsePhoneCommand(text || ""));
+}
 
 const TURN_TOPIC = "ceyo-turns";
 
@@ -420,7 +428,14 @@ export default defineAgent({
     // lands in the same chat: pair user->assistant items and store them,
     // skipping exchanges the delegation already stored server-side.
     const delegatedTexts = new Set<string>();
+    const watchdogHandled = new Map<string, number>();
+    let liveRef: any = null;
+    let phoneWatchdog: ReturnType<typeof setTimeout> | null = null;
     let pendingDirectUser = "";
+    const clearPhoneWatchdog = () => { if (phoneWatchdog) { clearTimeout(phoneWatchdog); phoneWatchdog = null; } };
+    const speakLiveLine = (line: string, delegationId?: string) => {
+      try { liveRef?.appendCommentary?.(line, delegationId ? { delegationId } : undefined); } catch { /* call closing */ }
+    };
     session.on(voice.AgentSessionEventTypes.ConversationItemAdded, (ev) => {
       const item = ev.item;
       if (!item || typeof item !== "object" || !("role" in item)) return;
@@ -434,6 +449,36 @@ export default defineAgent({
         void postVoiceControl(meta, { kind: "store-turn", turnId: pending.turnId, transcript: pending.transcript, reply: text.slice(0, 4000), execute: true });
       }
       if (useLive) {
+        if (role === "assistant") clearPhoneWatchdog();
+        if (role === "user" && isPhoneWatchdogCommand(text) && !delegatedTexts.has(text.trim())) {
+          clearPhoneWatchdog();
+          const cmdText = text.trim();
+          phoneWatchdog = setTimeout(() => {
+            phoneWatchdog = null;
+            // Model delegated or already answered in the meantime: stand down.
+            if (delegatedTexts.has(cmdText) || watchdogHandled.has(cmdText)) return;
+            watchdogHandled.set(cmdText, Date.now());
+            delegatedTexts.add(cmdText);
+            stats.turns++;
+            let sentences = 0;
+            void postVoiceTurn({
+              meta, turnId: crypto.randomUUID(), transcript: cmdText,
+              signal: new AbortController().signal,
+              onSentence: (sentence) => {
+                const clean = cleanForSpeech(sentence);
+                if (!clean) return;
+                sentences++;
+                stats.ttsChars += clean.length;
+                speakLiveLine(clean.slice(0, 1200));
+              },
+            }).then(() => {
+              if (!sentences) speakLiveLine(meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.");
+            }).catch((error) => {
+              console.error("[ceyo-voice-agent] phone watchdog turn failed", error);
+              if (!sentences) speakLiveLine(meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.");
+            });
+          }, PHONE_WATCHDOG_MS);
+        }
         if (role === "user") pendingDirectUser = text;
         else if (pendingDirectUser && !delegatedTexts.has(pendingDirectUser.trim())) {
           const transcript = pendingDirectUser;
@@ -524,22 +569,44 @@ export default defineAgent({
         // the main bot through the signed endpoint and feed sentences back
         // as commentary for the model to say in its own words.
         const live = agent.duplexSession as any;
+        liveRef = live;
         live?.on?.("delegation_created", (delegation: any) => {
           const transcript = String(delegation?.pendingTranscript || "").trim();
           if (!transcript) return;
+          // Watchdog already executed this exact command: never twice.
+          if (watchdogHandled.has(transcript)) return;
+          clearPhoneWatchdog();
           delegatedTexts.add(transcript);
           stats.turns++;
           const turnId = crypto.randomUUID();
+          let sentences = 0;
+          // Reply always: if the server turn hangs, say so instead of
+          // leaving the user in silence (phone turns cap at ~15s server-side).
+          const deadline = setTimeout(() => {
+            if (!sentences) speakLiveLine(
+              meta.language.startsWith("ar") ? "لسه شغال عليها، ثانية واحدة." : "Still on it, one second.",
+              delegation.id,
+            );
+          }, isPhoneWatchdogCommand(transcript) ? 15_000 : 45_000);
           void postVoiceTurn({
             meta, turnId, transcript,
             signal: new AbortController().signal,
             onSentence: (sentence) => {
               const clean = cleanForSpeech(sentence);
               if (!clean) return;
+              sentences++;
+              clearTimeout(deadline);
               stats.ttsChars += clean.length;
               try { live.appendCommentary(clean.slice(0, 1200), { delegationId: delegation.id }); } catch { /* call closing */ }
             },
+          }).then(() => {
+            clearTimeout(deadline);
+            if (!sentences) speakLiveLine(
+              meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.",
+              delegation.id,
+            );
           }).catch((error) => {
+            clearTimeout(deadline);
             console.error("[ceyo-voice-agent] delegation turn failed", error);
             try {
               live.appendCommentary(
@@ -574,6 +641,7 @@ export default defineAgent({
       console.error("[ceyo-voice-agent] session failed", error);
       throw error;
     } finally {
+      clearPhoneWatchdog();
       clearInterval(taskTimer);
       clearTimeout(maxTimer);
       // The room always closes, whatever path got us here.

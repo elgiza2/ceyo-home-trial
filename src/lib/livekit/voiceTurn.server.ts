@@ -175,7 +175,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     // replay check, approval lookup or background job in front of it.
     const storeCmd = parsePhoneCommand(body.transcript);
     if (storeCmd && !isSensitivePhoneTask(storeCmd.task)) {
-      const r: any = await runPhoneTask(body.userId, storeCmd.task, 20_000,
+      const r: any = await runPhoneTask(body.userId, storeCmd.task, 12_000,
         { source: "voice", commandId: deterministicUuid(`${body.turnId}:phone`) })
         .catch((e: any) => ({ error: String(e?.message || e) }));
       void db.from("messages").upsert([
@@ -302,12 +302,14 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
             metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
           }, { onConflict: "id", ignoreDuplicates: true }).then(()=>undefined,()=>undefined);
           void saveUser;
-          const r: any = await runPhoneTask(body.userId, phoneCmd.task, 20_000,
+          const r: any = await runPhoneTask(body.userId, phoneCmd.task, 12_000,
             { source: "voice", commandId: deterministicUuid(`${body.turnId}:phone`) })
             .catch((e: any) => ({ error: String(e?.message || e) }));
           let spoken = r?.pending
             ? (body.language.startsWith("ar") ? "بعتها للتليفون، لسه ما ردش." : "Sent to your phone; no answer yet.")
-            : shortPhoneReply(phoneCmd.task, !r?.error, body.language);
+            : r?.error
+              ? (body.language.startsWith("ar") ? `ما نفذتش: ${String(r.error).slice(0,120)}` : `Not done: ${String(r.error).slice(0,120)}`)
+              : shortPhoneReply(phoneCmd.task, true, body.language);
           if (phoneCmd.task === "read screen" && r?.result) spoken = String(r.result?.text || r.result).slice(0, 500);
           void db.from("messages").upsert({
             id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
@@ -397,9 +399,9 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           // progress (and consumes them) instead of starting a second brain.
           await db.from("messages").update({ metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, queued: true } })
             .eq("id", userMessageId).eq("user_id", body.userId);
-          // No canned queue sentence spoken (owner: same fixed line every
-          // turn). The words steer the running work; the live voice model
-          // acknowledges naturally in its own varied words.
+          // Reply always: silence after a command reads as broken. One
+          // short line; the words still steer the running work.
+          speak(body.language.startsWith("ar") ? "ثانية، شغال على اللي قبله." : "One second, still on the previous one.");
           send({ type: "final", conversationId: conv.id, messageId: null, fullText: "", waiting: true });
           controller.close();
           return;

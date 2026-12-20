@@ -135,3 +135,16 @@ describe("task update packet", () => {
     expect(decoded.type).toBe("ceyo.task_update");
   });
 });
+
+import { isPhoneWatchdogCommand } from "./agent-worker";
+describe("phone reply-always watchdog", () => {
+  it("catches the exact chained command that got silence", () => {
+    expect(isPhoneWatchdogCommand("افتح الواتس ودوس على أول شات")).toBe(true);
+    expect(isPhoneWatchdogCommand("افتح الواتس")).toBe(true);
+    expect(isPhoneWatchdogCommand("اكتب سلام")).toBe(true);
+  });
+  it("ignores small talk", () => {
+    expect(isPhoneWatchdogCommand("اهلا")).toBe(false);
+    expect(isPhoneWatchdogCommand("عامل ايه")).toBe(false);
+  });
+});

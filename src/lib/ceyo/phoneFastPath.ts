@@ -28,10 +28,10 @@ function parseSingle(raw:string):{task:string;label:string}|null{
      .replace(/\s+on my phone$/i,"");
   const l=t.toLowerCase();
   let m:RegExpMatchArray|null;
-  if(/^(ارجع|رجوع|back|go back)$/i.test(t)) return{task:"back",label:"back"};
+  if(/^(ارجع|ارجعي|رجوع|اقفل|اقفلي|close|back|go back)$/i.test(t)) return{task:"back",label:"back"};
   if(/^(الرئيسية|الرئيسيه|الهوم|home|go home)$/i.test(t)) return{task:"home",label:"home"};
-  if(/^(انزل|نزل لتحت|سكرول|scroll( down)?)$/i.test(t)) return{task:"scroll down",label:"scroll"};
-  if(/^(اطلع|طلع لفوق|scroll up)$/i.test(t)) return{task:"scroll up",label:"scroll"};
+  if(/^(انزل|انزلي|نزل لتحت|سكرول|مرر|مرر لتحت|اسحب لتحت|scroll( down)?|swipe down)$/i.test(t)) return{task:"scroll down",label:"scroll"};
+  if(/^(اطلع|اطلعي|طلع لفوق|مرر لفوق|اسحب لفوق|scroll up|swipe up)$/i.test(t)) return{task:"scroll up",label:"scroll"};
   if(/^(اقرا الشاشة|اقرأ الشاشة|ايه اللي على الشاشة|read( the)? screen|what('s| is) on( the)? screen)$/i.test(t)) return{task:"read screen",label:"screen"};
   // Semantic rows + screenshot: "افتح أول شات" / "دوس على أول محادثة"
   if(/^(خد|اخد|اعمل)?\s*(سكرين ?شوت|screenshot|take (a )?screenshot)$/i.test(t))
@@ -41,22 +41,29 @@ function parseSingle(raw:string):{task:string;label:string}|null{
     const o=ord[m[1].toLowerCase()]||m[1].toLowerCase();
     return{task:`tap ${o} chat`,label:`${o} chat`};
   }
-  if(m=t.match(/^(?:افتح|افتحي|شغل|شغّل|open|launch|start)\s+(.+)$/i)){
+  if(m=t.match(/^(?:افتح|افتحي|شغل|شغّل|شغلي|روح|روحي|ادخل|ادخلي|open|launch|start|go to)\s+(?:على\s+|ل\s*|إلى\s+)?(.+)$/i)){
     let name=clean(m[1]).replace(/^(تطبيق|برنامج|app)\s+/i,"");
     const app=APPS[name.toLowerCase()]||APPS[name]||name;
-    // only fast-path known apps or explicit phone context in original
-    if(APPS[name.toLowerCase()]||APPS[name]||/تليفون|موبايل|phone/i.test(raw)) return{task:`open ${app}`,label:app};
+    // Explicit open verb on a voice call = phone intent; unknown names go
+    // to the phone too (it matches installed app labels / screen text),
+    // instead of falling into the slow model loop that hangs.
+    if(/موقع|website|\.com|\.si|http/i.test(name)) return null;
+    if(APPS[name.toLowerCase()]||APPS[name]||name.split(" ").length<=3) return{task:`open ${app}`,label:app};
     return null;
   }
-  if(m=t.match(/^(?:دوس|اضغط|انقر|tap|click|press)\s+(?:على\s+)?(.+)$/i)){
+  if(m=t.match(/^(?:دوس|دوسي|اضغط|اضغطي|انقر|اختار|اختاري|tap|click|press|select)\s+(?:على\s+)?(.+)$/i)){
     const target=clean(m[1]).replace(/^(زرار|زر|button)\s+/i,"");
     if(target&&target.length<=40) return{task:`tap ${target}`,label:target};
   }
-  if(m=t.match(/^(?:اكتب|type|write)\s+(.+)$/i)){
+  if(m=t.match(/^(?:اكتب|اكتبي|اكتبلي|type|write)\s+(.+)$/i)){
     const text=clean(m[1]); if(text) return{task:`type ${text}`,label:"type"};
   }
-  if(m=t.match(/^(?:ابحث عن|دور على|search( for)?)\s+(.+)$/i)){
-    if(/تليفون|موبايل|phone/i.test(raw)) return{task:`search ${clean(m[2])}`,label:"search"};
+  if(m=t.match(/^(?:ابحث عن|ابحث|دور على|دوري على|search( for)?)\s+(.+)$/i)){
+    return{task:`search ${clean(m[2])}`,label:"search"};
+  }
+  // "كلم/اتصل بـX" sensitive -> still fast-path so voice approval asks at once
+  if(m=t.match(/^(?:اتصل|كلم|call)\s+(?:ب\s*|على\s+)?(.+)$/i)){
+    return{task:`call ${clean(m[1])}`,label:"call"};
   }
   return null;
 }
@@ -74,11 +81,11 @@ export function shortPhoneReply(task:string,ok:boolean,language="ar"):string{
   return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
 }
 
-/** Multi-step spoken commands stay on the instant path too:
+/** Multi-step spoken commands stay on the instant path too: (NOTE: JS \b is ASCII-only and never matches after Arabic letters — that bug made «افتح الواتس ودوس على أول شات» fall into the slow model loop and end in silence.)
  * "افتح الواتس وبعدين دوس على المؤقت" -> "open WhatsApp then tap المؤقت"
  * (the phone runner already executes "then" chains step by step). */
 export function parsePhoneCommand(raw: string): { task: string; label: string } | null {
-  const parts = (raw || "").split(/\s+(?:وبعدين|وبعدها|ثم|then)\s+/i).map((x) => x.trim()).filter(Boolean);
+  const parts = (raw || "").replace(/\s+و(?=(?:افتح|دوس|اضغط|اكتب|ارجع|انزل|اطلع|ابحث|دور|شغل|ادخل|روح|خد|اقرا|اتصل|كلم)(?:\s|$))/g, " وبعدين ").split(/\s*(?:وبعدين|وبعدها|وبعد كده|بعدين|ثم|then|،|,)\s*/i).map((x) => x.trim()).filter(Boolean);
   if (parts.length > 1 && parts.length <= 4) {
     const parsed = parts.map((part) => parseSingle(part));
     if (parsed.every(Boolean)) {
