@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'ceyo-control-landing-v1.2.4.zip'
+      - '.github/workflows/publish-control-v124-dec20.yml'
 permissions:
   contents: write
 concurrency:
@@ -21,6 +22,7 @@ jobs:
       - name: Publish landing to public/control and sync control route
         run: |
           set -euo pipefail
+          test -f ceyo-control-landing-v1.2.4.zip
           ls -lh ceyo-control-landing-v1.2.4.zip
           unzip -l ceyo-control-landing-v1.2.4.zip
           rm -rf /tmp/control-landing
@@ -56,7 +58,7 @@ jobs:
           html = pathlib.Path('public/control/index.html').read_text()
           route = pathlib.Path('src/routes/control.tsx')
           text = route.read_text()
-          new, n = re.subn(r'const HTML = .*;', 'const HTML = ' + json.dumps(html) + ';', text, count=1)
+          new, n = re.subn(r'const HTML = .*;', lambda m: 'const HTML = ' + json.dumps(html, ensure_ascii=False) + ';', text, count=1)
           assert n == 1, 'HTML const not found'
           route.write_text(new)
           print('route synced', len(html))
@@ -69,4 +71,6 @@ jobs:
           git status --short
           git diff --cached --stat
           git commit -m 'Publish Ceyo Control v1.2.4 landing to public/control'
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
