@@ -1,0 +1,72 @@
+name: Publish Ceyo Control v1.2.4 landing to public/control
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ceyo-control-landing-v1.2.4.zip'
+permissions:
+  contents: write
+concurrency:
+  group: publish-control-v124
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish landing to public/control and sync control route
+        run: |
+          set -euo pipefail
+          ls -lh ceyo-control-landing-v1.2.4.zip
+          unzip -l ceyo-control-landing-v1.2.4.zip
+          rm -rf /tmp/control-landing
+          mkdir -p /tmp/control-landing
+          unzip -o ceyo-control-landing-v1.2.4.zip -d /tmp/control-landing
+          INDEX="$(find /tmp/control-landing -path '*/public/control/index.html' -type f | head -n 1)"
+          if [ -z "$INDEX" ]; then INDEX="$(find /tmp/control-landing -path '*/landing/index.html' -type f | head -n 1)"; fi
+          if [ -z "$INDEX" ]; then INDEX="$(find /tmp/control-landing -name index.html -type f -printf '%d %p\n' | sort -n | cut -d' ' -f2- | head -n 1)"; fi
+          test -n "$INDEX"
+          SRC="$(dirname "$INDEX")"
+          echo "Landing source: $SRC"
+          find "$SRC" -type f | sort
+          grep -q '1\.2\.4' "$INDEX"
+          grep -q '\$20' "$INDEX"
+          grep -q '\$60' "$INDEX"
+          grep -q '\$120' "$INDEX"
+          mkdir -p public/control
+          cp -R "$SRC"/. public/control/
+          APK="$(find /tmp/control-landing -name ceyo-control.apk -type f | head -n 1)"
+          if [ -n "$APK" ]; then cp "$APK" public/control/ceyo-control.apk; fi
+          test -f public/control/index.html
+          grep -q '1\.2\.4' public/control/index.html
+          grep -q '\$20' public/control/index.html
+          grep -q '\$60' public/control/index.html
+          grep -q '\$120' public/control/index.html
+          if [ -n "$APK" ]; then
+            SHA="$(sha256sum public/control/ceyo-control.apk | cut -d' ' -f1)"
+            echo "APK SHA-256: $SHA"
+            if grep -q 'data-apk-sha256' public/control/index.html; then grep -qi "$SHA" public/control/index.html; fi
+          fi
+          python3 - <<'PY'
+          import json, pathlib, re
+          html = pathlib.Path('public/control/index.html').read_text()
+          route = pathlib.Path('src/routes/control.tsx')
+          text = route.read_text()
+          new, n = re.subn(r'const HTML = .*;', 'const HTML = ' + json.dumps(html) + ';', text, count=1)
+          assert n == 1, 'HTML const not found'
+          route.write_text(new)
+          print('route synced', len(html))
+          PY
+          rm -f ceyo-control-landing-v1.2.4.zip
+          rm -f .github/workflows/publish-control-v124-dec20.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A public/control src/routes/control.tsx ceyo-control-landing-v1.2.4.zip .github/workflows/publish-control-v124-dec20.yml
+          git status --short
+          git diff --cached --stat
+          git commit -m 'Publish Ceyo Control v1.2.4 landing to public/control'
+          git push origin HEAD:main
