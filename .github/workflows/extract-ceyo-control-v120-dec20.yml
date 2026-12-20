@@ -1,0 +1,66 @@
+name: Extract Ceyo Control v1.2.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/extract-ceyo-control-v120-dec20.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract backend to repo root and landing to public/control
+        run: |
+          set -eux
+          unzip -o ceyo-control-backend.zip -d /tmp/backend-src
+          unzip -o ceyo-control-landing-main.zip -d /tmp/landing-src
+          echo '--- backend tree ---'
+          find /tmp/backend-src -maxdepth 3 -print | head -n 200
+          echo '--- landing tree ---'
+          find /tmp/landing-src -maxdepth 3 -print | head -n 200
+          backend_src=/tmp/backend-src
+          if [ -d "$backend_src/backend" ]; then backend_src="$backend_src/backend"; fi
+          entries=$(find "$backend_src" -mindepth 1 -maxdepth 1 | wc -l)
+          dirs=$(find "$backend_src" -mindepth 1 -maxdepth 1 -type d | wc -l)
+          if [ "$entries" = "1" ] && [ "$dirs" = "1" ]; then
+            backend_src=$(find "$backend_src" -mindepth 1 -maxdepth 1 -type d)
+          fi
+          cp -a "$backend_src"/. ./
+          if [ -f /tmp/landing-src/landing/index.html ]; then
+            landing_src=/tmp/landing-src/landing
+          elif [ -f /tmp/landing-src/public/control/index.html ]; then
+            landing_src=/tmp/landing-src/public/control
+          elif [ -f /tmp/landing-src/control/index.html ]; then
+            landing_src=/tmp/landing-src/control
+          elif [ -f /tmp/landing-src/index.html ]; then
+            landing_src=/tmp/landing-src
+          else
+            landing_src=$(dirname "$(find /tmp/landing-src -name index.html | head -n 1)")
+          fi
+          test -n "$landing_src"
+          test -f "$landing_src/index.html"
+          rm -rf public/control landing
+          mkdir -p public/control
+          cp -a "$landing_src"/. public/control/
+          rm -f ceyo-control-backend.zip ceyo-control-landing-main.zip
+          rm -f .github/workflows/extract-ceyo-control-v120-dec20.yml
+          test -f docs/sql/20261220-control-link.sql
+          test -f public/control/index.html
+          grep -R -q --exclude='*.apk' '1\.2\.0' public/control
+          ls -la public/control
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'No changes to commit'
+            exit 0
+          fi
+          git commit -m 'Publish Ceyo Control v1.2.0 backend and landing'
+          git push
