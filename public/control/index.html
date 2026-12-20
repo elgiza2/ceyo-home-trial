@@ -168,14 +168,14 @@ summary{font-size:15.5px;padding:18px 20px}details p{padding:0 20px 20px;font-si
 
 <section class="section" id="how"><div class="wrap">
 <p class="label reveal">How it works</p>
-<p class="statement reveal">A small red Ceyo robot floats over your other apps, with a Dynamic Island at the top of your screen. Tap it, speak or type a task, and watch the robot glide like a mouse cursor to the exact control before it taps — using Android Accessibility, the same system feature screen readers use to see buttons and text.</p>
+<p class="statement reveal">Link your Ceyo account first, then order from Ceyo chat. The blood-red Ceyo character floats over your other apps with a glass dynamic at the top, and glides like a mouse cursor to the exact control before it taps — using Android Accessibility, the same system feature screen readers use to see buttons and text.</p>
 <div class="cols">
 <div class="col reveal"><span>01</span><h3>Open &amp; navigate</h3><p>“Open Clock”, “go back”, “go home”, “scroll down”. Ceyo finds apps by name and moves through screens step by step.</p></div>
 <div class="col reveal"><span>02</span><h3>Tap &amp; type, with approval</h3><p>“Tap Search”, “type hello”. Every tap and every piece of typing shows an approval card first. Nothing is sent without you.</p></div>
 <div class="col reveal"><span>03</span><h3>Read the screen</h3><p>“Read screen” lists the visible text and controls, so you can decide the next step without squinting through an app.</p></div>
 <div class="col reveal"><span>04</span><h3>Search instantly</h3><p>“Search cheap flights to Cairo” opens a real web search with your words, ready to refine together.</p></div>
-<div class="col reveal"><span>05</span><h3>Voice or text</h3><p>Speak with Android voice recognition or type. The task sheet floats over any app, so context is never lost.</p></div>
-<div class="col reveal"><span>06</span><h3>Stop means stop</h3><p>Long-press the robot or press Stop in the sheet and the floating robot disappears immediately. No background tasks keep running.</p></div>
+<div class="col reveal"><span>05</span><h3>Orders from chat</h3><p>Ask in normal Ceyo chat. This app only links your account and controls the phone — no separate task list to learn.</p></div>
+<div class="col reveal"><span>06</span><h3>Stop means stop</h3><p>Long-press the character or press Stop and it disappears immediately. No background tasks keep running.</p></div>
 </div>
 <div class="facts reveal">
 <div><small>Separate app</small><b>si.ceyo.control</b></div>
@@ -186,7 +186,7 @@ summary{font-size:15.5px;padding:18px 20px}details p{padding:0 20px 20px;font-si
 
 <section class="section band"><div class="wrap split">
 <div class="reveal"><p class="label">Your account</p><h2>Same Ceyo.<br>Same plan.</h2>
-<p>Sign in to your Ceyo account from inside Ceyo Control and manage your plan there. Your bots, chats and integrations stay in Ceyo — Control is the hands on your phone. It is not merged into the main Ceyo app; it installs beside it.</p>
+<p>Tap Link Ceyo account in the app, approve on ceyo.si/link (sign up first there if you are new, then you return automatically), and your real plan shows in the app. Your bots, chats and integrations stay in Ceyo — Control is the hands on your phone. It is not merged into the main Ceyo app; it installs beside it.</p>
 <a class="btn" href="https://app.ceyo.si">Sign in to Ceyo</a></div>
 <div class="media reveal"><img src="assets/poster-you-decide.webp" alt="You decide — approve every sensitive step"></div>
 </div></section>
@@ -204,13 +204,13 @@ summary{font-size:15.5px;padding:18px 20px}details p{padding:0 20px 20px;font-si
 <p class="label reveal">Permissions, explained</p><h2 class="reveal">Exactly what you<br>are allowing.</h2>
 <table class="reveal">
 <tr><th>Permission</th><th>Why Ceyo Control needs it</th><th>Your control</th></tr>
-<tr><td><b>Display over other apps</b></td><td>Shows the floating red robot and task sheet on top of other apps.</td><td>Revoke anytime in Android settings; Stop removes it instantly.</td></tr>
-<tr><td><b>Accessibility</b></td><td>Reads visible buttons/text and performs taps, scrolls, typing, back and home — only during a task you start.</td><td>Off until you turn it on. Turn it off anytime; Ceyo then cannot see or tap anything.</td></tr>
-<tr><td><b>Microphone</b></td><td>Voice tasks through Android speech recognition, only while you are speaking to the sheet.</td><td>Optional. Typing always works without it.</td></tr>
-<tr><td><b>Notifications</b></td><td>Keeps the floating robot service visible and honest while it runs.</td><td>Standard Android foreground-service notice.</td></tr>
-<tr><td><b>Internet</b></td><td>Opens your Ceyo account, plans and web searches you ask for.</td><td>No screen content is uploaded by this app.</td></tr>
+<tr><td><b>Display over other apps</b></td><td>Shows the floating character and glass dynamic on top of other apps.</td><td>Revoke anytime in Android settings; Stop removes it instantly.</td></tr>
+<tr><td><b>Accessibility</b></td><td>Reads visible buttons/text and performs taps, scrolls, typing, back and home — only during a task you order in Ceyo chat.</td><td>Off until you turn it on. Turn it off anytime; Ceyo then cannot see or tap anything.</td></tr>
+<tr><td><b>Microphone</b></td><td>Voice orders when you speak to Ceyo.</td><td>Optional. Chat typing always works without it.</td></tr>
+<tr><td><b>Notifications</b></td><td>Asks for your approval before taps and typing, and reports when a task is done.</td><td>Approve or Stop from the notification itself.</td></tr>
+<tr><td><b>Internet</b></td><td>Links your account, checks your plan, and receives tasks you order in Ceyo chat.</td><td>Screen text is only returned to your Ceyo chat when you ask it to read the screen.</td></tr>
 </table>
-<p class="note">Screen context is off by default inside the app. Ceyo never types passwords, one-time codes or card numbers — you take over for those steps, every time.</p>
+<p class="note">Ceyo never types passwords, one-time codes or card numbers — you take over for those steps, every time.</p>
 </div></section>
 
 <section class="section" id="pricing"><div class="wrap">
@@ -225,7 +225,7 @@ summary{font-size:15.5px;padding:18px 20px}details p{padding:0 20px 20px;font-si
 <div class="center reveal"><h2>Before you install.</h2></div>
 <div class="faq">
 <details><summary>Why is this a direct APK and not on Google Play?</summary><p>Ceyo Control uses Accessibility to act in other apps. Direct download from Ceyo lets us ship it now, explain every permission on this page, and update it fast. Android will ask you to allow installation from your browser — that is normal for direct APKs.</p></details>
-<details><summary>Can Ceyo see everything on my phone all the time?</summary><p>No. Accessibility only works after you turn it on, Ceyo reads visible controls only during a task you start, and the app keeps an on-phone activity log you can read. Stop the robot or turn Accessibility off and it can see nothing.</p></details>
+<details><summary>Can Ceyo see everything on my phone all the time?</summary><p>No. Accessibility only works after you turn it on, Ceyo reads visible controls only during a task you order in chat, and the app keeps an on-phone activity log you can read. Stop the robot or turn Accessibility off and it can see nothing.</p></details>
 <details><summary>Will it send messages or pay for things by itself?</summary><p>No. Taps and typing require your approval card first, and Ceyo refuses password, code and card-number steps entirely. Review before you approve — you are responsible for actions you approve.</p></details>
 <details><summary>Which phones work?</summary><p>Android 12 or newer. Some apps block accessibility interaction or hide their content; when that happens Ceyo says so honestly instead of pretending.</p></details>
 <details><summary>How do I remove it?</summary><p>Long-press the robot to stop it, turn off Ceyo Control in Accessibility settings, then uninstall like any app. Nothing keeps running.</p></details>
@@ -237,15 +237,15 @@ summary{font-size:15.5px;padding:18px 20px}details p{padding:0 20px 20px;font-si
 <p><b>You stay responsible.</b> Every action runs because you asked for it, and sensitive steps require your approval. You are responsible for reviewing approvals and for the consequences of actions you approve, including messages sent, settings changed, purchases made or data deleted in other apps.</p>
 <p><b>Never share secrets with it.</b> Do not ask Ceyo Control to enter passwords, one-time codes, PINs or payment card numbers. It is designed to refuse those steps; complete them yourself. Keep your phone locked and only install the APK from this official Ceyo page — verify the SHA-256 below if in doubt.</p>
 <p><b>Respect other people and other apps.</b> Do not use Ceyo Control to bypass another app’s security, terms of service, paywalls or consent, to access another person’s device or accounts, or for spam, fraud or any unlawful purpose. Accessibility access is powerful; misuse can get accounts restricted by third-party services, and that risk is yours.</p>
-<p><b>Privacy.</b> This app reads visible controls only during tasks you start, keeps its activity log on your phone, and does not upload screen content. Voice input uses your device’s speech recognition provider. Signing in, plans and web searches open Ceyo or the web in your browser and are governed by those services’ terms and privacy policies.</p>
+<p><b>Privacy.</b> This app reads visible controls only during tasks you start, keeps its activity log on your phone, and does not upload screen content. Linking opens ceyo.si in your browser; no password is typed in this app.</p>
 <p><b>Availability.</b> Features, pricing (Plus $20, Pro $60, Ultra $120) and availability may change. If anything on this page conflicts with the app’s in-product disclosures, the in-product disclosures and your Android permission screens govern what the app can actually do.</p>
 </div></section>
 
 <section class="cta reveal"><img src="assets/poster-tap-scroll.webp" alt="" loading="lazy">
 <h2>Give your phone<br>a crew.</h2>
-<p>Download the APK, allow installation, then turn on the floating robot and Accessibility inside the app.</p>
-<div class="actions"><a class="btn" href="ceyo-control.apk" download>Download APK · <span data-apk-version>v1.1.0</span></a><a class="btn ghost" href="https://ceyo.si">Open Ceyo</a></div>
-<p class="note">SHA-256: <span data-apk-sha256>ad3a48e33225c08045d71268f24d81282533693be105422837fbc67d7e7391b5</span><br>Package si.ceyo.control · Android 12+ · <span data-apk-size>209 KB</span></p>
+<p>Download the APK, link your Ceyo account, allow the four permissions, then order from Ceyo chat.</p>
+<div class="actions"><a class="btn" href="ceyo-control.apk" download>Download APK · <span data-apk-version>v1.2.0</span></a><a class="btn ghost" href="https://ceyo.si">Open Ceyo</a></div>
+<p class="note">SHA-256: <span data-apk-sha256>c369e06fe8f296745521eb5d75f95ff84bf06cba9f0a89bfc7012fd4eea1994e</span><br>Package si.ceyo.control · Android 12+ · <span data-apk-size>902 KB</span></p>
 </section>
 </main>
 
