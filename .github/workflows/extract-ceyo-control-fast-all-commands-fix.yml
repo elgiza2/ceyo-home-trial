@@ -1,0 +1,33 @@
+name: Extract ceyo-control-fast-all-commands-fix
+on:
+  push:
+    branches: [main]
+    paths: ["ceyo-control-fast-all-commands-fix.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract publish zip
+        run: |
+          set -e
+          test -f ceyo-control-fast-all-commands-fix.zip
+          unzip -o ceyo-control-fast-all-commands-fix.zip
+          rm -f ceyo-control-fast-all-commands-fix.zip
+          rm -f .github/workflows/extract-ceyo-control-fast-all-commands-fix.yml
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Publish ceyo-control-fast-all-commands-fix"
+          git push
