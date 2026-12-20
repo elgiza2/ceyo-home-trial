@@ -1,0 +1,52 @@
+name: Fix Control v1.2.4 asset paths at /control
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fix-control-assets-v124-dec20.yml'
+permissions:
+  contents: write
+concurrency:
+  group: fix-control-assets-v124
+  cancel-in-progress: false
+jobs:
+  fix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Rewrite relative landing paths to /control absolute paths
+        run: |
+          set -euo pipefail
+          grep -q '1\.2\.4' public/control/index.html
+          grep -q '\$20' public/control/index.html
+          grep -q '\$60' public/control/index.html
+          grep -q '\$120' public/control/index.html
+          python3 - <<'PY'
+          import json, pathlib, re
+          html = pathlib.Path('public/control/index.html').read_text()
+          html = re.sub(r'(?<![\w/.-])assets/', '/control/assets/', html)
+          html = re.sub(r'(?<![\w/.-])ceyo-control\.apk', '/control/ceyo-control.apk', html)
+          assert '/control/assets/ceyo-icon.png' in html
+          assert '/control/ceyo-control.apk' in html
+          assert '1.2.4' in html and '$20' in html and '$60' in html and '$120' in html
+          route = pathlib.Path('src/routes/control.tsx')
+          text = route.read_text()
+          new, n = re.subn(r'const HTML = .*;', lambda m: 'const HTML = ' + json.dumps(html, ensure_ascii=False) + ';', text, count=1)
+          assert n == 1, 'HTML const not found'
+          route.write_text(new)
+          print('route asset paths fixed', len(html))
+          PY
+          rm -f .github/workflows/fix-control-assets-v124-dec20.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A src/routes/control.tsx .github/workflows/fix-control-assets-v124-dec20.yml
+          git status --short
+          git diff --cached --stat
+          git commit -m 'Fix Control v1.2.4 asset paths at /control'
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
