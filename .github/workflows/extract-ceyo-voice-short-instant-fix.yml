@@ -1,0 +1,27 @@
+name: Extract ceyo-voice-short-instant-fix
+
+on:
+  push:
+    branches: [main]
+    paths: ['ceyo-voice-short-instant-fix.zip']
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract package
+        run: |
+          set -e
+          unzip -o ceyo-voice-short-instant-fix.zip
+          rm -f ceyo-voice-short-instant-fix.zip .github/workflows/extract-ceyo-voice-short-instant-fix.yml
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Extract ceyo-voice-short-instant-fix.zip"
+          git push
