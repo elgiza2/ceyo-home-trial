@@ -364,8 +364,8 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
         modelOptions: { delegation: "client" },
       }),
       // Explicit VAD so barge-in cuts playback fast (duplex requirement).
-      vad: new inference.VAD({ minSpeechDuration: 80, minSilenceDuration: 250, activationThreshold: 0.5 }),
-      turnHandling: { interruption: { mode: "adaptive", minDuration: 300, resumeFalseInterruption: true } },
+      vad: new inference.VAD({ minSpeechDuration: 160, minSilenceDuration: 350, activationThreshold: 0.65 }),
+      turnHandling: { interruption: { mode: "adaptive", minDuration: 700, falseInterruptionTimeout: 1200, resumeFalseInterruption: true, backchannelBoundary: [1500, 1500] } },
     });
     return { session, turnLlm, useLive };
   }
@@ -403,8 +403,8 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
     // dynamic endpointing stop Egyptian pauses fragmenting sentences.
     turnHandling: {
       turnDetection: new inference.TurnDetector(),
-      endpointing: { mode: "dynamic", minDelay: 350, maxDelay: 1800 },
-      interruption: { mode: "adaptive", minDuration: 400, resumeFalseInterruption: true },
+      endpointing: { mode: "dynamic", minDelay: 250, maxDelay: 1200 },
+      interruption: { mode: "adaptive", minDuration: 700, falseInterruptionTimeout: 1200, resumeFalseInterruption: true, backchannelBoundary: [1500, 1500] },
       preemptiveGeneration: { enabled: false },
     },
   });
@@ -518,7 +518,7 @@ export default defineAgent({
     // Proof in deploy logs of which language this call actually listens in.
     console.log(`[ceyo-voice-agent] call language=${meta.language} live=${useLive} model=${useLive ? duplexModelForEnv(process.env) : LIVEKIT_STT_MODEL} reason=${realCallReason(meta.reason)}`);
     try {
-      await session.start({ agent, room: ctx.room });
+      await session.start({ agent, room: ctx.room, outputOptions: { queueSizeMs: 1000 } });
       if (useLive) {
         // Client delegation: GPT-Live hands substantive work here; we run
         // the main bot through the signed endpoint and feed sentences back

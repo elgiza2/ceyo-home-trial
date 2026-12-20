@@ -185,7 +185,7 @@ export default function CallHost() {
         try { cached = JSON.parse(localStorage.getItem("ceyo_primary_bot") || "null"); } catch {}
         const agent: AgentInfo = cached?.id ? cached : { id: "", name: "Ceyo", description: "", color: "mono", prompt: "", isDefault: true, createdAt: "" };
         unlockCallAudio();
-        const micPromise = navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 } } });
+        const micPromise = navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 } } });
         if (!micPromise) { notifyNativeVoice("call-error microphone unavailable"); toast.error("Microphone is unavailable in this browser.", { id: "voice-call-error" }); return; }
         void micPromise.catch(() => {});
         notifyNativeVoice(`timing mic-request=${Date.now() - invokedAt}ms`);

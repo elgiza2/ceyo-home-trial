@@ -136,21 +136,96 @@ export async function authenticateControlDevice(request: Request) {
   return { db, device };
 }
 
+async function claimQueued(db: any, deviceId: string) {
+  const rows = checked(await db.from("control_commands").select("id,command,args")
+    .eq("device_id", deviceId).eq("status", "queued").order("created_at").limit(3));
+  if (rows?.length) {
+    const claimed = checked(await db.from("control_commands").update({ status: "sent" })
+      .in("id", rows.map((r: any) => r.id)).eq("status", "queued").select("id"));
+    const ids = new Set((claimed ?? []).map((r: any) => r.id));
+    return rows.filter((r: any) => ids.has(r.id));
+  }
+  return [];
+}
+
+/**
+ * Live direct connection (SSE): the phone holds ONE stream open; commands
+ * are pushed the instant they are inserted (Supabase Realtime + same-instance
+ * wake). No polling requests from the phone. Heartbeat comments keep the
+ * connection alive through proxies; on drop the phone reconnects and any
+ * queued command is claimed immediately on the new stream.
+ */
+export async function streamControlCommands(request: Request): Promise<Response> {
+  const { db, device } = await authenticateControlDevice(request);
+  void db.from("control_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", device.id).then(()=>undefined,()=>undefined);
+  const enc = new TextEncoder();
+  let closed = false;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let channel: any = null;
+  let wakeLoop: (() => void) | null = null;
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown) => {
+        if (closed) return;
+        try { controller.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); } catch { closed = true; }
+      };
+      const pushQueued = async () => {
+        try { for (const c of await claimQueued(db, device.id)) send("command", c); } catch { /* next event/reconnect retries */ }
+      };
+      send("ready", { device: device.name });
+      await pushQueued();
+      try {
+        channel = db.channel(`control-live-${device.id}-${crypto.randomUUID()}`)
+          .on("postgres_changes",
+            { event: "INSERT", schema: "public", table: "control_commands", filter: `device_id=eq.${device.id}` },
+            () => { void pushQueued(); })
+          .subscribe();
+      } catch { channel = null; }
+      heartbeat = setInterval(() => {
+        if (closed) return;
+        try { controller.enqueue(enc.encode(`: ping ${Date.now()}\n\n`)); } catch { closed = true; }
+      }, 15_000);
+      // Same-instance fast path: runPhoneTask wakes us with zero DB round-trip wait.
+      void (async () => {
+        while (!closed) {
+          await new Promise<void>((resolve) => { wakeLoop = resolve; });
+          if (!closed) await pushQueued();
+        }
+      })();
+      (stream as any)._wake = () => wakeLoop?.();
+      const wakeFn = () => wakeLoop?.();
+      if (!liveStreams.has(device.id)) liveStreams.set(device.id, new Set());
+      liveStreams.get(device.id)!.add(wakeFn);
+      (stream as any)._wakeFn = wakeFn;
+      request.signal?.addEventListener("abort", () => { closed = true; wakeLoop?.(); }, { once: true });
+    },
+    cancel() {
+      closed = true;
+      if (heartbeat) clearInterval(heartbeat);
+      liveStreams.get(device.id)?.delete((stream as any)._wakeFn);
+      wakeLoop?.();
+      try { if (channel) void db.removeChannel(channel); } catch { /* gone */ }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+const liveStreams = new Map<string, Set<() => void>>();
+
+/** Back-compat for older app versions only; new app uses the live stream. */
 export async function pollControlCommands(request: Request) {
   const { db, device } = await authenticateControlDevice(request);
-  // Long-poll: ?wait=25 holds the request until a command lands (woken
-  // instantly on enqueue) instead of the phone ticking every second.
   const waitMs = Math.min(25_000, Math.max(0, Number(new URL(request.url).searchParams.get("wait") || 0) * 1000));
   const deadline = Date.now() + waitMs;
-  void db.from("control_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", device.id).then(()=>undefined,()=>undefined);
   for (;;) {
-    const rows = checked(await db.from("control_commands").select("id,command,args")
-      .eq("device_id", device.id).eq("status", "queued").order("created_at").limit(3));
-    if (rows?.length) {
-      await db.from("control_commands").update({ status: "sent" })
-        .in("id", rows.map((r: any) => r.id)).eq("status", "queued");
-      return { commands: rows };
-    }
+    const rows = await claimQueued(db, device.id);
+    if (rows.length) return { commands: rows };
     const left = deadline - Date.now();
     if (left <= 0) return { commands: [] };
     await waitWake(`device:${device.id}`, Math.min(left, 1000));
@@ -214,7 +289,7 @@ export async function runPhoneTask(userId: string, task: string, waitMs = 55_000
     if (opts.commandId && /duplicate|unique/i.test(insert.error.message || "")) row = { id: opts.commandId };
     else throw new Error(insert.error.message);
   }
-  wake(`device:${device.id}`);
+  wake(`device:${device.id}`); liveStreams.get(device.id)?.forEach((fn) => fn());
   const deadline = Date.now() + waitMs;
   for (;;) {
     const current = checked(await db.from("control_commands")
@@ -225,7 +300,7 @@ export async function runPhoneTask(userId: string, task: string, waitMs = 55_000
     }
     const left = deadline - Date.now();
     if (left <= 0) break;
-    await waitWake(`command:${row.id}`, Math.min(left, 500));
+    await waitWake(`command:${row.id}`, left);
   }
   return {
     device: device.name, pending: true, command_id: row.id,
