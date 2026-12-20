@@ -10,9 +10,14 @@ const APPS: Record<string,string> = {
   "كروم":"Chrome","chrome":"Chrome","المتصفح":"Chrome","خرائط":"Maps","الخرائط":"Maps","maps":"Maps",
   "المكالمات":"Phone","الهاتف":"Phone","الرسايل":"Messages","الرسائل":"Messages","messages":"Messages",
   "الملاحظات":"Notes","notes":"Notes","المنبه":"Clock","المؤقت":"Clock",
+  "انستا":"Instagram","الانستا":"Instagram","فيس":"Facebook","الفيس":"Facebook","واتس اب":"WhatsApp",
+  "تيك توك":"TikTok","tiktok":"TikTok","سناب":"Snapchat","snapchat":"Snapchat","جيميل":"Gmail","gmail":"Gmail",
+  "الايميل":"Gmail","البريد":"Gmail","سبوتيفاي":"Spotify","spotify":"Spotify","نتفليكس":"Netflix","netflix":"Netflix",
+  "امازون":"Amazon","amazon":"Amazon","اوبر":"Uber","uber":"Uber","طلبات":"Talabat","talabat":"Talabat",
+  "الملفات":"Files","files":"Files","الحاسبة":"Calculator","calculator":"Calculator","التقويم":"Calendar","calendar":"Calendar",
 };
 const clean=(s:string)=>s.trim().replace(/[.!؟?،,]+$/,"").replace(/\s+/g," ");
-export function parsePhoneCommand(raw:string):{task:string;label:string}|null{
+function parseSingle(raw:string):{task:string;label:string}|null{
   let t=clean(raw||""); if(!t||t.length>160) return null;
   const low=t.toLowerCase();
   // strip phone context + politeness
@@ -26,6 +31,14 @@ export function parsePhoneCommand(raw:string):{task:string;label:string}|null{
   if(/^(انزل|نزل لتحت|سكرول|scroll( down)?)$/i.test(t)) return{task:"scroll down",label:"scroll"};
   if(/^(اطلع|طلع لفوق|scroll up)$/i.test(t)) return{task:"scroll up",label:"scroll"};
   if(/^(اقرا الشاشة|اقرأ الشاشة|ايه اللي على الشاشة|read( the)? screen|what('s| is) on( the)? screen)$/i.test(t)) return{task:"read screen",label:"screen"};
+  // Semantic rows + screenshot: "افتح أول شات" / "دوس على أول محادثة"
+  if(/^(خد|اخد|اعمل)?\s*(سكرين ?شوت|screenshot|take (a )?screenshot)$/i.test(t))
+    return{task:"screenshot",label:"screenshot"};
+  if(m=t.match(/^(?:افتح|افتحي|ادخل|روح|دوس|اضغط|انقر|open|tap|click|press)(?:\s+على)?\s+(?:ال)?(أول|اول|الأول|تاني|الثاني|تالت|الثالث|آخر|اخر|first|second|third|last)\s+(شات|محادثة|محادثه|رسالة|رساله|جهة|نتيجة|نتيجه|عنصر|chat|conversation|message|contact|result|item)$/i)){
+    const ord:Record<string,string>={"أول":"first","اول":"first","الأول":"first","تاني":"second","الثاني":"second","تالت":"third","الثالث":"third","آخر":"last","اخر":"last"};
+    const o=ord[m[1].toLowerCase()]||m[1].toLowerCase();
+    return{task:`tap ${o} chat`,label:`${o} chat`};
+  }
   if(m=t.match(/^(?:افتح|افتحي|شغل|شغّل|open|launch|start)\s+(.+)$/i)){
     let name=clean(m[1]).replace(/^(تطبيق|برنامج|app)\s+/i,"");
     const app=APPS[name.toLowerCase()]||APPS[name]||name;
@@ -52,8 +65,24 @@ export function shortPhoneReply(task:string,ok:boolean,language="ar"):string{
   if(m) return ar?`فتحت ${m[1]==="WhatsApp"?"واتساب":m[1]}. إيه اللي بعده؟`:`Opened ${m[1]}. What next?`;
   if(task==="back") return ar?"رجعت. إيه اللي بعده؟":"Back. What next?";
   if(task==="home") return ar?"تمام. إيه اللي بعده؟":"Home. What next?";
+  if(task==="screenshot") return ar?"خدت سكرين شوت. إيه اللي بعده؟":"Screenshot taken. What next?";
   if(task.startsWith("tap ")) return ar?"دوست. إيه اللي بعده؟":"Tapped. What next?";
   if(task.startsWith("type ")) return ar?"كتبت. إيه اللي بعده؟":"Typed. What next?";
   if(task.startsWith("scroll")) return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
   return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
+}
+
+/** Multi-step spoken commands stay on the instant path too:
+ * "افتح الواتس وبعدين دوس على المؤقت" -> "open WhatsApp then tap المؤقت"
+ * (the phone runner already executes "then" chains step by step). */
+export function parsePhoneCommand(raw: string): { task: string; label: string } | null {
+  const parts = (raw || "").split(/\s+(?:وبعدين|وبعدها|ثم|then)\s+/i).map((x) => x.trim()).filter(Boolean);
+  if (parts.length > 1 && parts.length <= 4) {
+    const parsed = parts.map((part) => parseSingle(part));
+    if (parsed.every(Boolean)) {
+      return { task: parsed.map((x) => x!.task).join(" then "), label: parsed[0]!.label };
+    }
+    return null; // never half-execute a chain on the fast path
+  }
+  return parseSingle(raw);
 }

@@ -29,6 +29,9 @@ import {
   splitSpeechSentences,
 } from "./session";
 import { deriveCallTurnKey, deterministicUuid, verifyVoiceTurnAny, VOICE_TURN_SIGNATURE_HEADER, VOICE_TURN_TIMESTAMP_HEADER } from "./voiceTurnSign";
+import { parsePhoneCommand, shortPhoneReply } from "@/lib/ceyo/phoneFastPath";
+import { isSensitivePhoneTask, voiceApprovalDecision } from "@/lib/ceyo/phoneSensitivity";
+import { runPhoneTask } from "@/lib/ceyo/control.server";
 
 const identity = {
   callId: z.string().uuid(),
@@ -73,42 +76,47 @@ const json = (body: unknown, status = 200) =>
  * the no-memory/no-tools fallback LLM (wrong name, refusals). Verify
  * against all copies instead; each is still a server-only secret.
  */
+let secretsCache: { at: number; value: string[] } | null = null;
+let secretsInFlight: Promise<string[]> | null = null;
 async function signingSecrets(): Promise<string[]> {
-  const { getLivekitCredentialsAsync, parseLivekitPoolValue } = await import("./credentials.server");
-  const [explicitPool, livekitPool, creds] = await Promise.all([
-    poolSecret("CEYO_VOICE_TURN_SECRET").catch(() => null),
-    poolSecret("LIVEKIT_API_SECRET").catch(() => null),
-    getLivekitCredentialsAsync().catch(() => null),
-  ]);
-  let bundleSecret = "";
-  try {
+  if (secretsCache && Date.now() - secretsCache.at < 30_000) return secretsCache.value;
+  if (secretsInFlight) return secretsInFlight;
+  secretsInFlight = (async () => {
+    const { getLivekitCredentialsAsync, parseLivekitPoolValue } = await import("./credentials.server");
     const { getProviderKey } = await import("@/lib/keys/providerKey.server");
-    bundleSecret = parseLivekitPoolValue(await getProviderKey("livekit"))?.apiSecret || "";
-  } catch { /* bundle is optional */ }
-  return [
-    explicitPool,
-    process.env.CEYO_VOICE_TURN_SECRET,
-    livekitPool,
-    process.env.LIVEKIT_API_SECRET,
-    creds?.apiSecret,
-    bundleSecret,
-  ].map((v) => (v || "").trim()).filter(Boolean);
+    const [explicitPool, livekitPool, creds, bundle] = await Promise.all([
+      poolSecret("CEYO_VOICE_TURN_SECRET").catch(() => null),
+      poolSecret("LIVEKIT_API_SECRET").catch(() => null),
+      getLivekitCredentialsAsync().catch(() => null),
+      getProviderKey("livekit").then((v) => parseLivekitPoolValue(v)?.apiSecret || "").catch(() => ""),
+    ]);
+    const value = [explicitPool, process.env.CEYO_VOICE_TURN_SECRET, livekitPool,
+      process.env.LIVEKIT_API_SECRET, creds?.apiSecret, bundle]
+      .map((v) => (v || "").trim()).filter(Boolean);
+    if (value.length) secretsCache = { at: Date.now(), value };
+    return value;
+  })().finally(() => { secretsInFlight = null; });
+  return secretsInFlight;
 }
 
 /** Verify identity against ownership. Returns conv row or an error response. */
+const verifiedCache = new Map<string, { at: number; conv: any }>();
 async function verifiedConversation(db: any, body: VoiceTurnBody) {
+  const cacheKey = `${body.callId}:${body.userId}:${body.botId}:${body.conversationId}:${body.groupId || ""}`;
+  const hit = verifiedCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return { conv: hit.conv };
   const { data: conv } = await db.from("conversations").select("id,bot_id,group_id")
     .eq("id", body.conversationId).eq("user_id", body.userId).maybeSingle();
   if (!conv) return { error: json({ error: "Conversation not found for this user" }, 403) };
   if (body.groupId && conv.group_id !== body.groupId) return { error: json({ error: "Group mismatch" }, 403) };
-  if (conv.bot_id === body.botId) return { conv };
+  if (conv.bot_id === body.botId) { verifiedCache.set(cacheKey, { at: Date.now(), conv }); return { conv }; }
   // Group call foundation: the speaking bot must be a member of the group.
   if (conv.group_id) {
     const { data: member } = await db.from("bot_group_members").select("bot_id")
       .eq("group_id", conv.group_id).eq("bot_id", body.botId).maybeSingle();
     const { data: grp } = await db.from("bot_groups").select("id,coordinator_id")
       .eq("id", conv.group_id).eq("owner_id", body.userId).maybeSingle();
-    if (grp && (member || grp.coordinator_id === body.botId)) return { conv };
+    if (grp && (member || grp.coordinator_id === body.botId)) { verifiedCache.set(cacheKey, { at: Date.now(), conv }); return { conv }; }
   }
   return { error: json({ error: "Bot does not belong to this conversation" }, 403) };
 }
@@ -163,6 +171,24 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     // words and the fallback reply still land in the SAME conversation,
     // and the command is started as a background task so it executes
     // exactly like a typed chat command instead of dying as talk.
+    // Instant phone access first (idempotent commandId): no saves,
+    // replay check, approval lookup or background job in front of it.
+    const storeCmd = parsePhoneCommand(body.transcript);
+    if (storeCmd && !isSensitivePhoneTask(storeCmd.task)) {
+      const r: any = await runPhoneTask(body.userId, storeCmd.task, 20_000,
+        { source: "voice", commandId: deterministicUuid(`${body.turnId}:phone`) })
+        .catch((e: any) => ({ error: String(e?.message || e) }));
+      void db.from("messages").upsert([
+        { id: deterministicUuid(`${body.turnId}:user`), conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+          role: "user", content: body.transcript,
+          metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true } },
+        { id: deterministicUuid(`${body.turnId}:assistant`), conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+          role: "assistant", content: body.reply,
+          metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, fallbackStored: true } },
+      ], { onConflict: "id", ignoreDuplicates: true }).then(()=>undefined,()=>undefined);
+      return json({ ok: true, stored: true, commandStarted: true, executed: !r?.error && !r?.pending,
+        spoken: shortPhoneReply(storeCmd.task, !r?.error && !r?.pending, body.language) });
+    }
     const userId2 = deterministicUuid(`${body.turnId}:user`);
     const assistantId2 = deterministicUuid(`${body.turnId}:assistant`);
     const { data: already } = await db.from("messages").select("id,content").eq("id", assistantId2).maybeSingle();
@@ -185,24 +211,11 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     // greetings/small talk NEVER become jobs even from an old worker that
     // sends no flag. Only a real fallback command executes.
     try {
-      const { resolveVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
-      const resolved = await resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language });
+      const resolved = voiceApprovalDecision(body.transcript)
+        ? await (await import("@/lib/ceyo/actionApproval.server")).resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language })
+        : null;
       if (resolved) return json({ ok: true, stored: true, commandStarted: false, voiceApproval: true, spoken: resolved.spoken });
     } catch { /* fall through to normal handling */ }
-    // Immediate phone command: execute NOW, never as a background job.
-    try {
-      const { parsePhoneCommand, shortPhoneReply } = await import("@/lib/ceyo/phoneFastPath");
-      const cmd = parsePhoneCommand(body.transcript);
-      if (cmd) {
-        const { isSensitivePhoneTask } = await import("@/lib/ceyo/phoneSensitivity");
-        if (!isSensitivePhoneTask(cmd.task)) {
-          const { runPhoneTask } = await import("@/lib/ceyo/control.server");
-          const r:any = await runPhoneTask(body.userId, cmd.task, 20_000, { source: "voice" }).catch((e:any)=>({error:String(e?.message||e)}));
-          const spoken = shortPhoneReply(cmd.task, !r?.error && !r?.pending, body.language);
-          return json({ ok: true, stored: true, commandStarted: true, executed: !r?.error, spoken });
-        }
-      }
-    } catch { /* fall through */ }
     const { isSmallTalk } = await import("@/lib/ceyo/orchestrator");
     const shouldExecute = body.execute !== false && !isSmallTalk(body.transcript);
     if (!shouldExecute) return json({ ok: true, stored: true, commandStarted: false });
@@ -277,6 +290,35 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         send({ type: "sentence", text: clean, ...(speaker ? { speaker } : {}) });
       };
       try {
+        // INSTANT phone access: a clear phone command goes straight to
+        // the phone — no other tool, no model, no context, no tool card /
+        // dynamic, and no DB save/replay/approval check in front of it.
+        // Deterministic commandId makes worker retries idempotent.
+        const phoneCmd = parsePhoneCommand(body.transcript);
+        if (phoneCmd && !isSensitivePhoneTask(phoneCmd.task)) {
+          const saveUser = db.from("messages").upsert({
+            id: userMessageId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+            role: "user", content: body.transcript,
+            metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId },
+          }, { onConflict: "id", ignoreDuplicates: true }).then(()=>undefined,()=>undefined);
+          void saveUser;
+          const r: any = await runPhoneTask(body.userId, phoneCmd.task, 20_000,
+            { source: "voice", commandId: deterministicUuid(`${body.turnId}:phone`) })
+            .catch((e: any) => ({ error: String(e?.message || e) }));
+          let spoken = r?.pending
+            ? (body.language.startsWith("ar") ? "بعتها للتليفون، لسه ما ردش." : "Sent to your phone; no answer yet.")
+            : shortPhoneReply(phoneCmd.task, !r?.error, body.language);
+          if (phoneCmd.task === "read screen" && r?.result) spoken = String(r.result?.text || r.result).slice(0, 500);
+          void db.from("messages").upsert({
+            id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+            role: "assistant", content: spoken,
+            metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, phoneFastPath: true },
+          }, { onConflict: "id", ignoreDuplicates: true }).then(()=>undefined,()=>undefined);
+          speak(spoken);
+          send({ type: "final", conversationId: conv.id, messageId: assistantId, fullText: spoken, waiting: false });
+          controller.close();
+          return;
+        }
         // Idempotent replay check + saving the user's words in parallel
         // (both idempotent): neither waits on the other before the model.
         const [existingResult, userSaveResult] = await Promise.all([
@@ -302,8 +344,9 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         // Spoken approve/deny for a sensitive phone step resolves it here,
         // by voice — no chat card, no model turn, no old-task restart.
         try {
-          const { resolveVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
-          const resolved = await resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language });
+          const resolved = voiceApprovalDecision(body.transcript)
+            ? await (await import("@/lib/ceyo/actionApproval.server")).resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language })
+            : null;
           if (resolved) {
             await db.from("messages").upsert({
               id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
@@ -318,36 +361,21 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         } catch (e) { console.warn("[voice-turn] voice approval resolve failed", e instanceof Error ? e.message.slice(0, 200) : String(e)); }
         void db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id).then(()=>undefined,()=>undefined);
 
-        // Immediate phone command fast path: no model, no context load,
-        // no tools build — straight to the phone, short reply.
-        try {
-          const { parsePhoneCommand, shortPhoneReply } = await import("@/lib/ceyo/phoneFastPath");
-          const cmd = parsePhoneCommand(body.transcript);
-          if (cmd) {
-            const { isSensitivePhoneTask } = await import("@/lib/ceyo/phoneSensitivity");
-            let spoken: string;
-            if (isSensitivePhoneTask(cmd.task)) {
-              const { requestVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
-              await requestVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, botId: conv.bot_id, task: cmd.task });
-              spoken = body.language.startsWith("ar") ? "دي خطوة حساسة. قول وافق أنفذ، أو إلغاء." : "That's sensitive. Say approve to do it, or cancel.";
-            } else {
-              const { runPhoneTask } = await import("@/lib/ceyo/control.server");
-              const r:any = await runPhoneTask(body.userId, cmd.task, 20_000, { source: "voice" }).catch((e:any)=>({error:String(e?.message||e)}));
-              spoken = r?.pending ? (body.language.startsWith("ar") ? "بعتها للتليفون، لسه ما ردش." : "Sent to your phone; no answer yet.")
-                : shortPhoneReply(cmd.task, !r?.error, body.language);
-              if (cmd.task === "read screen" && r?.result) spoken = String(r.result).slice(0, 500);
-            }
-            await db.from("messages").upsert({
-              id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
-              role: "assistant", content: spoken,
-              metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, phoneFastPath: true },
-            }, { onConflict: "id", ignoreDuplicates: true });
-            speak(spoken);
-            send({ type: "final", conversationId: conv.id, messageId: assistantId, fullText: spoken, waiting: false });
-            controller.close();
-            return;
-          }
-        } catch (e) { console.warn("[voice-turn] phone fast path failed", e instanceof Error ? e.message.slice(0,200) : String(e)); }
+        // Sensitive phone step: voice approval only, still no other tool.
+        if (phoneCmd && isSensitivePhoneTask(phoneCmd.task)) {
+          const { requestVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
+          await requestVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, botId: conv.bot_id, task: phoneCmd.task });
+          const spoken = body.language.startsWith("ar") ? "دي خطوة حساسة. قول وافق أنفذ، أو إلغاء." : "That's sensitive. Say approve to do it, or cancel.";
+          void db.from("messages").upsert({
+            id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+            role: "assistant", content: spoken,
+            metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, phoneFastPath: true },
+          }, { onConflict: "id", ignoreDuplicates: true }).then(()=>undefined,()=>undefined);
+          speak(spoken);
+          send({ type: "final", conversationId: conv.id, messageId: assistantId, fullText: spoken, waiting: false });
+          controller.close();
+          return;
+        }
         const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, VOICE_CALL_GUIDANCE, MemoryUnavailableError } =
           await import("@/lib/ceyo/chatTurn.server");
         let ctx: Awaited<ReturnType<typeof loadChatTurnContext>>;
