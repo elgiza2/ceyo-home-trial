@@ -20,7 +20,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -1002,7 +1002,10 @@ async function runLoopCore(
   const earlyLastUser = [...history].reverse().find((m: any) => m.role === "user") as any;
   const earlyLastUserText = typeof earlyLastUser?.content === "string" ? earlyLastUser.content : Array.isArray(earlyLastUser?.content) ? earlyLastUser.content.map((x: any) => x?.text ?? "").join(" ") : "";
   const plainConversation = !slice && !resume && isPlainConversation(earlyLastUserText);
-  if (planScope && opts.planDb && !plainConversation) {
+  // Old plan reloads ONLY on explicit continuation (or a resumed slice).
+  // Any new request starts clean — it must never resurrect old work.
+  const explicitContinuation = Boolean(slice || resume) || isExplicitContinuation(earlyLastUserText);
+  if (planScope && opts.planDb && !plainConversation && explicitContinuation) {
     plan = await promiseTimeout(loadAgentPlan(opts.planDb, planScope), 5_000, "plan load timed out").catch(() => []);
   }
   // A resumed slice's checkpoint plan is fresher than the conversation plan.
@@ -1424,7 +1427,7 @@ async function runLoopCore(
     if (verifyFinal) verified = true;
     const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
-    messages[1] = { role: "system", content: `${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
+    messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages. Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
     const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? [...tools] : [...allTools, ...activated])
       .filter((t: any) => !plainConversation || !["update_plan","start_background_task","start_long_task"].includes(t?.function?.name));
     const thisStepVerifies = verifyPending;

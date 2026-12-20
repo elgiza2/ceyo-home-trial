@@ -28,7 +28,7 @@ import { JOB_SILENCE_LIMIT_MS } from "./jobHealth";
 import { schedulerSecret } from "./runtimeCredentials.server";
 import { startJobHeartbeat } from "./jobHeartbeat";
 import { disabledTools } from "./botSkills";
-import { isPlainConversation } from "./selfHealing";
+import { isPlainConversation, looksLikeActionRequest } from "./selfHealing";
 import { botTaskUpdateText, compareQueuedTasks, completionGate, detectActionRequest, isGateReplacedText, ledgerReport, taskLang, toolLedgerFromEvents, type ToolRecord } from "./taskReliability";
 import { languageMismatch } from "./orchestrator";
 import { postBotTaskUpdate, taskRegistryReady } from "./taskRegistry.server";
@@ -700,12 +700,12 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
   for (const job of waitingJobs || []) {
     if (!isBackgroundRow(job)) continue;
     if (String(job.error || "").includes("unknown_effect")) continue;
-    const { data: replies } = await db.from("messages").select("id")
+    const { data: replies } = await db.from("messages").select("id,content")
       .eq("conversation_id", job.conversation_id).eq("user_id", job.user_id).eq("role", "user")
       .gt("created_at", job.cursor_at).limit(1);
     // A greeting/thanks is not an answer to the pause: never resume old
     // work on "hello" (live Dec 20). Only a substantive reply resumes.
-    if (replies?.some((r: any) => !isPlainConversation(String(r.content || "")))) {
+    if (replies?.some((r: any) => { const c=String(r.content||""); return !isPlainConversation(c) && !looksLikeActionRequest(c); })) {
       await db.from("agent_jobs").update({ status: "queued", next_run_at: now, error: null, updated_at: now })
         .eq("id", job.id).eq("status", "waiting_user");
     }

@@ -233,12 +233,12 @@ export function allProvidersDownMessage(
   const arabic = /^ar\b/i.test(userTextOrLang) || /[\u0600-\u06FF]/.test(userTextOrLang);
   if (arabic) {
     return opts.continuing
-      ? "أنا واقف مؤقتاً دلوقتي لأن كل مصادر الذكاء اللي بشتغل بيها مش بترد. طلبك محفوظ ومش هيضيع، وهكمّل لوحدي أول ما مصدر منهم يرجع — مش محتاج تبعته تاني."
-      : "أنا واقف مؤقتاً دلوقتي لأن كل مصادر الذكاء اللي بشتغل بيها مش بترد. رسالتك وصلتني ومحفوظة، جرّب تبعت أي حاجة بعد شوية وهكمّل معاك من نفس النقطة.";
+      ? "حصل عطل مؤقت، طلبك محفوظ وهكمّله لوحدي — مش محتاج تبعته تاني."
+      : "حصل عطل مؤقت، رسالتك محفوظة وهكمّل معاك من نفس النقطة.";
   }
   return opts.continuing
-    ? "I'm paused for a moment because none of the AI sources I work with are responding. Your request is saved and won't be lost — I'll continue on my own as soon as one of them is back, no need to send it again."
-    : "I'm paused for a moment because none of the AI sources I work with are responding. Your message reached me and is saved — send anything in a little while and I'll pick up right where we left off.";
+    ? "Temporary hiccup — your request is saved and I'll continue it on my own, no need to send it again."
+    : "Temporary hiccup — your message is saved and I'll pick up right where we left off.";
 }
 
 export interface AllProvidersDownInfo {

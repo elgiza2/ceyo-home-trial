@@ -11,7 +11,7 @@ const SENSITIVE = [
   /\b(delete|remove|erase|uninstall|clear data|factory reset)\b/i,
   /\b(pay|buy|purchase|checkout|order|transfer|withdraw|deposit|send money)\b/i,
   /\b(install|grant|allow permission|enable accessibility|disable|turn off|change password|sign out|log out|delete account)\b/i,
-  /(ابعت|أبعت|ارس|أرس|رد على|انشر|شارك|اتصل|كلم|احذف|امسح|شيل|ادفع|اشتري|حوّل|حول فلوس|ثبّت|ثبت|اسمح|فعّل|عطّل|سجل خروج|احذف الحساب)/,
+  /(^|\s|then\s+|وبعدين\s+)(ابعت|أبعت|ارسل|أرسل|رد على|انشر|شارك|اتصل|كلم|احذف|امسح|ادفع|اشتري|حوّل|ثبّت|اسمح|فعّل|عطّل|سجل خروج)(\s|$)/,
   /\btap\s+["“']?(send|delete|pay|buy|call|install|uninstall|allow|confirm|post|share|remove|erase|checkout|place order)\b/i,
   /دوس\s+(إرسال|ارسال|حذف|دفع|شراء|اتصال|تثبيت|سماح|تأكيد|نشر|مشاركة)/,
 ];

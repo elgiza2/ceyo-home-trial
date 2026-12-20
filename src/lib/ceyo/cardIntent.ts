@@ -12,7 +12,7 @@ const RULES: { kind: InteractiveCardKind; needsSearch: boolean; re: RegExp }[] =
   { kind: "poll", needsSearch: false, re: /(استطلاع|تصويت|poll|vote on)/i },
   { kind: "hotel", needsSearch: true, re: /(فندق|فنادق|hotel|hotels|إقامة|resort|منتجع)/i },
   { kind: "flight", needsSearch: true, re: /(طيران|رحلة طيران|تذكرة طيران|flight|flights|airline)/i },
-  { kind: "restaurant", needsSearch: true, re: /(مطعم|مطاعم|restaurant|أكل|اكل|food delivery|وجبة)/i },
+  { kind: "restaurant", needsSearch: true, re: /(مطعم|مطاعم|restaurant|restaurants|food delivery)/i },
   { kind: "product", needsSearch: true, re: /(اشتري|شراء|منتج|منتجات|تسوق|shopping|buy|product|products|سعر\s+\S+\s+في)/i },
   { kind: "job", needsSearch: true, re: /(وظيفة|وظائف|شغلانة|jobs?|hiring)/i },
   { kind: "movie", needsSearch: true, re: /(فيلم|أفلام|افلام|movie|movies|مسلسل)/i },
@@ -24,6 +24,7 @@ const RULES: { kind: InteractiveCardKind; needsSearch: boolean; re: RegExp }[] =
 export function detectCardIntent(text: string): CardIntent | null {
   const t = (text || "").trim();
   if (!t || t.length > 2000) return null;
+  if (/(وقف|الغي|إلغي|كنسل|stop|cancel|افتح|open\s+\w+\s+(app|في|ف\s))/i.test(t) && !/(مطعم|فندق|رحلة|قارن|اختبار|restaurant|hotel|flight|compare|quiz)/i.test(t)) return null;
   // Card action events already carry their own instruction.
   if (/^\[(كارت|hotel|flight|product|restaurant|place|movie|music|job|weather|news|event|form|comparison|map|file|quiz|poll|generic)/.test(t)) return null;
   for (const r of RULES) if (r.re.test(t)) return { kind: r.kind, needsSearch: r.needsSearch };

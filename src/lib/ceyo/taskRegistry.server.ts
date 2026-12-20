@@ -442,7 +442,7 @@ export async function handleTaskControlMessage(
     }
 
     /* ---- waiting task: answer / explicit resume (existing behavior) ---- */
-    if (waiting) {
+    if (waiting && !(detection.isAction && !detection.resume)) {
       const job = waiting;
       const unknownEffect = String(job.error || "").includes("unknown_effect");
       if (unknownEffect && !detection.resume) return { handled: false };

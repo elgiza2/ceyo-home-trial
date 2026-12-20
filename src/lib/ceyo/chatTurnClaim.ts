@@ -65,7 +65,11 @@ export function descendingRowsForClaimedTurn<T extends ClaimRow>(rows: T[], clai
  * isolated claimed turn, so neither task hijacks or replays the other. */
 export function isControlSteer(text: string): boolean {
   const t = text.trim().toLowerCase();
-  return /^(stop|pause|cancel|wait|hold on|never ?mind|وقف|اوقف|أوقف|الغي|إلغاء|استنى|استني|اصبر|خلاص وقف)(\b|\s|!|\.|،|$)/.test(t);
+  if (!/^(stop|pause|cancel|wait|hold on|never ?mind|وقف|اوقف|أوقف|الغي|إلغاء|استنى|استني|اصبر|خلاص وقف)(\b|\s|!|\.|،|$)/.test(t)) return false;
+  // "stop the old task, open WhatsApp" is cancel + NEW task: it gets its
+  // own turn, never folded into the old run as steering.
+  const rest = t.replace(/^(stop|pause|cancel|wait|hold on|never ?mind|وقف|اوقف|أوقف|الغي|إلغاء|استنى|استني|اصبر|خلاص وقف)\s*(المهمة|المهمه|الشغل|القديمة|القديمه|the task|it|that)?\s*[,،]?\s*/,"");
+  return !/(افتح|اعمل|ابعت|هات|شوف|open|make|send|search|ابحث)/.test(rest);
 }
 
 /** Fresh in-progress reply owned by a DIFFERENT trigger in same chat. */

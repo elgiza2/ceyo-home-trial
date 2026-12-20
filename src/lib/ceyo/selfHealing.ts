@@ -390,6 +390,20 @@ export function isPlainConversation(text: string): boolean {
     || /^(سلام|السلام عليكم|وعليكم السلام|اهلا|أهلا|اهلاً|أهلاً|مرحبا|مرحباً|هاي|صباح الخير|مساء الخير|ازيك|إزيك|عامل ايه|عامل إيه|اخبارك|أخبارك|شكرا|شكراً|تمام|حلو|ممتاز|كويس|مع السلامة|باي)$/.test(t);
 }
 
+/** Explicit resume of earlier work — the ONLY case an old plan/task may
+ *  be reloaded. A new request never resurrects old work (Dec 20). */
+export function isExplicitContinuation(text: string): boolean {
+  const t=(text||"").trim();
+  if(!t||t.length>120) return false;
+  return /^(كمل|كمّل|كملها|كمله|كمل الشغل|استأنف|تمام كمل|ايوه كمل|أيوه كمل|continue|resume|carry on|go ahead)(\s|$|[.!؟?،,])/i.test(t)
+    || /(كمل|كمّل|استأنف|continue|resume)\s+(المهمة|المهمه|الشغل|اللي كنت|القديمة|القديمه|the task|it)\b/i.test(t);
+}
+export function isExplicitCancel(text: string): boolean {
+  const t=(text||"").trim();
+  return /(وقف|أوقف|اوقف|الغي|إلغي|كنسل|بطل|stop|cancel)\s+(المهمة|المهمه|الشغل|القديمة|القديمه|the task|it|that)/i.test(t)
+    || /^(وقف|الغي|إلغي|كنسل|stop|cancel)(ها|ه|\s|$|[.!؟?،,])/i.test(t);
+}
+
 /** The user asked for something to be done (search, open, make, send, book…), not just a chat answer. */
 export function looksLikeActionRequest(text: string): boolean {
   const t = text.trim();
