@@ -1,0 +1,26 @@
+name: Extract ceyo greeting task fix
+on:
+  push:
+    paths:
+      - "ceyo-greeting-task-fix.zip"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Unzip publish pack
+        run: |
+          set -e
+          unzip -o ceyo-greeting-task-fix.zip
+          rm -f ceyo-greeting-task-fix.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish ceyo greeting task fix (extract zip)" || echo "nothing to commit"
+          git push origin main
