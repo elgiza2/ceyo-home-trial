@@ -1,0 +1,95 @@
+name: Publish randomness fix and Ceyo Control v1.2.2 landing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract both zips and publish to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          FIX_ZIP="ceyo-randomness-fix.zip"
+          LAND_ZIP="ceyo-control-landing-main.zip"
+          test -f "$FIX_ZIP"
+          test -f "$LAND_ZIP"
+          echo "=== $FIX_ZIP ==="
+          unzip -l "$FIX_ZIP"
+          echo "=== $LAND_ZIP ==="
+          unzip -l "$LAND_ZIP"
+          rm -rf /tmp/fix /tmp/landing /tmp/preserve
+          mkdir -p /tmp/fix /tmp/landing /tmp/preserve
+          unzip -q "$FIX_ZIP" -d /tmp/fix
+          unzip -q "$LAND_ZIP" -d /tmp/landing
+          echo "=== fix tree ==="
+          find /tmp/fix -type f | sort | head -n 300
+          echo "=== landing tree ==="
+          find /tmp/landing -type f | sort | head -n 300
+          FIX_SRC=/tmp/fix
+          shopt -s dotglob nullglob
+          while true; do
+            entries=("$FIX_SRC"/*)
+            if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then
+              base="$(basename "${entries[0]}")"
+              case "$base" in
+                src|public|supabase|docs|.github) break ;;
+                *) FIX_SRC="${entries[0]}" ;;
+              esac
+            else
+              break
+            fi
+          done
+          echo "FIX_SRC=$FIX_SRC"
+          if [ -f /tmp/landing/public/control/index.html ]; then
+            LAND_SRC=/tmp/landing/public/control
+          elif [ -f /tmp/landing/index.html ]; then
+            LAND_SRC=/tmp/landing
+          else
+            INDEX="$(find /tmp/landing -name index.html -printf '%d %p\n' | sort -n | head -n 1 | cut -d' ' -f2-)"
+            test -n "$INDEX"
+            LAND_SRC="$(dirname "$INDEX")"
+          fi
+          echo "LAND_SRC=$LAND_SRC"
+          test -f "$LAND_SRC/index.html"
+          if ! find "$LAND_SRC" -maxdepth 1 -name '*.apk' | grep -q .; then
+            echo "WARNING: no APK in landing zip; preserving existing APK"
+            cp -a public/control/*.apk /tmp/preserve/ 2>/dev/null || true
+          fi
+          if [ ! -d "$LAND_SRC/assets" ] && [ -d public/control/assets ]; then
+            echo "WARNING: no assets in landing zip; preserving existing assets"
+            cp -a public/control/assets /tmp/preserve/assets
+          fi
+          rsync -a --exclude '.git/' --exclude 'ceyo-randomness-fix.zip' --exclude 'ceyo-control-landing-main.zip' "$FIX_SRC"/ ./
+          rm -rf public/control
+          mkdir -p public/control
+          rsync -a "$LAND_SRC"/ public/control/
+          if [ -n "$(ls -A /tmp/preserve)" ]; then
+            cp -a /tmp/preserve/. public/control/
+          fi
+          echo "=== public/control ==="
+          find public/control -type f -exec ls -lh {} \;
+          test -f public/control/index.html
+          grep -R -F --exclude='*.apk' '$20' public/control
+          grep -R -F --exclude='*.apk' '$60' public/control
+          grep -R -F --exclude='*.apk' '$120' public/control
+          grep -R -F --exclude='*.apk' '1.2.2' public/control
+          rm -f "$FIX_ZIP" "$LAND_ZIP" .github/workflows/publish-randomness-control-v122-dec20.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Publish randomness fix and Ceyo Control v1.2.2 landing to public/control"
+          git push origin HEAD:main
