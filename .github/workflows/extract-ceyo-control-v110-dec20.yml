@@ -1,48 +1,42 @@
-name: Extract Ceyo Control v1.1.0 and backend
+name: Publish Ceyo Control v1.1.0 to public/control
 "on":
-  push:
-    branches: [main]
-    paths: [ceyo-control-landing-main.zip, ceyo-control-backend.zip]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  extract:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Extract landing and backend
+      - name: Move landing to public/control
         run: |
           set -euxo pipefail
-          if [ ! -f ceyo-control-landing-main.zip ] || [ ! -f ceyo-control-backend.zip ]; then echo 'Waiting for both zips'; ls -la *.zip || true; exit 0; fi
-          rm -rf /tmp/control-src /tmp/backend-src && mkdir -p /tmp/control-src /tmp/backend-src
-          unzip -o ceyo-control-landing-main.zip -d /tmp/control-src
-          unzip -o ceyo-control-backend.zip -d /tmp/backend-src
-          SRC=/tmp/control-src/landing
-          test -f "$SRC/index.html"
-          rm -rf public/control && mkdir -p public/control
-          cp -a "$SRC"/. public/control/
+          test -f landing/index.html
+          test -f src/routes/api/control.me.ts
+          test -f src/routes/api/control.me.test.ts
+          ls -laR landing
+          rm -rf public/control
+          mkdir -p public
+          mv landing public/control
           test -f public/control/index.html
           ls -laR public/control
           ls -la public/control/*.apk
+          ls -la public/control/assets/poster-*.webp
           grep -R -I -q '\$20' public/control
           grep -R -I -q '\$60' public/control
           grep -R -I -q '\$120' public/control
           grep -R -I -q 'v1.1.0' public/control
           if grep -R -I -i -q 'play.google.com' public/control; then echo 'Google Play link found'; exit 1; fi
           echo 'No Google Play link found'
-          cp -a /tmp/backend-src/. ./
-          test -f src/routes/api/control.me.ts
-          test -f src/routes/api/control.me.test.ts
-          rm -f ceyo-control-landing-main.zip ceyo-control-backend.zip .github/workflows/extract-ceyo-control-v110-dec20.yml
+          rm -f .github/workflows/extract-ceyo-control-v110-dec20.yml ceyo-control-landing-main.zip ceyo-control-backend.zip
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           git add -f public/control src/routes/api/control.me.ts src/routes/api/control.me.test.ts
           git status --short
           if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
-          git commit -m 'Publish Ceyo Control v1.1.0 landing and backend route'
+          git commit -m 'Publish Ceyo Control v1.1.0 landing to public/control'
           for i in 1 2 3 4 5 6; do if git push origin HEAD:main; then exit 0; fi; git fetch origin main; git rebase origin/main; sleep 3; done
           git push origin HEAD:main
