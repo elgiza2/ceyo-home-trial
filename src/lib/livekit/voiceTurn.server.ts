@@ -60,7 +60,7 @@ const bodySchema = z.discriminatedUnion("kind", [
 export type VoiceTurnBody = z.infer<typeof bodySchema>;
 
 /** Spoken cap per turn: beyond this the rest lives in chat (said out loud). */
-export const MAX_SPOKEN_CHARS_PER_TURN = 1400;
+export const MAX_SPOKEN_CHARS_PER_TURN = 240;
 const TURN_DEADLINE_MS = 12 * 60_000;
 const TURN_HARD_TIMEOUT_MS = 13 * 60_000;
 
@@ -519,7 +519,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
                 signal: runCtl.signal, poll, checkStop, origin,
                 ...(body.timeZone ? { timeZone: body.timeZone } : {}),
                 controlNote: control.note, runWithTimeout,
-                deadlineMs: TURN_DEADLINE_MS, maxSteps: 40, source: "voice",
+                deadlineMs: TURN_DEADLINE_MS, maxSteps: 12, source: "voice",
               });
               text = group.text;
               turnProvider = group.turnProvider;
@@ -528,7 +528,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
               text = await runWithTimeout(runAgentLoop(turnSystem, turnHistory, emit, runCtl.signal, poll, {
                 usageOwner: body.userId, botId: conv.bot_id, conversationId: conv.id,
                 disabledTools: disabledTools(ctx.bot?.look), deadlineMs: TURN_DEADLINE_MS,
-                chatModel: true, extras: tools, maxSteps: 80, planDb: db,
+                chatModel: true, extras: tools, maxSteps: 12, planDb: db,
                 contextCheckpoint: ctx.contextCheckpoint,
                 onProvider: (info) => { turnProvider = info; },
               }));
@@ -544,7 +544,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
             });
             finalText = text.trim();
             finalWaiting = done.waiting;
-            if (done.waiting && done.waitingDetail === "approval") speak(approvalSpokenLine(body.language));
+            if (done.waiting && done.waitingDetail === "approval") speak(body.language.startsWith("ar") ? "قول وافق أنفذ، أو إلغاء." : "Say approve to do it, or cancel.");
             else if (!spokenAny) {
               for (const block of text.split(/\n\n+/)) {
                 const m = block.match(/^\[\[speaker:\s*([^\]]+)\]\]\s*/);

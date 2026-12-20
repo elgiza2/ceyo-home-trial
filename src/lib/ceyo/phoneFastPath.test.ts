@@ -13,3 +13,7 @@ describe("phoneFastPath",()=>{
   it("screenshot",()=>expect(parsePhoneCommand("خد سكرين شوت")?.task).toBe("screenshot"));
   it("short",()=>expect(shortPhoneReply("open WhatsApp",true,"ar")).toContain("فتحت واتساب"));
 });
+describe("spoken prefixes",()=>{
+  it("يلا افتحلي",()=>expect(parsePhoneCommand("يلا افتحلي الواتس")?.task).toBe("open WhatsApp"));
+  it("ممكن تفتح",()=>expect(parsePhoneCommand("ممكن افتح الانستا")?.task).toBe("open Instagram"));
+});

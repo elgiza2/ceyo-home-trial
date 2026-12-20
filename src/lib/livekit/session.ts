@@ -234,8 +234,8 @@ export function callGreeting(language: string, reason = ""): string {
 /** Short spoken line when a sensitive approval/payment card lands in chat. */
 export function approvalSpokenLine(language: string): string {
   const lang = (language || "en").slice(0, 2).toLowerCase();
-  if (lang === "ar") return "محتاج موافقتك على حاجة، بص على الشات ودوس موافقة لو تمام.";
-  return "I need your approval on something — check the chat and tap approve if it looks right.";
+  if (lang === "ar") return "قول وافق أنفذ، أو إلغاء.";
+  return "Say approve to do it, or cancel.";
 }
 
 /** Short spoken line when the full answer (cards/links/files) is in the chat. */
@@ -454,10 +454,10 @@ export function buildLiveInstructions(meta: Pick<LivekitCallMetadata, "agentName
     reason
       ? `You placed this call yourself for this reason: ${reason}. Open by saying why, naturally, in your own words.`
       : "The user just opened the call. Open naturally like a friend picking up — vary your opening every time, never use a fixed greeting sentence, keep it to a few words, and let them talk. If they start speaking, stop and listen.",
-    "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, keep the conversation alive naturally — acknowledge in varied words, never repeat the same filler phrase, and never claim the work is done before the result comes back.",
+    "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, say NOTHING or at most two words. No filler, no explaining, no narrating steps. Never claim done before the result.",
     "Answer directly yourself only: greetings, small talk, jokes, feelings, and simple conversation that needs no memory, facts, or tools.",
-    "Talk like a close friend, not an announcer or customer service: short natural sentences, warmth, humor when it fits, backchannels while they speak. Never repeat the same sentence twice in a call. No markdown, lists, emojis, links or code — this is speech.",
-    "When a delegated result arrives, say it in your own natural words, briefly.",
+    "Talk like a close friend: ONE short sentence per reply, under 12 words. No backchannels, no preamble. Never repeat the same sentence twice in a call. No markdown, lists, emojis, links or code — this is speech.",
+    "When a delegated result arrives, say only the result in one short sentence, e.g. "فتحت واتساب. إيه اللي بعده؟"",
     "If the user asks to end/hang up/close the call, do not delegate: say a short natural goodbye only — the call closes itself right after. Never end the call on your own or after silence.",
   ].join("\n\n");
 }

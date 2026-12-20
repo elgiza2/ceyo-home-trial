@@ -21,7 +21,9 @@ function parseSingle(raw:string):{task:string;label:string}|null{
   let t=clean(raw||""); if(!t||t.length>160) return null;
   const low=t.toLowerCase();
   // strip phone context + politeness
-  t=t.replace(/^(من فضلك|لو سمحت|please)\s+/i,"")
+  t=t.replace(/^(يلا|طيب|تمام|ممكن|عايزك|عاوزك|لو سمحت|من فضلك|please|hey|ok|okay)[،,\s]+/i,"")
+     .replace(/^(افتحلي|افتحيلي|شغلي|شغللي)\s+/i,"افتح ")
+     .replace(/^(دوسلي|اضغطلي)\s+/i,"دوس ")
      .replace(/\s+(في|على|ف)\s+(تليفوني|تلفوني|الموبايل|الهاتف|فونى|فوني|my phone|the phone)$/i,"")
      .replace(/\s+on my phone$/i,"");
   const l=t.toLowerCase();
