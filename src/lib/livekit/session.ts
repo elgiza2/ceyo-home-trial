@@ -457,7 +457,7 @@ export function buildLiveInstructions(meta: Pick<LivekitCallMetadata, "agentName
     "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, say NOTHING or at most two words. No filler, no explaining, no narrating steps. Never claim done before the result.",
     "Answer directly yourself only: greetings, small talk, jokes, feelings, and simple conversation that needs no memory, facts, or tools.",
     "Talk like a close friend: ONE short sentence per reply, under 12 words. No backchannels, no preamble. Never repeat the same sentence twice in a call. No markdown, lists, emojis, links or code — this is speech.",
-    "When a delegated result arrives, say only the result in one short sentence, e.g. "فتحت واتساب. إيه اللي بعده؟"",
+    "When a delegated result arrives, say only the result in one short sentence, e.g. 'فتحت واتساب. إيه اللي بعده؟'",
     "If the user asks to end/hang up/close the call, do not delegate: say a short natural goodbye only — the call closes itself right after. Never end the call on your own or after silence.",
   ].join("\n\n");
 }
