@@ -3,7 +3,7 @@
  * Link flow: the phone starts a pairing (code + secret, both hashed at
  * rest), opens ceyo.si/link?code=… in the browser, the signed-in user
  * approves there, and the phone claims a device token with its secret.
- * Commands come from Ceyo chat (phone_control tool, approval-gated) and
+ * Commands come from Ceyo chat/voice (phone_control; ordinary steps immediate, sensitive steps approval-gated) and
  * are polled by the phone. Tables: control_pairings / control_devices /
  * control_commands (docs/sql/20261220-control-link.sql). Until that SQL is
  * applied every call fails with a clear "not set up yet" error.
@@ -155,7 +155,7 @@ export async function unlinkControlDevice(request: Request) {
 }
 
 /** Enqueue a phone task from Ceyo chat and wait briefly for the result. */
-export async function runPhoneTask(userId: string, task: string, waitMs = 55_000) {
+export async function runPhoneTask(userId: string, task: string, waitMs = 55_000, opts: { sensitiveApproved?: boolean; source?: "chat" | "voice" } = {}) {
   const clean = task.trim().slice(0, 1000);
   if (!clean) throw new Error("Write the phone task first.");
   if (/password|otp|verification code|card number|pin code/i.test(clean)) {
@@ -169,7 +169,7 @@ export async function runPhoneTask(userId: string, task: string, waitMs = 55_000
     throw new Error("No phone linked. Install Ceyo Control from ceyo.si/control and link this account first.");
   }
   const row = checked(await db.from("control_commands").insert({
-    device_id: device.id, user_id: userId, command: "phone_task", args: { task: clean },
+    device_id: device.id, user_id: userId, command: "phone_task", args: { task: clean, sensitive_approved: opts.sensitiveApproved === true, source: opts.source || "chat" },
   }).select("id").single());
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {

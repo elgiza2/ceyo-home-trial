@@ -13,7 +13,7 @@ import { apifyTools } from "./apifyTools.server";
 import { redactSecrets } from "@/lib/secrets";
 import { fixDocumentLinks } from "./pageQuality";
 
-export type Context = { db: SupabaseClient; userId: string; botId: string | null; conversationId: string; primary: boolean; emit: (e: LoopEvent) => void; signal: AbortSignal; poll: () => Promise<string[]>; delegation?: boolean; origin?: string; timeZone?: string; /** Unattended run (routine/background job): per-app background permission applies. */ background?: boolean };
+export type Context = { db: SupabaseClient; userId: string; botId: string | null; conversationId: string; primary: boolean; emit: (e: LoopEvent) => void; signal: AbortSignal; poll: () => Promise<string[]>; delegation?: boolean; origin?: string; timeZone?: string; /** Unattended run (routine/background job): per-app background permission applies. */ background?: boolean; source?: "chat" | "voice" | "background" };
 const str = { type: "string" };
 const checked = (r: any) => { if (r.error) throw new Error(r.error.message); return r.data; };
 // Memory kinds, same vocabulary as the BotBrain memory bank (BotBrain.tsx):
@@ -529,13 +529,22 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     }
     return JSON.stringify(await runDesktopCommand(userId, input.command, input.args)).slice(0, 12000);
   });
-  add("phone_control", "Control the user's linked Android phone via Ceyo Control (separate companion app, linked at ceyo.si/control). Use when the user asks you to do something on their phone: open an app, tap a button, type, scroll, read the screen. task = one clear instruction, steps separated by 'then', e.g. 'open Clock then tap Timer then tap Start'. The phone shows the character cursor and asks the user to approve taps/typing on the phone; it never types passwords, codes or card numbers. Needs the user's approval card first.", { task: str }, ["task"], async (args) => {
+  add("phone_control", "Control the user's linked Android phone via Ceyo Control (separate companion app, linked at ceyo.si/control). Use immediately when the user asks you to do something on their phone: open an app, tap, type, scroll, read the screen. task = one clear instruction, steps separated by 'then', e.g. 'open Clock then tap Timer then tap Start'. Ordinary steps execute immediately with NO approval. Only sensitive steps (send/post/share, call, delete, pay/buy/transfer, install/uninstall, grant permissions, security/settings changes) need one approval: by voice on a voice call (ask out loud, never send them to a chat card), or the approval card in typed chat. Never types passwords, codes or card numbers.", { task: str }, ["task"], async (args) => {
     const input = z.object({ task: z.string().trim().min(2).max(1000) }).parse(args);
-    const { gateSiteAction } = await import("./actionApproval.server");
-    const gated = await gateSiteAction({ userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "phone", host: "ceyo-control", summary: `Phone: ${input.task.slice(0, 120)}`, payload: { task: input.task } });
-    if (gated) return gated;
+    const { isSensitivePhoneTask } = await import("./phoneSensitivity");
+    if (isSensitivePhoneTask(input.task)) {
+      if (ctx.source === "voice") {
+        const { requestVoicePhoneApproval } = await import("./actionApproval.server");
+        return requestVoicePhoneApproval({ userId, conversationId: ctx.conversationId, botId: ctx.botId, task: input.task });
+      }
+      const { gateSiteAction } = await import("./actionApproval.server");
+      const gated = await gateSiteAction({ userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "phone", host: "ceyo-control", summary: `Phone: ${input.task.slice(0, 120)}`, payload: { task: input.task, sensitive: true } });
+      if (gated) return gated;
+      const { runPhoneTask } = await import("./control.server");
+      return JSON.stringify(await runPhoneTask(userId, input.task, 55_000, { sensitiveApproved: true, source: "chat" })).slice(0, 12000);
+    }
     const { runPhoneTask } = await import("./control.server");
-    return JSON.stringify(await runPhoneTask(userId, input.task)).slice(0, 12000);
+    return JSON.stringify(await runPhoneTask(userId, input.task, 55_000, { source: ctx.source === "voice" ? "voice" : "chat" })).slice(0, 12000);
   });
   add("wallet_overview", "Read the user's own crypto wallet: receive addresses per network and current balances. Never reveals keys.", {}, [], async () => {
     const { getOrCreateWallet, walletBalances } = await import("@/lib/wallet/wallet.server");

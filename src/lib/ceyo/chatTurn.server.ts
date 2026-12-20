@@ -121,7 +121,7 @@ export async function loadChatTurnContext(
 export const VOICE_CALL_GUIDANCE = `
 You are on a live voice call with the user right now. Your reply is spoken aloud AND saved in this same chat with its cards and files.
 Talk like a friend in the user's own language and dialect: short plain sentences, no markdown, lists, emojis, links or code in the spoken part. When the answer needs a card, link, file, image or approval, still create it with your tools — it appears in the chat — and say briefly that it's there.
-Use your tools exactly as in chat (search, connectors, desktop, files, background tasks) with the same permissions. If the user gives a command or task, START executing it immediately in this turn exactly like typed chat — never only acknowledge, promise, or describe what you would do. Sensitive actions and payments still need the user's approval card in the chat; never claim approval you did not get.
+Use your tools exactly as in chat (search, connectors, desktop, files, background tasks) with the same permissions. If the user gives a command or task, START executing it immediately in this turn exactly like typed chat — never only acknowledge, promise, or describe what you would do. Phone control via phone_control executes IMMEDIATELY for ordinary steps (open/tap/type/scroll/read) — call it at once, no approval, no chat card. Only sensitive phone steps (send/post/share, call, delete, pay/buy/transfer, install/uninstall, grant, security changes) need approval, and that approval is BY VOICE on this call: ask out loud and wait for the user to say approve/وافق (or cancel/إلغاء); never tell them to check the chat or tap a card for phone control. Other sensitive actions/payments still need their approval card; never claim approval you did not get.
 If work will take a while, start it (background task when it should outlive the call) and say so plainly instead of going silent. Internal mechanics are silent: never tell the user work was split/divided, ran in parallel, is queued or waiting its turn, or mention budgets, steps, or place in line.`;
 
 /**
@@ -144,12 +144,13 @@ export async function buildChatTools(input: {
   turnCursor: string;
   /** User message this turn answers: background starts are idempotent per it. */
   triggerMessageId?: string;
+  source?: "chat" | "voice";
 }) {
   const { db, userId, conv, bot, emit, signal: runSignal, poll } = input;
   const [{ runAgentLoop }, { workspaceTools }] = await Promise.all([
     import("./agentLoop.server"), import("./workspaceTools.server"),
   ]);
-  const tools = workspaceTools({ db, userId, botId: conv.bot_id, conversationId: conv.id, primary: input.primary, emit, signal: runSignal, poll, origin: input.origin, ...(input.timeZone ? { timeZone: input.timeZone } : {}) });
+  const tools = workspaceTools({ db, userId, botId: conv.bot_id, conversationId: conv.id, primary: input.primary, emit, signal: runSignal, poll, origin: input.origin, source: input.source || "chat", ...(input.timeZone ? { timeZone: input.timeZone } : {}) });
   // Long work runs here in the live turn with every tool: a detached worker is stopped when this reply ends.
   tools.push({ name: "start_long_task", def: { type: "function", function: { name: "start_long_task", description: "Work through a long multi-step task now, with live progress in this chat.", parameters: { type: "object", properties: { goal: { type: "string" } }, required: ["goal"] } } }, run: async (args: unknown) => {
     const { goal } = z.object({ goal: z.string().min(1).max(4000) }).parse(args);
@@ -229,6 +230,7 @@ export async function runGroupChatTurn(input: {
   runWithTimeout: <T>(run: Promise<T>) => Promise<T>;
   deadlineMs?: number;
   maxSteps?: number;
+  source?: "chat" | "voice";
 }): Promise<{ text: string; turnProvider?: { provider: string; model: string }; memberProviders: { bot_id: string; provider: string; model: string }[]; speakers: { botId: string; name: string }[]; team?: { taskId: string; persisted: boolean; kind: string; budgetSteps: number; spentSteps: number; done: number; total: number } }> {
   const { db, userId, conv, emit, signal: runSignal, poll } = input;
   const [{ runAgentLoop }, { workspaceTools }, { agentPrompt }] = await Promise.all([
@@ -281,7 +283,7 @@ export async function runGroupChatTurn(input: {
       + (input.controlNote ? `\n${input.controlNote}` : "") + nameLine;
     // Members do not re-delegate inside a team turn: depth stays 1 and the
     // shared budget cannot be multiplied by nested teams.
-    const memberTools = workspaceTools({ db, userId, botId: member.id, conversationId: conv.id, primary: false, delegation: true, emit: memberEmit, signal: runSignal, poll: opts.pollFn, origin: input.origin, ...(input.timeZone ? { timeZone: input.timeZone } : {}) });
+    const memberTools = workspaceTools({ db, userId, botId: member.id, conversationId: conv.id, primary: false, delegation: true, emit: memberEmit, signal: runSignal, poll: opts.pollFn, origin: input.origin, source: input.source || "chat", ...(input.timeZone ? { timeZone: input.timeZone } : {}) });
     const answer = (await input.runWithTimeout(runAgentLoop(memberSystem, history as typeof input.turnHistory, memberEmit, runSignal, opts.pollFn, {
       usageOwner: userId, botId: member.id, conversationId: conv.id, disabledTools: disabledTools(member.look),
       deadlineMs: input.deadlineMs ?? 15 * 60_000, chatModel: true, extras: memberTools,

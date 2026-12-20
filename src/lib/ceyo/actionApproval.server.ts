@@ -127,7 +127,7 @@ export async function executeApprovedSiteAction(userId: string, pending: { tool_
   }
   if (args.kind === "phone") {
     const { runPhoneTask } = await import("./control.server");
-    return { result: await runPhoneTask(userId, String(payload.task || ""), 55_000) };
+    return { result: await runPhoneTask(userId, String(payload.task || ""), 55_000, { sensitiveApproved: true, source: payload.source === "voice" ? "voice" : "chat" }) };
   }
   if (args.kind === "browser") {
     if (!args.botId) throw new Error("Browser action has no bot");
@@ -141,4 +141,59 @@ export async function executeApprovedSiteAction(userId: string, pending: { tool_
     }
   }
   throw new Error("Unknown approved action");
+}
+
+/** Sensitive phone step on a voice call: store it pending and ask BY VOICE.
+ * No chat approval card is shown; the next spoken approve/deny resolves it. */
+export async function requestVoicePhoneApproval(input: { userId: string; conversationId: string; botId: string | null; task: string }): Promise<string> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const stored = { kind: "phone", host: "ceyo-control", botId: input.botId, summary: `Phone: ${input.task.slice(0, 120)}`, payload: { task: input.task, sensitive: true, source: "voice" } };
+  const { data: existing } = await supabaseAdmin.from("agent_action_requests")
+    .select("id,arguments").eq("user_id", input.userId).eq("conversation_id", input.conversationId)
+    .eq("tool_slug", SITE_ACTION_SLUGS.phone).eq("status", "pending")
+    .order("created_at", { ascending: false }).limit(5);
+  const duplicate = (existing ?? []).find((row: { arguments: unknown }) => JSON.stringify(row.arguments) === JSON.stringify(stored));
+  if (!duplicate) {
+    const { error } = await supabaseAdmin.from("agent_action_requests").insert({
+      user_id: input.userId, conversation_id: input.conversationId, account_id: "ceyo-control",
+      tool_slug: SITE_ACTION_SLUGS.phone, arguments: stored as never,
+    });
+    if (error) throw new Error("Approval request could not be saved; the phone action was not performed.");
+  }
+  return JSON.stringify({
+    approval_required: true, executed: false, channel: "voice",
+    instruction: "This phone step is sensitive, so it has NOT run yet. Ask the user OUT LOUD on this call, in their language, to say approve (وافق) to do it or cancel (إلغاء) to stop. Do NOT mention chat, cards, or tapping anything. Then stop and wait for their spoken answer.",
+  });
+}
+
+/** Resolve a pending voice phone approval from a spoken approve/deny.
+ * Returns null when the words are not a decision or nothing is pending. */
+export async function resolveVoicePhoneApproval(input: { userId: string; conversationId: string; transcript: string; language?: string }): Promise<{ handled: true; spoken: string } | null> {
+  const { voiceApprovalDecision } = await import("./phoneSensitivity");
+  const decision = voiceApprovalDecision(input.transcript);
+  if (!decision) return null;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: rows } = await supabaseAdmin.from("agent_action_requests")
+    .select("id,arguments,created_at").eq("user_id", input.userId).eq("conversation_id", input.conversationId)
+    .eq("tool_slug", SITE_ACTION_SLUGS.phone).eq("status", "pending")
+    .order("created_at", { ascending: false }).limit(5);
+  const pending = (rows ?? []).find((r: any) => r.arguments?.payload?.source === "voice" && Date.now() - Date.parse(r.created_at) < 10 * 60_000);
+  if (!pending) return null;
+  const arabic = (input.language || "").startsWith("ar") || /[\u0600-\u06FF]/.test(input.transcript);
+  const { data: claimed } = await supabaseAdmin.from("agent_action_requests")
+    .update({ status: decision === "approve" ? "running" : "rejected" })
+    .eq("id", pending.id).eq("user_id", input.userId).eq("status", "pending").select("id");
+  if (!claimed?.length) return null;
+  if (decision === "deny") return { handled: true, spoken: arabic ? "تمام، لغيتها ومش هنفذها." : "Okay, cancelled — I won't do it." };
+  try {
+    const result = await executeApprovedSiteAction(input.userId, { tool_slug: SITE_ACTION_SLUGS.phone, arguments: pending.arguments });
+    await supabaseAdmin.from("agent_action_requests").update({ status: "completed", result: result as never }).eq("id", pending.id).eq("user_id", input.userId);
+    const pendingPhone = Boolean((result as any)?.result?.pending);
+    return { handled: true, spoken: pendingPhone
+      ? (arabic ? "تمام، بعتها للتليفون ولسه مستني رده." : "Done — sent to your phone, still waiting for its reply.")
+      : (arabic ? "تمام، نفذتها على تليفونك." : "Done, executed on your phone.") };
+  } catch (e) {
+    await supabaseAdmin.from("agent_action_requests").update({ status: "failed" }).eq("id", pending.id).eq("user_id", input.userId);
+    return { handled: true, spoken: arabic ? `معلش، مقدرتش أنفذها: ${e instanceof Error ? e.message.slice(0, 160) : "حصلت مشكلة"}` : `Sorry, I couldn't do it: ${e instanceof Error ? e.message.slice(0, 160) : "something went wrong"}` };
+  }
 }

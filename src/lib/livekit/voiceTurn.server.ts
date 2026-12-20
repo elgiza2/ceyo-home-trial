@@ -184,6 +184,11 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
     // Direct conversation is store-only (execute:false from the worker);
     // greetings/small talk NEVER become jobs even from an old worker that
     // sends no flag. Only a real fallback command executes.
+    try {
+      const { resolveVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
+      const resolved = await resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language });
+      if (resolved) return json({ ok: true, stored: true, commandStarted: false, voiceApproval: true, spoken: resolved.spoken });
+    } catch { /* fall through to normal handling */ }
     const { isSmallTalk } = await import("@/lib/ceyo/orchestrator");
     const shouldExecute = body.execute !== false && !isSmallTalk(body.transcript);
     if (!shouldExecute) return json({ ok: true, stored: true, commandStarted: false });
@@ -280,6 +285,23 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           return;
         }
         if (userSaveResult.error) throw new Error(userSaveResult.error.message);
+        // Spoken approve/deny for a sensitive phone step resolves it here,
+        // by voice — no chat card, no model turn, no old-task restart.
+        try {
+          const { resolveVoicePhoneApproval } = await import("@/lib/ceyo/actionApproval.server");
+          const resolved = await resolveVoicePhoneApproval({ userId: body.userId, conversationId: conv.id, transcript: body.transcript, language: body.language });
+          if (resolved) {
+            await db.from("messages").upsert({
+              id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
+              role: "assistant", content: resolved.spoken,
+              metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, voiceApproval: true },
+            }, { onConflict: "id", ignoreDuplicates: true });
+            speak(resolved.spoken);
+            send({ type: "final", conversationId: conv.id, messageId: assistantId, fullText: resolved.spoken, waiting: false });
+            controller.close();
+            return;
+          }
+        } catch (e) { console.warn("[voice-turn] voice approval resolve failed", e instanceof Error ? e.message.slice(0, 200) : String(e)); }
         void db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id).then(()=>undefined,()=>undefined);
 
         const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, VOICE_CALL_GUIDANCE, MemoryUnavailableError } =
@@ -414,7 +436,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
               db, userId: body.userId, conv, bot: ctx.bot, primary: ctx.primary, emit,
               signal: runCtl.signal, poll, origin,
               ...(body.timeZone ? { timeZone: body.timeZone } : {}),
-              turnSystem, turnCursor,
+              turnSystem, turnCursor, source: "voice",
             });
             let text: string;
             let turnProvider: { provider: string; model: string } | undefined;
@@ -425,7 +447,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
                 signal: runCtl.signal, poll, checkStop, origin,
                 ...(body.timeZone ? { timeZone: body.timeZone } : {}),
                 controlNote: control.note, runWithTimeout,
-                deadlineMs: TURN_DEADLINE_MS, maxSteps: 40,
+                deadlineMs: TURN_DEADLINE_MS, maxSteps: 40, source: "voice",
               });
               text = group.text;
               turnProvider = group.turnProvider;
