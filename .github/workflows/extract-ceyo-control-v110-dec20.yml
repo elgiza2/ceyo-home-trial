@@ -1,0 +1,56 @@
+name: Extract Ceyo Control v1.1.0 and backend
+"on":
+  push:
+    branches: [main]
+    paths: [ceyo-control-landing-main.zip, ceyo-control-backend.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract landing and backend
+        run: |
+          set -euxo pipefail
+          if [ ! -f ceyo-control-landing-main.zip ] || [ ! -f ceyo-control-backend.zip ]; then echo 'Waiting for both zips'; ls -la *.zip || true; exit 0; fi
+          unzip -l ceyo-control-landing-main.zip
+          unzip -l ceyo-control-backend.zip
+          rm -rf /tmp/control-src /tmp/backend-src && mkdir -p /tmp/control-src /tmp/backend-src
+          unzip -o ceyo-control-landing-main.zip -d /tmp/control-src
+          unzip -o ceyo-control-backend.zip -d /tmp/backend-src
+          rm -rf /tmp/control-src/__MACOSX /tmp/backend-src/__MACOSX
+          find /tmp/control-src /tmp/backend-src -name .DS_Store -delete
+          if [ -f /tmp/control-src/public/control/index.html ]; then SRC=/tmp/control-src/public/control;
+          elif [ -f /tmp/control-src/control/index.html ]; then SRC=/tmp/control-src/control;
+          elif [ -f /tmp/control-src/index.html ]; then SRC=/tmp/control-src;
+          else SRC=$(dirname "$(find /tmp/control-src -name index.html -printf '%d %p\n' | sort -n | head -1 | cut -d' ' -f2-)"); fi
+          echo "SRC=$SRC"
+          test -f "$SRC/index.html"
+          rm -rf public/control && mkdir -p public/control
+          cp -a "$SRC"/. public/control/
+          test -f public/control/index.html
+          ls -laR public/control
+          ls -la public/control/*.apk
+          grep -R -I -q '\$20' public/control
+          grep -R -I -q '\$60' public/control
+          grep -R -I -q '\$120' public/control
+          if grep -R -I -i -q 'play.google.com' public/control; then echo 'Google Play link found'; exit 1; fi
+          echo 'No Google Play link found'
+          find /tmp/backend-src -type f | sort
+          BACKEND_FILE=$(find /tmp/backend-src -path '*/src/routes/api/control.me.ts' | head -1)
+          test -n "$BACKEND_FILE"
+          BACKEND_ROOT=$(dirname "$(dirname "$(dirname "$(dirname "$BACKEND_FILE")")")")
+          echo "BACKEND_ROOT=$BACKEND_ROOT"
+          cp -a "$BACKEND_ROOT"/. ./
+          test -f src/routes/api/control.me.ts
+          find src/routes/api -maxdepth 2 -name '*control*' -type f | sort
+          rm -f ceyo-control-landing-main.zip ceyo-control-backend.zip .github/workflows/extract-ceyo-control-v110-dec20.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Publish Ceyo Control v1.1.0 landing and backend route'
+          git push
