@@ -20,7 +20,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -999,7 +999,10 @@ async function runLoopCore(
   const planScope: AgentPlanScope | null = opts.planDb && opts.usageOwner && opts.conversationId
     ? { userId: opts.usageOwner, botId: opts.botId ?? null, conversationId: opts.conversationId }
     : null;
-  if (planScope && opts.planDb) {
+  const earlyLastUser = [...history].reverse().find((m: any) => m.role === "user") as any;
+  const earlyLastUserText = typeof earlyLastUser?.content === "string" ? earlyLastUser.content : Array.isArray(earlyLastUser?.content) ? earlyLastUser.content.map((x: any) => x?.text ?? "").join(" ") : "";
+  const plainConversation = !slice && !resume && isPlainConversation(earlyLastUserText);
+  if (planScope && opts.planDb && !plainConversation) {
     plan = await promiseTimeout(loadAgentPlan(opts.planDb, planScope), 5_000, "plan load timed out").catch(() => []);
   }
   // A resumed slice's checkpoint plan is fresher than the conversation plan.
@@ -1285,7 +1288,7 @@ async function runLoopCore(
   // parallel where independent, verified, synthesized in the user's exact
   // language. Conversation/greetings get no plan and stay conversation.
   if (!resume && !signal.aborted) {
-    const lanes = planDistribution(lastUserText);
+    const lanes = plainConversation ? null : planDistribution(lastUserText);
     if (lanes) messages.push({ role: "user", content: distributionDirective(lanes, lastUserText) });
   }
 
@@ -1422,7 +1425,8 @@ async function runLoopCore(
     const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
     messages[1] = { role: "system", content: `${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
-    const stepTools = left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? [...tools] : [...allTools, ...activated];
+    const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? [...tools] : [...allTools, ...activated])
+      .filter((t: any) => !plainConversation || !["update_plan","start_background_task","start_long_task"].includes(t?.function?.name));
     const thisStepVerifies = verifyPending;
     // Force show_card once search data exists (quiz: immediately). Dropped
     // permanently for the run if a provider 400s on it (see error path).
@@ -2016,7 +2020,7 @@ async function runLoopCore(
       // (toolsUsed>0, so the action nudge was skipped too) and "هبدأ…
       // وأبلغك بالنتيجة" was accepted as the final — twice, nothing done.
       if (!steer.length && unfinishedNudges < 3 && text.trim() && left > 2 && stepTools.length > 0 && !pendingAsks.length
-        && (((actionAsk || bigTask || slice) && openPlan.length > 0 && planTouched && toolsUsed > 0) || looksLikeContinuationPromise(text))
+        && (((actionAsk || bigTask || slice) && openPlan.length > 0 && planTouched) || looksLikeContinuationPromise(text))
         && !looksLikeGiveUp(text)) {
         unfinishedNudges++;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();

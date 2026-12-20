@@ -28,6 +28,7 @@ import { JOB_SILENCE_LIMIT_MS } from "./jobHealth";
 import { schedulerSecret } from "./runtimeCredentials.server";
 import { startJobHeartbeat } from "./jobHeartbeat";
 import { disabledTools } from "./botSkills";
+import { isPlainConversation } from "./selfHealing";
 import { botTaskUpdateText, compareQueuedTasks, completionGate, detectActionRequest, isGateReplacedText, ledgerReport, taskLang, toolLedgerFromEvents, type ToolRecord } from "./taskReliability";
 import { languageMismatch } from "./orchestrator";
 import { postBotTaskUpdate, taskRegistryReady } from "./taskRegistry.server";
@@ -605,7 +606,7 @@ async function recoverStaleChatReplies(db: Db, origin?: string): Promise<{ id: s
       const { data: trigger } = triggerId
         ? await db.from("messages").select("content,created_at").eq("id", triggerId).maybeSingle()
         : await db.from("messages").select("content,created_at").eq("conversation_id", row.conversation_id).eq("role", "user").lt("created_at", row.created_at).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (!trigger?.content) continue;
+      if (!trigger?.content || isPlainConversation(trigger.content)) continue;
       const started = await startLongTask({
         origin: origin || "", system: "You are Ceyo, the user's personal AI bot. Finish the interrupted request and deliver the result in the user's language.",
         goal: staleChatGoal(trigger.content, metadata.transcript), userId: row.user_id, conversationId: row.conversation_id,
@@ -702,7 +703,9 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
     const { data: replies } = await db.from("messages").select("id")
       .eq("conversation_id", job.conversation_id).eq("user_id", job.user_id).eq("role", "user")
       .gt("created_at", job.cursor_at).limit(1);
-    if (replies?.length) {
+    // A greeting/thanks is not an answer to the pause: never resume old
+    // work on "hello" (live Dec 20). Only a substantive reply resumes.
+    if (replies?.some((r: any) => !isPlainConversation(String(r.content || "")))) {
       await db.from("agent_jobs").update({ status: "queued", next_run_at: now, error: null, updated_at: now })
         .eq("id", job.id).eq("status", "waiting_user");
     }

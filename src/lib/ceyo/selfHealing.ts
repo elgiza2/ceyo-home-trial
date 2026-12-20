@@ -380,6 +380,16 @@ export function looksLikeRefusal(text: string): boolean {
     || /(لا أستطيع|لا استطيع|لا يمكنني|ما اقدرش|مقدرش|مش هقدر|معنديش صلاحية|ليس لدي (?:القدرة|صلاحية)|لا أملك (?:القدرة|صلاحية)|يمكنك (?:تشغيل|تثبيت|رفع)|عليك (?:تشغيل|تثبيت|رفع))/.test(text);
 }
 
+/** Plain greeting / smalltalk / thanks: conversation only. It must never
+ *  create a task, load an old plan, or resume waiting work (live Dec 20:
+ *  "hello" restarted an old task). Any action verb disqualifies it. */
+export function isPlainConversation(text: string): boolean {
+  const t=(text||"").trim().toLowerCase().replace(/[.!؟?،,…]+$/u,"").trim();
+  if(!t||t.length>60||looksLikeActionRequest(t)) return false;
+  return /^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening|night)|thanks|thank you|thx|ok|okay|cool|nice|great|bye|goodbye|see you|how are you|what'?s up|sup)$/.test(t)
+    || /^(سلام|السلام عليكم|وعليكم السلام|اهلا|أهلا|اهلاً|أهلاً|مرحبا|مرحباً|هاي|صباح الخير|مساء الخير|ازيك|إزيك|عامل ايه|عامل إيه|اخبارك|أخبارك|شكرا|شكراً|تمام|حلو|ممتاز|كويس|مع السلامة|باي)$/.test(t);
+}
+
 /** The user asked for something to be done (search, open, make, send, book…), not just a chat answer. */
 export function looksLikeActionRequest(text: string): boolean {
   const t = text.trim();

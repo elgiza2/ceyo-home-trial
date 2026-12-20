@@ -68,7 +68,8 @@ export async function loadAgentPlan(db: AgentPlanDb, scope: AgentPlanScope): Pro
       .maybeSingle();
     if (error) { warnSchemaOnce("load", error); return []; }
     if (!data) return [];
-    return normalizePlanSteps((data as { steps?: unknown }).steps);
+    const steps = normalizePlanSteps((data as { steps?: unknown }).steps);
+    return steps.length && steps.every((x) => /^\[x\]/i.test(x.trim()) || /\[x\]\s*$/i.test(x.trim())) ? [] : steps;
   } catch (error) {
     warnSchemaOnce("load", error);
     return [];
