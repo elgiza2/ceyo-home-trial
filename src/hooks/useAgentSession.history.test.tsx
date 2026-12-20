@@ -44,6 +44,20 @@ describe("useAgentSession — progressive history load", () => {
     expect(cached.v.map((e: RawEvent) => e.id)).toEqual(["u1", "u2"]);
   });
 
+  it("an empty history snapshot never erases the chat on screen or its cache", async () => {
+    const u1 = user("u1", "hello", "2026-12-13T09:00:00.000Z");
+    mocks.events.mockResolvedValueOnce({ events: [u1], status: "idle", hasMore: false, oldest: { at: u1.at, id: u1.id } });
+    mocks.events.mockResolvedValue({ events: [], status: "idle", hasMore: false, oldest: null });
+    const { result } = renderHook(() => useAgentSession("chat-3", "en"));
+    await waitFor(() => expect(result.current.turns.map((t) => t.id)).toEqual(["u1"]));
+    act(() => { mocks.changed?.("chat-3"); });
+    await waitFor(() => expect(mocks.events.mock.calls.length).toBeGreaterThan(1));
+    await act(async () => {});
+    expect(result.current.turns.map((t) => t.id)).toEqual(["u1"]);
+    const cached = JSON.parse(localStorage.getItem("megsy_cache_v1:chat-owner:events:v3:chat-3") || "{}");
+    expect(cached.v.map((e: RawEvent) => e.id)).toEqual(["u1"]);
+  });
+
   it("coalesces reload triggers during a flight into one trailing fetch", async () => {
     let finish: ((value: { events: RawEvent[]; status: string }) => void) | undefined;
     mocks.events.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));

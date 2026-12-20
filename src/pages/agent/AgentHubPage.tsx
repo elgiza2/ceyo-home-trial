@@ -192,9 +192,11 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   }, [demo, userId]);
 
   const coordinatorIds = useMemo(() => new Set(local.groups.map((group) => group.coordinatorId)), [local.groups]);
+  // Every real bot belongs in the list — being a group coordinator must not
+  // hide a bot (the primary bot vanished from the list that way).
   const directoryAgents = useMemo(
-    () => ws.agents.filter((agent) => !coordinatorIds.has(agent.id) && !agent.isTemplate && !agent.mediaOnly),
-    [ws.agents, coordinatorIds],
+    () => ws.agents.filter((agent) => !agent.isTemplate && !agent.mediaOnly),
+    [ws.agents],
   );
   const primary = directoryAgents.find((agent) => agent.isDefault) || directoryAgents[0] || null;
   useEffect(() => { if (primary) try { localStorage.setItem("ceyo_primary_bot", JSON.stringify(primary)); } catch {} }, [primary?.id]);
@@ -202,8 +204,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     if (demo || !ws.ready) return;
     phoneBotIdentity({ name: primary?.name || "Ceyo", path: primary ? "/?chat=" + encodeURIComponent("bot:" + primary.id) : "/" });
   }, [demo, ws.ready, primary?.id, primary?.name]);
-  const orderedAgents = [...directoryAgents].sort((a, b) => Number(a.isDefault) - Number(b.isDefault));
-  const groupMembersAgents = demo ? DEMO_AGENTS.filter((agent) => agent.id !== "demo-lead") : ws.agents.filter((agent) => !coordinatorIds.has(agent.id) && !agent.isTemplate && !agent.mediaOnly);
+  const orderedAgents = [...directoryAgents].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+  const groupMembersAgents = demo ? DEMO_AGENTS.filter((agent) => agent.id !== "demo-lead") : ws.agents.filter((agent) => !agent.isTemplate && !agent.mediaOnly);
 
   const chatTarget = parseTarget(params.get("chat"));
   const profileTarget = parseTarget(params.get("profile"));

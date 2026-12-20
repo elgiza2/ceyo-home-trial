@@ -442,11 +442,20 @@ export const agentApi = {
   },
   bootstrap: async () => {
     const user = await uid();
-    const [{ data: bots, error }, { data: prof }] = await Promise.all([
-      db.from("bots").select("id,name,description,instructions,look,created_at").eq("owner_id", user).order("created_at").limit(200),
+    const [{ data: firstBots, error }, { data: prof }] = await Promise.all([
+      db.from("bots").select("id,name,description,instructions,look,created_at").eq("owner_id", user).order("created_at").order("id").range(0, 199),
       db.from("profiles").select("primary_bot_id").eq("id", user).maybeSingle(),
     ]);
     if (error) fail(error);
+    // Page through every bot: a fixed 200 cap silently dropped bots (the
+    // primary included) once an account passed it.
+    const bots: any[] = [...(firstBots ?? [])];
+    for (let offset = 200; bots.length === offset; offset += 200) {
+      const { data: page, error: pageError } = await db.from("bots").select("id,name,description,instructions,look,created_at").eq("owner_id", user).order("created_at").order("id").range(offset, offset + 199);
+      if (pageError) fail(pageError);
+      bots.push(...(page ?? []));
+      if (!page?.length) break;
+    }
     const primary = prof?.primary_bot_id ?? null;
     return { agents: (bots ?? []).map((b: any) => toAgent(b, primary)), tier: "free" as const, models: [] as MediaModelInfo[] };
   },
@@ -619,6 +628,9 @@ export const agentApi = {
           if (newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, maxTimelineThreads).length >= maxTimelineThreads) break;
         }
         threadIds = newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, maxTimelineThreads);
+        // The opened thread must always be in its own history, even when it
+        // falls outside the newest-thread window.
+        if (!threadIds.includes(id)) threadIds = [...threadIds, id];
       }
     }
     const data: any[] = [];

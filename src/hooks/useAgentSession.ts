@@ -54,6 +54,9 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
    *  the newest complete segments that fit instead of dropping the cache
    *  entirely (long chats then still open instantly). */
   const cacheHistory = useCallback((sid: string, snapshot: RawEvent[]) => {
+    // Never poison the cache with an empty snapshot: one bad/empty history
+    // response used to erase the whole chat on screen AND on next open.
+    if (!snapshot.length) return;
     if (writeCache("events:v3:" + sid, snapshot)) return;
     for (const budget of [380, 300, 200]) {
       const trimmed = trimHistoryForCache(snapshot, budget * 1024);
@@ -64,6 +67,9 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
   const applyHistory = useCallback((sid: string, r: { events: RawEvent[]; status: string; hasMore?: boolean; oldest?: HistoryCursor | null }, mode: "first" | "full") => {
     setConnection((c) => (navigator.onLine === false ? "offline" : "online"));
     setEvents((previous) => {
+      // An empty snapshot never replaces a chat already on screen (bad
+      // thread selection / transient empty read made the whole chat vanish).
+      if (!r.events.length && previous.length) return previous;
       const ids = new Set(r.events.map((e) => e.id));
       // A history request can finish before a just-sent message is persisted.
       // Failed sends are retained too: they are the user's words, never dropped.
