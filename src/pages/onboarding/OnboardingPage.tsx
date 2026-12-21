@@ -9,6 +9,7 @@ import { loadPaywallFont } from "@/lib/paywallFont";
 import "@/styles/onboarding.css";
 import { toAvatar } from "@/lib/profile/avatar";
 import { peopleApi, normalizeUsername, USERNAME_RE } from "@/lib/people/peopleApi";
+import { markOnboarded } from "@/lib/onboarded";
 
 const TOTAL_STEPS = 2;
 const INVITES = [["everyone", "Everyone"], ["contacts", "Contacts"], ["nobody", "Nobody"]] as const;
@@ -38,12 +39,15 @@ export default function OnboardingPage() {
     let alive = true;
     setLoading(true); setLoadError("");
     void (async () => {
+      // A hung session/profile read must surface Retry, never a black hang.
+      const withTimeout = <T,>(p: PromiseLike<T>, ms = 8_000): Promise<T> =>
+        Promise.race([Promise.resolve(p), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
       try {
-        const { data, error } = await supabase.auth.getUser();
+        const { data, error } = await withTimeout(supabase.auth.getUser());
         if (!alive) return;
         if (error) throw error;
         if (!data.user) return nav("/auth?mode=signup", { replace: true });
-        const { data: p, error: profileError } = await supabase.from("profiles").select("display_name,avatar_url,onboarding_completed,username").eq("id", data.user.id).maybeSingle();
+        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("display_name,avatar_url,onboarding_completed,username").eq("id", data.user.id).maybeSingle());
         if (profileError) throw new Error("Profile unavailable");
         // A missing profile row (no signup trigger fired) must not dead-end
         // setup on an error screen retry can never fix: run first-run setup
@@ -94,6 +98,7 @@ export default function OnboardingPage() {
       if (invErr || !invRows?.length) throw invErr ?? new Error("Profile update failed");
       const { data: saved, error: verifyErr } = await supabase.from("profiles").select("display_name,username,onboarding_completed").eq("id", uid).maybeSingle();
       if (verifyErr || !saved?.onboarding_completed || saved.display_name !== name.trim() || saved.username !== username) throw new Error("Setup was not saved");
+      markOnboarded(uid);
       nav("/", { replace: true });
     } catch (e) {
       const taken = e instanceof Error && /taken|exist|duplicate/i.test(e.message);
