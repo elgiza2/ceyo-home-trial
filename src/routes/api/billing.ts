@@ -43,13 +43,13 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor, countryFromTimeZone } = await import("@/lib/payments/regions");
-          const { priceOf, promotionalPrice } = await import("@/lib/payments/plans");
+          const { egyptPriceOf, priceOf, promotionalPrice } = await import("@/lib/payments/plans");
           const country = countryOf(request, i.tz, countryFromTimeZone);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
           const discountPercent = !i.gift && provider === "kashier" && i.platform !== "google_play" ? await k.subscriptionDiscount(auth.userId, i.interval) : 0;
           const usd = promotionalPrice(fullUsd, discountPercent);
-          const fullAmount = provider === "kashier" ? await k.usdToEgpCached(fullUsd) : fullUsd;
+          const fullAmount = provider === "kashier" ? (egyptPriceOf(i.tier, i.interval) ?? fullUsd) : fullUsd; // Egypt fixed EGP: Plus 350, Pro 1050, Ultra 2100/month; yearly = 10 months. Not FX.
           const local = { amount: provider === "kashier" ? Math.ceil(fullAmount * (100-discountPercent)/100) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
           return Response.json({ country, provider, methods: i.gift ? ["Card", "Vodafone Cash"] : methodsFor(country), usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
