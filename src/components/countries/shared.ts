@@ -1,5 +1,5 @@
 /** Shared pieces for the per-country landing pages: types, escaping, SEO head, fonts, pricing data and footer. */
-import { PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES } from "@/lib/payments/plans";
+import { EGYPT_PLAN_PRICES_EGP, PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES } from "@/lib/payments/plans";
 
 export type CountryData = {
   code: string; lang: string; name: string; nameEn: string; nameAr: string; city: string; dir: "ltr" | "rtl";
@@ -34,7 +34,7 @@ export function headline(d: CountryData, tag = "em") {
   return a && h.includes(a) ? h.replace(a, `<${tag}>${a}</${tag}>`) : h;
 }
 
-export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier] }));
+export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, egp: EGYPT_PLAN_PRICES_EGP[tier].monthly ?? 0, egpYearly: EGYPT_PLAN_PRICES_EGP[tier].yearly ?? 0, popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier] }));
 
 /** Per-plan daily token limit, in the page's own language (English when untranslated). */
 const DAILY_TOKENS: Record<string, string> = {
@@ -89,7 +89,7 @@ const PRICING_TEXT: Record<string, string> = {
   sw: "Anza bure, bila kadi. Mipango ya kulipia hutoa matumizi zaidi ya kila siku: Plus $20, Pro $60 na Ultra $120 kwa mwezi.",
   so: "Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay bixiyaan isticmaal maalinle oo badan: Plus $20, Pro $60 iyo Ultra $120 bishii.",
 };
-export const pricingText = (lang: string) => PRICING_TEXT[lang] ?? PRICING_TEXT.en;
+export const pricingText = (lang: string) => PRICING_TEXT[lang] ?? PRICING_TEXT.en; export const EGYPT_PRICING_TEXT = "ابدأ مجانًا من غير بطاقة. أسعار المصريين بالجنيه: Plus 350 جنيه شهريًا (3,500 جنيه سنويًا)، وPro 1,050 جنيه شهريًا (10,500 جنيه سنويًا)، وUltra 2,100 جنيه شهريًا (21,000 جنيه سنويًا). السنوي بسعر 10 شهور، والدفع بالجنيه عبر كاشير.";
 
 /** Stale generated copy: cancelled 3-day trial and/or token wording with the numbers stripped. */
 const STALE_PRICING = /3[- ]day|3 maalmood|3 أيام|٣ أيام|tokens? (a|per) day|daily tokens|توكن في اليوم|jetons par jour|tokens al día|токенов в день|Token pro Tag|up to\s+(daily\s+)?tokens|with up to\s+tokens/i;
@@ -98,13 +98,13 @@ const STALE_PRICING = /3[- ]day|3 maalmood|3 أيام|٣ أيام|tokens? (a|per
  *  Applied at serve time so all country pages (visible text + FAQ JSON-LD) stay truthful
  *  even though the generated data files still contain the old wording. */
 export function cleanCountryData(d: CountryData): CountryData {
-  const fix = (v: string) => (STALE_PRICING.test(v) ? pricingText(d.lang) : v);
+  const fix = (v: string) => (d.code === "eg" && (STALE_PRICING.test(v) || /\$20|20 دولار|\$60|\$120/.test(v)) ? EGYPT_PRICING_TEXT : STALE_PRICING.test(v) ? pricingText(d.lang) : v);
   return {
     ...d,
     faq: d.faq.map((f) => ({ q: f.q, a: fix(f.a) })),
     steps: d.steps.map((s) => ({ t: s.t, d: fix(s.d) })),
     highlights: d.highlights.map(fix),
-    ui: { ...d.ui, pricingBody: fix(d.ui?.pricingBody ?? ""), ctaBody: fix(d.ui?.ctaBody ?? "") },
+    ui: { ...d.ui, pricingBody: d.code === "eg" ? EGYPT_PRICING_TEXT : fix(d.ui?.pricingBody ?? ""), ctaBody: fix(d.ui?.ctaBody ?? "") },
   };
 }
 
@@ -130,7 +130,7 @@ export function pageHead(d: CountryData, origin: string, path: string, scriptFam
   const image = d.images[0]?.src;
   const ld = [
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", url, inLanguage: d.lang, areaServed: { "@type": "Country", name: d.nameEn },
-      description: d.description, offers: PLANS.map((p) => ({ "@type": "Offer", name: p.name, price: p.price, priceCurrency: "USD" })) },
+      description: d.description, offers: PLANS.map((p) => ({ "@type": "Offer", name: p.name, price: d.code === "eg" ? p.egp : p.price, priceCurrency: d.code === "eg" ? "EGP" : "USD" })) },
     { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: d.lang, mainEntity: d.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: origin + "/" }, { "@type": "ListItem", position: 2, name: d.name, item: url }] },
   ];
