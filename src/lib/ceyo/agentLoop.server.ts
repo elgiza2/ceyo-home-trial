@@ -20,7 +20,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -1092,6 +1092,7 @@ async function runLoopCore(
   let actionNudges = 0;
   let serverFileDone = false;
   let fileContentNudges = 0;
+  let reportNudges = 0;
   let forcedToolDropped = false;
   // Once the user steers mid-run (e.g. "stop"), their new words decide; never push the old request back on.
   let steered = false;
@@ -1890,6 +1891,16 @@ async function runLoopCore(
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
           messages.push({ role: "user", content: "Do not claim a file was created and do not promise one. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
+          continue;
+        }
+        if (!claimOnly && reportNudges < 2 && left > 2 && looksIncompleteReport(lastUserText, text)) {
+          // Incomplete report (short / no sections / "no information" padding):
+          // research properly and write the full structured report first.
+          reportNudges++;
+          verified = false;
+          answer = answer.slice(0, answer.length - text.length).trimEnd();
+          messages.push({ role: "assistant", content: text });
+          messages.push({ role: "user", content: "[That draft is not a complete report — too short, unstructured, or it says information is unavailable and pads with unrelated sources. Do the research properly now: search with specific queries about the exact subject, open the relevant sources, then write the FULL report in the user's language: title, short summary, clear sections with headings, the concrete facts/numbers/dates you verified, analysis, conclusion, and a sources list with only relevant [title](URL) links. Never save a report that admits it found nothing without first searching harder with different queries.]" });
           continue;
         }
         if (text.trim().length >= 20 && !claimOnly) {

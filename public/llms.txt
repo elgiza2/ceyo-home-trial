@@ -4,9 +4,9 @@
 
 Ceyo gives every user personal bots organized in group chats. A main bot can create specialist bots and split a project between them; each bot runs on its own isolated cloud computer, browses the web, writes and runs code, creates files and media, connects to 1,000+ apps (Gmail, Slack, Shopify, Notion, GitHub and more, only after the owner approves each account), remembers what matters, repeats tasks on a schedule, and talks by text, voice call or video call. Sensitive actions wait for the user's approval.
 
-Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans give more daily usage: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. A 7-day free Plus trial is available with no card required. Prices are in USD; local currency and payment methods are shown at checkout.
+Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans give more daily usage: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. A 7-day free Plus trial is available with no card required. Prices are in USD, except in Egypt where plans are fixed local prices paid by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Other local currency and payment methods are shown at checkout.
 
-Ceyo is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from Egypt. The web app is at https://web.ceyo.si and Ceyo also works in Telegram. The Android app is in closed testing and is not publicly available on Google Play yet.
+Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from Egypt. Ceyo is owned and operated by Megsy LLC. The web app is at https://web.ceyo.si and Ceyo also works in Telegram. The Android app is in closed testing and is not publicly available on Google Play yet.
 
 ## Pages
 
@@ -15,7 +15,7 @@ Ceyo is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from 
 - [Guides](https://ceyo.si/guides): Practical AI agent guides — workflows, briefs, examples and costs for real work, updated daily.
 - [Compare](https://ceyo.si/compare): Honest side-by-side comparisons with 30 AI tools (ChatGPT, Claude, Manus, Devin, Cursor and more).
 - [Countries](https://ceyo.si/countries): Ceyo pages for 195 countries, each in the local language.
-- [About](https://ceyo.si/about): Ceyo, Megsy LLC and founder Hamza Hassan Elgzairy.
+- [About](https://ceyo.si/about): Ceyo by Megsy, Megsy LLC and founder Hamza Hassan Elgzairy.
 - [Research](https://ceyo.si/research): The Ceyo system paper — agent loop, tools, memory, skills, multi-bot teams, safety and voice.
 - [News](https://ceyo.si/news): Company milestones and launch news.
 - [Advisors](https://ceyo.si/advisors): Advisory board and open seats.

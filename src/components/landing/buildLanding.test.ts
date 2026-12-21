@@ -101,3 +101,20 @@ describe("buildLandingHtml", () => {
     expect(html).toContain("Empieza con Ceyo");
   });
 });
+
+describe("Egypt landing pricing (EGP 350)", () => {
+  it("Egypt country page states 350/1050/2100 EGP in cards, intro and FAQ", () => {
+    const html = buildLandingHtml({ lang: "ar", appLink, country: country("eg")!, seo: { origin: "https://ceyo.si", path: "/ar/egypt" } });
+    expect(html).toContain("350 جنيه");
+    expect(html).toContain("1050 جنيه");
+    expect(html).toContain("2100 جنيه");
+    expect(html).not.toContain("20 دولار");
+    expect(html).toContain('"lowPrice":350');
+    expect(html).toContain('"priceCurrency":"EGP"');
+  });
+  it("main pricing page still shows USD with the Egypt 350 note", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).toContain("$20");
+    expect(html).toContain("EGP 350/month");
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capToolResultForModel, compactMessages, createFailureTracker } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksIncompleteReport } from "./selfHealing";
 
 describe("self healing", () => {
   it("gives up after 3 identical failures", () => {
@@ -166,5 +166,17 @@ describe("steering + big-task plan (item 2)", () => {
     expect(BIG_TASK_PLAN_DIRECTIVE).toContain("3-5");
     expect(STEER_PLAN_NOTE).toContain("update_plan now");
     expect(STEER_PLAN_NOTE).toContain("steer this same task");
+  });
+});
+
+describe("looksIncompleteReport", () => {
+  it("flags short, unstructured and no-information report drafts", () => {
+    expect(looksIncompleteReport("اعمل تقرير عن ميغسي", "شركة مصرية. لا تتوفر الكثير من التفاصيل عنها. " + "نص ".repeat(60))).toBe(true);
+    expect(looksIncompleteReport("اعمل تقرير", "فقرة قصيرة عن الموضوع بدون أقسام.")).toBe(true);
+  });
+  it("passes a structured complete report and non-report files", () => {
+    const full = "# تقرير\n## ملخص\n" + "حقيقة موثقة. ".repeat(160) + "\n## الخلاصة\nانتهى.\nالمصادر:\n* [مصدر](https://example.com)";
+    expect(looksIncompleteReport("اعمل تقرير", full)).toBe(false);
+    expect(looksIncompleteReport("احفظ ملف نصي", "قصير")).toBe(false);
   });
 });

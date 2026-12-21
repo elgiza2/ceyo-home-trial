@@ -85,7 +85,7 @@ export function DocumentText({ content }: { content: string }) {
           return (
             <div key={i} dir="auto" className="mb-2 flex gap-2 ps-1" style={{ unicodeBidi: "plaintext" }}>
               <span aria-hidden="true" className="mt-[13px] h-1.5 w-1.5 shrink-0 rounded-full bg-white/50" />
-              <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{renderInline(block.text, `i${i}`)}</p>
+              <p dir="auto" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{renderInline(block.text, `i${i}`)}</p>
             </div>
           );
         }

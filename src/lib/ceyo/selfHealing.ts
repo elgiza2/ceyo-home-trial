@@ -422,6 +422,18 @@ export function isFileRequest(text: string): boolean {
 }
 export function wantsPdf(text: string): boolean { return /\bpdf\b|بي دي اف/i.test(text || ""); }
 
+/** A report draft that is not a complete report yet: too short, no sections,
+ *  or it admits it found nothing and pads with unrelated sources (live
+ *  Dec 21: a "report" saying no details exist, citing a city project).
+ *  Such drafts go back for real research instead of being saved as-is. */
+export function looksIncompleteReport(request: string, text: string): boolean {
+  if (!/(تقرير|report)/i.test(request || "")) return false;
+  const t = (text || "").trim();
+  if (/(لا تتوفر (?:الكثير من )?التفاصيل|لا توجد معلومات كافية|معلومات غير كافية|لم أجد معلومات|not enough information|insufficient (?:information|details)|little (?:is )?known about)/i.test(t)) return true;
+  const sections = (t.match(/^#{1,4}\s/gm) || []).length + (t.match(/^(?:المصادر|الخلاصة|مقدمة|Sources|Conclusion|Summary)\s*:?\s*$/gm) || []).length;
+  return t.length < 1500 || (sections < 2 && t.length < 3000);
+}
+
 /**
  * Server-direct search plan: forced tool_choice still let the live model
  * invent news/file claims (Dec 15, after the force-tools publish), because

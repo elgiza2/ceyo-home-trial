@@ -19,9 +19,9 @@ export function ImageGeneratingPlaceholder({ aspectRatio, borderRadius = 20, chi
   children?: ReactNode;
 }) {
   return (
-    <div className="cx-img-generating relative h-full w-full overflow-hidden" style={{ aspectRatio, borderRadius }} role="status" data-img-generating="css">
-      <div className="absolute inset-0 grid place-items-center">{children}</div>
-    </div>
+    <span className="cx-img-generating relative block h-full w-full overflow-hidden" style={{ aspectRatio, borderRadius }} role="status" data-img-generating="css">
+      <span className="absolute inset-0 grid place-items-center">{children}</span>
+    </span>
   );
 }
 

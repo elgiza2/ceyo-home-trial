@@ -51,7 +51,7 @@ export const BOT_COLORS: { hex: string; agent: AgentColor }[] = [
 ];
 
 const FALLBACK: Record<AgentColor, string> = {
-  aurora: "#ec4899", ocean: "#14c96b", ember: "#ff6a00", mint: "#14c96b", sun: "#ffd60a", rose: "#ec4899", mono: "#ffffff",
+  aurora: "#ec4899", ocean: "#ec4899", ember: "#ff6a00", mint: "#14c96b", sun: "#ffd60a", rose: "#ec4899", mono: "#ffffff",
 };
 
 export type BotLook = { shape: string; hex: string };
@@ -81,8 +81,13 @@ export function setBotLook(id: string, look: BotLook) {
 /** Blue/purple bot colours are removed (owner rule: no blue in the app,
  *  pink #ec4899 is the Ceyo accent) — saved looks in those colours come
  *  back as Ceyo pink instead of the weird colour. */
+/** Legacy palette hexes kept mapping to their original colour family
+ *  (heart red was "ember" before the palette shrank to six). */
+const LEGACY_HEX: Record<string, string> = { "#ff2d46": "#ff6a00" };
+
 export function normalizeBotHex(hex: string): string {
   const wanted = hex.trim().toLowerCase();
+  if (LEGACY_HEX[wanted]) return LEGACY_HEX[wanted];
   if (BOT_COLORS.some((c) => c.hex === wanted)) return wanted;
   const n = parseInt(wanted.slice(1), 16);
   const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -110,7 +115,10 @@ export function shapeStyle(look: BotLook): Record<string, string> {
 
 export function agentColorFor(hex: string): AgentColor {
   const wanted = (hex || "").trim().toLowerCase();
-  return BOT_COLORS.find((c) => c.hex === wanted)?.agent || "mono";
+  if (!HEX.test(wanted)) return "mono";
+  // Saved/legacy hexes (e.g. heart red #ff2d46) map to the nearest palette
+  // colour instead of dropping to mono; exact palette hexes match as-is.
+  return BOT_COLORS.find((c) => c.hex === normalizeBotHex(wanted))?.agent || "mono";
 }
 
 export function shapeImage(id: string): string | undefined {

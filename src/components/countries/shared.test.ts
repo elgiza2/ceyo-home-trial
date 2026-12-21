@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PLANS, dailyTokensText, doc, esc, faqList, flagAccent, fontLink, footer,
-  cleanCountryData, headline, img, mix, pageHead, pricingText, scriptFont, startFreeText, ui,
+  cleanCountryData, headline, img, mix, pageHead, plansFor, pricingText, scriptFont, startFreeText, ui,
   type CountryData, type Ctx,
 } from "./shared";
 
@@ -213,9 +213,9 @@ describe("cleanCountryData (SEO pricing truth)", () => {
     d.steps = [{ t: "Plan", d: "Start your 3-day free trial with up to daily tokens." }];
     d.ui = { pricingBody: "3-day free trial, 50,000 tokens a day", ctaBody: "ابدأ تجربة 3 أيام" };
     const out = cleanCountryData(d);
-    expect(out.faq[0].a).toBe(pricingText("ar"));
-    expect(out.steps[0].d).toBe(pricingText("ar"));
-    expect(out.ui.pricingBody).toBe(pricingText("ar"));
+    expect(out.faq[0].a).toBe(pricingText("ar", "eg"));
+    expect(out.steps[0].d).toBe(pricingText("ar", "eg"));
+    expect(out.ui.pricingBody).toBe(pricingText("ar", "eg"));
     expect(JSON.stringify(out)).not.toMatch(/3-day|tokens a day|توكن في اليوم/);
   });
   it("also cleans description, sub, uses and chapters (meta/JSON-LD leak)", () => {
@@ -226,7 +226,7 @@ describe("cleanCountryData (SEO pricing truth)", () => {
     d.chapters = [{ k: "1", t: "Day one", d: "Up to daily tokens included." }];
     const out = cleanCountryData(d);
     expect(JSON.stringify(out)).not.toMatch(/three-day|3-day|\d[\d,]*\s*(k\s*)?tokens/i);
-    expect(out.description).toBe(pricingText(d.lang));
+    expect(out.description).toBe(pricingText(d.lang, d.code));
     expect(out.code).toBe(d.code);
     expect(out.images).toEqual(d.images);
   });
@@ -235,5 +235,26 @@ describe("cleanCountryData (SEO pricing truth)", () => {
     expect(cleanCountryData(d).faq[0].a).toBe("This.");
     expect(pricingText("xx")).toContain("Free to start, no card");
     expect(pricingText("en")).toContain("$20");
+  });
+});
+
+describe("Egypt fixed local pricing (EGP 350)", () => {
+  it("plansFor('eg') is 350/1050/2100 EGP, other countries stay USD", () => {
+    expect(plansFor("eg", "ar").map((p) => [p.price, p.currency, p.display])).toEqual([
+      [350, "EGP", "350 جنيه"], [1050, "EGP", "1050 جنيه"], [2100, "EGP", "2100 جنيه"],
+    ]);
+    expect(plansFor("us").map((p) => p.display)).toEqual(["$20", "$60", "$120"]);
+    expect(PLANS.map((p) => p.price)).toEqual([20, 60, 120]);
+  });
+  it("Egypt pageHead offers and pricing text state EGP 350, never USD", () => {
+    const head = pageHead(base(), "https://ceyo.si", "/countries/egypt", null);
+    expect(head).toContain('"price":350');
+    expect(head).toContain('"priceCurrency":"EGP"');
+    expect(pricingText("ar", "eg")).toContain("350 جنيه");
+    expect(pricingText("en", "eg")).toContain("EGP 350");
+    expect(cleanCountryData(base()).ui.pricingBody).toContain("350 جنيه");
+  });
+  it("footer brands Ceyo by Megsy", () => {
+    expect(footer(ctx())).toContain("© 2026 Ceyo by Megsy");
   });
 });

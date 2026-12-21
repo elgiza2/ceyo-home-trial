@@ -11,13 +11,14 @@ vi.mock("@/components/billing/CheckoutSheet", () => ({ CheckoutSheet: (props: { 
 vi.mock("@/hooks/useSmartBack", () => ({ backToPrevious: (fallback: () => void) => fallback() }));
 const play = vi.hoisted(() => ({ app: false, purchase: vi.fn() }));
 vi.mock("@/lib/native/playBilling", () => ({ isPlayApp: () => play.app, purchasePlayGift: play.purchase, playGiftUnsupported: (e: unknown) => /not implemented/i.test(String((e as Error)?.message ?? e)) }));
-vi.mock("@/integrations/supabase/legacyClient", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/integrations/supabase/legacyClient")>();
-  const auth = actual.supabase.auth as unknown as Record<string, unknown>;
-  auth["getUser"] = async () => ({ data: { user: { id: "11111111-2222-3333-4444-555555555555" } } });
-  auth["getSession"] = async () => ({ data: { session: { access_token: "t" } } });
-  return actual;
-});
+// Stubbed directly: importing the real client throws without Supabase env.
+vi.mock("@/integrations/supabase/legacyClient", () => ({
+  supabase: { auth: {
+    getUser: async () => ({ data: { user: { id: "11111111-2222-3333-4444-555555555555" } } }),
+    getSession: async () => ({ data: { session: { access_token: "t" } } }),
+  } },
+}));
+vi.mock("@/hooks/useCredits", () => ({ CREDITS_CHANGED_EVENT: "credits-changed" }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import GiftCardsPage from "./GiftCardsPage";
@@ -78,7 +79,7 @@ describe("gift-card page", () => {
     play.purchase.mockRejectedValue(new Error('"CeyoPlayBilling.purchaseGift()" is not implemented on android'));
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Buy with Google Play · $20" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Update the Ceyo app");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Google Play checkout isn't available right now");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

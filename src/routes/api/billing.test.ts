@@ -1,0 +1,318 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { handlersOf, post, fakeAuth, makeDb, makeQuery } from "./testHelpers";
+
+const { mockAuth, mockProviderFor, mockMethodsFor, mockCountryFromTz, mockPriceOf, mockPromo, mockEgyptPriceOf, mockKashier, mockDodo, mockPlay, mockAdmin, mockRegions } = vi.hoisted(() => ({
+  mockAuth: vi.fn(),
+  mockProviderFor: vi.fn(),
+  mockMethodsFor: vi.fn(),
+  mockCountryFromTz: vi.fn(),
+  mockPriceOf: vi.fn(),
+  mockPromo: vi.fn(),
+  mockEgyptPriceOf: vi.fn(),
+  mockKashier: {
+    subscriptionDiscount: vi.fn(),
+    usdToEgpCached: vi.fn(),
+    createKashierOrder: vi.fn(),
+    requestKashierWallet: vi.fn(),
+    reconcileKashierWallet: vi.fn(),
+    startTrial: vi.fn(),
+    cancelTrial: vi.fn(),
+    PaymentsUnavailable: class PaymentsUnavailable extends Error {},
+  },
+  mockDodo: { createDodoCheckout: vi.fn(), confirmDodo: vi.fn() },
+  mockPlay: { verifyPlayPurchase: vi.fn(), verifyPlayGift: vi.fn(), restorePlayPurchase: vi.fn() },
+  mockAdmin: { from: vi.fn(), auth: { admin: { getUserById: vi.fn() } } },
+  mockRegions: { DODO_ENABLED: true },
+}));
+vi.mock("@/lib/ceyo/auth.server", () => ({ authenticate: mockAuth }));
+vi.mock("@/lib/payments/regions", () => ({
+  providerFor: mockProviderFor,
+  methodsFor: mockMethodsFor,
+  countryFromTimeZone: mockCountryFromTz,
+  get DODO_ENABLED() { return mockRegions.DODO_ENABLED; },
+}));
+vi.mock("@/lib/payments/plans", () => ({ priceOf: mockPriceOf, promotionalPrice: mockPromo, egyptPriceOf: mockEgyptPriceOf }));
+vi.mock("@/lib/payments/kashier.server", () => mockKashier);
+vi.mock("@/lib/payments/dodo.server", () => mockDodo);
+vi.mock("@/lib/payments/googlePlay.server", () => mockPlay);
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: mockAdmin }));
+
+import { Route } from "./billing";
+
+const call = (body: unknown, headers?: Record<string, string>) =>
+  post(Route, body, { url: "https://x/api/billing", headers });
+
+describe("POST /api/billing — auth and validation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue(fakeAuth(makeDb(), "user-1"));
+    mockProviderFor.mockReturnValue("dodo");
+    mockMethodsFor.mockReturnValue(["Card"]);
+    mockCountryFromTz.mockReturnValue("EG");
+    mockPriceOf.mockReturnValue(15);
+    mockPromo.mockImplementation((full: number, pct: number) => full * (1 - pct / 100));
+    mockKashier.subscriptionDiscount.mockResolvedValue(0);
+    mockKashier.usdToEgpCached.mockResolvedValue(720);
+    mockEgyptPriceOf.mockImplementation((tier: string, interval: string) => ({ plus: 350, pro: 1050, ultra: 2100 }[tier] ?? null) * (interval === "yearly" ? 10 : 1));
+    mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "u@example.com" } } });
+  });
+
+  it("returns 401 when unauthenticated", async () => {
+    mockAuth.mockResolvedValue(null);
+    const res = await call({ action: "quote", tier: "pro", interval: "monthly" });
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe("Unauthorized");
+  });
+
+  it.each([
+    [null],
+    [undefined],
+    [{}],
+    [{ action: "nope" }],
+    [{ action: "quote" }],
+    [{ action: "quote", tier: "pro" }],
+    [{ action: "quote", tier: "pro", interval: "weekly" }],
+    [{ action: "quote", tier: "mega", interval: "monthly" }],
+    [{ action: "quote", tier: "pro", interval: "monthly", platform: "ios" }],
+    [{ action: "quote", tier: "pro", interval: "monthly", tz: "x".repeat(65) }],
+    [{ action: "kashier_wallet", tier: "pro", interval: "monthly" }],
+    [{ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "1234567" }],
+    [{ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "1".repeat(21) }],
+    [{ action: "kashier_wallet_check" }],
+    [{ action: "kashier_wallet_check", orderId: "1234" }],
+    [{ action: "kashier_wallet_check", orderId: "x".repeat(81) }],
+    [{ action: "dodo_check", orderId: "1234" }],
+    [{ action: "play", tier: "pro", interval: "monthly", purchaseToken: "short" }],
+    [{ action: "play", tier: "pro", interval: "monthly", purchaseToken: "x".repeat(4097) }],
+    [{ action: "play_restore", purchaseToken: "short" }],
+    [{ action: "dodo", tier: "pro", interval: "monthly", country: "EGY" }],
+  ])("returns 400 for an invalid body: %j", async (body) => {
+    const res = await call(body);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe("Invalid request");
+  });
+
+  it("accepts a malformed JSON body as 400", async () => {
+    const res = await post(Route, "{bad json", { url: "https://x/api/billing" });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("POST /api/billing — quote", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue(fakeAuth(makeDb(), "user-1"));
+    mockProviderFor.mockReturnValue("dodo");
+    mockMethodsFor.mockReturnValue(["Card"]);
+    mockCountryFromTz.mockReturnValue("EG");
+    mockPriceOf.mockImplementation((tier: string, interval: string) => (interval === "yearly" ? 120 : 15));
+    mockPromo.mockImplementation((full: number, pct: number) => full * (1 - pct / 100));
+    mockKashier.subscriptionDiscount.mockResolvedValue(0);
+    mockKashier.usdToEgpCached.mockResolvedValue(720);
+    mockEgyptPriceOf.mockImplementation((tier: string, interval: string) => ({ plus: 350, pro: 1050, ultra: 2100 }[tier] ?? null) * (interval === "yearly" ? 10 : 1));
+  });
+
+  const quote = (extra: Record<string, unknown> = {}, headers?: Record<string, string>) =>
+    call({ action: "quote", tier: "pro", interval: "monthly", ...extra }, headers);
+
+  it("uses the cf-ipcountry header first", async () => {
+    const res = await quote({}, { "cf-ipcountry": "EG" });
+    const body = await res.json();
+    expect(body.country).toBe("EG");
+    expect(mockCountryFromTz).not.toHaveBeenCalled();
+  });
+
+  it("falls back to x-vercel-ip-country", async () => {
+    const res = await quote({}, { "x-vercel-ip-country": "SA" });
+    expect((await res.json()).country).toBe("SA");
+  });
+
+  it("ignores XX and falls back to the timezone guess", async () => {
+    mockCountryFromTz.mockReturnValue("FR");
+    const res = await quote({ tz: "Europe/Paris" }, { "cf-ipcountry": "XX" });
+    const body = await res.json();
+    expect(body.country).toBe("FR");
+    expect(mockCountryFromTz).toHaveBeenCalledWith("Europe/Paris");
+  });
+
+  it("defaults to US when nothing resolves a country", async () => {
+    mockCountryFromTz.mockReturnValue(null);
+    const res = await quote({ tz: "Mars/Olympus" });
+    expect((await res.json()).country).toBe("US");
+  });
+
+  it("returns the dodo quote shape for a non-Egypt country", async () => {
+    mockProviderFor.mockReturnValue("dodo");
+    mockMethodsFor.mockReturnValue(["Card", "Apple Pay"]);
+    const res = await quote({}, { "cf-ipcountry": "US" });
+    const body = await res.json();
+    expect(body).toMatchObject({
+      country: "US",
+      provider: "dodo",
+      methods: ["Card", "Apple Pay"],
+      usd: 15,
+      fullUsd: 15,
+      fullAmount: 15,
+      discountPercent: 0,
+      amount: 15,
+      currency: "USD",
+      approximate: false,
+    });
+  });
+
+  it("returns an EGP quote with the Kashier discount applied", async () => {
+    mockProviderFor.mockReturnValue("kashier");
+    mockKashier.subscriptionDiscount.mockResolvedValue(20);
+    const res = await quote({}, { "cf-ipcountry": "EG" });
+    const body = await res.json();
+    expect(body.provider).toBe("kashier");
+    expect(body.currency).toBe("EGP");
+    expect(body.discountPercent).toBe(20);
+    expect(body.usd).toBe(12);
+    // Egypt pays the fixed local price (Pro EGP 1,050), never FX-converted.
+    expect(body.fullAmount).toBe(1050);
+    expect(body.amount).toBe(Math.ceil(1050 * 0.8));
+    expect(mockKashier.usdToEgpCached).not.toHaveBeenCalled();
+  });
+
+  it("forces Kashier for gift quotes with card/wallet methods", async () => {
+    mockProviderFor.mockReturnValue("dodo");
+    const res = await quote({ gift: true }, { "cf-ipcountry": "US" });
+    const body = await res.json();
+    expect(body.provider).toBe("kashier");
+    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+    expect(body.discountPercent).toBe(0);
+  });
+
+  it("marks google_play quotes approximate", async () => {
+    const res = await quote({ platform: "google_play" }, { "cf-ipcountry": "US" });
+    expect((await res.json()).approximate).toBe(true);
+  });
+
+  it("skips the discount on google_play even for Kashier countries", async () => {
+    mockProviderFor.mockReturnValue("kashier");
+    const res = await quote({ platform: "google_play" }, { "cf-ipcountry": "EG" });
+    expect((await res.json()).discountPercent).toBe(0);
+    expect(mockKashier.subscriptionDiscount).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/billing — actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue(fakeAuth(makeDb(), "user-1"));
+    mockCountryFromTz.mockReturnValue("EG");
+    mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "u@example.com" } } });
+  });
+
+  it("kashier_card creates an order", async () => {
+    mockKashier.createKashierOrder.mockResolvedValue({ url: "https://kashier/checkout" });
+    const res = await call({ action: "kashier_card", tier: "pro", interval: "yearly", gift: true });
+    expect(await res.json()).toEqual({ url: "https://kashier/checkout" });
+    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://x", true, "EG");
+  });
+
+  it("kashier_wallet looks up the caller's email first", async () => {
+    mockKashier.requestKashierWallet.mockResolvedValue({ status: "pending" });
+    const res = await call({ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "01012345678" });
+    expect(await res.json()).toEqual({ status: "pending" });
+    expect(mockKashier.requestKashierWallet).toHaveBeenCalledWith(
+      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://x", false, "EG",
+    );
+  });
+
+  it("kashier_wallet_check reconciles by order id", async () => {
+    mockKashier.reconcileKashierWallet.mockResolvedValue({ paid: true });
+    const res = await call({ action: "kashier_wallet_check", orderId: "order-12345" });
+    expect(await res.json()).toEqual({ paid: true });
+    expect(mockKashier.reconcileKashierWallet).toHaveBeenCalledWith("user-1", "order-12345");
+  });
+
+  it("dodo creates a checkout with an uppercased country", async () => {
+    mockDodo.createDodoCheckout.mockResolvedValue({ checkoutUrl: "https://dodo/x" });
+    const res = await call({ action: "dodo", tier: "pro", interval: "monthly", country: "us" });
+    expect(await res.json()).toEqual({ checkoutUrl: "https://dodo/x" });
+    expect(mockDodo.createDodoCheckout).toHaveBeenCalledWith("user-1", "u@example.com", "pro", "monthly", "US", "https://x");
+  });
+
+  it("dodo_check confirms by order id", async () => {
+    mockDodo.confirmDodo.mockResolvedValue({ confirmed: true });
+    const res = await call({ action: "dodo_check", orderId: "dodo-1" });
+    expect(await res.json()).toEqual({ confirmed: true });
+  });
+
+  it("dodo returns 503 when Dodo is paused", async () => {
+    mockRegions.DODO_ENABLED = false;
+    try {
+      const res = await call({ action: "dodo", tier: "pro", interval: "monthly", country: "US" });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: "Payments are not available right now" });
+      expect(mockDodo.createDodoCheckout).not.toHaveBeenCalled();
+    } finally {
+      mockRegions.DODO_ENABLED = true;
+    }
+  });
+
+  it.each([
+    ["play", "verifyPlayPurchase"],
+    ["play_gift", "verifyPlayGift"],
+  ])("%s verifies the purchase token", async (action, fn) => {
+    (mockPlay as any)[fn].mockResolvedValue({ ok: true });
+    const res = await call({ action, tier: "pro", interval: "yearly", purchaseToken: "token-1234567890" });
+    expect(await res.json()).toEqual({ ok: true });
+    expect((mockPlay as any)[fn]).toHaveBeenCalledWith("user-1", "pro", "yearly", "token-1234567890");
+  });
+
+  it("play_restore restores by token only", async () => {
+    mockPlay.restorePlayPurchase.mockResolvedValue({ restored: true });
+    const res = await call({ action: "play_restore", purchaseToken: "token-1234567890" });
+    expect(await res.json()).toEqual({ restored: true });
+    expect(mockPlay.restorePlayPurchase).toHaveBeenCalledWith("user-1", "token-1234567890");
+  });
+
+  it("start_trial starts the free Plus trial with no payment order", async () => {
+    mockKashier.startTrial.mockResolvedValue({ ok: true, plan: "plus", trialEndsAt: "2026-12-18T00:00:00.000Z" });
+    const res = await call({ action: "start_trial", platform: "web" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, plan: "plus", trialEndsAt: "2026-12-18T00:00:00.000Z" });
+    expect(mockKashier.startTrial).toHaveBeenCalledWith("user-1");
+    expect(mockKashier.createKashierOrder).not.toHaveBeenCalled();
+  });
+
+  it("start_trial is web-only in v1", async () => {
+    const res = await call({ action: "start_trial", platform: "google_play" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("available on the web");
+    expect(mockKashier.startTrial).not.toHaveBeenCalled();
+  });
+
+  it("cancel_trial cancels back to free", async () => {
+    mockKashier.cancelTrial.mockResolvedValue({ ok: true, plan: "free" });
+    const res = await call({ action: "cancel_trial", platform: "web" });
+    expect(await res.json()).toEqual({ ok: true, plan: "free" });
+    expect(mockKashier.cancelTrial).toHaveBeenCalledWith("user-1");
+  });
+
+  it("start_trial surfaces ineligibility as 400", async () => {
+    mockKashier.startTrial.mockRejectedValue(new Error("Free trial already used"));
+    const res = await call({ action: "start_trial", platform: "web" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("already used");
+  });
+
+  it("maps PaymentsUnavailable to 503 with a generic message", async () => {
+    mockKashier.createKashierOrder.mockRejectedValue(new mockKashier.PaymentsUnavailable("Kashier down"));
+    const res = await call({ action: "kashier_card", tier: "pro", interval: "monthly" });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "Payments are not available right now" });
+  });
+
+  it("maps other failures to 400 with the message (truncated at 200 chars)", async () => {
+    mockKashier.createKashierOrder.mockRejectedValue(new Error("x".repeat(500)));
+    const res = await call({ action: "kashier_card", tier: "pro", interval: "monthly" });
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toHaveLength(200);
+    expect(body.error).toBe("x".repeat(200));
+  });
+});
