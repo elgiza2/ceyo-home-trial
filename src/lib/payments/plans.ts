@@ -74,3 +74,20 @@ export function promotionalPrice(fullPrice: number, discountPercent: number): nu
   if (!Number.isFinite(fullPrice) || fullPrice < 0 || ![0, 50].includes(discountPercent)) throw new Error("Invalid subscription promotion");
   return Math.round(fullPrice * (100 - discountPercent)) / 100;
 }
+
+
+/** Egypt (Kashier/EGP) local pricing — ceyo-egypt-pricing-350.
+ * Fixed Egyptian-pound prices, NOT an FX conversion of the USD list:
+ * Plus 350 EGP/month, Pro 1,050, Ultra 2,100; yearly = 10 monthly payments. */
+export const EGYPT_PLAN_PRICES_EGP: Record<Tier, Partial<Record<BillingInterval, number>>> = {
+  plus: { monthly: 350, yearly: 3500 },
+  pro: { monthly: 1050, yearly: 10500 },
+  ultra: { monthly: 2100, yearly: 21000 },
+};
+
+/** Egypt EGP price for a tier/interval, or null when not sold. */
+export function egyptPriceOf(tier: string, interval: string): number | null {
+  const row = EGYPT_PLAN_PRICES_EGP[tier as Tier];
+  const value = row?.[interval as BillingInterval];
+  return typeof value === "number" ? value : null;
+}
