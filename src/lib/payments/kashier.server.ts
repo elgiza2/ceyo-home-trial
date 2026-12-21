@@ -2,7 +2,7 @@
 import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
-import { priceOf } from "./plans";
+import { egyptPriceOf, priceOf } from "./plans";
 
 export async function subscriptionDiscount(userId: string, interval: string): Promise<number> {
   const { data, error } = await db().rpc("subscription_discount", { p_user: userId, p_interval: interval });
@@ -137,7 +137,7 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   const usd = priceOf(tier, interval);
   if (usd === null) throw new Error("This plan is not available");
   const { merchantId, apiKey } = await keys();
-  const fullAmount = await usdToEgp(usd);
+  const fullAmount = egyptPriceOf(tier, interval) ?? (await usdToEgp(usd)); // Egypt fixed EGP 350/1050/2100, yearly 10 months
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
   if (!gift) await clearPendingDiscountLock(userId, tier, interval, method);
@@ -302,7 +302,7 @@ export async function chargeDueCards(origin: string) {
       results.push({ user: row.user_id, ok: false });
       continue;
     }
-    const fullAmount = await usdToEgp(usd);
+    const fullAmount = egyptPriceOf(row.tier, row.interval) ?? (await usdToEgp(usd)); // Egypt fixed EGP 350/1050/2100, yearly 10 months
     const currency = "EGP";
     await clearPendingDiscountLock(row.user_id, row.tier, row.interval, "card_renewal");
     const ins = await db().rpc("create_kashier_promotional_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: "card_renewal" });
