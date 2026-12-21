@@ -463,7 +463,7 @@ html[data-ceyo-surface="bot"] .agent-hub.ceyo-page{--ceyo-page-bg:#1c1c1e;--ceyo
 [dir="rtl"] .cx-latest{float:left;margin:-56px 0 0 16px}
 
 .cx-composer-wrap{position:relative;z-index:30;padding:6px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cx-bg) 35%)}
-.cx-composer{display:flex;min-height:52px;align-items:flex-end;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.1);border-radius:28px;background:#232325}
+.cx-composer{display:flex;min-height:52px;align-items:flex-end;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:#232325}
 .cx-composer textarea{flex:1;min-width:0;max-height:140px;align-self:center;padding:9px 4px;border:0;outline:0;resize:none;background:transparent;color:#fff;font-size:15.5px;line-height:1.4}
 .cx-composer textarea::placeholder{color:#7d7d80}
 .cx-composer .cx-circle{background:#353537}
@@ -701,7 +701,7 @@ html[data-ceyo-surface="bot"] .agent-hub.ceyo-page{--ceyo-page-bg:#1c1c1e;--ceyo
 .cx-call>*:first-child,.cx-call>*:first-child *{border:0!important;filter:none!important}
 .cx-call>*:first-child::before,.cx-call>*:first-child::after{display:none!important}
 /* Smaller composer */
-.cx-composer{min-height:40px;padding:3px;border-radius:22px}
+.cx-composer{min-height:40px;padding:3px;border-radius:18px}
 .cx-composer textarea{padding:5px 4px;font-size:15px;overflow-y:auto;scrollbar-width:none}
 .cx-composer textarea::-webkit-scrollbar{display:none;width:0;height:0}
 .cx-composer .cx-circle{width:32px;height:32px}

@@ -162,7 +162,7 @@ html:root .cx-chat .cx-head-calls { padding:0;width:40px;height:40px;background:
 html:root .cx-chat .cx-head .cx-hcall { width:40px;height:40px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass-solid);color:var(--glass-fg);box-shadow:var(--glass-shadow); }
 html:root .cx-chat .cx-composer-wrap { position:absolute !important;inset:auto 0 0 !important;background:transparent !important;box-shadow:none !important;pointer-events:none; }
 html:root .cx-chat .cx-composer-wrap>* { pointer-events:auto; }
-html:root .cx-chat .cx-composer { border-radius:28px;min-height:52px; }
+html:root .cx-chat .cx-composer { border-radius:18px;min-height:52px; }
 html:root .cx-chat .cx-scroll { padding-top:calc(max(14px,env(safe-area-inset-top)) + 62px);padding-bottom:calc(max(14px,env(safe-area-inset-bottom)) + 100px) !important; }
 
 /* One compact notification position, below floating navigation, not on it. */

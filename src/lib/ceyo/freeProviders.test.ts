@@ -9,7 +9,7 @@ const groq: CerebrasKey = { id: "env-groq", table: "env", api_key: "q", failure_
 afterEach(() => vi.unstubAllGlobals());
 
 describe("free provider failover", () => {
-  it("Meta Model API leads: tools + tool_choice sent sanitized, reasoning_effort kept, 429 falls through to next provider", async () => {
+  it("Meta Model API leads: tools + tool_choice sent sanitized, reasoning_effort dropped for Meta, 429 falls through to next provider", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(new Response("busy", { status: 429 }))
       .mockResolvedValueOnce(new Response("ok", { status: 200 }));
@@ -20,7 +20,7 @@ describe("free provider failover", () => {
     expect(fetcher.mock.calls.map((c) => c[0])).toEqual(["https://api.meta.ai/v1/chat/completions", "https://gemini.test/chat"]);
     const sent = fetcher.mock.calls.map((c) => JSON.parse(c[1].body));
     expect(sent.map((b) => b.model)).toEqual(["muse-spark-1.3", "g-1"]);
-    expect(sent[0].reasoning_effort).toBe("medium");
+    expect(sent[0].reasoning_effort).toBeUndefined();
     expect(sent[0].tool_choice).toEqual({ type: "function", function: { name: "show_card" } });
     expect(sent[0].tools[0].function.strict).toBeUndefined();
     expect(sent[0].tools[0].function.parameters.additionalProperties).toBeUndefined();
@@ -136,7 +136,7 @@ describe("all providers down mid-request", () => {
     expect(down.retryable).toBe(true);
     expect(down.providersTried).toEqual(["meta", "gemini"]);
     expect(down.lastStatus).toBe(402);
-    expect(down.userMessage("اعملي موقع", true)).toContain("هكمّل لوحدي");
+    expect(down.userMessage("اعملي موقع", true)).toContain("هكمّله لوحدي");
   });
 
   it("no configured keys is all-providers-down, not a technical crash", async () => {

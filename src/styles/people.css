@@ -36,7 +36,7 @@
 .pp-sender { display: block; margin-bottom: 2px; color: var(--hub-muted); font-size: 12px; font-weight: 600; }
 .pp-empty { margin: auto; text-align: center; }
 .pp-composer { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--hub-line); }
-.pp-composer textarea { flex: 1; min-height: 44px; max-height: 140px; resize: none; padding: 11px 14px; border: 0; outline: 0; border-radius: 22px; background: var(--hub-surface); color: var(--hub-ink); font-size: 16px; }
+.pp-composer textarea { flex: 1; min-height: 44px; max-height: 140px; resize: none; padding: 11px 14px; border: 0; outline: 0; border-radius: 18px; background: var(--hub-surface); color: var(--hub-ink); font-size: 16px; }
 .pp-send { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--hub-ink); color: var(--hub-bg); cursor: pointer; }
 .pp-send:disabled { opacity: .35; }
 .pp-mentions { position: absolute; bottom: 100%; inset-inline-start: 12px; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 14px; background: var(--hub-surface-raised); }

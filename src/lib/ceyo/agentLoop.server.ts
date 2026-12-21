@@ -359,12 +359,22 @@ function withoutProviderExtras(body: string, providerName?: string): string {
     // "medium" 400s every request to those providers. Meta Model API routes to
     // heterogeneous models (DeepSeek/Gemini/GPT/Kimi/Qwen) with differing
     // support, so it is dropped there too. Gemini/Groq/OpenRouter accept it.
-    const keepReasoning = reasoning_effort && providerName !== "mistral" && providerName !== "github" && providerName !== "megsy";
+    // Allowlist, not denylist: only lanes verified to accept the field get
+    // it. Meta (heterogeneous routed models), the keyless lanes
+    // (kilo/llm7/pollinations) and every other compat provider 400/422 on
+    // reasoning_effort, which used to kill the whole rotation and surface
+    // as "حصل عطل مؤقت" even though healthy fallbacks sat behind them.
+    const keepReasoning = reasoning_effort && (providerName === "gemini" || providerName === "groq" || providerName === "openrouter");
     // Meta Model API gets the same sanitized tool schemas as Gemini: routed models
     // reject the same JSON-schema keywords, and the placeholder property
     // keeps no-argument tools valid everywhere. Tools + tool_choice pass.
     const sentTools = Array.isArray(tools) && tools.length ? (providerName === "gemini" || providerName === "meta" ? geminiTools(tools) : tools) : undefined;
-    return JSON.stringify({ model, messages, tools: sentTools, stream, temperature, max_tokens, tool_choice, ...(keepReasoning ? { reasoning_effort } : {}) });
+    // Keyless last-resort lanes cap output far below the agent's 8192 and
+    // reject the request outright above their ceiling.
+    const cappedMaxTokens = providerName === "pollinations" || providerName === "llm7" || providerName === "kilo"
+      ? Math.min(typeof max_tokens === "number" ? max_tokens : 4096, 4096)
+      : max_tokens;
+    return JSON.stringify({ model, messages, tools: sentTools, stream, temperature, max_tokens: cappedMaxTokens, tool_choice, ...(keepReasoning ? { reasoning_effort } : {}) });
   } catch { return body; }
 }
 
@@ -559,7 +569,11 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
       cerebrasModelCursor++;
       continue;
     }
-    if (coarena && keyCursor + 1 < keys.length && (failure !== "request_error" || res.status === 400 || res.status === 404 || res.status === 413 || modelError)) {
+    // 422 included: heterogeneous providers reject request shapes others
+    // accept (tools/reasoning/max_tokens), so one lane's 422 must rotate to
+    // the next candidate instead of returning and ending the reply while
+    // working fallbacks remain untried.
+    if (coarena && keyCursor + 1 < keys.length && (failure !== "request_error" || res.status === 400 || res.status === 404 || res.status === 413 || res.status === 422 || modelError)) {
       await res.body?.cancel().catch(() => {});
       keyCursor++;
       modelCursor = 0;

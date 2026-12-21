@@ -1,5 +1,5 @@
 /* Chat comfort: keyboard-safe height, big touch targets, no accidental taps,
-   pill composer that becomes a rounded rectangle when multi-line. Loaded after
+   rounded-rectangle composer. Loaded after
    ceyo.css; html:root keeps these ahead of the older chat layers. */
 
 /* Follow the visual viewport (keyboard) instead of 100dvh alone: on iOS the
@@ -22,17 +22,16 @@ html:root .cx-chat, html:root .cx-chat button, html:root .cx-chat textarea {
 html:root .cx-chat .cx-scroll, html:root .cx-chat .cx-row { touch-action: pan-y; }
 html:root .cx-chat .cx-bubble:active { transform: none; }
 
-/* Composer: single line = pill; multi-line = rounded rectangle, buttons
-   anchored to the bottom like the Muse app. */
+/* Composer: always a rectangle with rounded corners (Hamza, Dec 21 2026) —
+   never a pill/oval, single or multi-line; buttons anchored to the bottom. */
 html:root .cx-composer {
   align-items: flex-end;
   min-height: 56px;
   padding: 6px;
   gap: 4px;
-  border-radius: 28px;
-  transition: border-radius .18s ease;
+  border-radius: 18px;
 }
-html:root .cx-composer[data-multiline="true"] { border-radius: 24px; }
+html:root .cx-composer[data-multiline="true"] { border-radius: 18px; }
 html:root .cx-composer textarea {
   align-self: center;
   font-size: 16px; /* under 16px iOS zooms the page on focus */
@@ -260,7 +259,7 @@ html:root .cx-edit-note { margin: 0; font-size: 12.5px; color: var(--cx-mute, #9
   padding:0;gap:8px;align-items:flex-end;
 }
 .cx-chat .cx-composer textarea{
-  background:rgba(35,35,37,.94);border-radius:24px;padding:11px 16px;
+  background:rgba(35,35,37,.94);border-radius:18px;padding:11px 16px;
   box-shadow:0 8px 28px rgba(0,0,0,.35);
 }
 .cx-chat .cx-composer .cx-circle{
@@ -290,3 +289,17 @@ html[data-theme="light"] .cx-chat .cx-composer .cx-plus{
    resize + composer growth never repaint the whole transcript per keystroke. */
 html:root .cx-chat .cx-row-wrap{content-visibility:auto;contain-intrinsic-size:auto 72px}
 html:root .cx-composer textarea{contain:layout style}
+
+/* Rounded rectangle, always (Hamza, Dec 21 2026): the composer box and its
+   textarea keep 18px corners at any height — no pill, no oval. High
+   specificity + !important so later glass/quiet layers can't re-round it. */
+html:root body .cx-chat .cx-composer,
+html:root body .cx-composer,
+html:root body .hub-composer,
+html:root body .pp-composer textarea {
+  border-radius: 18px !important;
+}
+html:root body .cx-chat .cx-composer textarea,
+html:root body .cx-composer textarea {
+  border-radius: 18px !important;
+}

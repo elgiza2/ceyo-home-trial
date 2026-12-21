@@ -139,16 +139,16 @@ describe("health-aware distribution", () => {
 
 describe("all providers down", () => {
   it("plain paused update follows the user's language", () => {
-    expect(allProvidersDownMessage("اعملي موقع", { continuing: true })).toContain("واقف مؤقتاً");
-    expect(allProvidersDownMessage("اعملي موقع", { continuing: true })).toContain("هكمّل لوحدي");
-    expect(allProvidersDownMessage("build me a site")).toContain("paused for a moment");
+    expect(allProvidersDownMessage("اعملي موقع", { continuing: true })).toContain("حصل عطل مؤقت");
+    expect(allProvidersDownMessage("اعملي موقع", { continuing: true })).toContain("هكمّله لوحدي");
+    expect(allProvidersDownMessage("build me a site")).toContain("Temporary hiccup");
   });
   it("error is retryable and carries providers tried, never keys", () => {
     const e = new AllProvidersDownError({ providersTried: ["meta", "gemini"], lastStatus: 402, retryAfterMs: 60_000 });
     expect(isAllProvidersDown(e)).toBe(true);
     expect(e.retryable).toBe(true);
     expect(e.providersTried).toEqual(["meta", "gemini"]);
-    expect(e.userMessage("ازيك")).toContain("واقف مؤقتاً");
+    expect(e.userMessage("ازيك")).toContain("حصل عطل مؤقت");
     expect(isAllProvidersDown(new Error("boom"))).toBe(false);
   });
 });
