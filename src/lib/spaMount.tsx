@@ -15,10 +15,15 @@ import { captureGroupInvite } from "@/lib/people/inviteState";
  * renders, so ordering is unchanged.
  */
 function loadChunk<T>(load: () => Promise<T>): Promise<T> {
-  return load().catch(async (err) => {
+  // A hung chunk import must reach BootFailed, never infinite black.
+  const timed = () => Promise.race([
+    load(),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ChunkLoadError: boot timed out")), 10_000)),
+  ]);
+  return timed().catch(async (err) => {
     await new Promise((r) => setTimeout(r, 400));
     try {
-      return await load();
+      return await timed();
     } catch {
       if (typeof window !== "undefined" && !sessionStorage.getItem("chunk-reloaded")) {
         sessionStorage.setItem("chunk-reloaded", "1");
@@ -39,13 +44,26 @@ const appPromise = isClient ? loadChunk(() => import("@/lib/SpaApp")) : null;
 
 const SpaAppLazy = lazy(async () => {
   await (bootPromise ?? loadChunk(() => import("@/lib/spaBoot")));
+  // Telegram Mini App: finish initData auto-login BEFORE first app paint,
+  // so users never see landing/welcome/registration flash.
+  if (typeof window !== "undefined" && window.location.hostname === "telegram.ceyo.si") {
+    try { const m = await import("@/lib/telegramAuth"); await Promise.race([m.tryAutoLoginTelegram(), new Promise((r) => setTimeout(r, 8000))]); } catch {}
+    if (/^\/(welcome|auth|pricing)(\/|$)/.test(window.location.pathname)) window.history.replaceState(window.history.state, "", "/");
+  }
   return (appPromise ?? loadChunk(() => import("@/lib/SpaApp"))) as Promise<{
     default: React.ComponentType;
   }>;
 });
 
 /** `fallback` stays on screen (e.g. a server-rendered page) until the app has loaded. */
-export function SpaMount({ fallback = null }: { fallback?: ReactNode } = {}) {
+const BootSkeleton = () => (
+  <div role="status" aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "grid", placeContent: "center", gap: 16, background: "#000", color: "#fff", fontFamily: "system-ui,sans-serif", textAlign: "center" }}>
+    <div style={{ fontSize: 28, fontWeight: 700 }}>Ceyo</div>
+    <div style={{ opacity: 0.7 }}>One moment…</div>
+  </div>
+);
+
+export function SpaMount({ fallback = <BootSkeleton /> }: { fallback?: ReactNode } = {}) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
