@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { Download, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useUserLang } from "@/lib/authI18n";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { PreviewGlassBar, previewBarButtonClass } from "./PreviewGlassBar";
@@ -22,6 +23,7 @@ export function MediaLightbox({ open, onClose, name, url, mime, onDownload }: {
   onDownload?: () => void;
 }) {
   const isVideo = mime.startsWith("video/");
+  const ar = useUserLang() === "ar-eg";
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ dist: number; scale: number; cx: number; cy: number; x: number; y: number } | null>(null);
@@ -82,8 +84,9 @@ export function MediaLightbox({ open, onClose, name, url, mime, onDownload }: {
           name={name}
           leading={(
             <DialogClose asChild>
-              <Button variant="ghost" size="icon" className={previewBarButtonClass} aria-label="Close">
-                <X />
+              <Button variant="ghost" className="h-11 shrink-0 gap-1 rounded-full bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/20 hover:text-white [&_svg]:size-5" aria-label={ar ? "رجوع" : "Back"}>
+                {ar ? <ChevronRight /> : <ChevronLeft />}
+                <span>{ar ? "رجوع" : "Back"}</span>
               </Button>
             </DialogClose>
           )}

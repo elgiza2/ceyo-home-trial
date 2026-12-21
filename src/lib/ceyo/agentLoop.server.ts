@@ -876,20 +876,25 @@ async function runLoopCore(
     if (!slice?.effects || !isEffectfulTool(name, args)) return execute();
     const effects = slice.effects;
     const fingerprint = await fingerprintToolCall(name, args);
-    const prior = await effects.check(fingerprint).catch(() => null);
+    // A hung/failed ledger must not hang the slice (the lease heartbeat
+    // would keep renewing it forever) nor let an effectful call run
+    // unrecorded: unknown ledger state pauses for the user instead.
+    const prior = await promiseTimeout(effects.check(fingerprint), 10_000, "effect ledger check timed out")
+      .catch(() => { throw new UnknownEffectError(name); });
     if (prior?.status === "done") return `${prior.result}\n\n[Already done earlier in this background task; not repeated.]`;
     if (prior?.status === "unknown") throw new UnknownEffectError(name);
-    await effects.start(fingerprint, name).catch(() => undefined);
+    await promiseTimeout(effects.start(fingerprint, name), 10_000, "effect ledger start timed out")
+      .catch(() => { throw new UnknownEffectError(name); });
     try {
       const result = await execute();
-      await effects.done(fingerprint, result.slice(0, 2_000)).catch(() => undefined);
+      await promiseTimeout(effects.done(fingerprint, result.slice(0, 2_000)), 10_000, "effect ledger save timed out").catch(() => undefined);
       return result;
     } catch (error) {
       // A clean tool error is a known outcome; a timeout is not — the action
       // may still land, so its ledger row stays "started" (unknown) and a
       // resume pauses instead of repeating it.
       if (!/took longer than .* and was stopped/.test(String((error as Error)?.message || ""))) {
-        await effects.done(fingerprint, `ERROR: ${String((error as Error)?.message || error).slice(0, 500)}`).catch(() => undefined);
+        await promiseTimeout(effects.done(fingerprint, `ERROR: ${String((error as Error)?.message || error).slice(0, 500)}`), 10_000, "effect ledger save timed out").catch(() => undefined);
       }
       throw error;
     }
@@ -1384,7 +1389,7 @@ async function runLoopCore(
     // Slice boundary: pause with a checkpoint instead of forcing a final
     // answer; the next scheduler tick resumes exactly here.
     if (slice && step !== lastCountedStep) {
-      if (await slice.shouldStop?.().catch(() => null) === "cancel") return pauseOutcome("cancelled");
+      if (await (slice.shouldStop ? promiseTimeout(slice.shouldStop(), 10_000, "cancel check timed out") : Promise.resolve(null)).catch(() => null) === "cancel") return pauseOutcome("cancelled");
       if (sliceExhausted()) return pauseOutcome("slice");
       stepsThisSlice++;
       lastCountedStep = step;
@@ -1835,7 +1840,7 @@ async function runLoopCore(
       if (real.length) lengthContinuations = 0;
     }
     const [steer] = await Promise.all([
-      poll().catch((e) => { console.warn("[agentLoop] steering poll failed; continuing", (e as Error)?.message); return [] as string[]; }),
+      promiseTimeout(poll(), 30_000, "steering poll timed out").catch((e) => { console.warn("[agentLoop] steering poll failed; continuing", (e as Error)?.message); return [] as string[]; }),
       recordTokens,
     ]);
     if (!real.length) {
@@ -2124,11 +2129,11 @@ async function runLoopCore(
         for (const pending of real.slice(index)) messages.push({ role: "tool", tool_call_id: pending.id, content: "Not executed yet: this background task paused and will continue automatically. Reconsider before any action." });
         return pauseOutcome("slice");
       }
-      if (slice && await slice.shouldStop?.().catch(() => null) === "cancel") {
+      if (slice && await (slice.shouldStop ? promiseTimeout(slice.shouldStop(), 10_000, "cancel check timed out") : Promise.resolve(null)).catch(() => null) === "cancel") {
         for (const pending of real.slice(index)) messages.push({ role: "tool", tool_call_id: pending.id, content: "Not executed: the user cancelled this background task." });
         return pauseOutcome("cancelled");
       }
-      const updates = index === 0 && steer.length ? steer : await poll().catch(() => [] as string[]);
+      const updates = index === 0 && steer.length ? steer : await promiseTimeout(poll(), 30_000, "steering poll timed out").catch(() => [] as string[]);
       if (updates.length) {
         for (const pending of real.slice(index)) messages.push({ role: "tool", tool_call_id: pending.id, content: "Not executed: new user instructions arrived. Reconsider before any action." });
         injectSteer(updates);
@@ -2252,7 +2257,7 @@ async function runLoopCore(
     if (redirected) continue;
     // Crash safety: persist progress after every tool batch, so an
     // interrupted tick resumes here instead of restarting the task.
-    if (slice?.onCheckpoint) await slice.onCheckpoint(checkpointNow()).catch((error) => console.warn("Background checkpoint save failed; slice continues", error));
+    if (slice?.onCheckpoint) await promiseTimeout(slice.onCheckpoint(checkpointNow()), 15_000, "checkpoint save timed out").catch((error) => console.warn("Background checkpoint save failed; slice continues", error));
   }
   if (slice) return pauseOutcome("slice");
   // Step budget spent after real work: deliver sanitized findings, never

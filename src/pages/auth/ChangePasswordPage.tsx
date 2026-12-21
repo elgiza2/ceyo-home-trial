@@ -1,5 +1,6 @@
 /** @doc Change the current account password while signed in. */
 import { useState } from "react";
+import { withTimeout } from "@/lib/chat/chatStability";
 import { useNavigate } from "react-router-dom";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +17,45 @@ import ProfileGlassShell, {
 } from "@/components/profile/ProfileGlassShell";
 import { cn } from "@/lib/utils";
 
+// Module-level: an inner component type remounts the input on every
+// keystroke and drops focus after the first character.
+function PwdField ({
+  label, value, onChange, show, setShow, onEnter, mobile = false,
+}: {
+  label: string; value: string; onChange: (v: string) => void;
+  show: boolean; setShow: (v: boolean) => void; onEnter?: () => void; mobile?: boolean;
+}) {
+  return (
+  <div>
+    <label className={mobile
+      ? "text-[12px] font-medium text-foreground/60 px-0.5"
+      : "text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium"}>
+      {label}
+    </label>
+    <div className={mobile ? "relative mt-1.5" : "relative mt-2"}>
+      <input
+        type={show ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && onEnter?.()}
+        placeholder="••••••••"
+        className={mobile
+          ? "w-full px-3.5 py-3 pr-11 rounded-xl bg-background/60 border border-border/70 text-[15px] text-foreground outline-none focus:border-foreground/40 transition-colors"
+          : "w-full px-3.5 py-2.5 pr-11 rounded-lg bg-background/60 border border-border/70 text-[14px] text-foreground outline-none focus:border-foreground/40 transition-colors"}
+      />
+      <button
+        type="button"
+        onClick={() => setShow(!show)}
+        className="absolute right-2 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:text-foreground transition-colors"
+        aria-label={show ? "Hide" : "Show"}
+      >
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  </div>
+);
+}
+
 const ChangePasswordPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -31,7 +71,7 @@ const ChangePasswordPage = () => {
     if (newPassword !== confirmPassword) return toast.error("Passwords do not match");
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await withTimeout(supabase.auth.updateUser({ password: newPassword }), 30_000, "Updating your password timed out. Check your connection and try again.");
       if (error) throw error;
       toast.success("Password changed successfully");
       navigate("/settings/security");
@@ -52,41 +92,6 @@ const ChangePasswordPage = () => {
 
   const goBack = () =>
     backToPrevious(() => navigate("/settings/security", { replace: true }));
-
-  const PwdField = ({
-    label, value, onChange, show, setShow, onEnter, mobile = false,
-  }: {
-    label: string; value: string; onChange: (v: string) => void;
-    show: boolean; setShow: (v: boolean) => void; onEnter?: () => void; mobile?: boolean;
-  }) => (
-    <div>
-      <label className={mobile
-        ? "text-[12px] font-medium text-foreground/60 px-0.5"
-        : "text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium"}>
-        {label}
-      </label>
-      <div className={mobile ? "relative mt-1.5" : "relative mt-2"}>
-        <input
-          type={show ? "text" : "password"}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && onEnter?.()}
-          placeholder="••••••••"
-          className={mobile
-            ? "w-full px-3.5 py-3 pr-11 rounded-xl bg-background/60 border border-border/70 text-[15px] text-foreground outline-none focus:border-foreground/40 transition-colors"
-            : "w-full px-3.5 py-2.5 pr-11 rounded-lg bg-background/60 border border-border/70 text-[14px] text-foreground outline-none focus:border-foreground/40 transition-colors"}
-        />
-        <button
-          type="button"
-          onClick={() => setShow(!show)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:text-foreground transition-colors"
-          aria-label={show ? "Hide" : "Show"}
-        >
-          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-        </button>
-      </div>
-    </div>
-  );
 
   if (isMobile) {
     return (

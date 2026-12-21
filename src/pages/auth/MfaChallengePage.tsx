@@ -5,41 +5,51 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Shield } from "lucide-react";
 import { sanitizeErrorMessage } from "@/lib/sanitizeError";
+import { safeInternalPath } from "@/lib/security/safeRedirect";
+import { withTimeout } from "@/lib/chat/chatStability";
 
 const MfaChallengePage = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const redirect = params.get("redirect") || "/chat";
+  const redirect = safeInternalPath(params.get("redirect")) || "/chat";
   const [factorId, setFactorId] = useState<string | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = !!factorId && !!challengeId;
 
   useEffect(() => {
+    let cancelled = false;
+    setInitError(null);
     (async () => {
       try {
-        const { data, error } = await supabase.auth.mfa.listFactors();
+        const { data, error } = await withTimeout(supabase.auth.mfa.listFactors(), 15_000, "Starting 2FA timed out");
         if (error) throw error;
         const totp = (data?.totp || []).find((f: any) => f.status === "verified");
         if (!totp) {
-          navigate(redirect, { replace: true });
+          if (!cancelled) navigate(redirect, { replace: true });
           return;
         }
+        if (cancelled) return;
         setFactorId(totp.id);
-        const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });
+        const { data: ch, error: chErr } = await withTimeout(supabase.auth.mfa.challenge({ factorId: totp.id }), 15_000, "Starting 2FA timed out");
         if (chErr) throw chErr;
-        setChallengeId(ch.id);
+        if (!cancelled) setChallengeId(ch.id);
       } catch (e: any) {
-        toast.error(sanitizeErrorMessage(e, "Failed to start 2FA challenge"));
+        // Inline + Retry: a toast alone left Verify silently disabled.
+        if (!cancelled) setInitError(sanitizeErrorMessage(e, "Failed to start 2FA challenge"));
       }
     })();
-  }, [navigate, redirect]);
+    return () => { cancelled = true; };
+  }, [navigate, redirect, attempt]);
 
   const verify = async () => {
     if (!factorId || !challengeId || code.length !== 6) return;
     setBusy(true);
     try {
-      const { error } = await supabase.auth.mfa.verify({ factorId, challengeId, code });
+      const { error } = await withTimeout(supabase.auth.mfa.verify({ factorId, challengeId, code }), 30_000, "Verification timed out. Check your connection and try again.");
       if (error) throw error;
       toast.success("Verified");
       navigate(redirect, { replace: true });
@@ -58,6 +68,12 @@ const MfaChallengePage = () => {
         <p className="text-sm text-muted-foreground">
           Enter the 6-digit code from your authenticator app.
         </p>
+        {initError ? (
+          <div role="alert" className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p>{initError}</p>
+            <button type="button" className="font-semibold underline" onClick={() => setAttempt((v) => v + 1)}>Try again</button>
+          </div>
+        ) : !ready ? <p role="status" className="text-sm text-muted-foreground">Preparing verification…</p> : null}
         <input
           inputMode="numeric"
           pattern="[0-9]*"
@@ -71,14 +87,14 @@ const MfaChallengePage = () => {
         />
         <button
           onClick={verify}
-          disabled={busy || code.length !== 6}
+          disabled={busy || !ready || code.length !== 6}
           className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
-          {busy ? "Verifying…" : "Verify"}
+          {busy ? "Verifying…" : !ready && !initError ? "Preparing…" : "Verify"}
         </button>
         <button
           onClick={async () => {
-            await supabase.auth.signOut();
+            try { await supabase.auth.signOut(); } catch { /* still leave */ }
             navigate("/auth", { replace: true });
           }}
           className="w-full text-xs text-muted-foreground hover:text-foreground"

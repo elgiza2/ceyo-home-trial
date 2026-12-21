@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: November 18, 2026_
+_Last updated: December 21, 2026_
 
 This policy explains what **Megsy LLC** ("Megsy", "we") collects when you use Ceyo, why, and the choices you have.
 
@@ -13,7 +13,9 @@ This policy explains what **Megsy LLC** ("Megsy", "we") collects when you use Ce
 
 Original voice recordings are cached on the sending device. When you request transcription, audio is sent to the voice provider; the resulting text and recording-origin metadata may be saved with your messages. Generated speech processes reply text. Device-local recordings are not automatically synchronized to other devices.
 
-The Vault screen in settings stores account-scoped labels on the current device. It is not a password manager; saved card labels must contain only the last four digits, not a full card number or security code.
+The Vault screen in settings syncs account-scoped card, login and contact metadata to your account so your bots can use it when you ask; passwords stay on your device only. It is not a password manager; saved card labels must contain only the last four digits, not a full card number or security code.
+
+**Device permissions (Android app):** the app can ask for microphone (voice messages and calls), camera (photos you choose to take or send), notifications, contacts, calendar, location, phone calls and Bluetooth. Each permission is requested only for the feature that needs it, you can refuse or revoke it in your device settings, and the related feature simply will not work without it. Contacts, calendar and location are used only to carry out tasks you request, such as messaging a contact, checking your schedule or answering about where you are.
 
 ## 2. How we use it
 - to provide the Service: run your bots, answer your messages, voice and calls, and complete tasks you approve;
@@ -32,7 +34,7 @@ Depending on the feature you use, we use service partners for:
 - requested web-page reading and authorized app operations;
 - account and support email delivery.
 
-Optional measurement tools may process visits, interactions, conversions and browser identifiers. Advertising event code can include transaction/event information, page URL, referrer and available campaign identifiers. Optional retargeting loads only when the site's acceptance flag is present. Connected apps and messaging services apply their own privacy policies to information you choose to send them.
+Measurement tools (tag management, analytics/session diagnostics and advertising pixels) may process visits, interactions, conversions and browser identifiers when you visit the site. Advertising event code can include transaction/event information, page URL, referrer and available campaign identifiers. Retargeting loads only when the site's acceptance flag is present. Connected apps and messaging services apply their own privacy policies to information you choose to send them.
 
 We may also disclose information when required by law or to protect the rights and safety of users and the public. We do not sell your private chats, memories or documents.
 

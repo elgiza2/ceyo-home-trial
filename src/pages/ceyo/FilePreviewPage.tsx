@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { ChevronLeft, Code2, Download, Eye, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Code2, Download, Eye, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useUserLang } from "@/lib/authI18n";
 import { loadPreviewFile, type PreviewFileData } from "@/lib/previewFile";
 import { downloadSavedFile } from "@/lib/computer/artifactClient";
 import { PreviewGlassBar, previewBarButtonClass } from "@/components/agent/PreviewGlassBar";
+import { DocumentText } from "./DocumentText";
 import "@/styles/ceyo.css";
 
 /** A load that never settles left the page stuck with no way out. After this
@@ -122,6 +123,9 @@ export default function FilePreviewPage() {
   const mime = (file?.mime || state?.mime || "").trim().toLowerCase().split(";")[0].trim();
   const content = file?.kind === "text" ? file.content : "";
   const drawing = mime === "image/svg+xml" || mime === "text/html" || DRAWING_EXT.test(name);
+  // Prose documents (reports) render formatted, never as raw monospace:
+  // raw text garbled Arabic + markdown links. Code/data files stay raw LTR.
+  const prose = !drawing && (mime === "text/plain" || mime === "text/markdown" || mime === "application/x-markdown" || /\.(txt|md|markdown)$/i.test(name));
 
   return (
     <section className="relative flex h-dvh flex-col overflow-hidden bg-black text-white">
@@ -158,19 +162,22 @@ export default function FilePreviewPage() {
               ? <pre dir="auto" className="overflow-auto whitespace-pre-wrap break-words p-3 text-sm leading-relaxed">{content}</pre>
               : <iframe sandbox="" referrerPolicy="no-referrer" title={name} srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https:;">${content}`} className="h-full min-h-[70dvh] w-full border-0" />}
           </>
+        ) : prose && content && !showSource ? (
+          <DocumentText content={content} />
         ) : (
-          <pre dir="auto" className="overflow-auto whitespace-pre-wrap break-words p-3 text-sm leading-relaxed">{content}</pre>
+          <pre dir={prose ? "auto" : "ltr"} className="mx-auto w-full max-w-2xl overflow-auto whitespace-pre-wrap break-words p-3 text-sm leading-relaxed" style={prose ? { unicodeBidi: "plaintext" } : { textAlign: "left" }}>{content}</pre>
         )}
       </div>
       <PreviewGlassBar
         name={name}
         leading={(
-          <Button variant="ghost" size="icon" className={previewBarButtonClass} aria-label={ar ? "رجوع" : "Back"} onClick={goBack}>
-            <ChevronLeft />
+          <Button variant="ghost" className="h-11 shrink-0 gap-1 rounded-full bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/20 hover:text-white [&_svg]:size-5" aria-label={ar ? "رجوع" : "Back"} onClick={goBack}>
+            {ar ? <ChevronRight /> : <ChevronLeft />}
+            <span>{ar ? "رجوع" : "Back"}</span>
           </Button>
         )}
       >
-        {drawing && content && (
+        {(drawing || prose) && content && (
           <Button variant="ghost" size="icon" className={previewBarButtonClass} aria-label={showSource ? "View preview" : "View source"} title={showSource ? "View preview" : "View source"} onClick={() => setShowSource((v) => !v)}>
             {showSource ? <Eye /> : <Code2 />}
           </Button>

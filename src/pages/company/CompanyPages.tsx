@@ -11,7 +11,7 @@ import "@/styles/company-presence.css";
 export type CompanySlug = "about" | "research" | "advisors" | "news" | "contact";
 
 export const COMPANY_PAGES: Record<CompanySlug, { title: string; description: string }> = {
-  about: { title: "About", description: "Ceyo is the personal AI bot team platform built by founder Hamza Hassan Elgzairy — AI infrastructure from Egypt, for the world." },
+  about: { title: "About", description: "Ceyo by Megsy is the personal AI bot team platform built by founder Hamza Hassan Elgzairy — AI infrastructure from Egypt, for the world." },
   research: { title: "Research", description: "The Ceyo system paper: agent loop, tools, browser and computer use, memory, skills, multi-bot teams, safety gates and voice." },
   advisors: { title: "Advisory Board", description: "Ceyo's advisory board — founder-led today, with open seats for operators in AI, product and growth." },
   news: { title: "News", description: "Ceyo company news and milestones: launches, startup programs and product updates from the personal AI bot team platform." },
@@ -54,7 +54,7 @@ function Shell({ slug, kicker, heading, lede, children }: { slug: CompanySlug; k
         </section>
       </main>
       <footer className="cp-footer">
-        <span>© 2026 Megsy LLC · Ceyo</span>
+        <span>Ceyo by Megsy · © 2026 Megsy LLC</span>
         {NAV.map(([key, label]) => <a key={key} href={`/${key}`}>{label}</a>)}
         <a href="/pricing">Pricing</a>
         <a href="/privacy">Privacy</a>
@@ -71,8 +71,8 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
 
 function About() {
   return (
-    <Shell slug="about" kicker="COMPANY" heading="AI that does the work, not just the talking."
-      lede="Ceyo gives every person a team of personal AI bots that carry real tasks end to end — research, browsing, files, messages, reminders and whole projects — while you stay in control of every important step.">
+    <Shell slug="about" kicker="CEYO BY MEGSY" heading="AI that does the work, not just the talking."
+      lede="Ceyo by Megsy gives every person a team of personal AI bots that carry real tasks end to end — research, browsing, files, messages, reminders and whole projects — while you stay in control of every important step.">
       <section className="cp-grid">
         <Card title="What we build">A personal agent workspace: your own bots with their own instructions, organized into group chats where a coordinator bot delegates to specialists. They search the live web, read pages and documents, use a real browser, remember what matters to you, speak and listen by voice, and keep working on long tasks in the background.</Card>
         <Card title="Why it exists">Chatbots answer. People need outcomes. Ceyo was built so one person — a founder, a freelancer, a student — can run with the leverage of a whole team, without hiring one.</Card>

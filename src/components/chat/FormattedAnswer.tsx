@@ -86,8 +86,11 @@ function FormattedAnswerContent({ text, onSend, decorate }: { text: string; onSe
     : <ReactMarkdown key={i} remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]} rehypePlugins={[[rehypeKatex, { strict: "ignore", throwOnError: false }]]} urlTransform={(url) => (/^data:image\//i.test(url) ? url : defaultUrlTransform(url))} components={{
       a: ({ href, children }) => <ChatLink href={href}>{children}</ChatLink>,
       img: ({ src, alt }) => <MarkdownImage src={src} alt={alt} />,
-      p: ({ children }) => <p>{decorate ? decorate(children) : children}</p>,
-      li: ({ children }) => <li>{decorate ? decorate(children) : children}</li>,
+      p: ({ children }) => <p dir="auto" style={{ unicodeBidi: "plaintext" }}>{decorate ? decorate(children) : children}</p>,
+      li: ({ children }) => <li dir="auto" style={{ unicodeBidi: "plaintext" }}>{decorate ? decorate(children) : children}</li>,
+      h1: ({ children }) => <h1 dir="auto" style={{ unicodeBidi: "plaintext" }}>{children}</h1>,
+      h2: ({ children }) => <h2 dir="auto" style={{ unicodeBidi: "plaintext" }}>{children}</h2>,
+      h3: ({ children }) => <h3 dir="auto" style={{ unicodeBidi: "plaintext" }}>{children}</h3>,
       // Code is always LTR, even inside an RTL (Arabic) bubble: without this
       // the bidi algorithm reorders operators/parentheses and garbles code.
       pre: ({ children }) => <pre dir="ltr" className="cx-code-block" style={{ direction: "ltr", textAlign: "left", unicodeBidi: "isolate" }}>{children}</pre>,

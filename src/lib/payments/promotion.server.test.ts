@@ -19,9 +19,9 @@ it("uses the atomic server order's 50% first-month amount, including PostgREST a
   expect(order).toMatchObject({ orderId: "existing-first-order", amount: 500, discountPercent: 50 });
   expect(rpc).toHaveBeenCalledWith("create_kashier_promotional_order", expect.objectContaining({ p_user: "owner", p_full_usd: 20, p_full_egp: 1000 }));
 });
-it("maps the removed 60% second-month discount to full price instead of failing checkout", async () => {
+it("rejects the removed 60% second-month discount from storage", async () => {
   rpc.mockResolvedValue({ data: 60, error: null });
-  await expect(subscriptionDiscount("owner", "monthly")).resolves.toBe(0);
+  await expect(subscriptionDiscount("owner", "monthly")).rejects.toThrow("could not be verified");
 });
 it("creates a full-price one-time gift order without a promotional subscription order", async () => {
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
@@ -35,4 +35,11 @@ it("creates a full-price one-time gift order without a promotional subscription 
 it("does not invent a discount when eligibility storage is unavailable", async () => {
   rpc.mockResolvedValue({ data: null, error: { message: "unavailable" } });
   await expect(subscriptionDiscount("owner", "monthly")).rejects.toThrow("could not be verified");
+});it("prices an Egyptian buyer at the fixed local price (Plus EGP 350), not FX", async () => {
+  rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
+    ? { KASHIER_MERCHANT_ID: "fixture-merchant", KASHIER_PAYMENT_API_KEY: "fixture-secret" }
+    : [{ id: "egypt-order", amount: 175, discount_percent: 50 }] }));
+  const order = await createKashierOrder("owner", "plus", "monthly", "card", "https://example.org", false, "EG");
+  expect(order).toMatchObject({ orderId: "egypt-order", amount: 175, currency: "EGP" });
+  expect(rpc).toHaveBeenCalledWith("create_kashier_promotional_order", expect.objectContaining({ p_full_usd: 20, p_full_egp: 350 }));
 });

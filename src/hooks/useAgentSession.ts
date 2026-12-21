@@ -44,6 +44,14 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
   const tapGuard = useRef(createTapGuard(700));
   const failedPayloads = useRef(new Map<string, { text: string; images: string[]; origin: RecordingOrigin }>());
   const lastEventAt = useRef(Date.now());
+  // Monotonic send counter: async completions (stop fallback, idle reload,
+  // stale history) compare against it so they can never clear or overwrite
+  // a NEWER turn that started while they were in flight.
+  const sendSeq = useRef(0);
+  const runningRef = useRef(false);
+  const setRunningBoth = useCallback((v: boolean) => { runningRef.current = v; setRunning(v); }, []);
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   const botHintRef = useRef(botIdHint);
   botHintRef.current = botIdHint;
@@ -64,7 +72,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     }
   }, []);
 
-  const applyHistory = useCallback((sid: string, r: { events: RawEvent[]; status: string; hasMore?: boolean; oldest?: HistoryCursor | null }, mode: "first" | "full") => {
+  const applyHistory = useCallback((sid: string, r: { events: RawEvent[]; status: string; hasMore?: boolean; oldest?: HistoryCursor | null }, mode: "first" | "full", opts: { keepRunning?: boolean } = {}) => {
     setConnection((c) => (navigator.onLine === false ? "offline" : "online"));
     setEvents((previous) => {
       // An empty snapshot never replaces a chat already on screen (bad
@@ -79,8 +87,11 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       const retained = previous.filter((e) => e.type === "user.message" && !ids.has(e.id) && ((e as any).delivery === "sending" || (e as any).delivery === "failed"));
       let next: RawEvent[];
       if (r.status === "running" && previous.length) {
-        // While running, never replace the live stream with an older database snapshot.
-        next = orderHistoryEvents([...previous, ...r.events.filter((e) => !previous.some((p) => p.id === e.id))]);
+        // While running, merge (never replace) the live stream with the
+        // database snapshot. Fresh copies go LAST so dedupe keeps them:
+        // filtering them out froze stale cached copies (old text/cards)
+        // on screen for the whole run.
+        next = orderHistoryEvents([...previous, ...r.events]);
       } else if (mode === "first" && r.hasMore && previous.length) {
         // First page only: keep the older history already on screen (the
         // cached snapshot) ahead of the fresh page; the background older
@@ -95,16 +106,22 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
         // ids than their persisted copies, so keeping them would replay the whole reply.
         next = orderHistoryEvents([...r.events, ...retained]);
       }
-      seen.current = new Set(next.map((e) => e.id));
+      // Union, never replace: live-only ids (stream chunks, synthesized
+      // idle/error) absent from history must stay seen, or a stream
+      // replay after this reload re-adds the finished reply below the
+      // newest message. Reset happens on session switch.
+      for (const e of next) seen.current.add(e.id);
       return next;
     });
-    setRunning(r.status === "running");
+    // A snapshot fetched before the newest send must not clear that
+    // turn's running state when it lands after it.
+    if (!(opts.keepRunning && r.status !== "running")) setRunningBoth(r.status === "running");
     // Cache complete history, never the last N stream chunks: cutting a reply
     // drops its opening text, cards and message identity on the next mount.
     // A first page with more behind it is cached only once the background
     // page completes the snapshot (see scheduleOlder).
     if (r.status !== "running" && (mode === "full" || !r.hasMore)) cacheHistory(sid, r.events);
-  }, [cacheHistory]);
+  }, [cacheHistory, setRunningBoth]);
 
   /** Background completion of an initial first page: fetch the older
    *  messages on idle so first paint and scrolling are never competing
@@ -120,8 +137,10 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
           const older = await withTimeout(agentApi.events(sid, { limit: HISTORY_LIMIT - HISTORY_FIRST_PAGE, before: first.oldest!, botIdHint: botHintRef.current }), 30_000, "Loading the chat timed out");
           if (cancelled || sidRef.current !== sid || generation.current !== opened) return;
           setEvents((previous) => {
-            const next = capHistorySegments(orderHistoryEvents([...older.events, ...previous]), HISTORY_LIMIT + 10);
-            seen.current = new Set(next.map((e) => e.id));
+            // Fresh page last: dedupe keeps the fresh copy of a boundary
+            // event, not the stale cached one already on screen.
+            const next = capHistorySegments(orderHistoryEvents([...previous, ...older.events]), HISTORY_LIMIT + 10);
+            for (const e of next) seen.current.add(e.id);
             return next;
           });
           if (first.status !== "running") cacheHistory(sid, orderHistoryEvents([...older.events, ...first.events]));
@@ -144,6 +163,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     // trailing fetch runs with the newest state; a full request upgrades
     // a first-page flight's trailing fetch to full.
     const opened = generation.current;
+    const sendMark = sendSeq.current;
     const key = sid + ":" + opened;
     const flight = reloadFlight.current;
     if (flight && flight.key === key) {
@@ -159,7 +179,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
           const request = ++historyRequest.current;
           const r = await withTimeout(agentApi.events(sid, { limit: nextMode === "first" ? HISTORY_FIRST_PAGE : HISTORY_LIMIT, botIdHint: botHintRef.current }), 30_000, "Loading the chat timed out");
           if (sidRef.current === sid && generation.current === opened && historyRequest.current === request) {
-            applyHistory(sid, r, nextMode);
+            applyHistory(sid, r, nextMode, { keepRunning: sendSeq.current !== sendMark });
             if (nextMode === "first" && r.hasMore) scheduleOlder(sid, opened, r);
           }
         } catch (e) {
@@ -208,7 +228,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     const cached = sessionId ? readCache<RawEvent[]>("events:v3:" + sessionId) : null;
     const initial = Array.isArray(cached) ? cached.filter((e) => e && typeof e.id === "string") : [];
     setEvents(initial);
-    setRunning(false);
+    setRunningBoth(false);
     setQueue([]);
     setRequests([]);
     setError(null);
@@ -222,7 +242,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     reload(sid, "first")
       .catch((e) => {
         if (ctl.signal.aborted) return;
-        setError(localizeChatError(e.message, lang));
+        setError(localizeChatError(e.message, langRef.current));
         if (NETWORKISH.test(e.message || "")) setConnection(navigator.onLine === false ? "offline" : "reconnecting");
       })
       .finally(() => { if (!ctl.signal.aborted) setLoading(false); });
@@ -261,18 +281,23 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
               // Status toggles apply even for an already-seen id: history can
               // contain the synthesized idle copy first, and dropping the
               // live terminal event left "thinking" under a finished reply.
-              if (e.type === "session.status_running") setRunning(true);
+              if (e.type === "session.status_running") setRunningBoth(true);
               if (seen.current.has(e.id)) {
-                if (e.type === "session.status_idle" || e.type === "session.error") { setRunning(false); setStopping(false); }
+                if (e.type === "session.status_idle" || e.type === "session.error") { setRunningBoth(false); setStopping(false); }
                 return;
               }
-              if (e.type === "session.error") setError(localizeChatError(typeof (e as any).message === "string" ? (e as any).message : "The agent could not reply. Your message is saved.", lang));
+              if (e.type === "session.error") setError(localizeChatError(typeof (e as any).message === "string" ? (e as any).message : "The agent could not reply. Your message is saved.", langRef.current));
               if (e.type === "session.status_idle" || e.type === "session.error") {
-                setRunning(false);
+                setRunningBoth(false);
                 setStopping(false);
                 setConnection(navigator.onLine === false ? "offline" : "online");
+                const idleMark = sendSeq.current;
                 setTimeout(() => {
                   if (ctl.signal.aborted || sidRef.current !== sid) return;
+                  // A newer send owns the chat now; its own stream/idle
+                  // reload will settle history. Reloading here landed a
+                  // pre-send snapshot over the new turn.
+                  if (sendSeq.current !== idleMark) return;
                   void reload(sid).catch(() => {});
                   void loadRequests(sid);
                 }, 600);
@@ -300,7 +325,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       if (frame) cancelAnimationFrame(frame);
       pending = [];
     };
-  }, [sessionId, reload, loadRequests, lang]);
+  }, [sessionId, reload, loadRequests, setRunningBoth]);
 
   // Typing-indicator watchdog: a running reply emits events (text, tool
   // calls, 20s progress heartbeats). 90s of total silence means the stream
@@ -313,10 +338,10 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       if (Date.now() - lastEventAt.current < 90_000) return;
       lastEventAt.current = Date.now();
       const sid = sidRef.current;
-      if (sid) void reload(sid).catch(() => { setRunning(false); setStopping(false); });
+      if (sid) void reload(sid).catch(() => { if (sidRef.current === sid) { setRunningBoth(false); setStopping(false); } });
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [running, sessionId, reload]);
+  }, [running, sessionId, reload, setRunningBoth]);
 
   // A background job finished for this chat: show its result.
   useEffect(() => onSessionChanged((sid) => { if (sid === sidRef.current) void reload(sid).catch(() => {}); }), [reload]);
@@ -341,9 +366,15 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       setEvents((previous) => previous.map((e) => (e.id === id ? optimistic : e)));
     }
     setError(null);
-    setRunning(true);
+    const wasRunning = runningRef.current;
+    sendSeq.current++;
+    setRunningBoth(true);
     try {
-      const saved = await agentApi.send(sid, text, images, id, origin);
+      // Bounded wait: a hung send used to leave the bubble "sending" and
+      // the chat "thinking" forever. On timeout the message is marked
+      // failed and retry reuses the same id, so a late landing is
+      // idempotent, never a duplicate.
+      const saved = await withTimeout(agentApi.send(sid, text, images, id, origin), 35_000, "Sending timed out. Check your connection and tap retry — your message is kept here.");
       failedPayloads.current.delete(id);
       if (sidRef.current !== sid) return;
       seen.current.delete(id);
@@ -359,11 +390,13 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       failedPayloads.current.set(id, { text, images, origin });
       if (sidRef.current !== sid) return;
       setEvents((previous) => previous.map((event) => (event.id === id ? { ...event, delivery: "failed" as const } : event)));
-      setRunning(false);
+      // Only clear running if this send started it: a reply already in
+      // flight for an earlier message keeps its indicator.
+      if (!wasRunning) setRunningBoth(false);
       setError(localizeChatError(e.message || "Could not send", lang));
       if (NETWORKISH.test(e.message || "")) setConnection(navigator.onLine === false ? "offline" : "reconnecting");
     }
-  }, [lang]);
+  }, [lang, setRunningBoth]);
 
   /** While running, messages wait in the queue and go out automatically when the agent finishes. */
   const send = useCallback(
@@ -402,19 +435,24 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     const release = tapGuard.current.claimAsync(`stop:${sid}`);
     if (!release) return;
     setStopping(true);
+    const stopMark = sendSeq.current;
     try {
       await agentApi.interrupt(sid);
     } catch (e: any) {
-      setError(localizeChatError(e.message || "Could not stop", lang));
+      if (sidRef.current === sid) setError(localizeChatError(e.message || "Could not stop", lang));
     } finally {
       release();
     }
-    // the idle event clears running; fall back if it never arrives
+    // The idle event clears running; fall back if it never arrives — but
+    // only for the turn that was stopped. A message sent inside these
+    // 8s (or a switch to another chat) owns running/stopping now; the
+    // old unconditional timer killed its indicator mid-reply.
     setTimeout(() => {
+      if (sidRef.current !== sid || sendSeq.current !== stopMark) return;
       setStopping(false);
-      setRunning(false);
+      setRunningBoth(false);
     }, 8000);
-  }, [lang]);
+  }, [lang, setRunningBoth]);
 
   const unqueue = (id: string) => setQueue((q) => q.filter((x) => x.id !== id));
 
@@ -422,14 +460,15 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     const sid = sidRef.current;
     if (!sid) return;
     setError(null);
-    setRunning(true);
-    try { await agentApi.sendInternal(sid, text); }
+    sendSeq.current++;
+    setRunningBoth(true);
+    try { await withTimeout(agentApi.sendInternal(sid, text), 35_000, "Sending timed out. Check your connection and try again."); }
     catch (e) {
       if (sidRef.current !== sid) return;
-      setRunning(false);
+      setRunningBoth(false);
       setError(localizeChatError(e instanceof Error ? e.message : "Could not continue the task", lang));
     }
-  }, [lang]);
+  }, [lang, setRunningBoth]);
 
   /** Safe retry of the reply itself: no new user message, no duplicate run. */
   const retryReply = useCallback(async () => {
@@ -438,31 +477,38 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     const release = tapGuard.current.claimAsync(`retry-reply:${sid}`);
     if (!release) return;
     setError(null);
-    setRunning(true);
+    sendSeq.current++;
+    setRunningBoth(true);
     try {
-      const r = await agentApi.retryReply(sid);
-      if (r.status === "idle") { setRunning(false); void reload(sid).catch(() => {}); }
+      const r = await withTimeout(agentApi.retryReply(sid), 35_000, "Retry timed out. Check your connection and try again.");
+      if (sidRef.current !== sid) return;
+      if (r.status === "idle") { setRunningBoth(false); void reload(sid).catch(() => {}); }
     } catch (e) {
-      setRunning(false);
+      if (sidRef.current !== sid) return;
+      setRunningBoth(false);
       setError(localizeChatError(e instanceof Error ? e.message : "Could not retry", lang));
     } finally {
       release();
     }
-  }, [lang, reload]);
+  }, [lang, reload, setRunningBoth]);
 
   /** Edit/delete the user's own message, optimistic with rollback on failure. */
   const editMessage = useCallback(async (id: string, text: string) => {
     const release = tapGuard.current.claimAsync(`edit:${id}`);
     if (!release) return;
-    const before = events;
+    const sid = sidRef.current;
+    const before = events.find((e) => e.id === id);
     setEvents((previous) => previous.map((e) => (e.id === id && e.type === "user.message"
       ? { ...e, edited: true, content: [{ type: "text", text }, ...(e.content || []).filter((c: any) => c.type === "image")] }
       : e)));
     try {
       await agentApi.editMessage(id, text);
     } catch (e) {
-      setEvents(before);
-      setError(localizeChatError(e instanceof Error ? e.message : "Could not edit", lang));
+      // Roll back ONLY this message: restoring the whole pre-edit list
+      // erased replies that arrived during the request and resurrected
+      // bubbles deleted in the meantime.
+      if (sidRef.current === sid && before) setEvents((previous) => previous.map((ev) => (ev.id === id ? before : ev)));
+      if (sidRef.current === sid) setError(localizeChatError(e instanceof Error ? e.message : "Could not edit", lang));
       throw e;
     } finally {
       release();
@@ -472,15 +518,16 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
   const deleteMessage = useCallback(async (id: string) => {
     const release = tapGuard.current.claimAsync(`delete:${id}`);
     if (!release) return;
-    const before = events;
+    const sid = sidRef.current;
+    const before = events.find((e) => e.id === id);
     setEvents((previous) => previous.map((e) => (e.id === id && e.type === "user.message"
       ? { ...e, deleted: true, content: [{ type: "text", text: "" }] }
       : e)));
     try {
       await agentApi.deleteMessage(id);
     } catch (e) {
-      setEvents(before);
-      setError(localizeChatError(e instanceof Error ? e.message : "Could not delete", lang));
+      if (sidRef.current === sid && before) setEvents((previous) => previous.map((ev) => (ev.id === id ? before : ev)));
+      if (sidRef.current === sid) setError(localizeChatError(e instanceof Error ? e.message : "Could not delete", lang));
       throw e;
     } finally {
       release();

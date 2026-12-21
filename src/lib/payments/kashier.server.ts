@@ -6,11 +6,8 @@ import { egyptPriceOf, priceOf } from "./plans";
 
 export async function subscriptionDiscount(userId: string, interval: string): Promise<number> {
   const { data, error } = await db().rpc("subscription_discount", { p_user: userId, p_interval: interval });
-  if (error || ![0, 50, 60].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
-  // Legacy DB still returns the cancelled 60% second-month offer until the
-  // Dec 17 migration applies; the chosen offer is 50% first month only, so
-  // quote full price instead of failing checkout entirely.
-  return data === 60 ? 0 : data;
+  if (error || ![0, 50].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
+  return data;
 }
 
 /** Start the one lifetime 7-day free Plus trial. The service-only RPC checks
@@ -51,7 +48,6 @@ function safeEqual(a: string, b: string) {
 }
 
 async function keys() {
-  const envMerchant=(process.env.KASHIER_MERCHANT_ID||"").trim(); const envKey=(process.env.KASHIER_PAYMENT_API_KEY||process.env.KASHIER_API_KEY||"").trim(); if(envMerchant&&envKey) return {merchantId:envMerchant,apiKey:envKey};
   const { data, error } = await supabaseAdmin.rpc("read_kashier_credentials");
   if (error) throw new PaymentsUnavailable("Kashier credential storage is unavailable");
   if (data && typeof data === "object" && !Array.isArray(data)) {
@@ -109,38 +105,17 @@ async function egpRate(): Promise<number> {
 }
 export async function usdToEgpCached(usd: number) { return Math.ceil(usd * (await egpRate())); }
 
-
-/** Legacy DB function raises 'Please complete your pending discounted
- * payment first' forever when an abandoned discounted order exists (the
- * fix SQL sat in docs/, never applied). Supersede stale/different pending
- * discounted orders server-side before the RPC so checkout never locks.
- * A same-request fresh order is kept and reused by the RPC. If a superseded
- * order was actually paid, the signed webhook still settles it. */
-export async function clearPendingDiscountLock(userId: string, tier: string, interval: string, method: string) {
-  try {
-    if (typeof db().from !== "function") return;
-    const { data } = await db().from("payment_orders")
-      .select("id,tier,interval,method,created_at")
-      .eq("user_id", userId).eq("provider", "kashier").eq("status", "pending").gt("discount_percent", 0);
-    const stale = (data ?? []).filter((o: any) => {
-      const age = Date.now() - new Date(o.created_at).getTime();
-      if (o.method === "wallet" && age < WALLET_APPROVAL_WINDOW_MS) return false; // R2P still alive on phone
-      return !(o.tier === tier && o.interval === interval && o.method === method && age < 30 * 60_000);
-    });
-    for (const o of stale)
-      await db().from("payment_orders").update({ status: "failed" }).eq("id", o.id).eq("status", "pending");
-  } catch { /* RPC remains the authority; never block checkout on cleanup */ }
-}
-
 /** Create a pending EGP order priced on the server and sign it for Kashier's Direct API. */
-export async function createKashierOrder(userId: string, tier: string, interval: string, method: "card" | "wallet", origin: string, gift = false) {
+export async function createKashierOrder(userId: string, tier: string, interval: string, method: "card" | "wallet", origin: string, gift = false, country = "") {
   const usd = priceOf(tier, interval);
   if (usd === null) throw new Error("This plan is not available");
   const { merchantId, apiKey } = await keys();
-  const fullAmount = egyptPriceOf(tier, interval) ?? (await usdToEgp(usd)); // Egypt fixed EGP 350/1050/2100, yearly 10 months
+  // Egypt pays the fixed local price (Plus from EGP 350/month); everyone
+  // else on Kashier pays the USD price converted at the live rate.
+  const egypt = country.toUpperCase() === "EG" ? egyptPriceOf(tier, interval) : null;
+  const fullAmount = egypt ?? await usdToEgp(usd);
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
-  if (!gift) await clearPendingDiscountLock(userId, tier, interval, method);
   const { data: orderData, error } = gift
     ? await db().rpc("create_gift_card_order", { p_user: userId, p_order: requestedOrderId, p_code: newGiftCode(), p_tier: tier, p_interval: interval, p_amount: fullAmount, p_currency: currency, p_usd: usd, p_provider: "kashier", p_method: method }).then((result: { data: unknown; error: { message: string } | null }) => ({ ...result, data: result.data ? { id: requestedOrderId, amount: fullAmount, discount_percent: 0 } : null }))
     : await db().rpc("create_kashier_promotional_order", { p_user: userId, p_order: requestedOrderId, p_tier: tier, p_interval: interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: method });
@@ -182,22 +157,11 @@ export function normalizeWalletPhone(phone: string): string {
   return mobile;
 }
 
-export const WALLET_APPROVAL_WINDOW_MS = 15 * 60_000;
-/** Early FAILURE from RECONCILE_WALLET means "not approved yet" while the
- * Vodafone request-to-pay is still alive on the phone (user saw the prompt
- * after the app said cancelled). Only fail after the approval window. */
-export function walletReconcileDecision(state: string, ageMs: number): "paid" | "failed" | "pending" {
-  const st = state.toUpperCase();
-  if (st === "CAPTURED" || st === "SUCCESS" || st === "PAID") return "paid";
-  if ((st === "FAILURE" || st === "FAILED" || st === "CANCELLED" || st === "CANCELED" || st === "EXPIRED") && ageMs >= WALLET_APPROVAL_WINDOW_MS) return "failed";
-  return "pending";
-}
-
 /** Send a Vodafone Cash (or any Egyptian wallet) request-to-pay to the user's phone. */
-export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false) {
+export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false, country = "") {
   const mobile = normalizeWalletPhone(phone);
   if (!/^01[0125]\d{8}$/.test(mobile)) throw new Error("Enter your 11-digit wallet number starting with 01.");
-  const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift);
+  const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift, country);
   const res = await fep(o.endpoint, "POST", o.hash, {
     apiOperation: "INITIATE_R2P", merchantId: o.merchantId, interactionSource: "ECOMMERCE",
     paymentMethod: { type: "wallet" },
@@ -214,23 +178,18 @@ export async function requestKashierWallet(userId: string, email: string, tier: 
 
 /** Ask Kashier for the wallet result; settles the order on success (server-to-server, cannot be faked). */
 export async function reconcileKashierWallet(userId: string, orderId: string) {
-  const { data: order } = await db().from("payment_orders").select("id,status,user_id,method,created_at").eq("id", orderId).maybeSingle();
+  const { data: order } = await db().from("payment_orders").select("id,status,user_id,method").eq("id", orderId).maybeSingle();
   if (!order || order.user_id !== userId) throw new Error("Order not found");
-  if (order.method !== "wallet") return { status: order.status };
-  if (order.status === "paid") return { status: "paid" };
-  // Even if locally marked failed/cancelled early, the Vodafone request may
-  // still be paid on the phone: always ask Kashier and settle if captured.
+  if (order.status !== "pending" || order.method !== "wallet") return { status: order.status };
   const { merchantId } = await keys();
   const res = await fep(`${FEP}${encodeURIComponent(orderId)}`, "PUT", null, { apiOperation: "RECONCILE_WALLET", merchantId, paymentMethod: { type: "wallet" } });
   const state = String(res.response?.status || res.status || "").toUpperCase();
-  const age = Date.now() - new Date(order.created_at).getTime();
-  const decision = walletReconcileDecision(state, Number.isFinite(age) ? age : 0);
-  if (decision === "paid") {
+  if (state === "CAPTURED" || (state === "SUCCESS" && res.response?.status)) {
     const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: `wallet_${orderId}` });
     if (settled.error) throw new Error("Payment received but could not be activated yet. Please retry in a moment.");
     return { status: "paid" };
   }
-  if (decision === "failed") {
+  if (state === "FAILURE" || state === "FAILED") {
     await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
     return { status: "failed" };
   }
@@ -259,7 +218,7 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   const orderId = String(data.merchantOrderId ?? "");
   const status = String(data.status ?? "").toUpperCase();
   const ref = String(data.transactionId ?? data.kashierOrderId ?? orderId);
-  const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method,created_at").eq("id", orderId).maybeSingle();
+  const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method").eq("id", orderId).maybeSingle();
   if (!order) return { ok: true as const, status: 200 };
   if (status === "SUCCESS") {
     // Amount/currency must match the server-priced order exactly.
@@ -279,9 +238,7 @@ export async function handleKashierWebhook(raw: string, signature: string) {
     const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: ref });
     if (settled.error) throw new Error("Payment settlement failed");
   } else if (status === "FAILURE" || status === "FAILED") {
-    const age = Date.now() - new Date(order.created_at).getTime();
-    if (!(order.method === "wallet" && age < WALLET_APPROVAL_WINDOW_MS))
-      await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
+    await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
   }
   return { ok: true as const, status: 200 };
 }
@@ -302,9 +259,17 @@ export async function chargeDueCards(origin: string) {
       results.push({ user: row.user_id, ok: false });
       continue;
     }
-    const fullAmount = egyptPriceOf(row.tier, row.interval) ?? (await usdToEgp(usd)); // Egypt fixed EGP 350/1050/2100, yearly 10 months
+    // A subscriber who bought at Egypt's fixed local price renews at that
+    // same price, never at the FX-converted USD amount. Their last paid
+    // order proves it: amount / (1 - discount) equals the Egypt price.
+    const egypt = egyptPriceOf(row.tier, row.interval);
+    let fullAmount = await usdToEgp(usd);
+    if (egypt !== null) {
+      const { data: last } = await db().from("payment_orders").select("amount,discount_percent").eq("user_id", row.user_id).eq("status", "paid").eq("tier", row.tier).eq("interval", row.interval).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const lastFull = last ? Math.round(Number(last.amount) * 100 / (100 - Number(last.discount_percent || 0))) : null;
+      if (lastFull === egypt) fullAmount = egypt;
+    }
     const currency = "EGP";
-    await clearPendingDiscountLock(row.user_id, row.tier, row.interval, "card_renewal");
     const ins = await db().rpc("create_kashier_promotional_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: "card_renewal" });
     const order = Array.isArray(ins.data) ? ins.data[0] : ins.data;
     if (ins.error || !order) {

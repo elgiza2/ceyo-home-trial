@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Check } from "lucide-react";
 
 import { sanitizeErrorMessage } from "@/lib/sanitizeError";
+import { withTimeout } from "@/lib/chat/chatStability";
 const ResetPasswordPage = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -41,7 +42,7 @@ const ResetPasswordPage = () => {
     }
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await withTimeout(supabase.auth.updateUser({ password }), 30_000, "Updating the password timed out. Check your connection and try again.");
       if (error) throw error;
       setDone(true);
       toast.success("Password updated successfully!");
@@ -74,6 +75,7 @@ const ResetPasswordPage = () => {
     const pasted = await navigator.clipboard?.readText().catch(() => "");
     if (!pasted) {
       setClipboardMenu(null);
+      toast.error("Couldn't paste from the clipboard. Please type or paste it manually.");
       return;
     }
     const input = clipboardMenu.input;
@@ -93,8 +95,9 @@ const ResetPasswordPage = () => {
     const value =
       input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? input.value.length) ||
       input.value;
-    await navigator.clipboard?.writeText(value).catch(() => undefined);
+    const copied = await navigator.clipboard?.writeText(value).then(() => true).catch(() => false);
     setClipboardMenu(null);
+    if (!copied) toast.error("Couldn't copy. Please copy it manually.");
   };
 
   const Spinner = () => (

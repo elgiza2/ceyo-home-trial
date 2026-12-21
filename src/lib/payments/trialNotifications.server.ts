@@ -34,7 +34,7 @@ export function trialNotificationDue(startedAt: string, endsAt: string, now: Dat
 
 export function trialPushText(kind: TrialNotificationKind, ar: boolean): string {
   if (kind === "day2") return ar
-    ? "انت في اليوم التاني من تجربة Plus المجانية. اشترك قبل ما تخلص وخد خصم ٥٠٪ على أول شهر — 10 دولار بدل 20."
+    ? "انت في اليوم التاني من تجربة Plus المجانية. اشترك قبل ما تخلص وخد خصم ٥٠٪ على أول شهر — 175 جنيه بدل 350 في مصر."
     : "You're on day 2 of your free Plus trial. Subscribe before it ends for 50% off your first month — $10 instead of $20.";
   return ar
     ? "تجربة Plus المجانية بتخلص بكرة. اشترك دلوقتي بخصم ٥٠٪ على أول شهر، أو ارجع للباقة المجانية من غير أي خصم."
@@ -107,7 +107,7 @@ async function deliver(row: TrialRow, kind: TrialNotificationKind, origin: strin
 export async function runTrialNotifications(origin: string, now = new Date()) {
   const { data, error } = await db().from("subscriptions")
     .select("user_id, created_at, current_period_end")
-    .eq("status", "trialing").eq("provider", "trial").limit(500);
+    .eq("status", "trialing").eq("provider", "trial").order("current_period_end", { ascending: true }).limit(500);
   if (error) {
     if (schemaMissing(error)) return { skipped: true, reason: "trial schema not applied yet", checked: 0, day2: 0, expiry24h: 0, expired: 0, failed: 0 };
     throw new Error(error.message || "Trial lookup failed");

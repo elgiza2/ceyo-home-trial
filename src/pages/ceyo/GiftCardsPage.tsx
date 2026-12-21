@@ -7,7 +7,8 @@ import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { loadPaywallFont } from "@/lib/paywallFont";
 import { isPlayApp, playGiftUnsupported, purchasePlayGift } from "@/lib/native/playBilling";
-import { playGiftProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
+import { egyptPriceOf, playGiftProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
+import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { isGiftCode, listGiftCards, normalizeGiftCode, redeemGiftCard, type GiftCard } from "@/lib/payments/giftCards";
 import "@/styles/agent-hub.css";
 import "@/styles/ceyo.css";
@@ -47,6 +48,26 @@ export default function GiftCardsPage() {
   const selected = useMemo(() => GIFT_PLANS.find((plan) => plan.id === tier) ?? { id: "plus" as const, name: "Ceyo Plus" }, [tier]);
   const price = priceOf(tier, interval) ?? 0;
   const android = inAndroidApp();
+  // Web gift checkout is Kashier/EGP: an Egyptian buyer pays the fixed local
+  // price (Plus EGP 350), so show the server quote instead of the USD
+  // catalogue price. Android stays on Google Play's USD catalogue display.
+  const [quote, setQuote] = useState<{ amount: number; currency: string; country: string } | null>(null);
+  useEffect(() => {
+    if (android) return;
+    let live = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier, interval, gift: true, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) });
+        const q = await res.json().catch(() => null);
+        if (live && res.ok && q && Number.isFinite(q.amount) && typeof q.currency === "string") setQuote({ amount: q.amount, currency: q.currency, country: String(q.country || "") });
+      } catch { /* keep the catalogue display; checkout re-quotes on the server */ }
+    })();
+    return () => { live = false; };
+  }, [android, tier, interval]);
+  const egypt = !android && quote?.country === "EG" && quote.currency === "EGP";
+  const shown = egypt && quote ? formatLocalPrice(quote.amount, "EGP", "en") : `$${price}`;
+  const planShown = (id: Tier) => egypt ? formatLocalPrice(egyptPriceOf(id, interval) ?? priceOf(id, interval) ?? 0, "EGP", "en") : `$${priceOf(id, interval)}`;
   const length = interval === "yearly" ? "year" : "month";
 
   useEffect(() => { loadPaywallFont(); }, []);
@@ -124,18 +145,18 @@ export default function GiftCardsPage() {
         <section id="gift-panel" className="paywall-card" role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label}>
           {tab === "buy" ? <>
             <div className="paywall-card-head">
-              <p className="paywall-price"><strong>${price}</strong><span>/{length}</span></p>
+              <p className="paywall-price"><strong>{shown}</strong><span>/{length}</span></p>
               <span className="paywall-usage"><Gift size={16} aria-hidden /><span>{selected.name.replace("Ceyo ", "")}</span></span>
             </div>
             <div className="pw-plans" aria-label="Choose a plan">
-              {GIFT_PLANS.map((plan) => <button type="button" key={plan.id} className="pw-plan" aria-pressed={tier === plan.id} aria-label={`${plan.name} $${priceOf(plan.id, interval)}`} onClick={() => setTier(plan.id)}><span>{plan.name.replace("Ceyo ", "")}</span><b>${priceOf(plan.id, interval)}</b></button>)}
+              {GIFT_PLANS.map((plan) => <button type="button" key={plan.id} className="pw-plan" aria-pressed={tier === plan.id} aria-label={`${plan.name} ${planShown(plan.id)}`} onClick={() => setTier(plan.id)}><span>{plan.name.replace("Ceyo ", "")}</span><b>{planShown(plan.id)}</b></button>)}
             </div>
             <button type="button" role="switch" aria-checked={interval === "yearly"} className="paywall-yearly" onClick={() => setInterval((v) => v === "yearly" ? "monthly" : "yearly")}>
               <span>Gift a full year</span>
               <i aria-hidden />
             </button>
             <button type="button" className="paywall-cta" disabled={buying} onClick={buy}>
-              <span>{buying ? "Opening Google Play…" : android ? `Buy with Google Play · $${price}` : `Buy gift card · $${price}`}</span>
+              <span>{buying ? "Opening Google Play…" : android ? `Buy with Google Play · $${price}` : `Buy gift card · ${shown}`}</span>
             </button>
           </> : tab === "redeem" ? <>
             <h2 className="pw-card-title">Have a gift code?</h2>

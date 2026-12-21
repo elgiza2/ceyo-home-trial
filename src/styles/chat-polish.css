@@ -100,3 +100,13 @@ html[data-theme="light"] .ag-plan__step.is-done .ag-plan__txt { color: rgba(0,0,
 html[data-theme="light"] .ag-plan__step.is-running .ag-plan__txt { color: #111; }
 html[data-theme="light"] .ag-plan__count, html[data-theme="light"] .ag-plan__collapse { color: rgba(0,0,0,.45); }
 @media (prefers-reduced-motion: reduce) { .ag-plan__dot.is-live, .ag-plan__spin { animation: none; } .ag-plan__bar span, .ag-plan__steps { transition: none; } }
+
+/* Phone blur budget: the composer is the largest always-on glass surface
+   over scrolling messages; 12px here escaped the 8px cap in smooth.css
+   (higher specificity, loaded later). Desktop unchanged. */
+@media (hover: none) and (pointer: coarse) {
+  html:root .cx-chat .cx-composer {
+    backdrop-filter: blur(8px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+  }
+}

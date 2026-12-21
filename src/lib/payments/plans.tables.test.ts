@@ -115,20 +115,13 @@ describe("promotionalPrice", () => {
   it.each([
     [20, 0, 20],
     [20, 50, 10],
-    [20, 60, 8],
     [60, 50, 30],
-    [60, 60, 24],
     [120, 50, 60],
-    [120, 60, 48],
     [199, 50, 99.5],
-    [199, 60, 79.6],
     [599, 50, 299.5],
-    [999, 60, 399.6],
     [0, 50, 0],
     [0, 0, 0],
     [29, 50, 14.5],
-    [49, 60, 19.6],
-    [100, 60, 40],
   ])("promotionalPrice(%s, %s%%) = %s", (full, pct, expected) => {
     expect(promotionalPrice(full as number, pct as number)).toBe(expected);
   });
@@ -137,6 +130,7 @@ describe("promotionalPrice", () => {
     [-1, 50],
     [NaN, 50],
     [Infinity, 50],
+    [20, 60], // removed second-month discount
     [20, 10],
     [20, 25],
     [20, 100],

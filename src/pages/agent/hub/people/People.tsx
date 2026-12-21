@@ -18,6 +18,7 @@ import { AIContentNotice, dismissAIContentNotice, ReplyMoreMenu, ReportTargetSco
 import { supabase } from "@/integrations/supabase/client";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, cachedThreadSummary, threadTitle, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
+import { getAuthState } from "@/lib/authStore";
 import { BotAvatar, GroupRowAvatar, type HubLang } from "../HubParts";
 import { AttachMenu } from "../AttachMenu";
 import { HoldToRecord } from "../HoldToRecord";
@@ -48,7 +49,11 @@ export function UsernameGate({ lang, children }: { lang: HubLang; children: Reac
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void peopleApi.myUsername().then(setUsername).catch(() => setUsername(null)); }, []);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // A failed lookup is not "no username": showing the picker could silently
+  // rename an account that already has one.
+  useEffect(() => { void peopleApi.myUsername().then(setUsername).catch(() => setLoadFailed(true)); }, []);
+  if (loadFailed) return <section className="pp-panel"><p className="pp-error" role="alert">Could not load your username. Check your connection and reopen this page.</p></section>;
   if (username === undefined) return null;
   if (username) return <>{children}</>;
   const save = async () => {
@@ -123,8 +128,9 @@ function PeoplePicker({ lang, picked, onPick }: { lang: HubLang; picked: PersonI
   useEffect(() => {
     const term = normalizeUsername(q);
     if (term.length < 2) { setResults([]); return; }
-    const t = setTimeout(() => void peopleApi.search(term).then(setResults).catch(() => setResults([])), 220);
-    return () => clearTimeout(t);
+    let alive = true;
+    const t = setTimeout(() => void peopleApi.search(term).then((r) => { if (alive) setResults(r); }).catch(() => { if (alive) setResults([]); }), 220);
+    return () => { alive = false; clearTimeout(t); };
   }, [q]);
   return <div className="pp-picker">
     <label className="pp-field"><AtSign size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? "دوّر باسم المستخدم" : "Search by username"} autoCapitalize="none" autoCorrect="off" /></label>
@@ -188,7 +194,9 @@ export function NewPeopleChat({ lang, mode, agents, onCancel, onOpened }: { lang
   </section>;
 }
 
-const DRAFT_KEY = (id: string) => `megsy_people_draft_${id}`;
+// Owner-bound like the thread cache: a draft is private text and must not
+// surface in another account's list/composer on the same device.
+const DRAFT_KEY = (id: string) => `megsy_people_draft_${getAuthState().userId || "-"}:${id}`;
 function readDraft(id: string) { try { return localStorage.getItem(DRAFT_KEY(id)) || ""; } catch { return ""; } }
 function writeDraft(id: string, v: string) { try { if (v.trim()) localStorage.setItem(DRAFT_KEY(id), v); else localStorage.removeItem(DRAFT_KEY(id)); } catch { /* storage blocked */ } }
 const QUICK_REACTIONS = ["❤️", "👍", "😂", "😮", "😢", "🙏"];
@@ -601,7 +609,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
                         {m.deleted_at ? <MessageContent message={m} /> : hit ? <FormattedAnswer text={m.content} onSend={(message) => { void send(message); }} /> : <MessageContent message={m} />}
                         <Reactions list={m.deleted_at ? [] : reactionsFor.get(m.id)} />
                       </div>
-                      {hit && !m.deleted_at && <ReportTargetScope target={{ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }}><ReplyMoreMenu text={m.content} onCopy={(value) => { void navigator.clipboard?.writeText(value); }} /></ReportTargetScope>}
+                      {hit && !m.deleted_at && <ReportTargetScope target={{ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }}><ReplyMoreMenu text={m.content} onCopy={(value) => { void navigator.clipboard?.writeText(value).catch(() => setError("Could not copy. Please copy it manually.")); }} /></ReportTargetScope>}
                     </div>
                   </div>
                   <span className="cx-time">{time}</span>
@@ -650,7 +658,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
         <p className="pp-action-preview" dir="auto">{quoteFor(splitReply(actionFor.content).body)}</p>
         <div className="pp-action-menu">
           <button type="button" onClick={() => { setReplyTo(actionFor); setActionFor(null); textarea.current?.focus(); }}><Reply size={18} />Reply</button>
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(parseAttachments(splitReply(actionFor.content).body).text); setActionFor(null); }}><Copy size={18} />Copy</button>
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(parseAttachments(splitReply(actionFor.content).body).text).catch(() => setError("Could not copy. Please copy it manually.")); setActionFor(null); }}><Copy size={18} />Copy</button>
           {actionFor.bot_id && !actionFor.deleted_at && <button type="button" onClick={() => { const m = actionFor; setActionFor(null); reportContent?.({ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }); }}><Flag size={18} />{ar ? "إبلاغ" : "Report"}</button>}
           {canChangeMessage(actionFor, me) && <>
             <Button variant="ghost" onClick={() => { setEditing(actionFor); setEditText(parseAttachments(splitReply(actionFor.content).body).text); setActionFor(null); }}><Pencil size={18} />Edit</Button>

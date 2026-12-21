@@ -26,6 +26,7 @@ interface Props {
   onSubmitResetPassword: () => void;
   onSubmitForgotPassword: () => void;
   onBack: () => void;
+  error?: string | null;
 }
 
 const meta = (s: ExtraScreen) => {
@@ -55,7 +56,7 @@ export default function MobileAuthExtras(p: Props) {
   return (
     <main className="ceyo-auth" dir="ltr">
       <header className="ceyo-auth-top">
-        <button type="button" className="ceyo-auth-back" onClick={p.onBack} aria-label={authT("back")}><ArrowLeft size={20} /></button>
+        <button type="button" className="ceyo-auth-back" disabled={p.isSubmitting} onClick={p.onBack} aria-label={authT("back")}><ArrowLeft size={20} /></button>
         <span className="ceyo-auth-brand">Ceyo</span>
         <span style={{ width: 40 }} />
       </header>
@@ -64,6 +65,7 @@ export default function MobileAuthExtras(p: Props) {
         <div className="ceyo-auth-icon"><Mail size={22} /></div>
         <h1>{m.title}</h1>
         <p>{m.sub(p.email)}</p>
+        {p.error && <p role="alert" aria-live="assertive" className="ceyo-auth-error">{p.error}</p>}
 
         <form onSubmit={(e) => { e.preventDefault(); if (!isOtp) submit(); }} className="ceyo-auth-form">
           {isOtp && (
@@ -93,6 +95,7 @@ export default function MobileAuthExtras(p: Props) {
                   }}
                   onPaste={(e) => p.onOtpPaste(e, i)}
                   autoFocus={i === 0}
+                  disabled={p.isSubmitting}
                 />
               ))}
             </div>
@@ -100,7 +103,7 @@ export default function MobileAuthExtras(p: Props) {
 
           {isPwd && (
             <div className="ceyo-auth-field">
-              <input type={p.showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder={authT("atLeast8")} value={p.newPassword} onChange={(e) => p.setNewPassword(e.target.value)} autoFocus />
+              <input type={p.showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder={authT("atLeast8")} value={p.newPassword} onChange={(e) => p.setNewPassword(e.target.value)} autoFocus disabled={p.isSubmitting} />
               <button type="button" onClick={() => p.setShowNewPassword(!p.showNewPassword)} aria-label="toggle password">
                 {p.showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -112,7 +115,7 @@ export default function MobileAuthExtras(p: Props) {
           )}
 
           {!isOtp && (
-            <button type="submit" className="ceyo-auth-cta" disabled={p.isSubmitting || !ready}>
+            <button type="submit" className="ceyo-auth-cta" disabled={p.isSubmitting || !ready} aria-busy={p.isSubmitting || undefined}>
               {p.isSubmitting ? <span className="ceyo-auth-spin" /> : m.cta}
             </button>
           )}

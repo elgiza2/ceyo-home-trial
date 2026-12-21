@@ -1,16 +1,22 @@
 /** @doc Handles the OAuth callback after the user authorizes a provider. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Loader2, Check, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { withTimeout } from "@/lib/chat/chatStability";
 
 const OAuthCallbackPage = () => {
   const { provider } = useParams<{ provider: string }>();
   const navigate = useNavigate();
   const [status, setStatus] = useState<"working" | "ok" | "error">("working");
   const [message, setMessage] = useState("Connecting...");
+  const started = useRef(false);
 
   useEffect(() => {
+    // The authorization code is single-use: a double effect run must not
+    // exchange it twice and overwrite success with an error.
+    if (started.current) return;
+    started.current = true;
     (async () => {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -23,21 +29,23 @@ const OAuthCallbackPage = () => {
             setStatus("error");
             setMessage(errorMessage);
             if (window.opener) {
-              window.opener.postMessage({ type: "pipedream-oauth", ok: false, message: errorMessage }, "*");
+              window.opener.postMessage({ type: "pipedream-oauth", ok: false, message: errorMessage }, window.location.origin);
               setTimeout(() => window.close(), 900);
             }
             return;
           }
 
+          let syncFailed = false;
           try {
-            await supabase.functions.invoke("pipedream-connect", { body: { action: "list_accounts" } });
+            await withTimeout(supabase.functions.invoke("pipedream-connect", { body: { action: "list_accounts" } }), 30_000, "Connection sync timed out");
           } catch (syncErr) {
+            syncFailed = true;
             console.warn("[oauth-callback] pipedream sync failed", syncErr);
           }
           setStatus("ok");
-          setMessage("Integration connected successfully");
+          setMessage(syncFailed ? "Integration connected. Sync is still finishing — reopen Integrations in a moment to confirm." : "Integration connected successfully");
           if (window.opener) {
-            window.opener.postMessage({ type: "pipedream-oauth", ok: true }, "*");
+            window.opener.postMessage({ type: "pipedream-oauth", ok: true }, window.location.origin);
             setTimeout(() => window.close(), 500);
           } else {
             setTimeout(() => navigate("/integrations"), 1500);
@@ -66,9 +74,9 @@ const OAuthCallbackPage = () => {
         }
 
         const fnName = provider === "github" ? "oauth-github-connect" : "oauth-supabase-connect";
-        const { data, error } = await supabase.functions.invoke(fnName, {
+        const { data, error } = await withTimeout(supabase.functions.invoke(fnName, {
           body: { code, state, redirect_origin: window.location.origin },
-        });
+        }), 30_000, "Connection timed out. Please try connecting again.");
 
         if (error || data?.error) {
           setStatus("error");

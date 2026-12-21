@@ -14,7 +14,7 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { disabledTools } from "./botSkills";
-import { normalizeChatHistory } from "./chatHistory";
+import { normalizeChatHistory, selectTurnContextRows } from "./chatHistory";
 import { hasInteractiveHandoff } from "./taskOutcome";
 import { promiseTimeout } from "./promiseTimeout";
 import { redactSecrets } from "@/lib/secrets";
@@ -36,6 +36,10 @@ export type ChatTurnContext = {
   contextCheckpoint: { summary?: string; onSave: (summary: string) => Promise<void> };
   primary: boolean;
   latestUser: MessageRow | undefined;
+  /** The user message this turn actually answers (queued trigger or newest). */
+  triggerUser: MessageRow | undefined;
+  /** When the persisted checkpoint summary was saved ("" when none). */
+  checkpointAt: string;
   voiceGuidance: string;
   system: string;
   alreadyRunning: boolean;
@@ -84,8 +88,14 @@ export async function loadChatTurnContext(
   const cursor = rows?.[0]?.created_at || new Date(0).toISOString();
   const contextSummary = checkpoint.summary;
   const summaryAt = checkpoint.at;
-  const historyRows = contextSummary && summaryAt ? (rows || []).filter((r: MessageRow) => r.created_at > summaryAt) : rows || [];
-  const history = normalizeChatHistory(historyRows.length ? historyRows : rows || [], { speakerLabels: Boolean(conv.group_id) });
+  // Context bound to the trigger being answered: checkpoint-covered rows
+  // are not re-sent under the summary (no full-history fallback when the
+  // post-checkpoint slice is empty), the trigger itself always stays, and
+  // an older queued trigger truncates later messages out of this turn.
+  const selected = selectTurnContextRows((rows || []) as MessageRow[], {
+    summary: contextSummary, summaryAt, triggerMessageId: input.triggerMessageId,
+  });
+  const history = normalizeChatHistory(selected.rows, { speakerLabels: Boolean(conv.group_id) });
   const contextCheckpoint = {
     summary: contextSummary || undefined,
     onSave: async (summary: string) => {
@@ -95,10 +105,13 @@ export async function loadChatTurnContext(
   };
   const [{ agentPrompt }, { loadMemories }, { featureEnabled }] = await Promise.all([promptModule, memoryModule, flagsModule]);
   const primary = profile?.primary_bot_id === conv.bot_id;
-  const latestUser = (rows || []).find((m: MessageRow) => m.role === "user" && !(m.metadata as { deleted_at?: unknown } | null)?.deleted_at);
-  const memory = await loadMemories(db, { userId, botId: conv.bot_id, query: latestUser?.content || "" });
+  const latestUser = selected.latestUser;
+  const triggerUser = selected.trigger;
+  // Memory ranking and voice guidance follow the message being answered,
+  // not a newer message still queued behind it.
+  const memory = await loadMemories(db, { userId, botId: conv.bot_id, query: triggerUser?.content || "" });
   if (memory.error) throw new MemoryUnavailableError(memory.error);
-  const isRecording = (latestUser?.metadata as Record<string, unknown> | null)?.voiceOrigin === "recording";
+  const isRecording = (triggerUser?.metadata as Record<string, unknown> | null)?.voiceOrigin === "recording";
   const voiceGuidance = isRecording ? "\nThe user sent a voice recording. Your reply will normally be delivered as a voice message. Speak naturally, clearly and concisely in their language, like a friendly conversational voice note. Avoid markdown or lists unless the answer needs code, exact data or links. Never claim to be human." : "";
   const skillGuidance = customSkills?.length ? `\nCustom skills the owner taught you (follow one when its "when to use" matches the request):\n${customSkills.map((k: { name: string; description: string; instructions: string }) => `- ${k.name}: when to use: ${k.description}\n  instructions: ${k.instructions.slice(0, 1000)}`).join("\n")}` : "";
   const userName = profile?.display_name || profile?.username || "";
@@ -109,11 +122,11 @@ export async function loadChatTurnContext(
     const meta = m.metadata as { in_progress?: unknown; heartbeat?: unknown; reply_to?: unknown } | null;
     // Only a fresh reply bound to the newest user message blocks this turn.
     // A stale/other-turn in-progress row must not swallow a new message.
-    return m.role === "assistant" && meta?.in_progress === true && meta?.reply_to === (input.triggerMessageId || latestUser?.id) && Date.now() - Date.parse(String(meta.heartbeat || 0)) < 45_000;
+    return m.role === "assistant" && meta?.in_progress === true && meta?.reply_to === triggerUser?.id && Date.now() - Date.parse(String(meta.heartbeat || 0)) < 45_000;
   });
   return {
     conv, bot: bot as BotRow, profile, rows: (rows || []) as MessageRow[], cursor, history,
-    contextCheckpoint, primary, latestUser, voiceGuidance, system, alreadyRunning,
+    contextCheckpoint, primary, latestUser, triggerUser, checkpointAt: summaryAt, voiceGuidance, system, alreadyRunning,
   };
 }
 
@@ -448,7 +461,10 @@ export async function finalizeChatTurn(input: {
   const { db, userId, conv, events } = input;
   const { error } = await db.from("messages").upsert({ id: input.rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: redactSecrets(input.text.trim()).text, metadata: { events: events.filter((e) => e.type.startsWith("agent.tool")), transcript: events, ...(input.turnProvider ? { provider: input.turnProvider.provider, model: input.turnProvider.model } : {}), ...(input.memberProviders?.length ? { member_providers: input.memberProviders } : {}), ...(input.extraMetadata || {}) } as never }, { onConflict: "id" });
   if (error) throw new Error(error.message);
-  await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
+  // The final answer is saved from here on: nothing below may throw or
+  // hang, or the caller would replace a delivered result with an error
+  // note (or hold the reply open past its hard ceiling).
+  await promiseTimeout((async () => db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id))(), 10_000, "conversation touch timed out").catch(() => undefined);
   const bgHandoff = events.some((e) => {
     const part = e.part as { tool_name?: string; result?: string } | undefined;
     return part?.tool_name === "start_background_task" && /"saved"\s*:\s*true/.test(part.result || "");
@@ -458,13 +474,13 @@ export async function finalizeChatTurn(input: {
   if (input.registry && input.trackedTask.registered) {
     const { toolLedgerFromEvents, isGateReplacedText } = await import("./taskReliability");
     const gateRejected = isGateReplacedText(input.text);
-    await input.registry.updateTrackedTask(db, input.trackedTask, {
+    await promiseTimeout(input.registry.updateTrackedTask(db, input.trackedTask, {
       status: waiting ? "waiting_user" : gateRejected ? "failed" : "completed",
       result: input.text.trim(),
       waitingDetail: waiting ? (waitingTool === "ask_user" ? "question" : waitingTool === "browser" ? "browser" : "approval") : "",
       toolLog: toolLedgerFromEvents(events as never),
       progress: { phase: waiting ? "waiting_user" : bgHandoff ? "background_handoff" : gateRejected ? "gate_rejected" : "completed", finishedAt: new Date().toISOString() },
-    }).catch(() => false);
+    }), 10_000, "tracked task close timed out").catch(() => false);
   }
   // Automatic memory (Phase 1): extract safe facts from the user's own words.
   try {
@@ -474,8 +490,8 @@ export async function finalizeChatTurn(input: {
     const command = memoryAutoExtractCommand(userText);
     if (command) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: me } = await supabaseAdmin.auth.admin.getUserById(userId);
-      await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(me?.user?.app_metadata || {}), memory_auto_extract: command === "on" } });
+      const { data: me } = await promiseTimeout(supabaseAdmin.auth.admin.getUserById(userId), 10_000, "memory setting load timed out");
+      await promiseTimeout(supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(me?.user?.app_metadata || {}), memory_auto_extract: command === "on" } }), 10_000, "memory setting save timed out");
     } else if (input.appMetadata.memory_auto_extract !== false && userText && (await import("./featureFlags.server")).featureEnabled("memory_extract")) {
       const facts = extractFacts(userText);
       if (facts.length) await promiseTimeout(saveExtractedFacts(db, { userId, conversationId: conv.id, facts }), 5_000, "fact extraction timed out");
@@ -484,7 +500,7 @@ export async function finalizeChatTurn(input: {
   if (input.notify) {
     const { previewText } = await import("./phonePush");
     const preview = previewText(input.text);
-    if (preview) await (await import("./phonePush.server")).sendPhonePush(userId, { kind: "message", id: input.rid, botName: input.bot?.name || "Ceyo", text: preview, path: "/?chat=" + encodeURIComponent(conv.group_id ? "group:" + conv.group_id : "bot:" + (conv.bot_id || "")) });
+    if (preview) await promiseTimeout((await import("./phonePush.server")).sendPhonePush(userId, { kind: "message", id: input.rid, botName: input.bot?.name || "Ceyo", text: preview, path: "/?chat=" + encodeURIComponent(conv.group_id ? "group:" + conv.group_id : "bot:" + (conv.bot_id || "")) }), 15_000, "completion push timed out").catch(() => undefined);
   }
   return { waiting, waitingDetail: waiting ? (waitingTool === "ask_user" ? "question" : waitingTool === "browser" ? "browser" : "approval") : "", bgHandoff };
 }

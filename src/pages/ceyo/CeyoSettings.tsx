@@ -249,7 +249,7 @@ function Main({ nav }: { nav: Nav }) {
       </Group>
       <Group>
         <Row label="Help Center" sub="Guides for bots, groups and routines" onClick={() => nav("/docs")} right={<Ext />} />
-        <Row label="About Ceyo" onClick={() => nav("/about")} right={<Ext />} />
+        <Row label="About Ceyo" sub="Ceyo by Megsy" onClick={() => nav("/about")} right={<Ext />} />
         <Row label="Contact" onClick={() => nav("/contact")} right={<Ext />} />
         <Row label="Privacy Policy" onClick={() => nav("/privacy")} right={<Ext />} />
         <Row label="Terms of Service" onClick={() => nav("/terms")} right={<Ext />} />
@@ -258,7 +258,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Security" onClick={() => nav("/security")} right={<Ext />} />
         <Row label={t("reportContent", lang)} sub={ar ? "الإبلاغ عن محتوى الذكاء الاصطناعي" : "Report AI-generated content"} onClick={() => nav("/settings/report-content")} />
       </Group>
-      <p className="ceyo-legal-note">Ceyo is owned and operated by Megsy LLC.</p>
+      <p className="ceyo-legal-note">Ceyo by Megsy — owned and operated by Megsy LLC.</p>
       <Group><Row label="Send Feedback" onClick={() => nav("/settings/feedback")} /></Group>
       <Group><Row label="Sign Out" danger onClick={() => void signOut(nav)} /></Group>
       <div className="ceyo-brand-foot"><span className="ceyo-brand-orb"><i /><i /></span><strong>Ceyo</strong><small>1.0.0</small></div>
@@ -550,12 +550,12 @@ function Plans({ nav }: { nav: Nav }) {
             <div className="paywall-card-body">
               {usage.trialActive ? <>
                 <p className="paywall-tagline">{ar ? `تجربة Plus المجانية شغالة — فاضل ${usage.trialDaysLeft ?? 0} يوم` : `Your free Plus trial is active — ${usage.trialDaysLeft ?? 0} days left`}</p>
-                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. اشترك قبلها وخد خصم ٥٠٪ على أول شهر (10 دولار بدل 20)، أو ارجع للباقة المجانية من غير أي خصم — مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Subscribe before then for 50% off your first month ($10 instead of $20), or return to the free plan with no charge — no card is linked.`}</p>
+                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. اشترك قبلها وخد خصم ٥٠٪ على أول شهر (175 جنيه بدل 350 في مصر)، أو ارجع للباقة المجانية من غير أي خصم — مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Subscribe before then for 50% off your first month ($10 instead of $20), or return to the free plan with no charge — no card is linked.`}</p>
                 <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => { chooseTab(0); setWantYearly(false); setPaying(true); }}><span>{ar ? "اشترك دلوقتي — خصم ٥٠٪" : "Subscribe now — 50% off"}</span></button>
                 <p className="paywall-fine"><button type="button" className="paywall-link" disabled={trialBusy} onClick={() => void trialAction("cancel_trial")}>{ar ? "إلغاء التجربة" : "Cancel trial"}</button></p>
               </> : <>
                 <p className="paywall-tagline">{ar ? `جرّب Plus مجانًا ${TRIAL_DAYS} أيام — من غير كارت` : `Try Plus free for ${TRIAL_DAYS} days — no card required`}</p>
-                <p className="paywall-fine">{ar ? "حدود Plus كاملة أثناء التجربة. لو اشتركت قبل ما تخلص هتاخد خصم ٥٠٪ على أول شهر (10 دولار بدل 20)، ولو لا هترجع للباقة المجانية من غير أي خصم." : "Full Plus limits during the trial. Subscribe before it ends for 50% off your first month ($10 instead of $20), or return to the free plan with no charge."}</p>
+                <p className="paywall-fine">{ar ? "حدود Plus كاملة أثناء التجربة. لو اشتركت قبل ما تخلص هتاخد خصم ٥٠٪ على أول شهر (175 جنيه بدل 350 في مصر)، ولو لا هترجع للباقة المجانية من غير أي خصم." : "Full Plus limits during the trial. Subscribe before it ends for 50% off your first month ($10 instead of $20), or return to the free plan with no charge."}</p>
                 <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => void trialAction("start_trial")}><span>{ar ? "ابدأ التجربة المجانية" : "Start free trial"}</span></button>
               </>}
             </div>

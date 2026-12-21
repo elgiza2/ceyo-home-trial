@@ -14,9 +14,30 @@ export function orderHistoryEvents<T extends OrderableEvent>(events: T[]): T[] {
   const segments: { key: number; seq: number; rank: number; events: T[] }[] = [];
   let current: T[] | null = null;
   let inRun = false;
-  const flush = () => { if (current?.length) segments.push({ key: segmentKey(current), seq: segments.length, rank: 1, events: current }); current = null; };
+  // After a mid-run user message breaks out, the reply continuation that
+  // follows belongs right after that bubble even when its own events are
+  // unstamped (live chunks) or stamped earlier (a late tool result).
+  let floorKey: number | null = null;
+  let pendingFloor: number | null = null;
+  const flush = () => {
+    if (current?.length) {
+      const own = segmentKey(current);
+      const key = floorKey === null ? own : own === Number.MAX_SAFE_INTEGER ? floorKey : Math.max(own, floorKey);
+      segments.push({ key, seq: segments.length, rank: 1, events: current });
+      floorKey = null;
+    }
+    current = null;
+  };
   for (const e of deduped) {
-    if (e.type === "user.message" && !inRun) { flush(); segments.push({ key: ts(e.at), seq: segments.length, rank: 0, events: [e] }); continue; }
+    // A user message stamped AFTER the open run started is a real new
+    // message whose run never emitted idle (stream cut): it must break
+    // out of the old segment instead of being swallowed into it and
+    // sorted back above newer exchanges. The embedded user copy inside
+    // a transcript is stamped at/before the run start and stays inside.
+    if (e.type === "user.message" && inRun && current?.length && ts(e.at) > segmentKey(current) && ts(e.at) !== Number.MAX_SAFE_INTEGER) {
+      flush(); inRun = false; pendingFloor = ts(e.at);
+    }
+    if (e.type === "user.message" && !inRun) { flush(); floorKey = pendingFloor; pendingFloor = null; segments.push({ key: ts(e.at), seq: segments.length, rank: 0, events: [e] }); continue; }
     if (e.type === "session.status_running") { flush(); inRun = true; }
     (current ??= []).push(e);
     if (e.type === "session.status_idle") { flush(); inRun = false; }

@@ -4,7 +4,7 @@
  *  are only a fallback so a deploy can be brought up before rows exist.
  *  Adding a key is a data change, never a code change: insert a pool row
  *  with a known provider name (meta, coarena, cerebras, gemini, groq,
- *  openrouter, vaaya, mistral, github, cloudflare, zai, megsy, deepseek, openai,
+ *  openrouter, mistral, github, cloudflare, zai, megsy, deepseek, openai,
  *  xai, together, fireworks, sambanova, nvidia, huggingface, kilo, llm7,
  *  pollinations) and it joins the rotation. Megsy also needs
  *  a pool row provider="megsy_api_base" (or MEGSY_API_BASE env) before serving.
@@ -63,16 +63,23 @@ export interface CerebrasKey {
  */
 export const PRIMARY_PROVIDER_NAME = "meta";
 export const META_URL = "https://api.meta.ai/v1/chat/completions";
-export const META_MODELS = ["muse-spark-1.3-contributor"] as const;
+/**
+ * Cheapest-first Meta chain (owner order 2026-12-21: cheapest and best).
+ * The training-data Contributor variants (muse-spark-*-contributor,
+ * $0.10/$0.20 per 1M) were removed from Model API on 2026-12-16 and
+ * requests to them fail, so the trial model is Muse Ember 1.1 instead:
+ * $0.07 input / $0.002 cached / $0.35 output per 1M, 1M context, tool
+ * calling, Meta's recommended efficient agentic model — ~18x cheaper
+ * input and ~12x cheaper output than Spark. Spark 1.3 stays second on
+ * the same key, so an Ember failure/rate-limit falls through to the
+ * stronger model before leaving Meta. Override with META_MODELS env.
+ */
+export const META_MODELS = ["muse-ember-1.1", "muse-spark-1.3"] as const;
 export const FREE_PROVIDERS = [
   { name: "meta", url: META_URL, env: "META_API_KEY", models: [...META_MODELS] },
   { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", env: "GEMINI_API_KEY", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] },
   { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", env: "GROQ_API_KEY", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
   { name: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", env: "OPENROUTER_API_KEY", models: ["openrouter/free"] },
-  // Vaaya free lane: 200k tokens/day + 30 req/min, no card (GitHub 90d+ key).
-  // ONLY ":free" models — paid ids would bill the Vaaya balance. Key from
-  // pool rows provider="vaaya" or VAAYA_API_KEY. 429 until midnight IST.
-  { name: "vaaya", url: "https://vaaya.ai/api/llm/v1/chat/completions", env: "VAAYA_API_KEY", models: ["openai/gpt-oss-120b:free", "deepseek/deepseek-v4-flash:free", "google/gemma-4-26b-a4b-it:free"] },
   { name: "mistral", url: "https://api.mistral.ai/v1/chat/completions", env: "MISTRAL_API_KEY", models: ["mistral-medium-latest", "mistral-small-latest"] },
   { name: "github", url: "https://models.github.ai/inference/chat/completions", env: "GITHUB_MODELS_TOKEN", models: ["openai/gpt-4.1", "openai/gpt-4.1-mini"] },
   // Workers AI: daily-renewing free neurons. The {account_id} placeholder is

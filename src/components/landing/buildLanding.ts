@@ -29,7 +29,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     plansTitle: "Plans for your next project",
     plansBody: "Free to start, no card. Paid plans give you more daily usage: Plus $20, Pro $60, Ultra $120 a month. Every paid plan includes Shodi Plus free — one account, both apps.",
     shodiIncluded: "Shodi Plus included free",
-    note: "Prices in USD. Local currency and payment methods are shown at checkout. Every plan is also available yearly.",
+    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash. Every plan is also available yearly.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free", dailyTokens: "{n} tokens a day",
     pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card.",
@@ -44,7 +44,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     plansTitle: "باقات لمشروعك الجاي",
     plansBody: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتديك استخدام يومي أكبر: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
     shodiIncluded: "يشمل شودى Plus مجانًا",
-    note: "الأسعار بالدولار. العملة المحلية وطرق الدفع بتظهر وقت الدفع. كل الباقات متاحة كمان باشتراك سنوي.",
+    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش. كل الباقات متاحة كمان باشتراك سنوي.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
     choose: "ابدأ مجانًا", dailyTokens: "{n} توكن في اليوم",
     pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة.",
@@ -63,7 +63,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   const { lang } = o;
   const t = LANDING_EXTRA[lang] ?? LANDING_I18N[lang]?.extra ?? LANDING_EXTRA.en;
   const ar = lang === "ar";
-  const rtl = ar; const isEgypt = o.country?.code === "eg"; const egpFmt = (n: number) => n.toLocaleString("en-EG");
+  const rtl = ar;
   const copy = LANDING_COPY[lang as "en" | "ar"] ?? LANDING_I18N[lang]?.copy ?? LANDING_COPY.en;
   const cname = o.country ? countryName(o.country, lang, LANDING_I18N[lang]?.countries) : "";
   const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/welcome") };
@@ -71,27 +71,36 @@ export function buildLandingHtml(o: LandingOptions): string {
   if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = t.pricingBody; }
   values.heroEyebrowTag = values.heroEyebrow ? `<p class="eyebrow">${esc(values.heroEyebrow)}</p>` : "";
 
+  const egypt = o.country?.code === "eg";
   const pricing = (["plus", "pro", "ultra"] as const).map((tier) => {
-    const p = isEgypt ? EGYPT_PLAN_PRICES_EGP[tier] : PLAN_PRICES[tier]; const priceLabel = isEgypt ? `${egpFmt(p.monthly ?? 0)} ${ar ? "جنيه" : "EGP"}` : `$${p.monthly}`; const yearlyLabel = isEgypt ? (ar ? `أو ${egpFmt(p.yearly ?? 0)} جنيه سنويًا (سعر 10 شهور)` : `or ${egpFmt(p.yearly ?? 0)} EGP/year (10 monthly payments)`) : p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly;
+    const p = PLAN_PRICES[tier];
+    const eg = EGYPT_PLAN_PRICES_EGP[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
     const href = o.appLink(`/welcome?plan=${tier}&interval=monthly`);
     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">${priceLabel}<span>${t.month}</span></p><p class="annual">${esc(yearlyLabel)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${eg.yearly} جنيه في السنة` : `or EGP ${eg.yearly}/year, billed annually`)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
   }).join("");
   const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
   const colors = ["aurora", "ocean", "mint", "ember", "sun", "rose"];
-  const faqList = isEgypt ? copy.faqs.map((f) => (/\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? "الباقة المجانية بدون بطاقة. للمصريين بالجنيه: Plus 350 جنيه شهريًا (3,500 جنيه سنويًا)، Pro 1,050 جنيه شهريًا (10,500 جنيه سنويًا)، Ultra 2,100 جنيه شهريًا (21,000 جنيه سنويًا). السنوي بسعر 10 شهور، والدفع بالجنيه عبر كاشير." : "The free plan needs no card. Egypt pricing in EGP: Plus 350 EGP/month (3,500 EGP/year), Pro 1,050 EGP/month (10,500 EGP/year), Ultra 2,100 EGP/month (21,000 EGP/year). Yearly is 10 monthly payments, paid in EGP via Kashier." } : f)) : copy.faqs; const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
+  // Egypt's page states the fixed local prices everywhere — cards, intro and
+  // FAQ (visible + JSON-LD) — never the USD catalogue prices.
+  const egyptPlansBody = ar
+    ? `ابدأ مجانًا من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
+    : `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month. Every paid plan includes Shodi Plus free — one account, both apps.`;
+  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month. Every paid plan also includes Shodi Plus free.` } : f);
+  const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
 
   let html = template
     .replace("Plans for your next project", esc(t.plansTitle))
-    .replace("Free to start, no card. Paid plans give you more daily usage.", esc(isEgypt ? (ar ? "أسعار خاصة بالمصريين بالجنيه: Plus 350 جنيه شهريًا، Pro 1,050 جنيه، Ultra 2,100 جنيه — والسنوي بسعر 10 شهور." : "Egypt pricing in EGP: Plus 350 EGP/month, Pro 1,050 EGP, Ultra 2,100 EGP — yearly is 10 monthly payments.") : t.plansBody))
-    .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(isEgypt ? (ar ? "الأسعار بالجنيه المصري للمصريين. الدفع بالجنيه عبر كاشير (بطاقة أو محفظة أو فودافون كاش). السنوي بسعر 10 شهور: Plus 3,500 جنيه، Pro 10,500 جنيه، Ultra 21,000 جنيه." : "Prices in Egyptian pounds for Egypt. Pay in EGP via Kashier (card, wallet, or Vodafone Cash). Yearly is 10 monthly payments: Plus 3,500 EGP, Pro 10,500 EGP, Ultra 21,000 EGP.") : t.note))
+    .replace("Free to start, no card. Paid plans give you more daily usage.", esc(egypt ? egyptPlansBody : t.plansBody))
+    .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
     .replace('<a href="#pricing">Pricing</a>', `<a href="#pricing">${esc(t.pricingMenu)}</a>`);
 
   // Pricing page: plans come right after the hero.
   if (o.mode === "pricing") {
     const m = html.match(/<section class="section band" id="pricing">[\s\S]*?<\/section>\n?/);
-    if (m) html = html.replace(m[0], "").replace('<section class="triptych"', `${m[0]}<section class="triptych"`); const egyptSec = `<section class="section" id="egypt-pricing"><div class="wrap reveal"><h2>${ar ? "أسعار المصريين بالجنيه" : "Egypt pricing in EGP"}</h2><p>${ar ? "للمصريين: Plus 350 جنيه شهريًا، Pro 1,050 جنيه شهريًا، Ultra 2,100 جنيه شهريًا. السنوي بسعر 10 شهور: 3,500 / 10,500 / 21,000 جنيه. الدفع بالجنيه عبر كاشير." : "For Egypt: Plus 350 EGP/month, Pro 1,050 EGP/month, Ultra 2,100 EGP/month. Yearly is 10 monthly payments: 3,500 / 10,500 / 21,000 EGP. Pay in EGP via Kashier."}</p><p><a href="/countries/egypt">${ar ? "صفحة مصر والأسعار بالجنيه" : "Egypt page with EGP pricing"}</a></p></div></section>`; html = html.replace('<section class="triptych"', `${egyptSec}<section class="triptych"`);
+    if (m) html = html.replace(m[0], "").replace('<section class="triptych"', `${m[0]}<section class="triptych"`);
   }
 
   // Country page: landmark photo + local audience and use cases.
@@ -129,7 +138,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     head += `<link rel="canonical" href="${esc(abs(o.seo.path))}"><meta property="og:url" content="${esc(abs(o.seo.path))}">`;
     head += (o.seo.alternates || []).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${esc(abs(a.path))}">`).join("");
     const ld = [
-      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: { "@type": "AggregateOffer", priceCurrency: isEgypt ? "EGP" : "USD", lowPrice: isEgypt ? EGYPT_PLAN_PRICES_EGP.plus.monthly : PLAN_PRICES.plus.monthly, highPrice: isEgypt ? EGYPT_PLAN_PRICES_EGP.ultra.monthly : PLAN_PRICES.ultra.monthly } },
+      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: o.country?.code === "eg" ? { "@type": "AggregateOffer", priceCurrency: "EGP", lowPrice: EGYPT_PLAN_PRICES_EGP.plus.monthly, highPrice: EGYPT_PLAN_PRICES_EGP.ultra.monthly } : { "@type": "AggregateOffer", priceCurrency: "USD", lowPrice: PLAN_PRICES.plus.monthly, highPrice: PLAN_PRICES.ultra.monthly } },
       // The FAQ is already visible on the page (details elements above); mirror it as structured data.
       { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqList.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: abs("/") }, { "@type": "ListItem", position: 2, name: title, item: abs(o.seo.path) }] },

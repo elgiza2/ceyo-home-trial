@@ -76,7 +76,8 @@ import { patchSupabaseAuth } from "@/integrations/supabase/patchAuth";
 import { installGlobalLinkPrefetch } from "@/lib/globalLinkPrefetch";
 import { registerAppServiceWorker } from "@/lib/registerSW";
 import { recoverFromChunkLoadError } from "@/lib/chunkRecovery";
-import { initUserLang } from "@/lib/authI18n";
+import { initUserLang, getUserLang, t as authT } from "@/lib/authI18n";
+import { globalErrorMessage, shouldShowGlobalError } from "@/lib/globalErrorFeedback";
 import { tryAutoLoginTelegram, isInsideTelegram, initTelegramWebApp } from "@/lib/telegramAuth";
 
 // Notify the Telegram SDK we're ready as early as possible so `initData`
@@ -217,6 +218,16 @@ const __maybeReload = (err: unknown) => {
   return recoverFromChunkLoadError(err);
 };
 
+// A tap must never fail silently: an unhandled throw/rejection from any
+// page or button surfaces a throttled toast (chunk failures reload instead,
+// aborts/cancellations and browser noise stay quiet).
+const __showGlobalError = (err: unknown) => {
+  const message = globalErrorMessage(err);
+  if (!message || !shouldShowGlobalError(message)) return;
+  try {
+    sonnerToast.error(getUserLang() === "ar-eg" ? authT("somethingWentWrong") : message, { id: "ceyo-global-error" });
+  } catch { /* toast host not mounted yet */ }
+};
 window.addEventListener("error", (e) => {
   const err = e.error ?? e.message;
   if (__IGNORED_BROWSER_NOISE_RE.test(String(err ?? e.message ?? ""))) {
@@ -224,12 +235,12 @@ window.addEventListener("error", (e) => {
     return;
   }
   __reportThrottled(err, "window.onerror");
-  __maybeReload(err);
+  if (!__maybeReload(err) && e.error) __showGlobalError(err);
 });
 window.addEventListener("unhandledrejection", (e) => {
   if (__IGNORED_BROWSER_NOISE_RE.test(String(e.reason ?? ""))) return;
   __reportThrottled(e.reason, "unhandledrejection");
-  __maybeReload(e.reason);
+  if (!__maybeReload(e.reason)) __showGlobalError(e.reason);
 });
 
 // Apply saved user bubble color

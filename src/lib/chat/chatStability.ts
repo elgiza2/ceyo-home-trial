@@ -14,9 +14,10 @@ export class TimeoutError extends Error {
  *  cancelled (callers that can abort pass a signal too), but the UI never
  *  waits silently forever. */
 export function withTimeout<T>(work: PromiseLike<T>, ms: number, message: string): Promise<T> {
+  const budget = Number.isFinite(ms) && ms > 0 ? ms : 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new TimeoutError(message)), ms);
+    timer = setTimeout(() => reject(new TimeoutError(message)), budget);
   });
   return Promise.race([Promise.resolve(work), timeout]).finally(() => clearTimeout(timer));
 }
@@ -64,7 +65,9 @@ export function createTapGuard(windowMs = 700) {
       if (busy.has(key)) return null;
       last.set(key, now);
       busy.add(key);
-      return () => busy.delete(key);
+      let released = false;
+      // A stale release (called twice) must not free a later claim.
+      return () => { if (!released) { released = true; busy.delete(key); } };
     },
     isBusy: (key: string) => busy.has(key),
   };
@@ -76,7 +79,16 @@ export type TapGuard = ReturnType<typeof createTapGuard>;
  *  the chat dozens of times per frame. */
 export function createFrameCoalescer<T>(flush: (items: T[]) => void) {
   let queue: T[] = [];
+  let disposed = false;
   let scheduled = 0;
+  let scheduledIsFrame = false;
+  const cancelScheduled = () => {
+    if (!scheduled) return;
+    // rAF and timer ids can collide numerically; cancel only the kind we set.
+    if (scheduledIsFrame && typeof cancelAnimationFrame === "function") cancelAnimationFrame(scheduled);
+    else clearTimeout(scheduled);
+    scheduled = 0;
+  };
   const run = () => {
     scheduled = 0;
     const items = queue;
@@ -85,26 +97,23 @@ export function createFrameCoalescer<T>(flush: (items: T[]) => void) {
   };
   return {
     push(item: T) {
+      // A disposed coalescer belongs to a chat that was left: a late
+      // stream chunk must not flush into the next conversation.
+      if (disposed) return;
       queue.push(item);
       if (scheduled) return;
-      scheduled = typeof requestAnimationFrame === "function"
+      scheduledIsFrame = typeof requestAnimationFrame === "function";
+      scheduled = scheduledIsFrame
         ? requestAnimationFrame(run)
         : (setTimeout(run, 16) as unknown as number);
     },
     flushNow() {
-      if (scheduled) {
-        if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(scheduled);
-        clearTimeout(scheduled);
-        scheduled = 0;
-      }
+      cancelScheduled();
       run();
     },
     dispose() {
-      if (scheduled) {
-        if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(scheduled);
-        clearTimeout(scheduled);
-        scheduled = 0;
-      }
+      disposed = true;
+      cancelScheduled();
       queue = [];
     },
     get pending() { return queue.length; },
@@ -124,7 +133,9 @@ export function expandWindowStart(start: number, size = CHAT_WINDOW_SIZE): numbe
 /** Keep the window valid when the list shrinks (delete, session switch). */
 export function clampWindowStart(start: number, total: number, size = CHAT_WINDOW_SIZE): number {
   if (total <= size) return 0;
-  return Math.min(Math.max(0, start), total - 1);
+  // After deletions/session switches a stale start can leave a one-bubble
+  // window; clamp to a full newest window instead.
+  return Math.min(Math.max(0, start), total - size);
 }
 
 /** Bot name above a bubble: never in a one-bot chat (header + avatar carry
@@ -159,7 +170,10 @@ export function canMutateOwnMessage(opts: {
 
 /** Exponential reconnect delay with a ceiling (stream / realtime resume). */
 export function reconnectDelayMs(attempt: number, base = 1000, cap = 15_000): number {
-  return Math.min(base * 2 ** Math.max(0, attempt), cap);
+  const safeAttempt = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0;
+  const safeBase = Number.isFinite(base) && base > 0 ? base : 1000;
+  const safeCap = Number.isFinite(cap) && cap > 0 ? cap : 15_000;
+  return Math.min(safeBase * 2 ** safeAttempt, safeCap);
 }
 
 /** A saved accent from an older build must never paint the app blue again. */

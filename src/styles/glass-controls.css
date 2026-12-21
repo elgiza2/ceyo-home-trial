@@ -496,3 +496,15 @@ html:root body [data-mobile-sidebar-footer="true"] {
 html:root body .mobile-sidebar-footer-divider {
   background: transparent !important;
 }
+
+/* Phone blur budget (see smooth.css): this sheet loads after smooth.css,
+   so its blur(18px) list must cap itself on coarse pointers. Chat header
+   controls are already blur-free via chat-polish.css; this covers the
+   hub home/search bars and sub-head circles. */
+@media (hover: none) and (pointer: coarse) {
+  .cx-sub-head .cx-circle,
+  .hub-home-header button, .hub-home-bottom button, .hub-search-bottom button {
+    backdrop-filter: blur(8px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+  }
+}

@@ -1,10 +1,11 @@
 /** @doc Accept a personal invite to join a Ceyo workspace or chat. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Check, X, MessageSquare, Users } from "lucide-react";
 import { toast } from "sonner";
+import { withTimeout } from "@/lib/chat/chatStability";
 
 interface InviteDetails {
   invite_id: string;
@@ -29,12 +30,14 @@ export default function AcceptInvitePage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
+  const acceptStarted = useRef(false);
   const [details, setDetails] = useState<InviteDetails | null>(null);
   const [user, setUser] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
+     try {
       if (!token) {
         setError("Invalid invite link");
         setLoading(false);
@@ -42,12 +45,12 @@ export default function AcceptInvitePage() {
       }
       const {
         data: { user },
-      } = await supabase.auth.getUser();
+      } = await withTimeout(supabase.auth.getUser(), 15_000, "Loading this invite timed out");
       setUser(user);
 
-      const { data, error: rpcErr } = await supabase.rpc("get_invite_details" as any, {
+      const { data, error: rpcErr } = await withTimeout(supabase.rpc("get_invite_details" as any, {
         p_token: token,
-      });
+      }), 15_000, "Loading this invite timed out");
       if (rpcErr || !data) {
         setError("Couldn't load this invite. Try again later.");
         setLoading(false);
@@ -61,11 +64,16 @@ export default function AcceptInvitePage() {
       }
       setDetails(result as InviteDetails);
       setLoading(false);
+     } catch {
+      setError("Couldn't load this invite. Check your connection and try again.");
+      setLoading(false);
+     }
     })();
   }, [token]);
 
   const handleAccept = async () => {
-    if (!details || !token) return;
+    if (!details || !token || acceptStarted.current) return;
+    acceptStarted.current = true;
     if (!user) {
       navigate(`/auth?redirect=${encodeURIComponent(`/invite/${token}`)}`);
       return;
@@ -76,17 +84,19 @@ export default function AcceptInvitePage() {
     });
     if (rpcErr) {
       toast.error(rpcErr.message);
+      acceptStarted.current = false;
       setAccepting(false);
       return;
     }
     const result = data as any;
     if (!result?.success) {
       toast.error(ERROR_MESSAGES[result?.error] || "Failed to accept invite");
+      acceptStarted.current = false;
       setAccepting(false);
       return;
     }
     toast.success("Joined conversation!");
-    navigate(`/chat?conv=${result.conversation_id}`);
+    navigate(`/chat?conv=${encodeURIComponent(result.conversation_id)}`);
   };
 
   const handleDecline = () => navigate("/");

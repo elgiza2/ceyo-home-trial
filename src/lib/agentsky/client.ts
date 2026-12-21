@@ -15,6 +15,7 @@ export { HISTORY_FIRST_PAGE, HISTORY_LIMIT, type HistoryCursor, type HistoryOpti
 import { readSetting } from "@/pages/ceyo/settingsStorage";
 import { botWelcomeText, deterministicWelcomeId, groupWelcomeText, welcomeLanguage } from "./welcomeMessages";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
+import { expectedSavedReplyIds, isSavedReplyRow, nextWatchFailure, replyStartDecision } from "./liveReply";
 
 export type AgentColor = "aurora" | "ocean" | "ember" | "mint" | "sun" | "rose" | "mono";
 
@@ -106,13 +107,21 @@ const running = new Map<string, Live>();
  *  before surfacing an error and clearing the typing indicator. Bounded:
  *  the old ~13-minute wait left "typing…" stuck long after the reply died. */
 export const SAVED_REPLY_WAIT_MS = 120_000;
-async function waitForSavedReply(sessionId: string, signal: AbortSignal): Promise<boolean> {
-  const since = new Date(Date.now() - 5000).toISOString();
+async function waitForSavedReply(sessionId: string, signal: AbortSignal, triggerMessageId?: string, startedAtMs = Date.now()): Promise<boolean> {
   const deadline = Date.now() + SAVED_REPLY_WAIT_MS;
   for (let i = 0; Date.now() < deadline && !signal.aborted; i++) {
     await new Promise((r) => setTimeout(r, i < 10 ? 2000 : 4000));
-    const { data } = await withTimeout<any>(db.from("messages").select("id").eq("conversation_id", sessionId).eq("role", "assistant").gt("created_at", since).neq("content", "").limit(1).maybeSingle(), 10_000, "saved-reply check timed out").catch(() => ({ data: null }));
-    if (data) return true;
+    // Bound to THIS trigger's deterministic reply row when known: any new
+    // assistant row (background result, team update) used to end the wait
+    // early. No created_at floor either — the reply row is created as an
+    // empty placeholder when the turn starts, so a long reply's saved row
+    // is older than the drop and a time filter hid it for the full wait.
+    // Without a trigger, only rows created since this run started count.
+    const query = triggerMessageId
+      ? db.from("messages").select("id,content,metadata").in("id", expectedSavedReplyIds(sessionId, triggerMessageId))
+      : db.from("messages").select("id,content,metadata").eq("conversation_id", sessionId).eq("role", "assistant").gt("created_at", new Date(startedAtMs - 5000).toISOString()).order("created_at", { ascending: false }).limit(10);
+    const { data } = await withTimeout<any>(query, 10_000, "saved-reply check timed out").catch(() => ({ data: null }));
+    if ((data ?? []).some((row: any) => isSavedReplyRow(row, sessionId, triggerMessageId))) return true;
   }
   return false;
 }
@@ -131,26 +140,42 @@ const isFreshProgress = (meta: any) => meta?.in_progress === true && Date.now() 
 
 /** Follows a reply the server is still writing (after a reload or reopening the app). */
 function watchSavedReply(sessionId: string, messageId: string) {
+  // Never displace a reply that is already writing in this chat.
+  const existing = running.get(sessionId);
+  if (existing && !existing.ctl.signal.aborted) return;
   const live = newLive();
   running.set(sessionId, live);
   const pushed = new Set<string>();
   const push = (e: RawEvent) => appendLive(live, e);
   void (async () => {
     let stale = false;
-    try {
-      while (!live.ctl.signal.aborted) {
-        const { data } = await db.from("messages").select("metadata").eq("id", messageId).maybeSingle();
-        const meta = (data as any)?.metadata;
-        for (const e of (Array.isArray(meta?.transcript) ? meta.transcript : []) as RawEvent[]) {
-          if (e?.id && !pushed.has(e.id)) { pushed.add(e.id); push(e); }
-        }
-        if (!data || meta?.in_progress !== true) break;
-        if (!isFreshProgress(meta)) { stale = true; break; }
-        await new Promise((r) => setTimeout(r, Math.min(4000, 1500 + pushed.size * 25)));
+    let failures = 0;
+    while (!live.ctl.signal.aborted) {
+      // Every poll is timeout-bounded and consecutive failures are capped:
+      // one hung read used to hold the running slot (and every queued
+      // message behind it) forever. Giving up only ends the watch — the
+      // history reload shows whatever the server saved, and queued
+      // messages still drain below.
+      const res = await withTimeout<any>(db.from("messages").select("metadata").eq("id", messageId).maybeSingle(), 10_000, "saved-reply watch timed out").catch(() => null);
+      if (!res || res.error) {
+        const next = nextWatchFailure(failures);
+        failures = next.failures;
+        if (next.giveUp) break;
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
       }
-    } catch { /* the history reload shows whatever was saved */ }
+      failures = 0;
+      const data = res.data;
+      const meta = (data as any)?.metadata;
+      for (const e of (Array.isArray(meta?.transcript) ? meta.transcript : []) as RawEvent[]) {
+        if (e?.id && !pushed.has(e.id)) { pushed.add(e.id); push(e); }
+      }
+      if (!data || meta?.in_progress !== true) break;
+      if (!isFreshProgress(meta)) { stale = true; break; }
+      await new Promise((r) => setTimeout(r, Math.min(4000, 1500 + pushed.size * 25)));
+    }
     if (running.get(sessionId) === live) running.delete(sessionId);
-    if (stale && (await reclaimStaleReply(sessionId, messageId, [...pushed].length ? live.events.filter((e) => e.type !== "session.status_running") : []).catch(() => false))) {
+    if (stale && (await withTimeout(reclaimStaleReply(sessionId, messageId, [...pushed].length ? live.events.filter((e) => e.type !== "session.status_running") : []), 20_000, "stale-reply reclaim timed out").catch(() => false))) {
       push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       const claim = newLive();
       running.set(sessionId, claim);
@@ -190,8 +215,8 @@ async function reclaimStaleReply(sessionId: string, messageId: string, transcrip
 /** Oldest message still queued behind a finished/dead run, if any. */
 async function oldestQueued(sessionId: string): Promise<string | undefined> {
   const [{ data }, { data: replies }] = await Promise.all([
-    db.from("messages").select("id,metadata").eq("conversation_id", sessionId).eq("role", "user").contains("metadata", { queued: true }).order("created_at").limit(20),
-    db.from("messages").select("metadata").eq("conversation_id", sessionId).eq("role", "assistant").order("created_at", { ascending: false }).limit(100),
+    withTimeout<any>(db.from("messages").select("id,metadata").eq("conversation_id", sessionId).eq("role", "user").contains("metadata", { queued: true }).order("created_at").limit(20), 10_000, "queued check timed out"),
+    withTimeout<any>(db.from("messages").select("metadata").eq("conversation_id", sessionId).eq("role", "assistant").order("created_at", { ascending: false }).limit(100), 10_000, "queued check timed out"),
   ]);
   // Consumed/answered queued rows are stale flags: never replay them.
   const answered = new Set((replies ?? []).map((r: any) => r.metadata?.reply_to).filter(Boolean));
@@ -206,11 +231,33 @@ async function oldestQueued(sessionId: string): Promise<string | undefined> {
   return undefined;
 }
 
+/** Mark a trigger queued behind the reply already writing, so that run's
+ *  steering poll / queue loop (or the client drain after it) answers it in
+ *  its own turn instead of it being lost. */
+async function markMessageQueued(messageId: string): Promise<void> {
+  const { data } = await withTimeout<any>(db.from("messages").select("metadata").eq("id", messageId).maybeSingle(), 10_000, "queue mark timed out");
+  const meta = (data?.metadata && typeof data.metadata === "object" ? data.metadata : {}) as Record<string, unknown>;
+  if (!data || meta.queued === true || meta.deleted_at) return;
+  await withTimeout<any>(db.from("messages").update({ metadata: { ...meta, queued: true } }).eq("id", messageId), 10_000, "queue mark timed out");
+}
+
 async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: string, retry = false) {
   const live: Live = claimed ?? newLive();
-  if (running.get(sessionId) !== live) {
-    running.get(sessionId)?.ctl.abort();
-    running.set(sessionId, live);
+  const startedAtMs = Date.now();
+  // A reply already writing is NEVER aborted by a new start (the old code
+  // aborted whatever live was in the slot): this trigger queues behind it
+  // and is answered in its own turn. Only an empty slot, our own claim, or
+  // a run the user explicitly stopped (aborted) may be replaced.
+  for (;;) {
+    const existing = running.get(sessionId);
+    if (replyStartDecision(existing ? { aborted: existing.ctl.signal.aborted } : null, existing === live) === "start") {
+      running.set(sessionId, live);
+      break;
+    }
+    if (!triggerMessageId) return; // resume/retry joins the running reply
+    await markMessageQueued(triggerMessageId).catch(() => {});
+    if (running.get(sessionId) === existing && !existing!.ctl.signal.aborted) return;
+    // The running reply ended while we queued: loop and claim the slot.
   }
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
@@ -241,7 +288,7 @@ async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: 
       await readEventStream(res.body, (e) => { push(e); });
     } catch (e: any) {
       if (live.ctl.signal.aborted && !headerTimedOut) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "interrupted" } });
-      else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.reconnecting" }); return waitForSavedReply(sessionId, live.ctl.signal); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
+      else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.reconnecting" }); return waitForSavedReply(sessionId, live.ctl.signal, triggerMessageId, startedAtMs); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       else push({ id: crypto.randomUUID(), type: "session.error", message: /^(fetch failed|failed to fetch|network|load failed)/i.test(String(e?.message)) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : "Something went wrong. Please send it again." } as RawEvent);
     } finally {
       // Completion/timeout/error must ALWAYS clear the typing indicator:
@@ -540,11 +587,11 @@ export const agentApi = {
     if (error) fail(error);
     return {};
   },
-  sessions: async () => {
+  sessions: async (): Promise<{ sessions: SessionInfo[] }> => {
     const user = await uid();
     const { data, error } = await db.from("conversations").select("id,user_id,bot_id,group_id,title,is_hidden,created_at,updated_at,stop_requested_at").eq("user_id", user).eq("is_hidden", false).order("updated_at", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
     if (error) fail(error);
-    return { sessions: sortSessions((data ?? []).map(toSession)) };
+    return { sessions: sortSessions<SessionInfo>((data ?? []).map(toSession)) };
   },
   createSession: async (p: { agentId?: string; text: string; images?: string[]; messageId?: string; origin?: RecordingOrigin }) => {
     if (!p.agentId) throw new AgentApiError(400, "bot_required", "Choose your bot first");

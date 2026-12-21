@@ -28,10 +28,36 @@
     backdrop-filter: blur(8px) saturate(1.25) !important;
   }
 
-  /* Orb: transform float stays (compositor), border-radius morph goes. */
+  /* Orb: transform float stays (compositor), border-radius morph goes.
+     The state rules in agent.css out-specify the plain .ag-orb__body rule,
+     so tool/talking/done kept morphing on phones — exactly while a long
+     task runs. Keep each state's transform feedback, drop only morph. */
   .ag-orb__body { animation: ag-float 4.5s ease-in-out infinite; }
   .ag-orb[data-state="sleeping"] .ag-orb__body { animation: ag-breathe 4s ease-in-out infinite; }
+  .ag-orb[data-state="tool"] .ag-orb__body { animation: ag-work .5s ease-in-out infinite alternate; }
+  .ag-orb[data-state="talking"] .ag-orb__body { animation: ag-pulse 1.1s ease-in-out infinite; }
+  .ag-orb[data-state="done"] .ag-orb__body { animation: ag-hop .7s cubic-bezier(.3,1.6,.5,1) 1; }
+  .ag-orb[data-state="awakening"] .ag-orb__body { animation: ag-float 4.5s ease-in-out infinite; }
   .ag-orb__dots { animation: none; }
+
+  /* Per-message avatars: dozens of forever-floating/blinking layers in the
+     scroll window. Header and working-line avatars keep their motion. */
+  .cx-row .hub-bot-shape, .cx-row .hub-bot-img { animation: none; }
+  .cx-row .ag-orb__eye { animation: none; }
+
+  /* Blur cap leaks the class list above misses: the legacy /chat composer
+     (blur 22px, two-class selector) and toast pills (blur 18px, loaded
+     after this sheet — hence the stronger selectors). */
+  .chat-composer-frame.chat-composer-liquid {
+    backdrop-filter: blur(8px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+  }
+  html:root body [data-sonner-toast],
+  html:root body .mgx-notif,
+  html:root body .cx-toast {
+    backdrop-filter: blur(8px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+  }
 
   /* Full-screen decorative background drift: static on phone. */
   .auth-bg, .auth-stars, .ambient-bg, .dark-veil-css,

@@ -57,11 +57,18 @@ const FALLBACK: Record<AgentColor, string> = {
 export type BotLook = { shape: string; hex: string };
 const KEY = "ceyo_bot_looks_v1";
 
+let readAllCache: { raw: string; value: Record<string, BotLook> } | null = null;
 function readAll(): Record<string, BotLook> {
   if (typeof window === "undefined") return {};
   try {
-    const v: unknown = JSON.parse(window.localStorage.getItem(KEY) || "{}");
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, BotLook>) : {};
+    // Every avatar mount called this; parsing the same JSON dozens of
+    // times per list render was pure main-thread waste.
+    const raw = window.localStorage.getItem(KEY) || "{}";
+    if (readAllCache?.raw === raw) return readAllCache.value;
+    const v: unknown = JSON.parse(raw);
+    const value = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, BotLook>) : {};
+    readAllCache = { raw, value };
+    return value;
   } catch { return {}; }
 }
 const HEX = /^#[0-9a-f]{6}$/i;

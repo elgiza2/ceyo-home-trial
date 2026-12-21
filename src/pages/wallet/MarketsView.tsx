@@ -3,6 +3,7 @@ import TradePanel from "./TradePanel";
 import { tradeTarget } from "./walletTokens";
 import { fetchChart, fetchCoinInfo, fetchMarketList, fetchTrending, type CoinInfo, type Coin, type Hot } from "./marketData";
 import { ArrowDownToLine, Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Globe, Send, TrendingUp } from "lucide-react";
+import { toast } from "sonner";
 
 type News = { title: string; link: string; date: string; image: string; source: string };
 
@@ -154,7 +155,7 @@ export function CoinDetail({ id, balance = 0, onBack, onReceive, onSend }: { id:
           <dt>All-time high</dt><dd>{md?.ath?.usd ? usdFmt(md.ath.usd) : "—"}</dd>
           <dt>Circulating supply</dt><dd>{md?.circulating_supply ? `${Math.round(md.circulating_supply).toLocaleString()} ${sym}` : "—"}</dd>
           {platforms[0] && <><dt>Network</dt><dd className="wl-cap">{platforms[0][0].replace(/-/g, " ")}</dd>
-            <dt>Contract</dt><dd><button type="button" className="wl-textbtn" onClick={() => { void navigator.clipboard.writeText(platforms[0][1]); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{platforms[0][1].slice(0, 6)}…{platforms[0][1].slice(-4)} {copied ? <Check size={14} /> : <Copy size={14} />}</button></dd></>}
+            <dt>Contract</dt><dd><button type="button" className="wl-textbtn" onClick={() => { void navigator.clipboard.writeText(platforms[0][1]).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => toast.error("Could not copy the contract address.")); }}>{platforms[0][1].slice(0, 6)}…{platforms[0][1].slice(-4)} {copied ? <Check size={14} /> : <Copy size={14} />}</button></dd></>}
         </dl>
       </section>
 

@@ -157,7 +157,11 @@ async function notifyCompleted(db: Db, job: JobRow, text: string): Promise<void>
 async function deliverFinal(db: Db, job: JobRow, text: string, transcript: LoopEvent[], providerInfo?: { provider: string; model: string }, status: "completed" | "failed" = "completed", origin?: string, opts: { error?: string; taskUpdate?: string } = {}): Promise<boolean> {
   const { error } = await db.from("messages").upsert(
     { id: job.id, user_id: job.user_id, conversation_id: job.conversation_id, bot_id: job.bot_id, role: "assistant", content: text, metadata: { fromJob: job.id, transcript: transcript as never, taskUpdate: opts.taskUpdate ?? (status === "completed" ? "completed" : "completed_partial"), ...(providerInfo ? { provider: providerInfo.provider, model: providerInfo.model } : {}) } },
-    { onConflict: "id", ignoreDuplicates: true },
+    // No ignoreDuplicates: an empty placeholder row with this id must
+    // never swallow the finished result. Re-delivery writes the same
+    // final text again; the notified_at claim below still sends the
+    // completion notice exactly once.
+    { onConflict: "id" },
   );
   if (error) throw new Error(error.message);
   const { data: claimed, error: stateError } = await db.from("agent_jobs")
@@ -263,13 +267,18 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
     if (data?.cancel_requested_at) { cancelSeen = true; return "cancel"; }
     return null;
   };
+  // Retry attempts are per-incident, not per-job: a slice that made real
+  // progress resets the count, so three transient failures scattered
+  // over a 6-hour job (with successes between) never kill it.
+  let attemptsBase = Number.isFinite(job.attempts) ? Number(job.attempts) : 0;
   const saveCheckpoint = async (checkpoint: LoopCheckpoint, transcript: LoopEvent[], extra: Partial<StoredCheckpoint> = {}): Promise<boolean> => {
     const payload: StoredCheckpoint = { ...checkpoint, transcript: cappedTranscript(transcript), quotaNotified: stored?.quotaNotified, ...extra };
     const { error } = await db.from("agent_jobs").update({
-      checkpoint: payload, steps_used: checkpoint.stepsUsed, cursor_at: cursor,
+      checkpoint: payload, steps_used: checkpoint.stepsUsed, cursor_at: cursor, attempts: 0,
       lease_until: new Date(Date.now() + JOB_LEASE_MS).toISOString(), updated_at: nowIso(),
     }).eq("id", job.id).eq("status", "running");
     if (error) { console.error("Background checkpoint could not be saved"); return false; }
+    attemptsBase = 0;
     return true;
   };
   const stopHeartbeat = startJobHeartbeat(async () => {
@@ -428,7 +437,7 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
       if (moved) await postBotTaskUpdate(db, job, "waiting", { detail: "quota", push: true });
       return "retry_queued";
     }
-    const attempts = (Number.isFinite(job.attempts) ? Number(job.attempts) : 0) + 1;
+    const attempts = attemptsBase + 1;
     const { count: unknownEffects } = await db.from("agent_job_effects")
       .select("id", { count: "exact", head: true }).eq("job_id", job.id).eq("status", "started");
     if (!unknownEffects && attempts <= JOB_MAX_ATTEMPTS) {
@@ -599,14 +608,23 @@ async function recoverStaleChatReplies(db: Db, origin?: string): Promise<{ id: s
     // Claim first (single winner vs client reclaim / another tick).
     const { data: claimed } = await db.from("messages")
       .update({ metadata: { ...metadata, in_progress: false, interrupted: true, resumed_background: true } as never })
-      .eq("id", row.id).contains("metadata", { in_progress: true }).select("id");
+      .eq("id", row.id).contains("metadata", { in_progress: true, ...(typeof metadata.heartbeat === "string" ? { heartbeat: metadata.heartbeat } : {}) }).select("id");
     if (!claimed?.length) continue;
     try {
       const triggerId = typeof metadata.reply_to === "string" ? metadata.reply_to : null;
       const { data: trigger } = triggerId
         ? await db.from("messages").select("content,created_at").eq("id", triggerId).maybeSingle()
         : await db.from("messages").select("content,created_at").eq("conversation_id", row.conversation_id).eq("role", "user").lt("created_at", row.created_at).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (!trigger?.content || isPlainConversation(trigger.content)) continue;
+      if (!trigger?.content || isPlainConversation(trigger.content)) {
+        // Nothing to resume as background work — but the user must not be
+        // left with an empty interrupted row and no reply at all.
+        const ar = /[\u0600-\u06FF]/.test(trigger?.content || "");
+        await db.from("messages").update({
+          content: ar ? "معلش، الرد اتقطع قبل ما يوصلك. ابعت تاني وهرد عليك على طول." : "Sorry, that reply was cut off before it reached you. Send it again and I'll answer right away.",
+          metadata: { ...metadata, in_progress: false, interrupted: true, incomplete: true } as never,
+        }).eq("id", row.id);
+        continue;
+      }
       const started = await startLongTask({
         origin: origin || "", system: "You are Ceyo, the user's personal AI bot. Finish the interrupted request and deliver the result in the user's language.",
         goal: staleChatGoal(trigger.content, metadata.transcript), userId: row.user_id, conversationId: row.conversation_id,

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cerebrasRequest } from "./agentLoop.server";
 import type { CerebrasKey } from "@/lib/keys/cerebrasKey";
 
-const meta: CerebrasKey = { id: "env-meta", table: "env", api_key: "mr", failure_count: 0, provider: "compat", name: "meta", url: "https://api.meta.ai/v1/chat/completions", models: ["muse-spark-1.3-contributor"] };
+const meta: CerebrasKey = { id: "env-meta", table: "env", api_key: "mr", failure_count: 0, provider: "compat", name: "meta", url: "https://api.meta.ai/v1/chat/completions", models: ["muse-spark-1.3"] };
 const gemini: CerebrasKey = { id: "env-gemini", table: "env", api_key: "g", failure_count: 0, provider: "compat", name: "gemini", url: "https://gemini.test/chat", models: ["g-1", "g-2"] };
 const groq: CerebrasKey = { id: "env-groq", table: "env", api_key: "q", failure_count: 0, provider: "compat", name: "groq", url: "https://groq.test/chat", models: ["q-1"] };
 
@@ -19,7 +19,7 @@ describe("free provider failover", () => {
     expect(res.status).toBe(200);
     expect(fetcher.mock.calls.map((c) => c[0])).toEqual(["https://api.meta.ai/v1/chat/completions", "https://gemini.test/chat"]);
     const sent = fetcher.mock.calls.map((c) => JSON.parse(c[1].body));
-    expect(sent.map((b) => b.model)).toEqual(["muse-spark-1.3-contributor", "g-1"]);
+    expect(sent.map((b) => b.model)).toEqual(["muse-spark-1.3", "g-1"]);
     expect(sent[0].reasoning_effort).toBe("medium");
     expect(sent[0].tool_choice).toEqual({ type: "function", function: { name: "show_card" } });
     expect(sent[0].tools[0].function.strict).toBeUndefined();

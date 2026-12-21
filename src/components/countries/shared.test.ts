@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PLANS, dailyTokensText, doc, esc, faqList, flagAccent, fontLink, footer,
-  headline, img, mix, pageHead, scriptFont, startFreeText, ui,
+  cleanCountryData, headline, img, mix, pageHead, pricingText, scriptFont, startFreeText, ui,
   type CountryData, type Ctx,
 } from "./shared";
 
@@ -203,5 +203,37 @@ describe("pageHead / faqList / doc / footer", () => {
     expect(out).toContain("/terms");
     expect(out).toContain("© 2026 Ceyo");
     expect(out).toContain("<nav>links</nav>");
+  });
+});
+
+describe("cleanCountryData (SEO pricing truth)", () => {
+  it("replaces stale token/trial copy in faq, steps and ui with correct pricing", () => {
+    const d = base();
+    d.faq = [{ q: "الأسعار؟", a: "الباقة المجانية بتديك توكن في اليوم. Plus ، وPro توكن في اليوم." }];
+    d.steps = [{ t: "Plan", d: "Start your 3-day free trial with up to daily tokens." }];
+    d.ui = { pricingBody: "3-day free trial, 50,000 tokens a day", ctaBody: "ابدأ تجربة 3 أيام" };
+    const out = cleanCountryData(d);
+    expect(out.faq[0].a).toBe(pricingText("ar"));
+    expect(out.steps[0].d).toBe(pricingText("ar"));
+    expect(out.ui.pricingBody).toBe(pricingText("ar"));
+    expect(JSON.stringify(out)).not.toMatch(/3-day|tokens a day|توكن في اليوم/);
+  });
+  it("also cleans description, sub, uses and chapters (meta/JSON-LD leak)", () => {
+    const d = base();
+    d.description = "Start your three-day free trial with 50,000 tokens.";
+    d.sub = "250k tokens a day on Pro.";
+    d.uses = [{ t: "Work", d: "Begin a 3-day trial today." }];
+    d.chapters = [{ k: "1", t: "Day one", d: "Up to daily tokens included." }];
+    const out = cleanCountryData(d);
+    expect(JSON.stringify(out)).not.toMatch(/three-day|3-day|\d[\d,]*\s*(k\s*)?tokens/i);
+    expect(out.description).toBe(pricingText(d.lang));
+    expect(out.code).toBe(d.code);
+    expect(out.images).toEqual(d.images);
+  });
+  it("leaves clean copy untouched and falls back to English pricing", () => {
+    const d = base(); d.lang = "xx";
+    expect(cleanCountryData(d).faq[0].a).toBe("This.");
+    expect(pricingText("xx")).toContain("Free to start, no card");
+    expect(pricingText("en")).toContain("$20");
   });
 });

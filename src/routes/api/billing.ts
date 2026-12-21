@@ -4,8 +4,8 @@ import { z } from "zod";
 const plan = { tier: z.enum(["plus", "pro", "ultra"]), interval: z.enum(["monthly", "yearly"]) };
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
-  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false) }),
-  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false) }),
+  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default("") }),
+  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default("") }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
   z.object({ action: z.literal("dodo"), ...plan, country: z.string().max(2).default("") }),
   z.object({ action: z.literal("dodo_check"), orderId: z.string().min(5).max(80) }),
@@ -43,18 +43,20 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor, countryFromTimeZone } = await import("@/lib/payments/regions");
-          const { egyptPriceOf, priceOf, promotionalPrice } = await import("@/lib/payments/plans");
+          const { priceOf, promotionalPrice } = await import("@/lib/payments/plans");
           const country = countryOf(request, i.tz, countryFromTimeZone);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
           const discountPercent = !i.gift && provider === "kashier" && i.platform !== "google_play" ? await k.subscriptionDiscount(auth.userId, i.interval) : 0;
           const usd = promotionalPrice(fullUsd, discountPercent);
-          const fullAmount = provider === "kashier" ? (egyptPriceOf(i.tier, i.interval) ?? fullUsd) : fullUsd; // Egypt fixed EGP: Plus 350, Pro 1050, Ultra 2100/month; yearly = 10 months. Not FX.
+          const { egyptPriceOf } = await import("@/lib/payments/plans");
+          const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
+          const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
           const local = { amount: provider === "kashier" ? Math.ceil(fullAmount * (100-discountPercent)/100) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
           return Response.json({ country, provider, methods: i.gift ? ["Card", "Vodafone Cash"] : methodsFor(country), usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
-        case "kashier_card": return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift));
-        case "kashier_wallet": return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift));
+        case "kashier_card": { const { countryFromTimeZone } = await import("@/lib/payments/regions"); return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request, i.tz, countryFromTimeZone))); }
+        case "kashier_wallet": { const { countryFromTimeZone } = await import("@/lib/payments/regions"); return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request, i.tz, countryFromTimeZone))); }
         case "kashier_wallet_check": return Response.json(await k.reconcileKashierWallet(auth.userId, i.orderId));
         case "dodo": {
           const { DODO_ENABLED } = await import("@/lib/payments/regions");

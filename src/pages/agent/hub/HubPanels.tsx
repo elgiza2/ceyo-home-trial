@@ -263,7 +263,7 @@ export function ProfilePanel({
         <Button type="button" variant="ghost" size="icon" className="cx-circle cx-lg cx-head-menu" aria-label="Menu" title="More" onClick={() => setMenu((o) => !o)}><MoreHorizontal size={20} /></Button>
         {menu && <div className="cx-scrim" onPointerDown={() => setMenu(false)} />}
         {menu && <div className="cx-pop cx-pop-down" role="menu">
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(id).then(() => setCopied(true)); setMenu(false); }}><Copy size={19} />{ar ? "نسخ المعرّف" : "Copy ID"}</button>
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(id).then(() => setCopied(true)).catch(() => toast.error(ar ? "معرفناش ننسخ المعرّف" : "Could not copy the ID.")); setMenu(false); }}><Copy size={19} />{ar ? "نسخ المعرّف" : "Copy ID"}</button>
           {!group && !agent.isDefault && onMakePrimary && <button type="button" onClick={() => { setMenu(false); onMakePrimary(); }}><Star size={19} />{ar ? "اجعله البوت الأساسي" : "Replace Primary Bot"}</button>}
           {onDelete && <button type="button" data-danger="true" onClick={() => { setMenu(false); onDelete(); }}><Trash2 size={19} />{group ? (ar ? "حذف الجروب" : "Delete Group Chat") : (ar ? "حذف البوت" : "Delete Bot")}</button>}
         </div>}

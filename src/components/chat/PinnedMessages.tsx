@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ChevronDown, Pin, PinOff } from "lucide-react";
 
 export type PinnedChatMessage = {
@@ -19,7 +19,7 @@ export function pinnedMessagePreview(text: string, ar = false): string {
 }
 
 /** A quiet shortcut to saved messages; the list only opens when there is more than one pin. */
-export function PinnedMessages({
+export const PinnedMessages = memo(function PinnedMessages({
   messages,
   ar,
   onOpen,
@@ -90,4 +90,4 @@ export function PinnedMessages({
       )}
     </div>
   );
-}
+});

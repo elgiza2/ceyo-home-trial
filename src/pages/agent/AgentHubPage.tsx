@@ -479,6 +479,16 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
 
+        {/* Never a silent blank list: a ready workspace with no bots says
+            so and offers both recovery paths (reload, create). */}
+        {ws.ready && !ws.error && !demo && directoryAgents.length === 0 && (
+          <div className="hub-workspace-error">
+            <p>{ar ? "مش لاقيين بوتات في حسابك دلوقتي." : "No bots found in your account right now."}</p>
+            <button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حمّل البوتات تاني" : "Reload my bots"}</button>
+            <button type="button" onClick={() => go({ new: "bot" })}>{ar ? "اعمل بوت جديد" : "Create a bot"}</button>
+          </div>
+        )}
+
         {ws.ready && (() => {
           const bots = orderedAgents.filter((agent) => !agent.isDefault && categoryFor("bot", agent.id) === "Unassigned" && !local.hidden.includes(itemKey("bot", agent.id)));
           const groups = local.groups.filter((group) => categoryFor("group", group.id, group) === "Unassigned" && !local.hidden.includes(itemKey("group", group.id)));

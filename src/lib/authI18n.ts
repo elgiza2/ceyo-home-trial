@@ -55,6 +55,11 @@ const DICT: Record<string, Entry> = {
   passwordUpdateFailed: { en: "Failed to update password", "ar-eg": "معرفناش نحدّث كلمة السر" },
   continueWithPassword: { en: "Continue with your password", "ar-eg": "كمّل بكلمة السر" },
   previewProxyBlocked: { en: "Couldn't reach the sign-in service. Check your connection and try again.", "ar-eg": "مقدرناش نوصل لخدمة الدخول. اتأكد من النت وجرّب تاني." },
+  providerTimedOut: { en: "Sign-in took too long and was stopped. Please try again.", "ar-eg": "الدخول خد وقت طويل ووقفناه. جرّب تاني." },
+  providerCancelled: { en: "Sign-in was cancelled. You can try again whenever you're ready.", "ar-eg": "الدخول اتلغى. تقدر تجرّب تاني في أي وقت." },
+  requestTimedOut: { en: "That took too long. Check your connection and try again.", "ar-eg": "الطلب خد وقت طويل. اتأكد من النت وجرّب تاني." },
+  copyFailed: { en: "Couldn't copy. Please copy it manually.", "ar-eg": "معرفناش ننسخ. انسخه يدويًا." },
+  pasteFailed: { en: "Couldn't paste from the clipboard. Please type or paste it manually.", "ar-eg": "معرفناش نلصق من الحافظة. اكتبه أو الصقه يدويًا." },
   typeDelete: { en: "Please type DELETE to confirm", "ar-eg": 'اكتب "DELETE" عشان تأكد' },
   enterPasswordConfirm: { en: "Please enter your password to confirm", "ar-eg": "ادخل كلمة السر عشان تأكد" },
   incorrectPassword: { en: "Incorrect password", "ar-eg": "كلمة السر غلط" },
@@ -445,6 +450,15 @@ export function translateAuthError(
   }
   if (/password.*(at least|short|min)/.test(msg)) {
     return t("passwordMinLength");
+  }
+  if (/cancelled|canceled|user.*cancel/.test(msg)) {
+    return t("providerCancelled");
+  }
+  if (/timed out|timeout/.test(msg)) {
+    return t("providerTimedOut");
+  }
+  if (/failed to (send|fetch)|network|load failed|networkerror/.test(msg)) {
+    return t("previewProxyBlocked");
   }
   if (raw) return raw;
   return t(fallbackKey);

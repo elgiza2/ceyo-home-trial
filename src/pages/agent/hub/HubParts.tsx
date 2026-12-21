@@ -1,5 +1,5 @@
 import { lookFor, normalizeBotShape, shapeImage, shapeStyle, type BotLook } from "./botLooks";
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { readGroupAvatar } from "./chatPrefs";
 import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Mic, Plus, Search, Users, X } from "lucide-react";
 import { AgentOrb, type OrbState } from "@/components/agent/AgentOrb";
@@ -40,7 +40,10 @@ export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; 
   );
 }
 
-export function BotAvatar({
+// Memoised: a chat window holds dozens of avatars and streaming re-renders
+// the list per frame; each avatar otherwise re-read its stored look.
+// The ceyo-bot-look listener inside still forces a refresh on look change.
+export const BotAvatar = memo(function BotAvatar({
   agent,
   size = 46,
   state = "idle",
@@ -67,13 +70,13 @@ export function BotAvatar({
       aria-label={agent.name}
     >
       {img
-        ? <img className="hub-bot-img" src={img} alt="" width={size} height={size} draggable={false} />
+        ? <img className="hub-bot-img" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} />
         : agent.isDefault && !look
           ? <AgentOrb color={agent.color} size={size} state={state} />
           : <BotShapeSvg shape={resolved.shape} hex={resolved.hex} size={size} />}
     </span>
   );
-}
+});
 
 /** Compact member portraits occupy the same home-list slot as a single bot. */
 export function GroupRowAvatar({ label, portraits }: { label: string; portraits: ReactNode[] }) {
@@ -101,7 +104,7 @@ export function GroupAvatar({
     .slice(0, 3);
   const remaining = Math.max(0, group.memberIds.length - members.length);
   const custom = useGroupAvatar(group.id);
-  if (custom) return <img className={`hub-group-avatar-img ${className}`} src={custom} alt={group.name} style={{ width: size * 1.6, height: size * 1.6 }} />;
+  if (custom) return <img className={`hub-group-avatar-img ${className}`} src={custom} alt={group.name} width={size * 1.6} height={size * 1.6} loading="lazy" decoding="async" style={{ width: size * 1.6, height: size * 1.6 }} />;
   return (
     <span className={`hub-group-avatar ${className}`} aria-label={group.name}>
       {members.map((agent, index) => (

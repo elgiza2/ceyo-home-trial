@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { withTimeout } from "@/lib/chat/chatStability";
 
 /**
  * Checks if the just-signed-in user needs to complete an MFA challenge.
@@ -6,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
  */
 export async function getMfaRedirect(intendedRedirect?: string): Promise<string | null> {
   try {
-    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const { data, error } = await withTimeout(supabase.auth.mfa.getAuthenticatorAssuranceLevel(), 10_000, "MFA check timed out");
     if (error) return null;
     if (data?.nextLevel === "aal2" && data.currentLevel === "aal1") {
       const r = intendedRedirect ? `?redirect=${encodeURIComponent(intendedRedirect)}` : "";

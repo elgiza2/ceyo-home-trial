@@ -10,10 +10,15 @@ import "@/styles/onboarding.css";
 import { toAvatar } from "@/lib/profile/avatar";
 import { peopleApi, normalizeUsername, USERNAME_RE } from "@/lib/people/peopleApi";
 import { markOnboarded } from "@/lib/onboarded";
+import { withTimeout } from "@/lib/chat/chatStability";
+
+/** Every setup request is bounded: a hung RPC/profile write must surface
+ *  the inline error and re-enable Get Started, never spin forever. */
+const SETUP_TIMEOUT_MS = 30_000;
 
 const TOTAL_STEPS = 2;
 const INVITES = [["everyone", "Everyone"], ["contacts", "Contacts"], ["nobody", "Nobody"]] as const;
-type UserStatus = "idle" | "checking" | "available" | "taken";
+type UserStatus = "idle" | "checking" | "available" | "taken" | "unknown";
 
 export default function OnboardingPage() {
   const nav = useNavigate();
@@ -71,12 +76,14 @@ export default function OnboardingPage() {
     setUStatus("checking");
     const t = window.setTimeout(async () => {
       try {
-        const rows = await peopleApi.search(username);
+        const rows = await withTimeout(peopleApi.search(username), 10_000, "Username check timed out");
         if (!alive) return;
         const taken = rows.some((r) => r.username?.toLowerCase() === username && r.id !== uid);
         setUStatus(taken ? "taken" : "available");
       } catch {
-        if (alive) setUStatus("idle");
+        // Not "idle" (which looks like nothing happened): tell the user the
+        // check failed; they may still continue and finish() re-validates.
+        if (alive) setUStatus("unknown");
       }
     }, 320);
     return () => { alive = false; window.clearTimeout(t); };
@@ -88,22 +95,23 @@ export default function OnboardingPage() {
     try {
       // complete_onboarding creates the profile row when the signup trigger
       // missed it; username/invites updates before it silently hit 0 rows.
-      const { data, error } = await supabase.rpc("complete_onboarding", {
+      const { data, error } = await withTimeout(supabase.rpc("complete_onboarding", {
         p_name: name.trim(), p_avatar: avatar ?? "", p_age: 22, p_type: "other",
         p_bot_name: "Ceyo", p_description: "", p_instructions: "", p_look: {} as never,
-      });
+      }), SETUP_TIMEOUT_MS, "Setup timed out");
       if (error || !data) throw new Error("Setup failed");
-      if (!hadUsername) { await peopleApi.setUsername(username); setHadUsername(true); }
-      const { data: invRows, error: invErr } = await supabase.from("profiles").update({ group_invites: invites } as never).eq("id", uid).select("id");
+      if (!hadUsername) { await withTimeout(peopleApi.setUsername(username), SETUP_TIMEOUT_MS, "Setup timed out"); setHadUsername(true); }
+      const { data: invRows, error: invErr } = await withTimeout(supabase.from("profiles").update({ group_invites: invites } as never).eq("id", uid).select("id"), SETUP_TIMEOUT_MS, "Setup timed out");
       if (invErr || !invRows?.length) throw invErr ?? new Error("Profile update failed");
-      const { data: saved, error: verifyErr } = await supabase.from("profiles").select("display_name,username,onboarding_completed").eq("id", uid).maybeSingle();
+      const { data: saved, error: verifyErr } = await withTimeout(supabase.from("profiles").select("display_name,username,onboarding_completed").eq("id", uid).maybeSingle(), SETUP_TIMEOUT_MS, "Setup timed out");
       if (verifyErr || !saved?.onboarding_completed || saved.display_name !== name.trim() || saved.username !== username) throw new Error("Setup was not saved");
       markOnboarded(uid);
       nav("/", { replace: true });
     } catch (e) {
       const taken = e instanceof Error && /taken|exist|duplicate/i.test(e.message);
+      const timedOut = e instanceof Error && /timed out|timeout/i.test(e.message);
       if (taken) setUStatus("taken");
-      setErr(taken ? "That username is taken. Try another." : "Couldn't finish setup. Try again.");
+      setErr(taken ? "That username is taken. Try another." : timedOut ? "Setup took too long. Check your connection and try again." : "Couldn't finish setup. Try again.");
     }
     finally { setBusy(false); }
   };
@@ -131,13 +139,14 @@ export default function OnboardingPage() {
               <p className="ob-sub">Add your name and a photo so your bots recognize you.</p>
             </div>
             <div className="ob-body">
-              <Button variant="ghost" type="button" className="ob-photo" onClick={() => file.current?.click()} aria-label="Your photo">
+              <Button variant="ghost" type="button" className="ob-photo" disabled={busy} onClick={() => file.current?.click()} aria-label="Your photo">
                 {avatar ? <img src={avatar} alt="" /> : <span className="ob-initial">{name.trim()[0]?.toUpperCase() || <User size={38} weight="duotone" />}</span>}
                 <span className="ob-photo-badge"><Camera size={15} weight="bold" /></span>
               </Button>
-              <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setAvatar(await toAvatar(f)); setErr(""); } catch { setErr("Couldn't open this photo. Choose another image."); } } }} />
+              <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { try { setAvatar(await toAvatar(f)); setErr(""); } catch { setErr("Couldn't open this photo. Choose another image."); } } }} />
               {err && <p role="alert" className="ob-err">{err}</p>}
-              <input className="ob-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={40} autoFocus />
+              <input className="ob-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={40} autoFocus disabled={busy} aria-describedby="ob-name-hint" />
+              <p id="ob-name-hint" className="ob-hint">{name.trim().length < 2 ? "Enter at least 2 characters to continue" : ""}</p>
             </div>
             <Button variant="neutral" className="ob-btn" disabled={name.trim().length < 2} onClick={() => { setErr(""); goStep(1); }}>Continue</Button>
           </>
@@ -152,23 +161,23 @@ export default function OnboardingPage() {
               {err && <p role="alert" className="ob-err">{err}</p>}
               <label className={`ob-user ${uStatus === "taken" ? "is-taken" : uStatus === "available" ? "is-ok" : ""}`}>
                 <span className="ob-user-at"><At size={18} weight="bold" /></span>
-                <input value={username} onChange={(e) => { setErr(""); setUsername(normalizeUsername(e.target.value)); }} placeholder="username" autoCapitalize="none" autoCorrect="off" maxLength={20} disabled={hadUsername} aria-label="Username" autoFocus />
+                <input value={username} onChange={(e) => { setErr(""); setUsername(normalizeUsername(e.target.value)); }} placeholder="username" autoCapitalize="none" autoCorrect="off" maxLength={20} disabled={hadUsername || busy} aria-label="Username" autoFocus />
                 {uStatus === "checking" && <span className="ob-user-spin"><CircleNotch size={18} weight="bold" /></span>}
                 {uStatus === "available" && <span className="ob-user-ok"><Check size={15} weight="bold" /></span>}
                 {uStatus === "taken" && <span className="ob-user-no"><X size={15} weight="bold" /></span>}
               </label>
               <p className={`ob-hint ${uStatus === "taken" ? "is-taken" : uStatus === "available" ? "is-ok" : ""}`}>
-                {hadUsername ? "Your username is set" : uStatus === "checking" ? "Checking availability…" : uStatus === "taken" ? `@${username} is already taken` : uStatus === "available" ? `@${username} is available` : "3–20 lowercase letters, numbers or _"}
+                {hadUsername ? "Your username is set" : uStatus === "checking" ? "Checking availability…" : uStatus === "taken" ? `@${username} is already taken` : uStatus === "available" ? `@${username} is available` : uStatus === "unknown" ? "Couldn't check availability — you can still continue" : "3–20 lowercase letters, numbers or _"}
               </p>
               <div className="ob-card">
                 <p className="ob-label"><Users size={15} weight="duotone" /> Who can add you to groups?</p>
                 <div className="ob-seg" role="radiogroup" aria-label="Who can add you to groups">
                   <span className="ob-seg-thumb" style={{ transform: `translateX(${invIdx * 100}%)` }} aria-hidden="true" />
-                  {INVITES.map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={invites === v} className={invites === v ? "on" : ""} onClick={() => setInvites(v)}>{t}</button>)}
+                  {INVITES.map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={invites === v} disabled={busy} className={invites === v ? "on" : ""} onClick={() => setInvites(v)}>{t}</button>)}
                 </div>
               </div>
             </div>
-            <Button variant="neutral" className="ob-btn" disabled={!canFinish} onClick={() => void finish()}>{busy ? "Starting…" : "Get Started"}</Button>
+            <Button variant="neutral" className="ob-btn" disabled={!canFinish} aria-busy={busy || undefined} onClick={() => void finish()}>{busy ? <><CircleNotch size={18} weight="bold" className="animate-spin" aria-hidden="true" /> Starting…</> : "Get Started"}</Button>
           </>
         )}
       </main>

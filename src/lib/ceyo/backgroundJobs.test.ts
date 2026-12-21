@@ -70,6 +70,7 @@ function builder(table: string) {
     upsert: (r: Row | Row[], opts?: Row) => { op = "upsert"; rowsIn = Array.isArray(r) ? r : [r]; patch = opts ?? {}; return q; },
     delete: () => { op = "delete"; return q; },
     eq: (c: string, v: unknown) => { filters.push((r) => r[c] === v); return q; },
+    contains: (c: string, v: Row) => { filters.push((r) => Object.entries(v).every(([k, val]) => (r[c] as Row)?.[k] === val)); return q; },
     in: (c: string, vs: unknown[]) => { filters.push((r) => vs.includes(r[c])); return q; },
     is: (c: string, v: unknown) => { filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return q; },
     not: (c: string, _op: string, v: unknown) => { filters.push((r) => (v === null ? r[c] != null : r[c] !== v)); return q; },
@@ -312,6 +313,37 @@ describe("sliced background jobs", () => {
     expect(await resumeBackgroundJob(JOB_ID, "user-1", "https://app.example")).toEqual({ status: "queued" });
     expect(store.agent_job_effects[0].status).toBe("acknowledged");
     expect(jobRow().status).toBe("queued");
+  });
+
+  it("final delivery overwrites an empty placeholder row instead of being swallowed", async () => {
+    seedJob();
+    store.messages = [{ id: JOB_ID, user_id: "user-1", conversation_id: "conv-1", role: "assistant", content: "", metadata: { in_progress: true } }];
+    mockSlice.mockResolvedValue({ done: true, text: "The complete final result.", stepsUsed: 20 });
+    expect(await runJob(JOB_ID, "https://app.example")).toBe("completed");
+    const finals = store.messages.filter((m) => m.id === JOB_ID);
+    expect(finals).toHaveLength(1);
+    expect(finals[0].content).toBe("The complete final result.");
+  });
+
+  it("a successful slice resets retry attempts (per-incident, not per-job)", async () => {
+    seedJob({ attempts: 3 });
+    mockSlice.mockResolvedValue({ done: false, reason: "slice", checkpoint, stepsUsed: 15 });
+    expect(await runJob(JOB_ID, "https://app.example")).toBe("slice_done");
+    expect(jobRow().attempts).toBe(0);
+    expect(jobRow().status).toBe("queued");
+  });
+
+  it("stale plain-chat reply gets a visible interrupted note, never an empty row", async () => {
+    const staleAt = new Date(Date.now() - 10 * 60_000).toISOString();
+    store.messages = [
+      { id: "user-msg-1", user_id: "user-1", conversation_id: "conv-1", role: "user", content: "hello", created_at: staleAt, metadata: {} },
+      { id: "reply-1", user_id: "user-1", conversation_id: "conv-1", bot_id: "bot-1", role: "assistant", content: "", created_at: staleAt, metadata: { in_progress: true, heartbeat: staleAt, reply_to: "user-msg-1", transcript: [] } },
+    ];
+    await runDueJobs("https://app.example");
+    const reply = store.messages.find((m) => m.id === "reply-1")!;
+    expect(reply.content).toContain("cut off");
+    expect(reply.metadata.in_progress).toBe(false);
+    expect(reply.metadata.incomplete).toBe(true);
   });
 
   it("falls back to the legacy single run until the schema lands", async () => {

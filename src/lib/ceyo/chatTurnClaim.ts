@@ -57,7 +57,7 @@ export function rowsForClaimedTurn<T extends ClaimRow>(rows: T[], claimedId: str
  * request last and re-ran every request from the start (Dec 19 live).
  */
 export function descendingRowsForClaimedTurn<T extends ClaimRow>(rows: T[], claimedId: string): T[] {
-  return [...rowsForClaimedTurn(rows, claimedId)].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  return [...rowsForClaimedTurn(rows, claimedId)].sort((a,b)=>b.created_at.localeCompare(a.created_at) || String(b.id||"").localeCompare(String(a.id||"")));
 }
 
 /** Only explicit control words steer a running turn. A second task sent
@@ -74,14 +74,14 @@ export function isControlSteer(text: string): boolean {
 
 /** Fresh in-progress reply owned by a DIFFERENT trigger in same chat. */
 export function otherActiveReply<T extends ClaimRow>(rows: T[], triggerId: string|undefined, now=Date.now()): T|undefined {
-  return rows.find(r=>r.role==='assistant' && meta(r).in_progress===true && meta(r).reply_to!==triggerId && now-Date.parse(String(meta(r).heartbeat||0))<45_000);
+  return rows.find(r=>{ if(r.role!=='assistant'||meta(r).in_progress!==true||meta(r).reply_to===triggerId) return false; const age=now-Date.parse(String(meta(r).heartbeat||0)); return age<45_000 && age>-60_000; });
 }
 
 /** Oldest still-queued user message after `cursor` (FIFO, one per turn). */
 export function nextQueuedMessage<T extends ClaimRow>(rows: T[], cursor: string): T | undefined {
   return rows
     .filter((r) => r.role === "user" && r.created_at > cursor && meta(r).queued === true && !meta(r).deleted_at)
-    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || String(a.id||"").localeCompare(String(b.id||"")))[0];
 }
 
 /**
@@ -109,7 +109,7 @@ export function oldestQueuedMessage<T extends ClaimRow>(rows: T[], excludeIds: R
   const answered = answeredUserIds(rows, opts.conversationId);
   return rows
     .filter((r) => r.role === "user" && r.id && !excludeIds.has(r.id) && !answered.has(r.id) && meta(r).queued === true && !meta(r).deleted_at && (!opts.after || r.created_at > opts.after))
-    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || String(a.id||"").localeCompare(String(b.id||"")))[0];
 }
 
 /** Queued rows that are already answered: stale flags, never re-run. */
@@ -138,7 +138,8 @@ export function replyClaimDecision(
     : {};
   if (m.in_progress === true) {
     const heartbeat = Date.parse(String(m.heartbeat || 0));
-    if (Number.isFinite(heartbeat) && (opts.now ?? Date.now()) - heartbeat < 45_000) return "attach";
+    const age = (opts.now ?? Date.now()) - heartbeat;
+    if (Number.isFinite(heartbeat) && age < 45_000 && age > -60_000) return "attach";
     return opts.retry ? "run" : "interrupted";
   }
   if (m.incomplete === true || m.interrupted === true) return opts.retry ? "run" : "interrupted";

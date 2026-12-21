@@ -8,7 +8,7 @@ This notice explains browser storage used by Ceyo, operated by **Megsy LLC**. It
 The browser stores sign-in session information so you can remain signed in and renew your session. Hosted services may also use cookies necessary to deliver and secure requests. Blocking all essential storage can prevent sign-in or account features from working.
 
 ## Preferences & device-local data
-Local storage may retain language, theme, device preferences and account-scoped Vault labels. Voice recordings are cached in IndexedDB on the sending device. Some settings are also persisted with your account. Clearing browser data may remove local labels or recordings and will not necessarily remove server-side history.
+Local storage may retain language, theme, device preferences and device-only Vault passwords; Vault card/login/contact metadata syncs to your account (see the Privacy Policy). Voice recordings are cached in IndexedDB on the sending device. Some settings are also persisted with your account. Clearing browser data may remove local labels or recordings and will not necessarily remove server-side history.
 
 ## Diagnostics & measurement
 Application requests can generate operational logs and technical diagnostics. Optional tag-management, analytics and advertising tools can measure visits, interactions or conversions and use browser or campaign identifiers. Optional retargeting checks the site's stored acceptance flag before loading. External services and sites apply their own storage policies.

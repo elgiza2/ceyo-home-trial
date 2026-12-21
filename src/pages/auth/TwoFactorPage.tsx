@@ -49,7 +49,10 @@ const TwoFactorPage = () => {
     try {
       const { data: list } = await supabase.auth.mfa.listFactors();
       const unverified = (list?.totp || []).filter((f: any) => f.status !== "verified");
-      for (const f of unverified) await supabase.auth.mfa.unenroll({ factorId: f.id });
+      for (const f of unverified) {
+        const unenrollResult = await supabase.auth.mfa.unenroll({ factorId: f.id });
+        if (unenrollResult?.error) throw unenrollResult.error;
+      }
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: "totp",
         friendlyName: `Authenticator ${Date.now()}`,
@@ -86,7 +89,10 @@ const TwoFactorPage = () => {
     try {
       const { data: list } = await supabase.auth.mfa.listFactors();
       const all = [...(list?.totp || []), ...((list as any)?.phone || [])];
-      for (const f of all) await supabase.auth.mfa.unenroll({ factorId: f.id });
+      for (const f of all) {
+        const unenrollResult = await supabase.auth.mfa.unenroll({ factorId: f.id });
+        if (unenrollResult?.error) throw unenrollResult.error;
+      }
       toast.success("Two-factor authentication disabled");
       await loadFactors();
     } catch (e: any) {
@@ -95,7 +101,10 @@ const TwoFactorPage = () => {
   };
 
   const cancelEnroll = async () => {
-    if (factorId) await supabase.auth.mfa.unenroll({ factorId });
+    if (factorId) {
+      const result = await supabase.auth.mfa.unenroll({ factorId });
+      if (result?.error) toast.error(sanitizeErrorMessage(result.error, "Failed to cancel 2FA setup"));
+    }
     setFactorId(null); setQr(""); setSecret(""); setOtp("");
     setStep("status");
   };
@@ -105,7 +114,7 @@ const TwoFactorPage = () => {
       await navigator.clipboard.writeText(secret);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {}
+    } catch { toast.error("Could not copy the secret. Please copy it manually."); }
   };
 
   const enabled = factors.length > 0;

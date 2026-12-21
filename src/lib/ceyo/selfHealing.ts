@@ -141,40 +141,9 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
     sizes[i] = next;
   };
   const toolIdx = () => messages.map((m, i) => (m.role === "tool" ? i : -1)).filter((i) => i >= 0);
-  for (const i of toolIdx().slice(0, Math.max(0, toolIdx().length - keepRecent))) {
-    shorten(i, 400, 150);
-    // Embedded data URLs (photos/files) are never useful as base64 text and
-  // can be 500k chars in one message: strip them everywhere, including
-  // the last user message (its words stay verbatim).
-  for (let i = 0; i < messages.length; i++) {
-    const m = messages[i];
-    if (typeof m.content === "string" && m.content.includes("base64,")) messages[i] = { ...m, content: stripDataBlobs(m.content) };
-    else if (Array.isArray(m.content)) {
-      messages[i] = { ...m, content: (m.content as any[]).map((part) => {
-        const url = part?.image_url?.url;
-        return typeof url === "string" && url.startsWith("data:") && url.length > 4000
-          ? { type: "text", text: "[photo omitted to fit context]" } : part;
-      }) as never };
-    }
-  }
-  resync();
-  // System safety ceiling (separate from the history budget).
-  let systemTotal = messages.reduce((n, m, i) => n + (m.role === "system" ? sizes[i] ?? 0 : 0), 0);
-  if (systemTotal > SYSTEM_MAX_CHARS) {
-    for (let i = messages.length - 1; i >= 0 && systemTotal > SYSTEM_MAX_CHARS; i--) {
-      const m = messages[i];
-      if (m.role !== "system" || typeof m.content !== "string") continue;
-      const excess = systemTotal - SYSTEM_MAX_CHARS;
-      const keep = Math.max(2_000, m.content.length - excess);
-      if (m.content.length <= keep) continue;
-      messages[i] = { ...m, content: `${m.content.slice(0, keep - 500)}\n…[saved context shortened to fit]…\n${m.content.slice(-400)}` };
-      const next = messageSize(messages[i]);
-      systemTotal += next - (sizes[i] ?? 0);
-      sizes[i] = next;
-    }
-  }
-  if (size() <= budget) return messages;
-  }
+  // Old tool results shrink first; the phases below re-check the budget
+  // before touching recent results, user words or dropping anything.
+  for (const i of toolIdx().slice(0, Math.max(0, toolIdx().length - keepRecent))) shorten(i, 400, 150);
   // Browser tasks: the RECENT tool results are the huge ones (full DOM dumps).
   for (const [head, tail] of [[3000, 1000], [800, 300], [200, 80]] as const)
     for (const i of toolIdx().slice(-keepRecent)) { if (size() <= budget) break; shorten(i, head, tail); }

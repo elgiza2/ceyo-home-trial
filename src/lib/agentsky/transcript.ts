@@ -53,14 +53,25 @@ export type Turn = UserTurn | AgentTurn;
 
 const INTERNAL_LINES = /^\s*(NO_REPLY|HEARTBEAT_OK|\[\[reply_to[^\]]*\]\]|<\/?(system|tool|thinking)[^>]*>)\s*$/gim;
 
+const cleanTextCache = new Map<string, string>();
 export function cleanText(s: string): string {
-  return (s || "")
+  const input = s || "";
+  // The transcript rebuilds on every stream flush; without this cache each
+  // flush re-ran five regex passes over every historical message.
+  const cached = cleanTextCache.get(input);
+  if (cached !== undefined) return cached;
+  const out = input
     .replace(/<!--megsy:[\s\S]*?-->/g, "")
     .replace(/\[\[\s*(TASK|ALARM|GOAL|APPROVAL|reply_to)[^\]]*\]\]/gi, "")
     .replace(/<(system-reminder|system|internal)[^>]*>[\s\S]*?<\/\1>/gi, "")
     .replace(INTERNAL_LINES, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+  if (input.length <= 60_000) {
+    if (cleanTextCache.size >= 256) cleanTextCache.delete(cleanTextCache.keys().next().value as string);
+    cleanTextCache.set(input, out);
+  }
+  return out;
 }
 
 /** Deterministic id for an inline choice card, so a streamed/reloaded turn keeps
@@ -79,6 +90,9 @@ function inlineChoiceId(question: string, options: string[]): string {
  *  (still streaming) is left in place for the next pass. */
 export function extractInlineChoiceCards(text: string): { text: string; cards: Extract<Card, { kind: "question" }>[] } {
   const cards: Extract<Card, { kind: "question" }>[] = [];
+  // Fast path: the marker regex below copies/scans the whole reply; most
+  // replies carry no choice JSON at all.
+  if (!text || !text.includes('"kind"')) return { text: text || "", cards };
   let out = text || "";
   let searchFrom = 0;
   for (;;) {
@@ -296,8 +310,30 @@ export function describeTool(name: string, args: any, lang: Lang): { kind: StepK
   return { kind: "tool", label: t.tool(n.replace(/[_-]+/g, " ")) };
 }
 
+const payloadStringCache = new Map<string, any | null>();
+const payloadObjectCache = new WeakMap<object, any | null>();
 function payloadOf(result: any): any | null {
   if (!result) return null;
+  // Tool results are re-parsed on every transcript rebuild (each stream
+  // flush); the same event objects/strings recur, so cache by identity.
+  if (typeof result === "string") {
+    if (payloadStringCache.has(result)) return payloadStringCache.get(result);
+    const parsed = payloadOfUncached(result);
+    if (result.length <= 200_000) {
+      if (payloadStringCache.size >= 128) payloadStringCache.delete(payloadStringCache.keys().next().value as string);
+      payloadStringCache.set(result, parsed);
+    }
+    return parsed;
+  }
+  if (typeof result === "object") {
+    if (payloadObjectCache.has(result)) return payloadObjectCache.get(result);
+    const parsed = payloadOfUncached(result);
+    payloadObjectCache.set(result, parsed);
+    return parsed;
+  }
+  return payloadOfUncached(result);
+}
+function payloadOfUncached(result: any): any | null {
   if (typeof result === "object" && result.type) return result;
   if (typeof result === "string") { try { const p = JSON.parse(result); if (p?.type) return p; } catch { /* legacy payload */ } }
   if (result.structuredContent?.type) return result.structuredContent;
@@ -329,12 +365,12 @@ type Flat =
   | { k: "reasoning"; id: string; stream: string; text: string }
   | { k: "call"; id: string; callId: string; name: string; args: any }
   | { k: "result"; id: string; callId: string; name: string; ok: boolean; result: any }
-  | { k: "run"; messageId?: string; pinned?: boolean; at?: string; morning?: import("@/lib/ceyo/morningRecord").MorningMessageMeta }
+  | { k: "run"; id: string; messageId?: string; pinned?: boolean; at?: string; morning?: import("@/lib/ceyo/morningRecord").MorningMessageMeta }
   | { k: "idle"; reason: string }
   | { k: "interrupt" }
-  | { k: "error"; message: string }
+  | { k: "error"; id: string; message: string }
   | { k: "progress"; callId: string; elapsedMs: number }
-  | { k: "plan"; title: string; steps: unknown };
+  | { k: "plan"; id: string; title: string; steps: unknown };
 
 function flatten(events: RawEvent[]): Flat[] {
   const out: Flat[] = [];
@@ -362,7 +398,7 @@ function flatten(events: RawEvent[]): Flat[] {
         out.push({ k: "result", id, callId: p.call_id, name: p.tool_name, ok: p.status !== "error", result: p.result });
         break;
       case "error":
-        out.push({ k: "error", message: p.message || "Error" });
+        out.push({ k: "error", id, message: p.message || "Error" });
         break;
     }
   };
@@ -388,7 +424,7 @@ function flatten(events: RawEvent[]): Flat[] {
         // Server-authoritative plan snapshot (update_plan emits this in
         // addition to the tool call; some paths strip tool args, and
         // background runs may only carry this event).
-        out.push({ k: "plan", title: String((e as any).title || ""), steps: (e as any).steps });
+        out.push({ k: "plan", id: e.id, title: String((e as any).title || ""), steps: (e as any).steps });
         break;
       }
       case "agent.progress": {
@@ -397,7 +433,7 @@ function flatten(events: RawEvent[]): Flat[] {
         break;
       }
       case "session.status_running":
-        out.push({ k: "run", messageId: e.messageId, pinned: e.pinned, morning: e.morning, at: e.at });
+        out.push({ k: "run", id: e.id, messageId: e.messageId, pinned: e.pinned, morning: e.morning, at: e.at });
         break;
       case "session.status_idle":
         out.push({ k: "idle", reason: e.stop_reason?.type || "end_turn" });
@@ -406,7 +442,7 @@ function flatten(events: RawEvent[]): Flat[] {
         out.push({ k: "interrupt" });
         break;
       case "session.error":
-        out.push({ k: "error", message: (e as any).error?.message || (e as any).message || "Something went wrong" });
+        out.push({ k: "error", id: e.id, message: (e as any).error?.message || (e as any).message || "Something went wrong" });
         break;
     }
   }
@@ -428,29 +464,49 @@ export function threadLanguage(events: RawEvent[], fallback: Lang): Lang {
 export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean): Turn[] {
   const turns: Turn[] = [];
   let cur: AgentTurn | null = null;
-  const reasoningSteps = new Map<string, Step>();
+  const reasoningSteps = new Map<string, { step: Step; turn: AgentTurn }>();
   const callSteps = new Map<string, Step>();
+  // Which turn each tool call belongs to: a result arriving after its turn
+  // closed (late/steered ordering) must land its card on the owning turn,
+  // never leak into whatever turn is current when it shows up.
+  const callOwners = new Map<string, AgentTurn>();
+  const usedTurnIds = new Set<string>();
   const textStreams: string[] = [];
   let computerTurn: AgentTurn | null = null;
   const textByStream = new Map<string, string>();
 
+  // Text is materialised lazily (close / user turn / end of build), not on
+  // every streamed chunk: flushing per chunk re-cleaned and re-scanned the
+  // whole accumulated reply each time, so a long answer cost O(n^2) on the
+  // phone's main thread. The final text/cards are identical either way.
+  let textDirty = false;
+  const questionCards: Extract<Card, { kind: "question" }>[] = [];
   const flushText = () => {
-    if (cur) {
+    if (cur && textDirty) {
+      textDirty = false;
       cur.messages = textStreams.map((s) => cleanText(textByStream.get(s) || "")).filter(Boolean);
       const raw = cleanText(cur.messages.join("\n\n"));
       // A choice the model wrote as raw JSON becomes a tappable card, not text.
       const { text, cards } = extractInlineChoiceCards(raw);
       cur.text = text;
       for (const card of cards) {
-        if (!cur.cards.some((c) => c.kind === "question" && c.id === card.id)) cur.cards.push(card);
+        if (!cur.cards.some((c) => c.kind === "question" && c.id === card.id)) { cur.cards.push(card); questionCards.push(card); }
       }
     }
   };
-  const agent = (at?: string): AgentTurn => {
+  // Turn id comes from the turn's own first event (run id, stream id, call
+  // id…), never from its position: prepending an older history page used
+  // to renumber every turn below it and remount the whole chat.
+  const agent = (at?: string, seed?: string): AgentTurn => {
     if (!cur) {
-      cur = { type: "agent", id: `a${turns.length}`, at, steps: [], text: "", cards: [], running: true, stopped: false, error: null };
+      const base = seed ? `a-${seed}` : `a${turns.length}`;
+      let id = base;
+      for (let n = 2; usedTurnIds.has(id); n++) id = `${base}-${n}`;
+      usedTurnIds.add(id);
+      cur = { type: "agent", id, at, steps: [], text: "", cards: [], running: true, stopped: false, error: null };
       textStreams.length = 0;
       textByStream.clear();
+      textDirty = false;
       turns.push(cur);
     } else if (!cur.at && at) cur.at = at;
     return cur;
@@ -502,9 +558,12 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
   for (const f of flatten(events)) {
     switch (f.k) {
       case "user": {
-        // A question card is answered once the user replies after it.
-        for (const t of turns)
-          if (t.type === "agent") for (const c of t.cards) if (c.kind === "question") c.answered = true;
+        // Materialise pending text first so inline choice cards exist (and
+        // the empty-turn check below sees the real text), then mark every
+        // still-unanswered question card answered by this reply.
+        flushText();
+        for (const c of questionCards) c.answered = true;
+        questionCards.length = 0;
         if (cur && !(cur as AgentTurn).text && !(cur as AgentTurn).steps.length && !(cur as AgentTurn).cards.length) {
           turns.pop();
           cur = null;
@@ -515,32 +574,35 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         turns.push({ type: "user", id: f.id, text: f.text, images: f.images, at: f.at, voiceOrigin: f.voiceOrigin, recordingId: f.recordingId, pinned: f.pinned, delivery: f.delivery, edited: f.edited, deleted: f.deleted });
         if (wasRunning) {
           cur = null;
-          agent();
+          agent(undefined, `after-${f.id}`);
         }
         break;
       }
       case "run": {
-        const t = agent(f.at);
+        const t = agent(f.at, f.id);
         if (f.messageId) t.messageId = f.messageId;
         if (typeof f.pinned === "boolean") t.pinned = f.pinned;
         if (f.morning) t.morning = f.morning;
         break;
       }
       case "text": {
-        const t = agent(f.at);
+        const t = agent(f.at, f.stream);
         if (!textByStream.has(f.stream)) textStreams.push(f.stream);
         textByStream.set(f.stream, (textByStream.get(f.stream) || "") + f.text);
+        textDirty = true;
         // narration ends any open thought
         for (const s of t.steps) if (s.kind === "thought" && s.status === "active") { s.status = "done"; s.label = reasoningTitle(s.detail || "", lang, true); }
-        flushText();
         break;
       }
       case "reasoning": {
-        const t = agent();
-        let s = reasoningSteps.get(f.stream);
+        const t = agent(undefined, f.id);
+        // A stream id reused by a later turn gets its own thought step in
+        // that turn; the earlier turn's step is never resumed/moved.
+        const prev = reasoningSteps.get(f.stream);
+        let s = prev && prev.turn === t ? prev.step : undefined;
         if (!s || s.status !== "active") {
           s = { id: f.id, kind: "thought", label: L[lang].thinking, detail: "", status: "active" };
-          reasoningSteps.set(f.stream, s);
+          reasoningSteps.set(f.stream, { step: s, turn: t });
           t.steps.push(s);
         }
         s.detail = (s.detail || "") + f.text;
@@ -548,26 +610,30 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         break;
       }
       case "call": {
-        const t = agent();
+        const t = agent(undefined, f.id);
         for (const s of t.steps) if (s.kind === "thought" && s.status === "active") { s.status = "done"; s.label = reasoningTitle(s.detail || "", lang, true); }
         const d = describeTool(f.name, f.args, lang);
         const s: Step = { id: f.id, kind: d.kind, label: d.label, status: "active" };
         callSteps.set(f.callId, s);
+        callOwners.set(f.callId, t);
         t.steps.push(s);
         const n = base(f.name);
         // One normalised view of the arguments for every card built below, so a
         // wrapped call (`{ id, args:{…} }`) reads exactly like a flat one.
         const ca = normalizeArgs(f.args);
         if (n === "connect_app") t.cards.push({ kind: "widget", id: f.callId, name: "connect_app", data: { apps: [{ id: ca.app, name: ca.app }], title: ca.reason || "Connect an account" } });
-        if (n.includes("ask_user"))
-          t.cards.push({
+        if (n.includes("ask_user")) {
+          const card: Extract<Card, { kind: "question" }> = {
             kind: "question",
             id: f.callId,
             question: firstText(ca.question, ca.text, ca.prompt),
             options: (Array.isArray(ca.options) ? ca.options : []).map((o) => firstText(o)).filter(Boolean).slice(0, 8),
             allowFreeText: !!ca.allow_free_text,
             answered: false,
-          });
+          };
+          t.cards.push(card);
+          questionCards.push(card);
+        }
         if (n.includes("create_task"))
           t.cards.push({ kind: "task", id: f.callId, title: firstText(ca.title, ca.name, ca.task), dueAt: ca.due_at || null, taskKind: firstText(ca.kind, ca.task_kind) || "task" });
         if (d.kind === "edit" && !n.includes("edit") && !n.includes("patch")) {
@@ -585,7 +651,10 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         break;
       }
       case "result": {
-        const t = agent();
+        // The card belongs to the turn that made the call, even if that
+        // turn already closed; only an ownerless result (its call fell
+        // outside the loaded window) opens/uses the current turn.
+        const t = callOwners.get(f.callId) ?? agent(undefined, f.id);
         const s = callSteps.get(f.callId);
         if (s) s.status = f.ok ? "done" : "error";
         const p = payloadOf(f.result);
@@ -638,13 +707,13 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
             const i = t.cards.findIndex((c) => c.id === card.id);
             if (i >= 0) t.cards[i] = card;
             else t.cards.push(card);
-            if (p.widget === "computer") computerTurn = cur;
+            if (p.widget === "computer") computerTurn = t;
           }
         }
         break;
       }
       case "plan": {
-        applyPlan(agent(), f.title, f.steps);
+        applyPlan(agent(undefined, f.id), f.title, f.steps);
         break;
       }
       case "progress": {
@@ -666,8 +735,8 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         close(false);
         break;
       case "error":
-        finishedTurns.add(agent());
-        agent().error = f.message;
+        finishedTurns.add(agent(undefined, f.id));
+        agent(undefined, f.id).error = f.message;
         close(false);
         break;
     }

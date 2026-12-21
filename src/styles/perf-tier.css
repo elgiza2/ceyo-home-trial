@@ -87,7 +87,7 @@ html[data-perf="low"] video[data-decorative="true"] {
   .liquid-glass-button, .liquid-glass-input, .liquid-glass-milk, .liquid-glass-pill,
   .liquid-glass-pro, .liquid-glass-strong, .liquid-glass-subtle, .lumina-glass,
   .mobile-header-glass-pill, .mobile-more-glass-item, .mobile-plus-glass-menu {
-    backdrop-filter: blur(10px) saturate(1.25) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(1.25) !important;
+    backdrop-filter: blur(8px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
   }
 }

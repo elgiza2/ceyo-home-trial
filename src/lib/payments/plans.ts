@@ -8,6 +8,22 @@ export const PLAN_PRICES: Record<Tier, Partial<Record<BillingInterval, number>>>
   ultra: { monthly: 120, yearly: 999 },
 };
 
+/** Egypt local pricing (EGP, charged through Kashier): plans start at
+ * EGP 350/month for Plus; Pro/Ultra keep the same 3x/6x steps as USD and
+ * yearly is 10 monthly payments. Fixed pounds, never FX-converted. */
+export const EGYPT_PLAN_PRICES_EGP: Record<Tier, Partial<Record<BillingInterval, number>>> = {
+  plus: { monthly: 350, yearly: 3500 },
+  pro: { monthly: 1050, yearly: 10500 },
+  ultra: { monthly: 2100, yearly: 21000 },
+};
+
+/** Fixed EGP price for an Egyptian buyer, or null when not sold. */
+export function egyptPriceOf(tier: string, interval: string): number | null {
+  const row = EGYPT_PLAN_PRICES_EGP[tier as Tier];
+  const value = row?.[interval as BillingInterval];
+  return typeof value === "number" ? value : null;
+}
+
 /** 7-day free Plus trial, web-only in v1, with no card linking at any point during
  * the trial. Full Plus limits apply; converting uses the existing first-month
  * promotion below (50% off $20 = $10 on Kashier), never a second discount. */
@@ -73,21 +89,4 @@ export const playGiftProductId = (tier: Tier, interval: BillingInterval) => `cey
 export function promotionalPrice(fullPrice: number, discountPercent: number): number {
   if (!Number.isFinite(fullPrice) || fullPrice < 0 || ![0, 50].includes(discountPercent)) throw new Error("Invalid subscription promotion");
   return Math.round(fullPrice * (100 - discountPercent)) / 100;
-}
-
-
-/** Egypt (Kashier/EGP) local pricing — ceyo-egypt-pricing-350.
- * Fixed Egyptian-pound prices, NOT an FX conversion of the USD list:
- * Plus 350 EGP/month, Pro 1,050, Ultra 2,100; yearly = 10 monthly payments. */
-export const EGYPT_PLAN_PRICES_EGP: Record<Tier, Partial<Record<BillingInterval, number>>> = {
-  plus: { monthly: 350, yearly: 3500 },
-  pro: { monthly: 1050, yearly: 10500 },
-  ultra: { monthly: 2100, yearly: 21000 },
-};
-
-/** Egypt EGP price for a tier/interval, or null when not sold. */
-export function egyptPriceOf(tier: string, interval: string): number | null {
-  const row = EGYPT_PLAN_PRICES_EGP[tier as Tier];
-  const value = row?.[interval as BillingInterval];
-  return typeof value === "number" ? value : null;
 }

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { AlertTriangle, UserRoundX } from "lucide-react";
 import { t as authT, translateAuthError } from "@/lib/authI18n";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { withTimeout } from "@/lib/chat/chatStability";
 import { SubShell, SubSection, SubCard } from "@/components/settings/SubShell";
 import ProfileGlassShell, {
   GlassSection,
@@ -48,7 +49,7 @@ const DeleteAccountPage = () => {
     try {
       await deleteAccount({ data: { confirmation: confirmText, ...(needsPassword ? { password } : {}) } });
       toast.success("Your account has been deleted.");
-      await supabase.auth.signOut();
+      await withTimeout(supabase.auth.signOut(), 10_000, "Sign-out timed out").catch(() => undefined);
       navigate("/auth");
     } catch (error: any) {
       toast.error(userErrorText(error, "Could not delete your account. Please try again."));

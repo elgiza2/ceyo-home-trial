@@ -25,7 +25,7 @@ describe("PreviewGlassBar (direction 2, one line)", () => {
     );
     expect(screen.getByTestId("preview-glass-bar")).toBeInTheDocument();
     expect(screen.getAllByText("cat.png")[0]).toBeInTheDocument();
-    expect(screen.getByLabelText("Close")).toBeInTheDocument();
+    expect(screen.getByLabelText("Back")).toBeInTheDocument();
     expect(screen.getByLabelText("Download cat.png")).toBeInTheDocument();
     unmount();
     render(

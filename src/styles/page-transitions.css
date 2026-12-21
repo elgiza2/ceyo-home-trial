@@ -349,3 +349,96 @@ html[data-ceyo-shell="android"] .ag-media a {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* Android shell animation ANR (Dec 21 2026, 1.7.6 phone test): the
+   smooth/perf caps are gated on (hover:none)+(pointer:coarse) or
+   data-perf=low, but emulators and keyboard/tablet phones report a
+   fine pointer and a high tier, so the shell ran desktop-strength
+   effects. Apply the phone caps unconditionally in the shell; the
+   transform float + blink (compositor-cheap live feel) stay. The
+   native shell injects the same rules so they apply before publish. */
+html[data-ceyo-shell="android"] .ag-orb__body { animation: ag-float 4.5s ease-in-out infinite !important; }
+html[data-ceyo-shell="android"] .ag-orb[data-state="sleeping"] .ag-orb__body { animation: ag-breathe 4s ease-in-out infinite !important; }
+html[data-ceyo-shell="android"] .ag-orb[data-state="tool"] .ag-orb__body { animation: ag-work .5s ease-in-out infinite alternate !important; }
+html[data-ceyo-shell="android"] .ag-orb[data-state="talking"] .ag-orb__body { animation: ag-pulse 1.1s ease-in-out infinite !important; }
+html[data-ceyo-shell="android"] .ag-orb[data-state="done"] .ag-orb__body { animation: ag-hop .7s cubic-bezier(.3,1.6,.5,1) 1 !important; }
+html[data-ceyo-shell="android"] .auth-bg,
+html[data-ceyo-shell="android"] .auth-stars,
+html[data-ceyo-shell="android"] .ambient-bg,
+html[data-ceyo-shell="android"] .dark-veil-css,
+html[data-ceyo-shell="android"] .chat-mobile-blue-bg,
+html[data-ceyo-shell="android"] .chat-mobile-blue-bg::before,
+html[data-ceyo-shell="android"] .chat-mobile-blue-bg::after,
+html[data-ceyo-shell="android"] .oil-bg,
+html[data-ceyo-shell="android"] .oil-bg::before,
+html[data-ceyo-shell="android"] .oil-bg::after,
+html[data-ceyo-shell="android"] .ig-call-aurora::after,
+html[data-ceyo-shell="android"] .glow-btn::before,
+html[data-ceyo-shell="android"] .glow-btn::after,
+html[data-ceyo-shell="android"] .cine-orb { animation: none !important; }
+html[data-ceyo-shell="android"] .glow-blob,
+html[data-ceyo-shell="android"] .decorative-glow { display: none !important; }
+html[data-ceyo-shell="android"] .cx-shimmer,
+html[data-ceyo-shell="android"] .cx-label-swap,
+html[data-ceyo-shell="android"] .ng-shimmer-sweep { animation: none !important; }
+html[data-ceyo-shell="android"] .agent-hub,
+html[data-ceyo-shell="android"] .bb-card,
+html[data-ceyo-shell="android"] .bb-page,
+html[data-ceyo-shell="android"] .bb-search,
+html[data-ceyo-shell="android"] .bb-toolbar,
+html[data-ceyo-shell="android"] .cp-top,
+html[data-ceyo-shell="android"] .cx-attachment-backdrop,
+html[data-ceyo-shell="android"] .cx-circle,
+html[data-ceyo-shell="android"] .cx-composer,
+html[data-ceyo-shell="android"] .cx-glass,
+html[data-ceyo-shell="android"] .cx-head,
+html[data-ceyo-shell="android"] .cx-head-actions,
+html[data-ceyo-shell="android"] .cx-head-calls,
+html[data-ceyo-shell="android"] .cx-mentions,
+html[data-ceyo-shell="android"] .cx-persona,
+html[data-ceyo-shell="android"] .cx-sheet-backdrop,
+html[data-ceyo-shell="android"] .cx-sheet-tiles,
+html[data-ceyo-shell="android"] .cx-switch,
+html[data-ceyo-shell="android"] .cx-switcher,
+html[data-ceyo-shell="android"] .glass-input,
+html[data-ceyo-shell="android"] .glass-ios,
+html[data-ceyo-shell="android"] .glass-panel,
+html[data-ceyo-shell="android"] .hub-apps-menu,
+html[data-ceyo-shell="android"] .hub-chat-header,
+html[data-ceyo-shell="android"] .hub-home-bottom,
+html[data-ceyo-shell="android"] .hub-home-header,
+html[data-ceyo-shell="android"] .hub-menu,
+html[data-ceyo-shell="android"] .hub-menu-chev,
+html[data-ceyo-shell="android"] .hub-row-menu,
+html[data-ceyo-shell="android"] .ig-call-pill,
+html[data-ceyo-shell="android"] .ig-call-waiting,
+html[data-ceyo-shell="android"] .ig-float-call,
+html[data-ceyo-shell="android"] .ios-card,
+html[data-ceyo-shell="android"] .ios-fab,
+html[data-ceyo-shell="android"] .ios-glass,
+html[data-ceyo-shell="android"] .ios-glass-strong,
+html[data-ceyo-shell="android"] .liquid-glass,
+html[data-ceyo-shell="android"] .liquid-glass-button,
+html[data-ceyo-shell="android"] .liquid-glass-input,
+html[data-ceyo-shell="android"] .liquid-glass-milk,
+html[data-ceyo-shell="android"] .liquid-glass-pill,
+html[data-ceyo-shell="android"] .liquid-glass-subtle,
+html[data-ceyo-shell="android"] .mobile-plus-glass-menu,
+html[data-ceyo-shell="android"] .pp-action-menu,
+html[data-ceyo-shell="android"] .pp-action-preview,
+html[data-ceyo-shell="android"] .pp-action-scrim,
+html[data-ceyo-shell="android"] .pp-action-time,
+html[data-ceyo-shell="android"] .pp-actions,
+html[data-ceyo-shell="android"] .pp-react-bar,
+html[data-ceyo-shell="android"] .pp-reactions,
+html[data-ceyo-shell="android"] .wt-limited,
+html[data-ceyo-shell="android"] .wt-pro-card {
+  backdrop-filter: blur(8px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+}
+/* Login legal links stay reachable on short screens. */
+html[data-ceyo-shell="android"] .megsy-auth-entry .megsy-auth-legal {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}

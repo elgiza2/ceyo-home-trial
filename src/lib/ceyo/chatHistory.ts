@@ -11,10 +11,10 @@ export function labelSpeakers(text: string) {
  *  it is a session secret and must never re-enter the model's context via
  *  an interrupted-run resume. */
 export function stripLiveBrowserUrl(result: string): string {
-  if (!result.includes("browser_handoff") && !result.includes("internal_browser")) return result;
+  if (!result.includes("browser_handoff") && !result.includes("\"computer\"")) return result;
   try {
     const parsed = JSON.parse(result);
-    if (!parsed || typeof parsed !== "object" || parsed.widget !== "browser_handoff" && parsed.widget !== "internal_browser") return result;
+    if (!parsed || typeof parsed !== "object" || parsed.widget !== "browser_handoff" && parsed.widget !== "computer") return result;
     const { url: _top, data, ...rest } = parsed;
     const { url: _live, ...safeData } = (data ?? {}) as Record<string, unknown>;
     return JSON.stringify({ ...rest, data: safeData });
@@ -44,10 +44,29 @@ export function sanitizeStoredContent(content: string, max = 6000): string {
   return `${clean.slice(0, max - 500)}\n…[earlier message shortened]…\n${clean.slice(-400)}`;
 }
 
-export function normalizeChatHistory(rows: { role: string; content: string; metadata?: unknown }[], opts: { speakerLabels?: boolean } = {}) {
+export function normalizeChatHistory(rows: { id?: string; role: string; content: string; created_at?: string; metadata?: unknown }[], opts: { speakerLabels?: boolean } = {}) {
+  // Canonical order first (newest first, id tie-break — the same key the
+  // chat UI sorts by), so a caller handing over rows in arrival order can
+  // never make the model read the conversation backwards or shuffled.
+  if (rows.length > 1 && rows.every((r) => typeof r.created_at === "string" && r.created_at)) {
+    rows = [...rows].sort((a, b) => b.created_at!.localeCompare(a.created_at!) || String(b.id || "").localeCompare(String(a.id || "")));
+  }
+  // One row per message id: merged/replayed snapshots used to feed the
+  // same old request to the model twice.
+  const seenIds = new Set<string>();
+  rows = rows.filter((row) => !row.id || (!seenIds.has(row.id) && (seenIds.add(row.id), true)));
+  // A still-queued older user message gets its OWN claimed turn later;
+  // folding it into this turn's context made the model answer the backlog
+  // here and again in its own turn. The newest user row is this turn's
+  // trigger and always stays, queued flag or not.
+  const newestUser = rows.find((r) => r.role === "user");
   rows = rows
     // A deleted user message (tombstone) must not re-enter later context.
     .filter((row) => !(row.metadata as { deleted_at?: unknown } | null)?.deleted_at)
+    // A reply still being written is not a finished answer: its partial
+    // text must not re-enter context as if the bot already said it.
+    .filter((row) => !(row.role === "assistant" && (row.metadata as { in_progress?: unknown } | null)?.in_progress === true))
+    .filter((row) => !(row.role === "user" && row !== newestUser && (row.metadata as { queued?: unknown } | null)?.queued === true))
     .filter((row) => !(row.role === "assistant" && FAILURE_NOTE.test((row.content || "").trim())))
     .map((row) => ({ ...row, content: sanitizeStoredContent(row.content || "", row.role === "user" ? 8000 : 6000) }));
   rows = rows.map((row) => {
@@ -77,4 +96,40 @@ export function normalizeChatHistory(rows: { role: string; content: string; meta
     if (i === lastUser && pics.length) return { role: row.role, content: [{ type: "text", text: row.content }, ...pics.map((url) => ({ type: "image_url", image_url: { url } }))] as unknown as string, metadata: row.metadata };
     return { role: row.role, content: pics.length ? `${row.content}\n[${pics.length} photo(s) attached earlier]` : row.content, metadata: row.metadata };
   });
+}
+
+export type TurnContextRow = { id: string; role: string; content: string; created_at: string; metadata?: unknown };
+
+/**
+ * Rows that form ONE turn's context, bound to the trigger actually being
+ * answered. Rows are newest-first (as loaded).
+ *
+ * - With a persisted checkpoint summary, rows at/before the checkpoint are
+ *   already inside the summary and must not be re-sent under it — the old
+ *   "empty after checkpoint ⇒ full history" fallback duplicated the whole
+ *   conversation. The trigger itself always stays: a queued message can
+ *   predate a checkpoint saved mid-run, and dropping it would leave the
+ *   model with a summary and no current request.
+ * - An explicit trigger older than the newest user message (queued turn)
+ *   truncates everything after it: later messages get their own turns.
+ *   Without an explicit trigger the newest user message is the trigger
+ *   and rows after it (a background result that just landed) stay context.
+ */
+export function selectTurnContextRows<T extends TurnContextRow>(
+  rows: T[],
+  opts: { summary?: string; summaryAt?: string; triggerMessageId?: string },
+): { rows: T[]; trigger: T | undefined; latestUser: T | undefined } {
+  const alive = (r: T) => r.role === "user" && !(r.metadata as { deleted_at?: unknown } | null)?.deleted_at;
+  const latestUser = rows.find(alive);
+  const explicit = opts.triggerMessageId ? rows.find((r) => r.id === opts.triggerMessageId && alive(r)) : undefined;
+  const trigger = explicit || latestUser;
+  let selected = rows;
+  if (opts.summary && opts.summaryAt) {
+    const at = opts.summaryAt;
+    selected = selected.filter((r) => r.created_at > at || r.id === trigger?.id);
+  }
+  if (explicit && latestUser && explicit.id !== latestUser.id) {
+    selected = selected.filter((r) => r.created_at < explicit.created_at || r.id === explicit.id);
+  }
+  return { rows: selected, trigger, latestUser };
 }

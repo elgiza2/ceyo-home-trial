@@ -38,7 +38,7 @@ import { useNavigate } from "react-router-dom";
 import { agentApi, type AgentInfo } from "@/lib/agentsky/client";
 import { refreshSessions, workspace } from "@/lib/agentsky/store";
 import { useAgentSession } from "@/hooks/useAgentSession";
-import { MediaCard, PlanCard, TaskCard, VideoProposalCard } from "@/components/agent/Cards";
+import { MediaCard, TaskCard, VideoProposalCard } from "@/components/agent/Cards";
 import { InteractiveCard } from "@/components/agent/InteractiveCard";
 import { sanitizeInteractiveCard, cardActionMessage } from "@/lib/ceyo/interactiveCard";
 import { calls } from "@/lib/calls/callStore";
@@ -91,6 +91,7 @@ type Bubble = {
   role: "user" | "agent";
   text: string;
   at?: string;
+  atMs?: number;
   speaker?: AgentInfo;
   turn: any;
   partIndex: number;
@@ -105,19 +106,18 @@ type Bubble = {
   foldedAcks?: number;
 };
 
-function fmtTime(at?: string) {
-  if (!at) return "";
-  const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function fmtTime(atMs?: number) {
+  if (atMs === undefined || Number.isNaN(atMs)) return "";
+  return new Date(atMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function Highlight({ text, q }: { text: string; q: string }): ReactNode {
+const Highlight = memo(function Highlight({ text, q }: { text: string; q: string }): ReactNode {
   if (!q) return text.split(/(https?:\/\/[^\s<>]+)/g).map((part, index) => /^https?:\/\//.test(part) ? <ChatLink key={index} href={part}>{part}</ChatLink> : part);
   const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig"));
   return parts.map((p, i) => (p.toLowerCase() === q.toLowerCase() ? <mark key={i}>{p}</mark> : p));
-}
+});
 
-export function Composer({
+function ComposerInner({
   lang,
   placeholder,
   queue,
@@ -292,6 +292,10 @@ export function Composer({
   );
 }
 
+// Streaming re-renders HubChat per frame; the composer (textarea, attach
+// menu, recorder) must not follow unless its own props actually change.
+export const Composer = memo(ComposerInner);
+
 // Warm the voice-call chunk + catalogue while the chat is open so a call
 // tap starts instantly (Phase 4). Idle-scheduled inside preloadCall.
 if (typeof window !== "undefined") {
@@ -381,7 +385,7 @@ export function HubChat({
     setToast(null);
   }, [toast]);
 
-  const lastAgent = useMemo(() => [...s.turns].reverse().find((t) => t.type === "agent") as AgentTurn | undefined, [s.turns]);
+  const lastAgent = useMemo(() => { for (let i = s.turns.length - 1; i >= 0; i--) if (s.turns[i].type === "agent") return s.turns[i] as AgentTurn; return undefined; }, [s.turns]);
   const orb = orbStateFor(lastAgent, s.running);
   // Own notifications at the chat level, where real steps and the final answer are available.
   const nativeTurn = useRef<{ turnId: string; shown: boolean; key: string } | null>(null);
@@ -470,21 +474,22 @@ export function HubChat({
     return () => { el.removeEventListener("scroll", onScroll); el.removeEventListener("touchstart", onTouchStart); el.removeEventListener("touchmove", onTouchMove); el.removeEventListener("wheel", onWheel); };
   }, []);
   const followRaf = useRef(0);
-  useLayoutEffect(() => {
+  const scheduleFollow = useCallback(() => {
     const el = scroller.current;
     if (!el || !pinnedRef.current || followRaf.current) return;
     // One scroll per frame while streaming: tokens can land many times a
-    // frame and each instant jump read as jitter.
+    // frame and each instant jump read as jitter (and forced a layout).
     followRaf.current = requestAnimationFrame(() => { followRaf.current = 0; if (pinnedRef.current) el.scrollTop = el.scrollHeight; });
-  }, [s.turns, s.queue]);
+  }, []);
+  useLayoutEffect(() => { scheduleFollow(); }, [s.turns, s.queue, scheduleFollow]);
   useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => { if (pinnedRef.current) el.scrollTop = el.scrollHeight; });
+    const ro = new ResizeObserver(() => scheduleFollow());
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => ro.disconnect();
-  }, [s.turns.length === 0]);
+  }, [s.turns.length === 0, scheduleFollow]);
   // Keyboard: track the visual viewport so the composer sits right above it
   // (iOS overlays the keyboard; 100dvh alone leaves the composer hidden),
   // and publish the real composer height so messages clear it exactly.
@@ -493,9 +498,12 @@ export function HubChat({
     if (!section) return;
     const vv = window.visualViewport;
     let lastH = vv?.height || window.innerHeight;
+    let appliedH = 0;
     const apply = () => {
       const h = vv?.height || window.innerHeight;
-      section.style.setProperty("--cx-vvh", `${h}px`);
+      // visualViewport scroll fires constantly on iOS; writing the same
+      // custom property each time invalidated style for the whole chat.
+      if (h !== appliedH) { appliedH = h; section.style.setProperty("--cx-vvh", `${h}px`); }
       const el = scroller.current;
       if (el && Math.abs(h - lastH) > 40) {
         // Keyboard opened/closed: glued readers stay at the newest message,
@@ -514,15 +522,18 @@ export function HubChat({
     const wrap = section.querySelector(".cx-composer-wrap");
     let ro: ResizeObserver | undefined;
     if (wrap && typeof ResizeObserver !== "undefined") {
+      let composerH = 0;
       ro = new ResizeObserver(() => {
-        section.style.setProperty("--cx-composer-h", `${(wrap as HTMLElement).offsetHeight}px`);
-        const el = scroller.current;
-        if (el && pinnedRef.current) el.scrollTop = el.scrollHeight;
+        const h = (wrap as HTMLElement).offsetHeight;
+        if (h === composerH) return;
+        composerH = h;
+        section.style.setProperty("--cx-composer-h", `${h}px`);
+        scheduleFollow();
       });
       ro.observe(wrap);
     }
     return () => { vv?.removeEventListener("resize", apply); vv?.removeEventListener("scroll", apply); window.removeEventListener("orientationchange", apply); ro?.disconnect(); };
-  }, [findOpen]);
+  }, [findOpen, scheduleFollow]);
   useEffect(() => { if (!demo && !s.running) void refreshSessions(); }, [s.running, demo]);
   useEffect(() => {
     // Refresh once when returning to the tab instead of polling every few seconds.
@@ -586,8 +597,9 @@ export function HubChat({
   useEffect(() => {
     if (demo || !sessionId) { setBgJob(false); return; }
     let alive = true;
+    const dbPromise = import("@/integrations/supabase/legacyClient");
     const check = async () => {
-      const { supabase: legacyDb } = await import("@/integrations/supabase/legacyClient");
+      const { supabase: legacyDb } = await dbPromise;
       const { data } = await legacyDb.from("agent_jobs").select("id").eq("conversation_id", sessionId).in("status", ["queued", "running"]).limit(1);
       if (alive) setBgJob(Boolean(data?.length));
     };
@@ -637,20 +649,26 @@ export function HubChat({
         if (/^\[reacted \S+ to: /.test(turn.text || "")) return;
         lastAt = turn.at || lastAt;
         const messageId = demo ? undefined : turn.messageId || turn.id;
-        out.push({ key: turn.id, turnId: turn.id, role: "user", text: turn.text, at: turn.at, turn, partIndex: 0, lastPart: true, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, delivery: turn.delivery, edited: turn.edited, deleted: turn.deleted });
+        out.push({ key: turn.id, turnId: turn.id, role: "user", text: turn.text, at: turn.at, atMs: turn.at ? Date.parse(turn.at) : undefined, turn, partIndex: 0, lastPart: true, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, delivery: turn.delivery, edited: turn.edited, deleted: turn.deleted });
         return;
       }
       const parsed = group ? groupTranscript(turn.text || "") : (turn.messages?.length ? turn.messages : [turn.text || ""]).map((text: string) => ({ speaker: "", text }));
       const parts = parsed.length ? parsed : [{ speaker: "", text: "" }];
       // The bot can react to the user's message by starting its reply with [[react:EMOJI]].
-      const lastUser = [...out].reverse().find((o) => o.role === "user");
+      let lastUser: Bubble | undefined;
+      for (let k = out.length - 1; k >= 0; k--) if (out[k].role === "user") { lastUser = out[k]; break; }
       parts.forEach((part) => {
-        part.text = part.text.replace(/\[\[react:\s*([^\]\s]{1,8})\s*\]\]\s*/g, (_m, e: string) => { if (lastUser) botReacts[lastUser.key] = e; return ""; });
+        // Fast path: most replies carry no react marker; skip the regex
+        // pass over the full text on every stream flush.
+        if (part.text.includes("[[react:")) {
+          part.text = part.text.replace(/\[\[react:\s*([^\]\s]{1,8})\s*\]\]\s*/g, (_m, e: string) => { if (lastUser) botReacts[lastUser.key] = e; return ""; });
+        }
       });
       parts.forEach((part, partIndex) => {
         const speaker = group && part.speaker ? agents.find((a) => group.memberIds.includes(a.id) && a.name === part.speaker) : undefined;
         const messageId = demo ? undefined : turn.messageId;
-        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at: turn.at || lastAt, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(turn.cards?.length) });
+        const at = turn.at || lastAt;
+        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at, atMs: at ? Date.parse(at) : undefined, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(turn.cards?.length) });
       });
     });
     // Existing ack floods collapse to one bubble so the real chat is visible again.
@@ -658,6 +676,17 @@ export function HubChat({
     return visible.map((b) => folded.has(b) ? { ...b, foldedAcks: folded.get(b) } : b);
   }, [s.turns, group, agents, agent, demo, ar, firstMessage, sessionId, pinOverrides]);
   const lastAgentIndex = (() => { for (let k = bubbles.length - 1; k >= 0; k--) if (bubbles[k].role === "agent") return k; return -1; })();
+  // Per-bubble lookups computed once per list change, not once per bubble
+  // per render (the old slice/reverse/find inside the row map was O(n^2)
+  // and agents.map allocated a fresh array for every voice bubble).
+  const lastUserBefore = useMemo(() => {
+    const arr: (Bubble | undefined)[] = new Array(bubbles.length);
+    let last: Bubble | undefined;
+    bubbles.forEach((b, i) => { arr[i] = last; if (b.role === "user") last = b; });
+    return arr;
+  }, [bubbles]);
+  const agentIds = useMemo(() => agents.map((a) => a.id), [agents]);
+  const composerMembers = useMemo(() => (group ? agents.filter((a) => group.memberIds.includes(a.id)) : undefined), [group, agents]);
   useEffect(() => {
     if (s.loading) return;
     if (seenBubbleKeys.current === null) seenBubbleKeys.current = new Set(bubbles.map((b) => b.key));
@@ -674,6 +703,10 @@ export function HubChat({
     });
   }, [bubbles]);
 
+  const pinnedMessages = useMemo(
+    () => pinnedBubbles.map((bubble) => ({ key: bubble.key, text: bubble.text, speaker: bubble.role === "agent" ? bubble.speaker?.name || title : undefined })),
+    [pinnedBubbles, title],
+  );
   const openPinned = (key: string) => {
     pinnedRef.current = false;
     const idx = bubbles.findIndex((b) => b.key === key);
@@ -695,8 +728,13 @@ export function HubChat({
     }
   };
 
+  const pinnedHandlers = useRef({ openPinned, togglePin, bubbles });
+  pinnedHandlers.current = { openPinned, togglePin, bubbles };
+  const openPinnedCb = useCallback((key: string) => pinnedHandlers.current.openPinned(key), []);
+  const unpinCb = useCallback((key: string) => { const bubble = pinnedHandlers.current.bubbles.find((item) => item.key === key); if (bubble) void pinnedHandlers.current.togglePin(bubble); }, []);
+
   const q = findQuery.trim();
-  const matches = useMemo(() => (q ? bubbles.filter((b) => b.text.toLowerCase().includes(q.toLowerCase())).map((b) => b.key) : []), [bubbles, q]);
+  const matches = useMemo(() => { const ql = q.toLowerCase(); return q ? bubbles.filter((b) => b.text.toLowerCase().includes(ql)).map((b) => b.key) : []; }, [bubbles, q]);
   useEffect(() => { setFindIdx(matches.length ? matches.length - 1 : 0); }, [q, matches.length]);
   const lastFindScroll = useRef("");
   useEffect(() => {
@@ -720,10 +758,15 @@ export function HubChat({
   const winRef = useRef(win);
   winRef.current = win;
   const expandPreserve = useRef<{ height: number; top: number; anchorId: string | null; anchorOffset: number } | null>(null);
+  const expandingRef = useRef(false);
   const expandWindow = useCallback(() => {
     const el = scroller.current;
     const start = windowStartRef.current;
-    if (!el || start <= 0) return;
+    // One window per restore cycle: scroll events at the top otherwise
+    // fired expand repeatedly before the prepend settled, mounting the
+    // whole history at once and overwriting the anchor each time.
+    if (!el || start <= 0 || expandingRef.current) return;
+    expandingRef.current = true;
     // Anchor on the first rendered bubble, not total height: late-loading
     // images/widgets above it change scrollHeight after the prepend and a
     // height-diff restore then lands in the wrong place.
@@ -736,6 +779,7 @@ export function HubChat({
     setWin({ key: scrollKey, start: expandWindowStart(start) });
   }, [scrollKey]);
   useLayoutEffect(() => {
+    expandingRef.current = false;
     const el = scroller.current;
     const keep = expandPreserve.current;
     if (!el || !keep) return;
@@ -753,7 +797,7 @@ export function HubChat({
       if (Math.abs(el.scrollTop - settledTop) <= 2 && !pinnedRef.current) settledTop = restore();
     }, ms));
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [windowStart]);
+  }, [windowStart, scrollKey]);
   // A new message while reading history must not slide the render window:
   // initialWindowStart grows with the list and would drop the bubbles at
   // the top of the DOM, collapsing scrollHeight under the reader.
@@ -795,8 +839,7 @@ export function HubChat({
     const st: "thinking" | "tool" | "talking" = orb === "tool" ? "tool" : orb === "talking" ? "talking" : "thinking";
     if (!group) return [{ bot: agent, state: (live ? st : "thinking") as "thinking" | "tool" | "talking" }];
     const coord = agents.find((a) => a.id === group.coordinatorId) || agent;
-    const parts = live ? groupTranscript(live.text || "") : [];
-    const last = parts[parts.length - 1]?.speaker;
+    const last = live ? lastSpeakerName(live.text || "") : undefined;
     const speaker = last ? agents.find((a) => group.memberIds.includes(a.id) && a.name === last) : undefined;
     if (!speaker) return [{ bot: coord, state: (live ? st : "thinking") as "thinking" | "tool" | "talking" }];
     return [{ bot: speaker, state: st }];
@@ -853,6 +896,31 @@ export function HubChat({
   const chatError = s.error || lastAgent?.error;
   const decorateAnswer = useCallback((children: ReactNode) => mentionify(children, group, agents), [group, agents]);
   const sendAnswer = useCallback((text: string) => { void s.send(text); }, [s.send]);
+  // Stable composer props so memo(Composer) can skip stream-frame renders.
+  const liveRef = useRef({ sessionId, demo, group, agents, agent, s, startConversation });
+  liveRef.current = { sessionId, demo, group, agents, agent, s, startConversation };
+  const composerSend = useCallback((text: string, origin?: RecordingOrigin, images?: string[]) => {
+    followLatest(); setSelectable(null);
+    const v = liveRef.current;
+    if (!v.sessionId && !v.demo) void v.startConversation(text, origin, images);
+    else v.s.send(text, images || [], origin);
+  }, []);
+  const composerCall = useCallback(() => {
+    const v = liveRef.current;
+    unlockCallAudio(); setMenuOpen(false);
+    const coord = v.group ? (v.agents.find((a) => a.id === v.group!.coordinatorId && v.group!.memberIds.includes(a.id)) || v.agents.find((a) => v.group!.memberIds.includes(a.id)) || v.agent) : v.agent;
+    calls.start({ kind: "voice", agent: coord, agentIds: v.group ? v.group.memberIds : v.agents.map((a) => a.id), conversationId: v.sessionId, groupId: v.group?.id ?? null });
+    try { navigator.vibrate?.(15); } catch {}
+  }, []);
+  const composerConnect = useCallback(() => nav("/settings/apps"), [nav]);
+  const cancelReply = useCallback(() => setReplyTo(null), []);
+  const unqueueCb = useCallback((id: string) => liveRef.current.s.unqueue(id), []);
+  const jumpLatest = useCallback(() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, []);
+  const latestAbove = useMemo(
+    () => (empty ? false : <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={jumpLatest} />),
+    [empty, ar, jumpLatest],
+  );
+  const todayStr = new Date().toDateString();
 
   return (
     <section ref={sectionRef} className="cx-chat" data-has-pins={pinnedBubbles.length > 0 || undefined} aria-label={`${title} conversation`}>
@@ -875,12 +943,7 @@ export function HubChat({
         )}
       </div>
 
-      <PinnedMessages
-        messages={pinnedBubbles.map((bubble) => ({ key: bubble.key, text: bubble.text, speaker: bubble.role === "agent" ? bubble.speaker?.name || title : undefined }))}
-        ar={ar}
-        onOpen={openPinned}
-        onUnpin={(key) => { const bubble = bubbles.find((item) => item.key === key); if (bubble) void togglePin(bubble); }}
-      />
+      <PinnedMessages messages={pinnedMessages} ar={ar} onOpen={openPinnedCb} onUnpin={unpinCb} />
 
       {!demo && s.connection !== "online" && (
         <div className="cx-connection" role="status">
@@ -932,7 +995,7 @@ export function HubChat({
               const prev = bubbles[i - 1];
               // The ⋯ menu (copy / report) lives only on the newest assistant message.
               const isLastAgent = b.role === "agent" && i === lastAgentIndex;
-              const showDay = b.at && (!prev?.at || new Date(prev.at).toDateString() !== new Date(b.at).toDateString() || (new Date(b.at).getTime() - new Date(prev.at).getTime()) > 3600_000);
+              const showDay = b.atMs !== undefined && !Number.isNaN(b.atMs) && (prev?.atMs === undefined || Number.isNaN(prev.atMs) || new Date(prev.atMs).toDateString() !== new Date(b.atMs).toDateString() || (b.atMs - prev.atMs) > 3600_000);
               const hit = matches[findIdx] === b.key;
               const handlers = {
                 onPointerDown: (e: React.PointerEvent) => startPress(b, e),
@@ -942,12 +1005,12 @@ export function HubChat({
                 onPointerLeave: cancelPress,
                 onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); cancelPress(); setSheet(b); },
               };
-              const input = bubbles.slice(0, i).reverse().find((item) => item.role === "user");
+              const input = lastUserBefore[i];
               const voiceReply = b.role === "agent" && prefersVoiceReply(input?.turn.voiceOrigin, b.text) && !b.turn.running && !b.turn.error && !b.turn.stopped;
               const speaker = b.speaker || agent;
               const settings = speaker.voiceSettings || voicePreferences[speaker.id] || voiceSettings;
               const reaction = reactions[b.key] || botReacts[b.key];
-              const time = fmtTime(b.at);
+              const time = fmtTime(b.atMs);
               const next = bubbles[i + 1];
               const showAvatar = !next || next.role !== "agent" || (next.speaker || agent).id !== speaker.id;
               const interrupted = isInterruptedReply(b.text);
@@ -955,13 +1018,13 @@ export function HubChat({
               const enter = seenBubbleKeys.current !== null && !seenBubbleKeys.current.has(b.key);
               return (
                 <div key={b.key} id={`cx-${b.key}`} className="cx-row-wrap" data-enter={enter || undefined}>
-                  {showDay && <p className="cx-day">{new Date(b.at || "").toDateString() === new Date().toDateString() ? (ar ? "النهارده " : "Today ") : ""}{time}</p>}
+                  {showDay && <p className="cx-day">{b.atMs !== undefined && new Date(b.atMs).toDateString() === todayStr ? (ar ? "النهارده " : "Today ") : ""}{time}</p>}
                   {b.role === "user" ? (<>
                     <div className="cx-row cx-row-user" {...swipeReply(b.text)}>
                       <div data-no-translate className="cx-bubble cx-bubble-user" data-hit={hit} data-select={selectable === b.key} data-deleted={b.deleted || undefined} data-failed={b.delivery === "failed" || undefined} dir="auto" {...handlers}>
                         {b.deleted ? <span className="cx-deleted">{ar ? "الرسالة دي اتحذفت" : "This message was deleted"}</span> : <>
                         {b.partIndex === 0 && Array.isArray(b.turn.images) && b.turn.images.length > 0 && <span className="cx-user-images">{b.turn.images.map((src: string, k: number) => <button key={k} type="button" className="cx-user-image-btn" aria-label={ar ? "عرض الصورة بالحجم الكامل" : "View image full size"} onClick={() => setUserImageLightbox({ url: src, name: ar ? "صورة" : "Image" })}><RevealImage src={src} alt="" borderRadius={12} /></button>)}</span>}
-                        {b.turn.voiceOrigin === "recording" && b.turn.recordingId ? <VoiceMessage own text={b.text} recordingId={b.turn.recordingId} agentId={agent.id} agentIds={agents.map((a) => a.id)} settings={voiceSettings} ar={ar} /> : b.text.startsWith("> ") ? (() => { const [quote, ...rest] = b.text.split("\n\n"); return <><span className="cx-quote">{quote.slice(2)}</span><Highlight text={rest.join("\n\n")} q={q} /></>; })() : <CollapsibleText text={b.text} ar={ar}><Highlight text={b.text} q={q} /></CollapsibleText>}
+                        {b.turn.voiceOrigin === "recording" && b.turn.recordingId ? <VoiceMessage own text={b.text} recordingId={b.turn.recordingId} agentId={agent.id} agentIds={agentIds} settings={voiceSettings} ar={ar} /> : b.text.startsWith("> ") ? (() => { const [quote, ...rest] = b.text.split("\n\n"); return <><span className="cx-quote">{quote.slice(2)}</span><Highlight text={rest.join("\n\n")} q={q} /></>; })() : <CollapsibleText text={b.text} ar={ar}><Highlight text={b.text} q={q} /></CollapsibleText>}
                         {b.edited && <small className="cx-edited">{ar ? "اتعدلت" : "Edited"}</small>}
                         {reaction && <em className="cx-reaction">{reaction}</em>}
                         </>}
@@ -990,7 +1053,6 @@ export function HubChat({
                       ) : (
                       <ReportTargetScope target={{ messageId: b.messageId, botId: speaker.id, sessionId, excerpt: b.text }}><div className="cx-agent-body">
                         {shouldShowAuthor({ isGroup: Boolean(group), speakerId: speaker.id, prevRole: prev?.role ?? null, prevSpeakerId: prev?.speaker?.id ?? null }) && <span className="cx-author" dir="auto">{b.speaker?.name || title}</span>}
-                        {b.lastPart && b.turn.cards?.filter((c: any) => c.kind === "plan").map((c: any) => <PlanCard key={c.id} title={c.title} steps={c.steps} lang={lang} onRetry={!demo && sessionId ? () => void s.retryReply() : undefined} />)}
                         {b.turn.morning && b.partIndex === 0 ? (
                           <div className="cx-bubble-wrap">
                             <div data-no-translate className="cx-bubble cx-bubble-agent cx-morning-bubble" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
@@ -999,7 +1061,7 @@ export function HubChat({
                                 spokenText={b.turn.morning.spokenText}
                                 voiceReady={b.turn.morning.status === "ready"}
                                 language={b.turn.morning.language}
-                                agentId={speaker.id} agentIds={agents.map((a) => a.id)}
+                                agentId={speaker.id} agentIds={agentIds}
                                 settings={settings} ar={ar} />
                               <FormattedAnswer text={b.text} decorate={decorateAnswer} onSend={sendAnswer} />
                             </div>
@@ -1007,7 +1069,7 @@ export function HubChat({
                           </div>
                         ) : voiceReply && input ? (
                           <div className="cx-bubble-wrap">
-                            <VoiceMessage text={b.text} recordingId={`${input.turn.recordingId || input.turnId}:${b.partIndex}`} agentId={speaker.id} agentIds={agents.map((a) => a.id)} settings={settings} ar={ar} />
+                            <VoiceMessage text={b.text} recordingId={`${input.turn.recordingId || input.turnId}:${b.partIndex}`} agentId={speaker.id} agentIds={agentIds} settings={settings} ar={ar} />
                             {isLastAgent && <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />}
                           </div>
                         ) : b.text && (
@@ -1105,13 +1167,13 @@ export function HubChat({
           placeholder={placeholder}
           queue={s.queue}
           replyTo={replyTo}
-          onCancelReply={() => setReplyTo(null)}
-          onSend={(text, origin, images) => { followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
-          onUnqueue={s.unqueue}
-          onConnect={() => nav("/settings/apps")}
-          above={!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}
-          onCall={() => { unlockCallAudio(); setMenuOpen(false); const coord = group ? (agents.find((a) => a.id === group.coordinatorId && group.memberIds.includes(a.id)) || agents.find((a) => group.memberIds.includes(a.id)) || agent) : agent; calls.start({ kind: "voice", agent: coord, agentIds: group ? group.memberIds : agents.map((a) => a.id), conversationId: sessionId, groupId: group?.id ?? null }); try { navigator.vibrate?.(15); } catch {} }}
-          members={group ? agents.filter((a) => group.memberIds.includes(a.id)) : undefined}
+          onCancelReply={cancelReply}
+          onSend={composerSend}
+          onUnqueue={unqueueCb}
+          onConnect={composerConnect}
+          above={latestAbove}
+          onCall={composerCall}
+          members={composerMembers}
           draftKey={scrollKey}
         />
       )}
@@ -1195,7 +1257,7 @@ function LatestButton({ scroller, sentinel, ar, onJump }: { scroller: React.RefO
     const io = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting), { root, rootMargin: "0px 0px 240px 0px" });
     io.observe(target);
     return () => io.disconnect();
-  });
+  }, [scroller, sentinel]);
   if (!away) return null;
   return <button type="button" className="cx-circle cx-glass cx-latest" aria-label={ar ? "انزل لآخر رسالة" : "Scroll to latest"} onClick={onJump}><ChevronDown size={20} /></button>;
 }
@@ -1209,7 +1271,7 @@ function WorkingStatus({ steps, state, ar, groupName, others }: {
 }) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 1800);
+    const timer = window.setInterval(() => { if (!document.hidden) setTick((value) => value + 1); }, 1800);
     return () => window.clearInterval(timer);
   }, []);
   const label = workingLabel(steps, state, tick, ar);
@@ -1219,6 +1281,22 @@ function WorkingStatus({ steps, state, ar, groupName, others }: {
       <span key={label} className="cx-shimmer cx-label-swap">{label}</span>
     </span>
   );
+}
+
+/** Last [[speaker: Name]] with non-empty text after it — the activity line
+ *  needs only this, not a full groupTranscript split of the streamed text. */
+function lastSpeakerName(text: string): string | undefined {
+  let end = text.length;
+  for (;;) {
+    const open = text.lastIndexOf("[[speaker:", end - 1);
+    if (open < 0) return undefined;
+    const close = text.indexOf("]]", open);
+    if (close < 0 || close - open > 100) { end = open; continue; }
+    const name = text.slice(open + 10, close).trim();
+    if (!name || name.includes("\n")) { end = open; continue; }
+    if (text.slice(close + 2, end).trim()) return name;
+    end = open;
+  }
 }
 
 function mentionify(children: ReactNode, group: AgentGroup | undefined, agents: AgentInfo[]): ReactNode {

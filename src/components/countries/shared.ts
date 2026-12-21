@@ -34,7 +34,22 @@ export function headline(d: CountryData, tag = "em") {
   return a && h.includes(a) ? h.replace(a, `<${tag}>${a}</${tag}>`) : h;
 }
 
-export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, egp: EGYPT_PLAN_PRICES_EGP[tier].monthly ?? 0, egpYearly: EGYPT_PLAN_PRICES_EGP[tier].yearly ?? 0, popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier] }));
+/** Monthly plans for a country page. Egypt pays the fixed local price
+ * (Plus EGP 350/month via Kashier, from plans.ts — never FX-converted);
+ * every other country sees the USD catalogue price. */
+export function plansFor(code: string, lang = "en") {
+  const egypt = code.toLowerCase() === "eg";
+  return (["plus", "pro", "ultra"] as const).map((tier) => {
+    const price = (egypt ? EGYPT_PLAN_PRICES_EGP[tier].monthly : PLAN_PRICES[tier].monthly) ?? 0;
+    return {
+      tier, name: tier[0].toUpperCase() + tier.slice(1), price,
+      currency: egypt ? "EGP" : "USD",
+      display: egypt ? (lang === "ar" ? `${price} جنيه` : `EGP ${price}`) : `$${price}`,
+      popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier],
+    };
+  });
+}
+export const PLANS = plansFor("us");
 
 /** Per-plan daily token limit, in the page's own language (English when untranslated). */
 const DAILY_TOKENS: Record<string, string> = {
@@ -89,23 +104,37 @@ const PRICING_TEXT: Record<string, string> = {
   sw: "Anza bure, bila kadi. Mipango ya kulipia hutoa matumizi zaidi ya kila siku: Plus $20, Pro $60 na Ultra $120 kwa mwezi.",
   so: "Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay bixiyaan isticmaal maalinle oo badan: Plus $20, Pro $60 iyo Ultra $120 bishii.",
 };
-export const pricingText = (lang: string) => PRICING_TEXT[lang] ?? PRICING_TEXT.en; export const EGYPT_PRICING_TEXT = "ابدأ مجانًا من غير بطاقة. أسعار المصريين بالجنيه: Plus 350 جنيه شهريًا (3,500 جنيه سنويًا)، وPro 1,050 جنيه شهريًا (10,500 جنيه سنويًا)، وUltra 2,100 جنيه شهريًا (21,000 جنيه سنويًا). السنوي بسعر 10 شهور، والدفع بالجنيه عبر كاشير.";
+/** Egypt's fixed local prices in words (Plus 350 / Pro 1,050 / Ultra 2,100 EGP). */
+const EGYPT_PRICING_TEXT: Record<string, string> = {
+  en: `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
+  ar: `ابدأ مجانًا من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
+};
+export const pricingText = (lang: string, code = "") =>
+  code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
 
-/** Stale generated copy: cancelled 3-day trial and/or token wording with the numbers stripped. */
-const STALE_PRICING = /3[- ]day|3 maalmood|3 أيام|٣ أيام|tokens? (a|per) day|daily tokens|توكن في اليوم|jetons par jour|tokens al día|токенов в день|Token pro Tag|up to\s+(daily\s+)?tokens|with up to\s+tokens/i;
+/** Stale generated copy: cancelled 3-day trial and/or token wording/numbers. */
+const STALE_PRICING = /3[- ]day|three[- ]day|3 maalmood|3 أيام|٣ أيام|tokens? (a|per) day|daily tokens|توكن في اليوم|jetons par jour|tokens al día|токенов в день|Token pro Tag|up to\s+(daily\s+)?tokens|with up to\s+tokens|\b\d[\d,]*\s*(?:k\s*)?tokens?\b/i;
 
 /** Returns a copy with every stale pricing/trial field replaced by correct public copy.
- *  Applied at serve time so all country pages (visible text + FAQ JSON-LD) stay truthful
- *  even though the generated data files still contain the old wording. */
+ *  Applied at serve time so all country pages (visible text, meta description and
+ *  FAQ JSON-LD) stay truthful even though the generated data files still contain
+ *  the old wording. Every copy field is walked — description/sub/manifesto/uses/
+ *  chapters included — not only faq/steps/highlights/ui. Identity and asset
+ *  fields (code/lang/dir/flag/images/landmarks) are never rewritten. */
 export function cleanCountryData(d: CountryData): CountryData {
-  const fix = (v: string) => (d.code === "eg" && (STALE_PRICING.test(v) || /\$20|20 دولار|\$60|\$120/.test(v)) ? EGYPT_PRICING_TEXT : STALE_PRICING.test(v) ? pricingText(d.lang) : v);
-  return {
-    ...d,
-    faq: d.faq.map((f) => ({ q: f.q, a: fix(f.a) })),
-    steps: d.steps.map((s) => ({ t: s.t, d: fix(s.d) })),
-    highlights: d.highlights.map(fix),
-    ui: { ...d.ui, pricingBody: d.code === "eg" ? EGYPT_PRICING_TEXT : fix(d.ui?.pricingBody ?? ""), ctaBody: fix(d.ui?.ctaBody ?? "") },
+  const fix = (v: string) => (STALE_PRICING.test(v) ? pricingText(d.lang, d.code) : v);
+  const walk = (v: unknown): unknown => {
+    if (typeof v === "string") return fix(v);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
   };
+  const { code, lang, dir, flag, images, landmarks, ...copy } = d;
+  const cleaned = { code, lang, dir, flag, images, landmarks, ...(walk(copy) as Omit<CountryData, "code" | "lang" | "dir" | "flag" | "images" | "landmarks">) };
+  // Egypt's page must state the fixed local price above the plan cards too,
+  // not only in the cards/FAQ (the generated copy carries no local price).
+  if (code.toLowerCase() === "eg") cleaned.ui = { ...cleaned.ui, pricingBody: pricingText(lang, code) };
+  return cleaned;
 }
 
 export function startFreeText(lang: string): string {
@@ -130,7 +159,7 @@ export function pageHead(d: CountryData, origin: string, path: string, scriptFam
   const image = d.images[0]?.src;
   const ld = [
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", url, inLanguage: d.lang, areaServed: { "@type": "Country", name: d.nameEn },
-      description: d.description, offers: PLANS.map((p) => ({ "@type": "Offer", name: p.name, price: d.code === "eg" ? p.egp : p.price, priceCurrency: d.code === "eg" ? "EGP" : "USD" })) },
+      description: d.description, offers: plansFor(d.code, d.lang).map((p) => ({ "@type": "Offer", name: p.name, price: p.price, priceCurrency: p.currency })) },
     { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: d.lang, mainEntity: d.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: origin + "/" }, { "@type": "ListItem", position: 2, name: d.name, item: url }] },
   ];
@@ -154,7 +183,7 @@ export function doc(ctx: Ctx, css: string, body: string, js = "") {
 /** Footer: every country (in its own language) and every comparison page. */
 export function footer(ctx: Ctx, cls = "ft") {
   const { d } = ctx;
-  return `<footer class="${cls}"><div class="ft-top"><a class="ft-brand" href="/">Ceyo — personal AI agents</a><nav><a href="#uses">${esc(ui(d, "features", "Features"))}</a><a href="#pricing">${esc(ui(d, "pricing", "Pricing"))}</a><a href="#faq">${esc(ui(d, "faq", "FAQ"))}</a><a href="/compare">${esc(ui(d, "compare", "Compare"))}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div>${ctx.links}<div class="ft-links"><h4>Listed on</h4><div><a href="https://toolpilot.ai" target="_blank" rel="noopener">Toolpilot</a><a href="https://www.aitoolzdir.com" target="_blank">AI Toolz Dir</a><a href="https://aihustle.tools" target="_blank" rel="noopener">AI Hustle</a></div></div><p class="ft-c">© 2026 Ceyo · ${esc(ui(d, "rights", "All rights reserved"))}</p></footer>`;
+  return `<footer class="${cls}"><div class="ft-top"><a class="ft-brand" href="/">Ceyo</a><nav><a href="#uses">${esc(ui(d, "features", "Features"))}</a><a href="#pricing">${esc(ui(d, "pricing", "Pricing"))}</a><a href="#faq">${esc(ui(d, "faq", "FAQ"))}</a><a href="/compare">${esc(ui(d, "compare", "Compare"))}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div>${ctx.links}<div class="ft-links"><h4>Listed on</h4><div><a href="https://toolpilot.ai" target="_blank" rel="noopener">Toolpilot</a><a href="https://www.aitoolzdir.com" target="_blank">AI Toolz Dir</a><a href="https://aihustle.tools" target="_blank" rel="noopener">AI Hustle</a></div></div><p class="ft-c">© 2026 Ceyo by Megsy · ${esc(ui(d, "rights", "All rights reserved"))}</p></footer>`;
 }
 
 const hexRgb = (h: string) => { const m = /^#?([0-9a-f]{6})$/i.exec((h || "").trim()); const n = m ? parseInt(m[1], 16) : 0x5b7cf0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

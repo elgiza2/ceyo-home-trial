@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Shield, X, Check, Loader2, ExternalLink } from "lucide-react";
 import { m as motion } from "framer-motion";
+import { withTimeout } from "@/lib/chat/chatStability";
 
 export default function OAuthAuthorizePage() {
   const [searchParams] = useSearchParams();
@@ -26,11 +27,14 @@ export default function OAuthAuthorizePage() {
 
   useEffect(() => {
     const init = async () => {
+     try {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await withTimeout(supabase.auth.getSession(), 15_000, "Loading timed out");
       if (!session) {
-        const returnUrl = window.location.href;
+        // Relative path only: AuthPage rejects absolute redirect URLs, so a
+        // full href would drop the user on home instead of back here.
+        const returnUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
         navigate(`/auth?redirect=${encodeURIComponent(returnUrl)}`);
         return;
       }
@@ -42,9 +46,9 @@ export default function OAuthAuthorizePage() {
         return;
       }
 
-      const { data, error: fetchError } = await supabase.functions.invoke("oauth-authorize", {
+      const { data, error: fetchError } = await withTimeout(supabase.functions.invoke("oauth-authorize", {
         body: { client_id: clientId, redirect_uri: redirectUri, scope, action: "info" },
-      });
+      }), 30_000, "Loading timed out");
 
       if (fetchError || !data) {
         setError("Invalid application");
@@ -60,15 +64,20 @@ export default function OAuthAuthorizePage() {
 
       setAppInfo(data);
       setLoading(false);
+     } catch {
+      setError("Couldn't load this application. Check your connection and try again.");
+      setLoading(false);
+     }
     };
-    init();
+    void init();
   }, [clientId, redirectUri, scope, navigate]);
 
   const handleApprove = async () => {
     if (!userId || !clientId || !redirectUri) return;
     setApproving(true);
-
-    const { data, error: invokeError } = await supabase.functions.invoke("oauth-authorize", {
+    let data: any; let invokeError: any;
+    try {
+      ({ data, error: invokeError } = await withTimeout(supabase.functions.invoke("oauth-authorize", {
       body: {
         client_id: clientId,
         redirect_uri: redirectUri,
@@ -76,7 +85,12 @@ export default function OAuthAuthorizePage() {
         user_id: userId,
         action: "approve",
       },
-    });
+      }), 30_000, "Authorization timed out"));
+    } catch {
+      setError("Authorization failed. Check your connection and try again.");
+      setApproving(false);
+      return;
+    }
 
     if (invokeError || !data?.code) {
       setError("Authorization failed");
@@ -91,7 +105,7 @@ export default function OAuthAuthorizePage() {
   };
 
   const handleDeny = () => {
-    if (!redirectUri) return;
+    if (!redirectUri || approving) return;
     const url = new URL(redirectUri);
     url.searchParams.set("error", "access_denied");
     if (state) url.searchParams.set("state", state);
@@ -199,6 +213,7 @@ export default function OAuthAuthorizePage() {
             variant="outline"
             className="flex-1 h-12 rounded-xl text-sm font-medium"
             onClick={handleDeny}
+            disabled={approving}
           >
             Deny
           </Button>

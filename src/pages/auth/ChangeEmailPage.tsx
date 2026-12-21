@@ -1,5 +1,6 @@
 /** @doc Change the account email address with verification. */
 import { useState, useEffect } from "react";
+import { withTimeout } from "@/lib/chat/chatStability";
 import { useNavigate } from "react-router-dom";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import { KeyRound, MailCheck } from "lucide-react";
@@ -32,13 +33,14 @@ const ChangeEmailPage = () => {
   }, []);
 
   const handleChangeEmail = async () => {
-    if (!newEmail) return toast.error("Please enter an email");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail))
+    const email = newEmail.trim().toLowerCase();
+    if (!email) return toast.error("Please enter an email");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       return toast.error("Please enter a valid email");
-    if (newEmail === currentEmail) return toast.error("This is your current email");
+    if (email === currentEmail.trim().toLowerCase()) return toast.error("This is your current email");
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ email: newEmail });
+      const { error } = await withTimeout(supabase.auth.updateUser({ email }), 30_000, "Updating your email timed out. Check your connection and try again.");
       if (error) throw error;
       toast.success("Confirmation email sent to both addresses");
       navigate("/settings/security");

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
 import { agentApi, type AgentInfo, type MediaModelInfo, type SessionInfo } from "./client";
 import { dedupeById, mergeSessions, sortSessions } from "./chatOrder";
+import { withTimeout } from "@/lib/chat/chatStability";
 
 type State = {
   ready: boolean;
@@ -23,9 +24,24 @@ const emptyState = (): State => ({
   sessions: [],
 });
 type CachedWs = Pick<State, "agents" | "tier" | "models" | "sessions">;
+/** Cached sessions are untrusted JSON from an older build: keep only rows
+ *  that still carry every SessionInfo field, so a stale cache can never
+ *  paint rows with undefined title/agent/status. */
+const cachedSessions = (value: unknown): SessionInfo[] =>
+  sortSessions(
+    (Array.isArray(value) ? value : []).filter(
+      (s): s is SessionInfo =>
+        !!s && typeof s === "object" &&
+        typeof (s as SessionInfo).id === "string" && !!(s as SessionInfo).id &&
+        typeof (s as SessionInfo).agentId === "string" &&
+        typeof (s as SessionInfo).title === "string" &&
+        typeof (s as SessionInfo).status === "string" &&
+        typeof (s as SessionInfo).createdAt === "string",
+    ),
+  );
 const fromCache = (owner: string | null): State | null => {
   const c = readCache<CachedWs>("workspace", owner);
-  return c && Array.isArray(c.agents) ? { ...emptyState(), ...c, ready: true, sessions: sortSessions(Array.isArray(c.sessions) ? c.sessions : []) } : null;
+  return c && Array.isArray(c.agents) ? { ...emptyState(), ...c, ready: true, sessions: cachedSessions(c.sessions) } : null;
 };
 // Paint the last known workspace instantly; the network refresh replaces it.
 let state: State = fromCache(cachedOwner()) ?? emptyState();
@@ -50,26 +66,59 @@ const WORKSPACE_FRESH_MS = 15_000;
 let workspaceOwner: string | null | undefined;
 let authSyncStarted = false;
 
+/** Bots vanishing from the home list (owner report Dec 21, 2026): one
+ *  transient bootstrap failure — session still restoring (401), a hung
+ *  Supabase read, or an empty result from an RLS/session race — used to
+ *  settle the store ready with zero agents and nothing ever retried, so
+ *  the list stayed blank until the app was reopened. Bootstrap is now
+ *  time-bounded and retried, an empty result is retried too, and a
+ *  previously known roster is never replaced by an empty one. */
+export const BOOTSTRAP_ATTEMPTS = 3;
+export const bootstrapRetryDelayMs = (attempt: number) => 700 * 2 ** attempt;
+export const keepKnownAgents = (fresh: AgentInfo[], known: AgentInfo[]) =>
+  fresh.length ? fresh : known;
+
+async function bootstrapWithRetry(generation: number) {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < BOOTSTRAP_ATTEMPTS; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, bootstrapRetryDelayMs(attempt - 1)));
+      if (generation !== loadGeneration) throw lastError ?? new Error("superseded");
+    }
+    try {
+      const b = await withTimeout(agentApi.bootstrap(), 12_000, "Loading your bots timed out");
+      // Empty can be a session/RLS race right after sign-in; only accept
+      // it after the last attempt (a genuinely bot-less account).
+      if (b.agents.length || attempt === BOOTSTRAP_ATTEMPTS - 1) return b;
+      lastError = new Error("No bots returned yet");
+    } catch (e) {
+      lastError = e;
+      if (attempt === BOOTSTRAP_ATTEMPTS - 1) throw e;
+    }
+  }
+  throw lastError ?? new Error("Could not load");
+}
+
 export function loadWorkspace(force = false) {
   if (loading && !force) return loading;
-  if (!force && state.ready && !state.error && Date.now() - lastLoadedAt < WORKSPACE_FRESH_MS) return Promise.resolve();
+  if (!force && state.ready && !state.error && state.agents.length && Date.now() - lastLoadedAt < WORKSPACE_FRESH_MS) return Promise.resolve();
   const generation = ++loadGeneration;
   const request = (async () => {
     try {
       // A transient sessions failure must not blank the agents directory.
       const [bootstrapResult, sessionsResult] = await Promise.allSettled([
-        agentApi.bootstrap(),
-        agentApi.sessions(),
+        bootstrapWithRetry(generation),
+        withTimeout(agentApi.sessions(), 12_000, "Loading chats timed out"),
       ]);
       if (generation !== loadGeneration) return;
       if (bootstrapResult.status === "rejected") throw bootstrapResult.reason;
       const b = bootstrapResult.value;
       lastLoadedAt = Date.now();
-      const sessions = sessionsResult.status === "fulfilled" ? mergeSessions(state.sessions, sessionsResult.value.sessions) : state.sessions;
+      const sessions = sessionsResult.status === "fulfilled" ? mergeSessions<SessionInfo>(state.sessions, sessionsResult.value.sessions) : state.sessions;
       set({
         ready: true,
         error: null,
-        agents: dedupeById(b.agents),
+        agents: keepKnownAgents(dedupeById(b.agents), state.agents),
         tier: b.tier,
         models: b.models,
         sessions,
@@ -77,7 +126,7 @@ export function loadWorkspace(force = false) {
     } catch (e: unknown) {
       if (generation === loadGeneration) {
         // Offline/failed refresh keeps the cached workspace on screen.
-        if (state.agents.length) { set({ ready: true }); return; }
+        if (state.agents.length) { set({ ready: true, error: null }); return; }
         set({ ready: true, error: e instanceof Error ? e.message : "Could not load" });
       }
     } finally {
@@ -131,7 +180,7 @@ export async function refreshSessions() {
     const s = await agentApi.sessions();
     // A slower older refresh (or another account's) must not overwrite newer state.
     if (generation !== sessionsGeneration || owner !== workspaceOwner) return;
-    set({ sessions: mergeSessions(state.sessions, s.sessions) });
+    set({ sessions: mergeSessions<SessionInfo>(state.sessions, s.sessions) });
   } catch {
     /* keep last list */
   }

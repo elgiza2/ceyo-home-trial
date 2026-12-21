@@ -8,7 +8,7 @@ import cookies from "@/content/cookies.md?raw";
 import security from "@/content/security.md?raw";
 
 export const LEGAL_DOCS = {
-  about: { title: "About Ceyo", description: "Learn about Ceyo, the personal AI agent workspace owned and operated by Megsy LLC.", source: about },
+  about: { title: "About Ceyo", description: "Learn about Ceyo by Megsy, the personal AI agent workspace owned and operated by Megsy LLC.", source: about },
   contact: { title: "Contact", description: "Contact Megsy LLC about Ceyo support, billing, privacy, account requests and security concerns.", source: contact },
   terms: { title: "Terms of Service", description: "Conditions for using Ceyo, AI output, authorized agent actions and account responsibilities with Megsy LLC.", source: terms },
   privacy: { title: "Privacy Policy", description: "How Megsy LLC processes Ceyo account data, conversations, files, recordings and connected services.", source: privacy },

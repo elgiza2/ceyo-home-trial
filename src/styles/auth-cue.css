@@ -34,7 +34,13 @@
 .megsy-auth-form { display: flex; flex-direction: column; gap: 14px; }
 .megsy-auth-form h2 { font-size: 22px; line-height: 1.4; font-weight: 600; text-align: center; margin: 0 0 8px; }
 .megsy-auth-email-summary { margin: -8px 0 0; text-align: center; color: var(--auth-muted); font-size: 14px; overflow-wrap: anywhere; }
-.megsy-auth-entry:has(.megsy-auth-form) .megsy-auth-brand { min-height: 350px; }
+/* Form steps (email/password/registration): the brand must shrink
+   instead of holding a fixed 350px, or with the keyboard open the
+   form is pushed below the visible area and the orbit characters
+   overlap the password field. */
+.megsy-auth-entry:has(.megsy-auth-form) .megsy-auth-brand { flex: 0 1 200px; min-height: 0; }
+.megsy-auth-entry:has(.megsy-auth-form) .megsy-auth-tagline { display: none; }
+.megsy-auth-entry:has(.megsy-auth-form) .megsy-auth-lockup h1 { font-size: 36px; }
 .megsy-auth-entry .megsy-auth-form .megsy-auth-pill { margin-bottom: 0; animation: none; }
 .megsy-auth-screen .megsy-auth-input { width: 100%; min-width: 0; height: 54px; background: var(--auth-control); color: var(--auth-ink); border: 1px solid transparent; border-radius: 999px; padding: 0 22px; outline: none; font-size: 16px; }
 .megsy-auth-input::placeholder { color: var(--auth-muted); opacity: 1; }
@@ -80,10 +86,18 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
   --auth-agent-brown: #8f5e34; --auth-agent-deep-pink: #be185d;
   --auth-agent-orange: #ff6a00; --auth-agent-rose: #ff375f;
   --auth-agent-light-pink: #f472b6; --auth-agent-red: #ff2d46;
-  height: 100dvh; min-height: 690px; overflow: hidden;
+  /* Fit the visible viewport and scroll if needed: the old
+     height:100dvh + min-height:690px + overflow:hidden clipped the
+     actions stack below the fold in the Android WebView (dvh is not
+     the visible height there), hiding the email button. */
+  height: 100dvh; min-height: 0; overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
   padding: max(18px, env(safe-area-inset-top)) 30px max(20px, env(safe-area-inset-bottom));
 }
-.megsy-auth-entry .megsy-auth-brand { position: relative; flex: 1; min-height: 460px; width: 100%; max-width: 620px; align-self: center; padding: 0; justify-content: center; }
+/* Brand takes only the space the actions leave (flex basis 0, no
+   min-height floor) and clips its own orbit, so characters can
+   never spill over the form below or off the sides. It is a size
+   container so the orbit radii below are bounded by this box. */
+.megsy-auth-entry .megsy-auth-brand { position: relative; flex: 1 1 0; min-height: 0; width: 100%; max-width: 620px; align-self: center; padding: 0; justify-content: center; overflow: hidden; container-type: size; }
 .megsy-auth-entry .megsy-auth-brand-copy { position: relative; z-index: 1; width: 258px; max-width: 100%; text-align: center; pointer-events: none; padding: 0 8px; animation: auth-copy-in .8s ease-out both; }
 .megsy-auth-entry .megsy-auth-lockup h1 { font-size: 40px; }
 .megsy-auth-entry .megsy-auth-tagline { font-size: 14px; line-height: 1.6; margin-top: 18px; }
@@ -92,9 +106,15 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
 .megsy-auth-entry .megsy-auth-legal { margin-top: 0; padding-top: 12px; font-size: 11px; }
 .megsy-auth-entry .megsy-auth-pill { min-height: 48px; margin-bottom: 10px; font-size: 15px; animation: auth-button-in .65s cubic-bezier(.22,1,.36,1) both; animation-delay: .18s; }
 .megsy-auth-entry .megsy-auth-pill:nth-of-type(2) { animation-delay: .28s; }
-@property --auth-travel { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.auth-agent-orbit { --auth-rx: calc((min(100vw, 640px) - 76px) / 2); --auth-ry: min(24dvh, 260px); position: absolute; inset: 0; pointer-events: none; direction: ltr; }
-.auth-agent-satellite { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; transform: translate(calc(cos(var(--auth-angle)) * var(--auth-rx)), calc(sin(var(--auth-angle)) * var(--auth-ry))) translate(-50%, -50%); animation: auth-orbit 72s linear infinite; }
+/* Radii bounded by the brand box (container units), not the
+   viewport: viewport-based radii put the bottom character over
+   the password field and the side characters off-screen. */
+.auth-agent-orbit { --auth-rx: max(0px, calc((min(100vw, 640px) - 140px) / 2)); --auth-ry: min(20dvh, 190px); position: absolute; inset: 0; pointer-events: none; direction: ltr; }
+@supports (width: 1cqw) { .auth-agent-orbit { --auth-rx: max(0px, calc(50cqw - 40px)); --auth-ry: max(0px, calc(50cqh - 40px)); } .megsy-auth-entry:has(.megsy-auth-form) .auth-agent-orbit { --auth-rx: max(0px, calc(50cqw - 26px)); --auth-ry: max(0px, calc(50cqh - 26px)); } }
+/* Compact brand in form steps gets compact characters, so the
+   ring sits around the word instead of crowding over it. */
+.megsy-auth-entry:has(.megsy-auth-form) .auth-agent-satellite { width: 40px; height: 40px; }
+.auth-agent-satellite { position: absolute; left: 50%; top: 50%; width: min(68px, 22vw); height: min(68px, 22vw); transform: translate(calc(cos(var(--auth-angle)) * var(--auth-rx)), calc(sin(var(--auth-angle)) * var(--auth-ry))) translate(-50%, -50%); }
 .auth-agent-satellite .ag-orb { position: relative; transform: none; animation: none; }
 .auth-agent-satellite-0 { --auth-angle: -45deg; --auth-blink-delay: -.2s; --auth-agent-fill: var(--auth-agent-green); }
 .auth-agent-satellite-1 { --auth-angle: 0deg; --auth-blink-delay: -.9s; --auth-agent-fill: var(--auth-agent-pink); }
@@ -105,6 +125,7 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
 .auth-agent-satellite-6 { --auth-angle: 225deg; --auth-blink-delay: -4.4s; --auth-agent-fill: var(--auth-agent-rose); }
 .auth-agent-satellite-7 { --auth-angle: 270deg; --auth-blink-delay: -5.1s; --auth-agent-fill: var(--auth-agent-deep-pink); }
 .auth-agent-orbit .ag-orb__body { background: var(--auth-agent-fill); box-shadow: none; animation: none; }
+.auth-agent-orbit .ag-orb__halo, .auth-agent-orbit .ag-orb__dots, .auth-agent-orbit .ag-orb__wave-clip, .auth-agent-orbit .ag-orb__sleep { display: none; }
 .auth-agent-orbit .ag-orb__eyes { top: 53%; transform: translate(-50%,-50%) rotate(12deg); animation: auth-agent-glance 9s ease-in-out infinite; }
 .auth-agent-orbit .ag-orb__eye { width: 7px; height: 19px; animation: auth-agent-blink 5.6s infinite; animation-delay: var(--auth-blink-delay); }
 .auth-agent-satellite:nth-child(2n) .ag-orb__eyes { animation-delay: -4s; }
@@ -113,28 +134,28 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
 .auth-agent-satellite-5 .ag-orb__body { border-radius: 22%; clip-path: polygon(50% 0,95% 24%,100% 75%,50% 100%,0 76%,5% 25%); }
 .auth-agent-satellite-6 .ag-orb__body { border-radius: 25%; transform: rotate(9deg); }
 .auth-agent-satellite-7 .ag-orb__body { border-radius: 48% 52% 38% 62%; }
-@keyframes auth-orbit { from { --auth-travel: 0deg; transform: translate(calc(cos(calc(var(--auth-angle) + var(--auth-travel))) * var(--auth-rx)), calc(sin(calc(var(--auth-angle) + var(--auth-travel))) * var(--auth-ry))) translate(-50%, -50%); } to { --auth-travel: 360deg; transform: translate(calc(cos(calc(var(--auth-angle) + var(--auth-travel))) * var(--auth-rx)), calc(sin(calc(var(--auth-angle) + var(--auth-travel))) * var(--auth-ry))) translate(-50%, -50%); } }
 @keyframes auth-agent-blink { 0%,42%,48%,100% { transform: scaleY(1); } 45% { transform: scaleY(.08); } }
 @keyframes auth-agent-glance { 0%,100% { transform: translate(-50%,-50%) rotate(12deg); } 35%,55% { transform: translate(-42%,-48%) rotate(-6deg); } }
-@keyframes auth-button-in { from { opacity: 0; translate: 0 20px; } to { opacity: 1; translate: 0 0; } }
-@keyframes auth-copy-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes auth-button-in { from { translate: 0 20px; } to { translate: 0 0; } }
+@keyframes auth-copy-in { from { transform: translateY(8px); } to { transform: translateY(0); } }
 .megsy-auth-expanded .megsy-auth-brand-copy { display: flex; flex-direction: column; align-items: center; }
 @layer properties { html body .megsy-auth-entry .megsy-auth-lockup h1 { font-weight: 600 !important; } }
-@media(min-width:768px) { .megsy-auth-entry { min-height: 740px; } .megsy-auth-entry .megsy-auth-brand { flex: 1; max-height: 900px; margin: auto; min-height: 560px; } .megsy-auth-entry .megsy-auth-lockup h1 { font-size: 48px; } .megsy-auth-entry .megsy-auth-brand-copy { width: 310px; } .megsy-auth-entry .megsy-auth-tagline { font-size: 16px; } .auth-agent-orbit { width: 100%; } }
-@media(max-height:740px) and (max-width:767px) { .megsy-auth-entry { min-height: 620px; padding-bottom: 12px; } .megsy-auth-entry .megsy-auth-brand { min-height: 420px; } .auth-agent-orbit { --auth-ry: 190px; } }
-@media(prefers-reduced-motion:reduce) { .auth-agent-satellite { animation: auth-orbit 160s linear infinite !important; } .auth-agent-orbit .ag-orb__eye { animation: auth-agent-blink 5.6s infinite var(--auth-blink-delay) !important; } .auth-agent-orbit .ag-orb__eyes, .megsy-auth-entry .megsy-auth-pill, .megsy-auth-entry .megsy-auth-brand-copy { animation: none; } }
+/* No fixed min-heights at any size: a 740px floor on a shorter
+   screen (tablet landscape, keyboard open) pushes the actions
+   below the fold -- the clipped registration page. */
+@media(min-width:768px) { .megsy-auth-entry .megsy-auth-lockup h1 { font-size: 48px; } .megsy-auth-entry .megsy-auth-brand-copy { width: 310px; } .megsy-auth-entry .megsy-auth-tagline { font-size: 16px; } .auth-agent-orbit { width: 100%; } }
+@media(max-height:740px) and (max-width:767px) { .megsy-auth-entry { padding-bottom: 12px; } }
+@media(prefers-reduced-motion:reduce) { .auth-agent-satellite { animation: none !important; } .auth-agent-orbit .ag-orb__eye { animation: auth-agent-blink 5.6s infinite var(--auth-blink-delay) !important; } .auth-agent-orbit .ag-orb__eyes, .megsy-auth-entry .megsy-auth-pill, .megsy-auth-entry .megsy-auth-brand-copy { animation: none; } }
 
 /* Ceyo black sign-in */
 html body .megsy-auth-screen { --auth-surface: oklch(0 0 0) !important; --auth-ink: oklch(.98 0 0) !important; --auth-control: oklch(.17 0 0) !important; --auth-control-hover: oklch(.22 0 0) !important; --auth-muted: oklch(.62 0 0) !important; background: oklch(0 0 0) !important; color: oklch(.98 0 0) !important; }
 html body .megsy-auth-screen .megsy-auth-primary { background: oklch(.98 0 0) !important; color: oklch(0 0 0) !important; -webkit-text-fill-color: oklch(0 0 0) !important; }
 .megsy-auth-trial{margin:14px auto 0;width:fit-content;padding:6px 14px;border-radius:999px;border:1px solid hsl(0 0% 100%/.18);color:hsl(0 0% 100%/.9);font-size:13px;font-weight:600}
 
-/* Short landscape/tablet heights: never clip sign-in actions below a black fold. */
-@media(max-height:760px) {
-  .megsy-auth-entry { height:auto; min-height:100dvh; overflow-y:auto; }
-  .megsy-auth-entry .megsy-auth-brand { min-height:300px; }
-}
+/* Short heights (landscape, keyboard open): compact the brand
+   copy and characters; the entry stays exactly one visible
+   screen tall and scrolls internally if content still exceeds it. */
 @media(max-height:560px) {
-  .megsy-auth-entry .megsy-auth-brand { min-height:220px; }
-  .auth-agent-orbit { --auth-ry:120px; }
+  .megsy-auth-entry .megsy-auth-lockup h1 { font-size: 32px; }
+  .auth-agent-satellite { width: 48px; height: 48px; }
 }

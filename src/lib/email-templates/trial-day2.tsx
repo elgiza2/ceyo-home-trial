@@ -21,7 +21,7 @@ export function TrialDay2Email({ name = '', language = 'en', trialEndsAt, action
       eyebrow={ar ? 'تجربة Plus المجانية' : 'Free Plus trial'}
       title={ar ? 'انت في اليوم التاني من تجربة Plus' : "You're on day 2 of your free Plus trial"}
       message={ar
-        ? `تجربتك بتخلص ${ends}. لو اشتركت قبلها هتاخد خصم ٥٠٪ على أول شهر — 10 دولار بدل 20. مفيش كارت مربوط بالتجربة، والدفع بس لو اخترت تشترك.`
+        ? `تجربتك بتخلص ${ends}. لو اشتركت قبلها هتاخد خصم ٥٠٪ على أول شهر — 175 جنيه بدل 350 في مصر. مفيش كارت مربوط بالتجربة، والدفع بس لو اخترت تشترك.`
         : `Your trial ends ${ends}. Subscribe before then and your first paid month is 50% off — $10 instead of $20. No card is linked to the trial; you only pay if you choose to subscribe.`}
       actionUrl={actionUrl}
       actionLabel={ar ? 'اشترك بخصم ٥٠٪' : 'Subscribe with 50% off'}

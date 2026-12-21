@@ -95,7 +95,6 @@ describe("constants", () => {
       "gemini",
       "groq",
       "openrouter",
-      "vaaya",
       "mistral",
       "github",
       "cloudflare",
@@ -117,11 +116,10 @@ describe("constants", () => {
     ]);
   });
   it.each([
-    ["meta", "META_API_KEY", ["muse-spark-1.3-contributor"]],
+    ["meta", "META_API_KEY", ["muse-ember-1.1", "muse-spark-1.3"]],
     ["gemini", "GEMINI_API_KEY", ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]],
     ["groq", "GROQ_API_KEY", ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]],
     ["openrouter", "OPENROUTER_API_KEY", ["openrouter/free"]],
-    ["vaaya", "VAAYA_API_KEY", ["openai/gpt-oss-120b:free", "deepseek/deepseek-v4-flash:free", "google/gemma-4-26b-a4b-it:free"]],
     ["mistral", "MISTRAL_API_KEY", ["mistral-medium-latest", "mistral-small-latest"]],
     ["github", "GITHUB_MODELS_TOKEN", ["openai/gpt-4.1", "openai/gpt-4.1-mini"]],
     ["cloudflare", "CLOUDFLARE_API_TOKEN", ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct-fast"]],
@@ -239,7 +237,7 @@ describe("getCerebrasKeys / getCerebrasFallbackKeys / hasCerebrasKey — env onl
     vi.stubEnv("CEREBRAS_API_KEY", "cb-key");
     const keys = await getCerebrasKeys();
     expect(keys.map((k) => k.name ?? k.provider ?? "cerebras")).toEqual(["meta", "gemini", "cerebras", "coarena"]);
-    expect(keys[0]).toMatchObject({ id: "env-meta", provider: "compat", name: "meta", url: "https://api.meta.ai/v1/chat/completions", models: ["muse-spark-1.3-contributor"] });
+    expect(keys[0]).toMatchObject({ id: "env-meta", provider: "compat", name: "meta", url: "https://api.meta.ai/v1/chat/completions", models: ["muse-ember-1.1", "muse-spark-1.3"] });
     expect(keys[3]).toMatchObject({ id: "env-coarena", provider: "coarena" });
     expect(keys[2]).toMatchObject({ id: "env", table: "env" });
     expect(keys[1]).toMatchObject({ id: "env-gemini", provider: "compat", name: "gemini", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] });

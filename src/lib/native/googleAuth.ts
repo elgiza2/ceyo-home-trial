@@ -2,6 +2,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Hard ceiling for a Google/provider sign-in attempt: after this the UI
+ *  stops spinning, says so, and lets the user retry instead of hanging. */
+export const PROVIDER_AUTH_TIMEOUT_MS = 120_000;
 export const NATIVE_GOOGLE_RETURN = "https://app.ceyo.si/auth/native-return";
 export const NATIVE_GOOGLE_CALLBACK = "ceyo://auth/callback";
 
@@ -95,7 +98,7 @@ export async function startGoogleCredentialManager(): Promise<boolean> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawNonce));
   const hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
   const token = await new Promise<string>((resolve, reject) => {
-    const timer = window.setTimeout(() => { cleanup(); reject(new Error("Google sign-in timed out")); }, 120_000);
+    const timer = window.setTimeout(() => { cleanup(); reject(new Error("Google sign-in timed out")); }, PROVIDER_AUTH_TIMEOUT_MS);
     const cleanup = () => { window.clearTimeout(timer); delete (window as any).megsyGoogleCredential; };
     (window as any).megsyGoogleCredential = (idToken: string | null, error: string | null) => {
       cleanup();
@@ -104,7 +107,11 @@ export async function startGoogleCredentialManager(): Promise<boolean> {
     };
     bridge.googleSignIn!(hashedNonce);
   });
-  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce: rawNonce });
+  const { data, error } = await Promise.race([
+    supabase.auth.signInWithIdToken({ provider: "google", token, nonce: rawNonce }),
+    new Promise<never>((_, reject) =>
+      window.setTimeout(() => reject(new Error("Google sign-in timed out")), 30_000)),
+  ]);
   if (error) throw error;
   if (!data.session) throw new Error("Sign-in unavailable");
   return true;

@@ -21,6 +21,16 @@ import { safeInternalPath } from "@/lib/security/safeRedirect";
 import { absoluteAuthRedirect, navigateAfterAuth } from "@/lib/authNavigation";
 import { subscribeAuthEvents } from "@/lib/authStore";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { withTimeout } from "@/lib/chat/chatStability";
+
+/** Email/password/OTP requests: a hung request must surface an error and
+ *  re-enable the form instead of spinning forever. */
+const AUTH_REQUEST_TIMEOUT_MS = 30_000;
+/** Google/provider sign-in ceiling (matches the native Credential Manager
+ *  budget in lib/native/googleAuth): covers the external-browser return
+ *  wait too, after which the spinner stops and the user can retry. */
+const PROVIDER_AUTH_TIMEOUT_MS = 120_000;
+type ProviderId = "google" | "apple" | "azure" | "github";
 
 import { getMfaRedirect } from "@/lib/mfa";
 import { pathForZone } from "@/lib/zoneRouting";
@@ -59,7 +69,13 @@ const AuthPage = () => {
   void uiLang;
   // While the user fills the sign-in form, quietly prefetch /chat and /library
   // so the first authenticated navigation is instant.
-  usePrefetchOnIdle(["/chat", "/library"], 2000);
+  // Prefetching the heavy /chat + /library chunks while the sign-in
+  // screen is up competes with auth boot on low-end Android WebViews
+  // (login freeze/ANR) and is wasted before sign-in: skip in the shell.
+  const inNativeShell = typeof window !== "undefined" &&
+    (document.documentElement.dataset.ceyoShell === "android" ||
+     !!(window as unknown as { CeyoNative?: unknown }).CeyoNative);
+  usePrefetchOnIdle(inNativeShell ? [] : ["/chat", "/library"], 2000);
   const [email, setEmail] = useState("");
   // Account intent comes from the existing public auth lookup, never a manual switch.
   const authMode = "signin" as const;
@@ -76,6 +92,12 @@ const AuthPage = () => {
     "intro1",
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Provider (Google/GitHub/…) sign-in has its OWN submitting state: it must
+  // never make the email form look busy, and an email submit must never make
+  // the Google button spin. Each side only disables the other.
+  const [providerSubmitting, setProviderSubmitting] = useState<ProviderId | null>(null);
+  const providerAttemptRef = useRef(0);
+  const providerTimerRef = useRef<number | null>(null);
   const [mobileError, setMobileError] = useState<string | null>(null);
   const mobileIntroSteps: Step[] = ["intro1", "email", "password", "create-password"];
   const isMobileIntroStep = (s: Step) => mobileIntroSteps.includes(s);
@@ -83,8 +105,9 @@ const AuthPage = () => {
   // Auth errors are shown inline (next to the form) on every viewport — a
   // toast alone disappears before the user can react to it.
   const notifyMobileIntroError = (msg: string) => {
+    // Every auth surface (intro, OTP/reset extras, desktop form) renders
+    // this inline with role="alert"; a toast alone disappears too fast.
     setMobileError(msg);
-    if (!isMobileIntroStep(step)) toast.error(msg);
   };
 
   const clearMobileError = () => setMobileError(null);
@@ -101,20 +124,22 @@ const AuthPage = () => {
     clearMobileError();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
+  useEffect(() => {
+    if (step !== "email") return;
+    const idle = (window as any).requestIdleCallback as
+      | ((cb: () => void, opts?: { timeout: number }) => number) | undefined;
+    const load = () => { void import("@/lib/authLookup.functions").catch(() => {}); };
+    if (idle) { const id = idle(load, { timeout: 1500 }); return () => (window as any).cancelIdleCallback?.(id); }
+    const t = window.setTimeout(load, 600);
+    return () => window.clearTimeout(t);
+  }, [step]);
   const [countdown, setCountdown] = useState(0);
   const [userExists, setUserExists] = useState(false);
   const [has2FA, setHas2FA] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
-  const [mobileImgIndex, setMobileImgIndex] = useState(0);
-  const mobileImages = [
-    `${AUTH_ASSET_BASE}/mobile-1.webp`,
-    `${AUTH_ASSET_BASE}/mobile-2.webp`,
-    `${AUTH_ASSET_BASE}/mobile-3.webp`,
-  ];
-  useEffect(() => {
-    const id = setInterval(() => setMobileImgIndex((i) => (i + 1) % 3), 4500);
-    return () => clearInterval(id);
-  }, []);
+  // No slideshow interval here: the mobile images are unused on this
+  // screen, and the 4.5s tick re-rendered the whole auth page (orbit,
+  // form, framer tree) forever -- sign-in jank/ANR on low-end phones.
   const [clipboardMenu, setClipboardMenu] = useState<ClipboardMenuState | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const clipboardMenuRef = useRef<HTMLDivElement | null>(null);
@@ -143,16 +168,47 @@ const AuthPage = () => {
     navigateAfterAuth(navigate, redirectUrl || "/", window.location.search);
   };
 
+  const endProviderAttempt = (attempt?: number) => {
+    if (attempt !== undefined && providerAttemptRef.current !== attempt) return;
+    providerAttemptRef.current += 1;
+    if (providerTimerRef.current) window.clearTimeout(providerTimerRef.current);
+    providerTimerRef.current = null;
+    setProviderSubmitting(null);
+  };
+  const beginProviderAttempt = (provider: ProviderId): number => {
+    const attempt = providerAttemptRef.current + 1;
+    providerAttemptRef.current = attempt;
+    setProviderSubmitting(provider);
+    if (providerTimerRef.current) window.clearTimeout(providerTimerRef.current);
+    providerTimerRef.current = window.setTimeout(() => {
+      // Still waiting after 120s (hung request, abandoned external browser,
+      // blocked redirect): stop spinning, say so, allow a retry. A late
+      // native success still finishes sign-in via the listener below.
+      if (providerAttemptRef.current !== attempt) return;
+      endProviderAttempt(attempt);
+      setMobileError(authT("providerTimedOut"));
+    }, PROVIDER_AUTH_TIMEOUT_MS);
+    return attempt;
+  };
+  const isCurrentProviderAttempt = (attempt: number) => providerAttemptRef.current === attempt;
+  // Returning via the back button (bfcache) after abandoning the provider
+  // page must not leave a dead spinner behind.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) endProviderAttempt(); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => { window.removeEventListener("pageshow", onPageShow); if (providerTimerRef.current) window.clearTimeout(providerTimerRef.current); };
+  }, []);
+
   useEffect(() => {
     let disposed = false;
     let stop: (() => void) | undefined;
     void import("@/lib/native/googleAuth").then(async ({ listenNativeGoogle }) => {
       const cleanup = await listenNativeGoogle(
-        () => { if (!disposed) void finishSignIn(); },
-        (error) => { if (!disposed) { setMobileError(translateAuthError(error, "loginFailed")); setIsSubmitting(false); } },
+        () => { if (!disposed) { endProviderAttempt(); void finishSignIn().catch((e) => { if (!disposed) setMobileError(translateAuthError(e, "loginFailed")); }); } },
+        (error) => { if (!disposed) { endProviderAttempt(); setMobileError(translateAuthError(error, "loginFailed")); } },
       );
       if (disposed) cleanup(); else stop = cleanup;
-    }).catch(() => { if (!disposed) setIsSubmitting(false); });
+    }).catch((e) => { if (!disposed && providerAttemptRef.current) { endProviderAttempt(); setMobileError(translateAuthError(e, "loginFailed")); } });
     return () => { disposed = true; stop?.(); };
   }, [navigate, redirectUrl]);
 
@@ -160,20 +216,30 @@ const AuthPage = () => {
     if (new URLSearchParams(window.location.search).get("oauth") !== "1") return;
     let disposed = false;
     let checking = false;
+    let settled = false;
     const finish = async () => {
-      if (checking) return;
+      if (checking || settled) return;
       checking = true;
-      const { data, error } = await supabase.auth.getUser();
-      checking = false;
-      if (!disposed && !error && data.user) await finishSignIn();
+      try {
+        const { data, error } = await withTimeout(supabase.auth.getUser(), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
+        if (!disposed && !error && data.user) { settled = true; await finishSignIn(); }
+      } catch (e) {
+        if (!disposed && !settled) setMobileError(translateAuthError(e, "loginFailed"));
+      } finally { checking = false; }
     };
+    // Landed back from the provider but no session ever appeared (cancelled
+    // there, blocked cookies, expired code): say so instead of a silent
+    // sign-in screen that looks like nothing happened.
+    const giveUp = window.setTimeout(() => {
+      if (!disposed && !settled) setMobileError(authT("providerTimedOut"));
+    }, 20_000);
     const stop = subscribeAuthEvents((event, session) => {
       if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "INITIAL")) void finish();
     });
     void finish();
     const errorDescription = new URLSearchParams(window.location.hash.slice(1)).get("error_description");
     if (errorDescription) setMobileError(translateAuthError(new Error(errorDescription), "loginFailed"));
-    return () => { disposed = true; stop(); };
+    return () => { disposed = true; window.clearTimeout(giveUp); stop(); };
   }, [navigate, redirectUrl]);
 
   useEffect(() => {
@@ -208,7 +274,7 @@ const AuthPage = () => {
   const passwordLoginLimit = useRateLimit(8, 60_000);
 
   const handleCheckEmail = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || providerSubmitting) return;
     clearMobileError();
     const parsed = emailSchema.safeParse(email);
     const err = firstError(parsed);
@@ -230,7 +296,7 @@ const AuthPage = () => {
       setPassword("");
       setNewPassword("");
       const { emailHasAccount } = await import("@/lib/authLookup.functions");
-      const lookup = await emailHasAccount({ data: { email: normalizedEmail } }).catch(() => ({ known: false, exists: false }));
+      const lookup = await withTimeout(emailHasAccount({ data: { email: normalizedEmail } }), 10_000, "Email check timed out").catch(() => ({ known: false, exists: false }));
       setUserExists(lookup.known && lookup.exists);
       // Known new email → create the account; existing or unknown → sign in.
       setStep(lookup.known && !lookup.exists ? "create-password" : "password");
@@ -245,13 +311,13 @@ const AuthPage = () => {
     const normalizedEmail = (targetEmail || email).trim().toLowerCase();
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false } });
+      const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
       if (error) throw new Error(error.message);
       toast.success(authT("otpSent"));
       startCountdown();
       setTimeout(() => inputRefs.current[0]?.focus(), 100);
     } catch (e: any) {
-      toast.error(translateAuthError(e, "couldNotSendCode"));
+      notifyMobileIntroError(translateAuthError(e, "couldNotSendCode"));
       throw e;
     } finally {
       setIsSubmitting(false);
@@ -259,7 +325,7 @@ const AuthPage = () => {
   };
 
   const handlePasswordLogin = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || providerSubmitting) return;
     clearMobileError();
     const pwParsed = passwordLoginSchema.safeParse(password);
     const pwErr = firstError(pwParsed);
@@ -274,10 +340,10 @@ const AuthPage = () => {
     }
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error } = await withTimeout(supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
-      });
+      }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
 
       if (error) throw error;
       const mfa = await getMfaRedirect(
@@ -291,19 +357,8 @@ const AuthPage = () => {
       else navigate("/");
     } catch (e: any) {
       const msg = String(e?.message || "");
-      if (/failed to (send|fetch)|network|load failed|networkerror/i.test(msg)) {
-        if (isMobileIntroStep(step)) {
-          setMobileError(authT("previewProxyBlocked"));
-        } else {
-          toast.error(authT("previewProxyBlocked"), {
-            action: {
-              label: "Open",
-              onClick: () => {
-                window.location.href = "/auth";
-              },
-            },
-          });
-        }
+      if (/failed to (send|fetch)|network|load failed|networkerror|timed out|timeout/i.test(msg)) {
+        setMobileError(authT("previewProxyBlocked"));
       } else if (/invalid login|invalid credentials|user not found/i.test(msg)) {
         if (authMode === "signin" || userExists) {
           notifyMobileIntroError(authT("wrongPassword"));
@@ -323,7 +378,7 @@ const AuthPage = () => {
   };
 
   const handleSignupPassword = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || providerSubmitting) return;
     clearMobileError();
     const parsed = passwordSchema.safeParse(newPassword);
     if (!parsed.success) {
@@ -433,6 +488,7 @@ const AuthPage = () => {
     const pasted = await navigator.clipboard?.readText().catch(() => "");
     if (!pasted) {
       setClipboardMenu(null);
+      notifyMobileIntroError(authT("pasteFailed"));
       return;
     }
     if (clipboardMenu.field.name === "email")
@@ -454,8 +510,9 @@ const AuthPage = () => {
       ? input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? input.value.length) ||
         input.value
       : input.value;
-    await navigator.clipboard?.writeText(value).catch(() => undefined);
+    const copied = await navigator.clipboard?.writeText(value).then(() => true).catch(() => false);
     setClipboardMenu(null);
+    if (!copied) notifyMobileIntroError(authT("copyFailed"));
   };
 
   const handleOtpTextPaste = (text: string, startIndex: number) => {
@@ -484,11 +541,11 @@ const AuthPage = () => {
     otpVerifying.current = true;
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({
+      const { error } = await withTimeout(supabase.auth.verifyOtp({
         email: email.trim().toLowerCase(),
         token: code,
         type: "email",
-      });
+      }), AUTH_REQUEST_TIMEOUT_MS, "Verification timed out");
       if (error) throw new Error(error.message);
 
       if (step === "otp-2fa") {
@@ -509,10 +566,10 @@ const AuthPage = () => {
       if (step === "otp-signup" && /already (been )?(registered|exists)/i.test(msg)) {
         const normalizedEmail = email.trim().toLowerCase();
         if (newPassword) {
-          const { error: signInErr } = await supabase.auth.signInWithPassword({
+          const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({
             email: normalizedEmail,
             password: newPassword,
-          });
+          }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
           if (!signInErr) {
             const target = redirectUrl || "/";
             const mfa = await getMfaRedirect(target);
@@ -528,7 +585,7 @@ const AuthPage = () => {
         toast.message(authT("emailExists"), { description: authT("emailExistsDesc") });
         return;
       }
-      toast.error(translateAuthError(e, "verificationFailed"));
+      notifyMobileIntroError(translateAuthError(e, "verificationFailed"));
       setOtpValues(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
     } finally {
@@ -542,7 +599,7 @@ const AuthPage = () => {
     const pwParsed = passwordSchema.safeParse(newPassword);
     const pwErr = firstError(pwParsed);
     if (pwErr || !pwParsed.success) {
-      toast.error(pwErr ?? authT("passwordMinLength"));
+      notifyMobileIntroError(pwErr ?? authT("passwordMinLength"));
       return;
     }
     setIsSubmitting(true);
@@ -550,9 +607,9 @@ const AuthPage = () => {
     try {
       const normalizedEmail = email.trim().toLowerCase();
       setPayRegion(region);
-      const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password: newPassword });
+      const { data, error } = await withTimeout(supabase.auth.signUp({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Creating the account timed out");
       if (error && /already (been )?(registered|exists)/i.test(error.message)) {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword });
+        const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
         if (!signInErr) { await finishSignIn(); return; }
         setUserExists(true);
         setStep("password");
@@ -562,25 +619,25 @@ const AuthPage = () => {
       }
       if (error) throw error;
       if (!data.session) {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword });
+        const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
         if (signInErr) throw signInErr;
       }
       toast.success(authT("accountCreated"));
       if (redirectUrl) navigateAfterAuth(navigate, redirectUrl, window.location.search);
       else navigate("/");
     } catch (e: any) {
-      toast.error(translateAuthError(e, "couldNotCreate"));
+      notifyMobileIntroError(translateAuthError(e, "couldNotCreate"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleResetPassword = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || providerSubmitting) return;
     const pwParsed = passwordSchema.safeParse(newPassword);
     const pwErr = firstError(pwParsed);
     if (pwErr || !pwParsed.success) {
-      toast.error(pwErr ?? authT("passwordMinLength"));
+      notifyMobileIntroError(pwErr ?? authT("passwordMinLength"));
       return;
     }
     setIsSubmitting(true);
@@ -588,40 +645,51 @@ const AuthPage = () => {
     try {
       void verifiedResetCode;
       const normalizedEmail = email.trim().toLowerCase();
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await withTimeout(supabase.auth.updateUser({ password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Updating the password timed out");
       if (error) throw new Error(error.message);
 
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
+      const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({
         email: normalizedEmail,
         password: newPassword,
-      });
+      }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
       if (signInErr) throw signInErr;
       toast.success(authT("passwordUpdated"));
       await finishSignIn();
     } catch (e: any) {
-      toast.error(translateAuthError(e, "passwordUpdateFailed"));
+      notifyMobileIntroError(translateAuthError(e, "passwordUpdateFailed"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleForgotPassword = async () => {
+    if (isSubmitting || providerSubmitting) return;
     try {
       await sendOTP(undefined, false);
       setStep("otp-reset");
-    } catch {}
+    } catch { /* sendOTP already showed the inline error; stay on this screen to retry */ }
   };
 
   const handleProviderLogin = async (provider: "google" | "apple" | "azure") => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+    if (isSubmitting || providerSubmitting) return;
     clearMobileError();
+    const attempt = beginProviderAttempt(provider);
     try {
       const { startNativeOAuth, startGoogleCredentialManager } = await import("@/lib/native/googleAuth");
       // Google on Android: in-app Credential Manager sheet, never an
       // external browser redirect (when the installed app supports it).
-      if (provider === "google" && await startGoogleCredentialManager()) { await finishSignIn(); return; }
-      if (await startNativeOAuth(provider)) { setIsSubmitting(false); return; }
+      // Its own 120s budget matches the UI timer above; a success that
+      // lands after the timer fired still completes sign-in.
+      if (provider === "google" && await startGoogleCredentialManager()) {
+        endProviderAttempt();
+        await finishSignIn();
+        return;
+      }
+      if (await startNativeOAuth(provider)) {
+        // External browser is open: keep the spinner until the native
+        // return listener finishes/errors, or the 120s timer stops it.
+        return;
+      }
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
@@ -633,27 +701,48 @@ const AuthPage = () => {
       });
       if (error) throw error;
       if (!data.url) throw new Error("Sign-in unavailable");
+      // Timed out while preparing the redirect: do not yank the user away
+      // after already telling them it stopped.
+      if (!isCurrentProviderAttempt(attempt)) return;
       window.location.assign(data.url);
+      // Spinner stays until the page leaves, the user returns (pageshow),
+      // or the 120s timer reports the timeout.
     } catch (error) {
-      notifyMobileIntroError(translateAuthError(error, "loginFailed"));
-      setIsSubmitting(false);
+      if (isCurrentProviderAttempt(attempt)) {
+        endProviderAttempt(attempt);
+        notifyMobileIntroError(translateAuthError(error, "loginFailed"));
+      }
     }
   };
 
-  const handleGoogleLogin = () => handleProviderLogin("google");
+  const handleGoogleLogin = () => { void handleProviderLogin("google"); };
 
   const handleGithubLogin = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "github",
-      options: {
-        scopes: "read:user user:email",
-        redirectTo: absoluteAuthRedirect(
-          redirectUrl || "/",
-          window.location.search,
-        ),
-      },
-    });
-    if (error) setMobileError(translateAuthError(error, "loginFailed"));
+    if (isSubmitting || providerSubmitting) return;
+    clearMobileError();
+    const attempt = beginProviderAttempt("github");
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "github",
+        options: {
+          scopes: "read:user user:email",
+          redirectTo: absoluteAuthRedirect(
+            redirectUrl || "/",
+            window.location.search,
+          ),
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data.url) throw new Error("Sign-in unavailable");
+      if (!isCurrentProviderAttempt(attempt)) return;
+      window.location.assign(data.url);
+    } catch (error) {
+      if (isCurrentProviderAttempt(attempt)) {
+        endProviderAttempt(attempt);
+        notifyMobileIntroError(translateAuthError(error, "loginFailed"));
+      }
+    }
   };
 
   const resetFlow = () => {
@@ -772,7 +861,7 @@ const AuthPage = () => {
           onGoogle={handleGoogleLogin}
           onGithub={handleGithubLogin}
           onClose={() => navigate("/auth?mode=signup")}
-          onBack={() => { if (!isSubmitting) setStep(step === "password" || creatingPassword ? "email" : "intro1"); }}
+          onBack={() => { if (!isSubmitting && !providerSubmitting) setStep(step === "password" || creatingPassword ? "email" : "intro1"); }}
           onEmail={() => setStep("email")}
           onTelegram={undefined}
           expanded={isExpanded}
@@ -784,6 +873,7 @@ const AuthPage = () => {
           showPassword={creatingPassword ? showNewPassword : showPassword}
           setShowPassword={creatingPassword ? setShowNewPassword : setShowPassword}
           isSubmitting={isSubmitting}
+          googleSubmitting={providerSubmitting === "google"}
           onSubmitEmail={handleCheckEmail}
           onSubmitPassword={creatingPassword ? handleSignupPassword : handlePasswordLogin}
           onForgotPassword={() => setStep("forgot-password")}
@@ -813,7 +903,7 @@ const AuthPage = () => {
           onOtpKeyDown={handleOtpKeyDown}
           onOtpPaste={handleOtpPaste}
           newPassword={newPassword}
-          setNewPassword={setNewPassword}
+          setNewPassword={(v) => { setNewPassword(v); clearMobileError(); }}
           showNewPassword={showNewPassword}
           setShowNewPassword={setShowNewPassword}
           isSubmitting={isSubmitting}
@@ -823,6 +913,7 @@ const AuthPage = () => {
           onSubmitResetPassword={handleResetPassword}
           onSubmitForgotPassword={handleForgotPassword}
           onBack={handleBack}
+          error={mobileError}
         />
       </>
     );
@@ -928,7 +1019,7 @@ const AuthPage = () => {
 
                         <button
                           onClick={handleCheckEmail}
-                          disabled={isSubmitting || !email.trim()}
+                          disabled={isSubmitting || !!providerSubmitting || !email.trim()}
                           className={btnCls(!!email.trim())}
                         >
                           {isSubmitting ? (
@@ -951,7 +1042,7 @@ const AuthPage = () => {
                       </div>
 
                       <div className="mt-1 grid gap-3">
-                        <GoogleSignInButton label={authT("continueWithGoogle")} onClick={handleGoogleLogin} disabled={isSubmitting} className={socialCls} />
+                        <GoogleSignInButton label={authT("continueWithGoogle")} onClick={handleGoogleLogin} disabled={isSubmitting} loading={providerSubmitting === "google"} className={socialCls} />
                       </div>
                     </motion.div>
                   )}
@@ -1000,7 +1091,7 @@ const AuthPage = () => {
                       </div>
                       <button
                         onClick={handlePasswordLogin}
-                        disabled={isSubmitting || !password}
+                        disabled={isSubmitting || !!providerSubmitting || !password}
                         className={btnCls(!!password.trim())}
                       >
                         {isSubmitting ? (
@@ -1067,7 +1158,7 @@ const AuthPage = () => {
                         ) : (
                           <button
                             onClick={() => sendOTP()}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !!providerSubmitting}
                             className="text-[12px] text-foreground/65 hover:text-foreground transition-colors disabled:opacity-40"
                           >
                             {authT("resendCode")}
@@ -1113,7 +1204,7 @@ const AuthPage = () => {
                       </div>
                       <button
                         onClick={() => handleCreateAccount()}
-                        disabled={isSubmitting || newPassword.length < 8}
+                        disabled={isSubmitting || !!providerSubmitting || newPassword.length < 8}
                         className={btnCls(!!newPassword.trim())}
                       >
                         {isSubmitting ? (
@@ -1164,7 +1255,7 @@ const AuthPage = () => {
                       </div>
                       <button
                         onClick={handleResetPassword}
-                        disabled={isSubmitting || newPassword.length < 8}
+                        disabled={isSubmitting || !!providerSubmitting || newPassword.length < 8}
                         className={btnCls(!!newPassword.trim())}
                       >
                         {isSubmitting ? (
@@ -1190,7 +1281,7 @@ const AuthPage = () => {
                     >
                       <button
                         onClick={handleForgotPassword}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !!providerSubmitting}
                         className={btnCls(!!email.trim())}
                       >
                         {isSubmitting ? (
