@@ -128,3 +128,13 @@ html body .megsy-auth-screen.megsy-auth-extras button.megsy-auth-primary { backg
 html body .megsy-auth-screen { --auth-surface: oklch(0 0 0) !important; --auth-ink: oklch(.98 0 0) !important; --auth-control: oklch(.17 0 0) !important; --auth-control-hover: oklch(.22 0 0) !important; --auth-muted: oklch(.62 0 0) !important; background: oklch(0 0 0) !important; color: oklch(.98 0 0) !important; }
 html body .megsy-auth-screen .megsy-auth-primary { background: oklch(.98 0 0) !important; color: oklch(0 0 0) !important; -webkit-text-fill-color: oklch(0 0 0) !important; }
 .megsy-auth-trial{margin:14px auto 0;width:fit-content;padding:6px 14px;border-radius:999px;border:1px solid hsl(0 0% 100%/.18);color:hsl(0 0% 100%/.9);font-size:13px;font-weight:600}
+
+/* Short landscape/tablet heights: never clip sign-in actions below a black fold. */
+@media(max-height:760px) {
+  .megsy-auth-entry { height:auto; min-height:100dvh; overflow-y:auto; }
+  .megsy-auth-entry .megsy-auth-brand { min-height:300px; }
+}
+@media(max-height:560px) {
+  .megsy-auth-entry .megsy-auth-brand { min-height:220px; }
+  .auth-agent-orbit { --auth-ry:120px; }
+}

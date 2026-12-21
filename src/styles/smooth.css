@@ -54,3 +54,9 @@ html[data-hidden="true"] *::before,
 html[data-hidden="true"] *::after {
   animation-play-state: paused !important;
 }
+
+/* Entrance animations must never freeze invisible if visibility is misreported. */
+html[data-hidden="true"] .ob-main,
+html[data-hidden="true"] .wt-stage,
+html[data-hidden="true"] .megsy-auth-entry .megsy-auth-pill,
+html[data-hidden="true"] .megsy-auth-brand-copy { opacity: 1 !important; }
