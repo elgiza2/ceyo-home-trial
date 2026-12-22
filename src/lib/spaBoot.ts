@@ -93,6 +93,7 @@ import { runOnIdle } from "@/lib/lazyOnIdle";
 // happen before Sentry boots are still caught by the window handlers below.
 runOnIdle(() => {
   void initSentry();
+  void import("@/lib/observability/client").then((m) => m.initObservability()).catch(() => undefined);
   void import("@/lib/webVitals").then((m) => m.initWebVitals());
 });
 

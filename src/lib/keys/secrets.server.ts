@@ -1,8 +1,11 @@
 /** Server secrets live in Supabase `provider_api_keys` first (owner order
  *  2026-12-13: move all keys to Supabase, not Lovable). Env is only a
  *  bootstrap/fallback so existing deployments keep working until each row
- *  is inserted. Bootstrap exception: SUPABASE_URL / service-role key must
- *  stay in env — they are how we reach the pool at all.
+ *  is inserted. Owner clarification 2026-12-18: publishing is on Lovable,
+ *  but the database and keys live in Supabase, not Lovable — no Lovable
+ *  secret (or Vercel env) is the primary store for any key below.
+ *  Bootstrap exception: SUPABASE_URL / service-role key must stay in the
+ *  Lovable/host env — they are how we reach the pool at all.
  *
  *  Provider naming: existing short provider where one exists
  *  (KEIKI_API_KEY -> "keiki", MEGSY_API_KEY -> "megsy"), otherwise the
@@ -28,6 +31,18 @@ export const SECRET_PROVIDER: Record<string, string> = {
   GITHUB_API_KEY: "github_token",
   VOYAGE_API_KEY: "voyage",
   MONGODB_URI: "mongodb_uri",
+  // Canonical pool providers (same names providerKey.server.ts reads):
+  COMPOSIO_API_KEY: "composio",
+  KEENABLE_API_KEY: "keenable",
+  MURF_API_KEY: "murf",
+  MURF_VOICE_ID: "murf_voice_id",
+  FI_API_KEY: "futureagi",
+  FI_SECRET_KEY: "futureagi_secret",
+  FUTURE_AGI_ENABLED: "future_agi_enabled",
+  LANGFUSE_PUBLIC_KEY: "langfuse_public",
+  LANGFUSE_SECRET_KEY: "langfuse_secret",
+  MIXPANEL_TOKEN: "mixpanel",
+  CEYO_MASTER_API_KEY: "ceyo_master_api_key",
 };
 
 export function secretProviders(envName: string): string[] {

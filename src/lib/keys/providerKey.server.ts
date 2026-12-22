@@ -2,12 +2,14 @@
  *  usable key (health-ordered: healthy first, then half-open probes,
  *  least-recently-used inside each bucket), and `markProviderKeyFailed`
  *  opens a per-key circuit breaker (cooldown in the pool columns) so the
- *  next call switches to another key automatically. Env vars are the
- *  fallback; a cooling pool key is probed only when nothing ready exists. */
+ *  next call switches to another key automatically. Supabase is the
+ *  primary store (owner 2026-12-18: publish on Lovable, keys in Supabase);
+ *  env vars are fallback only, never a required Lovable/Vercel secret.
+ *  A cooling pool key is probed only when nothing ready exists. */
 import { createClient } from "@supabase/supabase-js";
 import { compareCandidateHealth, cooldownMsForStatus, healthBucket } from "../ceyo/providerFailover";
 
-export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble" | "keenable" | "tavily" | "crusoe" | "livekit" | "vaaya" | "murf" | "futureagi";
+export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble" | "keenable" | "murf" | "futureagi" | "futureagi_secret" | "crusoe" | "livekit" | "langfuse_public" | "langfuse_secret" | "mixpanel";
 
 const ENV: Record<KeyProvider, string> = {
   apify: "APIFY_API_KEY",
@@ -25,12 +27,14 @@ const ENV: Record<KeyProvider, string> = {
   pixabay: "PIXABAY_API_KEY",
   nimble: "NIMBLE_API_KEY",
   keenable: "KEENABLE_API_KEY",
-  tavily: "TAVILY_API_KEY",
-  crusoe: "CRUSOE_API_KEY",
-  vaaya: "VAAYA_API_KEY",
-  livekit: "LIVEKIT_POOL_JSON",
   murf: "MURF_API_KEY",
   futureagi: "FI_API_KEY",
+  futureagi_secret: "FI_SECRET_KEY",
+  crusoe: "CRUSOE_API_KEY",
+  livekit: "LIVEKIT_POOL_JSON",
+  langfuse_public: "LANGFUSE_PUBLIC_KEY",
+  langfuse_secret: "LANGFUSE_SECRET_KEY",
+  mixpanel: "MIXPANEL_TOKEN",
 };
 
 function adminDb() {
@@ -161,4 +165,3 @@ export async function markProviderKeyOk(provider: KeyProvider, key: string): Pro
 
 /** True for statuses where another key may succeed. */
 export const isKeyFailure = (status: number) => [0, 401, 402, 403, 408, 429].includes(status) || status >= 500;
-export const providerKey = getProviderKey;

@@ -5,6 +5,7 @@ import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
+import { traceAgentStep, reportProvidersDown } from "@/lib/observability/server.server";
 import { replyLanguageInstruction } from "./replyLanguage";
 import { distributionDirective, languageMismatch, planDistribution } from "./orchestrator";
 import { citationNoteForTool, cleanNewsTopic, extractToolSources, formatReadPage, formatSearchResults, freshDatedCount, hasFreshNews, inferNewsLang, mergeNewsResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
@@ -1135,7 +1136,7 @@ async function runLoopCore(
     ...(!resume && opts.contextCheckpoint?.summary ? [{ role: "system", content: `${CHECKPOINT_SUMMARY_PREFIX}\n${opts.contextCheckpoint.summary.slice(0, CHECKPOINT_SUMMARY_MAX_CHARS)}` }] : []),
     ...(resume ? resume.messages : history)];
   let lastProvider: ProviderInfo | undefined;
-  const noteProvider = (info: ProviderInfo) => { lastProvider = info; try { opts.onProvider?.(info); } catch { /* reporting only */ } };
+  const noteProvider = (info: ProviderInfo) => { lastProvider = info; try { opts.onProvider?.(info); } catch { /* reporting only */ } void traceAgentStep({ conversationId: opts.conversationId, userId: opts.usageOwner, botId: opts.botId, provider: info.provider, model: info.model }); };
   // Step texts that preceded tool calls are progress notes: shown live,
   // never glued into the saved final answer (Phase 1).
   const progressTexts: string[] = [];
@@ -1620,6 +1621,7 @@ async function runLoopCore(
       if (isAllProvidersDown(error) && !signal.aborted) {
         if (thisStepVerifies && verifyDraft) return verifyDraftFallback();
         console.warn("[agentLoop] all providers down:", error.message);
+        reportProvidersDown(error.message, { conversationId: opts.conversationId, userId: opts.usageOwner });
         if (slice) throw error;
         if (!degradedDownRetry && step <= 1) {
           degradedDownRetry = true;

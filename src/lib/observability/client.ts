@@ -1,0 +1,175 @@
+/**
+ * @doc Browser observability: Mixpanel (site/clicks/funnel) + mirrors into
+ * GTM dataLayer and Microsoft Clarity tags. Sentry + web-vitals boot in
+ * spaBoot.ts; this module adds the product-analytics layer on top.
+ *
+ * No SDK dependency: Mixpanel's HTTP ingestion API is a single POST, so the
+ * initial bundle pays ~0 for analytics. Everything is fail-soft, batched,
+ * and a no-op until VITE_MIXPANEL_TOKEN is set (project token is public by
+ * design). Respects Do-Not-Track and an explicit consent opt-out
+ * (localStorage "ceyo_analytics_consent" = "denied").
+ */
+import { OBS_EVENTS, normalizePath, sanitizeProps, type ObsEvent } from "./events";
+
+type Queued = { event: string; properties: Record<string, unknown> };
+
+let queue: Queued[] = [];
+let timer: ReturnType<typeof setTimeout> | null = null;
+let distinctId: string | null = null;
+let started = false;
+
+function token(): string {
+  return (import.meta.env.VITE_MIXPANEL_TOKEN as string | undefined)?.trim() || "";
+}
+
+function optedOut(): boolean {
+  try {
+    if (navigator.doNotTrack === "1") return true;
+    return localStorage.getItem("ceyo_analytics_consent") === "denied";
+  } catch {
+    return false;
+  }
+}
+
+function anonId(): string {
+  try {
+    const key = "ceyo_anon_id";
+    const existing = localStorage.getItem(key);
+    if (existing) return existing;
+    const fresh = crypto.randomUUID();
+    localStorage.setItem(key, fresh);
+    return fresh;
+  } catch {
+    return "anon";
+  }
+}
+
+function flush(useBeacon = false) {
+  if (!queue.length) return;
+  const batch = queue.splice(0, 50);
+  const t = token();
+  if (!t) return;
+  const body = JSON.stringify(batch);
+  const url = "https://api.mixpanel.com/track?ip=0";
+  try {
+    if (useBeacon && "sendBeacon" in navigator) {
+      navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+    } else {
+      void fetch(url, {
+        method: "POST",
+        body,
+        keepalive: true,
+        headers: { "content-type": "application/json" },
+      }).catch(() => undefined);
+    }
+  } catch {
+    /* analytics must never break the app */
+  }
+}
+
+/** Record one product event into every configured sink. Fail-soft. */
+export function track(event: ObsEvent | string, props?: Record<string, unknown>) {
+  try {
+    if (typeof window === "undefined" || optedOut()) return;
+    const clean = sanitizeProps(props);
+    const path = normalizePath(location.pathname);
+    // GTM mirror (GTM-NBZ77LRT already loaded in __root.tsx).
+    const w = window as unknown as { dataLayer?: Record<string, unknown>[]; clarity?: (...a: unknown[]) => void };
+    w.dataLayer?.push({ event: `ceyo_${event}`, path, ...clean });
+    // Clarity custom tag so heatmaps/recordings can be filtered by funnel step.
+    try {
+      w.clarity?.("set", "ceyo_event", String(event));
+    } catch {
+      /* ignore */
+    }
+    if (!token()) return;
+    queue.push({
+      event: String(event),
+      properties: {
+        token: token(),
+        distinct_id: distinctId || anonId(),
+        time: Math.floor(Date.now() / 1000),
+        $insert_id: crypto.randomUUID(),
+        path,
+        host: location.hostname,
+        ...clean,
+      },
+    });
+    if (queue.length >= 20) flush();
+    else if (!timer) timer = setTimeout(() => { timer = null; flush(); }, 4000);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Attach the signed-in user id (uuid only, never email/name). */
+export function identify(userId: string | null) {
+  distinctId = userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null;
+}
+
+/**
+ * Click + frustration signals: every meaningful click (button/link/[data-track])
+ * with a bounded label, rage clicks (3+ rapid clicks on one spot) and dead
+ * clicks (click on non-interactive element with no DOM change) — the signals
+ * Clarity shows visually, here as queryable Mixpanel events.
+ */
+export function initClickTracking() {
+  if (started || typeof document === "undefined") return;
+  started = true;
+  let last: { x: number; y: number; t: number; n: number } | null = null;
+  document.addEventListener(
+    "click",
+    (e) => {
+      try {
+        const target = e.target as Element | null;
+        const el = target?.closest?.("button,a,[role='button'],[data-track]") as HTMLElement | null;
+        const path = normalizePath(location.pathname);
+        if (el) {
+          const label =
+            el.getAttribute("data-track") ||
+            el.getAttribute("aria-label") ||
+            (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60);
+          const href = el instanceof HTMLAnchorElement ? normalizePath(el.pathname) : undefined;
+          track(OBS_EVENTS.click, { label, href, path });
+          if (href && /\.(apk|exe|zip)$/i.test(el.getAttribute("href") || "")) {
+            track(OBS_EVENTS.downloadClicked, { label, href, path });
+          }
+        }
+        const now = Date.now();
+        if (last && now - last.t < 700 && Math.abs(e.clientX - last.x) < 24 && Math.abs(e.clientY - last.y) < 24) {
+          last.n += 1;
+          last.t = now;
+          if (last.n === 3) track(OBS_EVENTS.rageClick, { path });
+        } else {
+          last = { x: e.clientX, y: e.clientY, t: now, n: 1 };
+        }
+        if (!el) {
+          const before = document.body.innerHTML.length;
+          setTimeout(() => {
+            if (Math.abs(document.body.innerHTML.length - before) < 8) {
+              track(OBS_EVENTS.deadClick, { path });
+            }
+          }, 600);
+        }
+      } catch {
+        /* ignore */
+      }
+    },
+    { capture: true, passive: true },
+  );
+  window.addEventListener("pagehide", () => flush(true));
+}
+
+/** Boot the whole browser layer (called on idle from spaBoot). */
+export function initObservability() {
+  initClickTracking();
+  track(OBS_EVENTS.pageView, { referrer_host: safeReferrerHost() });
+}
+
+function safeReferrerHost(): string | undefined {
+  try {
+    return document.referrer ? new URL(document.referrer).hostname : undefined;
+  } catch {
+    return undefined;
+  }
+}

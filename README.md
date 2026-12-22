@@ -2,6 +2,8 @@
 
 ## Current work (Dec 22, 2026)
 
+- Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click + funnel (browser, no SDK), Langfuse model/agent step traces from agentLoop, Sentry server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary. Activation (tokens/keys, Sentry/Future AGI card gates) in `docs/observability.md`. tsc clean, observability+keys+PageViewTracker tests 65/65. Not published yet.
+
 - Desktop reference design corrected after Hamza rejected the first
   implementation as ugly (Dec 22, 2026, local only, not published):
   precise review found the approved neutral reference had been washed
