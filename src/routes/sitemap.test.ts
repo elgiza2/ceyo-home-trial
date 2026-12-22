@@ -37,4 +37,38 @@ describe("sitemap.xml", () => {
   it("has no duplicate URLs", () => {
     expect(new Set(locs).size).toBe(locs.length);
   });
+
+  // Live sync (22 Dec 2026): live ceyo.si/sitemap.xml held 696 URLs —
+  // 600 guides (100/day, 2026-12-17..22, recovered by
+  // scripts/seo-sync-live-guides.py) + 96 marketing/doc URLs. Publishing
+  // must reproduce that set exactly until a reviewed keep/merge/delete
+  // pass records drops in docs/seo/sitemap-drop-allowlist.txt.
+  it("reproduces the synced live sitemap (696 URLs, 600 guides)", () => {
+    expect(guidePages).toHaveLength(600);
+    expect(locs).toHaveLength(696);
+    const perDay = new Map<string, number>();
+    for (const g of guidePages) perDay.set(g.date, (perDay.get(g.date) ?? 0) + 1);
+    expect([...perDay.entries()].sort()).toEqual([
+      ["2026-12-17", 100],
+      ["2026-12-18", 100],
+      ["2026-12-19", 100],
+      ["2026-12-20", 100],
+      ["2026-12-21", 100],
+      ["2026-12-22", 100],
+    ]);
+    // First/last slug of each recovered live batch, as fetched live.
+    for (const slug of [
+      "ai-agent-trends-for-agency-operations",
+      "agentic-ai-trends-for-website-building",
+      "ai-agent-trends-for-agency-operations-for-agencies",
+      "ai-agent-trends-for-legal-research-for-consultants",
+      "ai-agent-trends-for-agency-operations-for-creators",
+      "ai-agent-trends-for-legal-research-for-founders",
+      "ai-agent-trends-for-agency-operations-for-freelancers",
+      "ai-agent-trends-for-legal-research-for-podcasters",
+      "ai-agent-trends-for-agency-operations-for-real-estate-agents",
+      "ai-agent-trends-for-legal-research-for-small-businesses",
+    ])
+      expect(locs).toContain(`https://ceyo.si/guides/${slug}`);
+  });
 });

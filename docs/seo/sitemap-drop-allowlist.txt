@@ -1,6 +1,7 @@
 # Live sitemap URLs intentionally dropped by a future publish, one path per
 # line, each with its redirect target or noindex decision as a comment:
 #   /guides/old-slug  # 301 -> /guides/new-slug (merged 2026-12-23)
-# Empty on purpose (22 Dec 2026): nothing may be dropped until the live
-# guide source is synced into the repo and a keep/merge/delete pass is
-# reviewed. scripts/seo-sitemap-guard.mjs enforces this before publishing.
+# Empty on purpose (22 Dec 2026): the live guide source is now synced into
+# the repo (600 guides, scripts/seo-sync-live-guides.py), so nothing needs
+# allowlisting to publish safely. Entries belong here only after a reviewed
+# keep/merge/delete pass. scripts/seo-sitemap-guard.mjs enforces this.

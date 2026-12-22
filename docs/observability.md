@@ -32,7 +32,9 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
   `noteProvider` when a provider response is accepted;
   `reportProvidersDown` fans out to Sentry + Langfuse + Mixpanel.
   Server-truth funnel events are wired to real success points (Dec 22):
-  `checkout_started` when a Kashier pending order is created,
+  `checkout_order_created` when a Kashier pending order is created
+  (client `checkout_started` is the sheet opening — separate steps, no
+  double count),
   `payment_completed` only when `settle_payment_order` returns true
   (webhook/wallet/renewal — replays never double-count, deterministic
   `$insert_id` per order), `first_task` when an agent turn completes
@@ -77,6 +79,68 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
 5. Digest cron: weekly `observability-digest.mjs` with
    `SENTRY_AUTH_TOKEN/SENTRY_ORG/SENTRY_PROJECT` + Langfuse keys; report
    top issues to Hamza, fix root causes, never just silence.
+
+## Funnel integrity (Dec 22 audit fixes)
+
+- Client and server copies of `signup_completed` / `first_task` /
+  `payment_completed` share one deterministic `$insert_id`
+  (`<event>:<userId>`, `payment:<orderId>`), so Mixpanel dedupes them
+  instead of double-counting. Props can never override
+  `distinct_id`/`$insert_id`/`time` on either side.
+- `identify()` merges the anonymous profile into the user once
+  (`$identify`, consent+token gated); a different account on the same
+  browser rotates the anon id. Consent withdrawal drops the queue and
+  stored identifiers; Sentry and web-vitals are opt-in like every other
+  optional tracker (they previously ran with no choice stored), and
+  web-vitals sends a normalized path, never a raw one.
+- Langfuse traces are per-turn (conversation = sessionId).
+
+## Arrival proof per system
+
+`node scripts/observability-verify.mjs` reports env presence by name
+only; `--send` emits one synthetic probe per configured server sink
+(Mixpanel `observability_probe`, Langfuse `ceyo-observability-probe`,
+Sentry `[probe] observability verification`) and prints where to see it.
+Future AGI is never probed (card gate). Browser tags are proved on the
+live site after accepting cookies: GTM Preview shows `ceyo_*` dataLayer
+events; Meta Events Manager (Test Events) shows PageView /
+CompleteRegistration / InitiateCheckout / Purchase with event ids;
+Clarity shows the session with the `ceyo_event` tag; TikTok Events
+Manager shows CompleteRegistration / InitiateCheckout / CompletePayment.
+Repeat the same visit with cookies rejected and with DNT on: nothing
+may load or fire.
+
+## One safe Kashier payment proof (owner-approved, once)
+
+No Kashier payment has ever succeeded, so this is a proof, not a test
+of pricing: prices/limits do not change. Egypt Plus monthly is
+EGP 350 (or the discounted amount the server quote shows — record
+which). Steps, in order:
+
+1. Hamza explicitly approves one real payment, the account to use, and
+   the card/wallet. Nobody enters his card for him; he pays himself on
+   the live checkout. Confirm beforehand whether the plan will be kept
+   or refunded after proof.
+2. Before paying: note the order id created (`payment_orders` row,
+   status pending, amount/currency/tier) and that the webhook URL is
+   the live origin's `/api/public/kashier-webhook`.
+3. Pay once. Do not retry on a spinner: the sheet polls the same order.
+   Success proof = webhook signature verified server-side, order
+   transitions pending -> paid exactly once (`settle_payment_order`
+   true), plan active on the account, and one `payment_completed`
+   event (insert id `payment:<orderId>`) in Mixpanel if configured.
+4. Reconcile in the Kashier dashboard: same order reference, amount,
+   currency, status captured; then settlement/payout report shows the
+   amount minus Kashier fees reaching the merchant balance/bank.
+   Record dates; settlement timing is Kashier's, not assumed.
+5. If refunding: refund from the Kashier dashboard to the original
+   method, confirm the refund status there and on the bank/wallet
+   statement, and manually revert the plan if it was granted only for
+   proof (no automatic refund webhook handling exists — check
+   `payment_orders` and the subscription row by hand).
+6. Failure proof is also a result: keep the exact Kashier status/
+   message, order row, and whether money moved; never pay a second
+   time to "try again" while the first outcome is unknown.
 
 ## Env vars
 

@@ -53,6 +53,8 @@ function anonId(): string {
 }
 
 function flush(useBeacon = false) {
+  // Consent may have been withdrawn after queueing: never send then.
+  if (optedOut()) { queue = []; return; }
   if (!queue.length) return;
   const batch = queue.splice(0, 50);
   const t = token();
@@ -73,10 +75,12 @@ function flush(useBeacon = false) {
   } catch {
     /* analytics must never break the app */
   }
+  // Batches cap at 50; a remainder must not strand until the next event.
+  if (queue.length && !timer) timer = setTimeout(() => { timer = null; flush(); }, 1000);
 }
 
 /** Record one product event into every configured sink. Fail-soft. */
-export function track(event: ObsEvent | string, props?: Record<string, unknown>) {
+export function track(event: ObsEvent | string, props?: Record<string, unknown>, insertId?: string) {
   try {
     if (typeof window === "undefined" || optedOut()) return;
     const clean = sanitizeProps(props);
@@ -104,11 +108,14 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
     queue.push({
       event: String(event),
       properties: {
+        // Clean props first: distinct_id/time/$insert_id in props must
+        // never override identity or the deterministic dedupe id shared
+        // with the server copy of the same funnel event.
+        ...clean,
         token: token(),
         distinct_id: distinctId || anonId(),
         time: Math.floor(Date.now() / 1000),
-        $insert_id: crypto.randomUUID(),
-        ...clean,
+        $insert_id: insertId || crypto.randomUUID(),
         path,
         host: location.hostname,
       },
@@ -131,12 +138,47 @@ export function trackOnce(event: ObsEvent | string, key: string, props?: Record<
     if (localStorage.getItem(guard) === "1") return;
     localStorage.setItem(guard, "1");
   } catch { /* storage unavailable: still record the event */ }
-  track(event, props);
+  // Same $insert_id the server funnel-once sender uses (event:userId),
+  // so client+server copies of signup/first_task dedupe in Mixpanel
+  // instead of double-counting.
+  track(event, props, `${event}:${key}`);
 }
 
-/** Attach the signed-in user id (uuid only, never email/name). */
+/** Attach the signed-in user id (uuid only, never email/name) and merge
+ * the pre-login anonymous profile into it exactly once, so the funnel
+ * (landing -> signup -> first task -> payment) is one person in Mixpanel
+ * instead of an anon profile plus a user profile. Consent/token gated
+ * like every send; a different account on the same browser rotates the
+ * anon id instead of merging two people. */
 export function identify(userId: string | null) {
-  distinctId = userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null;
+  const next = userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null;
+  if (next && next !== distinctId && typeof window !== "undefined" && !optedOut() && token()) {
+    try {
+      const mergedFor = localStorage.getItem("ceyo_identified_for");
+      if (mergedFor && mergedFor !== next) {
+        localStorage.removeItem("ceyo_anon_id");
+        localStorage.removeItem("ceyo_identified_for");
+      }
+      if (localStorage.getItem("ceyo_identified_for") !== next) {
+        const anon = anonId();
+        if (anon !== next) {
+          queue.push({
+            event: "$identify",
+            properties: {
+              token: token(),
+              distinct_id: next,
+              $anon_distinct_id: anon,
+              time: Math.floor(Date.now() / 1000),
+              $insert_id: `identify:${next}`,
+            },
+          });
+          localStorage.setItem("ceyo_identified_for", next);
+          if (!timer) timer = setTimeout(() => { timer = null; flush(); }, 1000);
+        }
+      }
+    } catch { /* storage unavailable: distinct_id switch still applies */ }
+  }
+  distinctId = next;
 }
 
 /**
@@ -200,7 +242,20 @@ export function initObservability() {
   // visitor accepts later, the parameters are still in the URL.
   captureAttribution();
   window.addEventListener(COOKIES_ACCEPTED_EVENT, () => captureAttribution());
-  window.addEventListener(COOKIES_REJECTED_EVENT, () => clearAttribution());
+  window.addEventListener(COOKIES_REJECTED_EVENT, () => {
+    clearAttribution();
+    // Withdrawal drops anything queued and the stored identifiers
+    // (anon id, merge marker, once-guards keyed by user id).
+    queue = [];
+    distinctId = null;
+    try {
+      localStorage.removeItem("ceyo_anon_id");
+      localStorage.removeItem("ceyo_identified_for");
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith("ceyo_obs_once_")) localStorage.removeItem(k);
+      }
+    } catch { /* ignore */ }
+  });
   initClickTracking();
   track(OBS_EVENTS.pageView, { referrer_host: safeReferrerHost() });
 }

@@ -120,7 +120,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     const paymentId = orderId || `play-${getAuthState().userId || "anon"}-${tier}-${interval}`;
     if (!paidTracked.current) {
       paidTracked.current = true;
-      track(OBS_EVENTS.paymentCompleted, { tier, interval, gift, amount: quote?.amount, currency: quote?.currency });
+      // Same $insert_id as the server settle event (payment:<orderId>):
+      // client+server copies dedupe instead of double-counting revenue.
+      track(OBS_EVENTS.paymentCompleted, { tier, interval, gift, amount: quote?.amount, currency: quote?.currency }, orderId ? `payment:${orderId}` : `payment:${paymentId}`);
       if (!androidBilling) {
         trackMetaEvent("Purchase", { eventId: paymentId, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
         trackTikTokCompletePayment({ paymentId, value: quote?.amount, currency: quote?.currency, productName: `Ceyo ${name}` });

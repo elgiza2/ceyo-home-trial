@@ -1,4 +1,6 @@
 /** @doc Optional Sentry error monitoring. No-op when VITE_SENTRY_DSN is not set. */
+import { COOKIES_ACCEPTED_EVENT, hasTrackingConsent } from "@/lib/analytics/consent";
+
 type SentryModule = typeof import("@sentry/react");
 
 let initialized = false;
@@ -12,9 +14,14 @@ export async function initSentry() {
   if (initialized) return;
   const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
   if (!dsn) return; // silently disabled — Sentry is optional
-  try {
-    if (navigator.doNotTrack === "1" || localStorage.getItem("ceyo_analytics_consent") === "denied") return;
-  } catch { /* storage unavailable */ }
+  // Opt-in only, same gate as every optional tracker: no choice yet means
+  // no Sentry. If the visitor accepts later, boot then.
+  if (!hasTrackingConsent()) {
+    try {
+      window.addEventListener(COOKIES_ACCEPTED_EVENT, () => void initSentry(), { once: true });
+    } catch { /* ignore */ }
+    return;
+  }
   try {
     const Sentry = await import("@sentry/react");
     sentry = Sentry;

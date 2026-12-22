@@ -138,7 +138,7 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   const orderId = String(order.id), amount = Number(order.amount);
   // Server-truth checkout start: a real pending order now exists. The
   // deterministic insert id dedupes a reused pending order.
-  void trackServerEvent(OBS_EVENTS.checkoutStarted, userId, {
+  void trackServerEvent(OBS_EVENTS.checkoutOrderCreated, userId, {
     provider: "kashier", tier, interval, method, gift, amount, currency,
     country: country.toUpperCase() || undefined,
   }, fetch, `checkout:${orderId}`);

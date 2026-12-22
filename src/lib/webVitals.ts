@@ -5,6 +5,8 @@
  * way Meta/Google slice production RUM.
  */
 import { onLCP, onINP, onCLS, onTTFB, onFCP, type Metric } from "web-vitals";
+import { hasTrackingConsent } from "@/lib/analytics/consent";
+import { normalizePath } from "@/lib/observability/events";
 
 type Conn = { effectiveType?: string; saveData?: boolean };
 
@@ -17,6 +19,9 @@ function deviceClass(): "mobile" | "tablet" | "desktop" {
 }
 
 function send(metric: Metric) {
+  // Optional telemetry: same opt-in/DNT gate as analytics, checked at
+  // send time so a later withdrawal stops further beacons.
+  if (!hasTrackingConsent()) return;
   const conn = (navigator as unknown as { connection?: Conn }).connection ?? {};
   const payload = {
     name: metric.name,
@@ -27,7 +32,7 @@ function send(metric: Metric) {
     device: deviceClass(),
     conn: conn.effectiveType || "unknown",
     saveData: !!conn.saveData,
-    path: location.pathname,
+    path: normalizePath(location.pathname),
     ts: Date.now(),
   };
   const endpoint = (import.meta.env.VITE_WEB_VITALS_ENDPOINT as string | undefined) || "";

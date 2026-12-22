@@ -27,6 +27,7 @@ export const OBS_EVENTS = {
   firstTask: "first_task",
   taskCompleted: "task_completed",
   checkoutStarted: "checkout_started",
+  checkoutOrderCreated: "checkout_order_created",
   paymentCompleted: "payment_completed",
   planViewed: "plan_viewed",
   downloadClicked: "download_clicked",

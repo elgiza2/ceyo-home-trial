@@ -222,6 +222,7 @@
   bridge EXE, and a decision on Plus-vs-Free daily limits (currently
   equal at 500k/day, so a free Plus code raises no token limit).
 
+- Observability audit (Dec 22, later pass): funnel dedupe ids shared client/server (`payment:<orderId>`, `<event>:<userId>`), server checkout step renamed `checkout_order_created`, `identify()` merges anon->user once (rotates on account switch), consent withdrawal drops queue/identifiers, Sentry + web-vitals now opt-in (were running with no choice stored; web-vitals path normalized), Langfuse trace per turn, props cannot override identity/dedupe fields. `scripts/observability-verify.mjs` = name-only activation report + synthetic probes; per-system arrival proof and the one-payment Kashier proof protocol are in `docs/observability.md`. Focused tests: observability/analytics/consent/attribution/landing 65/65. Still no sink live-verified (no keys set), Kashier still has no successful payment on record.
 - Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click (browser, no SDK), Langfuse model/agent step metadata from agentLoop, Sentry browser/server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary; initial page views de-duplicated and click labels never use visible row text. Funnel emitters, auth identify, and a Future AGI caller are not wired yet. The extracted package initially broke the visible Vercel build by removing the legacy `providerKey` export; a compatibility alias is included in the Dec 22 fix package. No Mixpanel/Langfuse/Sentry/Future AGI sink is live-verified until its token/DSN/keys are set on the dedicated live project and a real event/trace/error/eval is seen. Activation steps and card gates are in `docs/observability.md`.
 
 - Desktop reference design corrected after Hamza rejected the first
@@ -649,3 +650,19 @@
   build succeeds; sitemap/countries/domains/brand/desktop-shell suites
   pass. NOT live: guide sync, Search Console resubmission, visual/device
   checks and the e2e CI gate still need a browser/dashboard pass.
+- Dec 22, 2026 100% push (local only, not published): raw country data
+  scrubbed of unproven claims in 57 languages (195 files, 2,121 fields;
+  `scripts/clean-country-copy.py` idempotent + `rawCopy.test.ts` guard);
+  guides/sitemap synced to live (600 guides, 696 URLs, drop guard passes
+  with empty allowlist; `scripts/seo-sync-live-guides.py`); observability
+  funnel de-duplicated (shared insert ids, anon→user identify merge,
+  opt-in Sentry/web-vitals, consent-withdrawal purge) with
+  `scripts/observability-verify.mjs` arrival-proof probes; schema
+  completeness SQL in `docs/sql/20261222-schema-completeness*.sql`
+  (create-if-absent, apply via Lovable/operator only, never edit
+  `supabase/migrations/` by hand); Android 1.7.12 (56) APK and Electron
+  bridge 2.0.2 rebuilt locally (debug-signed/unsigned — device, Play
+  upload key, NSIS installer and code signing still open). Verified:
+  `tsc --noEmit` clean, `VERCEL=1 vite build` succeeds, countries
+  722/722, observability 65/65, sitemap/guides 56/56. NOT live: publish,
+  SQL application, OTP/chat/payment/device proof, analytics arrival.

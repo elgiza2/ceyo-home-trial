@@ -44,6 +44,9 @@ describe("langfuse payload", () => {
     expect(batch).toHaveLength(2);
     const gen = batch[1].body as Record<string, unknown>;
     expect(gen.model).toBe("muse-ember-1.1");
+    // Trace id is per-turn, never the conversation id (session groups).
+    expect((batch[0].body as Record<string, unknown>).id).not.toBe("conv-1");
+    expect((batch[0].body as Record<string, unknown>).sessionId).toBe("conv-1");
     expect(gen).not.toHaveProperty("input");
     expect(gen).not.toHaveProperty("output");
   });
@@ -65,6 +68,9 @@ describe("sentry envelope", () => {
     expect(env.url).toBe("https://o1.ingest.sentry.io/api/42/envelope/");
     expect(env.body).toContain("boom");
     expect(env.body).not.toContain("should-not-appear");
+    const scrubbed = sentryEnvelope("https://publickey@o1.ingest.sentry.io/42", "fail for a@b.com at https://ceyo.si/x?t=1");
+    expect(scrubbed.body).not.toContain("a@b.com");
+    expect(scrubbed.body).not.toContain("t=1");
   });
 });
 
@@ -73,7 +79,7 @@ describe("server funnel events", () => {
     process.env.MIXPANEL_TOKEN = "test-token";
     const fetchFn = vi.fn(async () => new Response("{}"));
     await trackServerEvent("payment_completed", "user-1",
-      { provider: "kashier", amount: 350, email: "a@b.com", prompt: "secret" },
+      { provider: "kashier", amount: 350, email: "a@b.com", prompt: "secret", distinct_id: "spoofed", $insert_id: "spoofed" },
       fetchFn as never, "payment:order-1");
     // Pool may supply the token instead of env in some environments;
     // either way exactly one sanitized event with our insert id goes out.
@@ -84,6 +90,7 @@ describe("server funnel events", () => {
     expect(body[0].properties.amount).toBe(350);
     expect(body[0].properties).not.toHaveProperty("email");
     expect(body[0].properties).not.toHaveProperty("prompt");
+    expect(body[0].properties.distinct_id).toBe("user-1");
     delete process.env.MIXPANEL_TOKEN;
   });
   it("funnel-once fires once per user and never without a user", async () => {

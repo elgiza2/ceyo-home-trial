@@ -5,8 +5,8 @@
  * and card-gated blockers are in docs/observability.md):
  *  - Langfuse ingestion API ($2k startup credit): one trace per agent turn,
  *    one generation per model step. Metadata only by default (provider,
- *    model, latency, step, status) — prompt/reply content is NEVER sent
- *    unless LANGFUSE_CAPTURE_CONTENT=1 is explicitly set by the owner.
+ *    model, latency, step, status) — prompt/reply content is NEVER sent;
+ *    there is no content-capture switch to enable.
  *  - Sentry envelope API ($5k startup credit, card-gated): server errors
  *    (providers-down, agent failures) with the same DSN as the browser.
  *  - Mixpanel server events: signup/payment/first-task truth from the
@@ -41,7 +41,9 @@ export interface AgentStepTrace {
 
 /** Pure Langfuse ingestion payload builder (tested, no network). */
 export function langfuseBatch(trace: AgentStepTrace, now = new Date()) {
-  const traceId = trace.conversationId || crypto.randomUUID();
+  // One trace per turn; conversation groups via sessionId. Reusing the
+  // conversation id as trace id merged every turn into a single trace.
+  const traceId = crypto.randomUUID();
   const ts = now.toISOString();
   const started = new Date(now.getTime() - Math.max(0, trace.latencyMs || 0)).toISOString();
   const meta = sanitizeProps({
@@ -125,7 +127,7 @@ export function sentryEnvelope(dsn: string, message: string, extra?: Record<stri
     platform: "node",
     level: "error",
     logger: "ceyo-server",
-    message: { formatted: message.slice(0, 500) },
+    message: { formatted: message.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").replace(/https?:\/\/\S+/g, "[url]").slice(0, 500) },
     extra: sanitizeProps(extra),
     environment: process.env.NODE_ENV || "production",
   });
@@ -181,12 +183,14 @@ export async function trackServerEvent(
         {
           event,
           properties: {
+            // Sanitized props first: a caller prop named distinct_id/time/
+            // $insert_id must never override the identity/dedupe fields.
+            ...sanitizeProps(props),
             token,
             distinct_id: userId || "server",
             time: Math.floor(Date.now() / 1000),
             $insert_id: insertId || crypto.randomUUID(),
             source: "server",
-            ...sanitizeProps(props),
           },
         },
       ]),
