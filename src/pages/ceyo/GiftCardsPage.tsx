@@ -10,6 +10,7 @@ import { isPlayApp, playGiftUnsupported, purchasePlayGift } from "@/lib/native/p
 import { egyptPriceOf, playGiftProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { isGiftCode, listGiftCards, normalizeGiftCode, redeemGiftCard, type GiftCard } from "@/lib/payments/giftCards";
+import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import "@/styles/agent-hub.css";
 import "@/styles/ceyo.css";
 import "@/styles/subscriptions.css";
@@ -66,7 +67,10 @@ export default function GiftCardsPage() {
     return () => { live = false; };
   }, [android, tier, interval]);
   const egypt = !android && quote?.country === "EG" && quote.currency === "EGP";
-  const shown = egypt && quote ? formatLocalPrice(quote.amount, "EGP", "en") : `$${price}`;
+  // Web gifts always settle in EGP through Kashier (fixed price in Egypt,
+  // converted USD price elsewhere): headline/CTA show the EGP amount the
+  // card will actually be charged, never a USD figure implying a USD charge.
+  const shown = !android && quote?.currency === "EGP" ? formatLocalPrice(quote.amount, "EGP", "en") : `$${price}`;
   const planShown = (id: Tier) => egypt ? formatLocalPrice(egyptPriceOf(id, interval) ?? priceOf(id, interval) ?? 0, "EGP", "en") : `$${priceOf(id, interval)}`;
   const length = interval === "yearly" ? "year" : "month";
 
@@ -107,6 +111,8 @@ export default function GiftCardsPage() {
       const name = GIFT_PLANS.find((plan) => plan.id === result.plan)?.name ?? result.plan;
       setSuccess(`${name} is active until ${new Date(result.current_period_end).toLocaleDateString()}.`);
       setCode("");
+      // Plus must show immediately, not after the 30s effective-plan cache.
+      invalidateEffectivePlan();
       window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
       toast.success("Gift card redeemed");
     } catch (reason) {

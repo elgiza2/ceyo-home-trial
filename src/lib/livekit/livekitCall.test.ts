@@ -38,6 +38,9 @@ vi.mock("livekit-client", () => {
   return {
     Room: FakeRoom,
     LocalAudioTrack: FakeLocalAudioTrack,
+    // Real livekit-client export used at publish time; without it the
+    // publish threw before the call and silently took the fallback.
+    AudioPresets: { speech: { maxBitrate: 24000 } },
     RoomEvent: { TrackSubscribed: "trackSubscribed", TrackUnsubscribed: "trackUnsubscribed", DataReceived: "dataReceived", Disconnected: "disconnected", Reconnecting: "reconnecting", Reconnected: "reconnected" },
     Track: { Kind: { Audio: "audio", Video: "video" }, Source: { Microphone: "microphone" } },
   };
@@ -95,8 +98,11 @@ describe("startLivekitCall", () => {
     expect(sentBody.voiceId).toBeUndefined();
     expect(call.level()).toBe(0);
     call.setMuted(true);
-    const room = (Room as unknown as { last: { localParticipant: { publishTrack: ReturnType<typeof vi.fn> }; disconnected: boolean; emitData: (p: Uint8Array, t: string) => void } }).last;
+    const room = (Room as unknown as { last: { localParticipant: { publishTrack: ReturnType<typeof vi.fn>; setMicrophoneEnabled: ReturnType<typeof vi.fn> }; disconnected: boolean; emitData: (p: Uint8Array, t: string) => void } }).last;
     expect(room.localParticipant.publishTrack).toHaveBeenCalled();
+    // Happy path publishes the pre-captured track; the LiveKit-managed
+    // fallback must not also run (double mic / second permission prompt).
+    expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
     room.emitData(new TextEncoder().encode(JSON.stringify({ role: "assistant", text: "أهلا" })), "ceyo-turns");
     expect(turns).toEqual([{ role: "assistant", text: "أهلا" }]);
     call.interrupt();

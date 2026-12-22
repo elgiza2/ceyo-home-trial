@@ -14,9 +14,9 @@ export function halden(ctx: Ctx) {
 @keyframes navin{to{opacity:1;transform:none}}.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:500;letter-spacing:-.02em}.brand svg{width:22px;height:22px}
 .links{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:31px;font-size:14px;font-weight:500;opacity:.92}.links a:hover{opacity:.55}
 .right{margin-inline-start:auto;display:flex;align-items:center}.login{font-size:14px;font-weight:500;padding:0 14px}
-.navcta{width:42px;height:42px;overflow:hidden;border-radius:999px;margin-inline-start:-42px;transform:scale(0);transition:transform .35s var(--ease),width .65s var(--ease) .22s,margin .35s var(--ease)}.navcta .btn{width:max-content;min-width:142px}.navcta .lbl{opacity:0;transition:opacity .4s .45s}
+.navcta{width:44px;height:44px;overflow:hidden;border-radius:999px;margin-inline-start:-42px;transform:scale(0);transition:transform .35s var(--ease),width .65s var(--ease) .22s,margin .35s var(--ease)}.navcta .btn{width:max-content;min-width:142px}.navcta .lbl{opacity:0;transition:opacity .4s .45s}
 .nav.on .navcta{width:auto;margin-inline-start:16px;transform:scale(1)}.nav.on .navcta .lbl{opacity:1}
-.btn{position:relative;display:inline-flex;align-items:center;height:42px;padding-inline:18px 46px;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.btn{position:relative;display:inline-flex;align-items:center;height:44px;padding-inline:18px 46px;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
 .dot{position:absolute;inset-inline-end:16px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--dot);box-shadow:0 0 10px var(--dot);display:grid;place-items:center;transition:all .45s var(--ease)}
 .dot svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;opacity:0;transform:translateX(-4px);transition:all .3s .05s}[dir=rtl] .dot svg{transform:scaleX(-1) translateX(-4px)}
 .btn:hover .dot{width:32px;height:32px;margin-top:-16px;inset-inline-end:5px;box-shadow:none}.btn:hover .dot svg{opacity:1;transform:none}[dir=rtl] .btn:hover .dot svg{transform:scaleX(-1)}

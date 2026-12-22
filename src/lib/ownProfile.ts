@@ -45,17 +45,27 @@ export async function getOwnProfile(
   if (!opts?.force && inflight && cachedUserId === userId) return inflight;
 
   cachedUserId = userId;
-  inflight = (async () => {
+  const request = (async () => {
     const { data, error } = await supabase
       .from("profiles")
       .select(COLUMNS)
       .eq("id", userId)
       .maybeSingle();
-    if (error) { inflight = null; throw new Error("Could not load account. Please try again."); }
-    cached = data ? { ...data, credits: null, plan: null, chat_greeted: null } : null;
-    cachedAt = Date.now();
-    inflight = null;
-    return cached;
+    if (error) {
+      if (inflight === request) inflight = null;
+      throw new Error("Could not load account. Please try again.");
+    }
+    const row = data ? { ...data, credits: null, plan: null, chat_greeted: null } : null;
+    // Account switched (or auth invalidated) while this read was in
+    // flight: return the row to its own caller, but never populate the
+    // shared cache under the next account's id.
+    if (cachedUserId === userId && inflight === request) {
+      cached = row;
+      cachedAt = Date.now();
+      inflight = null;
+    }
+    return row;
   })();
+  inflight = request;
   return inflight;
 }

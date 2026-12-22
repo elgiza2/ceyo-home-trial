@@ -100,8 +100,31 @@ const EGYPT_PRICING_TEXT: Record<string, string> = {
   en: `Free to start, no card. Eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
   ar: `ابدأ مجانًا من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
 };
-export const pricingText = (lang: string, code = "") =>
-  code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
+/** The 7-day free Plus trial (no card) must be visible wherever pricing is
+ *  shown. Languages without an entry keep their local pricing body as-is
+ *  rather than mixing in an English sentence. */
+export const TRIAL_TEXT: Record<string, string> = {
+  en: "Eligible new users can try Plus free for 7 days, no card.",
+  ar: "المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة.",
+  fr: "Les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte.",
+  es: "Los nuevos usuarios elegibles pueden probar Plus gratis durante 7 días, sin tarjeta.",
+  pt: "Novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão.",
+  ru: "Новые пользователи могут попробовать Plus бесплатно в течение 7 дней, без карты.",
+  de: "Neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte.",
+  nl: "Nieuwe gebruikers kunnen Plus 7 dagen gratis proberen, zonder kaart.",
+  it: "I nuovi utenti idonei possono provare Plus gratis per 7 giorni, senza carta.",
+  fa: "کاربران جدید واجد شرایط می‌توانند Plus را ۷ روز رایگان و بدون کارت امتحان کنند.",
+  zh: "符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。",
+  hi: "योग्य नए उपयोगकर्ता Plus को 7 दिनों तक मुफ़्त आज़मा सकते हैं, कार्ड की ज़रूरत नहीं।",
+  tr: "Uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz deneyebilir, kart gerekmez.",
+  sw: "Watumiaji wapya wanaostahili wanaweza kujaribu Plus bure kwa siku 7, bila kadi.",
+  so: "Isticmaalayaasha cusub ee u qalma waxay Plus ku tijaabin karaan bilaash 7 maalmood, kaar la'aan.",
+};
+export const pricingText = (lang: string, code = "") => {
+  const base = code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
+  const trial = TRIAL_TEXT[lang];
+  return trial && !base.includes(trial) ? `${base} ${trial}` : base;
+};
 
 /** Stale generated copy: cancelled 3-day trial and/or token wording/numbers,
  *  in every language the country data ships in. The day-word list covers the
@@ -185,6 +208,8 @@ export function cleanCountryData(d: CountryData): CountryData {
   // Egypt's page must state the fixed local price above the plan cards too,
   // not only in the cards/FAQ (the generated copy carries no local price).
   if (code.toLowerCase() === "eg") cleaned.ui = { ...cleaned.ui, pricingBody: pricingText(lang, code) };
+  else if (TRIAL_TEXT[lang] && cleaned.ui?.pricingBody && !cleaned.ui.pricingBody.includes(TRIAL_TEXT[lang]))
+    cleaned.ui = { ...cleaned.ui, pricingBody: `${cleaned.ui.pricingBody} ${TRIAL_TEXT[lang]}` };
   return cleaned;
 }
 
@@ -219,7 +244,7 @@ export function pageHead(d: CountryData, origin: string, path: string, scriptFam
     { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: d.lang, mainEntity: d.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: origin + "/" }, { "@type": "ListItem", position: 2, name: d.name, item: url }] },
   ];
-  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title><meta name="description" content="${esc(d.description)}">${indexable ? "" : '<meta name="robots" content="noindex,follow">'}<link rel="canonical" href="${esc(url)}">${indexable ? `<link rel="alternate" hreflang="${esc(d.lang)}-${d.code.toUpperCase()}" href="${esc(url)}"><link rel="alternate" hreflang="x-default" href="${esc(url)}">` : ""}<meta property="og:type" content="website"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(d.title)}"><meta property="og:description" content="${esc(d.description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:locale" content="${esc(d.lang)}_${d.code.toUpperCase()}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc(imageAlt)}"><meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="${esc(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(d.title)}"><meta name="twitter:description" content="${esc(d.description)}"><link rel="icon" href="/favicon.ico">${scriptFamily ? fontLink([scriptFamily.replace(/ /g, "+") + ":wght@400;500;600;700"]) : ""}<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title><meta name="description" content="${esc(d.description)}">${indexable ? "" : '<meta name="robots" content="noindex,follow">'}<link rel="canonical" href="${esc(url)}">${indexable ? `<link rel="alternate" hreflang="${esc(d.lang)}-${d.code.toUpperCase()}" href="${esc(url)}"><link rel="alternate" hreflang="x-default" href="${esc(url)}">` : ""}<meta property="og:type" content="website"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(d.title)}"><meta property="og:description" content="${esc(d.description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:locale" content="${esc(d.lang)}_${d.code.toUpperCase()}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc(imageAlt)}"><meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="${esc(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(d.title)}"><meta name="twitter:description" content="${esc(d.description)}"><link rel="icon" href="/favicon.ico?v=ceyo-official-2" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/png" sizes="192x192" href="/app-icon-192.png?v=ceyo-official-2"><link rel="apple-touch-icon" sizes="180x180" href="/app-icon-180.png?v=ceyo-official-2">${scriptFamily ? fontLink([scriptFamily.replace(/ /g, "+") + ":wght@400;500;600;700"]) : ""}<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
 }
 
 /** Splits text into word spans in the browser (Intl.Segmenter keeps Arabic, Thai and CJK shaping intact). */
@@ -231,9 +256,12 @@ export const REVEAL_JS = `(function(){var io=new IntersectionObserver(function(e
 export const faqList = (d: CountryData, cls = "faq") =>
   `<div class="${cls}">${d.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div>`;
 
+/** Page shell. The injected rules guarantee focus visibility, a skip link,
+ *  44px footer touch targets, and letter-spacing:0 in RTL — the designs'
+ *  negative tracking would disconnect Arabic letterforms. */
 export function doc(ctx: Ctx, css: string, body: string, js = "") {
   const { d } = ctx;
-  return `<!DOCTYPE html><html lang="${esc(d.lang)}" dir="${d.dir === "rtl" ? "rtl" : "ltr"}"><head>${ctx.head}<style>${css}a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}.ceyo-skip{position:absolute;inset-inline-start:16px;top:-60px;z-index:99;background:#111;color:#fff;padding:10px 18px;border-radius:999px}.ceyo-skip:focus{top:12px}</style></head><body><a class="ceyo-skip" href="#pricing">Skip to pricing</a>${body}<script>${SPLIT_JS}${REVEAL_JS}${js}</script></body></html>`;
+  return `<!DOCTYPE html><html lang="${esc(d.lang)}" dir="${d.dir === "rtl" ? "rtl" : "ltr"}"><head>${ctx.head}<style>${css}a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}.ceyo-skip{position:absolute;inset-inline-start:16px;top:-60px;z-index:99;background:#111;color:#fff;padding:10px 18px;border-radius:999px}.ceyo-skip:focus{top:12px}[dir="rtl"] *{letter-spacing:0!important}.ft-top nav a,.ft-brand{display:inline-flex;align-items:center;min-height:44px}</style></head><body><a class="ceyo-skip" href="#pricing">Skip to pricing</a>${body}<script>${SPLIT_JS}${REVEAL_JS}${js}</script></body></html>`;
 }
 
 /** Footer: every country (in its own language) and every comparison page. */

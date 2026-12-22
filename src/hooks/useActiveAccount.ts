@@ -26,13 +26,19 @@ function readCache(): ActiveAccount {
     const raw = window.localStorage.getItem(CACHE_KEY);
     if (!raw) return DEFAULT;
     const parsed = JSON.parse(raw);
-    return {
+    const account: ActiveAccount = {
       kind: parsed.kind === "workspace" ? "workspace" : "personal",
       id: typeof parsed.id === "string" ? parsed.id : null,
       name: typeof parsed.name === "string" ? parsed.name : "",
       avatarUrl: typeof parsed.avatarUrl === "string" ? parsed.avatarUrl : null,
       credits: Number(parsed.credits) || 0,
     };
+    // Owner-bound: a previous account's snapshot (name/avatar/credits)
+    // must never paint for the next account or while signed out. The
+    // last signed-in id is the owner hint available before auth resolves.
+    const owner = window.localStorage.getItem("megsy_last_user_id");
+    if (!account.id || !owner || account.id !== owner) return DEFAULT;
+    return account;
   } catch {
     return DEFAULT;
   }
@@ -62,8 +68,10 @@ export function useActiveAccount(): ActiveAccount {
 
   useEffect(() => {
     let cancelled = false;
+    let loadSeq = 0;
 
     const load = async () => {
+      const seq = ++loadSeq;
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -96,12 +104,14 @@ export function useActiveAccount(): ActiveAccount {
       // "User" fallback while we wait for the profiles row.
       if (!cancelled) {
         setAccount((prev) => {
+          // Carry-over fields only from the same account's snapshot.
+          const sameAccount = prev.id === user.id;
           const next: ActiveAccount = {
             kind: "personal",
             id: user.id,
-            name: pickName(user) || prev.name,
-            avatarUrl: user.user_metadata?.avatar_url || prev.avatarUrl || null,
-            credits: prev.credits,
+            name: pickName(user) || (sameAccount ? prev.name : ""),
+            avatarUrl: user.user_metadata?.avatar_url || (sameAccount ? prev.avatarUrl : null) || null,
+            credits: sameAccount ? prev.credits : 0,
           };
           writeCache(next);
           return next;
@@ -111,7 +121,7 @@ export function useActiveAccount(): ActiveAccount {
       try {
         const profile = await getOwnProfile(user.id);
 
-        if (cancelled) return;
+        if (cancelled || seq !== loadSeq) return;
 
         const next: ActiveAccount = {
           kind: "personal",

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), profile: vi.fn() }));
-vi.mock("@/lib/authStore", () => ({ getAuthState: () => ({ userId: null }) }));
+vi.mock("@/lib/authStore", () => ({ getAuthState: () => ({ userId: null }), subscribeAuthState: () => () => {} }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: { getSession: mocks.getUser },
   from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }) }),

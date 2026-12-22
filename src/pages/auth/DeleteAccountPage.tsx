@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { AlertTriangle, UserRoundX } from "lucide-react";
 import { t as authT, translateAuthError } from "@/lib/authI18n";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { withTimeout } from "@/lib/chat/chatStability";
+import { signOutEverywhere } from "@/lib/signOutEverywhere";
 import { SubShell, SubSection, SubCard } from "@/components/settings/SubShell";
 import ProfileGlassShell, {
   GlassSection,
@@ -37,7 +37,10 @@ const DeleteAccountPage = () => {
     void supabase.auth.getUser?.().then(({ data }: any) => {
       if (!live || !data?.user) return;
       const providers = (data.user.identities ?? []).map((i: any) => i.provider);
-      if (providers.length && !providers.includes("email")) setNeedsPassword(false);
+      // Telegram auto-registered accounts have a synthetic email identity
+      // but no password was ever set (mirrors account.functions).
+      const isTelegramAccount = data.user.app_metadata?.provider === "telegram" || /@telegram\.ceyo\.si$/i.test(data.user.email ?? "");
+      if (isTelegramAccount || (providers.length && !providers.includes("email"))) setNeedsPassword(false);
     }).catch(() => {});
     return () => { live = false; };
   }, []);
@@ -49,8 +52,10 @@ const DeleteAccountPage = () => {
     try {
       await deleteAccount({ data: { confirmation: confirmText, ...(needsPassword ? { password } : {}) } });
       toast.success("Your account has been deleted.");
-      await withTimeout(supabase.auth.signOut(), 10_000, "Sign-out timed out").catch(() => undefined);
-      navigate("/auth");
+      // Shared reliable sign-out: the deleted user's session may fail a
+      // plain signOut, leaving a live-looking session + account caches;
+      // inside Telegram it also stops boot auto-login re-registering.
+      await signOutEverywhere("/auth");
     } catch (error: any) {
       toast.error(userErrorText(error, "Could not delete your account. Please try again."));
     } finally {

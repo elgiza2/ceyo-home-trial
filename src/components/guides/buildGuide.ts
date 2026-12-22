@@ -14,11 +14,11 @@ function hash(s:string){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCo
 const THEMES=[
  {name:"poster", bg:"#ff4d1c", bg2:"#ff8a00", ink:"#160a06", paper:"#fff7f0", card:"#ffffff", muted:"#6b4a3a", accent:"#160a06", dark:false},
  {name:"ink", bg:"#101014", bg2:"#2a1608", ink:"#f5f1ea", paper:"#101014", card:"#1a1a20", muted:"#a8a29a", accent:"#ff6a2b", dark:true},
- {name:"paper", bg:"#f4efe6", bg2:"#e8dcc4", ink:"#1c1913", paper:"#fbf8f1", card:"#ffffff", muted:"#6f675a", accent:"#e63e12", dark:false},
+ {name:"paper", bg:"#f4efe6", bg2:"#e8dcc4", ink:"#1c1913", paper:"#fbf8f1", card:"#ffffff", muted:"#6f675a", accent:"#c9340f", dark:false},
  {name:"mint", bg:"#dff2e4", bg2:"#a8dcc0", ink:"#0e2418", paper:"#f4fbf6", card:"#ffffff", muted:"#4d6b58", accent:"#0d7a4a", dark:false},
  {name:"lilac", bg:"#e9e2fb", bg2:"#c4b2f2", ink:"#211543", paper:"#faf8ff", card:"#ffffff", muted:"#665a8a", accent:"#6a3df0", dark:false},
  {name:"sky", bg:"#dceefb", bg2:"#a5cfee", ink:"#0d2438", paper:"#f5faff", card:"#ffffff", muted:"#4d6478", accent:"#0b6bcb", dark:false},
- {name:"sand", bg:"#f7e3c3", bg2:"#eebd7e", ink:"#2e1d08", paper:"#fdf8ee", card:"#ffffff", muted:"#7a6242", accent:"#b35c00", dark:false},
+ {name:"sand", bg:"#f7e3c3", bg2:"#eebd7e", ink:"#2e1d08", paper:"#fdf8ee", card:"#ffffff", muted:"#7a6242", accent:"#a85500", dark:false},
  {name:"rose", bg:"#fde3e0", bg2:"#f6b3ac", ink:"#38120e", paper:"#fff8f7", card:"#ffffff", muted:"#7d5550", accent:"#d92c1e", dark:false},
 ];
 /* Distinct design per page (Hamza, Dec 17): 12 layouts x 8 themes x 6 hero
@@ -68,7 +68,7 @@ a{color:${t.accent}}img{max-width:100%;height:auto;display:block}
 .top-in{max-width:1120px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:14px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.14em;color:${t.ink};text-decoration:none}
 .logo img{width:34px;height:34px;object-fit:contain}
-.top nav{margin-left:auto;display:flex;gap:22px;font-size:15px}.top nav a{color:${t.muted};text-decoration:none;font-weight:600}
+.top nav{margin-left:auto;display:flex;gap:22px;font-size:15px}.top nav a{color:${t.muted};text-decoration:none;font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 .hero{background:linear-gradient(135deg,${t.bg},${t.bg2});overflow:hidden}
 .hero-in{max-width:1120px;margin:0 auto;padding:72px 24px 0;display:grid;grid-template-columns:1.25fr .75fr;gap:32px;align-items:end}
 .kicker{font-size:13px;font-weight:800;letter-spacing:.28em;text-transform:uppercase;opacity:.75;margin:0 0 18px}
@@ -81,7 +81,7 @@ h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;letter-spacing:-.03em;margi
 .meta{max-width:1120px;margin:0 auto;padding:18px 24px;font-size:14px;color:${t.muted};display:flex;gap:18px;flex-wrap:wrap}
 .wrap{max-width:1120px;margin:0 auto;padding:24px;display:grid;grid-template-columns:230px 1fr;gap:56px}
 .toc{position:sticky;top:92px;align-self:start;font-size:15px}.toc p{font-size:12px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:${t.muted}}
-.toc a{display:block;color:${t.ink};text-decoration:none;padding:7px 0;border-bottom:1px solid ${t.ink}10}
+.toc a{display:flex;align-items:center;min-height:44px;color:${t.ink};text-decoration:none;padding:10px 0;border-bottom:1px solid ${t.ink}10}
 article{min-width:0;font-size:18px}article h2{font-size:32px;letter-spacing:-.02em;line-height:1.15;margin:52px 0 16px}
 article h2:first-child{margin-top:8px}article p{margin:0 0 18px}
 figure{margin:36px 0}figcaption{font-size:14px;color:${t.muted};margin-top:10px}
@@ -108,7 +108,7 @@ summary{cursor:pointer;font-weight:700}details p{margin:12px 0 0;color:${t.muted
 .rel img{aspect-ratio:1200/630;object-fit:cover;width:100%}.rel span{display:block;padding:16px 18px;font-weight:700;line-height:1.35}
 footer{border-top:1px solid ${t.ink}14;margin-top:40px}
 .foot{max-width:1120px;margin:0 auto;padding:36px 24px 56px;color:${t.muted};font-size:15px;display:flex;gap:22px;flex-wrap:wrap}
-.foot a{color:${t.ink};text-decoration:none;font-weight:600}
+.foot a{color:${t.ink};text-decoration:none;font-weight:600;display:inline-flex;align-items:center;min-height:44px;padding:6px 0}
 @media(max-width:860px){.hero-in{grid-template-columns:1fr;padding-top:48px}.hero-bot{max-width:260px;margin:0 auto}.wrap{grid-template-columns:1fr;gap:8px}.toc{display:none}.grid,.rel{grid-template-columns:1fr}.band{grid-template-columns:1fr}.top nav a:nth-child(2){display:none}}
 /* ---- motion (original, CSS-only) ---- */
 @keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
@@ -161,7 +161,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid ${t.accent};outline-offs
 `;
 function shell(origin:string,path:string,title:string,desc:string,body:string,ld:unknown[],t:typeof THEMES[number],image:string,cls="v0 pat5 st0 ty0",fp=""){
  const url=origin+path;
- return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Ceyo</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><meta property="og:type" content="article"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ceyo — your personal AI bots"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="Ceyo — your personal AI bots"><link rel="icon" href="/favicon.png"><style>${CSS(t)}</style>${ld.map(x=>`<script type="application/ld+json">${JSON.stringify(x).replace(/</g,"\\u003c")}</script>`).join("")}</head><body class="${cls}" data-design="${fp}"><a class="skip" href="#main">Skip to content</a>
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Ceyo</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><meta property="og:type" content="article"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ceyo — your personal AI bots"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="Ceyo — your personal AI bots"><link rel="icon" href="/favicon.ico?v=ceyo-official-2" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/png" sizes="192x192" href="/app-icon-192.png?v=ceyo-official-2"><link rel="apple-touch-icon" sizes="180x180" href="/app-icon-180.png?v=ceyo-official-2"><style>${CSS(t)}</style>${ld.map(x=>`<script type="application/ld+json">${JSON.stringify(x).replace(/</g,"\\u003c")}</script>`).join("")}</head><body class="${cls}" data-design="${fp}"><a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="top-in"><a class="logo" href="/"><img src="/brand/ceyo-ghost-${t.dark?"light":"dark"}-192.png" alt="Ceyo bot" width="34" height="34">CEYO</a><nav><a href="/guides">Guides</a><a href="/compare">Compare</a><a href="/pricing">Pricing</a></nav></div></header>
 <main id="main">${body}</main>
 <footer><div class="foot"><a href="/">Ceyo</a><a href="/guides">All guides</a><a href="/pricing">Pricing</a><a href="/compare">Compare AI tools</a><a href="/countries">Ceyo by country</a><span>Free to start, no card. Eligible new users can try Plus free for 7 days, no card. Plus $20/month, Pro $60/month, Ultra $120/month; in Egypt from EGP 350/month.</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/subscription-terms">Subscription &amp; refunds</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a></div></footer>

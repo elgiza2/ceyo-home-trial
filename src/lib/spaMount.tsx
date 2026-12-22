@@ -47,8 +47,11 @@ const SpaAppLazy = lazy(async () => {
   // Telegram Mini App: finish initData auto-login BEFORE first app paint,
   // so users never see landing/welcome/registration flash.
   if (typeof window !== "undefined" && window.location.hostname === "telegram.ceyo.si") {
-    try { const m = await import("@/lib/telegramAuth"); await Promise.race([m.tryAutoLoginTelegram(), new Promise((r) => setTimeout(r, 8000))]); } catch {}
-    if (/^\/(welcome|auth|pricing)(\/|$)/.test(window.location.pathname)) window.history.replaceState(window.history.state, "", "/");
+    let signedIn = false;
+    try { const m = await import("@/lib/telegramAuth"); signedIn = await Promise.race([m.tryAutoLoginTelegram(), new Promise<boolean>((r) => setTimeout(() => r(false), 8000))]); } catch {}
+    // Only leave auth/welcome when actually signed in: an explicit
+    // sign-out lands on /auth and must not be rewritten back home.
+    if (signedIn && /^\/(welcome|auth|pricing)(\/|$)/.test(window.location.pathname)) window.history.replaceState(window.history.state, "", "/");
   }
   return (appPromise ?? loadChunk(() => import("@/lib/SpaApp"))) as Promise<{
     default: React.ComponentType;

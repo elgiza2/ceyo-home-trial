@@ -46,8 +46,10 @@ export const Route = createFileRoute("/api/bot-profile")({
           }
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: me } = await supabaseAdmin.auth.admin.getUserById(auth.userId).catch(() => ({ data: { user: null } }));
+          // A failed read must not overwrite app_metadata (wallet/permissions).
+          if (!me?.user) return Response.json({ error: "Could not save" }, { status: 500, headers: noStore });
           const { error } = await supabaseAdmin.auth.admin.updateUserById(auth.userId, {
-            app_metadata: { ...(me?.user?.app_metadata || {}), memory_auto_extract: parsed.data.enabled },
+            app_metadata: { ...(me.user.app_metadata || {}), memory_auto_extract: parsed.data.enabled },
           });
           if (error) return Response.json({ error: "Could not save" }, { status: 500, headers: noStore });
           return Response.json({ autoExtract: parsed.data.enabled }, { headers: noStore });

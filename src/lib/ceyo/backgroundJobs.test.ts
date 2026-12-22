@@ -121,7 +121,7 @@ vi.mock("./runtimeCredentials.server", () => ({ schedulerSecret: async () => "te
 
 import { resetTaskRegistryProbe } from "./taskRegistry.server";
 import {
-  cancelBackgroundJob, resetBackgroundSlicingProbe, resumeBackgroundJob,
+  cancelBackgroundJob, hasUnknownEffects, resetBackgroundSlicingProbe, resumeBackgroundJob,
   runDueJobs, runJob, startLongTask,
 } from "./backgroundJobs.server";
 
@@ -214,6 +214,27 @@ describe("sliced background jobs", () => {
     expect(jobRow().status).toBe("queued");
     expect(jobRow().attempts).toBe(1);
     expect(new Date(jobRow().next_run_at).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("unknown-effect check fails closed on a ledger read error or missing count", async () => {
+    const dbWith = (res: unknown) => ({
+      from: () => ({ select: () => ({ eq: () => ({ eq: async () => res }) }) }),
+    });
+    // A read error is unknown state, never "no unknown effects": the old
+    // count-only check requeued/resumed blindly past a possible send.
+    await expect(hasUnknownEffects(dbWith({ count: null, error: { message: "db down" } }), JOB_ID)).resolves.toBe(true);
+    await expect(hasUnknownEffects(dbWith({ count: null, error: null }), JOB_ID)).resolves.toBe(true);
+    await expect(hasUnknownEffects(dbWith({ count: 0, error: null }), JOB_ID)).resolves.toBe(false);
+    await expect(hasUnknownEffects(dbWith({ count: 2, error: null }), JOB_ID)).resolves.toBe(true);
+  });
+
+  it("stores the job result redacted, like the delivered message", async () => {
+    seedJob();
+    const secret = "ceyo_live_" + "a".repeat(32);
+    mockSlice.mockResolvedValue({ done: true, text: `Done. Key: ${secret}`, stepsUsed: 5 });
+    expect(await runJob(JOB_ID, "https://app.example")).toBe("completed");
+    expect(jobRow().result).not.toContain(secret);
+    expect(store.messages.find((m) => m.id === JOB_ID)?.content).not.toContain(secret);
   });
 
   it("pauses for the user instead of retrying past an unknown effect", async () => {

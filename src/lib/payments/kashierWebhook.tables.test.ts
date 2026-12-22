@@ -176,7 +176,19 @@ describe("handleKashierWebhook — settlement", () => {
     await handleKashierWebhook(JSON.stringify({ data }), await sign(data));
     expect(rpc).toHaveBeenCalledWith("settle_payment_order", expect.anything());
   });
-  it.each(["FAILURE", "FAILED", "failure"])("marks the order failed on status %s", async (status) => {
+  it("settles on the PAID success spelling, still amount-pinned", async () => {
+    order.current = { id: "ceyo_plan_1", amount: 500, currency: "EGP", status: "pending", method: "card" };
+    const data = { ...base, status: "PAID" };
+    const res = await handleKashierWebhook(JSON.stringify({ data }), await sign(data));
+    expect(res).toEqual({ ok: true, status: 200 });
+    expect(rpc).toHaveBeenCalledWith("settle_payment_order", expect.anything());
+    const wrong = { ...base, status: "PAID", amount: "499" };
+    rpc.mockClear();
+    await handleKashierWebhook(JSON.stringify({ data: wrong }), await sign(wrong));
+    expect(rpc).not.toHaveBeenCalledWith("settle_payment_order", expect.anything());
+    expect(updates).toHaveLength(0);
+  });
+  it.each(["FAILURE", "FAILED", "failure", "DECLINED", "REJECT"])("marks the order failed on status %s", async (status) => {
     order.current = { id: "ceyo_plan_1", amount: 500, currency: "EGP", status: "pending", method: "card" };
     const data = { ...base, status };
     const res = await handleKashierWebhook(JSON.stringify({ data }), await sign(data));

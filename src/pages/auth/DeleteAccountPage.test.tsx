@@ -7,6 +7,7 @@ const { mocks } = vi.hoisted(() => ({
     nav: vi.fn(),
     deleteAccount: vi.fn(),
     signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
     isMobile: false,
@@ -22,6 +23,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { signOut: mocks.signOut } },
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: mocks.toastSuccess } }));
+vi.mock("@/lib/signOutEverywhere", () => ({ signOutEverywhere: mocks.signOutEverywhere }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mocks.isMobile }));
 vi.mock("@/components/settings/SubShell", () => ({
   SubShell: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
@@ -46,6 +48,7 @@ describe("DeleteAccountPage (desktop)", () => {
     mocks.isMobile = false;
     mocks.deleteAccount.mockResolvedValue({});
     mocks.signOut.mockResolvedValue({ error: null });
+    mocks.signOutEverywhere.mockResolvedValue(undefined);
   });
   afterEach(cleanup);
 
@@ -85,15 +88,14 @@ describe("DeleteAccountPage (desktop)", () => {
     expect(mocks.toastError).toHaveBeenCalled();
   });
 
-  it("deletes the account, signs out and navigates on success", async () => {
+  it("deletes the account and signs out through the shared reliable path on success", async () => {
     renderPage();
     fireEvent.change(screen.getByPlaceholderText("Your password"), { target: { value: "pw123456" } });
     fireEvent.change(screen.getByPlaceholderText("DELETE"), { target: { value: "DELETE" } });
     fireEvent.click(screen.getByText("Delete my account"));
     await waitFor(() => expect(mocks.deleteAccount).toHaveBeenCalledWith({ data: { confirmation: "DELETE", password: "pw123456" } }));
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Your account has been deleted.");
-    expect(mocks.signOut).toHaveBeenCalledTimes(1);
-    expect(mocks.nav).toHaveBeenCalledWith("/auth");
+    expect(mocks.signOutEverywhere).toHaveBeenCalledWith("/auth");
   });
 
   it("toasts when deletion fails", async () => {
@@ -119,6 +121,7 @@ describe("DeleteAccountPage (mobile)", () => {
     mocks.isMobile = true;
     mocks.deleteAccount.mockResolvedValue({});
     mocks.signOut.mockResolvedValue({ error: null });
+    mocks.signOutEverywhere.mockResolvedValue(undefined);
   });
   afterEach(cleanup);
 

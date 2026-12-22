@@ -9,6 +9,18 @@ describe("current account schema", () => {
     expect((await getOwnProfile("owner"))?.display_name).toBe("Test");
     expect(mocks.select).toHaveBeenCalledWith("id, display_name, avatar_url");
   });
+  it("never caches the previous account's row under the next account", async () => {
+    let resolveA: (v: unknown) => void = () => {};
+    mocks.result
+      .mockImplementationOnce(() => new Promise((r) => { resolveA = r; }))
+      .mockResolvedValueOnce({ data: { id: "account-b", display_name: "B", avatar_url: null }, error: null });
+    const aPromise = getOwnProfile("account-a");
+    await expect(getOwnProfile("account-b")).resolves.toMatchObject({ display_name: "B" });
+    resolveA({ data: { id: "account-a", display_name: "A", avatar_url: null }, error: null });
+    await expect(aPromise).resolves.toMatchObject({ display_name: "A" });
+    // Fresh-cache read for B must still be B, not A's late completion.
+    await expect(getOwnProfile("account-b")).resolves.toMatchObject({ display_name: "B" });
+  });
   it("allows retry after a failed account read", async () => {
     mocks.result.mockResolvedValueOnce({ data: null, error: { message: "offline" } }).mockResolvedValueOnce({ data: { id: "owner", display_name: "Recovered", avatar_url: null }, error: null });
     await expect(getOwnProfile("owner")).rejects.toThrow("Could not load account");

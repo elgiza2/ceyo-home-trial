@@ -27,6 +27,28 @@ alter table public.subscriptions
   add column if not exists cancel_at_period_end boolean not null default false,
   add column if not exists cancelled_at timestamptz;
 
+-- Re-subscribing (or redeeming a gift) after a recorded cancel extends
+-- current_period_end; the stale cancel flag must clear in the same write,
+-- or the account shows "cancelled" for a period it just paid for and the
+-- settings page never offers cancel again. The cancel write itself does
+-- not extend the period, so it never trips this trigger.
+create or replace function public.subscriptions_clear_cancel_on_extend()
+returns trigger language plpgsql security invoker set search_path = public as $$
+begin
+  if new.cancel_at_period_end
+     and new.current_period_end is not null
+     and (old.current_period_end is null
+          or new.current_period_end > old.current_period_end) then
+    new.cancel_at_period_end := false;
+    new.cancelled_at := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists subscriptions_clear_cancel_on_extend on public.subscriptions;
+create trigger subscriptions_clear_cancel_on_extend
+  before update on public.subscriptions
+  for each row execute function public.subscriptions_clear_cancel_on_extend();
+
 -- VERIFY (read-only, after applying):
 --   select column_name from information_schema.columns
 --    where table_schema = 'public'
@@ -34,8 +56,15 @@ alter table public.subscriptions
 --        or (table_name = 'subscriptions'
 --            and column_name in ('cancel_at_period_end', 'cancelled_at')));
 -- Expected: 3 rows.
+--   select tgname from pg_trigger
+--    where tgname = 'subscriptions_clear_cancel_on_extend';
+-- Expected: 1 row. Behaviour: record a cancel, then settle a new order
+-- (or redeem a gift) for the same user -> cancel_at_period_end=false and
+-- cancelled_at is null while current_period_end extends.
 --
 -- ROLLBACK:
+--   drop trigger if exists subscriptions_clear_cancel_on_extend on public.subscriptions;
+--   drop function if exists public.subscriptions_clear_cancel_on_extend();
 --   drop index if exists public.payment_orders_attribution_source_idx;
 --   alter table public.payment_orders drop column if exists attribution;
 --   alter table public.subscriptions

@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { playGiftProductId, playProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
+import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import { Button } from "@/components/ui/button";
 import { InlineDodoCheckout } from "./InlineDodoCheckout";
 import { SubscriptionSuccess } from "./SubscriptionSuccess";
@@ -129,6 +130,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       }
     }
     if (!gift) {
+      invalidateEffectivePlan();
       window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
       if (!androidBilling) trackMetaEvent("Subscribe", { eventId: paymentId, dedupeKey: paymentId, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
     }
@@ -270,7 +272,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   ) : androidBilling ? (
     <><p className="cbox-note" role="note">Subscribe with Google Play. Google Play confirms your exact price and charge date before you subscribe, and renews automatically at {total} per {interval === "yearly" ? "year" : "month"} until cancelled.</p>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payPlay()}>{busy ? <Loader2 className="cbox-spin" /> : "Subscribe with Google Play"}</Button></>
   ) : !kashier ? (
-    <>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button></>
+    <>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button></>
   ) : method === "card" ? (
     <form onSubmit={(e) => { e.preventDefault(); void payCard(); }} className="cbox-form">
       <Field label={ar ? "رقم البطاقة" : "Card number"}><input required inputMode="numeric" autoComplete="cc-number" dir="ltr" value={card.number.replace(/(.{4})/g, "$1 ").trim()} onChange={(e) => setCard({ ...card, number: digits(e.target.value, 19) })} placeholder="1234 5678 9012 3456" /></Field>
@@ -281,14 +283,14 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       </div>
       {egpChargeNote}
       {discountNote}
-      {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
+      {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
       <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
       <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 13))} placeholder="01x xxxx xxxx" /></Field>
       {discountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
-      <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
+      <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
     </form>
   );
   if (typeof document === "undefined") return null;
@@ -305,7 +307,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       <div className="cbox-wrap">
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" onClick={onClose}><X /></Button>
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
-        <CheckoutBox name={`Ceyo ${name}`} subtitle={interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
+        <CheckoutBox name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
           kashier={androidBilling ? false : quote ? kashier : null} wallet={quote?.country === "EG"} busy={busy} error={error} heading={heading}
           onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>

@@ -106,12 +106,13 @@ export async function confirmWhatsAppLink(userId: string, code: string) {
 export async function handleKeikiWebhook(request: Request) {
   const raw = await request.text();
   if (raw.length > 200_000) return new Response("Payload too large", { status: 413 });
-  const secret = (await poolSecret("KEIKI_WEBHOOK_SECRET")) || "";
-  if (secret) {
-    const ok = await verifyKeikiSignature(raw, request.headers.get("X-Keiki-Signature") ?? request.headers.get("Keiki-Signature"), secret);
-    console.warn("[keiki] signature", ok ? "ok" : "rejected");
-    if (!ok) return new Response("Unauthorized", { status: 401 });
-  }
+  const secret = (await poolSecret("KEIKI_WEBHOOK_SECRET").catch(() => null)) || "";
+  // Fail closed, like the X/Dodo webhooks: without the secret anyone could
+  // forge an inbound message for any linked phone number.
+  if (!secret) return new Response("Channel unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
+  const ok = await verifyKeikiSignature(raw, request.headers.get("X-Keiki-Signature") ?? request.headers.get("Keiki-Signature"), secret);
+  console.warn("[keiki] signature", ok ? "ok" : "rejected");
+  if (!ok) return new Response("Unauthorized", { status: 401 });
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return new Response("Invalid payload", { status: 400 }); }
   const turnToken = request.headers.get("Keiki-Turn-Token");

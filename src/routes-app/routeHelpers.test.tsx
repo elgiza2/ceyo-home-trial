@@ -2,12 +2,13 @@ import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 
-const { mockAuth, mockCache, mockPlay, mockSurface, mockZone } = vi.hoisted(() => ({
+const { mockAuth, mockCache, mockPlay, mockSurface, mockZone, mockMfa } = vi.hoisted(() => ({
   mockAuth: { bootstrapAuth: vi.fn(), getAuthState: vi.fn(), subscribeAuthState: vi.fn() },
   mockCache: { cachedOwner: vi.fn() },
   mockPlay: { isPlayApp: vi.fn() },
   mockSurface: { surfaceFor: vi.fn(), isAndroidShell: vi.fn() },
   mockZone: { pathForZone: vi.fn() },
+  mockMfa: { getMfaRedirect: vi.fn() },
 }));
 vi.mock("@/lib/authStore", () => mockAuth);
 vi.mock("@/lib/offlineCache", () => mockCache);
@@ -15,6 +16,7 @@ vi.mock("@/lib/native/playBilling", () => mockPlay);
 vi.mock("@/config/domains", () => mockSurface);
 vi.mock("@/lib/zoneRouting", () => mockZone);
 vi.mock("@/lib/nextHop", () => ({ prefetchNextHop: vi.fn() }));
+vi.mock("@/lib/mfa", () => mockMfa);
 vi.mock("@/hooks/useSmartBack", () => ({ useTrackInAppNavigation: vi.fn() }));
 
 import { LazyFallback, ProtectedRoute, ScrollToTop, InternalLinkInterceptor, DeferredRoutes } from "./routeHelpers";
@@ -44,6 +46,7 @@ describe("ProtectedRoute", () => {
     mockSurface.surfaceFor.mockReturnValue("web");
     mockSurface.isAndroidShell.mockReturnValue(false);
     mockZone.pathForZone.mockImplementation((p: string) => p);
+    mockMfa.getMfaRedirect.mockResolvedValue(null);
     // jsdom's Location.replace is non-configurable, so stub window.location.
     locationDescriptor = Object.getOwnPropertyDescriptor(window, "location");
     const loc = window.location;
@@ -64,6 +67,7 @@ describe("ProtectedRoute", () => {
         <Routes>
           <Route path="*" element={<ProtectedRoute guestEntry={guestEntry}><Child /></ProtectedRoute>} />
           <Route path="/auth" element={<div>Auth page</div>} />
+          <Route path="/auth/mfa" element={<div>MFA page</div>} />
           <Route path="/pricing" element={<div>Pricing page</div>} />
         </Routes>
       </MemoryRouter>,
@@ -73,6 +77,13 @@ describe("ProtectedRoute", () => {
     renderAt("/");
     expect(screen.getByText("Secret page")).toBeTruthy();
     expect(mockAuth.bootstrapAuth).toHaveBeenCalled();
+  });
+
+  it("redirects an authenticated aal1 session to the MFA challenge", async () => {
+    mockMfa.getMfaRedirect.mockResolvedValue("/auth/mfa?redirect=%2Fsettings");
+    renderAt("/settings");
+    expect(await screen.findByText("MFA page")).toBeTruthy();
+    expect(mockMfa.getMfaRedirect).toHaveBeenCalledWith("/settings");
   });
 
   it("renders the children immediately when unresolved but the owner is cached", () => {

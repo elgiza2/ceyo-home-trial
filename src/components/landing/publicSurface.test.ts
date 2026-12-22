@@ -1,0 +1,89 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { buildLandingHtml } from "./buildLanding";
+import { compareIndex } from "@/components/compare/buildCompare";
+import { GUIDE_PAGES, guidePage } from "@/components/guides/buildGuide";
+import { cleanCountryData, pricingText, TRIAL_TEXT, type CountryData } from "@/components/countries/shared";
+import { footerPanels } from "@/components/countries/footerPanels";
+
+const appLink = (p: string) => `https://web.ceyo.si${p}`;
+const read = (p: string) => readFileSync(p, "utf8");
+
+describe("llms.txt / llms-full.txt (AI-facing public copy)", () => {
+  it.each(["public/llms.txt", "public/llms-full.txt"])("%s keeps prices, trial and honest claims", (f) => {
+    const t = read(f);
+    expect(t.startsWith("# Ceyo")).toBe(true);
+    expect(t).toContain("ceyo.si");
+    for (const price of ["$20", "$60", "$120", "EGP 350"]) expect(t).toContain(price);
+    expect(t).toMatch(/7-day free Plus trial with no card/);
+    expect(t).toContain("https://ceyo.si/guides");
+    expect(t).toContain("https://ceyo.si/pricing");
+    expect(t).not.toMatch(/3-day|three-day|1,000\+|own (cloud )?computer|separate computer|phone calls?|video calls?|crypto wallet|App Store/i);
+    expect(t).not.toMatch(/\d[\d,]*\s*tokens/i);
+    // No duplicated platform sentence back to back (intro + FAQ may each mention it once).
+    expect(t).not.toContain("on iPhone, open web.ceyo.si in your browser. A Windows app");
+    expect(t).not.toContain("writes and runs code");
+  });
+});
+
+describe("landing accessibility chrome", () => {
+  it("English: skip link element, labelled nav, 44px header CTA", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, seo: { origin: "https://ceyo.si", path: "/" } });
+    expect(html).toContain('<a class="skip-link" href="#top">Skip to content</a>');
+    expect(html).toContain('aria-label="Sections"');
+    expect(html).toContain(".btn.small{height:44px");
+    expect(html).toContain("width:max(.95em,44px)");
+    expect(html).not.toContain("--tri-muted:#777");
+    expect(html).not.toContain("{{skipToContent}}");
+  });
+  it("Arabic: RTL with Arabic skip/nav/download labels, no English chrome", () => {
+    const html = buildLandingHtml({ lang: "ar", appLink, seo: { origin: "https://ceyo.si", path: "/ar" } });
+    expect(html).toContain('<html lang="ar" dir="rtl">');
+    expect(html).toContain("تخطي إلى المحتوى");
+    expect(html).toContain('aria-label="الأقسام"');
+    expect(html).toContain("تطبيق أندرويد");
+    expect(html).not.toContain('aria-label="Sections"');
+    expect(html).not.toContain("Download Ceyo for Android");
+  });
+});
+
+describe("compare and guides heads / touch targets", () => {
+  it("compare ships the official icon set and 44px nav/footer links", () => {
+    const html = compareIndex("https://ceyo.si");
+    expect(html).toContain("/favicon.ico?v=ceyo-official-2");
+    expect(html).toContain("/app-icon-192.png?v=ceyo-official-2");
+    expect(html).toContain("footer .grid a{display:flex;align-items:center;min-height:44px");
+    expect(html).toContain(".nav nav a{display:inline-flex;align-items:center;min-height:44px}");
+  });
+  it("guides ship the official icon set, 44px links and AA accent colours", () => {
+    const html = guidePage(GUIDE_PAGES[0], "https://ceyo.si");
+    expect(html).toContain("/favicon.ico?v=ceyo-official-2");
+    expect(html).toContain("min-height:44px");
+    const src = read("src/components/guides/buildGuide.ts");
+    expect(src).not.toContain("#e63e12"); // paper accent was 3.91:1 on paper
+    expect(src).not.toContain("#b35c00"); // sand accent was 4.46:1 on paper
+  });
+});
+
+describe("country pages: no dead brand links, trial visible at pricing", () => {
+  it.each(["evolve", "halden", "nectarline", "orvante", "petalyx", "tidewell", "velia"])(
+    "%s design has no href=\"#\" placeholder link",
+    (name) => {
+      expect(read(`src/components/countries/designs/${name}.ts`)).not.toContain('href="#"');
+    },
+  );
+  it("footer country links are 44px tall", () => {
+    expect(footerPanels({})).toContain(".fp-c{display:flex;align-items:center;gap:10px;min-height:44px");
+  });
+  it("pricingText carries the 7-day trial in every translated language", () => {
+    for (const lang of Object.keys(TRIAL_TEXT)) expect(pricingText(lang)).toContain(TRIAL_TEXT[lang]);
+  });
+  it("cleanCountryData appends the trial to the local pricing body", () => {
+    const base = JSON.parse(read("src/components/countries/data/fr.json")) as CountryData;
+    const cleaned = cleanCountryData(base);
+    expect(cleaned.ui.pricingBody).toContain(TRIAL_TEXT.fr);
+    expect(cleaned.ui.pricingBody).toContain(base.ui.pricingBody);
+    // Idempotent: cleaning twice never duplicates the sentence.
+    expect(cleanCountryData(cleaned).ui.pricingBody.split(TRIAL_TEXT.fr).length - 1).toBe(1);
+  });
+});

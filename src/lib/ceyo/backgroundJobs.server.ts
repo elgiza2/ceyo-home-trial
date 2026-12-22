@@ -102,6 +102,19 @@ const isArabic = (text: string) => /[\u0600-\u06FF]/.test(text);
 const isBackgroundRow = (row: JobRow) => !row.kind || row.kind === "background";
 const nowIso = () => new Date().toISOString();
 
+/**
+ * Unknown-effect check, fail-closed: a ledger read error (or a missing
+ * count) is UNKNOWN state, never "no unknown effects" — treating it as
+ * zero requeued/resumed the job blindly past a possibly-completed
+ * external action, exactly what the ledger exists to prevent.
+ */
+export async function hasUnknownEffects(db: Db, jobId: string): Promise<boolean> {
+  const { count, error } = await db.from("agent_job_effects")
+    .select("id", { count: "exact", head: true }).eq("job_id", jobId).eq("status", "started");
+  if (error || count === null || count === undefined) return true;
+  return count > 0;
+}
+
 async function triggerJob(origin: string | undefined, jobId: string): Promise<void> {
   if (!origin) return;
   const secret = await schedulerSecret().catch(() => null);
@@ -166,7 +179,7 @@ async function deliverFinal(db: Db, job: JobRow, text: string, transcript: LoopE
   );
   if (error) throw new Error(error.message);
   const { data: claimed, error: stateError } = await db.from("agent_jobs")
-    .update({ status, result: text, error: status === "failed" ? (opts.error ?? "budget_exhausted") : null, lease_until: null, notified_at: nowIso(), updated_at: nowIso() })
+    .update({ status, result: redactSecrets(text).text, error: status === "failed" ? (opts.error ?? "budget_exhausted") : null, lease_until: null, notified_at: nowIso(), updated_at: nowIso() })
     .eq("id", job.id).eq("status", "running").is("notified_at", null).select("id").maybeSingle();
   if (stateError) throw new Error("Could not save task completion");
   await db.from("conversations").update({ updated_at: nowIso() }).eq("id", job.conversation_id);
@@ -463,8 +476,7 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
       return "retry_queued";
     }
     const attempts = attemptsBase + 1;
-    const { count: unknownEffects } = await db.from("agent_job_effects")
-      .select("id", { count: "exact", head: true }).eq("job_id", job.id).eq("status", "started");
+    const unknownEffects = await hasUnknownEffects(db, job.id);
     if (!unknownEffects && attempts <= JOB_MAX_ATTEMPTS) {
       const backoffMs = Math.min(30, 2 ** attempts) * 60_000;
       await db.from("agent_jobs").update({
@@ -582,7 +594,7 @@ async function runJobLegacy(db: Db, jobId: string): Promise<string> {
     );
     if (error) throw new Error(error.message);
     const failed = waiting || gated.blocked;
-    const { error: stateError } = await db.from("agent_jobs").update({ status: failed ? "failed" : "completed", result: finalText, error: waiting ? "Sign-in required; send the task again after login" : gated.blocked ? "completion_gate_no_evidence" : null }).eq("id", job.id).eq("status", "running");
+    const { error: stateError } = await db.from("agent_jobs").update({ status: failed ? "failed" : "completed", result: redactSecrets(finalText).text, error: waiting ? "Sign-in required; send the task again after login" : gated.blocked ? "completion_gate_no_evidence" : null }).eq("id", job.id).eq("status", "running");
     if (stateError) throw new Error("Could not save task completion");
     await db.from("conversations").update({ updated_at: nowIso() }).eq("id", job.conversation_id);
     if (waiting) return "login_required";
@@ -736,8 +748,7 @@ export async function runDueJobs(origin?: string): Promise<{ id: string; status:
       }
       continue;
     }
-    const { count: unknownEffects } = await db.from("agent_job_effects")
-      .select("id", { count: "exact", head: true }).eq("job_id", job.id).eq("status", "started");
+    const unknownEffects = await hasUnknownEffects(db, job.id);
     if (unknownEffects) {
       const { data: moved } = await db.from("agent_jobs")
         .update({ status: "waiting_user", error: "waiting:unknown_effect", lease_until: null, updated_at: now })

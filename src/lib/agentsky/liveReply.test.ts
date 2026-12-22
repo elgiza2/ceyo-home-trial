@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { expectedSavedReplyIds, isSavedReplyRow, nextWatchFailure, replyStartDecision, WATCH_REPLY_MAX_FAILURES } from "./liveReply";
+import { describe, expect, it, vi } from "vitest";
+import { expectedSavedReplyIds, headerTimeoutSignal, isSavedReplyRow, nextWatchFailure, replyStartDecision, WATCH_REPLY_MAX_FAILURES } from "./liveReply";
 import { chatReplyMessageId, subscribeGateMessageId } from "@/lib/ceyo/chatTurnClaim";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
@@ -59,5 +59,33 @@ describe("reply start decision", () => {
     expect(replyStartDecision(null, false)).toBe("start");
     expect(replyStartDecision({ aborted: false }, true)).toBe("start");
     expect(replyStartDecision({ aborted: true }, false)).toBe("start");
+  });
+});
+
+describe("headerTimeoutSignal", () => {
+  it("times out the fetch without aborting the live run signal", async () => {
+    vi.useFakeTimers();
+    try {
+      const live = new AbortController();
+      const header = headerTimeoutSignal(live.signal, 30_000);
+      await vi.advanceTimersByTimeAsync(30_001);
+      expect(header.timedOut()).toBe(true);
+      expect(header.signal.aborted).toBe(true);
+      // The saved-reply wait / queued drain key off the live signal.
+      expect(live.signal.aborted).toBe(false);
+      header.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("user stop still aborts the fetch, before and after headers", () => {
+    const live = new AbortController();
+    const header = headerTimeoutSignal(live.signal, 30_000);
+    header.done(); // headers arrived: timeout off, stop link stays
+    live.abort();
+    expect(header.signal.aborted).toBe(true);
+    expect(header.timedOut()).toBe(false);
+    header.dispose();
   });
 });

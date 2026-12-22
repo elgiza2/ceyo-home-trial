@@ -7,6 +7,7 @@ import { Shield } from "lucide-react";
 import { sanitizeErrorMessage } from "@/lib/sanitizeError";
 import { safeInternalPath } from "@/lib/security/safeRedirect";
 import { withTimeout } from "@/lib/chat/chatStability";
+import { signOutEverywhere } from "@/lib/signOutEverywhere";
 
 const MfaChallengePage = () => {
   const navigate = useNavigate();
@@ -29,6 +30,15 @@ const MfaChallengePage = () => {
         if (error) throw error;
         const totp = (data?.totp || []).find((f: any) => f.status === "verified");
         if (!totp) {
+          // A verified non-TOTP factor (phone/WebAuthn enrolled elsewhere)
+          // still requires aal2 on the server: entering the app would only
+          // fail every API call, and must not look like MFA was satisfied.
+          const otherVerified = [...((data as any)?.all || []), ...((data as any)?.phone || []), ...((data as any)?.webauthn || [])]
+            .some((f: any) => f?.status === "verified");
+          if (otherVerified) {
+            if (!cancelled) setInitError("This account's two-factor method can't be completed here. Sign out and contact support to recover access.");
+            return;
+          }
           if (!cancelled) navigate(redirect, { replace: true });
           return;
         }
@@ -93,10 +103,7 @@ const MfaChallengePage = () => {
           {busy ? "Verifying…" : !ready && !initError ? "Preparing…" : "Verify"}
         </button>
         <button
-          onClick={async () => {
-            try { await supabase.auth.signOut(); } catch { /* still leave */ }
-            navigate("/auth", { replace: true });
-          }}
+          onClick={() => { void signOutEverywhere("/auth"); }}
           className="w-full text-xs text-muted-foreground hover:text-foreground"
         >
           Cancel and sign out

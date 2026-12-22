@@ -17,8 +17,18 @@ const APPS: Record<string,string> = {
   "الملفات":"Files","files":"Files","الحاسبة":"Calculator","calculator":"Calculator","التقويم":"Calendar","calendar":"Calendar",
 };
 const clean=(s:string)=>s.trim().replace(/[.!؟?،,]+$/,"").replace(/\s+/g," ");
-function parseSingle(raw:string):{task:string;label:string}|null{
+/** "Search/type" alone is a general request ("ابحث لي عن الطقس",
+ *  "اكتب لي قصيدة", "search for the weather") — it only becomes a
+ *  phone command with explicit phone/app/screen context, or as a
+ *  later step of a phone chain ("افتح الواتس وبعدين ابحث عن أحمد").
+ *  Without this gate those asks were hijacked to the phone runner
+ *  and answered with a raw failure instead of the model + tools. */
+const PHONE_CONTEXT=/(?:^|\s)(?:في|على|ف)\s+(?:الموبايل|تليفوني|تلفوني|الهاتف|فوني|الشاشة|الواتس|واتساب|الواتساب|تيليجرام|تليجرام|انستجرام|الانستا|فيسبوك|الفيس|يوتيوب|كروم|المتصفح|الصور|المعرض|الملفات|الرسايل|الرسائل|جهات الاتصال)(?:\s|$)|(?:^|\s)(?:on|in)\s+(?:my\s+|the\s+)?(?:phone|screen|whatsapp|telegram|instagram|facebook|youtube|chrome|browser|gallery|files|messages)(?:\s|$)/i;
+function parseSingle(raw:string,inChain=false):{task:string;label:string}|null{
   let t=clean(raw||""); if(!t||t.length>160) return null;
+  // Check context on the original words: the cleanup below strips a
+  // trailing "في الموبايل", which is exactly the context we need.
+  const phoneContext=inChain||PHONE_CONTEXT.test(t);
   const low=t.toLowerCase();
   // strip phone context + politeness
   t=t.replace(/^(يلا|طيب|تمام|ممكن|عايزك|عاوزك|لو سمحت|من فضلك|please|hey|ok|okay)[،,\s]+/i,"")
@@ -56,16 +66,31 @@ function parseSingle(raw:string):{task:string;label:string}|null{
     if(target&&target.length<=40) return{task:`tap ${target}`,label:target};
   }
   if(m=t.match(/^(?:اكتب|اكتبي|اكتبلي|type|write)\s+(.+)$/i)){
-    const text=clean(m[1]); if(text) return{task:`type ${text}`,label:"type"};
+    if(!phoneContext) return null; // writing request, not typing on the phone
+    const text=clean(m[1]).replace(/\s+(?:في|على|ف)\s+(?:الموبايل|تليفوني|تلفوني|الهاتف|فوني|الشاشة)$/i,"").replace(/\s+(?:on|in)\s+(?:my\s+|the\s+)?(?:phone|screen)$/i,"");
+    if(text) return{task:`type ${text}`,label:"type"};
+    return null;
   }
-  if(m=t.match(/^(?:ابحث عن|ابحث|دور على|دوري على|search( for)?)\s+(.+)$/i)){
-    return{task:`search ${clean(m[2])}`,label:"search"};
+  if(m=t.match(/^(?:ابحث|دور|دوري|search)(?:\s+(?:لي|ليا))?(?:\s+(?:عن|على|for))?\s+(.+)$/i)){
+    if(!phoneContext) return null; // information search, not phone search
+    const q=clean(m[1]).replace(/\s+(?:في|على|ف)\s+(?:الموبايل|تليفوني|تلفوني|الهاتف|فوني|الشاشة)$/i,"").replace(/\s+(?:on|in)\s+(?:my\s+|the\s+)?(?:phone|screen)$/i,"");
+    if(q) return{task:`search ${q}`,label:"search"};
+    return null;
   }
   // "كلم/اتصل بـX" sensitive -> still fast-path so voice approval asks at once
   if(m=t.match(/^(?:اتصل|كلم|call)\s+(?:ب\s*|على\s+)?(.+)$/i)){
     return{task:`call ${clean(m[1])}`,label:"call"};
   }
   return null;
+}
+/** Broad detection for the reply-always watchdog ONLY (never for
+ *  execution): a bare "اكتب سلام" / "ابحث عن أحمد" might be a phone
+ *  command, so the worker must not let it end in silence — but the
+ *  strict parsePhoneCommand above decides whether it actually runs
+ *  on the phone or goes to the model. */
+export function looksLikePhoneCommand(raw:string):boolean{
+  if(parsePhoneCommand(raw)) return true;
+  return /^(?:اكتب|اكتبي|ابحث|دور|دوري|type|write|search)\s+\S/i.test(clean(raw||""));
 }
 export function shortPhoneReply(task:string,ok:boolean,language="ar"):string{
   const ar=!language.startsWith("en");
@@ -81,13 +106,15 @@ export function shortPhoneReply(task:string,ok:boolean,language="ar"):string{
   return ar?"تمام. إيه اللي بعده؟":"Done. What next?";
 }
 
-/** Multi-step spoken commands stay on the instant path too:
+/** Multi-step spoken commands stay on the instant path too: (NOTE: JS \b is ASCII-only and never matches after Arabic letters — that bug made «افتح الواتس ودوس على أول شات» fall into the slow model loop and end in silence.)
  * "افتح الواتس وبعدين دوس على المؤقت" -> "open WhatsApp then tap المؤقت"
  * (the phone runner already executes "then" chains step by step). */
 export function parsePhoneCommand(raw: string): { task: string; label: string } | null {
-  const parts = (raw || "").replace(/\s+و(?=(?:افتح|دوس|اضغط|اكتب|ارجع|انزل|اطلع|ابحث|دور|شغل|ادخل|روح|خد|اقرا|اتصل|كلم)\b)/g, " وبعدين ").split(/\s*(?:وبعدين|وبعدها|وبعد كده|بعدين|ثم|then|،|,)\s*/i).map((x) => x.trim()).filter(Boolean);
+  const parts = (raw || "").replace(/\s+و(?=(?:افتح|دوس|اضغط|اكتب|ارجع|انزل|اطلع|ابحث|دور|شغل|ادخل|روح|خد|اقرا|اتصل|كلم)(?:\s|$))/g, " وبعدين ").split(/\s*(?:وبعدين|وبعدها|وبعد كده|بعدين|ثم|then|،|,)\s*/i).map((x) => x.trim()).filter(Boolean);
   if (parts.length > 1 && parts.length <= 4) {
-    const parsed = parts.map((part) => parseSingle(part));
+    // Later steps inherit phone context from the chain itself
+    // ("افتح الواتس وبعدين ابحث عن أحمد" is a phone search).
+    const parsed = parts.map((part, i) => parseSingle(part, i > 0));
     if (parsed.every(Boolean)) {
       return { task: parsed.map((x) => x!.task).join(" then "), label: parsed[0]!.label };
     }

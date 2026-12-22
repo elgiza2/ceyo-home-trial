@@ -67,13 +67,15 @@ import {
   type LivekitCallMetadata,
 } from "./session";
 import { voiceTurnHeaders, voiceTurnSecret } from "./voiceTurnSign";
-import { parsePhoneCommand } from "../ceyo/phoneFastPath";
+import { looksLikePhoneCommand } from "../ceyo/phoneFastPath";
 
 /** Reply-always guard: a clear phone command must never end in silence
  * because the duplex model neither delegated nor spoke. */
 export const PHONE_WATCHDOG_MS = 0; // execute immediately, never wait
 export function isPhoneWatchdogCommand(text: string): boolean {
-  return Boolean(parsePhoneCommand(text || ""));
+  // Broad on purpose (reply-always); execution stays strict
+  // server-side via parsePhoneCommand.
+  return looksLikePhoneCommand(text || "");
 }
 
 const TURN_TOPIC = "ceyo-turns";

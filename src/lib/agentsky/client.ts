@@ -17,7 +17,7 @@ import { track, trackOnce } from "@/lib/observability/client";
 import { OBS_EVENTS } from "@/lib/observability/events";
 import { botWelcomeText, deterministicWelcomeId, groupWelcomeText, welcomeLanguage } from "./welcomeMessages";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
-import { expectedSavedReplyIds, isSavedReplyRow, nextWatchFailure, replyStartDecision } from "./liveReply";
+import { expectedSavedReplyIds, headerTimeoutSignal, isSavedReplyRow, nextWatchFailure, replyStartDecision } from "./liveReply";
 
 export type AgentColor = "aurora" | "ocean" | "ember" | "mint" | "sun" | "rose" | "mono";
 
@@ -271,17 +271,18 @@ async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: 
   let sawTerminal = false;
   const push = (e: RawEvent) => { if (e.type === "session.error") failed = true; if (e.type === "session.status_idle" || e.type === "session.error") sawTerminal = true; appendLive(live, e); };
   void (async () => {
-    let headerTimedOut = false;
+    // Headers must arrive promptly; the stream itself is guarded by
+    // readEventStream's stall watchdog (server pings every 15s). The
+    // header timeout aborts only this fetch, never the live run: the
+    // saved-reply wait and queued drain below must survive it.
+    const header = headerTimeoutSignal(live.ctl.signal, 30_000);
     try {
-      // Headers must arrive promptly; the stream itself is guarded by
-      // readEventStream's stall watchdog (server pings every 15s).
-      const headerTimer = setTimeout(() => { headerTimedOut = true; live.ctl.abort(); }, 30_000);
       const res = await fetch("/api/ceyo-chat", {
         method: "POST",
-        signal: live.ctl.signal,
+        signal: header.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ conversationId: sessionId, ...(triggerMessageId ? { messageId: triggerMessageId } : {}), ...(retry ? { retry: true } : {}), timeZone: (() => { try { return readSetting("ceyo_timezone") || Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } })() }),
-      }).finally(() => clearTimeout(headerTimer));
+      }).finally(() => header.done());
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(typeof body?.error === "string" ? body.error : `Reply failed (${res.status})`);
@@ -289,10 +290,11 @@ async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: 
       if (!res.body) throw new Error("The agent returned no response stream.");
       await readEventStream(res.body, (e) => { push(e); });
     } catch (e: any) {
-      if (live.ctl.signal.aborted && !headerTimedOut) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "interrupted" } });
+      if (live.ctl.signal.aborted && !header.timedOut()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "interrupted" } });
       else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.reconnecting" }); return waitForSavedReply(sessionId, live.ctl.signal, triggerMessageId, startedAtMs); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       else push({ id: crypto.randomUUID(), type: "session.error", message: /^(fetch failed|failed to fetch|network|load failed)/i.test(String(e?.message)) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : "Something went wrong. Please send it again." } as RawEvent);
     } finally {
+      header.dispose();
       // Completion/timeout/error must ALWAYS clear the typing indicator:
       // if the stream simply ended (server closed without an idle event),
       // synthesize the terminal event the UI is waiting for.

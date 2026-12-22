@@ -449,7 +449,8 @@ function withModel(body: string, model: string): string {
   try { return JSON.stringify({ ...JSON.parse(body), model }); } catch { return body; }
 }
 
-const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
+export const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal.aborted) { reject(signal.reason); return; }
   const t = setTimeout(resolve, ms);
   signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); }, { once: true });
 });
@@ -1714,7 +1715,7 @@ async function runLoopCore(
           providerRetries++;
           compactMessages(messages, providerRetries === 1 ? 24_000 : 12_000, 2);
           modelShift++;
-          await new Promise((r) => setTimeout(r, 1500 * providerRetries));
+          await sleep(1500 * providerRetries, signal);
           step--;
           continue;
         }
@@ -1763,7 +1764,7 @@ async function runLoopCore(
           }
           modelShift++;
           console.warn("[agentLoop] all providers down on the full request; one degraded tool-free retry");
-          await new Promise((r) => setTimeout(r, 3000));
+          await sleep(3000, signal);
           step--;
           continue;
         }
@@ -1784,7 +1785,7 @@ async function runLoopCore(
         providerRetries++;
         compactMessages(messages, 24_000, 2);
         modelShift++;
-        await new Promise((r) => setTimeout(r, 2000 * providerRetries));
+        await sleep(2000 * providerRetries, signal);
         step--;
         continue;
       }
@@ -2017,7 +2018,7 @@ async function runLoopCore(
       // broken provider/model for this request, not a transient drop — more
       // retries just burn 10-20 minutes of spinner before any error.
       if (streamRetries++ >= 1) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
-      await new Promise((r) => setTimeout(r, 1000 * streamRetries));
+      await sleep(1000 * streamRetries, signal);
       step--;
       continue;
     }
@@ -2380,6 +2381,9 @@ async function runLoopCore(
       }
     }
     const gateMayRefuse = (bigTask && !plan.length && step === 0)
+      // A truncated call is refused below; prefetching its segment would
+      // already have executed it with {} before that gate is reached.
+      || real.some((c) => c.truncated)
       || real.some((c) => !offeredToolNames.has(c.name))
       || real.some((c) => { try { return failures.peek(c.name, JSON.parse(c.args || "{}")).giveUp; } catch { return false; } });
     const startSegment = (from: number) => {

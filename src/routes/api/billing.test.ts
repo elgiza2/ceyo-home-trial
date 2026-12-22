@@ -222,13 +222,31 @@ describe("POST /api/billing — actions", () => {
     expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://web.ceyo.si", true, "US");
   });
 
-  it("kashier_wallet looks up the caller's email first", async () => {
+  it("kashier_wallet looks up the caller's email first (Egypt only)", async () => {
     mockKashier.requestKashierWallet.mockResolvedValue({ status: "pending" });
-    const res = await call({ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "01012345678" });
+    const res = await call({ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "01012345678" }, { "cf-ipcountry": "EG" });
     expect(await res.json()).toEqual({ status: "pending" });
     expect(mockKashier.requestKashierWallet).toHaveBeenCalledWith(
-      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://web.ceyo.si", false, "US",
+      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://web.ceyo.si", false, "EG",
     );
+  });
+
+  it("kashier_wallet is refused outside Egypt, gift included", async () => {
+    const res = await call({ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "01012345678", gift: true }, { "cf-ipcountry": "SA" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Egypt only");
+    expect(mockKashier.requestKashierWallet).not.toHaveBeenCalled();
+  });
+
+  it("cancel_subscription never claims success when stopping the saved-card charge fails", async () => {
+    const future = new Date(Date.now() + 86_400_000).toISOString();
+    mockAdmin.from.mockImplementation((table: string) =>
+      table === "card_billing"
+        ? makeQuery({ error: { message: "boom" } })
+        : makeQuery({ maybeSingle: { provider: "kashier", current_period_end: future, plan: "plus" } }));
+    const res = await call({ action: "cancel_subscription" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("automatic charge");
   });
 
   it("kashier_wallet_check reconciles by order id", async () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { runAgentLoop } from "./agentLoop.server";
+import { runAgentLoop, sleep } from "./agentLoop.server";
 import { formatSearchResults } from "./searchSources";
 function reply(delta: object) { return new Response(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`); }
 describe("steerable execution", () => {
@@ -249,6 +249,38 @@ describe("parallel tool segments", () => {
     expect(order.indexOf("start:b")).toBeLessThan(order.indexOf("end:a"));
     // …and the write after the segment still ran after both reads.
     expect(order.indexOf("start:code")).toBeGreaterThan(order.indexOf("end:b"));
+  });
+});
+
+describe("truncated parallel calls and abortable retry sleep", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it("never prefetches a truncated read-only call before its refusal gate", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const toolDef = (name: string) => ({ type: "function", function: { name, parameters: { type: "object", properties: {} } } });
+    const searchRun = vi.fn(async (args: any) => `results for ${args.query}`);
+    const truncatedReply = new Response(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [
+      { index: 0, id: "s1", function: { name: "web_search", arguments: JSON.stringify({ query: "a" }) } },
+      { index: 1, id: "s2", function: { name: "web_search", arguments: "{\"query\":\"b" } },
+    ] }, finish_reason: "length" }] })}\n\ndata: [DONE]\n\n`);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(truncatedReply)
+      .mockResolvedValueOnce(reply({ content: "Done with the one complete search." }))
+      .mockResolvedValueOnce(reply({ content: "Done with the one complete search." }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "Compare a and b" }], () => {}, new AbortController().signal, async () => [], {
+      extras: [{ name: "web_search", def: toolDef("web_search"), run: searchRun }],
+    });
+    expect(result).toContain("one complete search");
+    // The truncated second call must be refused, not prefetched with {}.
+    expect(searchRun).toHaveBeenCalledTimes(1);
+    expect(searchRun).toHaveBeenCalledWith({ query: "a" }, expect.any(AbortSignal));
+  });
+
+  it("retry sleep rejects at once on an already-aborted signal", async () => {
+    const ctl = new AbortController();
+    ctl.abort();
+    await expect(sleep(60_000, ctl.signal)).rejects.toBeDefined();
   });
 });
 

@@ -41,7 +41,14 @@ function makeFakeDb() {
     const q: any = {
       select: () => q,
       eq: (col: string, val: unknown) => { filtered = filtered.filter((r) => r[col] === val); return q; },
+      neq: (col: string, val: unknown) => { filtered = filtered.filter((r) => r[col] !== val); return q; },
+      is: (col: string, val: unknown) => { filtered = filtered.filter((r) => (r[col] ?? null) === val); return q; },
+      in: (col: string, vals: unknown[]) => { filtered = filtered.filter((r) => vals.includes(r[col])); return q; },
+      or: () => q,
       gt: (col: string, val: unknown) => { filtered = filtered.filter((r) => r[col] > val); return q; },
+      gte: (col: string, val: unknown) => { filtered = filtered.filter((r) => r[col] >= val); return q; },
+      lt: (col: string, val: unknown) => { filtered = filtered.filter((r) => r[col] < val); return q; },
+      lte: (col: string, val: unknown) => { filtered = filtered.filter((r) => r[col] <= val); return q; },
       order: () => q,
       limit: (n: number) => { filtered = filtered.slice(0, n); return q; },
       contains: () => q,
@@ -70,6 +77,10 @@ function makeFakeDb() {
     q.update = (patch: any) => {
       const chain: any = {
         eq: () => chain,
+        is: () => chain,
+        in: () => chain,
+        select: () => chain,
+        maybeSingle: async () => { for (const r of filtered) Object.assign(r, patch); return { data: filtered[0] ?? null, error: null }; },
         contains: async () => { for (const r of filtered) Object.assign(r, patch); return { error: null }; },
         then: (res: any, rej: any) => { for (const r of filtered) Object.assign(r, patch); return Promise.resolve({ error: null }).then(res, rej); },
       };

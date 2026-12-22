@@ -18,7 +18,14 @@ export function DevelopersPage(){
  const[checkout,setCheckout]=useState<Plan|null>(null);const[currentPlan,setCurrentPlan]=useState<string|null>(null);const[billingMsg,setBillingMsg]=useState("");
  const load=async()=>{if(!user)return;const k=await supabase.from("ceyo_api_keys").select("id,name,plan,revoked_at,last_used_at,created_at").eq("user_id",user.id).order("created_at",{ascending:false});setKeys(k.data??[]);const u=await supabase.from("ceyo_api_usage").select("kind,model,ok,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);setUsage(u.data??[])};
  useEffect(()=>{load()},[user?.id]);
- const loadPlan=async()=>{if(!user){setCurrentPlan(null);return}const p=await getActiveSubscriptionPlan(user.id).catch(()=>null);setCurrentPlan(p?.isPaid?p.plan:null)};
+ const loadPlan=async()=>{if(!user){setCurrentPlan(null);return}const p=await getActiveSubscriptionPlan(user.id).catch(()=>null);
+  // A free-trial Plus row resolves as paid, but the trial user must still
+  // be able to buy Plus (50% first month) instead of a disabled
+  // "Current plan" button. Fail-soft: any read error keeps the plan.
+  let trialing=false;
+  try{const{data}=await supabase.from("subscriptions").select("provider,current_period_end").eq("user_id",user.id);
+   trialing=Array.isArray(data)&&data.some((r:any)=>r?.provider==="trial"&&r?.current_period_end&&new Date(r.current_period_end).getTime()>Date.now());}catch{}
+  setCurrentPlan(p?.isPaid&&!trialing?p.plan:null)};
  useEffect(()=>{loadPlan()},[user?.id]);
  const createKey=async()=>{if(!user){setTab("Sign in");return}if(keys.filter(k=>!k.revoked_at).length>=10){setMsg("You already have 10 active keys. Revoke one before creating another.");return}const raw=newApiKey();const{error}=await supabase.from("ceyo_api_keys").insert({user_id:user.id,key_hash:await hashKey(raw),name:"Console key"});if(error)setMsg(error.message);else{setFresh(raw);load()}};
  return <div className="site"><style>{siteCss}</style>

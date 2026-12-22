@@ -31,6 +31,7 @@ import "@/styles/plans-paywall.css";
 import "@/styles/paywall-extras.css";
 import "@/styles/usage-page.css";
 import { getAuthState } from "@/lib/authStore";
+import { signOutEverywhere } from "@/lib/signOutEverywhere";
 import { readPageState, writePageState } from "@/lib/pageStateCache";
 import { useLocalPlanPrices } from "@/hooks/useLocalPlanPrices";
 import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
@@ -167,15 +168,11 @@ function PhoneSettings({ nav }: { nav: Nav }) {
 
 const Ext = () => <ArrowUpRight size={18} className="ceyo-row-chev" />;
 
-async function signOut(nav: Nav) {
+async function signOut(_nav: Nav) {
   if (!(await askConfirm({ title: "Sign out of Ceyo?", body: "Your bots and chats stay saved. Sign back in anytime.", confirm: "Sign Out", danger: true }))) return;
-  try {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-    nav("/auth?mode=signup");
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : "Could not sign out");
-  }
+  // Shared reliable path: a stale session must still sign out locally,
+  // clear account caches and land on the sign-in screen (hard navigation).
+  await signOutEverywhere("/auth?mode=signup");
 }
 
 function useMe() {
@@ -271,13 +268,9 @@ function Account({ nav }: { nav: Nav }) {
   const me = useMe();
   const addAccount = async () => {
     if (!(await askConfirm({ title: "Add another account?", body: "You will be signed out of this account to sign in with another one.", confirm: "Continue" }))) return;
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      nav("/auth");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not switch account");
-    }
+    // Account switch uses the same reliable sign-out: no previous-account
+    // caches or session remnants may leak into the next account.
+    await signOutEverywhere("/auth");
   };
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -553,12 +546,12 @@ function Plans({ nav }: { nav: Nav }) {
             <div className="paywall-card-body">
               {usage.trialActive ? <>
                 <p className="paywall-tagline">{ar ? `تجربة Plus المجانية شغالة — فاضل ${usage.trialDaysLeft ?? 0} يوم` : `Your free Plus trial is active — ${usage.trialDaysLeft ?? 0} days left`}</p>
-                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. اشترك قبلها وخد خصم ٥٠٪ على أول شهر (175 جنيه بدل 350 في مصر)، أو ارجع للباقة المجانية من غير أي خصم — مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Subscribe before then for 50% off your first month ($10 instead of $20), or return to the free plan with no charge — no card is linked.`}</p>
+                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. اشترك قبلها وخد خصم ٥٠٪ على أول شهر ${localPrices.country === "EG" ? " (175 جنيه بدل 350)" : " — والسعر النهائي بالجنيه المصري بيظهر وقت الدفع"}، أو ارجع للباقة المجانية من غير أي خصم — مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Subscribe before then for 50% off your first month ${localPrices.country === "EG" ? " (EGP 175 instead of EGP 350)" : " — charged in Egyptian pounds (EGP), final amount at checkout"}, or return to the free plan with no charge — no card is linked.`}</p>
                 <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => { chooseTab(0); setWantYearly(false); setPaying(true); }}><span>{ar ? "اشترك دلوقتي — خصم ٥٠٪" : "Subscribe now — 50% off"}</span></button>
                 <p className="paywall-fine"><button type="button" className="paywall-link" disabled={trialBusy} onClick={() => void trialAction("cancel_trial")}>{ar ? "إلغاء التجربة" : "Cancel trial"}</button></p>
               </> : <>
                 <p className="paywall-tagline">{ar ? `جرّب Plus مجانًا ${TRIAL_DAYS} أيام — من غير كارت` : `Try Plus free for ${TRIAL_DAYS} days — no card required`}</p>
-                <p className="paywall-fine">{ar ? "حدود Plus كاملة أثناء التجربة. لو اشتركت قبل ما تخلص هتاخد خصم ٥٠٪ على أول شهر (175 جنيه بدل 350 في مصر)، ولو لا هترجع للباقة المجانية من غير أي خصم." : "Full Plus limits during the trial. Subscribe before it ends for 50% off your first month ($10 instead of $20), or return to the free plan with no charge."}</p>
+                <p className="paywall-fine">{ar ? `حدود Plus كاملة أثناء التجربة. لو اشتركت قبل ما تخلص هتاخد خصم ٥٠٪ على أول شهر ${localPrices.country === "EG" ? " (175 جنيه بدل 350)" : " — والسعر النهائي بالجنيه المصري بيظهر وقت الدفع"}، ولو لا هترجع للباقة المجانية من غير أي خصم.` : `Full Plus limits during the trial. Subscribe before it ends for 50% off your first month ${localPrices.country === "EG" ? " (EGP 175 instead of EGP 350)" : " — charged in Egyptian pounds (EGP), final amount at checkout"}, or return to the free plan with no charge.`}</p>
                 <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => void trialAction("start_trial")}><span>{ar ? "ابدأ التجربة المجانية" : "Start free trial"}</span></button>
               </>}
             </div>
@@ -1348,6 +1341,11 @@ function Subscription({ nav }: { nav: Nav }) {
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelState, setCancelState] = useState<string | null>(null);
   useEffect(() => { void supabase.from("subscriptions").select("provider,current_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setSub({ provider: data?.provider || null, currentPeriodEnd: data?.current_period_end || null })); }, []);
+  // A recorded cancel-at-period-end must survive reload (it used to live
+  // only in component state, so the page offered Cancel again). The
+  // column ships in docs/sql/20261222-attribution-and-cancel.sql; until
+  // applied this read errors and is ignored.
+  useEffect(() => { void (supabase as any).from("subscriptions").select("cancel_at_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data, error }: any) => { if (!error && data?.cancel_at_period_end === true) setCancelState("cancelled_at_period_end"); }).catch(() => {}); }, []);
   const play = sub.provider === "google_play";
   const openBilling = () => window.open(PLAY_BILLING, "_blank", "noopener");
   const periodEnd = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString(ar ? "ar" : undefined) : null;

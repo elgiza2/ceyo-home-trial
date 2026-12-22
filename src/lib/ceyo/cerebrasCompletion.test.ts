@@ -7,7 +7,7 @@ vi.mock("@/lib/keys/cerebrasKey", () => ({
   getCerebrasKeys,
 }));
 vi.mock("./agentLoop.server", () => ({ cerebrasRequest }));
-import { generateCerebrasChatCompletion } from "./cerebrasCompletion.server";
+import { COMPLETION_BODY_TIMEOUT_MS, generateCerebrasChatCompletion } from "./cerebrasCompletion.server";
 
 afterEach(() => vi.clearAllMocks());
 
@@ -42,4 +42,19 @@ it("sends non-streaming text summaries to Cerebras using the shared key pool", a
     ],
   });
   expect(cerebrasRequest.mock.calls[0][2]).toBe(signal);
+});
+
+it("bounds a trickling non-streaming body instead of hanging the caller", async () => {
+  vi.useFakeTimers();
+  try {
+    getCerebrasKeys.mockResolvedValue([{ id: "k", table: "env", api_key: "x", failure_count: 0 }]);
+    // Headers arrived (200) but the JSON body never finishes.
+    cerebrasRequest.mockResolvedValue(new Response(new ReadableStream({ start() { /* never enqueues */ } }), { status: 200 }));
+    const pending = generateCerebrasChatCompletion([{ role: "user", content: "hi" }], new AbortController().signal);
+    const assertion = expect(pending).rejects.toThrow("body timed out");
+    await vi.advanceTimersByTimeAsync(COMPLETION_BODY_TIMEOUT_MS + 1);
+    await assertion;
+  } finally {
+    vi.useRealTimers();
+  }
 });

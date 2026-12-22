@@ -2,6 +2,66 @@
 
 ## Current work (Dec 22, 2026)
 
+- Four parallel review rounds (Dec 22 night, local only, NOT published;
+  prices untouched $20/$60/$120 + Egypt EGP 350/1,050/2,100, 7-day Plus
+  trial no card): auth/session/isolation — telegramAuth anon key now
+  matches the project URL, explicit sign-out blocks Telegram auto
+  re-login (deleted accounts no longer resurrect), unified sign-out
+  clears previous-account caches, MFA gate on every entry path (any
+  non-aal2), non-TOTP factors fail honestly, account-switch races in
+  profile/onboarding caches owner-bound, Telegram-native accounts can
+  delete; chat/agent reliability — background unknown-effects count is
+  fail-closed, stored job results redacted, truncated tool calls never
+  execute via prefetch, abort-aware backoff, provider body read bounded
+  (30s), client header timeout no longer kills the saved-reply wait;
+  payments — Vodafone Cash rejected server-side outside Egypt, false
+  cancel success removed, Kashier PAID/DECLINED webhook states settle,
+  gift checkout disclosure honest (EGP outside Egypt), trial price by
+  billing country not language, plan cache invalidated after
+  payment/redemption, cancel state survives reload, trial users can buy
+  Plus on /developers; public surface — 7-day trial sentence on country
+  pricing (15 languages), dead brand links fixed, Arabic RTL
+  letter-spacing guard, landing skip link + localized nav/download
+  labels, touch targets ≥44px, AA contrast fixes, official favicon set
+  on compare/guides/countries, llms dedupe. Verified locally: auth
+  ~228 focused tests, agent/chat 408/408, payments 647/647, public
+  surface 1176/1176, sitemap guard 2/2, full `tsc --noEmit` clean.
+  NOT verified live: deployment, SQL application, OTP arrival, chat
+  without outage on domains, gift-code redemption showing Plus, one
+  real Kashier EGP 350 payment, device/Windows passes. Live pricing/
+  llms still show the old "own computer per bot" claim until this
+  package is published. Package: `ceyo-rounds-dec22-night.zip`
+  (cumulative over the rounds-more manifest).
+
+- Android/Windows/pairing/voice/integrations/notifications review pass
+  (Dec 22 evening, local only, NOT published, no Play upload): voice
+  phone fast-path no longer hijacks general search/writing asks
+  ("ابحث لي عن الطقس", "اكتب لي قصيدة") to the phone runner — search/
+  type need explicit phone/app context or a phone chain; the worker
+  watchdog stays broad for reply-always while execution stays strict;
+  raw runner/DB errors are never spoken aloud (friendly mapped lines,
+  raw kept redacted in message metadata). Desktop pairing code
+  creation retries on code_hash collisions and drops expired rows
+  (900k code space + permanent rows made creation fail at random);
+  pair route accepts agentVersion/agent_version. Android 1.7.13
+  source: CeyoNative bridge + mic/camera + session capture + shell
+  injection are Ceyo-host-only (external pages in the WebView could
+  call purchase/notify/clearSession or take the mic); FCM push
+  service + native reminders implemented in source (were silent
+  no-ops), google-services plugin conditional on the real
+  google-services.json. Electron bridge 2.0.3 source: shell-injection
+  fixes (execFile, PowerShell -EncodedCommand), web_navigate http(s)
+  only, approval dialog shows path/text, partition permission
+  handlers, polling generation + fetch timeouts, stored serverUrl
+  host validation, Google sign-in supabase.co leg stays in-app.
+  Verified locally: focused vitest 728/729 before the watchdog split,
+  then agent-worker+phoneFastPath+voicePhase4 45/45; `tsc --noEmit`
+  clean; Electron node tests 10/10; all canonical Android Java
+  compiles with javac vs android-36 + AARs. NOT verified live:
+  computer.ceyo.si DNS, desktop pairing tables, FCM config/service
+  account, NSIS build/signing, real-device Android pass (ANR/
+  sign-in/voice/billing/push), Play suspended.
+
 - Agent/providers/background/memory/privacy review pass (Dec 22 evening,
   local only, NOT published, prices untouched $20/$60/$120 + Egypt from
   EGP 350, 7-day Plus trial no card, no token numbers/3-day trial in

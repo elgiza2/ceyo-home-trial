@@ -248,7 +248,10 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   const ref = String(data.transactionId ?? data.kashierOrderId ?? orderId);
   const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method,user_id,tier,interval,purpose").eq("id", orderId).maybeSingle();
   if (!order) return { ok: true as const, status: 200 };
-  if (status === "SUCCESS") {
+  // PAID is the other success spelling Kashier has used (the legacy Edge
+  // webhook accepts it); the signed amount/currency check below still
+  // pins it to the server-priced order before anything settles.
+  if (status === "SUCCESS" || status === "PAID") {
     // Amount/currency must match the server-priced order exactly.
     if (Number(data.amount) !== Number(order.amount) || String(data.currency ?? "").toUpperCase() !== order.currency) {
       // Money may have moved but does not match the server-priced order:
@@ -273,7 +276,7 @@ export async function handleKashierWebhook(raw: string, signature: string) {
     // Idempotent replay: settle returns false when already paid, so the
     // payment event fires exactly once per order.
     if (settled.data === true) trackPaymentCompleted(order, "kashier");
-  } else if (status === "FAILURE" || status === "FAILED") {
+  } else if (status === "FAILURE" || status === "FAILED" || status === "DECLINED" || status === "REJECT") {
     await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
   }
   return { ok: true as const, status: 200 };

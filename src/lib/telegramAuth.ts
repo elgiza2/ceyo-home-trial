@@ -3,13 +3,31 @@
  *  and returns a token_hash we exchange for a real session). */
 import { supabase } from "@/integrations/supabase/client";
 
-const SUPABASE_URL = "https://kcrssdgsefhpzoidlhhm.supabase.co";
-const ANON_KEY =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx0Z2FtcGR0YXd1ZWZ3d2F5bmN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3Njk5ODAsImV4cCI6MjA4ODM0NTk4MH0.5ZOzuxCrm-TO4zzRDJ68LrCLH3f0itiznUxhbEupvGg";
+// Same public project configuration as the main Supabase client. The
+// previous hard-coded anon JWT belonged to a different project ref than
+// SUPABASE_URL, so the legacy endpoint call was sent with a foreign key.
+const SUPABASE_URL = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) || "https://kcrssdgsefhpzoidlhhm.supabase.co";
+// Publishable (public) fallback for the same project, as in native/googleAuth.
+const ANON_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) || "sb_publishable_qoVkpETZyG-dHOq_XYnFPw_vrxR_aJC";
 
 const BOT_USERNAME = "Megsyaibot";
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/telegram-tasks-bot/harmony/auth`;
 const BOT_MINI_APP_URL = `https://t.me/${BOT_USERNAME}?startapp=login`;
+
+/** Explicit sign-out inside Telegram must stick for this webview session:
+ *  otherwise boot auto-login immediately recreates the session (and, after
+ *  account deletion, re-registers the account). sessionStorage clears when
+ *  the Mini App webview closes, so the next launch auto-signs-in again. */
+const SIGNED_OUT_KEY = "ceyo_telegram_signed_out";
+export function markTelegramSignedOut(): void {
+  try { sessionStorage.setItem(SIGNED_OUT_KEY, "1"); } catch { /* storage unavailable */ }
+}
+export function telegramExplicitlySignedOut(): boolean {
+  try { return sessionStorage.getItem(SIGNED_OUT_KEY) === "1"; } catch { return false; }
+}
+function clearTelegramSignedOut(): void {
+  try { sessionStorage.removeItem(SIGNED_OUT_KEY); } catch { /* storage unavailable */ }
+}
 
 type TgWebApp = {
   initData?: string;
@@ -36,7 +54,7 @@ export function initTelegramWebApp(): void {
 
 /** Wait briefly for `initData` — the Telegram SDK sometimes populates it
  *  a tick after `WebApp` is available (especially on iOS/Android clients). */
-async function waitForInitData(timeoutMs = 1500): Promise<string | null> {
+async function waitForInitData(timeoutMs = 5000): Promise<string | null> {
   const tg = tgWebApp();
   if (!tg) return null;
   if (tg.initData && tg.initData.length > 0) return tg.initData;
@@ -93,6 +111,9 @@ let telegramSignInInFlight: Promise<{ ok: boolean; error?: string }> | null = nu
 /** One shared in-flight attempt: startup and the auth page must not race
  *  single-use login tokens or publish duplicate sign-in transitions. */
 export function signInWithTelegram(): Promise<{ ok: boolean; error?: string }> {
+  // An explicit sign-in attempt overrides a previous explicit sign-out;
+  // tryAutoLoginTelegram checks the flag before ever reaching here.
+  clearTelegramSignedOut();
   if (!telegramSignInInFlight) {
     telegramSignInInFlight = signInWithTelegramOnce().finally(() => { telegramSignInInFlight = null; });
   }
@@ -114,12 +135,15 @@ async function signInWithTelegramOnce(): Promise<{ ok: boolean; error?: string }
     // Telegram version only: on telegram.ceyo.si use our own initData auth
     // (auto-registration); other hosts keep the legacy endpoint untouched.
     const onTelegramHost = typeof window !== "undefined" && window.location.hostname === "telegram.ceyo.si";
+    if (!onTelegramHost && !ANON_KEY) return { ok: false, error: "auth_unavailable" };
     const resp = await fetch(onTelegramHost ? "/api/public/channels/telegram-auth" : ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: ANON_KEY,
-        Authorization: `Bearer ${ANON_KEY}`,
+        ...(ANON_KEY ? { apikey: ANON_KEY } : {}),
+        // New sb_publishable_ keys are opaque, not bearer JWTs (the main
+        // client strips them from Authorization for the same reason).
+        ...(ANON_KEY.startsWith("eyJ") ? { Authorization: `Bearer ${ANON_KEY}` } : {}),
       },
       body: JSON.stringify({ initData }),
     });
@@ -135,7 +159,10 @@ async function signInWithTelegramOnce(): Promise<{ ok: boolean; error?: string }
       type: "email",
     });
     if (error) return { ok: false, error: error.message };
-    if (authData.session?.access_token && authData.session?.refresh_token) {
+    if (!authData.session?.access_token || !authData.session?.refresh_token) {
+      return { ok: false, error: "session_unavailable" };
+    }
+    {
       const { error: setErr } = await supabase.auth.setSession({
         access_token: authData.session.access_token,
         refresh_token: authData.session.refresh_token,
@@ -150,9 +177,13 @@ async function signInWithTelegramOnce(): Promise<{ ok: boolean; error?: string }
 
 /** Auto-login when opened inside Telegram Mini App and not already signed in. */
 export async function tryAutoLoginTelegram(): Promise<boolean> {
-  if (!isInsideTelegram()) return false;
+  const onTelegramHost = typeof window !== "undefined" && window.location.hostname === "telegram.ceyo.si";
+  if (!onTelegramHost && !isInsideTelegram()) return false;
+  if (telegramExplicitlySignedOut()) return false;
   const { data } = await supabase.auth.getSession();
-  if (data.session) return false;
+  // Already signed in counts as success for callers deciding whether to
+  // leave the auth/welcome screens; explicit sign-out returned above.
+  if (data.session) return true;
   const r = await signInWithTelegram();
   return r.ok;
 }

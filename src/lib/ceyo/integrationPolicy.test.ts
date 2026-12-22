@@ -12,5 +12,10 @@ describe("isReadOnlyAction", () => {
     expect(isReadOnlyAction("GMAIL_CREATE_EMAIL_DRAFT")).toBe(false);
     expect(isReadOnlyAction("GMAIL_FETCH_AND_DELETE")).toBe(false);
     expect(isReadOnlyAction("SLACK_POST_MESSAGE")).toBe(false);
+    // Money/state verbs hiding behind a read verb still need approval.
+    expect(isReadOnlyAction("STRIPE_GET_AND_PAY_INVOICE")).toBe(false);
+    expect(isReadOnlyAction("BANK_FETCH_AND_TRANSFER")).toBe(false);
+    expect(isReadOnlyAction("YOUTUBE_GET_AND_SUBSCRIBE")).toBe(false);
+    expect(isReadOnlyAction("GOOGLEBOOKS_GET_BOOK")).toBe(true);
   });
 });

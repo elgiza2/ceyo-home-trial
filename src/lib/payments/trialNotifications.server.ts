@@ -34,8 +34,8 @@ export function trialNotificationDue(startedAt: string, endsAt: string, now: Dat
 
 export function trialPushText(kind: TrialNotificationKind, ar: boolean): string {
   if (kind === "day2") return ar
-    ? "انت في اليوم التاني من تجربة Plus المجانية. اشترك قبل ما تخلص وخد خصم ٥٠٪ على أول شهر — 175 جنيه بدل 350 في مصر."
-    : "You're on day 2 of your free Plus trial. Subscribe before it ends for 50% off your first month — $10 instead of $20.";
+    ? "انت في اليوم التاني من تجربة Plus المجانية. اشترك قبل ما تخلص وخد خصم ٥٠٪ على أول شهر — السعر النهائي بيظهر وقت الدفع."
+    : "You're on day 2 of your free Plus trial. Subscribe before it ends for 50% off your first month — final price shown at checkout.";
   return ar
     ? "تجربة Plus المجانية بتخلص بكرة. اشترك دلوقتي بخصم ٥٠٪ على أول شهر، أو ارجع للباقة المجانية من غير أي خصم."
     : "Your free Plus trial ends tomorrow. Subscribe now for 50% off your first month, or return to the free plan with no charge.";

@@ -20,6 +20,13 @@ describe("verified account deletion", () => {
   await expect(handler.fn({data:{confirmation:"DELETE"}})).resolves.toEqual({ deleted: true });
   expect(mocks.remove).toHaveBeenCalledWith("owner");
  });
+ it("deletes a Telegram auto-registered account without a password", async () => {
+  mocks.cleanup.mockResolvedValue({ error: null }); mocks.remove.mockResolvedValue({ error: null });
+  mocks.authenticate.mockResolvedValue({ userId: "owner", db: { from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }), auth: { getUser: async () => ({data:{user:{email:"tg123@telegram.ceyo.si",app_metadata:{provider:"telegram"},identities:[{provider:"email"}]}}}) } } });
+  if (!handler.fn) throw new Error("Missing handler");
+  await expect(handler.fn({data:{confirmation:"DELETE"}})).resolves.toEqual({ deleted: true });
+  expect(mocks.remove).toHaveBeenCalledWith("owner");
+ });
  it("never starts deleting data for a signed-out request", async () => {
   mocks.authenticate.mockRejectedValue(new Error("Please sign in"));
   if (!handler.fn) throw new Error("Missing handler");

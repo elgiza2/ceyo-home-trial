@@ -65,10 +65,12 @@ export function parseKeikiPayload(raw: unknown): KeikiInbound | null {
 
 /** Keiki-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret,"<t>.<raw-body>")>
  *  (multiple v1 during rotation). Also accepts a plain shared-secret header
- *  value equal to the secret. Fail-closed when secret is set. */
+ *  value equal to the secret. Fail-closed: an empty secret never verifies. */
 export async function verifyKeikiSignature(rawBody: string, header: string | null, secret: string, nowMs = Date.now()): Promise<boolean> {
-  if (!header) return false;
-  if (header === secret) return true;
+  if (!header || !secret) return false;
+  // Constant-time plain-secret comparison (same shape as the HMAC check).
+  if (header.length === secret.length
+    && [...header].reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ secret.charCodeAt(i)), 0) === 0) return true;
   const parts = Object.fromEntries(header.split(",").map((s) => { const i = s.indexOf("="); return [s.slice(0, i).trim(), s.slice(i + 1).trim()]; }));
   const t = Number(parts.t);
   if (!Number.isFinite(t) || Math.abs(nowMs / 1000 - t) > 300) return false;

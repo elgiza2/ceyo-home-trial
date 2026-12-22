@@ -7,11 +7,12 @@ const mocks = vi.hoisted(() => ({
   profile: vi.fn(),
   bots: vi.fn(),
   getAuthState: vi.fn(),
+  subscribeAuthState: vi.fn(),
   cachedOwner: vi.fn(),
   readCache: vi.fn(),
   writeCache: vi.fn(),
 }));
-vi.mock("@/lib/authStore", () => ({ getAuthState: mocks.getAuthState }));
+vi.mock("@/lib/authStore", () => ({ getAuthState: mocks.getAuthState, subscribeAuthState: mocks.subscribeAuthState }));
 vi.mock("@/lib/offlineCache", () => ({
   cachedOwner: mocks.cachedOwner,
   readCache: mocks.readCache,
@@ -35,6 +36,7 @@ describe("OnboardingGate — setup states", () => {
     vi.clearAllMocks();
     const id = `user-${++userSeq}`;
     mocks.getAuthState.mockReturnValue({ userId: null });
+    mocks.subscribeAuthState.mockReturnValue(() => {});
     mocks.cachedOwner.mockReturnValue(null);
     mocks.readCache.mockReturnValue(false);
     mocks.getSession.mockResolvedValue({ data: { session: { user: { id } } }, error: null });
@@ -114,5 +116,30 @@ describe("OnboardingGate — setup states", () => {
     await screen.findByText("Onboarding page");
     expect(screen.queryByText("Workspace loaded")).toBeNull();
     expect(mocks.writeCache).not.toHaveBeenCalledWith("onboarded", true, expect.any(String));
+  });
+
+  it("rechecks onboarding when the account switches while mounted", async () => {
+    const firstId = `switch-a-${userSeq}`;
+    const secondId = `switch-b-${userSeq}`;
+    let listener: ((auth: { userId: string | null }) => void) | null = null;
+    mocks.subscribeAuthState.mockImplementation((cb: typeof listener) => { listener = cb; return () => {}; });
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: firstId } } }, error: null });
+    mocks.profile.mockResolvedValue({ data: { onboarding_completed: true, username: "first" }, error: null });
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<OnboardingGate><div>Workspace loaded</div></OnboardingGate>} />
+          <Route path="/onboarding" element={<div>Onboarding page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Workspace loaded");
+    // Second account has not finished setup: previous "ok" must not carry.
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: secondId } } }, error: null });
+    mocks.profile.mockResolvedValue({ data: { onboarding_completed: false, username: null }, error: null });
+    const { act } = await import("@testing-library/react");
+    act(() => listener?.({ userId: secondId }));
+    await screen.findByText("Onboarding page");
+    expect(screen.queryByText("Workspace loaded")).toBeNull();
   });
 });

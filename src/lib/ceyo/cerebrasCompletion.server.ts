@@ -3,6 +3,10 @@ import { cerebrasRequest, type ProviderInfo } from "./agentLoop.server";
 import { promiseTimeout } from "./promiseTimeout";
 
 export const CHAT_MAX_WAIT_MS = 60_000;
+/** Headers arriving does not bound the body: a provider trickling its
+ *  non-streaming JSON used to hang summary/checkpoint callers forever
+ *  (the fetch timeout only covers time-to-headers). */
+export const COMPLETION_BODY_TIMEOUT_MS = 30_000;
 
 export type CerebrasCompletion = {
   choices: Array<{
@@ -57,5 +61,10 @@ export async function generateCerebrasChatCompletion(
     await response.body?.cancel().catch(() => {});
     throw new Error(`Cerebras completion failed (${response.status})`);
   }
-  return (await response.json()) as CerebrasCompletion;
+  try {
+    return (await promiseTimeout(response.json(), COMPLETION_BODY_TIMEOUT_MS, "Cerebras completion body timed out")) as CerebrasCompletion;
+  } catch (error) {
+    await response.body?.cancel().catch(() => {});
+    throw error;
+  }
 }

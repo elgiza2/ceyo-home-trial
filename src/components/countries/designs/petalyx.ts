@@ -11,7 +11,7 @@ export function petalyx(ctx: Ctx) {
 #app{position:relative;z-index:1;background:#fff;transform-origin:50% 50vh;overflow:clip;transition:transform 1.4s var(--ease),border-radius 1.4s var(--ease)}body.intro #app{transform:scale(.9);border-radius:28px}
 .pill{display:inline-flex;font-size:11px;font-weight:500;padding:5px 10px;border-radius:999px;background:var(--pill);color:${mix(olive, "#000000", 0.4)}}
 .h2{font-size:clamp(26px,3.1vw,44px);font-weight:400;letter-spacing:-.03em;line-height:1.12;text-align:center}.h2 em,h1 em{color:var(--olive);font-style:italic;font-weight:500}
-.btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:999px;background:var(--olive);color:#f3f8e4;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(60,80,10,.25);transition:transform .3s,filter .3s}.btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:999px;background:var(--olive);color:#f3f8e4;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(60,80,10,.25);transition:transform .3s,filter .3s}.btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
 .glass{position:absolute;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(10px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);transition:transform 1.2s var(--ease)}
 @keyframes dA{to{transform:translateX(26px) translateY(4px)}}@keyframes dB{to{transform:translateX(-30px) translateY(6px)}}
 .hero{position:relative;height:100vh;min-height:620px;overflow:hidden;background:#fff}
@@ -42,7 +42,7 @@ export function petalyx(ctx: Ctx) {
 .rv{opacity:0;transform:translateY(26px);filter:blur(6px);transition:all 1s var(--ease)}.rv.in{opacity:1;transform:none;filter:none}
 @media(max-width:760px){.nav{gap:16px}.cards{grid-template-columns:1fr 1fr}.uses,.plans,.loop{grid-template-columns:1fr}.media{height:46%}.steps div{border-radius:20px}}`;
   const body = `<div class="backdrop" style="background-image:url('${esc(img(d, 0).src)}')"></div><div id="app">
-<section class="hero"><nav class="nav"><a class="brand" href="#"><svg viewBox="0 0 30 22"><circle cx="4" cy="17" r="3.6" fill="currentColor"/><path d="M10.5 18.5 16.8 5.2 25.5 18.5" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ceyo</a><a class="btn" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></nav>
+<section class="hero"><nav class="nav"><a class="brand" href="/" aria-label="Ceyo"><svg viewBox="0 0 30 22"><circle cx="4" cy="17" r="3.6" fill="currentColor"/><path d="M10.5 18.5 16.8 5.2 25.5 18.5" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ceyo</a><a class="btn" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></nav>
 <div class="cloud cl"><i></i><i></i><i></i></div><div class="cloud cr"><i></i><i></i><i></i></div>
 <div class="hc"><h1 class="split" id="ht">${headline(d)}</h1><p class="rv">${esc(d.sub)}</p></div>
 <div class="media"><img src="${esc(img(d, 0).src)}" alt="${esc(img(d, 0).alt)}"></div><div class="hg" id="hg"></div></section>

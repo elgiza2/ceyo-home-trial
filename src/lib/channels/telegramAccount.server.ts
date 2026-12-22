@@ -18,10 +18,17 @@ export async function verifyInitData(initData: string, botToken: string, maxAgeS
     if (!hash) return null;
     params.delete("hash");
     const authDate = Number(params.get("auth_date") ?? 0);
-    if (!authDate || Date.now() / 1000 - authDate > maxAgeSeconds) return null;
+    const ageSeconds = Date.now() / 1000 - authDate;
+    // Reject stale initData and implausibly future-dated initData
+    // (5 minutes of clock skew allowed).
+    if (!authDate || ageSeconds > maxAgeSeconds || ageSeconds < -300) return null;
     const check = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join("\n");
     const secret = await hmac(enc.encode("WebAppData"), botToken);
-    if (hex(await hmac(secret, check)) !== hash.toLowerCase()) return null;
+    const expected = hex(await hmac(secret, check));
+    const given = hash.toLowerCase();
+    let diff = expected.length ^ given.length;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
+    if (diff !== 0) return null;
     const user = JSON.parse(params.get("user") ?? "null");
     return user && typeof user.id === "number" && !user.is_bot ? user : null;
   } catch { return null; }
@@ -48,9 +55,14 @@ export async function ensureTelegramAccount(db: Db, tg: TelegramUser) {
   });
   if (created.data?.user) userId = created.data.user.id;
   else {
-    // Auth user may exist without an identity (partial earlier run): find by email.
-    const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    userId = (list?.users as { id: string; email?: string }[] | undefined)?.find((u) => u.email === email)?.id ?? null;
+    // Auth user may exist without an identity (partial earlier run): find
+    // by email, paging past the first 1000 users instead of giving up.
+    for (let page = 1; page <= 50 && !userId; page++) {
+      const { data: list } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+      const users = (list?.users ?? []) as { id: string; email?: string }[];
+      userId = users.find((u) => u.email === email)?.id ?? null;
+      if (users.length < 1000) break;
+    }
   }
   if (!userId) throw new Error("Telegram account creation failed");
 

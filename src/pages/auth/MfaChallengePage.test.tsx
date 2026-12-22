@@ -9,6 +9,7 @@ const { mocks } = vi.hoisted(() => ({
     challenge: vi.fn(),
     verify: vi.fn(),
     signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
   },
@@ -21,6 +22,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { mfa: { listFactors: mocks.listFactors, challenge: mocks.challenge, verify: mocks.verify }, signOut: mocks.signOut } },
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: mocks.toastSuccess } }));
+vi.mock("@/lib/signOutEverywhere", () => ({ signOutEverywhere: mocks.signOutEverywhere }));
 
 import MfaChallengePage from "./MfaChallengePage";
 
@@ -32,6 +34,7 @@ function setupVerified() {
   mocks.challenge.mockResolvedValue({ data: { id: "challenge-1" }, error: null });
   mocks.verify.mockResolvedValue({ error: null });
   mocks.signOut.mockResolvedValue({ error: null });
+  mocks.signOutEverywhere.mockResolvedValue(undefined);
 }
 
 describe("MfaChallengePage", () => {
@@ -128,11 +131,21 @@ describe("MfaChallengePage", () => {
     expect(mocks.nav).not.toHaveBeenCalled();
   });
 
-  it("signs out and navigates to /auth on cancel", async () => {
+  it("signs out through the shared reliable path on cancel", async () => {
     render(<MemoryRouter initialEntries={["/auth/mfa"]}><MfaChallengePage /></MemoryRouter>);
     await waitFor(() => expect(mocks.challenge).toHaveBeenCalled());
     fireEvent.click(screen.getByText("Cancel and sign out"));
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
-    expect(mocks.nav).toHaveBeenCalledWith("/auth", { replace: true });
+    await waitFor(() => expect(mocks.signOutEverywhere).toHaveBeenCalledWith("/auth"));
+  });
+
+  it("does not enter the app when only a non-TOTP factor is verified", async () => {
+    mocks.listFactors.mockResolvedValue({
+      data: { totp: [], phone: [{ id: "phone-1", status: "verified" }], all: [{ id: "phone-1", status: "verified" }] },
+      error: null,
+    });
+    render(<MemoryRouter initialEntries={["/auth/mfa?redirect=/settings"]}><MfaChallengePage /></MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/can't be completed here/);
+    expect(mocks.nav).not.toHaveBeenCalled();
+    expect(mocks.challenge).not.toHaveBeenCalled();
   });
 });

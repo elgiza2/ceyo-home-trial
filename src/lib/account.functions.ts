@@ -13,7 +13,14 @@ export const deleteOwnAccount = createServerFn({ method: "POST" })
     // re-enter: the authenticated session + typed DELETE confirmation is the
     // reauthentication. Password accounts must still verify their password.
     const providers = (identity.user.identities ?? []).map((i) => i.provider);
-    const hasPasswordIdentity = !providers.length || providers.includes("email");
+    // Telegram auto-registered accounts are created server-side with a
+    // synthetic email and no password (see telegramAccount.server), yet
+    // they carry an "email" identity — requiring a password made deletion
+    // impossible for them. Same reauthentication as OAuth-only accounts:
+    // live session (MFA-gated in authenticate) + typed DELETE.
+    const appProvider = (identity.user.app_metadata as { provider?: string } | undefined)?.provider;
+    const isTelegramAccount = appProvider === "telegram" || /@telegram\.ceyo\.si$/i.test(identity.user.email ?? "");
+    const hasPasswordIdentity = !isTelegramAccount && (!providers.length || providers.includes("email"));
     if (hasPasswordIdentity) {
       if (!identity.user.email || !data.password) throw new Error("Incorrect password.");
       const { data: verified, error } = await auth.db.auth.signInWithPassword({ email: identity.user.email, password: data.password });

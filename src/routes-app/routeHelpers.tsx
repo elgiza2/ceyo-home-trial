@@ -1,7 +1,7 @@
 import { isPlayApp } from "@/lib/native/playBilling";
 import { isAndroidShell, surfaceFor } from "@/config/domains";
 import { cachedOwner } from "@/lib/offlineCache";
-import { useEffect, useState, useTransition, useDeferredValue } from "react";
+import { useEffect, useRef, useState, useTransition, useDeferredValue } from "react";
 import { Routes, Navigate, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import PageTransition from "@/components/common/PageTransition";
 import { useTrackInAppNavigation } from "@/hooks/useSmartBack";
@@ -193,6 +193,27 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
   }, []);
 
   const location = useLocation();
+  const navigate = useNavigate();
+  // MFA gate for every entry path, not just fresh AuthPage sign-in:
+  // a restored aal1 session, Telegram auto-login or an OAuth return must
+  // complete the challenge instead of landing in an app whose API routes
+  // (correctly) reject the aal1 token. Dynamic import keeps the check
+  // out of the route-helper chunk until an authenticated route mounts.
+  const mfaCheckedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!state.resolved || !state.authenticated || !state.userId) return;
+    if (mfaCheckedFor.current === state.userId) return;
+    mfaCheckedFor.current = state.userId;
+    let cancelled = false;
+    const returnTo = `${location.pathname}${location.search}${location.hash}`;
+    void import("@/lib/mfa")
+      .then(({ getMfaRedirect }) => getMfaRedirect(returnTo))
+      .then((mfaPath) => { if (!cancelled && mfaPath) navigate(mfaPath, { replace: true }); })
+      .catch(() => { /* server gate still rejects aal1 API calls */ });
+    return () => { cancelled = true; };
+    // location is read once per account, not per navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.resolved, state.authenticated, state.userId, navigate]);
   const [slowAuth, setSlowAuth] = useState(false);
   useEffect(() => {
     if (state.resolved) { setSlowAuth(false); return; }

@@ -235,13 +235,20 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         return typeof last?.content === "string" ? last.content : Array.isArray(last?.content) ? last.content.map((part: any) => part?.text ?? "").join(" ") : "";
       })();
       if (!skipRun) {
-      const { registry, control, trackedTask } = await registerChatTurnTask({
-        db, userId, conv, turnUserText, turnCursor, ...(turnTriggerId ? { messageId: turnTriggerId } : {}),
-        origin: new URL(request.url).origin,
-        source: conv.group_id ? "group" : "chat",
-      });
-      const turnSystem = system + `\n\n# Current request binding\nExecute ONLY the latest user message in this turn${turnTriggerId ? ` (id ${turnTriggerId})` : ""}. Older requests in history are context only: finished ones must never be re-run, and unfinished older ones must not replace the current request unless the current message explicitly asks to continue them.` + (control.note ? `\n${control.note}` : "");
+      // Registration inside the try: a throw here used to escape the
+      // stream start, leaving the placeholder in_progress with its
+      // heartbeat interval running forever and no error/idle event.
+      let registry: Awaited<ReturnType<typeof registerChatTurnTask>>["registry"] = null;
+      let trackedTask: Awaited<ReturnType<typeof registerChatTurnTask>>["trackedTask"] = { registered: false };
       try {
+        const registered = await registerChatTurnTask({
+          db, userId, conv, turnUserText, turnCursor, ...(turnTriggerId ? { messageId: turnTriggerId } : {}),
+          origin: new URL(request.url).origin,
+          source: conv.group_id ? "group" : "chat",
+        });
+        registry = registered.registry;
+        trackedTask = registered.trackedTask;
+        const turnSystem = system + `\n\n# Current request binding\nExecute ONLY the latest user message in this turn${turnTriggerId ? ` (id ${turnTriggerId})` : ""}. Older requests in history are context only: finished ones must never be re-run, and unfinished older ones must not replace the current request unless the current message explicitly asks to continue them.` + (registered.control.note ? `\n${registered.control.note}` : "");
         const tools = await buildChatTools({
           db, userId, conv, bot, primary, emit, signal: runSignal, poll,
           origin: new URL(request.url).origin,
@@ -256,7 +263,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
             db, userId, conv, ctx, rid, turnHistory, emit, signal: runSignal, poll, checkStop,
             origin: new URL(request.url).origin,
             ...(input.data.timeZone ? { timeZone: input.data.timeZone } : {}),
-            controlNote: control.note, runWithTimeout,
+            controlNote: registered.control.note, runWithTimeout,
           });
           text = group.text;
           turnProvider = group.turnProvider;

@@ -97,7 +97,12 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           return Response.json(order);
         }
         case "kashier_wallet": {
-          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request));
+          // Vodafone Cash is an Egyptian wallet: the quote never offers it
+          // outside Egypt, and the server must not accept it there either
+          // (a direct API call bypassed the UI and sent an R2P abroad).
+          const country = countryOf(request);
+          if (country !== "EG") throw new Error("Vodafone Cash is available in Egypt only. Please pay by card.");
+          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country);
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -151,11 +156,14 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           if (provider !== "google_play" && isActivePeriod(currentPeriodEnd)) {
             // Stop any saved-card automatic charge first (legacy card
             // billing); a normal Kashier period simply expires unpaid.
-            const { data: stopped } = await db.from("card_billing")
+            const { data: stopped, error: stopError } = await db.from("card_billing")
               .update({ status: "cancelled" })
               .eq("user_id", auth.userId)
               .in("status", ["active", "charging"])
               .select("user_id");
+            // A failed stop must not be reported as a recorded cancel:
+            // the saved card could still be charged at period end.
+            if (stopError) throw new Error("Could not stop the automatic charge. Please try again.");
             autoChargeCancelled = Array.isArray(stopped) && stopped.length > 0;
             // Record cancel-at-period-end. The columns ship in
             // docs/sql/20261222-attribution-and-cancel.sql; until applied

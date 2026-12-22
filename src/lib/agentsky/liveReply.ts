@@ -53,3 +53,33 @@ export function replyStartDecision(
   if (!existing || isOwnClaim || existing.aborted) return "start";
   return "join";
 }
+
+/**
+ * Fetch signal for the reply request headers, linked to the live run's
+ * signal (user stop still cancels the fetch) but with its OWN timeout
+ * controller: aborting the live controller on a slow-headers timeout
+ * also killed waitForSavedReply (its signal was already aborted, so it
+ * returned false at once) and the queued-message drain behind the run,
+ * surfacing an error while the server reply was still landing.
+ */
+export function headerTimeoutSignal(parent: AbortSignal, ms: number): {
+  signal: AbortSignal;
+  timedOut: () => boolean;
+  /** Headers arrived: stop the timeout, keep the parent (stop) link. */
+  done: () => void;
+  /** Stream settled: drop the parent link. */
+  dispose: () => void;
+} {
+  const ctl = new AbortController();
+  let timedOut = false;
+  const onAbort = () => ctl.abort(parent.reason);
+  if (parent.aborted) ctl.abort(parent.reason);
+  else parent.addEventListener("abort", onAbort, { once: true });
+  const timer = setTimeout(() => { timedOut = true; ctl.abort(new Error("Reply headers timed out")); }, ms);
+  return {
+    signal: ctl.signal,
+    timedOut: () => timedOut,
+    done: () => { clearTimeout(timer); },
+    dispose: () => { clearTimeout(timer); parent.removeEventListener("abort", onAbort); },
+  };
+}
