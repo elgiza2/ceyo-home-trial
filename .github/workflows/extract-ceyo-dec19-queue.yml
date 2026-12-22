@@ -1,5 +1,6 @@
 name: Extract ceyo dec19 queue
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -16,7 +17,7 @@ jobs:
           shopt -s nullglob
           zips=(ceyo-*.zip)
           if [ ${#zips[@]} -eq 0 ]; then echo "No zips"; exit 0; fi
-          for z in "${zips[@]}"; do echo "Extracting $z"; unzip -o "$z"; rm -f "$z"; done
+          for z in "${zips[@]}"; do echo "Extracting $z"; unzip -o "$z" -x '.github/workflows/*'; rm -f "$z"; done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
