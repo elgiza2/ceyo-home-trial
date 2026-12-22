@@ -205,7 +205,9 @@ const clearUserCaches = () => {
   const keysToRemove: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && ["megsy_cache_", "megsy_conv_cache_", "megsy_sidebar_conv_"].some(prefix => key.startsWith(prefix))) keysToRemove.push(key);
+    // Everything account-bound goes: people-thread messages, profile
+    // (contains email), active-account snapshot, hub cache, bot prefs.
+    if (key && ["megsy_cache_", "megsy_conv_cache_", "megsy_sidebar_conv_", "ceyo_pp_cache_v1:", "ceyo_my_profile", "megsy:active-account", "megsy_agent_hub", "ceyo_primary_bot", "ceyo_bot_notify:", "ceyo_notified_v1"].some(prefix => key.startsWith(prefix))) keysToRemove.push(key);
   }
   keysToRemove.forEach((k) => localStorage.removeItem(k));
 };

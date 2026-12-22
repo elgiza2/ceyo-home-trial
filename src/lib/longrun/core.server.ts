@@ -55,6 +55,7 @@ async function buFetch(
   init: RequestInit = {},
 ): Promise<Response> {
   return fetch(`${BU_BASE}${path}`, {
+    signal: AbortSignal.timeout(20_000),
     ...init,
     headers: {
       "X-Browser-Use-API-Key": await buKey(supabase),
@@ -101,7 +102,7 @@ function mapStatus(s: BuStatus | undefined): string {
     case "failed":
       return "error";
     default:
-      return "running";
+      return "unknown";
   }
 }
 
@@ -151,10 +152,32 @@ async function syncRun(supabase: SupabaseClient, run: Record<string, any>) {
   if (!run.external_run_id) return run;
   if (["done", "error", "canceled"].includes(run.status)) return run;
 
-  const task = await getTask(supabase, run.external_run_id);
-  if (!task) return run;
+  // Hard age cap: a run stuck non-terminal for 6h is failed honestly
+  // instead of showing "running" forever.
+  const createdMs = Date.parse(String(run.created_at ?? ""));
+  if (Number.isFinite(createdMs) && Date.now() - createdMs > 6 * 60 * 60_000) {
+    const patch = { status: "error", error: "Computer task timed out", updated_at: new Date().toISOString() };
+    await supabase.from("long_runs").update(patch).eq("id", run.id);
+    await addEvent(supabase, run.id, "Task timed out", "error", patch.error);
+    return { ...run, ...patch };
+  }
 
-  const nextStatus = mapStatus(task.status);
+  const task = await getTask(supabase, run.external_run_id);
+  if (!task) {
+    // Provider unreachable/missing: after 30min without a heartbeat the
+    // run is failed rather than left "running" with no way to recover.
+    const beatMs = Date.parse(String(run.last_heartbeat_at ?? run.updated_at ?? run.created_at ?? ""));
+    if (Number.isFinite(beatMs) && Date.now() - beatMs > 30 * 60_000) {
+      const patch = { status: "error", error: "Computer provider lost this task", updated_at: new Date().toISOString() };
+      await supabase.from("long_runs").update(patch).eq("id", run.id);
+      await addEvent(supabase, run.id, "Task failed", "error", patch.error);
+      return { ...run, ...patch };
+    }
+    return run;
+  }
+
+  const mapped = mapStatus(task.status);
+  const nextStatus = mapped === "unknown" ? String(run.status || "running") : mapped;
   const patch: Record<string, unknown> = {
     status: nextStatus,
     live_view_url: task.liveUrl ?? run.live_view_url,
@@ -221,6 +244,20 @@ async function start(supabase: SupabaseClient, userId: string, payload: LongRunP
   const goal = (payload.goal ?? "").trim();
   if (!goal) return { status: 400, body: { error: "Empty goal" } };
 
+  // Double-tap guard: an identical active run started moments ago is the
+  // same request — return it instead of paying for a second session.
+  const { data: existing } = await supabase
+    .from("long_runs")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("goal", goal)
+    .in("status", ["queued", "running", "paused"])
+    .gte("created_at", new Date(Date.now() - 2 * 60_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (existing) return { status: 200, body: { ok: true, run: existing } };
+
   const { data: run, error } = await supabase
     .from("long_runs")
     .insert({
@@ -251,7 +288,7 @@ async function start(supabase: SupabaseClient, userId: string, payload: LongRunP
     const { data: updated } = await supabase
       .from("long_runs")
       .update({
-        status: mapStatus(task.status),
+        status: mapStatus(task.status) === "unknown" ? "running" : mapStatus(task.status),
         phase: "working",
         external_run_id: data.id,
         live_view_url: task.liveUrl ?? null,

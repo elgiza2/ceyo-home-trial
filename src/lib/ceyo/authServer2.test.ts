@@ -81,3 +81,16 @@ describe("authenticate", () => {
     expect(options.global.headers.Authorization).toBe("Bearer tok-9");
   });
 });
+
+describe("mfaChallengeRequired (server-side MFA gate)", () => {
+  const jwt = (aal: string) => `h.${Buffer.from(JSON.stringify({ aal })).toString("base64url")}.s`;
+  it("blocks aal1 tokens for accounts with a verified factor", async () => {
+    const { mfaChallengeRequired } = await import("./auth.server");
+    const user = { factors: [{ status: "verified" }] };
+    expect(mfaChallengeRequired(user, jwt("aal1"))).toBe(true);
+    expect(mfaChallengeRequired(user, jwt("aal2"))).toBe(false);
+    expect(mfaChallengeRequired(user, "not-a-jwt")).toBe(true);
+    expect(mfaChallengeRequired({ factors: [{ status: "unverified" }] }, jwt("aal1"))).toBe(false);
+    expect(mfaChallengeRequired({}, jwt("aal1"))).toBe(false);
+  });
+});

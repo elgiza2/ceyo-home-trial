@@ -38,7 +38,8 @@ async function oauthConfigStore(userId: string) {
     set: async (slug: string, configId: string) => {
       const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
       const map = { ...(await read()), [slug]: configId };
-      await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user?.app_metadata || {}), composio_oauth_configs: map } });
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user?.app_metadata || {}), composio_oauth_configs: map } });
+      if (error) throw new Error("Could not save the connection settings");
     },
   };
 }
@@ -82,9 +83,20 @@ export const integrationApproval = createServerFn({ method: "POST" })
     const { db, userId } = await authenticate(getRequest());
     const { data: pending, error } = await db.from("agent_action_requests").select("*").eq("id", data.id).eq("user_id", userId).single();
     if (error || !pending) throw new Error("Request not found");
+    if (pending.status === "running") {
+      // A claim whose executor died must not stay "running" forever:
+      // after 5 minutes it is failed honestly (never auto-repeated).
+      const claimedAt = Date.parse(String((pending.result as { claimed_at?: string } | null)?.claimed_at ?? ""));
+      if (Number.isFinite(claimedAt) && Date.now() - claimedAt > 5 * 60_000) {
+        const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+        await admin.from("agent_action_requests").update({ status: "failed" }).eq("id", pending.id).eq("user_id", userId).eq("status", "running");
+        return { status: "failed" };
+      }
+      return { status: "running" };
+    }
     if (pending.status !== "pending") return { status: pending.status };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: claimed, error: claimError } = await supabaseAdmin.from("agent_action_requests").update({ status: data.approved ? "running" : "rejected" }).eq("id", pending.id).eq("user_id", userId).eq("status", "pending").select("id");
+    const { data: claimed, error: claimError } = await supabaseAdmin.from("agent_action_requests").update({ status: data.approved ? "running" : "rejected", ...(data.approved ? { result: { claimed_at: new Date().toISOString() } } : {}) }).eq("id", pending.id).eq("user_id", userId).eq("status", "pending").select("id");
     if (claimError) throw new Error(claimError.message);
     if (!claimed?.length) return { status: "running" };
     if (!data.approved) return { status: "rejected" };
@@ -141,8 +153,16 @@ export const integrationApprovalStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { authenticate } = await import("./auth.server");
     const { db, userId } = await authenticate(getRequest());
-    const { data: request, error } = await db.from("agent_action_requests").select("status").eq("id", data.id).eq("user_id", userId).single();
+    const { data: request, error } = await db.from("agent_action_requests").select("status,result").eq("id", data.id).eq("user_id", userId).single();
     if (error) throw new Error(error.message);
+    if (request.status === "running") {
+      const claimedAt = Date.parse(String((request.result as { claimed_at?: string } | null)?.claimed_at ?? ""));
+      if (Number.isFinite(claimedAt) && Date.now() - claimedAt > 5 * 60_000) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        await supabaseAdmin.from("agent_action_requests").update({ status: "failed" }).eq("id", data.id).eq("user_id", userId).eq("status", "running");
+        return { status: "failed" };
+      }
+    }
     return { status: request.status };
   });/** Per-app Allow/Ask permissions for the Connectors page. Stored in
  * server-written app_metadata (browser cannot grant itself approvals). */
@@ -174,6 +194,7 @@ export const integrationPermissionSet = createServerFn({ method: "POST" })
     // Keep legacy auto_approve_apps in sync with the write permission.
     const auto = new Set<string>(Array.isArray(meta.auto_approve_apps) ? meta.auto_approve_apps : []);
     if (data.kind === "write") { if (data.mode === "allow") auto.add(data.app); else auto.delete(data.app); }
-    await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...meta, integration_permissions: all, auto_approve_apps: [...auto] } });
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...meta, integration_permissions: all, auto_approve_apps: [...auto] } });
+    if (error) throw new Error("Could not save the permission");
     return { ok: true };
   });

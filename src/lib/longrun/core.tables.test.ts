@@ -23,12 +23,15 @@ vi.mock("@supabase/supabase-js", () => ({
     },
     from: (table: string) => {
       const chain: any = { count: fixture.eventCount };
+      let goalFilter = false;
       chain.select = () => chain;
-      chain.eq = () => chain;
+      chain.eq = (col: string) => { if (col === "goal") goalFilter = true; return chain; };
+      chain.in = () => chain;
+      chain.gte = () => chain;
       chain.order = () => chain;
       chain.limit = () => chain;
       chain.single = async () => fixture.single[table] ?? { data: null, error: null };
-      chain.maybeSingle = async () => fixture.maybeSingle[table] ?? { data: null };
+      chain.maybeSingle = async () => goalFilter ? { data: null } : fixture.maybeSingle[table] ?? { data: null };
       chain.insert = (row: unknown) => {
         fixture.inserts.push({ table, row });
         return chain;
@@ -236,7 +239,7 @@ describe("handleLongRun — status / keepalive sync", () => {
     ["finished", "done", "Task finished"],
     ["stopped", "canceled", "Task stopped"],
     ["failed", "error", "Task failed"],
-    ["weird-status", "running", "Computer is working"],
+    ["weird-status", "queued", "Computer is working"],
   ])("maps task status %s to run status %s", async (taskStatus, runStatus, label) => {
     fixture.maybeSingle.long_runs = { data: runRow({ status: "queued", phase: null }) };
     fixture.taskGet = { ok: true, status: 200, body: { id: "task-1", status: taskStatus, sessionId: null, steps: [] } };

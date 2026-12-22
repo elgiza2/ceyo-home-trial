@@ -252,7 +252,10 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         speak: ["waiting", "failed", "completed", "cancelled"].includes(m.metadata.taskUpdate),
         at: m.created_at,
       }));
-    return json({ ok: true, updates });
+    // Cursor always advances to the last row read, even when none of the
+    // first 30 were task updates — otherwise later updates never arrive.
+    const cursor = data?.length ? data[data.length - 1].created_at : body.since;
+    return json({ ok: true, updates, cursor });
   }
 
   if (body.kind === "end") {
@@ -288,6 +291,14 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
         spokenChars += clean.length;
         spokenAny = true;
         send({ type: "sentence", text: clean, ...(speaker ? { speaker } : {}) });
+      };
+      // Short system lines (approval ask, details-in-chat, failure note)
+      // must be heard even after the reply hit the spoken cap.
+      const speakSystem = (sentence: string) => {
+        const clean = cleanForSpeech(sentence);
+        if (!clean) return;
+        spokenAny = true;
+        send({ type: "sentence", text: clean });
       };
       try {
         // INSTANT phone access: a clear phone command goes straight to
@@ -399,9 +410,9 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           // progress (and consumes them) instead of starting a second brain.
           await db.from("messages").update({ metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, queued: true } })
             .eq("id", userMessageId).eq("user_id", body.userId);
-          // No canned queue sentence spoken (owner: same fixed line every
-          // turn). The words steer the running work; the live voice model
-          // acknowledges naturally in its own varied words.
+          // Reply always: silence after a command reads as broken. One
+          // short line; the words still steer the running work.
+          speak(body.language.startsWith("ar") ? "شغال على اللي قبله، قولها تاني لما أخلص." : "Still on the previous one; say it again when I finish.");
           send({ type: "final", conversationId: conv.id, messageId: null, fullText: "", waiting: true });
           controller.close();
           return;
@@ -546,7 +557,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
             });
             finalText = text.trim();
             finalWaiting = done.waiting;
-            if (done.waiting && done.waitingDetail === "approval") speak(body.language.startsWith("ar") ? "قول وافق أنفذ، أو إلغاء." : "Say approve to do it, or cancel.");
+            if (done.waiting && done.waitingDetail === "approval") speakSystem(body.language.startsWith("ar") ? "قول وافق أنفذ، أو إلغاء." : "Say approve to do it, or cancel.");
             else if (!spokenAny) {
               for (const block of text.split(/\n\n+/)) {
                 const m = block.match(/^\[\[speaker:\s*([^\]]+)\]\]\s*/);
@@ -554,7 +565,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
               }
             }
             const hasCards = events.some((e) => e.type.startsWith("agent.tool"));
-            if (hasCards && spokenChars >= MAX_SPOKEN_CHARS_PER_TURN) speak(detailsInChatLine(body.language));
+            if (hasCards && spokenChars >= MAX_SPOKEN_CHARS_PER_TURN) speakSystem(detailsInChatLine(body.language));
           } catch (error) {
             clearInterval(heartbeat);
             const arabic = /[؀-ۿ]/.test(body.transcript) || body.language.startsWith("ar");
@@ -575,7 +586,7 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
                 progress: { phase: "failed", finishedAt: new Date().toISOString() },
               }).catch(() => false);
             }
-            if (!spokenAny) speak(note);
+            if (!spokenAny) speakSystem(note);
             finalText = note;
             break;
           }

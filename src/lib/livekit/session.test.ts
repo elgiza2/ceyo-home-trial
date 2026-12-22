@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCallInstructions, chatMessageText, duplexModelForEnv, parseDispatchMetadata, ttsModelForVoice, LIVEKIT_DEFAULT_VOICE_ID, wantsHangup,
+import { buildCallInstructions, chatMessageText, duplexModelForEnv, parseDispatchMetadata, ttsModelForVoice, LIVEKIT_DEFAULT_VOICE_ID, wantsHangup, isRecentDuplicate, COMMAND_DEDUPE_WINDOW_MS,
 } from "./session";
 
 describe("dispatch metadata", () => {
@@ -49,7 +49,7 @@ describe("wantsHangup (close only when the user asks)", () => {
       expect(wantsHangup(t), t).toBe(true);
   });
   it("never closes on greetings, silence talk, or other topics", () => {
-    for (const t of ["سلام عليكم", "ازيك عامل ايه", "اقفل الباب", "ازاي اقفل الحساب", "don't hang up", "", "كمل كلامك"])
+    for (const t of ["سلام عليكم", "ازيك عامل ايه", "اقفل الباب", "ازاي اقفل الحساب", "don't hang up", "", "كمل كلامك", "مش عايز نقفل", "لا ما تقفلش المكالمة", "say bye to Ahmed", "tell her goodbye from me"])
       expect(wantsHangup(t), t).toBe(false);
   });
 });
@@ -63,5 +63,14 @@ describe("duplexModelForEnv (GPT-Live 1.2 readiness)", () => {
   });
   it("ignores unknown slugs", () => {
     expect(duplexModelForEnv({ CEYO_GPT_LIVE_MODEL: "openai/gpt-live-9" })).toBe("openai/gpt-live-1.1");
+  });
+});
+
+describe("isRecentDuplicate (same command later in a call executes again)", () => {
+  it("dedupes only inside the window", () => {
+    const seen = new Map([["افتح واتساب", 1_000]]);
+    expect(isRecentDuplicate(seen, "افتح واتساب", 1_000 + COMMAND_DEDUPE_WINDOW_MS - 1)).toBe(true);
+    expect(isRecentDuplicate(seen, "افتح واتساب", 1_000 + COMMAND_DEDUPE_WINDOW_MS + 1)).toBe(false);
+    expect(isRecentDuplicate(seen, "افتح تيليجرام", 1_000)).toBe(false);
   });
 });

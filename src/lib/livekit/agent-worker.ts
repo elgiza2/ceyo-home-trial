@@ -58,6 +58,7 @@ import {
   buildLiveInstructions,
   realCallReason,
   wantsHangup,
+  isRecentDuplicate,
   chatMessageText,
   cleanForSpeech,
   createSpeakerQueue,
@@ -70,7 +71,7 @@ import { parsePhoneCommand } from "../ceyo/phoneFastPath";
 
 /** Reply-always guard: a clear phone command must never end in silence
  * because the duplex model neither delegated nor spoke. */
-export const PHONE_WATCHDOG_MS = 2500;
+export const PHONE_WATCHDOG_MS = 0; // execute immediately, never wait
 export function isPhoneWatchdogCommand(text: string): boolean {
   return Boolean(parsePhoneCommand(text || ""));
 }
@@ -427,7 +428,7 @@ export default defineAgent({
     // Live small talk answered directly by GPT-Live (not delegated) still
     // lands in the same chat: pair user->assistant items and store them,
     // skipping exchanges the delegation already stored server-side.
-    const delegatedTexts = new Set<string>();
+    const delegatedTexts = new Map<string, number>();
     const watchdogHandled = new Map<string, number>();
     let liveRef: any = null;
     let phoneWatchdog: ReturnType<typeof setTimeout> | null = null;
@@ -449,38 +450,35 @@ export default defineAgent({
         void postVoiceControl(meta, { kind: "store-turn", turnId: pending.turnId, transcript: pending.transcript, reply: text.slice(0, 4000), execute: true });
       }
       if (useLive) {
-        if (role === "assistant") clearPhoneWatchdog();
-        if (role === "user" && isPhoneWatchdogCommand(text) && !delegatedTexts.has(text.trim())) {
-          clearPhoneWatchdog();
+        if (role === "user" && isPhoneWatchdogCommand(text) && !isRecentDuplicate(delegatedTexts, text) && !isRecentDuplicate(watchdogHandled, text)) {
+          // Execute NOW, in this same moment — no watchdog wait and no
+          // waiting for the duplex model to delegate. (Bug: the model
+          // said a filler word, that assistant item cancelled the old
+          // 2.5s watchdog, and nothing ever executed.)
           const cmdText = text.trim();
-          phoneWatchdog = setTimeout(() => {
-            phoneWatchdog = null;
-            // Model delegated or already answered in the meantime: stand down.
-            if (delegatedTexts.has(cmdText) || watchdogHandled.has(cmdText)) return;
-            watchdogHandled.set(cmdText, Date.now());
-            delegatedTexts.add(cmdText);
-            stats.turns++;
-            let sentences = 0;
-            void postVoiceTurn({
-              meta, turnId: crypto.randomUUID(), transcript: cmdText,
-              signal: new AbortController().signal,
-              onSentence: (sentence) => {
-                const clean = cleanForSpeech(sentence);
-                if (!clean) return;
-                sentences++;
-                stats.ttsChars += clean.length;
-                speakLiveLine(clean.slice(0, 1200));
-              },
-            }).then(() => {
-              if (!sentences) speakLiveLine(meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.");
-            }).catch((error) => {
-              console.error("[ceyo-voice-agent] phone watchdog turn failed", error);
-              if (!sentences) speakLiveLine(meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.");
-            });
-          }, PHONE_WATCHDOG_MS);
+          watchdogHandled.set(cmdText, Date.now());
+          delegatedTexts.set(cmdText, Date.now());
+          stats.turns++;
+          let sentences = 0;
+          void postVoiceTurn({
+            meta, turnId: crypto.randomUUID(), transcript: cmdText,
+            signal: new AbortController().signal,
+            onSentence: (sentence) => {
+              const clean = cleanForSpeech(sentence);
+              if (!clean) return;
+              sentences++;
+              stats.ttsChars += clean.length;
+              speakLiveLine(clean.slice(0, 1200));
+            },
+          }).then(() => {
+            if (!sentences) speakLiveLine(meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.");
+          }).catch((error) => {
+            console.error("[ceyo-voice-agent] instant phone turn failed", error);
+            if (!sentences) speakLiveLine(meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.");
+          });
         }
         if (role === "user") pendingDirectUser = text;
-        else if (pendingDirectUser && !delegatedTexts.has(pendingDirectUser.trim())) {
+        else if (pendingDirectUser && !isRecentDuplicate(delegatedTexts, pendingDirectUser)) {
           const transcript = pendingDirectUser;
           pendingDirectUser = "";
           // Direct small talk: store for memory only, NEVER execute as a
@@ -512,6 +510,7 @@ export default defineAgent({
     const taskTimer = setInterval(() => {
       void (async () => {
         const result = await postVoiceControl(meta, { kind: "task-poll", since: lastTaskPoll });
+        if (typeof result?.cursor === "string" && result.cursor) lastTaskPoll = result.cursor;
         const updates = Array.isArray(result?.updates) ? result.updates : [];
         for (const update of updates) {
           if (update.at) lastTaskPoll = update.at;
@@ -574,9 +573,9 @@ export default defineAgent({
           const transcript = String(delegation?.pendingTranscript || "").trim();
           if (!transcript) return;
           // Watchdog already executed this exact command: never twice.
-          if (watchdogHandled.has(transcript)) return;
+          if (isRecentDuplicate(watchdogHandled, transcript)) return;
           clearPhoneWatchdog();
-          delegatedTexts.add(transcript);
+          delegatedTexts.set(transcript, Date.now());
           stats.turns++;
           const turnId = crypto.randomUUID();
           let sentences = 0;
@@ -584,10 +583,10 @@ export default defineAgent({
           // leaving the user in silence (phone turns cap at ~15s server-side).
           const deadline = setTimeout(() => {
             if (!sentences) speakLiveLine(
-              meta.language.startsWith("ar") ? "لسه شغال عليها، ثانية واحدة." : "Still on it, one second.",
+              meta.language.startsWith("ar") ? "ما قدرتش أنفذها. جرّب تاني." : "Couldn't do that. Try again.",
               delegation.id,
             );
-          }, isPhoneWatchdogCommand(transcript) ? 15_000 : 45_000);
+          }, isPhoneWatchdogCommand(transcript) ? 13_000 : 45_000);
           void postVoiceTurn({
             meta, turnId, transcript,
             signal: new AbortController().signal,

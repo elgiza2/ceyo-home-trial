@@ -35,6 +35,7 @@ export async function googleAccessToken(sa: ServiceAccount, scope: string): Prom
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${b64url(sig)}` }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`Google sign-in failed [${res.status}]: ${(await res.text()).slice(0, 300)}`);
   const json = (await res.json()) as { access_token?: string; expires_in?: number };

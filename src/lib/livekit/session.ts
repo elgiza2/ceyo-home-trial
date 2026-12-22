@@ -387,7 +387,8 @@ export function buildCallInstructions(meta: Pick<LivekitCallMetadata, "agentName
     `Start in ${language === "ar" ? "Egyptian Arabic" : `the user's language (${language})`}. Always answer in the exact language and dialect the user is speaking in their latest words; if they switch language, switch with them.`,
     `Current date and time (Cairo): ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" })}.`,
     "Right now you cannot use tools, browse, send messages, or see the chat. If the user asks for work like that, say plainly that you can't do it on this call right now and they can ask in the chat — never pretend you did it.",
-    "Talk like a friend, not an announcer: short plain sentences, one to three at a time, no markdown, lists, emojis, links or code.",
+    "Talk like a friend, not an announcer. ONE short sentence per reply, two at most. No markdown, lists, emojis, links or code.",
+    "ALWAYS reply to everything the user says — never leave them in silence. If you cannot do something, say so in one short sentence.",
     "If the user asks to end/hang up/close the call, say a short natural goodbye only — the call closes itself right after. Never end the call on your own or after silence.",
   ].filter(Boolean).join("\n\n");
 }
@@ -454,10 +455,11 @@ export function buildLiveInstructions(meta: Pick<LivekitCallMetadata, "agentName
     reason
       ? `You placed this call yourself for this reason: ${reason}. Open by saying why, naturally, in your own words.`
       : "The user just opened the call. Open naturally like a friend picking up — vary your opening every time, never use a fixed greeting sentence, keep it to a few words, and let them talk. If they start speaking, stop and listen.",
-    "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, say NOTHING or at most two words. No filler, no explaining, no narrating steps. Never claim done before the result.",
+    "DELEGATE every substantive request: any command or task, anything needing memory or facts about the user, current information, tools, files, messages, or work of any kind. Delegation runs the real bot with its memory and tools. While it runs, say NOTHING at all. NEVER say filler like 'ثانية', 'لحظة', 'استنى', 'one second' or 'wait' — silence, then only the result. No explaining, no narrating steps. Never claim done before the result.",
     "Answer directly yourself only: greetings, small talk, jokes, feelings, and simple conversation that needs no memory, facts, or tools.",
     "Talk like a close friend: ONE short sentence per reply, under 12 words. No backchannels, no preamble. Never repeat the same sentence twice in a call. No markdown, lists, emojis, links or code — this is speech.",
     "When a delegated result arrives, say only the result in one short sentence, e.g. 'فتحت واتساب. إيه اللي بعده؟'",
+    "ALWAYS reply to everything the user says — never leave a command or question in silence. If delegation returns nothing or fails, say so in one short sentence and ask them to repeat.",
     "If the user asks to end/hang up/close the call, do not delegate: say a short natural goodbye only — the call closes itself right after. Never end the call on your own or after silence.",
   ].join("\n\n");
 }
@@ -469,11 +471,27 @@ export function buildLiveInstructions(meta: Pick<LivekitCallMetadata, "agentName
 export function wantsHangup(text: string): boolean {
   const t = (text || "").toLowerCase().replace(/[.!؟?،,]/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 120) return false;
+  // Arabic negation ("مش عايز نقفل" = I don't want to hang up) must never
+  // close the call, same as the English don't/not guard below.
+  if (/(^|\s)(مش|مو|ما|لا|لأ|اوعى|إوعى|بلاش)\s+(\S+\s+){0,2}(نقفل|ننهي|نخلص|نختم|اقفل|قفل|انهي|إنهي)/.test(t)) return false;
   const ar = /(اقفل|قفل|انهي|إنهي|اختم|خلص|اقطع|سكر|سكّر)\s*(المكالمة|المكالمه|الكول|الاتصال|الخط)?\s*(خلاص|بقا|بقى|دلوقتي|الآن|الان)?$/.test(t)
     || /(عايز|عاوز|حابب|ممكن|يلا|خلينا)\s+.*(نقفل|ننهي|نخلص|نختم)\s*(المكالمة|المكالمه|الكول)?/.test(t)
     || /^(خلاص|كفاية|كفايه)\s*(اقفل|قفل|نقفل|سلام|مع السلامة|مع السلامه)$/.test(t)
     || /^(مع السلامة|مع السلامه|يلا سلام|سلام بقا|سلام بقى|باي باي|باي)$/.test(t);
-  const en = /\b(hang up|end (the )?call|close (the )?call|disconnect|that'?s all,? (bye|goodbye)|bye|goodbye)\b/.test(t)
+  // "bye" only as a standalone farewell (optionally with "that's all" /
+  // "ok"), never inside a sentence like "say bye to Ahmed".
+  const en = (/\b(hang up|end (the )?call|close (the )?call|disconnect)\b/.test(t)
+    || /^(ok(ay)? )?(that'?s all )?(bye|goodbye)( bye)?$/.test(t))
     && !/\b(how|why|when|don'?t|do not|never|not)\b/.test(t);
   return ar || en;
+}
+
+/** Dedupe window for identical commands inside one call: the same text
+ * re-sent within the window is the same utterance arriving twice
+ * (watchdog + delegation), but repeating a command later in the call
+ * ("افتح واتساب" again) is a new request and must execute again. */
+export const COMMAND_DEDUPE_WINDOW_MS = 20_000;
+export function isRecentDuplicate(seen: Map<string, number>, text: string, now = Date.now()): boolean {
+  const at = seen.get(text.trim());
+  return at !== undefined && now - at < COMMAND_DEDUPE_WINDOW_MS;
 }

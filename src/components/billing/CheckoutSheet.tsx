@@ -47,7 +47,7 @@ const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 /** `gift`: paid orders create a code, never a purchaser subscription. `trialEndsAt`: the user is converting from the 7-day free Plus trial (started with no card); the existing 50% first-month offer applies on Kashier. */
 export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid, trialEndsAt = null }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void; trialEndsAt?: string | null }) {
   const usd = priceOf(tier, interval) ?? 0;
-  const ar = false;
+  const ar = useUserLang() === "ar";
   const native = playApi();
   const playNative = isPlayApp();
   const androidBilling = playNative || !!native; // Play Billing only in-app, gifts included
@@ -62,6 +62,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const [state, setState] = useState<"idle" | "loading" | "waiting" | "paid" | "error">("idle");
   const [error, setError] = useState("");
   const paidTracked = useRef(false);
+  const paying = useRef(false);
   useEffect(() => { track(OBS_EVENTS.checkoutStarted, { tier, interval, gift }); }, [tier, interval, gift]);
 
   useEffect(() => {
@@ -109,7 +110,14 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // Only the server (verified webhook, wallet reconcile or Dodo lookup) can mark the order paid.
   useEffect(() => {
     if (!orderId || state !== "waiting") return;
+    const startedAt = Date.now();
     const t = setInterval(async () => {
+      if (Date.now() - startedAt > 15 * 60 * 1000) {
+        clearInterval(t);
+        setState("error"); setFrame("");
+        setError("Still confirming your payment. If you were charged, your plan activates automatically — check Settings in a few minutes before paying again.");
+        return;
+      }
       let status = "";
       if (check === "wallet") status = (await billing<{ status: string }>({ action: "kashier_wallet_check", orderId }).catch(() => ({ status: "" }))).status;
       else if (check === "dodo") status = (await billing<{ status: string }>({ action: "dodo_check", orderId }).catch(() => ({ status: "" }))).status;
@@ -120,6 +128,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     return () => clearInterval(t);
   }, [orderId, state, check]);
 
+  useEffect(() => { if (state !== "loading") paying.current = false; }, [state]);
   const fail = (e: unknown) => {
     // Android: closing Google Play's own sheet just returns to the plans, with no extra card.
     if (androidBilling) {
@@ -130,6 +139,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   };
 
   const payPlay = async () => {
+    if (paying.current) return; paying.current = true;
     setState("loading");
     const { data } = await supabase.auth.getUser();
     if (playNative) {
@@ -159,8 +169,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   }, []);
 
   const payCard = async () => {
+    if (paying.current) return; paying.current = true;
     const [mm, yy] = card.exp.split("/");
-    if (card.number.length < 13 || !card.name.trim() || !mm || !yy || card.cvv.length < 3) { setError("Check your card details."); return; }
+    if (card.number.length < 13 || !card.name.trim() || !mm || !yy || card.cvv.length < 3) { paying.current = false; setError("Check your card details."); return; }
     setState("loading"); setError("");
     try {
       const customerReference = getAuthState().userId;
@@ -179,6 +190,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   };
 
   const payWallet = async () => {
+    if (paying.current) return; paying.current = true;
     setState("loading"); setError("");
     try {
       const o = await billing<{ orderId: string }>({ action: "kashier_wallet", tier, interval, phone, gift, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" });
@@ -187,6 +199,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   };
 
   const payDodo = async () => {
+    if (paying.current) return; paying.current = true;
     setState("loading"); setError("");
     try {
       const o = await billing<{ orderId: string; url: string }>({ action: "dodo", tier, interval, country: quote?.country ?? "" });
@@ -247,7 +260,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // Android shows only Google Play's own sheet while paying; success above is Ceyo's page.
   if (androidBilling) return null;
   return createPortal(
-    <section className="cbox-screen" dir="ltr" role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="cbox-screen" dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="cbox-wrap">
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" onClick={onClose}><X /></Button>
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}

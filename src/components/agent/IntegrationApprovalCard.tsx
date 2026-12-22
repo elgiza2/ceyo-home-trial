@@ -18,6 +18,15 @@ export function IntegrationApprovalCard({ data, onDone, onApproved, ar = false }
   const approve = useServerFn(integrationApproval);
   const read = useServerFn(integrationApprovalStatus);
   useEffect(() => { void read({ data: { id: String(data.id) } }).then((r) => setStatus(r.status)).catch(() => {}); }, [data.id, read]);
+  // While executing, poll the real status instead of spinning forever if
+  // the executor died (server fails stale claims after 5 minutes).
+  useEffect(() => {
+    if (status !== "running") return;
+    const timer = setInterval(() => {
+      void read({ data: { id: String(data.id) } }).then((r) => { if (r.status !== "running") setStatus(r.status); }).catch(() => {});
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [status, data.id, read]);
   const item = findApp(String(data.app || "app"));
   // Site actions (browser/http/webhook gate) carry a host instead of an app:
   // same card shell and claim flow, labelled by site, Always allow per site.
