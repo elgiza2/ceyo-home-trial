@@ -134,7 +134,7 @@ export async function registerActionTask(
     if (existing) return { registered: true, jobId: existing.id, mode, kind: detection.kind, existing: true };
 
     const row: Record<string, unknown> = {
-      ...(input.messageId ? { id: trackedJobIdForMessage(input.conversationId, input.messageId) } : {}),
+      id: input.messageId ? trackedJobIdForMessage(input.conversationId, input.messageId) : crypto.randomUUID(),
       user_id: input.userId,
       conversation_id: input.conversationId,
       bot_id: input.botId,

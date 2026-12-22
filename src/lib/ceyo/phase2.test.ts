@@ -315,8 +315,16 @@ describe("phase 2 background task updates", () => {
 });
 
 describe("phase 2 queue + waiting_user", () => {
-  it("second task queues, cannot jump the head, and starts after it finishes", async () => {
+  it("task beyond the three running slots queues, cannot jump ahead, and starts after one finishes", async () => {
     seedJob({ status: "running", lease_until: new Date(Date.now() + 60_000).toISOString() });
+    for (const n of [2, 3]) {
+      seedJob({
+        id: `123e4567-e89b-12d3-a456-42661417400${n}`,
+        goal: `مهمة شغالة ${n}`,
+        status: "running",
+        lease_until: new Date(Date.now() + 60_000).toISOString(),
+      });
+    }
     const second = await startLongTask({ origin: "https://app.example", system: "s", goal: "مهمة تانية", userId: "user-1", conversationId: "conv-1", botId: "bot-1", cursorAt: new Date().toISOString() });
     expect(second.queued).toBe(true);
     expect(updates()).toContain("queued");

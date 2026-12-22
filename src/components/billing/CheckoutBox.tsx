@@ -15,8 +15,11 @@ const Mark = ({ k }: { k: "visa" | "mastercard" | "googlepay" | "vodafone" }) =>
 };
 const Tile = ({ k }: { k: Parameters<typeof Mark>[0]["k"] }) => <span className="cbox-tile"><Mark k={k} /></span>;
 
-export function CheckoutBox({ name, subtitle, total, kashier, busy, error, onPay, children, heading, onBack }: {
-  name: string; subtitle: string; total: string; kashier: boolean | null; busy: boolean; error: string;
+export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, busy, error, onPay, children, heading, onBack }: {
+  name: string; subtitle: string; total: string; kashier: boolean | null;
+  /** Vodafone Cash option: Egypt quotes only. Non-Egypt Kashier buyers see card only. */
+  wallet?: boolean;
+  busy: boolean; error: string;
   onPay: (m: BoxMethod) => void;
   children?: ReactNode; heading?: string; onBack?: () => void;
 }) {
@@ -28,11 +31,11 @@ export function CheckoutBox({ name, subtitle, total, kashier, busy, error, onPay
   if (!children && view === "methods") return (
     <div className="cbox" role="group" aria-label="Payment methods">
       <div className="cbox-head"><h2>Payment methods</h2></div>
-      {kashier ? (
+      {kashier && wallet ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("wallet")}><Tile k="vodafone" /><span><b>Vodafone Cash</b><small>Approve the payment on your phone</small></span>{method === "wallet" && <Check className="cbox-check" />}</Button>
-      ) : (
+      ) : !kashier && kashier !== null ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><Tile k="googlepay" /><span><b>Google Pay</b><small>Pay with your Google account</small></span>{method === "google_pay" && <Check className="cbox-check" />}</Button>
-      )}
+      ) : null}
       <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("card")}><span className="cbox-tile"><CreditCard /></span><span><b>Card</b><small>Visa or Mastercard</small></span><span className="cbox-marks"><Tile k="mastercard" /><Tile k="visa" /></span></Button>
       {error && <p role="alert" className="cbox-error">{error}</p>}
     </div>
@@ -54,7 +57,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, busy, error, onPay
       <Button variant="ghost" type="button" className="cbox-cta" disabled={busy || kashier === null} onClick={() => method ? onPay(method) : setView("methods")}>
         {busy ? <Loader2 className="cbox-spin" /> : "Subscribe"}
       </Button></>}
-      <div className="cbox-brands"><Tile k="visa" /><Tile k="mastercard" />{kashier ? <Tile k="vodafone" /> : <Tile k="googlepay" />}</div>
+      <div className="cbox-brands"><Tile k="visa" /><Tile k="mastercard" />{kashier && wallet ? <Tile k="vodafone" /> : kashier === false ? <Tile k="googlepay" /> : null}</div>
     </div>
   );
 }

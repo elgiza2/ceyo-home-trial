@@ -2,6 +2,61 @@
 
 ## Current work (Dec 22, 2026)
 
+- Continuation fix + unified package (Dec 22 evening, local only, not
+  published): tracked/background task registration now assigns the job
+  id explicitly (deterministic for a triggering message/idempotency key,
+  random otherwise) instead of depending on a database default through
+  an ignore-duplicates upsert. The three pre-existing phase2 failures
+  are fixed: registry and legacy registration persist real rows, and the
+  queue test now matches the shipped three-running-slots-per-user limit
+  (the fourth task queues and starts after a slot frees). Verified
+  locally in this pass: phase2 28/28, backgroundJobs/taskOutcome 44/44,
+  agent/provider 87/87, desktop/computer/domains/icon 134/134,
+  observability/email/providerKey 23/23, countries/docs/pricing 65/65,
+  plus the developer-billing and non-Egypt checkout suites below.
+  `ceyo-unified-dec22.zip` carries the current worktree version of every
+  file in the Dec 22 packages plus this pass, so one last extraction
+  closes package-order regressions. NOT verified: live publish, real
+  chat/OTP/code redemption/payment/device, or free-subscription
+  distribution readiness.
+
+- Non-Egypt checkout honesty (Dec 22 evening, local only, not published):
+  Dodo is paused (`DODO_ENABLED=false`), so there is no international/USD web
+  checkout in the code today — non-Egypt buyers were silently routed to
+  Kashier in converted EGP and even offered Vodafone Cash (an Egyptian
+  01xxxxxxxxx wallet). Now `methodsFor` and gift quotes return card only
+  outside Egypt, CheckoutBox shows Vodafone Cash only on Egypt quotes (and
+  no Google Pay promise while the quote loads), and plans/checkout/gift UI
+  disclose "charged in Egyptian pounds (EGP) through Kashier" before card
+  entry. Egypt unchanged: fixed EGP 350/1,050/2,100, card + Vodafone Cash.
+  Dodo was NOT re-enabled: it lacks pro_yearly/ultra_yearly products and a
+  gift path, and no live Dodo/Kashier/Play payment is verified. Verified
+  locally: focused suites 166/166 (regions, regionsPrices, billing route,
+  CheckoutBox, useLocalPlanPrices); `tsc --noEmit` exit 0. NOT verified:
+  live publish or any real payment. Still needs Hamza's decision: re-enable
+  a verified international provider, accept Kashier-card-in-EGP for
+  non-Egypt, or block non-Egypt web checkout until one exists.
+
+- Developer billing real checkout (Dec 22, local only, not published):
+  the `/developers` Billing tab's Choose button no longer fakes a
+  selection ("selected… we will confirm activation") — it opens the
+  real `CheckoutSheet` (lazy, same as Settings/GiftCards) for the
+  monthly Plus $20 / Pro $60 / Ultra $120 plan on the signed-in
+  account, so Egypt sees the EGP price (from EGP 350/month) in
+  checkout and the plan activates only after the payment provider
+  confirms (server-verified settlement, unchanged). Copy now says
+  exactly that; the account's real current plan
+  (`getActiveSubscriptionPlan`) is shown and its button is disabled
+  as "Current plan"; onPaid reports the confirmed activation and
+  refreshes the plan. Signed-out visitors still get sign-in, no dead
+  button. No prices/limits changed; no general payment files touched.
+  Verified locally: new `src/routes/developers.test.tsx` 3/3 +
+  apiSite catalog 5/5 + domains 27/27. NOT verified: live publish,
+  real payment from api.ceyo.si, or API-tier
+  differentiation — the gateway still does not enforce per-plan API
+  limits (`ceyo_api_keys.plan` is display-only today), so a paid plan
+  is the account subscription, not a separate API entitlement yet.
+
 - Review-and-fix loop (Dec 22 evening, local only, not published):
   agent audit fixes — internal English nudges (server search notes,
   not-finished/claim/file/report nudges) no longer flip an Arabic
@@ -23,10 +78,10 @@
   from effective daily limits (Pro x1, Ultra x2 vs Plus today).
   Verified locally: tsc clean; agent/provider/docs suites 202/202;
   VERCEL=1 build succeeds. NOT verified: live publish, real chat,
-  code redemption, payment. Still open: non-Egypt checkout still routes
-  to Kashier EGP/Vodafone Cash, developer billing page has no real
-  payment path, contest page cannot link accounts, phase2 registry
-  tests fail (3, pre-existing), Plus-vs-Free limits decision.
+  code redemption, payment. Still open at that point: non-Egypt checkout
+  routing/disclosure, contest page cannot link accounts, phase2 registry
+  tests, Plus-vs-Free limits decision. (The checkout disclosure and
+  phase2 failures were fixed later the same evening; see above.)
 
 - Stale-copy cleanup (Dec 22, local only, not published): the country-page
   sanitizer now catches the cancelled 3-day trial and token wording in
@@ -341,6 +396,16 @@
   `result_url` before claiming video generation live).
 
 ## Verification (local only — nothing here is live yet)
+
+- Dec 22, 2026 developer billing: `src/routes/developers.test.tsx`
+  3/3 (Choose opens CheckoutSheet for the picked monthly tier, no
+  fake-selection copy, confirmed-payment message + plan invalidation,
+  current-plan display/disabled button, signed-out sign-in instead of
+  Choose), apiSite catalog 5/5, domains 27/27. CheckoutSheet itself
+  is mocked in the page test — its checkout flow and server
+  settlement are covered by the existing billing suites, and a real
+  payment from api.ceyo.si is NOT verified until published and paid
+  for real.
 
 - Dec 21, 2026 Meta model chain: `cerebrasKey.tables.test.ts` 45/45
   passed (Ember-first chain asserted); `freeProviders.test.ts` 9/10,

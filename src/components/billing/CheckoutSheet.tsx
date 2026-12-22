@@ -1,5 +1,9 @@
 import { userErrorText } from "@/lib/errors";
-/** Subscribe popup: Kashier Direct API (card / Vodafone Cash, EGP) on the web; on Android only Google Play's own sheet (no Ceyo card). */
+/** Subscribe popup: Kashier Direct API on the web (Egypt: card / Vodafone Cash
+ * at fixed EGP prices; other countries while Dodo is paused: card only, charged
+ * in EGP converted from the USD price, disclosed before card entry; Dodo inline
+ * checkout only when the server quote says provider=dodo); on Android only
+ * Google Play's own sheet (no Ceyo card). */
 import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -197,6 +201,10 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
   const discountNote = (quote?.discountPercent ?? 0) > 0 ? <p className="cbox-note" role="note">{trialEndsAt ? `Trial offer: 50% off your first paid month when you subscribe before ${new Date(trialEndsAt).toLocaleDateString()}. ` : "50% off your first paid month, applied automatically. "}This offer lasts one month. Regular price: {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month two.</p> : null;
+  // Non-Egypt web buyers are charged in EGP through Kashier while the
+  // international (Dodo/USD) checkout is paused — say it before card entry,
+  // never let the USD catalogue price imply a USD charge.
+  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note">Charged in Egyptian pounds (EGP) through Kashier: {total}. Your bank converts this to your currency; the plan price is ${usd}.</p> : null;
   const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
@@ -217,6 +225,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         <Field label={ar ? "تاريخ الانتهاء" : "Expiry"}><input required inputMode="numeric" autoComplete="cc-exp" value={card.exp.replace("/", " / ")} onChange={(e) => { const d = digits(e.target.value, 4); setCard({ ...card, exp: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }); }} placeholder="MM / YY" /></Field>
         <Field label="CVV"><input required type="password" inputMode="numeric" autoComplete="cc-csc" value={card.cvv} onChange={(e) => setCard({ ...card, cvv: digits(e.target.value, 4) })} placeholder="•••" /></Field>
       </div>
+      {egpChargeNote}
       {discountNote}
       {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
       <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
@@ -243,7 +252,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" onClick={onClose}><X /></Button>
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
         <CheckoutBox name={`Ceyo ${name}`} subtitle={interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
-          kashier={androidBilling ? false : quote ? kashier : null} busy={busy} error={error} heading={heading}
+          kashier={androidBilling ? false : quote ? kashier : null} wallet={quote?.country === "EG"} busy={busy} error={error} heading={heading}
           onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>
           {chosen || androidBilling || state === "paid" ? content : undefined}

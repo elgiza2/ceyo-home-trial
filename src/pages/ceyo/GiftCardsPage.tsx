@@ -176,7 +176,7 @@ export default function GiftCardsPage() {
           {error && <p className="pw-message" data-tone="error" role="alert">{error}</p>}
           {success && <p className="pw-message" role="status">{success}</p>}
           <p className="paywall-fine">
-            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.`
+            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${!android && quote && quote.country !== "EG" ? " Charged in Egyptian pounds (EGP) through Kashier; final amount at checkout." : ""}`
               : tab === "redeem" ? "Each code can be redeemed once. An existing paid period is extended."
               : "Share a code with whoever you choose; it works once."}
           </p>

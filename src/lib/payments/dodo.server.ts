@@ -1,4 +1,4 @@
-/** Server-only Dodo Payments: hosted checkout for non-Egypt web users, confirmed by asking Dodo directly. */
+/** Server-only Dodo Payments: hosted checkout for non-Egypt web users, confirmed by asking Dodo directly. PAUSED: /api/billing refuses the dodo action while DODO_ENABLED=false (regions.ts); this code alone does not make international payment available. */
 import { poolSecret } from "@/lib/keys/secrets.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { priceOf, type BillingInterval, type Tier } from "./plans";

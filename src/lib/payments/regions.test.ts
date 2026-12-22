@@ -6,10 +6,12 @@ describe("web payment regions", () => {
     expect(providerFor("EG")).toBe("kashier");
     expect(methodsFor("EG")).toEqual(["Card", "Vodafone Cash"]);
   });
-  it("while Dodo is paused, every other country also pays through Kashier", () => {
+  it("while Dodo is paused, every other country pays Kashier card only (no Vodafone Cash)", () => {
     expect(DODO_ENABLED).toBe(false);
     expect(providerFor("US")).toBe("kashier");
     expect(providerFor("SA")).toBe("kashier");
-    expect(methodsFor("IN")).toEqual(["Card", "Vodafone Cash"]);
+    expect(methodsFor("US")).toEqual(["Card"]);
+    expect(methodsFor("IN")).toEqual(["Card"]);
+    expect(methodsFor("SA")).toEqual(["Card"]);
   });
 });

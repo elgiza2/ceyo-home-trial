@@ -5,9 +5,10 @@ Handoff for the next AI agent. Keep this file current when structure changes.
 ## Product split (target)
 | Surface | Domain | Status | Payments |
 |---|---|---|---|
-| Landing | `ceyo.si` | Not designed yet — will be designed section by section later. Do not build it unasked. | none |
-| Web app | `web.ceyo.si` | This codebase (current app) | Kashier — reuse the checkout popup from `github.com/elgiza2/nova-quest-rewards-hub` |
-| Android app | `app.ceyo.si` | Same codebase wrapped as Android shell (see `docs/android-bridge.md`) | Google Play Billing only (store policy) |
+| Landing + SEO | `ceyo.si` | Live: server-rendered landing + public/SEO pages only; app paths 302 to web version | none |
+| Web version | `web.ceyo.si` | Live: this codebase | Kashier (Egypt fixed EGP card/Vodafone Cash; other countries card charged in converted EGP while Dodo is paused) |
+| Android app | `app.ceyo.si` | Live host; same codebase wrapped as Android shell (see `docs/android-bridge.md`) | Google Play Billing only (store policy) |
+| Telegram version | `telegram.ceyo.si` | DNS added Dec 12, 2026 (A/AAAA same as web/app); still needs the host added in Lovable project domains + publish before it serves. Stars payments + Telegram auto-registration ONLY on this surface (`telegramFeaturesAllowed` in `src/config/domains.ts`) | Telegram Stars (XTR) only |
 
 Platform detection should pick the payment path: Android shell → Google Play; browser → Kashier. Never show Kashier inside the Android app.
 
@@ -28,7 +29,7 @@ Platform detection should pick the payment path: Android shell → Google Play; 
 - Prices live in `src/lib/payments/plans.ts` (USD; server prices every order from it).
 - `/api/billing` (signed-in) starts Kashier hosted checkout or verifies a Google Play token; `/api/public/kashier-webhook` verifies the HMAC signature and calls `settle_payment_order` (one-time, atomic).
 - Tables: `payment_orders`, `subscriptions` (owner read-only; server writes). Popup: `src/components/billing/CheckoutSheet.tsx`.
-- CheckoutSheet portals one white CheckoutBox over the mounted pricing page through details, bank verification and success; checkout-box.css is scoped, with no separate photo/title page. International payments use the dynamically imported official Dodo inline SDK with manualRedirect; server polling alone confirms payment.
+- CheckoutSheet portals one white CheckoutBox over the mounted pricing page through details, bank verification and success; checkout-box.css is scoped, with no separate photo/title page. International (Dodo inline SDK, manualRedirect, server polling confirms) is PAUSED via DODO_ENABLED=false in src/lib/payments/regions.ts: non-Egypt web buyers currently get Kashier card only, charged in EGP converted from the USD price and disclosed as such; Vodafone Cash is Egypt-only. Do not flip the flag alone — Dodo lacks pro_yearly/ultra_yearly products and any gift path, and no live Dodo/Kashier payment is verified.
 - Kashier reads `KASHIER_MERCHANT_ID` and `KASHIER_PAYMENT_API_KEY` from external Supabase Vault together; legacy provider keys are used only when the Vault has neither. Legacy Edge Functions still use their own configuration.
 - Domains: `src/config/domains.ts` decides the surface by host.
 
@@ -52,5 +53,5 @@ One "New Group" flow (`NewPeopleChat` mode `group`): add any mix of people and b
 - Scroll retention observes delayed/replaced scrollers (including subscription content) so auth gates and lazy page mounts do not skip restoration. Retired startup preloader and unused legacy redirect helpers are removed; nextHop remains the only scheduler.
 - Removed a verified 3,946-line duplicated global CSS copy and unused botanical/glass/old-checkout/vivid sheets. Source file count includes APIs, native code, tests and active modules; never bulk-delete by count or Knip warnings alone.
 
-- Web payments: Egypt uses Kashier Direct API (card from browser to Kashier, Vodafone Cash R2P, EGP from live FX); other countries use Dodo checkout confirmed by server lookup; product ids in src/lib/payments/regions.ts.
+- Web payments: Egypt uses Kashier Direct API (card from browser to Kashier, Vodafone Cash R2P, fixed EGP prices from plans.ts); while Dodo is paused other countries use Kashier card charged in EGP converted at live FX (disclosed in plans/checkout/gift UI, card only — no Vodafone Cash or local wallets); Dodo checkout (server-lookup confirmed, product ids in src/lib/payments/regions.ts) only runs when DODO_ENABLED is re-enabled by the owner.
 - Release preparation: docs/VERCEL-AND-PLAY.md; VERCEL=1 selects Nitro Vercel, while Lovable retains its managed runtime. Capacitor Android loads app.ceyo.si, with native CeyoPlayBilling plugin and server verification. The first AAB compiles but is unsigned; store approval and live hosting are not verified.

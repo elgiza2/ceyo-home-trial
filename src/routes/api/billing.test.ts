@@ -175,13 +175,24 @@ describe("POST /api/billing — quote", () => {
     expect(mockKashier.usdToEgpCached).not.toHaveBeenCalled();
   });
 
-  it("forces Kashier for gift quotes with card/wallet methods", async () => {
+  it("forces Kashier for gift quotes; non-Egypt gift buyers get card only, never Vodafone Cash", async () => {
     mockProviderFor.mockReturnValue("dodo");
     const res = await quote({ gift: true }, { "cf-ipcountry": "US" });
     const body = await res.json();
     expect(body.provider).toBe("kashier");
-    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+    expect(body.methods).toEqual(["Card"]);
+    expect(body.currency).toBe("EGP");
     expect(body.discountPercent).toBe(0);
+  });
+
+  it("Egypt gift quotes keep card + Vodafone Cash at the fixed EGP price", async () => {
+    mockProviderFor.mockReturnValue("dodo");
+    const res = await quote({ gift: true }, { "cf-ipcountry": "EG" });
+    const body = await res.json();
+    expect(body.provider).toBe("kashier");
+    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+    expect(body.currency).toBe("EGP");
+    expect(body.amount).toBe(1050);
   });
 
   it("marks google_play quotes approximate", async () => {

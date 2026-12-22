@@ -809,7 +809,7 @@ export async function startLongTask(payload: { origin: string; system: string; g
   }
   const ahead = (activeRows || []).filter((row: JobRow) => isBackgroundRow(row) && !row.cancel_requested_at && row.status !== "waiting_user");
   const queued = ahead.length >= JOB_MAX_CONCURRENT_PER_USER;
-  const row: Record<string, unknown> = { ...(payload.idempotencyKey ? { id: backgroundJobIdForKey(payload.idempotencyKey) } : {}), user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };
+  const row: Record<string, unknown> = { id: payload.idempotencyKey ? backgroundJobIdForKey(payload.idempotencyKey) : crypto.randomUUID(), user_id: payload.userId, conversation_id: payload.conversationId, bot_id: payload.botId, goal: payload.goal, system_prompt: payload.system, cursor_at: payload.cursorAt, status: "queued" };
   if (slicing) {
     row.budget_steps = JOB_BUDGET_STEPS;
     row.deadline_at = new Date(Date.now() + JOB_DEADLINE_MS).toISOString();

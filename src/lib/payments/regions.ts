@@ -3,7 +3,12 @@ import type { BillingInterval, Tier } from "./plans";
 
 export type WebProvider = "kashier" | "dodo";
 
-/** Dodo Payments is paused: every web country pays through Kashier until the owner re-enables it. */
+/** Dodo Payments is paused: every web country pays through Kashier until the owner re-enables it.
+ * While paused there is NO international/USD web checkout: non-Egypt buyers get
+ * Kashier card only, charged in EGP at the converted USD price, and the UI must
+ * say so. Vodafone Cash is an Egyptian wallet (01xxxxxxxxx) — Egypt only, never
+ * offered to other countries. Re-enabling Dodo also needs pro_yearly/ultra_yearly
+ * products (missing below) and a gift path; do not flip this flag alone. */
 export const DODO_ENABLED = false;
 
 /** Egypt pays through Kashier (card + Vodafone Cash in EGP); everyone else through Dodo Payments when enabled. */
@@ -19,7 +24,10 @@ const EURO = ["DE", "FR", "IT", "ES", "IE", "FI", "LU", "GR", "SK", "SI", "EE", 
 /** Methods shown to the user for their country (Dodo also filters live on its own page). */
 export function methodsFor(country: string): string[] {
   const c = country.toUpperCase();
-  if (c === "EG" || !DODO_ENABLED) return ["Card", "Vodafone Cash"];
+  if (c === "EG") return ["Card", "Vodafone Cash"];
+  // Dodo paused: Kashier card is the only real web method outside Egypt.
+  // Never promise Vodafone Cash or Dodo local wallets (UPI/Pix/…) here.
+  if (!DODO_ENABLED) return ["Card"];
   const local = LOCAL[c] ?? (EURO.includes(c) ? ["Klarna", "Satispay"] : []);
   const wallets = c === "IN" ? ["Apple Pay"] : ["Apple Pay", "Google Pay"];
   return ["Card", ...wallets, ...local];

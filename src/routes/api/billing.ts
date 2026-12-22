@@ -23,7 +23,10 @@ function countryOf(request: Request, tz: string, guess: (tz: string) => string |
   return guess(tz) || "US";
 }
 
-/** Signed-in billing: Kashier Direct API (Egypt), Dodo checkout (rest of world), Google Play (Android). */
+/** Signed-in billing: Kashier Direct API (Egypt card/Vodafone Cash in fixed EGP;
+ * while Dodo is paused, other web countries also get Kashier card charged in
+ * converted EGP — disclosed in checkout), Dodo checkout (rest of world, only
+ * when DODO_ENABLED), Google Play (Android). Gift web orders are Kashier-only. */
 export const Route = createFileRoute("/api/billing")({ server: { handlers: {
   POST: async ({ request }) => {
     const { authenticate } = await import("@/lib/ceyo/auth.server");
@@ -53,7 +56,11 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
           const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
           const local = { amount: provider === "kashier" ? Math.ceil(fullAmount * (100-discountPercent)/100) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
-          return Response.json({ country, provider, methods: i.gift ? ["Card", "Vodafone Cash"] : methodsFor(country), usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          // Gift orders settle through Kashier even if Dodo is re-enabled, so
+          // their methods never borrow Dodo's local wallets; Vodafone Cash is
+          // Egypt-only in both cases.
+          const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
+          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": { const { countryFromTimeZone } = await import("@/lib/payments/regions"); return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request, i.tz, countryFromTimeZone))); }
         case "kashier_wallet": { const { countryFromTimeZone } = await import("@/lib/payments/regions"); return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request, i.tz, countryFromTimeZone))); }
