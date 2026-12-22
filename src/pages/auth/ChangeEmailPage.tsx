@@ -40,7 +40,7 @@ const ChangeEmailPage = () => {
     if (email === currentEmail.trim().toLowerCase()) return toast.error("This is your current email");
     setLoading(true);
     try {
-      const { error } = await withTimeout(supabase.auth.updateUser({ email }), 30_000, "Updating your email timed out. Check your connection and try again.");
+      const { error } = await withTimeout(supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/auth?oauth=1&redirect=%2Fsettings%2Fsecurity` }), 30_000, "Updating your email timed out. Check your connection and try again.");
       if (error) throw error;
       toast.success("Confirmation email sent to both addresses");
       navigate("/settings/security");

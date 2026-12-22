@@ -9,6 +9,7 @@ export function TrialExpiry24hEmail({ name = '', language = 'en', trialEndsAt, a
   const ends = trialEndLabel(trialEndsAt, ar)
   return (
     <CeyoMessage
+      lang={language}
       name={name}
       eyebrow={ar ? 'تجربة Plus المجانية' : 'Free Plus trial'}
       title={ar ? 'تجربة Plus المجانية بتخلص بكرة' : 'Your free Plus trial ends tomorrow'}

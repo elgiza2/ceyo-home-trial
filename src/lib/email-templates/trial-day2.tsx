@@ -17,6 +17,7 @@ export function TrialDay2Email({ name = '', language = 'en', trialEndsAt, action
   const ends = trialEndLabel(trialEndsAt, ar)
   return (
     <CeyoMessage
+      lang={language}
       name={name}
       eyebrow={ar ? 'تجربة Plus المجانية' : 'Free Plus trial'}
       title={ar ? 'انت في اليوم التاني من تجربة Plus' : "You're on day 2 of your free Plus trial"}

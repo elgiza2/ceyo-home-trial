@@ -29,7 +29,7 @@ export function SiteAuth({title}:{title:string}){
  const user=useSiteUser();const[email,setEmail]=useState("");const[code,setCode]=useState("");const[sent,setSent]=useState(false);const[msg,setMsg]=useState("");
  if(user)return <div className="msg"><b>Signed in</b><p>{user.email}</p><button className="cta ghost" onClick={()=>supabase.auth.signOut()}>Sign out</button></div>;
  return <div><h2>{title}</h2><p className="sub">Create your account here — you stay on this site. We email you a one-time code, no password and no card.</p>
- {!sent?<form onSubmit={async e=>{e.preventDefault();const{error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)setMsg(error.message);else{setSent(true);setMsg("Code sent. Check your email.")}}}>
+ {!sent?<form onSubmit={async e=>{e.preventDefault();const{error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+"/auth?oauth=1&redirect=%2Fchat"}});if(error)setMsg(error.message);else{setSent(true);setMsg("Code sent. Check your email.")}}}>
  <input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Work email"/><button className="cta">Email me a code</button></form>
  :<form onSubmit={async e=>{e.preventDefault();const{error}=await supabase.auth.verifyOtp({email,token:code,type:"email"});if(error)setMsg(error.message);else setMsg("Welcome — you are signed in.")}}>
  <input required inputMode="numeric" value={code} onChange={e=>setCode(e.target.value)} placeholder="6-digit code"/><button className="cta">Verify and continue</button></form>}

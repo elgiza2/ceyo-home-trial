@@ -22,9 +22,10 @@ export function safeLink(url: string | undefined, fallback = APP_URL): string {
   }
 }
 
-export function CeyoShell({ preview, children }: { preview: string; children: React.ReactNode }) {
+export function CeyoShell({ preview, children, lang = 'en' }: { preview: string; children: React.ReactNode; lang?: string }) {
+  const rtl = lang.startsWith('ar')
   return (
-    <Html lang="en" dir="ltr">
+    <Html lang={lang} dir={rtl ? 'rtl' : 'ltr'}>
       <Head />
       <Preview>{preview}</Preview>
       <Body style={{ backgroundColor: '#ffffff', margin: 0, padding: 0, color: ink, fontFamily: font }}>

@@ -3,10 +3,10 @@ import { Section } from '@react-email/components'
 import { APP_URL, CeyoShell, Eyebrow, Lead, Note, Pill, Title } from './ceyo-shell'
 
 /** Short account notice (task ready, account update) in the landing-page look. */
-export function CeyoMessage({ name = '', eyebrow = 'Ceyo', title = 'Your workspace is ready', message = 'Open Ceyo to continue with your bots.', actionUrl = APP_URL, actionLabel = 'Open Ceyo' }: { name?: string; eyebrow?: string; title?: string; message?: string; actionUrl?: string; actionLabel?: string }) {
+export function CeyoMessage({ name = '', eyebrow = 'Ceyo', title = 'Your workspace is ready', message = 'Open Ceyo to continue with your bots.', actionUrl = APP_URL, actionLabel = 'Open Ceyo', lang = 'en' }: { name?: string; eyebrow?: string; title?: string; message?: string; actionUrl?: string; actionLabel?: string; lang?: string }) {
   const safeUrl = /^https:\/\/(web\.ceyo\.si|ceyo\.si|app\.ceyo\.si)(\/|$)/.test(actionUrl) ? actionUrl : APP_URL
   return (
-    <CeyoShell preview={title}>
+    <CeyoShell preview={title} lang={lang}>
       <Eyebrow>{eyebrow}</Eyebrow>
       <Title>{title}</Title>
       {name ? <Lead>Hi {name},</Lead> : null}
