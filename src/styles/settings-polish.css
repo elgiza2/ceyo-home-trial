@@ -70,6 +70,8 @@ html[data-theme="dark"] .agent-hub.ceyo-page { --st-bg: #1c1c1e; }
 /* Main Settings list only (user request): rows a touch smaller, one even
    rhythm between groups. Sub-screens keep the roomier sizes above. */
 .agent-hub.ceyo-page.ceyo-settings-main .ceyo-scroll { padding-top: 4px; }
+/* The main title is desktop-only; the phone sheet keeps its current chrome. */
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-settings-title { display: none; }
 .agent-hub.ceyo-page.ceyo-settings-main .ceyo-group { margin: 0 0 18px; }
 .agent-hub.ceyo-page.ceyo-settings-main .ceyo-group h2 { margin: 0 4px 6px; }
 .agent-hub.ceyo-page.ceyo-settings-main .ceyo-row { min-height: 48px; gap: 12px; padding: 10px 16px; font-size: 15px; }

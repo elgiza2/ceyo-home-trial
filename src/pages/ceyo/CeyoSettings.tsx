@@ -63,7 +63,7 @@ function Shell({ title, back, children, action, className = "" }: { title: strin
 
         <span className="ceyo-top-action">{action}</span>
       </div>
-      <div className="ceyo-scroll">{title !== "Settings" && <h1 className="app-page-title">{title}</h1>}{children}</div>
+      <div className="ceyo-scroll"><h1 className="app-page-title ceyo-settings-title">{title}</h1>{children}</div>
     </div>
   );
 }
