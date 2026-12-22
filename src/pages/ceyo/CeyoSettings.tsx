@@ -995,7 +995,7 @@ function Computer({ nav }: { nav: Nav }) {
         </div>
       </section>
       <Group title="Ceyo Desktop">
-        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 1.0.1 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Desktop-Windows.zip", "_blank")} right={<Monitor size={17} />} />
+        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 1.0.1 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Setup-1.0.1.exe", "_blank")} right={<Monitor size={17} />} />
         <Row label={ar ? "نزّل تطبيق أندرويد" : "Download for Android"} sub="Ceyo 1.7.11 · Android" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/android-v1.7.11/Ceyo-1.7.11-55.apk", "_blank")} right={<Smartphone size={17} />} />
         {pairCode
           ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it in Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
