@@ -104,6 +104,26 @@ describe("desktop reference colours", () => {
       ).toBe(true);
     }
   });
+  it("keeps reference surfaces neutral with orange as accent only", () => {
+    const css = readFileSync("src/styles/desktop-reference.css", "utf8");
+    expect(css).toContain("--desktop-bg: #ffffff");
+    expect(css).toContain("--desktop-surface: #fbfbfc");
+    expect(css).toContain("--desktop-bg: #0a0a0b");
+    expect(css).toContain("grid-template-columns: 292px minmax(0, 1fr)");
+    expect(css).toContain("grid-template-columns: 292px minmax(0, 1fr) 320px");
+    expect(css).not.toContain("#fffaf5");
+    expect(css).not.toContain("#fff1e6");
+    expect(css).not.toContain("background: var(--ceyo-gradient) !important; color: #fff !important; border-end");
+    expect(css).toContain("background: transparent !important; box-shadow: none !important");
+  });
+  it("desktop auth is one centred neutral card, not a split hero", () => {
+    const css = readFileSync("src/components/auth/desktop-auth.css", "utf8");
+    expect(css).toContain("place-items: center");
+    expect(css).toContain(".dauth-pitch { display: none; }");
+    expect(css).toContain("border-radius: 24px");
+    expect(css).not.toContain("grid-template-columns: minmax(0, 1.15fr)");
+    expect(css).not.toContain("radial-gradient");
+  });
   it("desktop auth has no golden-towers media or amber palette", () => {
     const tsx = readFileSync("src/components/auth/DesktopAuth.tsx", "utf8");
     const css = readFileSync("src/components/auth/desktop-auth.css", "utf8");

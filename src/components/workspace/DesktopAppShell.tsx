@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import '@/styles/desktop-app.css';
 import '@/styles/desktop-clean.css';
 import '@/styles/desktop-reference.css';
-import { MetalWord } from '@/components/brand/MetalWord';
 
 const destinations = [
   { label: 'Workspace', path: '/', icon: Bot },
@@ -35,8 +34,7 @@ export function DesktopAppShell({ signedIn, children }: { signedIn: boolean; chi
   const enabled = signedIn && isDesktopAppRoute(pathname);
   return <div className="ceyo-app-frame" data-desktop-enabled={enabled || undefined} data-compact={compact || undefined} data-route={pathname} data-hub-route={(pathname === '/' || pathname === '/index') || undefined}>
     {enabled && <nav className="ceyo-desktop-rail" aria-label="Desktop navigation">
-      <Button variant="ghost" className="ceyo-desktop-brand" onClick={() => navigate('/')} title="Ceyo workspace" aria-label="Ceyo"><span className="ceyo-desktop-brand-mark"><BrandLogo alt="" width={30} height={30} className="h-[30px] w-[30px]" /></span><MetalWord size={19}>Ceyo</MetalWord></Button>
-      <p className="ceyo-desktop-section" aria-hidden="true">Menu</p>
+      <Button variant="ghost" className="ceyo-desktop-brand" onClick={() => navigate('/')} title="Ceyo workspace" aria-label="Ceyo"><span className="ceyo-desktop-brand-mark"><BrandLogo alt="" width={34} height={34} /></span><span className="ceyo-desktop-wordmark">Ceyo</span></Button>
       <div className="ceyo-desktop-links">{destinations.map(({ label, path, icon: Icon }) => {
         const selected = path === '/' ? pathname === '/' || pathname === '/index' : path === '/settings' ? pathname === '/settings' : pathname.startsWith(path);
         return <Button key={path} variant="ghost" className="ceyo-desktop-link" data-selected={selected || undefined} aria-current={selected ? 'page' : undefined} title={label} onClick={() => navigate(path)}><span className="ceyo-desktop-link-icon"><Icon size={18} strokeWidth={2} /></span><span className="ceyo-desktop-link-label">{label}</span></Button>;

@@ -2,24 +2,26 @@
 
 ## Current work (Dec 22, 2026)
 
-- Desktop reference design in Ceyo colours (Dec 22, 2026, local only,
-  not published): Hamza approved the three reference screenshots and
-  ordered implementation "in our colours". The hub is now the reference
-  three-column layout at desktop widths — bot list (search, active row,
-  Plugins/Library/Wallet/Settings footer) / chat / bot screen + Routines
-  inspector (>=1280px, Create Routine opens the bot's real Scheduled
-  tab) — with no double sidebar on the hub route. Create-bot gained the
-  reference suggestions (Night Shift, Inbox Triage) on desktop.
-  Desktop sign-in dropped the rejected golden-towers media for a black
-  Ceyo panel + clean card. Palette is Ceyo only: black blob, white eyes,
-  red-orange gradient (#ff3d2e -> #ff7a00 -> #ffb020) on warm light/dark
-  surfaces. BrandLogo now serves the exact official icon file
+- Desktop reference design corrected after Hamza rejected the first
+  implementation as ugly (Dec 22, 2026, local only, not published):
+  precise review found the approved neutral reference had been washed
+  orange/brown, the phone header overlaid desktop search, chat kept
+  phone glass/double composer surfaces, the footer crowded out the
+  profile, and sign-in became a split marketing hero. Now surfaces are
+  neutral black/white/grey exactly like the reference (292px bot list /
+  chat / 320px bot-screen + Routines inspector >=1180px), Ceyo
+  red-orange (#ff3d2e -> #ff7a00 -> #ffb020) is accent only, search and
+  create no longer collide, primary bot is a normal reference row with
+  preview/time, footer is compact links + profile, chat header/composer
+  are flat desktop surfaces, create-bot suggestions are two columns,
+  and desktop sign-in is one centred neutral card with the official
+  logo filling its tile. BrandLogo serves the exact official icon file
   (`src/assets/ceyo-icon-official.png`, byte-identical to
-  `ceyo-launch/ceyo-icon-official.png`) instead of the old Megsy logo.
-  All layout rules are scoped to the desktop frame >=1024px; phone
-  layout untouched. Verified locally: tsc clean; DesktopAppShell +
-  settings + brand suites 30/30. NOT verified: live publish, signed-in
-  desktop visual check, real desktop sign-in.
+  `ceyo-launch/ceyo-icon-official.png`). All layout rules are scoped to
+  the desktop frame >=1024px; phone layout untouched. Verified
+  locally: tsc clean; DesktopAppShell + desktop settings + brand
+  suites 22/22. NOT verified: live publish, signed-in desktop visual
+  check, real desktop sign-in.
 
 - Temporary-outage fix (Dec 22, 2026, local only, not published):
   plain chat no longer ends on "حصل عطل مؤقت" while fallbacks sit

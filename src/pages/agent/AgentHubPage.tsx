@@ -487,7 +487,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         {primary ? (
           <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>
             <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star"><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
-            <strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong>
+            <span className="hub-primary-copy"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong><span className="ceyo-desktop-only hub-primary-preview">{latestFor(primary.id)?.title || (ar ? "ابدأ محادثة" : "Start a conversation")}</span></span>
+            <time className="ceyo-desktop-only hub-primary-time" dir="auto">{relativeTime(latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt, lang)}</time>
           </button>
         ) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
 
@@ -539,10 +540,16 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       </div>
 
       <nav className="ceyo-desktop-only ceyo-desktop-hub-footer" aria-label={ar ? "أقسام سيو" : "Ceyo sections"}>
-        <button type="button" onClick={() => nav("/settings/apps")}><Plug size={18} />{ar ? "التكاملات" : "Plugins"}</button>
-        <button type="button" onClick={() => nav("/library")}><Library size={18} />{ar ? "المكتبة" : "Library"}</button>
-        <button type="button" onClick={() => nav("/wallet")}><Wallet size={18} />{ar ? "المحفظة" : "Wallet"}</button>
-        <button type="button" onClick={() => nav("/settings")}><Settings size={18} />{ar ? "الإعدادات" : "Settings"}</button>
+        <div className="ceyo-desktop-footer-links">
+          <button type="button" onClick={() => nav("/settings/apps")}><Plug size={17} />{ar ? "التكاملات" : "Plugins"}</button>
+          <button type="button" onClick={() => nav("/library")}><Library size={17} />{ar ? "المكتبة" : "Library"}</button>
+          <button type="button" onClick={() => nav("/wallet")}><Wallet size={17} />{ar ? "المحفظة" : "Wallet"}</button>
+        </div>
+        <button type="button" className="ceyo-desktop-profile" onClick={() => nav("/settings")} aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
+          <span className="ceyo-desktop-profile-avatar">{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</span>
+          <span className="ceyo-desktop-profile-copy"><strong>{myProfile?.displayName || "Ceyo"}</strong><small>{ar ? "الإعدادات" : "Settings"}</small></span>
+          <Settings size={18} />
+        </button>
       </nav>
       <div className="hub-home-bottom">
         <div className="hub-apps-wrap">

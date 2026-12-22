@@ -1,83 +1,64 @@
-/* Desktop auth in Ceyo colours only: black, white, red-orange gradient.
+/* Desktop auth: one clean centred card on a neutral canvas, like the
+   approved reference preview. Ceyo red-orange is an accent only.
    Only mounted on desktop (AuthPage gates on !isMobile). */
 .dauth {
+  --ceyo-orange: #ff7a00;
   --ceyo-gradient: linear-gradient(135deg, #ff3d2e, #ff7a00 58%, #ffb020);
-  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(440px, .85fr);
-  width: 100%; height: 100dvh; overflow: hidden;
-  background: #fffaf5; color: #17110d;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 84px 24px 40px;
+  box-sizing: border-box;
+  background: #fbfbfc;
+  color: #111111;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-.dauth-hero {
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: 42px 56px 56px; color: #fff7f0;
-  background:
-    radial-gradient(90% 70% at 15% 100%, rgb(255 122 0 / 34%), transparent 62%),
-    radial-gradient(70% 55% at 90% 0%, rgb(255 61 46 / 24%), transparent 60%),
-    #0d0b0a;
-}
+/* The old split hero is gone: only a quiet top bar remains. */
+.dauth-hero { position: absolute; inset: 0 0 auto; padding: 22px 34px; color: #111111; background: transparent; }
+.dauth-pitch { display: none; }
 .dauth-top { display: flex; align-items: center; justify-content: space-between; }
-.dauth-logo { display: flex; align-items: center; gap: 12px; }
-.dauth-logo-tile, .dauth-form-logo {
-  display: grid; place-items: center; overflow: hidden;
-  width: 46px; height: 46px; border-radius: 13px; background: #000;
-}
-.dauth-logo-img { width: 86%; height: 86%; object-fit: contain; }
-.dauth-wordmark { font-size: 26px; font-weight: 720; letter-spacing: -.02em; }
-.dauth-back-site { color: #ffb020; font-size: 14.5px; font-weight: 600; text-decoration: none; }
-.dauth-back-site:hover { text-decoration: underline; }
-.dauth-pitch { max-width: 620px; }
-.dauth-headline { margin: 0; font-size: clamp(44px, 4.6vw, 68px); line-height: 1.04; font-weight: 700; letter-spacing: -.035em; }
-.dauth-sub { margin: 22px 0 0; max-width: 520px; font-size: 18px; line-height: 1.6; color: rgb(255 247 240 / 78%); }
-.dauth-points { display: grid; gap: 14px; margin: 38px 0 0; padding: 0; list-style: none; }
-.dauth-points li { display: flex; align-items: center; gap: 13px; font-size: 15.5px; color: rgb(255 247 240 / 88%); }
-.dauth-points li span {
-  display: grid; place-items: center; width: 38px; height: 38px; flex: none;
-  border-radius: 11px; background: var(--ceyo-gradient); color: #fff;
-}
-.dauth-card { display: grid; place-items: center; padding: 40px; overflow-y: auto; background: #fffaf5; }
-.dauth-form { width: min(440px, 100%); }
-.dauth-form-logo { margin-bottom: 24px; }
-.dauth-title { margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -.03em; }
-.dauth-subtitle { margin: 10px 0 32px; font-size: 16px; line-height: 1.55; color: #75665c; }
+.dauth-logo { display: flex; align-items: center; gap: 11px; }
+.dauth-logo-tile, .dauth-form-logo { display: block; overflow: hidden; width: 40px; height: 40px; border-radius: 11px; background: transparent; }
+.dauth-form-logo { width: 56px; height: 56px; margin: 0 auto 22px; border-radius: 15px; }
+.dauth-logo-tile .brand-logo-wrap, .dauth-form-logo .brand-logo-wrap, .dauth-logo-img { width: 100%; height: 100%; }
+.dauth-logo-img { display: block; object-fit: cover; }
+.dauth-wordmark { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.dauth-back-site { color: #8a8a93; font-size: 14.5px; font-weight: 550; text-decoration: none; }
+.dauth-back-site:hover { color: #111111; }
+.dauth-card { display: block; width: min(440px, 100%); padding: 38px 40px 34px; box-sizing: border-box; border: 1px solid #ececf0; border-radius: 24px; background: #ffffff; box-shadow: 0 24px 60px rgb(20 20 40 / 8%); }
+.dauth-form { width: 100%; }
+.dauth-title { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.03em; text-align: center; }
+.dauth-subtitle { margin: 10px 0 30px; font-size: 15.5px; line-height: 1.55; color: #8a8a93; text-align: center; }
 .dauth-error { margin-bottom: 18px; padding: 12px 16px; border: 1px solid #f3c2c2; background: #fdf0f0; color: #b3261e; border-radius: 12px; font-size: 14.5px; }
-.dauth-label { display: block; font-size: 14.5px; font-weight: 620; margin-bottom: 9px; }
-.dauth-input {
-  width: 100%; height: 56px; box-sizing: border-box; margin-bottom: 22px;
-  border: 1px solid rgb(93 52 25 / 18%); border-radius: 14px; padding: 0 18px;
-  background: #fff; color: #17110d; font-size: 16px; outline: none;
-}
-.dauth-input::placeholder { color: #a08d80; }
-.dauth-input:focus { border-color: #ff7a00; box-shadow: 0 0 0 3px rgb(255 122 0 / 18%); }
-.dauth-input:disabled { background: #fff1e6; color: #75665c; }
+.dauth-label { display: block; font-size: 14.5px; font-weight: 600; margin-bottom: 8px; }
+.dauth-input { width: 100%; height: 54px; box-sizing: border-box; margin-bottom: 20px; border: 1px solid #ececf0; border-radius: 13px; padding: 0 16px; background: #ffffff; color: #111111; font-size: 15.5px; outline: none; }
+.dauth-input::placeholder { color: #a7a7b0; }
+.dauth-input:focus { border-color: var(--ceyo-orange); box-shadow: 0 0 0 3px rgb(255 122 0 / 16%); }
+.dauth-input:disabled { background: #f3f3f5; color: #8a8a93; }
 .dauth-password-wrap { position: relative; }
 .dauth-input-password { padding-right: 52px; }
-.dauth-eye { position: absolute; right: 14px; top: 28px; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #a08d80; display: grid; place-items: center; }
+.dauth-eye { position: absolute; right: 14px; top: 27px; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #a7a7b0; display: grid; place-items: center; }
 .dauth-eye svg { width: 22px; height: 22px; }
 .dauth-options { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 8px; font-size: 14.5px; }
 .dauth-remember { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 .dauth-remember input { position: absolute; opacity: 0; pointer-events: none; }
-.dauth-checkbox { width: 23px; height: 23px; border-radius: 7px; border: 1px solid rgb(93 52 25 / 24%); display: grid; place-items: center; font-size: 14px; color: #fff; background: #fff; }
-.dauth-remember input:checked + .dauth-checkbox { background: #17110d; border-color: #17110d; }
+.dauth-checkbox { width: 23px; height: 23px; border-radius: 7px; border: 1px solid #d8d8de; display: grid; place-items: center; font-size: 14px; color: #fff; background: #fff; }
+.dauth-remember input:checked + .dauth-checkbox { background: #111111; border-color: #111111; }
 .dauth-forgot, .dauth-footer-link { border: 0; background: none; cursor: pointer; color: #e85d04; font-size: 14.5px; font-weight: 650; }
-.dauth-login {
-  width: 100%; height: 56px; margin-top: 12px; border: 0; border-radius: 999px;
-  background: var(--ceyo-gradient); color: #fff; font-size: 16.5px; font-weight: 700; cursor: pointer;
-  transition: transform .15s ease, box-shadow .2s ease;
-}
-.dauth-login:hover:not(:disabled) { box-shadow: 0 14px 32px rgb(255 92 0 / 32%); }
+.dauth-login { width: 100%; height: 54px; margin-top: 10px; border: 0; border-radius: 999px; background: #111111; color: #ffffff; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.dauth-login:hover:not(:disabled) { background: #000000; }
 .dauth-login:active:not(:disabled) { transform: scale(.985); }
-.dauth-login:disabled { opacity: .45; cursor: default; }
-.dauth-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0; color: #a08d80; font-size: 14px; }
-.dauth-divider::before, .dauth-divider::after { content: ""; flex: 1; height: 1px; background: rgb(93 52 25 / 14%); }
-.dauth-google {
-  width: 100%; height: 56px; border-radius: 999px; border: 1px solid rgb(93 52 25 / 18%);
-  background: #fff; color: #17110d; font-size: 16px; font-weight: 620; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 11px;
-}
-.dauth-google:hover:not(:disabled) { border-color: rgb(255 122 0 / 50%); }
+.dauth-login:disabled { opacity: .35; cursor: default; }
+.dauth-divider { display: flex; align-items: center; gap: 14px; margin: 24px 0; color: #a7a7b0; font-size: 14px; }
+.dauth-divider::before, .dauth-divider::after { content: ""; flex: 1; height: 1px; background: #ececf0; }
+.dauth-google { width: 100%; height: 54px; border-radius: 999px; border: 1px solid #ececf0; background: #ffffff; color: #111111; font-size: 15.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 11px; }
+.dauth-google:hover:not(:disabled) { background: #f4f4f6; }
 .dauth-google:disabled { opacity: .5; cursor: default; }
 .dauth-g { width: 22px; height: 22px; }
-.dauth-footer { margin: 26px 0 0; text-align: center; font-size: 14.5px; color: #75665c; }
+.dauth-footer { margin: 24px 0 0; text-align: center; font-size: 14.5px; color: #8a8a93; }
 .dauth-footer-accent { color: #e85d04; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   .dauth *, .dauth *::before, .dauth *::after { animation: none !important; transition: none !important; }
