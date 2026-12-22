@@ -2,6 +2,21 @@
 
 ## Current work (Dec 22, 2026)
 
+- Desktop design separated from phone, all app pages (Dec 22, 2026,
+  local only, not published): the desktop frame now covers every
+  signed-in app route (workspace, chat, library, settings, wallet,
+  usage, profile, bots/people/groups) instead of only rail
+  destinations, with Chat + Library added to the rail. New
+  `src/styles/desktop-clean.css` is the desktop-only design layer —
+  every rule scoped to `.ceyo-app-frame[data-desktop-enabled]` at
+  >=1024px: flat surfaces, hairline borders, 8px radii, no phone
+  glass/blur/shadows, measured 880/1120px columns for sub-pages
+  (library etc.), centred dialog/sheet panels, one focus ring, thin
+  scrollbars. Landing/marketing/legal/auth/onboarding keep their own
+  pages; phone design untouched. Verified: DesktopAppShell +
+  desktop settings tests 14/14 incl. route-separation and CSS-scope
+  contracts. NOT verified: live publish or signed-in visual check.
+
 - Desktop sidebar redesign (Dec 22, 2026, local only, not published):
   the >=1024px rail is now 240px (76px compact, persisted), official
   BrandLogo instead of a generic Bot icon, Menu section label, 46px

@@ -1,0 +1,153 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Desktop design system — completely separate from the phone design.
+   Every rule is scoped to the signed-in desktop frame at >=1024px, so the
+   phone layout, glass chrome and bottom sheets are never touched.
+   Principles: flat surfaces, one hairline border, 8px radii, huge
+   whitespace, no blur, no glow, no gradients, one idea per screen.
+   ───────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .ceyo-app-frame[data-desktop-enabled] {
+    --desktop-accent: #ff6a1a;
+    --desktop-radius: 8px;
+    --desktop-measure: 880px;
+    --desktop-measure-wide: 1120px;
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .ceyo-app-frame[data-desktop-enabled] ::selection { background: rgb(255 106 26 / 28%); }
+
+  /* Thin, quiet scrollbars instead of hidden phone scrollers. */
+  .ceyo-app-frame[data-desktop-enabled] * { scrollbar-width: thin; scrollbar-color: var(--desktop-line) transparent; }
+  .ceyo-app-frame[data-desktop-enabled] *::-webkit-scrollbar { width: 8px; height: 8px; }
+  .ceyo-app-frame[data-desktop-enabled] *::-webkit-scrollbar-thumb { background: var(--desktop-line); border-radius: 8px; }
+  .ceyo-app-frame[data-desktop-enabled] *::-webkit-scrollbar-track { background: transparent; }
+
+  /* No phone glass anywhere on desktop: flat, bordered, shadowless. */
+  .ceyo-app-frame[data-desktop-enabled] :is(
+    .cx-glass, .gx-glass, .glass, [class*="backdrop-blur"]
+  ) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .ceyo-app-frame[data-desktop-enabled] :is(
+    .cx-card, .gx-card, .cn-card, .ceyo-group > div, .hub-list-row,
+    .pw-plan, .paywall-card, .library-card, .cx-sheet, .cx-pop
+  ) { box-shadow: none !important; }
+
+  /* One focus ring for every interactive element on desktop. */
+  .ceyo-app-frame[data-desktop-enabled] :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--desktop-accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Generic app pages (library, sub-pages, profile, docs-in-app…) ──
+     Phone pages are full-bleed black sheets; on desktop they become a
+     centred, measured column on the workspace canvas. */
+  .ceyo-app-frame[data-desktop-enabled] .ceyo-app-screen { background: var(--desktop-bg); color: var(--desktop-ink); }
+  .ceyo-app-frame[data-desktop-enabled] .cx-sub {
+    height: 100%;
+    background: var(--desktop-bg);
+    color: var(--desktop-ink);
+    animation: none !important;
+  }
+  .ceyo-app-frame[data-desktop-enabled] .cx-sub-head {
+    width: min(var(--desktop-measure-wide), 100%);
+    margin-inline: auto;
+    min-height: 0;
+    padding: 36px 40px 8px;
+    background: var(--desktop-bg);
+  }
+  .ceyo-app-frame[data-desktop-enabled] .cx-sub-head h1 {
+    position: static;
+    flex: 1;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-align: start;
+  }
+  .ceyo-app-frame[data-desktop-enabled] .cx-sub > :not(.cx-sub-head) {
+    width: min(var(--desktop-measure-wide), 100%);
+    margin-inline: auto;
+    padding-inline: 40px;
+  }
+  .ceyo-app-frame[data-desktop-enabled] .cx-circle {
+    width: 38px; height: 38px;
+    border: 1px solid var(--desktop-line);
+    border-radius: var(--desktop-radius);
+    background: var(--desktop-surface);
+    color: var(--desktop-ink);
+    box-shadow: none;
+  }
+  .ceyo-app-frame[data-desktop-enabled] .cx-circle:hover { background: var(--desktop-surface-hover); }
+  .ceyo-app-frame[data-desktop-enabled] .cx-card {
+    border: 1px solid var(--desktop-line);
+    border-radius: var(--desktop-radius);
+    background: var(--desktop-surface);
+    color: var(--desktop-ink);
+  }
+  .ceyo-app-frame[data-desktop-enabled] :is(.cx-field, .cx-input, input[type="search"], input[type="text"], input[type="email"], input[type="password"], textarea, select) {
+    border-radius: var(--desktop-radius);
+  }
+  .ceyo-app-frame[data-desktop-enabled] .library-filter-bar { gap: 8px; padding-block: 18px; }
+  .ceyo-app-frame[data-desktop-enabled] .library-filter-bar button {
+    border: 1px solid var(--desktop-line);
+    border-radius: 999px;
+    background: var(--desktop-surface);
+    color: var(--desktop-muted);
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+  .ceyo-app-frame[data-desktop-enabled] .library-filter-bar button[data-active="true"],
+  .ceyo-app-frame[data-desktop-enabled] .library-filter-bar button[aria-pressed="true"] {
+    background: var(--desktop-ink);
+    color: var(--desktop-bg);
+    border-color: var(--desktop-ink);
+  }
+
+  /* ── Hub / workspace home ── */
+  .ceyo-app-frame[data-desktop-enabled] .agent-hub { animation: none !important; }
+  .ceyo-app-frame[data-desktop-enabled] .hub-home-header { padding-inline: 28px; }
+  .ceyo-app-frame[data-desktop-enabled] .hub-home-scroll { padding-inline: 28px; }
+  .ceyo-app-frame[data-desktop-enabled] :is(.hub-search-bottom, .ceyo-bottom-search, .gx-bottom-search) {
+    border: 1px solid var(--desktop-line);
+    border-radius: var(--desktop-radius);
+    background: var(--desktop-surface);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  /* ── Chat ── */
+  .ceyo-app-frame[data-desktop-enabled] .cx-chat { animation: none !important; }
+  .ceyo-app-frame[data-desktop-enabled] .cx-bubble { border-radius: 12px; box-shadow: none; }
+  .ceyo-app-frame[data-desktop-enabled] .cx-composer { border-radius: 14px; }
+
+  /* ── Sheets, dialogs, popovers: centred desktop panels, not phone
+        bottom sheets. ── */
+  .ceyo-app-frame[data-desktop-enabled] :is(.cx-sheet, .cx-pop, [role="dialog"], [role="menu"], [role="listbox"]) {
+    border: 1px solid var(--desktop-line);
+    border-radius: 12px;
+    background: var(--desktop-surface);
+    color: var(--desktop-ink);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
+    backdrop-filter: none;
+  }
+
+  /* ── Buttons & inputs: one flat desktop voice. ── */
+  .ceyo-app-frame[data-desktop-enabled] :is(button, [role="button"]) { -webkit-tap-highlight-color: transparent; }
+  .ceyo-app-frame[data-desktop-enabled] :is(input, textarea, select) {
+    background: var(--desktop-surface);
+    color: var(--desktop-ink);
+    border-color: var(--desktop-line);
+  }
+  .ceyo-app-frame[data-desktop-enabled] :is(input, textarea)::placeholder { color: var(--desktop-muted); }
+
+  /* ── Headings across app pages share the desktop scale. ── */
+  .ceyo-app-frame[data-desktop-enabled] .ceyo-app-screen h1 { letter-spacing: -0.01em; }
+  .ceyo-app-frame[data-desktop-enabled] .ceyo-app-screen :is(h2, h3) { letter-spacing: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ceyo-app-frame[data-desktop-enabled] *, .ceyo-app-frame[data-desktop-enabled] *::before, .ceyo-app-frame[data-desktop-enabled] *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
