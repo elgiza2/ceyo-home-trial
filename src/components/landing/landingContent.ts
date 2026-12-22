@@ -66,7 +66,7 @@ const en: LandingCopy = {
     { q: "Do I need to mention a bot for it to reply in a group?", a: "No. Every bot in the group replies on its own. Mentioning a bot only narrows the reply to that bot." },
     { q: "Can a bot work when I'm not in the app?", a: "Yes. Routines let a bot repeat a task every few minutes, daily or weekly and send the result to your chat." },
     { q: "Does Ceyo know my passwords?", a: "No. When a website needs a login, you sign in yourself on a secure screen, the bot never asks for your password." },
-    { q: "Is there a phone app?", a: "Ceyo is available on the web now. The Android app is in closed testing and is not publicly available on Google Play yet." },
+    { q: "Is there a phone app?", a: "Yes — download the Android app (APK) from the Android app button at the top of this page. Ceyo is also available on the web and for Windows." },
     { q: "Is it free?", a: "Yes — free to start with one bot, no card needed. Paid plans give you more daily usage: Plus $20, Pro $60, Ultra $120 a month. Every paid plan also includes Shodi Plus free." },
     { q: "Does my subscription include Shodi?", a: "Yes. One account works in both apps: any paid Ceyo plan unlocks Shodi Plus free, and a Shodi Plus subscription unlocks Ceyo Plus free for the same period." },
     { q: "Can it handle a whole project?", a: "Yes. Split a project between bots: one does the research and marketing, one writes the code, one makes the images and videos. Each works on its own computer at the same time." },
@@ -142,7 +142,9 @@ const ar: LandingCopy = {
 
 export const LANDING_COPY: Record<LandingLang, LandingCopy> = { en, ar };
 
-/** Language precedence: ?lang= query, then a saved choice, then the device language. */
+/** Language precedence: ?lang= query, then a saved choice, then English.
+ *  English is the site default: the device/browser language must never
+ *  auto-switch a first visit to Arabic RTL. */
 function pickLang(value: string | null | undefined): LandingLang | null {
   if (!value) return null;
   const q = value.trim().toLowerCase();
@@ -152,5 +154,6 @@ function pickLang(value: string | null | undefined): LandingLang | null {
 }
 
 export function detectLandingLang(saved: string | null, query: string | null, device: string | undefined): LandingLang {
-  return pickLang(query) ?? pickLang(saved) ?? (device?.toLowerCase().startsWith("ar") ? "ar" : "en");
+  void device; // kept for call-site compatibility; never auto-switches language
+  return pickLang(query) ?? pickLang(saved) ?? "en";
 }

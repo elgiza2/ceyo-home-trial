@@ -2,6 +2,19 @@
 
 ## Current work (Dec 22, 2026)
 
+- Windows/Android download buttons (Dec 22, 2026, local only, not
+  published): hero + Settings Windows buttons pointed at
+  `/downloads/Ceyo-Desktop-Windows.zip`, but `public/downloads/` is
+  empty, so the download 404'd. Both now point at the public
+  `elgiza2/ceyo-downloads` release v1.0.1 asset (verified release
+  exists Dec 22, 2026), Settings label corrected 2.0.0 → 1.0.1.
+  Added Android app button (hero + Settings) pointing at
+  `ceyo-downloads` release tag `android-v1.7.11`, asset
+  `Ceyo-1.7.11-55.apk` — that release still has to be created and
+  the APK uploaded before the Android button works. English FAQ
+  phone-app answer updated; translated FAQs still say closed
+  testing. Verified: tsc clean, landing tests 126/126.
+
 - First-launch ANR fix (Dec 22, 2026, local only, not published):
   Run Cloud test of 1.7.11 showed "Ceyo isn't responding" after Get
   Started. Root causes: HubChat statically imported into AgentHubPage
