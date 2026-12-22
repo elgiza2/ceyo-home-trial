@@ -27,11 +27,11 @@ type Extra = Record<string, string>;
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: "Free to start, no card. Paid plans give you more daily usage: Plus $20, Pro $60, Ultra $120 a month. Every paid plan includes Shodi Plus free — one account, both apps.",
+    plansBody: "Free to start, no card. Paid plans let you add more bots: Plus $20, Pro $60, Ultra $120 a month. Every paid plan includes Shodi Plus free — one account, both apps.",
     shodiIncluded: "Shodi Plus included free",
     note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash. Every plan is also available yearly.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
-    choose: "Start free", dailyTokens: "{n} tokens a day",
+    choose: "Start free",
     pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card.",
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. Each bot has its own cloud computer, browses the web, writes code and keeps working while your phone is off.",
@@ -42,11 +42,11 @@ export const LANDING_EXTRA: Record<string, Extra> = {
   },
   ar: {
     plansTitle: "باقات لمشروعك الجاي",
-    plansBody: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتديك استخدام يومي أكبر: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
+    plansBody: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
     shodiIncluded: "يشمل شودى Plus مجانًا",
     note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش. كل الباقات متاحة كمان باشتراك سنوي.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
-    choose: "ابدأ مجانًا", dailyTokens: "{n} توكن في اليوم",
+    choose: "ابدأ مجانًا",
     pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة.",
     inCountry: "Ceyo في {c}",
     countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. كل روبوت ليه كمبيوتر سحابي خاص، بيتصفح النت ويكتب كود ويكمل شغله حتى وموبايلك مقفول.",
@@ -93,7 +93,7 @@ export function buildLandingHtml(o: LandingOptions): string {
 
   let html = template
     .replace("Plans for your next project", esc(t.plansTitle))
-    .replace("Free to start, no card. Paid plans give you more daily usage.", esc(egypt ? egyptPlansBody : t.plansBody))
+    .replace("Free to start, no card. Paid plans let you add more bots.", esc(egypt ? egyptPlansBody : t.plansBody))
     .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
     .replace('<a href="#pricing">Pricing</a>', `<a href="#pricing">${esc(t.pricingMenu)}</a>`);
 

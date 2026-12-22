@@ -39,19 +39,19 @@ export const FREE_BOT_LIMIT = 1;
 /** Daily token cap for a plan name (free tier when unknown). Re-exported for gating code. */
 export const dailyLimitForPlan = dailyTokenLimitForPlan;
 /** Today's token cap is used up. Paid users can move to a higher plan; everyone's cap renews tomorrow. */
-export const DAILY_LIMIT_MESSAGE = "You've used today's tokens. Your limit renews tomorrow — subscribe for a higher daily limit.";
+export const DAILY_LIMIT_MESSAGE = "You've used today's usage. Your limit renews tomorrow — Ultra raises the daily limit.";
 /** An account with no access at all (fail-closed; the free plan normally always has access). */
 export const NO_ACCESS_MESSAGE = "You're on the free plan, no card needed.";
 /** The 7-day Plus trial ended without subscribing; the account is back on free. */
 export const TRIAL_ENDED_MESSAGE = "Your 7-day free Plus trial has ended. Subscribe to keep Plus, or continue on the free plan.";
 const USAGE_MESSAGES: Record<string, string> = {
-  [DAILY_LIMIT_MESSAGE]: "استخدمت توكنات النهارده كلها. الحد بيتجدد بكرة — اشترك لحد يومي أعلى.",
+  [DAILY_LIMIT_MESSAGE]: "استخدمت حد النهارده كله. الحد بيتجدد بكرة — وباقة Ultra بترفع الحد اليومي.",
   [NO_ACCESS_MESSAGE]: "انت على الباقة المجانية، من غير كارت.",
   [TRIAL_ENDED_MESSAGE]: "تجربة Plus المجانية لمدة 7 أيام خلصت. اشترك عشان تكمل على Plus، أو كمّل على الباقة المجانية.",
 };
 /** Trial-era messages the database may still return until its usage RPCs are updated;
  * they still count as usage exhaustion, but the app never shows them to users anymore. */
-const LEGACY_USAGE_MESSAGES = ["Your 3-day free trial has ended", "Start your 3-day free trial", "1,000,000 free trial tokens"];
+const LEGACY_USAGE_MESSAGES = ["Your 3-day free trial has ended", "Start your 3-day free trial", "1,000,000 free trial tokens", "subscribe for a higher daily limit"];
 export function isUsageExhausted(message: string | null | undefined) { return Boolean(message && (Object.keys(USAGE_MESSAGES).some((m) => message.includes(m)) || LEGACY_USAGE_MESSAGES.some((m) => message.includes(m)))); }
 /** The usage message to show the customer, in their language. */
 export function usageMessageText(message: string, ar: boolean): string {

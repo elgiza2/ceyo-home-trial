@@ -51,21 +51,7 @@ export function plansFor(code: string, lang = "en") {
 }
 export const PLANS = plansFor("us");
 
-/** Per-plan daily token limit, in the page's own language (English when untranslated). */
-const DAILY_TOKENS: Record<string, string> = {
-  en: "{n} tokens a day", ar: "{n} توكن في اليوم", fr: "{n} jetons par jour", es: "{n} tokens al día", pt: "{n} tokens por dia",
-  ru: "{n} токенов в день", de: "{n} Token pro Tag", it: "{n} token al giorno", nl: "{n} tokens per dag", tr: "günde {n} token",
-  uk: "{n} токенів на день", pl: "{n} tokenów dziennie", ro: "{n} tokenuri pe zi", cs: "{n} tokenů denně", el: "{n} token την ημέρα",
-  hi: "प्रतिदिन {n} टोकन", zh: "每天 {n} 个词元", ja: "1日{n}トークン", ko: "하루 {n} 토큰", fa: "{n} توکن در روز",
-  he: "{n} אסימונים ביום", sv: "{n} token per dag", da: "{n} tokens om dagen", fi: "{n} tokenia päivässä", no: "{n} tokens per dag",
-  id: "{n} token per hari", ms: "{n} token sehari", bg: "{n} токена на ден", hr: "{n} tokena dnevno", sr: "{n} токена дневно",
-  hu: "napi {n} token", sk: "{n} tokenov denne", sl: "{n} žetonov na dan", et: "{n} tokenit päevas", lv: "{n} žetonu dienā",
-  lt: "{n} žetonų per dieną", vi: "{n} token mỗi ngày", th: "{n} โทเคนต่อวัน", bn: "প্রতিদিন {n} টোকেন", ur: "روزانہ {n} ٹوکن",
-  sw: "token {n} kwa siku", af: "{n} tokens per dag", ca: "{n} tokens al dia", eu: "eguneko {n} token", gl: "{n} tokens ao día",
-  cy: "{n} tocyn y dydd", ga: "{n} comhartha in aghaidh an lae", mt: "{n} token kuljum", is: "{n} tákn á dag",
-  sq: "{n} tokenë në ditë", mk: "{n} токени дневно", hy: "օրական {n} թոքեն", ka: "დღეში {n} ტოკენი",
-  az: "gündə {n} token", bs: "{n} tokena dnevno",
-};
+/** Token numbers are never shown publicly, so plan cards show no usage line. */
 export function dailyTokensText(lang: string, tokens: number): string {
   void lang; void tokens; return ""; // Token numbers are never shown publicly.
 }
@@ -88,21 +74,21 @@ const START_FREE: Record<string, string> = {
 
 /** Correct public pricing copy (no token numbers, no cancelled 3-day trial). */
 const PRICING_TEXT: Record<string, string> = {
-  en: "Free to start, no card. Paid plans give you more daily usage: Plus $20, Pro $60 and Ultra $120 a month.",
-  ar: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتديك استخدام يومي أكبر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر.",
-  fr: "Commencez gratuitement, sans carte. Les formules payantes offrent plus d'utilisation quotidienne : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois.",
-  es: "Empieza gratis, sin tarjeta. Los planes de pago ofrecen más uso diario: Plus 20 $, Pro 60 $ y Ultra 120 $ al mes.",
-  pt: "Comece grátis, sem cartão. Os planos pagos oferecem mais uso diário: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
-  ru: "Начните бесплатно, без карты. Платные тарифы дают больше ежедневного использования: Plus — 20 $, Pro — 60 $, Ultra — 120 $ в месяц.",
-  de: "Kostenlos starten, ohne Karte. Bezahlte Pläne bieten mehr tägliche Nutzung: Plus 20 $, Pro 60 $ und Ultra 120 $ pro Monat.",
-  nl: "Start gratis, zonder kaart. Betaalde plannen geven meer dagelijks gebruik: Plus $20, Pro $60 en Ultra $120 per maand.",
-  it: "Inizia gratis, senza carta. I piani a pagamento offrono più utilizzo giornaliero: Plus 20 $, Pro 60 $ e Ultra 120 $ al mese.",
-  fa: "رایگان و بدون کارت شروع کنید. طرح‌های پولی استفاده روزانه بیشتری می‌دهند: Plus ماهانه ۲۰ دلار، Pro ماهانه ۶۰ دلار و Ultra ماهانه ۱۲۰ دلار.",
-  zh: "免费开始，无需银行卡。付费计划提供更多每日用量：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元。",
-  hi: "मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान में रोज़ ज़्यादा उपयोग मिलता है: Plus $20, Pro $60 और Ultra $120 प्रति माह।",
-  tr: "Ücretsiz başlayın, kart gerekmez. Ücretli planlar daha fazla günlük kullanım verir: Plus ayda 20 $, Pro 60 $, Ultra 120 $.",
-  sw: "Anza bure, bila kadi. Mipango ya kulipia hutoa matumizi zaidi ya kila siku: Plus $20, Pro $60 na Ultra $120 kwa mwezi.",
-  so: "Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay bixiyaan isticmaal maalinle oo badan: Plus $20, Pro $60 iyo Ultra $120 bishii.",
+  en: "Free to start, no card. Paid plans let you add more bots: Plus $20, Pro $60 and Ultra $120 a month.",
+  ar: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر.",
+  fr: "Commencez gratuitement, sans carte. Les formules payantes permettent d'ajouter plus de bots : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois.",
+  es: "Empieza gratis, sin tarjeta. Los planes de pago permiten añadir más bots: Plus 20 $, Pro 60 $ y Ultra 120 $ al mes.",
+  pt: "Comece grátis, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
+  ru: "Начните бесплатно, без карты. Платные тарифы позволяют добавлять больше ботов: Plus — 20 $, Pro — 60 $, Ultra — 120 $ в месяц.",
+  de: "Kostenlos starten, ohne Karte. Bezahlte Pläne erlauben mehr Bots: Plus 20 $, Pro 60 $ und Ultra 120 $ pro Monat.",
+  nl: "Start gratis, zonder kaart. Betaalde plannen laten je meer bots toevoegen: Plus $20, Pro $60 en Ultra $120 per maand.",
+  it: "Inizia gratis, senza carta. I piani a pagamento permettono di aggiungere più bot: Plus 20 $, Pro 60 $ e Ultra 120 $ al mese.",
+  fa: "رایگان و بدون کارت شروع کنید. طرح‌های پولی امکان افزودن ربات‌های بیشتری می‌دهند: Plus ماهانه ۲۰ دلار، Pro ماهانه ۶۰ دلار و Ultra ماهانه ۱۲۰ دلار.",
+  zh: "免费开始，无需银行卡。付费计划可以添加更多机器人：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元。",
+  hi: "मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान में ज़्यादा बॉट जोड़ सकते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह।",
+  tr: "Ücretsiz başlayın, kart gerekmez. Ücretli planlar daha fazla bot eklemenizi sağlar: Plus ayda 20 $, Pro 60 $, Ultra 120 $.",
+  sw: "Anza bure, bila kadi. Mipango ya kulipia hukuruhusu kuongeza boti zaidi: Plus $20, Pro $60 na Ultra $120 kwa mwezi.",
+  so: "Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay kuu oggolaanayaan inaad ku darto botyo badan: Plus $20, Pro $60 iyo Ultra $120 bishii.",
 };
 /** Egypt's fixed local prices in words (Plus 350 / Pro 1,050 / Ultra 2,100 EGP). */
 const EGYPT_PRICING_TEXT: Record<string, string> = {

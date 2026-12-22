@@ -1,6 +1,6 @@
 import { userErrorText } from "@/lib/errors";
 /** Subscribe popup: Kashier Direct API (card / Vodafone Cash, EGP) on the web; on Android only Google Play's own sheet (no Ceyo card). */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/legacyClient";
@@ -18,6 +18,8 @@ import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
 import { toast } from "sonner";
 import { trackMetaEvent } from "@/lib/analytics/metaPixel";
+import { track } from "@/lib/observability/client";
+import { OBS_EVENTS } from "@/lib/observability/events";
 
 type PlayApi = { purchase?: (json: string) => void };
 declare global { interface Window { ceyoPlayPurchase?: (token: string) => void } }
@@ -55,6 +57,8 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const [check, setCheck] = useState<"" | "db" | "wallet" | "dodo">("");
   const [state, setState] = useState<"idle" | "loading" | "waiting" | "paid" | "error">("idle");
   const [error, setError] = useState("");
+  const paidTracked = useRef(false);
+  useEffect(() => { track(OBS_EVENTS.checkoutStarted, { tier, interval, gift }); }, [tier, interval, gift]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -87,6 +91,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   }, [tier, interval, androidBilling, gift, quoteAttempt]);
 
   const done = () => {
+    if (!paidTracked.current) { paidTracked.current = true; track(OBS_EVENTS.paymentCompleted, { tier, interval, gift, amount: quote?.amount, currency: quote?.currency }); }
     if (!gift) {
       window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
       if (!androidBilling) trackMetaEvent("Subscribe", { dedupeKey: orderId || `${tier}-${interval}`, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });

@@ -13,6 +13,8 @@ import { sortSessions } from "./chatOrder";
 import { HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 export { HISTORY_FIRST_PAGE, HISTORY_LIMIT, type HistoryCursor, type HistoryOptions } from "./historyPaging";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
+import { track, trackOnce } from "@/lib/observability/client";
+import { OBS_EVENTS } from "@/lib/observability/events";
 import { botWelcomeText, deterministicWelcomeId, groupWelcomeText, welcomeLanguage } from "./welcomeMessages";
 import { fetchWithTimeout, withTimeout } from "@/lib/chat/chatStability";
 import { expectedSavedReplyIds, isSavedReplyRow, nextWatchFailure, replyStartDecision } from "./liveReply";
@@ -357,6 +359,7 @@ async function addUserMessageOnce(sessionId: string, text: string, images: strin
         data = saved;
       } else fail(res.error);
     } else data = res.data;
+    if (!internal) trackOnce(OBS_EVENTS.firstTask, user);
   } catch (error) {
     if (claimed && running.get(sessionId) === claimed) running.delete(sessionId);
     // SLO: a failed send is measured (fail-soft; no content stored).
@@ -546,6 +549,7 @@ export const agentApi = {
     if (!guarded.error && Array.isArray(guarded.data) && guarded.data[0]) {
       const agent = toAgent({ ...guarded.data[0], look: agentInput(a).look, instructions: a.prompt, created_at: new Date().toISOString() }, null);
       await sendBotWelcome(user, agent, a.description);
+      track(OBS_EVENTS.botCreated, { source: "guarded" });
       return { agent };
     }
     if (guarded.error && /BOT_LIMIT|free plan/i.test(guarded.error.message)) {
@@ -564,6 +568,7 @@ export const agentApi = {
     if (error) fail(error);
     const agent = toAgent(data, null);
     await sendBotWelcome(user, agent, a.description);
+    track(OBS_EVENTS.botCreated, { source: "direct" });
     return { agent };
   },
   updateAgent: async (id: string, a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings; look?: { shape: string; hex: string } }) => {
@@ -571,7 +576,7 @@ export const agentApi = {
     const { data: current, error: readError } = await db.from("bots").select("look").eq("id", id).eq("owner_id", user).single();
     if (readError) fail(readError);
     const input = agentInput(a);
-    const { data, error } = await db.from("bots").update({ ...input, look: { ...current.look, ...input.look } }).eq("id", id).select("*").single();
+    const { data, error } = await db.from("bots").update({ ...input, look: { ...current.look, ...input.look } }).eq("id", id).eq("owner_id", user).select("*").single();
     if (error) fail(error);
     return { agent: toAgent(data, null) };
   },
@@ -583,7 +588,8 @@ export const agentApi = {
     if (error) fail(error);
   },
   deleteAgent: async (id: string) => {
-    const { error } = await db.from("bots").delete().eq("id", id);
+    const user = await uid();
+    const { error } = await db.from("bots").delete().eq("id", id).eq("owner_id", user);
     if (error) fail(error);
     return {};
   },
@@ -611,12 +617,14 @@ export const agentApi = {
     return { session: toSession(data) };
   },
   renameSession: async (id: string, title: string) => {
-    const { error } = await db.from("conversations").update({ title }).eq("id", id);
+    const user = await uid();
+    const { error } = await db.from("conversations").update({ title }).eq("id", id).eq("user_id", user);
     if (error) fail(error);
     return {};
   },
   deleteSession: async (id: string) => {
-    const { error } = await db.from("conversations").delete().eq("id", id);
+    const user = await uid();
+    const { error } = await db.from("conversations").delete().eq("id", id).eq("user_id", user);
     if (error) fail(error);
     return {};
   },

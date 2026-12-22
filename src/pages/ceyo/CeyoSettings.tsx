@@ -350,7 +350,7 @@ function Usage({ nav }: { nav: Nav }) {
   const used = usage.data && usage.data.tokenLimit > 0 ? Math.min(100, Math.round(usage.data.tokensToday / usage.data.tokenLimit * 100)) : 0;
   const title = paid ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan` : (ar ? "الباقة المجانية" : "Free plan");
   const perks = [
-    { en: "More daily usage for longer work", ar: "استخدام يومي أكبر لشغل أطول" },
+    { en: "More bots for longer work", ar: "بوتات أكتر لشغل أطول" },
     { en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
     { en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
     { en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
@@ -374,7 +374,7 @@ function Usage({ nav }: { nav: Nav }) {
       {paid ? (
         <button type="button" className="zu-manage" onClick={() => nav("/settings/subscription")}>{ar ? "إدارة الاشتراك" : "Manage subscription"}</button>
       ) : <>
-        <div className="zu-pitch"><h2>{ar ? "افتح أقوى ما في Ceyo" : "Unlock the best of Ceyo"}</h2><p>{ar ? "اشترك لحد يومي أعلى وبوتات أكتر" : "Subscribe for a higher daily limit and more bots"}</p></div>
+        <div className="zu-pitch"><h2>{ar ? "افتح أقوى ما في Ceyo" : "Unlock the best of Ceyo"}</h2><p>{ar ? "اشترك عشان تضيف بوتات أكتر" : "Subscribe to add more bots"}</p></div>
         <div className="zu-offer">
           <ul>{perks.map((f) => <li key={f.en}>{ar ? f.ar : f.en}</li>)}</ul>
           <button type="button" onClick={() => nav("/settings/plans")}>{ar ? "شوف الباقات" : "See plans"}</button>

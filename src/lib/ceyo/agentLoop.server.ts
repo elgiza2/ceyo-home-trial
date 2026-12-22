@@ -1137,7 +1137,8 @@ async function runLoopCore(
     ...(resume ? resume.messages : history)];
   let lastProvider: ProviderInfo | undefined;
   let traceStep = 0;
-  const noteProvider = (info: ProviderInfo) => { lastProvider = info; try { opts.onProvider?.(info); } catch { /* reporting only */ } traceStep += 1; void traceAgentStep({ conversationId: opts.conversationId, userId: opts.usageOwner, botId: opts.botId, provider: info.provider, model: info.model, step: traceStep, toolCount: allTools.length, status: "ok" }); };
+  let stepStartedAt = Date.now();
+  const noteProvider = (info: ProviderInfo) => { lastProvider = info; try { opts.onProvider?.(info); } catch { /* reporting only */ } traceStep += 1; void traceAgentStep({ conversationId: opts.conversationId, userId: opts.usageOwner, botId: opts.botId, provider: info.provider, model: info.model, step: traceStep, toolCount: allTools.length, latencyMs: Math.max(0, Date.now() - stepStartedAt), status: "ok" }); };
   // Step texts that preceded tool calls are progress notes: shown live,
   // never glued into the saved final answer (Phase 1).
   const progressTexts: string[] = [];
@@ -1552,6 +1553,7 @@ async function runLoopCore(
         }
         return pool;
       })();
+      stepStartedAt = Date.now();
       res = opts.chatModel
         ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined)
         : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);

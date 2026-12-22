@@ -17,8 +17,8 @@ import {
 } from "@/config/domains";
 
 describe("constants", () => {
-  it("DOMAINS maps the four surfaces", () => {
-    expect(DOMAINS).toEqual({ landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si" });
+  it("DOMAINS maps every surface", () => {
+    expect(DOMAINS).toEqual({ landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si", computer: "computer.ceyo.si" });
   });
   it("LANDING_HOSTS lists the landing hosts", () => {
     expect([...LANDING_HOSTS]).toEqual(["ceyo.si", "ceyo.app", "matra.ceyo.app"]);

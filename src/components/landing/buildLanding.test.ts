@@ -17,7 +17,7 @@ describe("LANDING_EXTRA", () => {
     expect(LANDING_EXTRA.ar.plansTitle).toBe("باقات لمشروعك الجاي");
     expect(LANDING_EXTRA.ar.month).toBe("/شهريًا");
   });
-  it.each(["plansTitle", "plansBody", "note", "month", "yearly", "monthly", "choose", "dailyTokens", "pricingEyebrow", "pricingBody", "inCountry", "countryBody", "title", "pricingTitle", "countryTitle", "desc", "elsewhere", "languages", "pricingMenu"])(
+  it.each(["plansTitle", "plansBody", "note", "month", "yearly", "monthly", "choose", "pricingEyebrow", "pricingBody", "inCountry", "countryBody", "title", "pricingTitle", "countryTitle", "desc", "elsewhere", "languages", "pricingMenu"])(
     "extra key %s exists in both languages",
     (k) => {
       expect(LANDING_EXTRA.en[k as keyof typeof LANDING_EXTRA.en].length).toBeGreaterThan(0);

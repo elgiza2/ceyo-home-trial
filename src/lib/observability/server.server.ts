@@ -43,6 +43,7 @@ export interface AgentStepTrace {
 export function langfuseBatch(trace: AgentStepTrace, now = new Date()) {
   const traceId = trace.conversationId || crypto.randomUUID();
   const ts = now.toISOString();
+  const started = new Date(now.getTime() - Math.max(0, trace.latencyMs || 0)).toISOString();
   const meta = sanitizeProps({
     provider: trace.provider,
     model: trace.model,
@@ -76,7 +77,7 @@ export function langfuseBatch(trace: AgentStepTrace, now = new Date()) {
           traceId,
           name: `${trace.provider}:${trace.model}`,
           model: trace.model,
-          startTime: ts,
+          startTime: started,
           endTime: ts,
           level: trace.status && trace.status !== "ok" ? "ERROR" : "DEFAULT",
           metadata: meta,

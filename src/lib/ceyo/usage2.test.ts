@@ -100,7 +100,7 @@ describe("usageMessageText", () => {
   });
   it("translates to Arabic", () => {
     expect(usageMessageText(DAILY_LIMIT_MESSAGE, true)).toBe(
-      "استخدمت توكنات النهارده كلها. الحد بيتجدد بكرة — اشترك لحد يومي أعلى.",
+      "استخدمت حد النهارده كله. الحد بيتجدد بكرة — وباقة Ultra بترفع الحد اليومي.",
     );
     expect(usageMessageText(NO_ACCESS_MESSAGE, true)).toBe(
       "انت على الباقة المجانية، من غير كارت.",

@@ -110,6 +110,17 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
   }
 }
 
+/** Fire a funnel event at most once per browser for a stable key
+ * (signup/first-task per account). Fail-soft like track(). */
+export function trackOnce(event: ObsEvent | string, key: string, props?: Record<string, unknown>) {
+  try {
+    const guard = `ceyo_obs_once_${event}:${key}`;
+    if (localStorage.getItem(guard) === "1") return;
+    localStorage.setItem(guard, "1");
+  } catch { /* storage unavailable: still record the event */ }
+  track(event, props);
+}
+
 /** Attach the signed-in user id (uuid only, never email/name). */
 export function identify(userId: string | null) {
   distinctId = userId && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null;

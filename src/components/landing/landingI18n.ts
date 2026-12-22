@@ -129,7 +129,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "¿Es gratis?",
-     "a": "Sí — el plan gratuito te da tokens al día con un bot, sin tarjeta. Los planes de pago suben el límite diario: Plus a $20 al mes te da tokens al día, Pro a $60 te da y Ultra a $120 te da ."
+     "a": "Sí — empieza gratis con un bot, sin tarjeta. Los planes de pago permiten añadir más bots: Plus $20, Pro $60 y Ultra $120 al mes."
     },
     {
      "q": "¿Puede manejar un proyecto completo?",
@@ -143,21 +143,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planes para tu próximo proyecto",
-   "plansBody": "El plan gratuito te da tokens al día con un bot, sin tarjeta. Los planes de pago suben el límite diario: Plus , Pro y Ultra tokens al día.",
+   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los planes de pago permiten añadir más bots: Plus $20, Pro $60 y Ultra $120 al mes.",
    "note": "Precios en USD. La moneda local y los métodos de pago se muestran al finalizar la compra. Todos los planes también están disponibles con pago anual.",
    "month": "/mes",
    "yearly": "o ${p}/año, facturación anual",
    "monthly": "Facturación mensual",
    "choose": "Empezar gratis",
-   "dailyTokens": "{n} tokens al día",
+   "dailyTokens": "",
    "pricingEyebrow": "Planes y plan gratuito",
-   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis: tokens al día, sin tarjeta.",
+   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis, sin tarjeta.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots personales de IA para personas y equipos en {c}. Cada bot tiene su propio equipo de cómputo en la nube, navega por la web, escribe código y sigue trabajando mientras tu teléfono está apagado.",
    "title": "Ceyo — Tus bots personales y chats de grupo",
    "pricingTitle": "Precios de Ceyo — Planes y plan gratuito",
    "countryTitle": "Ceyo en {c} — Bots y agentes de IA personales",
-   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados, 1,000+ conexiones de aplicaciones y llamadas. Plan gratuito: tokens al día, sin tarjeta.",
+   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados, 1,000+ conexiones de aplicaciones y llamadas. Empieza gratis, sin tarjeta.",
    "elsewhere": "Ceyo en todo el mundo",
    "languages": "Idiomas",
    "pricingMenu": "Precios"
@@ -499,7 +499,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "É grátis?",
-     "a": "Sim — o plano gratuito dá tokens por dia com um robô, sem cartão. Os planos pagos aumentam o limite diário: Plus a $20 por mês dá tokens por dia, Pro a $60 dá e Ultra a $120 dá ."
+     "a": "Sim — comece grátis com um robô, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês."
     },
     {
      "q": "Ele consegue lidar com um projeto inteiro?",
@@ -513,21 +513,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planos para o seu próximo projeto",
-   "plansBody": "O plano gratuito dá tokens por dia com um robô, sem cartão. Os planos pagos aumentam o limite diário: Plus , Pro e Ultra tokens por dia.",
+   "plansBody": "Comece grátis com um robô, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
    "note": "Preços em USD. A moeda local e os métodos de pagamento são exibidos no checkout. Todos os planos também estão disponíveis com cobrança anual.",
    "month": "/mês",
    "yearly": "ou ${p}/ano, cobrado anualmente",
    "monthly": "Cobrado mensalmente",
    "choose": "Começar grátis",
-   "dailyTokens": "{n} tokens por dia",
+   "dailyTokens": "",
    "pricingEyebrow": "Planos e plano grátis",
-   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis: tokens por dia, sem cartão.",
+   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis, sem cartão.",
    "inCountry": "Ceyo em {c}",
    "countryBody": "Robôs de IA pessoais para pessoas e times em {c}. Cada robô tem seu próprio computador em nuvem, navega na web, escreve código e continua trabalhando enquanto seu celular está desligado.",
    "title": "Ceyo — Seus robôs pessoais e chats de grupo",
    "pricingTitle": "Preços do Ceyo — Planos e plano grátis",
    "countryTitle": "Ceyo em {c} — Robôs e agentes de IA pessoais",
-   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas, 1,000+ conexões de apps e chamadas. Plano grátis: tokens por dia, sem cartão.",
+   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas, 1,000+ conexões de apps e chamadas. Comece grátis, sem cartão.",
    "elsewhere": "Ceyo pelo mundo",
    "languages": "Idiomas",
    "pricingMenu": "Preços"

@@ -44,6 +44,7 @@ const publish = (event: AuthChangeEvent | "INITIAL", session: Session | null) =>
   }
   try { syncReferral(session); } catch { /* referral must never block auth */ }
   try { syncPageStateOwner(state.userId, session?.user?.id ?? null); } catch { /* cache sync must never block auth */ }
+  try { void import("@/lib/observability/client").then((m) => m.identify(session?.user?.id ?? null)).catch(() => undefined); } catch { /* analytics must never block auth */ }
   state = { authenticated: !!session, resolved: true, userId: session?.user?.id ?? null };
   // One throwing listener must not stop the rest (or Supabase's callback):
   // a single bad subscriber previously froze auth state app-wide.

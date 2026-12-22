@@ -383,3 +383,21 @@
   Vercel project, desktop_* tables confirmed in Supabase, and the
   Windows exe rebuilt from ceyo-desktop-agent/electron (bridge app,
   opens computer.ceyo.si) replacing the wrapper-only 1.0.1.
+- Dec 22, 2026 fix-review-fix loop: Hostinger SMTP moved off worker-mailer
+  (its `cloudflare:sockets` import broke the Vercel build) to a Node
+  net/tls sender (`src/lib/email-templates/smtp.server.ts`); both
+  `VERCEL=1 vite build` and the default Lovable/Cloudflare build now pass
+  locally. Public copy no longer claims paid plans raise the daily limit
+  (Free=Plus=Pro cap today; only Ultra raises it — paid plans unlock more
+  bots), token numbers were removed from the subscribe-gate prompt, the
+  dead $7/$15 pricingData catalogue became a shim over plans.ts, and
+  siteKnowledge.md was rewritten to current facts. Observability funnel
+  events are wired (signup_completed, first_task, bot_created,
+  checkout_started, payment_completed), identify() runs on auth changes,
+  Langfuse traces carry step latency, and CSP allows api.mixpanel.com.
+  Android deep links dropped the lovable.app host (web.ceyo.si instead;
+  autoVerify stays off until assetlinks.json is published). Verified
+  locally: tsc clean; payments/landing/countries/observability/billing
+  suites 864/864. NOT live until published and re-verified on the domains;
+  Mixpanel/Langfuse keys, Supabase email config, computer.ceyo.si DNS and
+  real payment/device proofs remain open.
