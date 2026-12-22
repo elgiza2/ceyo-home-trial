@@ -242,13 +242,24 @@ const distribute = (keys: CerebrasKey[], primaryGroup?: string) =>
     primaryGroup,
   });
 
-/** Cooling candidates kept as a bounded last-resort tail (soonest first). */
-const COOLING_TAIL_MAX = 3;
+/** Cooling candidates kept as a bounded last-resort tail. Diverse by
+ *  provider first (one key per provider, soonest expiry first): the old
+ *  flat 3 soonest could be three keys of one dead provider while a
+ *  fourth provider that had already recovered was never probed. */
+const COOLING_TAIL_MAX = 8;
 function withCoolingTail(ordered: CerebrasKey[]): CerebrasKey[] {
   const now = Date.now();
   const ready = ordered.filter((k) => healthBucket(k, now) < 2);
-  const cooling = ordered.filter((k) => healthBucket(k, now) === 2).slice(0, COOLING_TAIL_MAX);
-  return [...ready, ...cooling];
+  const cooling = ordered.filter((k) => healthBucket(k, now) === 2);
+  const seenGroups = new Set<string>();
+  const diverse: CerebrasKey[] = [];
+  const rest: CerebrasKey[] = [];
+  for (const k of cooling) {
+    const g = groupOf(k);
+    if (seenGroups.has(g)) rest.push(k);
+    else { seenGroups.add(g); diverse.push(k); }
+  }
+  return [...ready, ...[...diverse, ...rest].slice(0, COOLING_TAIL_MAX)];
 }
 
 type PoolRow = Record<string, unknown>;
@@ -314,10 +325,13 @@ export async function getFreeProviderKeys(
     // tried because a pool row exists.
     const configured = [...new Set([...envKeys(p.env), ...(EXTRA_TOKEN_ENVS[p.name] ?? []).flatMap((name) => envKeys(name))])];
     const keylessOff = process.env.CEYO_DISABLE_KEYLESS === "1" || process.env[`${p.name.toUpperCase()}_DISABLE`] === "1";
-    const effective = configured.length || seen.size || !p.keyless || keylessOff ? configured : ["unused"];
+    // The anonymous lane is the last line of defence: keep it as a
+    // candidate even when a configured key exists — that key dying or
+    // cooling is exactly when the keyless lane is needed.
+    const effective = p.keyless && !keylessOff ? [...configured, "unused"] : configured;
     effective.forEach((api_key, i) => {
       if (seen.has(api_key)) return;
-      const id = i ? `env-${p.name}-${i + 1}` : `env-${p.name}`;
+      const id = api_key === "unused" ? `env-${p.name}-keyless` : i ? `env-${p.name}-${i + 1}` : `env-${p.name}`;
       out.push({ id, table: "env", api_key, failure_count: 0, ...base, ...envKeyHealth(id) });
     });
   }

@@ -7,11 +7,11 @@ import { providerTier } from "../models/modelRouter";
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("provider speed order", () => {
-  it("CoArena primary, fallback lanes after; keyless stays last", () => {
+  it("fastest healthy lanes lead after Meta; keyless stays last", () => {
     expect(providerTier("meta")).toBeLessThan(providerTier("groq"));
     expect(providerTier("groq")).toBeLessThan(providerTier("gemini"));
     expect(providerTier("gemini")).toBeLessThan(providerTier("cerebras"));
-    expect(providerTier("coarena")).toBeLessThan(providerTier("meta"));
+    expect(providerTier("cerebras")).toBeLessThan(providerTier("coarena"));
     expect(providerTier("megsy")).toBeLessThan(providerTier("kilo"));
     expect(providerTier("pollinations")).toBeGreaterThan(providerTier("llm7"));
   });
@@ -19,14 +19,14 @@ describe("provider speed order", () => {
 
 describe("first-byte budgets", () => {
   it("streaming attempts are tight, non-streaming keeps the long ceiling", () => {
-    expect(providerFetchTimeoutMs("groq", true)).toBe(12_000);
-    expect(providerFetchTimeoutMs("gemini", true)).toBe(12_000);
-    expect(providerFetchTimeoutMs("cerebras", true)).toBe(12_000);
-    expect(providerFetchTimeoutMs("meta", true)).toBe(15_000);
-    expect(providerFetchTimeoutMs("pollinations", true)).toBe(20_000);
-    expect(providerFetchTimeoutMs("openrouter", true)).toBe(15_000);
+    expect(providerFetchTimeoutMs("groq", true)).toBe(20_000);
+    expect(providerFetchTimeoutMs("gemini", true)).toBe(20_000);
+    expect(providerFetchTimeoutMs("cerebras", true)).toBe(20_000);
+    expect(providerFetchTimeoutMs("meta", true)).toBe(25_000);
+    expect(providerFetchTimeoutMs("pollinations", true)).toBe(25_000);
+    expect(providerFetchTimeoutMs("openrouter", true)).toBe(20_000);
     expect(providerFetchTimeoutMs("groq", false)).toBe(60_000);
-    expect(providerFetchTimeoutMs("unknown-lane", true)).toBe(15_000);
+    expect(providerFetchTimeoutMs("unknown-lane", true)).toBe(20_000);
   });
 
   it("a 5xx rotates to the next provider instead of trying its next model", async () => {

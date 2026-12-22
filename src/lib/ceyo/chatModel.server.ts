@@ -68,6 +68,7 @@ export async function chatModelResponse(
   toolChoice?: { type: "function"; function: { name: string } },
   onProvider?: (info: ProviderInfo) => void,
   excludeProviders?: ReadonlySet<string>,
+  maxTokens?: number,
 ): Promise<Response> {
   // Never let one odd stored message kill the whole reply: drop/coerce
   // anything the strict schema rejects instead of throwing before any
@@ -128,7 +129,7 @@ export async function chatModelResponse(
       tools: parsedTools,
       ...(toolChoice && parsedTools.some((t) => t.function.name === toolChoice.function.name) ? { tool_choice: toolChoice } : {}),
       stream: true,
-      max_tokens: 8192,
+      max_tokens: maxTokens ?? 8192,
       // Agent turns plan multi-step work; "low" produced shallow, manual-instruction answers.
       reasoning_effort: "medium",
     },

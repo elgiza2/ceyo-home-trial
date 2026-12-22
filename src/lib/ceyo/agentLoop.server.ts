@@ -371,9 +371,12 @@ function withoutProviderExtras(body: string, providerName?: string): string {
     const sentTools = Array.isArray(tools) && tools.length ? (providerName === "gemini" || providerName === "meta" ? geminiTools(tools) : tools) : undefined;
     // Keyless last-resort lanes cap output far below the agent's 8192 and
     // reject the request outright above their ceiling.
-    const cappedMaxTokens = providerName === "pollinations" || providerName === "llm7" || providerName === "kilo"
-      ? Math.min(typeof max_tokens === "number" ? max_tokens : 4096, 4096)
-      : max_tokens;
+    // Compat lanes cap output far below the agent's 8192 (Cloudflare
+    // Workers AI rejects >4096 outright, keyless lanes far less) and a
+    // 400 there used to burn the whole rotation. Meta/Gemini keep 8192.
+    const cappedMaxTokens = providerName === "meta" || providerName === "gemini"
+      ? max_tokens
+      : Math.min(typeof max_tokens === "number" ? max_tokens : 4096, 4096);
     return JSON.stringify({ model, messages, tools: sentTools, stream, temperature, max_tokens: cappedMaxTokens, tool_choice, ...(keepReasoning ? { reasoning_effort } : {}) });
   } catch { return body; }
 }
@@ -472,6 +475,10 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
   // backoff+jitter, so a dead pool pauses the reply instead of hanging it.
   let networkRounds = 0;
   const providersTried: string[] = [];
+  // Candidates actually attempted: rate-limit jumps skip same-provider
+  // keys, and those skipped keys must still be probed before giving up.
+  const triedKeyIdx = new Set<number>();
+  const firstUntried = () => keys.findIndex((_, i) => !triedKeyIdx.has(i));
   let lastStatus: number | undefined;
   const noteTried = (name: string) => { if (!providersTried.includes(name)) providersTried.push(name); };
   const soonestRetryMs = () => {
@@ -490,6 +497,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // pool spins through every key at up to 60s each before any error.
     if (Date.now() - callStartedAt > CEREBRAS_CALL_MAX_MS) throw allDown(`Provider rotation exceeded the ${CEREBRAS_CALL_MAX_MS}ms call budget (tried: ${providersTried.join(", ") || "none"})`);
     const key = keys[keyCursor];
+    triedKeyIdx.add(keyCursor);
     const credential = typeof key === "string" ? key : key.api_key;
     // CoArena and the free OpenAI-compatible providers share one path: own URL, own model chain, move on when busy.
     const compat = typeof key !== "string" && key.provider === "compat";
@@ -499,7 +507,12 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     noteTried(compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras");
     let res: Response;
     const providerName = compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras";
-    const fetchCtl = fetchSignal(signal, providerFetchTimeoutMs(providerName, streaming));
+    // Budget-aware attempt timeout: a few hung lanes must not eat the
+    // whole 240s call budget before the last-resort lanes are reached.
+    const remainingMs = CEREBRAS_CALL_MAX_MS - (Date.now() - callStartedAt);
+    const untriedCount = keys.length - triedKeyIdx.size;
+    const attemptMs = Math.max(8_000, Math.min(providerFetchTimeoutMs(providerName, streaming), Math.floor(remainingMs / (untriedCount + 1)) || 8_000));
+    const fetchCtl = fetchSignal(signal, attemptMs);
     try {
       res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: variantBody(providerName, compat, coarena, coarena ? models[modelCursor] : cerebrasChain[cerebrasModelCursor]) });
     } catch (error) {
@@ -514,6 +527,8 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
       // model on the same hung provider only adds another timeout. Rotate
       // straight to the next candidate.
       if (keyCursor + 1 < keys.length) { keyCursor++; modelCursor = 0; cerebrasModelCursor = 0; continue; }
+      const untriedNet = firstUntried();
+      if (untriedNet >= 0) { keyCursor = untriedNet; modelCursor = 0; cerebrasModelCursor = 0; continue; }
       if (networkRounds >= 2) throw allDown(`Network failure on every provider (tried: ${providersTried.join(", ")})`);
       networkRounds++;
       await sleep(retryBackoffMs(networkRounds), signal);
@@ -549,9 +564,12 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // 429/402 on one model often still answers on the next. A rejected key
     // (401/403) fails every model, and a 5xx is provider-wide: both rotate
     // straight to the next provider instead of burning another attempt here.
-    const advanceModel = coarena && modelCursor + 1 < models.length && failure !== "invalid_key"
-      && failure !== "temporary"
-      && (failure !== "request_error" || res.status === 404 || modelError);
+    const advanceModel = coarena && modelCursor + 1 < models.length
+      && ((failure !== "invalid_key" && failure !== "temporary"
+        && (failure !== "request_error" || res.status === 404 || modelError))
+        // A model-shaped 403/5xx (e.g. Ember-only outage) still tries
+        // the next model on the same key (Spark) before leaving Meta.
+        || modelError);
     // 402 insufficient_quota can be per-model (paid model, free account):
     // try the other Cerebras model on this key before abandoning it.
     const advanceCerebrasModel = !coarena && cerebrasModelCursor + 1 < cerebrasChain.length
@@ -591,12 +609,31 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // clear, diagnosable error instead of a bare 402 the caller genericizes.
     // (One visible fallback key + inaccessible pool used to die exactly here.)
     if (failure === "exhausted" || failure === "invalid_key") {
+      const untriedAuth = firstUntried();
+      if (untriedAuth >= 0) {
+        await res.body?.cancel().catch(() => {});
+        keyCursor = untriedAuth; modelCursor = 0; cerebrasModelCursor = 0;
+        continue;
+      }
       await res.body?.cancel().catch(() => {});
       throw allDown(failure === "exhausted"
         ? `Provider quota exhausted on all ${keys.length} available key(s) — rotating providers/keys did not help. [provider ${res.status}: ${detail.slice(0, 160) || "insufficient_quota"}]`
         : `Provider rejected all ${keys.length} available key(s). [provider ${res.status}: ${detail.slice(0, 160)}]`);
     }
-    if (failure !== "rate_limit" && failure !== "temporary") return res;
+    if (failure !== "rate_limit" && failure !== "temporary") {
+      // A request-shaped rejection (400/409/413/422…) from ONE lane says
+      // nothing about the others: Cerebras sits mid-rotation, and
+      // returning its 400 here killed replies while Mistral/GitHub/
+      // keyless fallbacks behind it were never tried. Rotate until
+      // every candidate has actually been attempted.
+      const nextIdx = keyCursor + 1 < keys.length ? keyCursor + 1 : firstUntried();
+      if (nextIdx >= 0) {
+        await res.body?.cancel().catch(() => {});
+        keyCursor = nextIdx; modelCursor = 0; cerebrasModelCursor = 0;
+        continue;
+      }
+      return res;
+    }
     // Rate-limited or down (429/5xx): jump to the next *different* provider
     // (e.g. Cerebras → Gemini) instead of waiting out Retry-After while a
     // healthy fallback sits later in the pool. Same-provider keys are never
@@ -615,7 +652,11 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // Bounded wait: provider Retry-After when given, else exponential
     // backoff with jitter; the total never exceeds maxWaitMs.
     const wait = Math.min(after ? after * 1000 + 250 : retryBackoffMs(attempt), 30_000);
-    if (waited + wait > maxWaitMs) throw allDown(`Every provider is rate-limited or down (tried: ${providersTried.join(", ")}; last status ${res.status})`);
+    if (waited + wait > maxWaitMs) {
+      const untriedWait = firstUntried();
+      if (untriedWait >= 0) { keyCursor = untriedWait; modelCursor = 0; cerebrasModelCursor = 0; continue; }
+      throw allDown(`Every provider is rate-limited or down (tried: ${providersTried.join(", ")}; last status ${res.status})`);
+    }
     waited += wait;
     await sleep(wait, signal);
   }
@@ -1399,6 +1440,14 @@ async function runLoopCore(
   // provider will not accept): degrade tools full -> core -> none so the
   // chat still answers instead of dying on every message.
   let toolsDegraded = 0;
+  // All-providers-down gets ONE degraded retry before the paused update:
+  // tool-free, hard-compacted, trimmed system, smaller output budget.
+  // The full agent request (huge system + dozens of tool schemas +
+  // 8192 max_tokens) is exactly what rate-limited/small-context lanes
+  // reject; the light request is what they can still answer. Without
+  // this, plain chat showed "حصل عطل مؤقت… وهكمّل" and then never
+  // actually continued — a promise with no retry behind it.
+  let degradedDownRetry = false;
   for (let step = 0; step < maxSteps; step++) {
     signal.throwIfAborted();
     // Slice boundary: pause with a checkpoint instead of forcing a final
@@ -1502,8 +1551,8 @@ async function runLoopCore(
         return pool;
       })();
       res = opts.chatModel
-        ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders)
-        : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
+        ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined)
+        : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
       if (!res.ok || !res.body) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
         console.error(`[agentLoop] provider ${res.status} step ${step} toolsUsed ${toolsUsed}: ${detail}`);
@@ -1572,6 +1621,19 @@ async function runLoopCore(
         if (thisStepVerifies && verifyDraft) return verifyDraftFallback();
         console.warn("[agentLoop] all providers down:", error.message);
         if (slice) throw error;
+        if (!degradedDownRetry && step <= 1) {
+          degradedDownRetry = true;
+          toolsDegraded = 2;
+          compactMessages(messages, 12_000, 2);
+          if (typeof messages[0]?.content === "string" && messages[0].content.length > 8000) {
+            messages[0] = { role: "system", content: messages[0].content.slice(0, 8000) };
+          }
+          modelShift++;
+          console.warn("[agentLoop] all providers down on the full request; one degraded tool-free retry");
+          await new Promise((r) => setTimeout(r, 3000));
+          step--;
+          continue;
+        }
         if (queueFinalizationRetry()) { step--; continue; }
         const salvaged = salvageOutcome();
         if (salvaged) return salvaged;

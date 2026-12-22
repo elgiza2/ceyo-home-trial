@@ -171,7 +171,10 @@ async function streamCerebras(
       const detail = (await resp.text().catch(() => "")).slice(0, 400);
       const retryAfter = Number(resp.headers.get("retry-after") || "") || undefined;
       void markCerebrasFailure(key, resp.status, detail || `upstream_${resp.status}`, retryAfter).catch(() => {});
-      if (resp.status === 400 && (!key.provider || key.provider === "cerebras")) return null; // malformed for Cerebras — let the fallback try
+      // A request-shaped rejection from ONE lane (Cerebras sits
+      // mid-rotation) must rotate to the remaining compat fallbacks,
+      // not abort the whole rotation to the slower pool.
+      if (resp.status === 400 || resp.status === 409 || resp.status === 413 || resp.status === 422) break;
       // A rejected key fails every model on it: move to the next provider.
       if (resp.status === 401 || resp.status === 403) break;
     }

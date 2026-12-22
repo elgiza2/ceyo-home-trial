@@ -139,6 +139,34 @@ describe("all providers down mid-request", () => {
     expect(down.userMessage("اعملي موقع", true)).toContain("هكمّله لوحدي");
   });
 
+  it("Cerebras 400 rotates to the compat fallbacks behind it instead of returning", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response("bad tool schema", { status: 400 }))
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    const res = await cerebrasRequest(["cb1", gemini], JSON.stringify({ model: "qwen-3.8-27b", messages: [], tools: [{ type: "function", function: { name: "x" } }], stream: true, max_tokens: 8192 }), new AbortController().signal);
+    expect(res.status).toBe(200);
+    expect(fetcher.mock.calls.map((c) => c[0])).toEqual(["https://api.cerebras.ai/v1/chat/completions", "https://gemini.test/chat"]);
+  });
+
+  it("compat 409 rotates to the next provider instead of returning", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response("conflict", { status: 409 }))
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    const res = await cerebrasRequest([gemini, groq], JSON.stringify({ model: "x", messages: [], stream: true }), new AbortController().signal);
+    expect(res.status).toBe(200);
+    expect(fetcher.mock.calls.at(-1)![0]).toBe("https://groq.test/chat");
+  });
+
+  it("compat lanes get max_tokens capped at 4096 (Cloudflare/keyless reject 8192)", async () => {
+    const cloudflare: CerebrasKey = { id: "env-cloudflare", table: "env", api_key: "cf", failure_count: 0, provider: "compat", name: "cloudflare", url: "https://cf.test/chat", models: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"] };
+    const fetcher = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    await cerebrasRequest([cloudflare], JSON.stringify({ model: "x", messages: [], stream: true, max_tokens: 8192 }), new AbortController().signal);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).max_tokens).toBe(4096);
+  });
+
   it("no configured keys is all-providers-down, not a technical crash", async () => {
     const error = await cerebrasRequest([], "{}", new AbortController().signal).catch((e: unknown) => e);
     expect(isAllProvidersDown(error)).toBe(true);

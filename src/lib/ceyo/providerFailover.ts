@@ -76,43 +76,47 @@ export function cooldownMsForStatus(
  * when headers arrive, so this bounds time-to-first-token: a provider
  * that has not started answering within its budget is abandoned for the
  * next candidate instead of stalling the reply (the old flat 60s let one
- * hung provider eat a minute before fallback even started). Fast lanes
- * get the tightest budget; slow last-resort lanes get more room because
- * nothing better is behind them. Non-streaming requests only resolve
+ * hung provider eat a minute before fallback even started). Budgets are
+ * deliberately not razor-tight: under marketing load a healthy lane
+ * queueing 13-20s to first byte was aborted, marked failed (503
+ * cooldown) and rotated away from, until every lane had been poisoned
+ * the same way and the reply died as "temporary outage". Meta/Ember
+ * reasons before answering, so it gets the most room. Non-streaming
+ * requests only resolve
  * after the whole answer is generated, so they keep the long budget.
  */
 export const PROVIDER_FIRST_BYTE_MS: Record<string, number> = {
-  groq: 12_000,
-  gemini: 12_000,
-  cerebras: 12_000,
-  meta: 15_000,
-  coarena: 15_000,
-  mistral: 15_000,
-  zai: 15_000,
-  megsy: 15_000,
+  groq: 20_000,
+  gemini: 20_000,
+  cerebras: 20_000,
+  meta: 25_000,
+  coarena: 20_000,
+  mistral: 20_000,
+  zai: 20_000,
+  megsy: 20_000,
   // Slow / last-resort lanes: headers that have not arrived in 15s mean a
   // queued or hung gateway, and a healthy fallback sits behind them —
   // waiting 20-30s here was pure first-token latency. Pollinations (the
   // very last keyless lane, heavily rate-limited) keeps a little more.
-  cloudflare: 15_000,
-  github: 15_000,
-  openrouter: 15_000,
-  deepseek: 15_000,
-  openai: 15_000,
-  xai: 15_000,
-  together: 15_000,
-  fireworks: 15_000,
-  sambanova: 15_000,
-  nvidia: 15_000,
-  huggingface: 15_000,
-  kilo: 15_000,
-  llm7: 15_000,
-  pollinations: 20_000,
+  cloudflare: 20_000,
+  github: 20_000,
+  openrouter: 20_000,
+  deepseek: 20_000,
+  openai: 20_000,
+  xai: 20_000,
+  together: 20_000,
+  fireworks: 20_000,
+  sambanova: 20_000,
+  nvidia: 20_000,
+  huggingface: 20_000,
+  kilo: 20_000,
+  llm7: 20_000,
+  pollinations: 25_000,
 };
 export const NON_STREAM_FETCH_TIMEOUT_MS = 60_000;
 export function providerFetchTimeoutMs(providerName: string, streaming: boolean): number {
   if (!streaming) return NON_STREAM_FETCH_TIMEOUT_MS;
-  return PROVIDER_FIRST_BYTE_MS[providerName] ?? 15_000;
+  return PROVIDER_FIRST_BYTE_MS[providerName] ?? 20_000;
 }
 
 /** Bounded exponential backoff with jitter for in-request retries. */
@@ -234,11 +238,14 @@ export function allProvidersDownMessage(
   if (arabic) {
     return opts.continuing
       ? "حصل عطل مؤقت، طلبك محفوظ وهكمّله لوحدي — مش محتاج تبعته تاني."
-      : "حصل عطل مؤقت، رسالتك محفوظة وهكمّل معاك من نفس النقطة.";
+      // Plain chat has no scheduled retry behind this message (only
+      // background slices requeue), so it must ask for the retry
+      // instead of promising an automatic continuation that never comes.
+      : "حصل عطل مؤقت، رسالتك محفوظة — ابعت «كمل» وهكمّل معاك من نفس النقطة.";
   }
   return opts.continuing
     ? "Temporary hiccup — your request is saved and I'll continue it on my own, no need to send it again."
-    : "Temporary hiccup — your message is saved and I'll pick up right where we left off.";
+    : "Temporary hiccup — your message is saved. Send \"continue\" and I'll pick up right where we left off.";
 }
 
 export interface AllProvidersDownInfo {
