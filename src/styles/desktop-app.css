@@ -3,16 +3,32 @@
 .ceyo-desktop-rail, .ceyo-desktop-welcome { display:none; }
 .ceyo-app-screen { min-width:0; }
 @media (min-width: 1024px) {
-  .ceyo-app-frame[data-desktop-enabled] { display:grid; grid-template-columns:184px minmax(0,1fr); height:100dvh; overflow:hidden; background:var(--desktop-bg); }
-  .ceyo-app-frame[data-desktop-enabled][data-compact] { grid-template-columns:68px minmax(0,1fr); }
+  .ceyo-app-frame[data-desktop-enabled] { display:grid; grid-template-columns:240px minmax(0,1fr); height:100dvh; overflow:hidden; background:var(--desktop-bg); transition:grid-template-columns .28s cubic-bezier(.22,1,.36,1); }
+  .ceyo-app-frame[data-desktop-enabled][data-compact] { grid-template-columns:76px minmax(0,1fr); }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-app-screen { position:relative; height:100dvh; overflow:auto; contain:layout; }
-  .ceyo-desktop-rail { display:flex; flex-direction:column; min-height:0; padding:20px 12px; border-right:1px solid var(--desktop-line); color:var(--desktop-ink); background:var(--desktop-bg); }
-  .ceyo-desktop-rail .ceyo-desktop-brand { justify-content:flex-start; gap:12px; height:48px; padding:10px; margin-bottom:32px; color:var(--desktop-ink); font-size:22px; letter-spacing:0; }
-  .ceyo-desktop-links { display:grid; gap:6px; }
-  .ceyo-desktop-rail .ceyo-desktop-link, .ceyo-desktop-rail .ceyo-desktop-collapse { justify-content:flex-start; gap:12px; height:44px; padding:10px; background:transparent; color:var(--desktop-muted); border-radius:6px; }
-  .ceyo-desktop-rail .ceyo-desktop-link:hover, .ceyo-desktop-rail .ceyo-desktop-link[aria-current] { background:var(--desktop-surface); color:var(--desktop-ink); }
+  .ceyo-desktop-rail { display:flex; flex-direction:column; min-height:0; padding:22px 14px 16px; border-right:1px solid var(--desktop-line); color:var(--desktop-ink); background:linear-gradient(180deg, var(--desktop-surface) 0%, var(--desktop-bg) 46%); overflow:hidden; }
+  .ceyo-desktop-rail .ceyo-desktop-brand { justify-content:flex-start; gap:11px; height:44px; padding:6px 10px; margin:0 0 34px; color:var(--desktop-ink); font-size:20px; letter-spacing:-.01em; border-radius:12px; background:transparent; box-shadow:none; }
+  .ceyo-desktop-rail .ceyo-desktop-brand:hover { background:var(--desktop-surface-hover); }
+  .ceyo-desktop-brand-mark { width:30px; height:30px; flex:none; border-radius:9px; }
+  .ceyo-desktop-section { margin:0 12px 10px; color:var(--desktop-muted); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; }
+  .ceyo-desktop-links { display:grid; gap:4px; }
+  .ceyo-desktop-rail .ceyo-desktop-link, .ceyo-desktop-rail .ceyo-desktop-collapse { position:relative; justify-content:flex-start; gap:12px; height:46px; padding:7px 10px; background:transparent; color:var(--desktop-muted); border:1px solid transparent; border-radius:12px; font-size:14.5px; font-weight:500; box-shadow:none; transition:background-color .16s ease, color .16s ease, transform .16s ease; }
+  .ceyo-desktop-link-icon { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:9px; background:transparent; transition:background-color .16s ease, color .16s ease; }
+  .ceyo-desktop-link-label { white-space:nowrap; }
+  .ceyo-desktop-rail .ceyo-desktop-link:hover, .ceyo-desktop-rail .ceyo-desktop-collapse:hover { background:var(--desktop-surface-hover); color:var(--desktop-ink); }
+  .ceyo-desktop-rail .ceyo-desktop-link:active, .ceyo-desktop-rail .ceyo-desktop-collapse:active { transform:scale(.985); }
+  .ceyo-desktop-rail .ceyo-desktop-link[data-selected] { background:var(--desktop-surface-hover); border-color:var(--desktop-line); color:var(--desktop-ink); font-weight:600; }
+  .ceyo-desktop-rail .ceyo-desktop-link[data-selected] .ceyo-desktop-link-icon { background:linear-gradient(135deg,#ff5a3c,#ff8a00); color:#fff; }
+  .ceyo-desktop-rail .ceyo-desktop-link:focus-visible, .ceyo-desktop-rail .ceyo-desktop-collapse:focus-visible, .ceyo-desktop-rail .ceyo-desktop-brand:focus-visible { outline:2px solid #ff7a1a; outline-offset:2px; }
   .ceyo-desktop-rail .ceyo-desktop-collapse { margin-top:auto; }
-  [data-compact] .ceyo-desktop-rail span { display:none; }
+  [data-compact] .ceyo-desktop-rail { padding-inline:12px; align-items:center; }
+  [data-compact] .ceyo-desktop-rail .ceyo-desktop-brand { justify-content:center; padding-inline:6px; }
+  [data-compact] .ceyo-desktop-rail .ceyo-desktop-brand > *:not(.ceyo-desktop-brand-mark),
+  [data-compact] .ceyo-desktop-section,
+  [data-compact] .ceyo-desktop-link-label { display:none; }
+  [data-compact] .ceyo-desktop-links { width:100%; }
+  [data-compact] .ceyo-desktop-rail .ceyo-desktop-link, [data-compact] .ceyo-desktop-rail .ceyo-desktop-collapse { justify-content:center; padding-inline:7px; }
+  @media (prefers-reduced-motion: reduce) { .ceyo-app-frame[data-desktop-enabled], .ceyo-desktop-rail .ceyo-desktop-link, .ceyo-desktop-rail .ceyo-desktop-collapse { transition:none; } }
   .ceyo-app-frame .agent-hub { grid-template-columns:300px minmax(0,1fr); height:100dvh; animation:none!important; --hub-bg:var(--desktop-bg); }
   .ceyo-app-frame .hub-home { background:var(--desktop-bg); }
   .ceyo-app-frame .hub-home-header { min-height:72px; padding:16px; }

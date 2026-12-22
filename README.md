@@ -2,6 +2,34 @@
 
 ## Current work (Dec 22, 2026)
 
+- Desktop sidebar redesign (Dec 22, 2026, local only, not published):
+  the >=1024px rail is now 240px (76px compact, persisted), official
+  BrandLogo instead of a generic Bot icon, Menu section label, 46px
+  items with icon tiles, red-orange gradient tile on the selected
+  item, smooth width transition and reduced-motion support. Phone
+  layout/chrome untouched (rail only renders >=1024px).
+  Verified: DesktopAppShell tests 7/7, tsc clean.
+  NOT verified: live publish or signed-in visual check on desktop.
+
+- Desktop Settings design unification (Dec 22, 2026, local only, not
+  published): Settings main/sub-pages, Connectors, security/account
+  sub-pages and plans/gift cards now use the desktop workspace canvas,
+  surfaces, 8px radii and 880px measure inside the signed-in desktop
+  frame at >=1024px. Connectors no longer cover the desktop rail, and
+  security pages no longer render a second sidebar inside it. The main
+  Settings title is desktop-only; phone layout/chrome are untouched.
+  Verified: desktop settings contract + DesktopAppShell + SubShell
+  tests 17/17, tsc clean. NOT verified: live publish or signed-in
+  visual check on desktop.
+
+- Desktop auth hero (Dec 22, 2026, local only, not published): new
+  `DesktopAuth` (golden-towers plate + looping clip, white card right,
+  amber accents, 1672×941 `--u` scale) rendered by AuthPage only when
+  `!isMobile`; phone flow (MobileAuthIntro/Extras) untouched. Same
+  email-check → password/create flow, Google, forgot-password, inline
+  errors. Verified: tsc clean. NOT verified: live publish, visual
+  check at 1440×960, real sign-in on desktop.
+
 - Windows/Android download buttons (Dec 22, 2026, local only, not
   published): hero + Settings Windows buttons pointed at
   `/downloads/Ceyo-Desktop-Windows.zip`, but `public/downloads/` is
