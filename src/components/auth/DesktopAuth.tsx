@@ -1,22 +1,11 @@
-/** Desktop-only sign-in / sign-up hero (Cutora-style reference, Ceyo brand).
- *  Rendered by AuthPage only when !isMobile — the phone flow
- *  (MobileAuthIntro / MobileAuthExtras) is untouched. */
-import { useEffect, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+/** Desktop-only sign-in / sign-up in Ceyo colours (black blob, white eyes,
+ *  red-orange gradient) on the reference layout Hamza approved Dec 22, 2026.
+ *  Rendered by AuthPage only when !isMobile — phone flow untouched. */
+import { useState } from "react";
+import { Eye, EyeOff, Monitor, MoonStar, Inbox } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { t as authT } from "@/lib/authI18n";
 import "./desktop-auth.css";
-
-const PLATE =
-  "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e781b542-a83d-4cf2-a66a-44085485865d.jpg";
-const CLIP =
-  "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/197f7e27-faac-4bdc-916c-615ac962bf86.mp4";
-
-const PITCHES = [
-  { lines: ["Your bots.", "Whole projects.", "Done for you."], sub: "Give Ceyo a goal and a team of personal AI bots plans it, builds it and keeps it moving — while you watch." },
-  { lines: ["One chat.", "A whole team", "of agents."], sub: "Research, code, documents and follow-ups, split across bots that work in parallel and report back in one place." },
-  { lines: ["Free to start.", "No card.", "Just begin."], sub: "Create your account in a minute and hand your first project to your bots today." },
-];
 
 export interface DesktopAuthProps {
   creatingPassword: boolean;
@@ -38,96 +27,47 @@ export interface DesktopAuthProps {
 }
 
 export default function DesktopAuth(p: DesktopAuthProps) {
-  const [pitch, setPitch] = useState(0);
-  const [videoReady, setVideoReady] = useState(false);
   const [remember, setRemember] = useState(true);
-  const [reduced] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => { setVideoReady(false); }, []);
-  const active = PITCHES[pitch];
   const submit = () => (p.showPasswordField ? p.onSubmitPassword() : p.onSubmitEmail());
   const busy = p.isSubmitting || p.googleSubmitting;
 
   return (
     <div className="dauth">
-      <div className="dauth-plate" style={{ backgroundImage: `url(${PLATE})` }} aria-hidden />
-      {!reduced && (
-        <video
-          className={`dauth-clip${videoReady ? " is-ready" : ""}`}
-          src={CLIP}
-          poster={PLATE}
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden
-          onCanPlay={() => setVideoReady(true)}
-        />
-      )}
-      <div className="dauth-shade" aria-hidden />
-
       <section className="dauth-hero">
         <header className="dauth-top">
           <div className="dauth-logo">
             <span className="dauth-logo-tile"><BrandLogo alt="Ceyo" className="dauth-logo-img" /></span>
             <span className="dauth-wordmark">Ceyo</span>
           </div>
-          <a className="dauth-back-site" href="https://ceyo.si">← Back to Website</a>
+          <a className="dauth-back-site" href="https://ceyo.si">Back to Website</a>
         </header>
-
-        <div className="dauth-pitch" key={pitch}>
-          <h2 className="dauth-headline">
-            {active.lines.map((l, i) => (
-              <span className="dauth-line-mask" key={l}>
-                <span className="dauth-line" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>{l}</span>
-              </span>
-            ))}
-          </h2>
-          <p className="dauth-sub">{active.sub}</p>
-          <div className="dauth-dots" role="tablist" aria-label="Highlights">
-            {PITCHES.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                role="tab"
-                aria-selected={i === pitch}
-                aria-label={`Highlight ${i + 1}`}
-                className={`dauth-dot${i === pitch ? " is-active" : ""}`}
-                onClick={() => setPitch(i)}
-              />
-            ))}
-          </div>
+        <div className="dauth-pitch">
+          <h2 className="dauth-headline">Your bots.<br />Whole projects.<br />Done for you.</h2>
+          <p className="dauth-sub">Give Ceyo a goal and a team of personal AI bots plans it, builds it and keeps it moving — while you watch.</p>
+          <ul className="dauth-points">
+            <li><span><Monitor size={18} /></span>Every bot gets its own computer and screen</li>
+            <li><span><MoonStar size={18} /></span>Routines that keep working on a schedule</li>
+            <li><span><Inbox size={18} /></span>Free to start, no card — plans from $20/month, EGP 350 in Egypt</li>
+          </ul>
         </div>
       </section>
 
       <section className="dauth-card">
-        <form
-          className="dauth-form"
-          onSubmit={(e) => { e.preventDefault(); if (!busy) submit(); }}
-        >
+        <form className="dauth-form" onSubmit={(e) => { e.preventDefault(); if (!busy) submit(); }}>
+          <span className="dauth-form-logo"><BrandLogo alt="" className="dauth-logo-img" /></span>
           <h1 className="dauth-title">{p.creatingPassword ? authT("createAccount") : authT("welcomeBack")}</h1>
           <p className="dauth-subtitle">
             {p.creatingPassword
               ? "Create your account and hand your first project to your bots."
               : "Log in to your bots and pick up right where you left off."}
           </p>
-
-          {p.error ? (
-            <div role="alert" aria-live="assertive" className="dauth-error">{p.error}</div>
-          ) : null}
+          {p.error ? <div role="alert" aria-live="assertive" className="dauth-error">{p.error}</div> : null}
 
           <label className="dauth-label" htmlFor="dauth-email">{authT("emailLabel")}</label>
           <input
-            id="dauth-email"
-            className="dauth-input"
-            type="email"
-            placeholder="Input your email"
-            value={p.email}
-            onChange={(e) => p.setEmail(e.target.value)}
-            autoComplete="email"
-            inputMode="email"
-            autoFocus={!p.showPasswordField}
+            id="dauth-email" className="dauth-input" type="email" placeholder="Input your email"
+            value={p.email} onChange={(e) => p.setEmail(e.target.value)}
+            autoComplete="email" inputMode="email" autoFocus={!p.showPasswordField}
             disabled={p.showPasswordField}
           />
 
@@ -136,55 +76,33 @@ export default function DesktopAuth(p: DesktopAuthProps) {
               <label className="dauth-label" htmlFor="dauth-password">{authT("passwordLabel")}</label>
               <div className="dauth-password-wrap">
                 <input
-                  id="dauth-password"
-                  className="dauth-input dauth-input-password"
-                  type={p.showPassword ? "text" : "password"}
-                  placeholder="Input your password"
-                  value={p.password}
-                  onChange={(e) => p.setPassword(e.target.value)}
-                  autoComplete={p.creatingPassword ? "new-password" : "current-password"}
-                  autoFocus
+                  id="dauth-password" className="dauth-input dauth-input-password"
+                  type={p.showPassword ? "text" : "password"} placeholder="Input your password"
+                  value={p.password} onChange={(e) => p.setPassword(e.target.value)}
+                  autoComplete={p.creatingPassword ? "new-password" : "current-password"} autoFocus
                 />
-                <button
-                  type="button"
-                  className="dauth-eye"
-                  aria-label={p.showPassword ? "Hide password" : "Show password"}
-                  onClick={() => p.setShowPassword(!p.showPassword)}
-                >
+                <button type="button" className="dauth-eye" aria-label={p.showPassword ? "Hide password" : "Show password"} onClick={() => p.setShowPassword(!p.showPassword)}>
                   {p.showPassword ? <EyeOff /> : <Eye />}
                 </button>
               </div>
               {!p.creatingPassword && (
                 <div className="dauth-options">
                   <label className="dauth-remember">
-                    <input
-                      type="checkbox"
-                      checked={remember}
-                      onChange={(e) => setRemember(e.target.checked)}
-                    />
+                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                     <span className="dauth-checkbox" aria-hidden>{remember ? "✓" : ""}</span>
                     Remember Me
                   </label>
-                  <button type="button" className="dauth-forgot" onClick={p.onForgotPassword}>
-                    {authT("forgotPasswordLink")}
-                  </button>
+                  <button type="button" className="dauth-forgot" onClick={p.onForgotPassword}>{authT("forgotPasswordLink")}</button>
                 </div>
               )}
             </>
           )}
 
-          <button
-            type="submit"
-            className="dauth-login"
-            disabled={busy || !p.email.trim() || (p.showPasswordField && !p.password)}
-          >
+          <button type="submit" className="dauth-login" disabled={busy || !p.email.trim() || (p.showPasswordField && !p.password)}>
             {p.isSubmitting
               ? (p.showPasswordField ? authT("signingIn") : authT("checking"))
-              : p.creatingPassword
-                ? authT("createAccount")
-                : p.showPasswordField
-                  ? authT("signIn")
-                  : authT("continue")}
+              : p.creatingPassword ? authT("createAccount")
+              : p.showPasswordField ? authT("signIn") : authT("continue")}
           </button>
 
           <div className="dauth-divider"><span>Or continue with:</span></div>
@@ -201,9 +119,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
 
           <p className="dauth-footer">
             {p.showPasswordField ? (
-              <button type="button" className="dauth-footer-link" onClick={p.onBack}>
-                ← {authT("back")}
-              </button>
+              <button type="button" className="dauth-footer-link" onClick={p.onBack}>← {authT("back")}</button>
             ) : (
               <>Don’t have an account? <span className="dauth-footer-accent">Sign up here</span> — just enter your email.</>
             )}

@@ -23,6 +23,11 @@ import {
   Plus,
   Search,
   MoreHorizontal,
+  Monitor,
+  Plug,
+  Library,
+  Wallet,
+  Settings,
 } from "lucide-react";
 import SEOHead from "@/components/common/SEOHead";
 import { Button } from "@/components/ui/button";
@@ -441,7 +446,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     const latest = latestFor(agent.id);
     const key = itemKey("bot", agent.id);
     return (
-      <div className="hub-list-row" key={key}>
+      <div className="hub-list-row" key={key} data-active={chatTarget?.kind === "bot" && chatTarget.id === agent.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("bot", agent.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("bot", agent.id)} aria-label={`${ar ? "افتح" : "Open"} ${agent.name}`}>
           <BotAvatar agent={agent} size={36} />
           <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{agent.name}</strong><time dir="auto">{relativeTime(latest?.updatedAt || latest?.createdAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || (ar ? "ابدأ محادثة" : "Start a conversation")}</span></span>
@@ -456,7 +461,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     const key = itemKey("group", group.id);
     const members = group.memberIds.map((id) => ws.agents.find((agent) => agent.id === id)).filter((agent): agent is AgentInfo => !!agent);
     return (
-      <div className="hub-list-row" key={key}>
+      <div className="hub-list-row" key={key} data-active={chatTarget?.kind === "group" && chatTarget.id === group.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("group", group.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("group", group.id)} aria-label={`${ar ? "افتح" : "Open"} ${group.name}`}>
           <GroupRowAvatar label={group.name} portraits={members.map((member) => <BotAvatar key={member.id} agent={member} size={22} />)} />
           <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong><time dir="auto">{relativeTime(latest?.updatedAt || latest?.createdAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || members.map((member) => member.name).join(" · ")}</span></span>
@@ -476,6 +481,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         </div>
       </header>
 
+      <button type="button" className="ceyo-desktop-only ceyo-desktop-search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>{ar ? "بحث" : "Search"}</span></button>
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
         {primary ? (
@@ -532,6 +538,12 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         )}
       </div>
 
+      <nav className="ceyo-desktop-only ceyo-desktop-hub-footer" aria-label={ar ? "أقسام سيو" : "Ceyo sections"}>
+        <button type="button" onClick={() => nav("/settings/apps")}><Plug size={18} />{ar ? "التكاملات" : "Plugins"}</button>
+        <button type="button" onClick={() => nav("/library")}><Library size={18} />{ar ? "المكتبة" : "Library"}</button>
+        <button type="button" onClick={() => nav("/wallet")}><Wallet size={18} />{ar ? "المحفظة" : "Wallet"}</button>
+        <button type="button" onClick={() => nav("/settings")}><Settings size={18} />{ar ? "الإعدادات" : "Settings"}</button>
+      </nav>
       <div className="hub-home-bottom">
         <div className="hub-apps-wrap">
           <div className="hub-subscription-tools">
@@ -594,7 +606,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   else if (newKind === "dm" || newKind === "pgroup") content = <NewPeopleChat lang={lang} mode={newKind === "dm" ? "dm" : "group"} agents={directoryAgents} onCancel={goHome} onOpened={(id) => go({ people: id })} />;
   else if (params.get("people")) content = <PeopleChat key={params.get("people")!} lang={lang} threadId={params.get("people")!} agents={directoryAgents} onBack={backHome} />;
   else if (newKind === "group") content = <GroupForm lang={lang} agents={groupMembersAgents} busy={busy} error={formError} onSubmit={(value) => void saveGroup(value)} onCancel={goHome} />;
-  else if (profileTarget?.kind === "bot" && activeAgent) content = <BotProfilePage agent={activeAgent} data={demo ? EMPTY_PROFILE_DATA : undefined} onBack={() => backToPrevious(() => chatTarget ? openChat(chatTarget.kind, chatTarget.id, false, selectedSession, true) : go({}, true))} onEdit={() => go({ edit: itemKey("bot", activeAgent.id) })} onOpenChat={() => openChat("bot", activeAgent.id)} onMakePrimary={!demo && !activeAgent.isDefault ? () => { void askConfirm({ title: `Make ${activeAgent.name} your primary bot?`, body: "Your other bots and chat history stay saved.", confirm: "Replace" }).then(async (yes) => { if (!yes) return; try { await agentApi.makePrimary(activeAgent.id); await loadWorkspace(true); toast.success("Primary bot updated"); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace primary bot"); } }); } : undefined} onComputer={() => nav("/settings/computer")} onDelete={!activeAgent.isDefault ? () => void deleteBot(activeAgent) : undefined} />;
+  else if (profileTarget?.kind === "bot" && activeAgent) content = <BotProfilePage initialTab={params.get("tab") === "scheduled" ? "scheduled" : undefined} agent={activeAgent} data={demo ? EMPTY_PROFILE_DATA : undefined} onBack={() => backToPrevious(() => chatTarget ? openChat(chatTarget.kind, chatTarget.id, false, selectedSession, true) : go({}, true))} onEdit={() => go({ edit: itemKey("bot", activeAgent.id) })} onOpenChat={() => openChat("bot", activeAgent.id)} onMakePrimary={!demo && !activeAgent.isDefault ? () => { void askConfirm({ title: `Make ${activeAgent.name} your primary bot?`, body: "Your other bots and chat history stay saved.", confirm: "Replace" }).then(async (yes) => { if (!yes) return; try { await agentApi.makePrimary(activeAgent.id); await loadWorkspace(true); toast.success("Primary bot updated"); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace primary bot"); } }); } : undefined} onComputer={() => nav("/settings/computer")} onDelete={!activeAgent.isDefault ? () => void deleteBot(activeAgent) : undefined} />;
   else if (profileTarget && activeAgent) content = <ProfilePanel lang={lang} agent={activeAgent} group={activeGroup} agents={ws.agents} sessions={activeSessions} onBack={() => backToPrevious(() => chatTarget ? openChat(chatTarget.kind, chatTarget.id, false, selectedSession, true) : go({}, true))} onEdit={() => go({ edit: itemKey(profileTarget.kind, profileTarget.id) })} onOpenChat={() => openChat(profileTarget.kind, profileTarget.id)} onRename={activeGroup ? (name) => void saveGroup({ name, memberIds: activeGroup.memberIds, category: activeGroup.category || "Unassigned" }, activeGroup) : undefined} onMakePrimary={!demo && !activeGroup && !activeAgent.isDefault ? () => { void askConfirm({ title: `Make ${activeAgent.name} your primary bot?`, body: "Your other bots and chat history stay saved.", confirm: "Replace" }).then(async (yes) => { if (!yes) return; try { await agentApi.makePrimary(activeAgent.id); await loadWorkspace(true); toast.success("Primary bot updated"); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace primary bot"); } }); } : undefined} onComputer={() => nav("/settings/computer")} onDelete={!activeAgent.isDefault ? () => activeGroup ? void deleteGroup(activeGroup) : void deleteBot(activeAgent) : undefined} />;
   else if (editTarget?.kind === "bot" && activeAgent) content = <AgentForm lang={lang} initial={activeAgent} category={categoryFor("bot", activeAgent.id)} voice={activeAgent.voiceSettings || voiceFor(local, activeAgent.id)} busy={busy} error={formError} onSubmit={(value) => void saveAgent(value, activeAgent)} onCancel={() => go({ profile: itemKey("bot", activeAgent.id) })} />;
   else if (editTarget?.kind === "group" && activeGroup) content = <GroupForm lang={lang} initial={activeGroup} agents={groupMembersAgents} busy={busy} error={formError} onSubmit={(value) => void saveGroup(value, activeGroup)} onCancel={() => go({ profile: itemKey("group", activeGroup.id) })} />;
@@ -606,6 +618,11 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       {listContent}
       <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div>}>{content || <section className="ceyo-desktop-welcome"><div aria-hidden="true">{primary && <BotAvatar agent={primary} size={104} state="idle" />}</div><h1>{primary ? `Hello, ${primary.name}` : "Ceyo"}</h1>{primary && <Button variant="neutral" className="ceyo-desktop-start" onClick={() => openChat("bot", primary.id)}>Start chatting</Button>}<Button variant="ghost" onClick={() => go({ new: "bot" })}><Plus size={18} />New bot</Button></section>}</Suspense></main>
+      {(activeAgent || primary) && <aside className="ceyo-desktop-inspector" aria-label={ar ? "شاشة البوت والروتين" : "Bot screen and routines"}>
+        <div className="ceyo-inspector-head"><BotAvatar agent={(activeAgent || primary)!} size={42} /><span><strong>{(activeGroup?.name || (activeAgent || primary)!.name)}</strong><small>{ar ? "شاشة البوت" : "Bot screen"}</small></span></div>
+        <div className="ceyo-inspector-screen"><Monitor size={30} /><p>{ar ? "شاشة كمبيوتر البوت هتظهر هنا لما يبدأ الشغل." : "Your bot's computer screen appears here when it starts working."}</p></div>
+        <section className="ceyo-inspector-routines"><h2>{ar ? "الروتين" : "Routines"}</h2><p>{ar ? "مهام متكررة البوت ده بينفذها على جدول ثابت." : "Routines are recurring tasks this bot runs on a schedule."}</p><button type="button" onClick={() => go({ profile: itemKey(chatTarget?.kind || "bot", chatTarget?.id || (activeAgent || primary)!.id), tab: "scheduled" })}>{ar ? "إنشاء روتين" : "Create Routine"}</button></section>
+      </aside>}
       {searchOpen && <Suspense fallback={null}><SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} onPeople={(id) => go({ people: id })} /></Suspense>}
     </div>
   );

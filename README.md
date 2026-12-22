@@ -2,6 +2,41 @@
 
 ## Current work (Dec 22, 2026)
 
+- Desktop reference design in Ceyo colours (Dec 22, 2026, local only,
+  not published): Hamza approved the three reference screenshots and
+  ordered implementation "in our colours". The hub is now the reference
+  three-column layout at desktop widths — bot list (search, active row,
+  Plugins/Library/Wallet/Settings footer) / chat / bot screen + Routines
+  inspector (>=1280px, Create Routine opens the bot's real Scheduled
+  tab) — with no double sidebar on the hub route. Create-bot gained the
+  reference suggestions (Night Shift, Inbox Triage) on desktop.
+  Desktop sign-in dropped the rejected golden-towers media for a black
+  Ceyo panel + clean card. Palette is Ceyo only: black blob, white eyes,
+  red-orange gradient (#ff3d2e -> #ff7a00 -> #ffb020) on warm light/dark
+  surfaces. BrandLogo now serves the exact official icon file
+  (`src/assets/ceyo-icon-official.png`, byte-identical to
+  `ceyo-launch/ceyo-icon-official.png`) instead of the old Megsy logo.
+  All layout rules are scoped to the desktop frame >=1024px; phone
+  layout untouched. Verified locally: tsc clean; DesktopAppShell +
+  settings + brand suites 30/30. NOT verified: live publish, signed-in
+  desktop visual check, real desktop sign-in.
+
+- Temporary-outage fix (Dec 22, 2026, local only, not published):
+  plain chat no longer ends on "حصل عطل مؤقت" while fallbacks sit
+  untried. Cerebras/compat request-shaped rejections (400/409/413/422…)
+  rotate to every remaining candidate instead of returning mid-rotation;
+  rate-limit jumps' skipped keys are probed before all-providers-down;
+  attempt timeouts are budget-aware with wider first-byte budgets
+  (Meta 25s) so healthy-but-queued lanes are not aborted and cooled;
+  compat max_tokens capped 4096; cooling tail is provider-diverse (8);
+  keyless lanes always remain candidates; proxyCore Cerebras 400
+  rotates. If every provider still fails on the full agent request,
+  plain chat makes ONE degraded retry (tool-free, hard-compacted,
+  trimmed system, 2048 output) before the paused update.
+  NOT verified: live publish, real chat on the domains, or which
+  upstream status produced the Dec 22 outage message (needs Vercel
+  logs: "[agentLoop] all providers down").
+
 - Desktop design separated from phone, all app pages (Dec 22, 2026,
   local only, not published): the desktop frame now covers every
   signed-in app route (workspace, chat, library, settings, wallet,
@@ -310,3 +345,16 @@
   Verified locally only: vitest MobileAuthIntro+GoogleSignInButton
   9/9, CSS/TSX syntax checks, APK 1.7.6 (50) built+signed. Web side
   NOT published; device confirmation pending.
+- Dec 22, 2026 computer.ceyo.si: dedicated Agent Computer pairing surface
+  (domains.ts "computer" surface; ComputerPage with real pairing-code
+  input wired to the desktop bridge, code creation, download, connected
+  devices; /computer on every host, / on the computer host; Settings
+  links to it). desktop.server builds its admin client from
+  supabaseServerConfig (public URL fallback) and reports a plain
+  "not set up" error instead of raw Supabase env names. Verified locally:
+  tsc clean, domains/settings/desktop/routes suites 161/161. NOT live
+  until: package published, computer.ceyo.si DNS + Worker route added,
+  SUPABASE_SERVICE_ROLE_KEY (or CEYO_SERVICE_ROLE_KEY) set in the live
+  Vercel project, desktop_* tables confirmed in Supabase, and the
+  Windows exe rebuilt from ceyo-desktop-agent/electron (bridge app,
+  opens computer.ceyo.si) replacing the wrapper-only 1.0.1.

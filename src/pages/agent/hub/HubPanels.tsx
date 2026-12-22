@@ -33,6 +33,8 @@ import {
   Share2,
   Monitor,
   Bell,
+  MoonStar,
+  Inbox,
 } from "lucide-react";
 import type { AgentColor, AgentInfo, SessionInfo } from "@/lib/agentsky/client";
 import type { AgentGroup, VoiceSettings } from "./hubStorage";
@@ -121,6 +123,11 @@ export function AgentForm({
         ))}</div>
         {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
         <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
+        {!initial && <div className="ceyo-desktop-only ceyo-create-suggestions">
+          <h2>Suggestions</h2>
+          <button type="button" onClick={() => { setName("Night Shift"); setDescription("Works overnight and preps your morning digest."); setPrompt("You are Night Shift, a Ceyo agent. Work overnight on the user's projects and prepare a clear morning digest with results, blockers and next steps."); }}><span className="ceyo-suggestion-mark"><MoonStar size={20} /></span><span><strong>Night Shift</strong><small>Works overnight and preps your morning digest</small></span></button>
+          <button type="button" onClick={() => { setName("Inbox Triage"); setDescription("Sorts your email and drafts replies in your voice."); setPrompt("You are Inbox Triage, a Ceyo agent. Sort the user's inbox by urgency, summarise what matters, and draft replies in the user's voice for approval."); }}><span className="ceyo-suggestion-mark"><Inbox size={20} /></span><span><strong>Inbox Triage</strong><small>Sorts your email and drafts replies in your voice</small></span></button>
+        </div>}
       </div>
       {error && <p className="gx-error" role="alert">{userErrorText(error)}</p>}
       <div className="gx-create-foot"><button type="button" className="gx-create-cta" disabled={!ok} onClick={submit}>{busy ? "…" : cta || (initial ? (ar ? "حفظ" : "Save") : (ar ? "إنشاء" : "Create"))}</button></div>

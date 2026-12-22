@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import '@/styles/desktop-app.css';
 import '@/styles/desktop-clean.css';
+import '@/styles/desktop-reference.css';
 import { MetalWord } from '@/components/brand/MetalWord';
 
 const destinations = [
@@ -32,7 +33,7 @@ export function DesktopAppShell({ signedIn, children }: { signedIn: boolean; chi
   const [compact, setCompact] = useState(() => { try { return localStorage.getItem('ceyo:desktop-rail-compact') === '1'; } catch { return false; } });
   const toggleCompact = () => setCompact((value) => { try { localStorage.setItem('ceyo:desktop-rail-compact', value ? '0' : '1'); } catch {} return !value; });
   const enabled = signedIn && isDesktopAppRoute(pathname);
-  return <div className="ceyo-app-frame" data-desktop-enabled={enabled || undefined} data-compact={compact || undefined} data-route={pathname}>
+  return <div className="ceyo-app-frame" data-desktop-enabled={enabled || undefined} data-compact={compact || undefined} data-route={pathname} data-hub-route={(pathname === '/' || pathname === '/index') || undefined}>
     {enabled && <nav className="ceyo-desktop-rail" aria-label="Desktop navigation">
       <Button variant="ghost" className="ceyo-desktop-brand" onClick={() => navigate('/')} title="Ceyo workspace" aria-label="Ceyo"><span className="ceyo-desktop-brand-mark"><BrandLogo alt="" width={30} height={30} className="h-[30px] w-[30px]" /></span><MetalWord size={19}>Ceyo</MetalWord></Button>
       <p className="ceyo-desktop-section" aria-hidden="true">Menu</p>

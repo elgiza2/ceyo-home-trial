@@ -16,7 +16,7 @@ describe("DesktopAppShell", () => {
     expect(screen.getByText("App content")).toBeInTheDocument();
   });
   it("shows the desktop rail when signed in on a known route", () => {
-    renderShell(true, "/");
+    renderShell(true, "/settings");
     expect(screen.getByRole("navigation", { name: "Desktop navigation" })).toBeInTheDocument();
     expect(screen.getByText("Workspace")).toBeInTheDocument();
     expect(screen.getByText("Wallet")).toBeInTheDocument();
@@ -46,9 +46,13 @@ describe("DesktopAppShell", () => {
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
   });
   it("brand button navigates home", () => {
-    renderShell(true, "/wallet");
+    const { container } = renderShell(true, "/wallet");
     fireEvent.click(screen.getByRole("button", { name: "Ceyo" }));
-    expect(screen.getByRole("button", { name: "Workspace" })).toHaveAttribute("aria-current", "page");
+    expect(container.querySelector(".ceyo-app-frame")).toHaveAttribute("data-hub-route", "true");
+  });
+  it("marks the hub route so the bot list is the only left column", () => {
+    const { container } = renderShell(true, "/");
+    expect(container.querySelector(".ceyo-app-frame")).toHaveAttribute("data-hub-route", "true");
   });
 });
 
@@ -78,5 +82,33 @@ describe("desktop design separation", () => {
     for (const selector of selectors) {
       expect(selector, selector).toContain(".ceyo-app-frame[data-desktop-enabled]");
     }
+  });
+});
+
+describe("desktop reference colours", () => {
+  it("scopes reference rules to the desktop frame and uses Ceyo colours", () => {
+    const css = readFileSync("src/styles/desktop-reference.css", "utf8");
+    expect(css).toContain("@media (min-width: 1024px)");
+    expect(css).toContain("#ff3d2e");
+    expect(css).toContain("#ff7a00");
+    const selectors = css.split("\n").filter((line) => line.trim().endsWith("{") && !line.trim().startsWith("@") && !line.trim().startsWith("/*") && !line.trim().startsWith("*"));
+    for (const selector of selectors) {
+      expect(
+        selector.includes(".ceyo-app-frame[data-desktop-enabled]") ||
+        selector.includes(".ceyo-desktop-only") ||
+        selector.includes(".ceyo-desktop-inspector") ||
+        selector.includes('html[data-theme="light"] .ceyo-app-frame') ||
+        selector.includes('html[data-theme="dark"] .ceyo-app-frame') ||
+        selector.includes('html:not([data-theme="light"]) .ceyo-app-frame'),
+        selector,
+      ).toBe(true);
+    }
+  });
+  it("desktop auth has no golden-towers media or amber palette", () => {
+    const tsx = readFileSync("src/components/auth/DesktopAuth.tsx", "utf8");
+    const css = readFileSync("src/components/auth/desktop-auth.css", "utf8");
+    expect(tsx).not.toContain("cloudfront");
+    expect(css).not.toContain("#F59A08");
+    expect(css).toContain("#ff7a00");
   });
 });

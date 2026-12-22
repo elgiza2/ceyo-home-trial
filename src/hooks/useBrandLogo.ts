@@ -1,7 +1,7 @@
 /** @doc useBrandLogo — returns the Ceyo brand icon URL. */
-import megsyProjectLogo from "@/assets/megsy-project-logo.png";
+import ceyoIconOfficial from "@/assets/ceyo-icon-official.png";
 
-const megsyIconUrl = megsyProjectLogo;
+const megsyIconUrl = ceyoIconOfficial;
 
 export function useBrandLogo(): string {
   return megsyIconUrl;
