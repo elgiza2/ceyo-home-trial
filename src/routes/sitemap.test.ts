@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSitemapXml } from "./sitemap[.]xml";
+import guidePages from "@/components/guides/pages.json";
 
 describe("sitemap.xml", () => {
   const xml = buildSitemapXml("https://ceyo.si");
@@ -25,6 +26,12 @@ describe("sitemap.xml", () => {
     expect(countries).toHaveLength(22);
     expect(locs).not.toContain("https://ceyo.si/countries/japan");
     expect(locs).not.toContain("https://ceyo.si/countries/vatican-city");
+  });
+
+  it("lists every guide in the repo (publishing must not drop guide URLs)", () => {
+    const guides = locs.filter((l) => l.includes("/guides/"));
+    expect(guides).toHaveLength(guidePages.length);
+    for (const g of guidePages) expect(locs).toContain(`https://ceyo.si/guides/${g.slug}`);
   });
 
   it("has no duplicate URLs", () => {

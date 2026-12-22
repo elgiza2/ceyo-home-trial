@@ -7,7 +7,12 @@
  * `src/routes/__root.tsx` puts the whole bundle in the document's own graph, so
  * the stylesheet ships as a <link> with the HTML.
  *
- * Order is load-bearing — keep it exactly as listed. */
+ * Order is load-bearing — keep it exactly as listed.
+ *
+ * App-only sheets (hub/settings/billing/voice/chat cards, incl. the old
+ * "deferred.css") moved to app-lazy.css, loaded with the SPA boot chunk:
+ * public SSR pages (landing/pricing/guides) no longer pay for signed-in
+ * app CSS in the render-critical path (22 Dec 2026 audit: 597KB). */
 @import "../index.css";
 @import "./claude-chat.css";
 @import "./pwa-safe-area.css";
@@ -15,7 +20,6 @@
 @import "./font-fallback.css";
 @import "./view-transitions.css";
 @import "./megsy-tokens.css";
-@import "./deferred.css";
 @import "./chat-legibility.css";
 /* Light (white + pink) theme layer — after every legacy dark sheet. */
 @import "./light-theme.css";
@@ -28,21 +32,8 @@
 
 @import "./auth-cue.css";
 @import "./public-pages.css";
-@import "./settings-home.css";
-@import "./settings-glass.css";
-@import "./agent-hub.css";
-@import "./ceyo-billing-vault.css";
-@import "./voice.css";
 @import "./quiet-surfaces.css";
-@import "./google-signin.css";
-@import "./app-interactions.css";
 @import "./ceyo-light.css";
 
-@import "./accent-pink.css";
 @import "./smooth.css";
-@import "./nav-clean.css";
-@import "./interactive-card.css";
-@import "./glass-controls.css";
-@import "./chat-polish.css";
-@import "./toasts.css";
-@import "./ios28-nav.css";
+@import "./a11y-ux-fixes.css";

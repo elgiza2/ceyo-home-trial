@@ -251,7 +251,7 @@ async function handle(request: Request, splat: string): Promise<Response> {
           },
           400,
         );
-      const a = await getOwnedAgent(uid, parts[1]);
+      const a = await getOwnedAgent(uid, parts[1], origin);
       const { name, description, prompt, color } = parsed.data;
       const basePrompt = String(a.prompt || "").split("\n\nYour persona and job:")[0];
       const { agent } = await api<{ agent: any }>(`/agents/${encodeURIComponent(a.id)}`, {
@@ -424,7 +424,7 @@ async function handle(request: Request, splat: string): Promise<Response> {
       });
     }
     if (parts[2] === "messages" && method === "POST") {
-      const sessionAgent = await getOwnedAgent(uid, session.agentId);
+      const sessionAgent = await getOwnedAgent(uid, session.agentId, origin);
       if (sessionAgent.metadata?.kind === "media" && (await userTier(uid)) === "free")
         return j(
           {

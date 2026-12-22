@@ -1,0 +1,107 @@
+/* Accessibility / UX fixes from the 22 Dec 2026 red-team audit (§8).
+ * Imported last in app.css so these win over legacy sheets. Brand identity
+ * unchanged: black/white surfaces, red-orange accent only. */
+
+/* ── Touch targets ≥44px for primary controls (were 26–40px) ──
+ * Composer plus/mic/send/call and header circles. The visible glyph stays
+ * the same size; the hit area grows. */
+.cx-chat .cx-composer .cx-circle,
+.cx-composer .cx-circle,
+.cx-chat .cx-composer .cx-send,
+.cx-chat .cx-composer .cx-mic,
+.cx-composer .cx-plus-wrap > .cx-circle,
+.cx-composer .cx-plus,
+.cx-chat .cx-composer .cx-plus-wrap > .cx-circle,
+.cx-chat .cx-composer .cx-plus {
+  min-width: 44px;
+  min-height: 44px;
+}
+.cx-composer .cx-plus-wrap > .cx-circle.cx-plus-bare {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+.cx-head .cx-circle,
+.hub-icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+/* Video/voice call controls (were 40px at 360px wide). */
+.cx-head-calls button,
+[class*="call"] button {
+  min-height: 44px;
+}
+.ceyo-inspector-routines button {
+  min-height: 44px;
+}
+
+/* ── Visible focus everywhere, calls included ──
+ * Legacy sheets set outline:none/0 on inputs and the call button had no
+ * focus style at all. :focus-visible only, so mouse/touch stay clean. */
+:is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid #ff7a00;
+  outline-offset: 2px;
+}
+.cx-voice-call:focus-visible,
+.cx-send:focus-visible,
+.cx-mic:focus-visible {
+  outline: 2px solid #ff7a00;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(255 122 0 / 25%);
+}
+
+/* ── Contrast (WCAG AA ≥4.5:1 for text) ──
+ * Light muted #8a8a93 on white was 3.42:1; #5c5c62 is 6.64:1.
+ * Orange links #ff7a00 on white/light bubbles were 2.61:1; the darker
+ * red-orange #c2410c is 5.18:1 on white and stays in the brand family.
+ * On dark surfaces the bright orange already passes (7.57:1) and is kept. */
+html[data-theme="light"] .ceyo-app-frame[data-desktop-enabled] {
+  --desktop-muted: #5c5c62;
+}
+html[data-theme="light"] .cx-bubble-agent a,
+html[data-theme="light"] .dauth-forgot,
+html[data-theme="light"] .dauth-footer-link,
+html[data-theme="light"] .dauth-footer-accent {
+  color: #c2410c;
+}
+/* Composer placeholder was 3.82:1; darken on light, lighten on dark. */
+html[data-theme="light"] .cx-composer textarea::placeholder {
+  color: #5c5c62;
+  opacity: 1;
+}
+.cx-composer textarea::placeholder {
+  opacity: 1;
+}
+
+/* ── Tablet 768–1023: no floating auth card in a void ──
+ * Auth already uses the desktop card from 768px, but the split/hero only
+ * arrived at lg=1024 and the app shell had no rail at 861–1023. Centre the
+ * card on a real canvas with comfortable measure, and keep OTP boxes at
+ * desktop size (≥1024 design) across the whole tablet range. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  html .dauth {
+    padding: 96px 32px 48px;
+    background:
+      radial-gradient(
+        720px 420px at 50% -80px,
+        rgb(255 122 0 / 10%),
+        transparent 70%
+      ),
+      #fbfbfc;
+  }
+  html .dauth-card {
+    width: min(480px, 100%);
+  }
+  .auth-desktop-split {
+    align-items: center;
+  }
+}
+@media (min-width: 768px) {
+  html .dauth-otp input {
+    max-width: 56px;
+    height: 62px;
+  }
+  html .dauth-eye {
+    width: 44px;
+    height: 44px;
+  }
+}

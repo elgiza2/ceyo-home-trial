@@ -1,3 +1,7 @@
+## Frontend/UX/pricing/marketing audit — Dec 22, 2026
+- [x] Desktop/tablet auth extras, tablet right-panel blank fix, honest inspector placeholder, paywall differentiation + claim cleanup, cookie reopen/reject-reload, landing/legal/company/compare/guides/countries skip links, footer legal links, noindex 404s, download labels, country per-tier features + trial copy.
+- [ ] Publish with the unified package, then live-verify: exe/apk downloads, X handle, trial start/cancel, cookie consent in a real browser, phone/tablet/desktop visuals, SEO indexing/OG.
+
 ## Review loop — Dec 22, 2026 late evening
 - [x] Round 1 agent/privacy fixes: hosted-bot memory removal + rate cap, keyless opt-in, provider timeout floor/408, routine retry/cap/dedupe, background/morning fairness, transcript deep-redaction, generic completion notices, scoped cancel, account prefix deletion, fact-extraction sensitive categories.
 - [x] Round 2 auth/payments/API/public fixes: developer gateway quota/rate/caps + honest video 501, side-endpoint usage charging, Egypt header trust, pairing limits, relay Origin/streaming, observability path templates, robots AI disallows, llms/cookies truth, Play renewal period key, checkout in-flight/poll cap.

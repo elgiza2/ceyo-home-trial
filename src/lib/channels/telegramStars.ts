@@ -17,6 +17,45 @@ export const starsOf = (tier: string, interval: string): number | null => {
 
 export const TIER_LABEL: Record<Tier, string> = { plus: "Plus", pro: "Pro", ultra: "Ultra" };
 
+const TIER_RANK: Record<string, number> = { plus: 1, pro: 2, ultra: 3 };
+
+export type StarsExistingSub = {
+  plan?: string | null; interval?: string | null; provider?: string | null;
+  current_period_end?: string | null;
+} | null | undefined;
+
+/**
+ * Activation terms for a paid Stars invoice against the current row.
+ * Never downgrade: a lower Stars purchase on a higher active plan extends
+ * time on the higher plan (same rule as gift redemption) and keeps its
+ * interval/provider, instead of overwriting plan/interval/provider and
+ * shortening current_period_end. An upgrade/same-tier purchase never
+ * shortens the period either.
+ */
+export function resolveStarsActivation(
+  existing: StarsExistingSub, tier: Tier, interval: BillingInterval,
+  periodEnd: Date, now = new Date(),
+): { plan: string; interval: string; provider: string; current_period_end: string; extendedHigherPlan: boolean } {
+  const existingEnd = existing?.current_period_end ? new Date(existing.current_period_end) : null;
+  const active = Boolean(existingEnd && existingEnd.getTime() > now.getTime());
+  const existingRank = active ? (TIER_RANK[String(existing?.plan || "").toLowerCase()] ?? 0) : 0;
+  const purchasedMs = Math.max(0, periodEnd.getTime() - now.getTime());
+  if (existing && active && existingRank > TIER_RANK[tier]) {
+    return {
+      plan: String(existing.plan).toLowerCase(),
+      interval: existing.interval || interval,
+      provider: existing.provider || "telegram_stars",
+      current_period_end: new Date(existingEnd!.getTime() + purchasedMs).toISOString(),
+      extendedHigherPlan: true,
+    };
+  }
+  const end = active && existingEnd!.getTime() > periodEnd.getTime() ? existingEnd! : periodEnd;
+  return {
+    plan: tier, interval, provider: "telegram_stars",
+    current_period_end: end.toISOString(), extendedHigherPlan: false,
+  };
+}
+
 /** Invoice payload binds the payment to one user/plan; verified again on
  *  pre_checkout_query and successful_payment, never trusted from the client. */
 export function starsPayload(userId: string, tier: Tier, interval: BillingInterval) {
@@ -27,16 +66,7 @@ export function parseStarsPayload(payload: string) {
   return m ? { tier: m[1].toLowerCase() as Tier, interval: m[2].toLowerCase() as BillingInterval, userId: m[3] } : null;
 }
 
-/** createInvoiceLink body (Mini App openInvoice + bot link button).
- *  Subscriptions require createInvoiceLink; sendInvoice cannot recur. */
-export function starsInvoiceLink(userId: string, tier: Tier, interval: BillingInterval) {
-  const inv = starsInvoice(0, userId, tier, interval);
-  if (!inv) return null;
-  const { chat_id: _chat, ...link } = inv;
-  return link;
-}
-
-/** Invoice fields for a Stars subscription (30-day recurring for monthly). */
+/** sendInvoice body for a Stars subscription (30-day recurring for monthly). */
 export function starsInvoice(chatId: number, userId: string, tier: Tier, interval: BillingInterval) {
   const amount = starsOf(tier, interval);
   if (!amount) return null;
@@ -66,10 +96,7 @@ export function plansText() {
 }
 
 export const plansKeyboard = () => ({
-  inline_keyboard: [
-    ...(Object.keys(STARS_PRICES) as Tier[]).map((tier) => [
-      { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
-    ]),
-    [{ text: "🚀 افتح التطبيق وادفع", web_app: { url: "https://telegram.ceyo.si/telegram-pay" } }],
-  ],
+  inline_keyboard: (Object.keys(STARS_PRICES) as Tier[]).map((tier) => [
+    { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
+  ]),
 });

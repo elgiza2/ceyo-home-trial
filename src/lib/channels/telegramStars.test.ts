@@ -48,3 +48,26 @@ describe("verifyInitData", () => {
     expect(await verifyInitData(old, "tok")).toBeNull();
   });
 });
+
+import { resolveStarsActivation } from "./telegramStars";
+describe("resolveStarsActivation (never downgrade)", () => {
+  const now = new Date("2026-12-22T00:00:00Z");
+  const in30d = new Date(now.getTime() + 30 * 86400_000);
+  it("lower purchase extends the higher active plan, keeps interval/provider", () => {
+    const existing = { plan: "ultra", interval: "yearly", provider: "card", current_period_end: new Date(now.getTime() + 200 * 86400_000).toISOString() };
+    const terms = resolveStarsActivation(existing, "plus", "monthly", in30d, now);
+    expect(terms).toMatchObject({ plan: "ultra", interval: "yearly", provider: "card", extendedHigherPlan: true });
+    expect(terms.current_period_end).toBe(new Date(now.getTime() + 230 * 86400_000).toISOString());
+  });
+  it("upgrade applies the purchased tier and never shortens the period", () => {
+    const existing = { plan: "pro", interval: "yearly", provider: "card", current_period_end: new Date(now.getTime() + 300 * 86400_000).toISOString() };
+    const terms = resolveStarsActivation(existing, "ultra", "monthly", in30d, now);
+    expect(terms).toMatchObject({ plan: "ultra", interval: "monthly", provider: "telegram_stars", extendedHigherPlan: false });
+    expect(terms.current_period_end).toBe(existing.current_period_end);
+  });
+  it("expired or missing row activates the purchased tier as-is", () => {
+    const expired = { plan: "ultra", interval: "yearly", provider: "card", current_period_end: new Date(now.getTime() - 86400_000).toISOString() };
+    expect(resolveStarsActivation(expired, "plus", "monthly", in30d, now)).toMatchObject({ plan: "plus", provider: "telegram_stars", current_period_end: in30d.toISOString() });
+    expect(resolveStarsActivation(null, "pro", "yearly", in30d, now).plan).toBe("pro");
+  });
+});

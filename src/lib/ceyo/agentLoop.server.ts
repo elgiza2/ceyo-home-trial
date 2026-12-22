@@ -5,7 +5,8 @@ import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerAttemptTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
-import { traceAgentStep, reportProvidersDown } from "@/lib/observability/server.server";
+import { traceAgentStep, reportProvidersDown, trackServerFunnelOnce } from "@/lib/observability/server.server";
+import { OBS_EVENTS } from "@/lib/observability/events";
 import { replyLanguageInstruction } from "./replyLanguage";
 import { distributionDirective, languageMismatch, planDistribution } from "./orchestrator";
 import { citationNoteForTool, cleanNewsTopic, extractToolSources, formatReadPage, formatSearchResults, freshDatedCount, hasFreshNews, inferNewsLang, mergeNewsResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
@@ -44,6 +45,23 @@ const CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions";
 /** Cerebras fallback model (CoArena keys override it per request). */
 const MODEL = CEREBRAS_MODELS.text;
 const MAX_STEPS = 16;
+
+/**
+ * The last step offers no tools so a final answer always arrives. The one
+ * exception is a pure handoff — a card that pauses the run for the user
+ * (question, connect-app, secure login, browser login/show_user) — because
+ * ending the turn without it strands the task with no way to resume.
+ * Everything else a provider invents on the last step (including
+ * request_integration_action, which can execute directly, and browser
+ * actions other than login/show_user) is refused, never executed.
+ */
+export const LAST_STEP_HANDOFF_TOOLS = new Set(["ask_user", "connect_app", "request_secure_login", "browser"]);
+export function isLastStepHandoffCall(name: string, args: unknown): boolean {
+  if (!LAST_STEP_HANDOFF_TOOLS.has(name)) return false;
+  if (name !== "browser") return true;
+  const action = (args && typeof args === "object" ? (args as Record<string, unknown>).action : undefined);
+  return action === "login" || action === "show_user";
+}
 
 export type LoopEvent = Record<string, unknown> & { id: string; type: string };
 type Msg = { role: string; content?: string | null; tool_calls?: any[]; tool_call_id?: string; name?: string; metadata?: unknown };
@@ -136,11 +154,34 @@ export const TOOL_TIMEOUT_DEFAULT_MS = 120_000;
 export function toolTimeoutMs(name: string): number {
   return TOOL_TIMEOUTS_MS[name] ?? TOOL_TIMEOUT_DEFAULT_MS;
 }
-export function withToolTimeout(name: string, run: () => Promise<string>, msOverride?: number): Promise<string> {
+export function withToolTimeout(name: string, run: (signal: AbortSignal) => Promise<string>, msOverride?: number, parentSignal?: AbortSignal): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const ms = msOverride ?? toolTimeoutMs(name);
-  const limit = new Promise<string>((_, reject) => { timer = setTimeout(() => reject(new Error(`${name} took longer than ${ms / 1000}s and was stopped. Do not retry the same call; continue with what you already have or try a different source.`)), ms); });
-  return Promise.race([run(), limit]).finally(() => clearTimeout(timer));
+  // Real cancellation, not just abandonment: the tool receives a signal
+  // that aborts at the cap (and with the run), so fetches/sandboxes that
+  // honour it actually stop instead of landing a side effect after the
+  // model was told the call "was stopped".
+  const ctrl = new AbortController();
+  const onParentAbort = () => ctrl.abort(parentSignal?.reason);
+  if (parentSignal) {
+    if (parentSignal.aborted) ctrl.abort(parentSignal.reason);
+    else parentSignal.addEventListener("abort", onParentAbort, { once: true });
+  }
+  const limit = new Promise<string>((_, reject) => {
+    timer = setTimeout(() => {
+      ctrl.abort(new Error(`${name} timed out`));
+      reject(new Error(`${name} took longer than ${ms / 1000}s and was stopped. Do not retry the same call; continue with what you already have or try a different source.`));
+    }, ms);
+  });
+  let running: Promise<string>;
+  try { running = run(ctrl.signal); } catch (error) { running = Promise.reject(error); }
+  // The abandoned branch must never surface as an unhandled rejection
+  // when it eventually settles after the timeout won the race.
+  running.catch(() => {});
+  return Promise.race([running, limit]).finally(() => {
+    clearTimeout(timer);
+    parentSignal?.removeEventListener("abort", onParentAbort);
+  });
 }
 
 /** Re-exported from ./promiseTimeout (imported above) so tests keep one import site. */
@@ -171,7 +212,7 @@ async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms
   finally { clearTimeout(timer); }
 }
 
-async function bbFetch(rawUrl: string): Promise<string> {
+async function bbFetch(rawUrl: string, toolSignal?: AbortSignal): Promise<string> {
   // SSRF guard first: never ask a fetcher (ours or Browserbase's) for an
   // internal/metadata address the model supplied.
   const url = publicBrowserUrl(rawUrl);
@@ -179,7 +220,7 @@ async function bbFetch(rawUrl: string): Promise<string> {
   const key = await getProviderKey("browserbase");
   if (!key) throw new Error("Browser is not configured");
   const r = await fetch("https://api.browserbase.com/v1/fetch", {
-    signal: AbortSignal.timeout(20_000),
+    signal: toolSignal ? AbortSignal.any([toolSignal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000),
     method: "POST",
     headers: { "X-BB-API-Key": key, "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
@@ -197,12 +238,12 @@ const strip = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-async function runTool(name: string, args: any, computer: Computer): Promise<string> {
+async function runTool(name: string, args: any, computer: Computer, toolSignal?: AbortSignal): Promise<string> {
   if (name === "run_code") {
     const code = String(args.code ?? "").trim();
     if (!code) return "Missing code.";
     if (code.length > 50_000) return "Code too long (max 50k chars). Split it.";
-    const out = await computer.run(code, normalizeLanguage(args.language));
+    const out = await computer.run(code, normalizeLanguage(args.language), undefined, toolSignal);
     if (!out.ok) throw new Error(`Code failed, fix it or try another approach:\n${out.output}`);
     return out.output;
   }
@@ -223,10 +264,10 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
       if (page.text.trim().length > 200) return formatReadPage(page.url || url, page.title || "", page.text);
     } catch { /* fall through to the browser/direct read */ }
     let html = "";
-    if (!bbDown()) { try { html = await bbFetch(url); } catch { /* fall back to a direct read */ } }
+    if (!bbDown()) { try { html = await bbFetch(url, toolSignal); } catch { if (toolSignal?.aborted) throw toolSignal.reason; /* fall back to a direct read */ } }
     // Direct read goes through fetchPublic: every redirect hop is
     // re-validated so a public URL cannot bounce into an internal one.
-    if (!strip(html)) html = await fetchPublic(url, { signal: AbortSignal.timeout(20_000) }).then((r) => r.text()).catch(() => "");
+    if (!strip(html)) html = await fetchPublic(url, { signal: toolSignal ? AbortSignal.any([toolSignal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000) }).then((r) => r.text()).catch(() => "");
     const text = strip(html).slice(0, 12000);
     if (!text) return "Empty page. Try another source from web_search or the browser tool.";
     const title = strip(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").slice(0, 200);
@@ -422,6 +463,20 @@ export const MODEL_FETCH_TIMEOUT_MS = 60_000;
 /** Whole-call budget for one provider request (see cerebrasRequest): every
  * key/model rotation and rate-limit wait together must fit in 4 minutes. */
 export const CEREBRAS_CALL_MAX_MS = 240_000;
+/**
+ * Read a provider error body with a hard cap. The fetch timeout only
+ * covers headers (fetchCtl.done() runs as soon as they arrive), so a
+ * provider that trickles or hangs its error body used to stall rotation
+ * forever — the whole-call budget is only checked between attempts.
+ */
+export async function readProviderErrorBody(res: Response, ms = 5_000): Promise<string> {
+  try {
+    return await promiseTimeout(res.clone().text(), ms, "provider error body timed out");
+  } catch {
+    await res.body?.cancel().catch(() => {});
+    return "";
+  }
+}
 /** Combine the run's abort signal with a wall-clock timeout for one fetch. */
 function fetchSignal(signal: AbortSignal, ms: number): { signal: AbortSignal; done: () => void } {
   const ctrl = new AbortController();
@@ -559,7 +614,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // a request-shaped 400 must not rotate keys or models.
     let detail = "";
     if (coarena || res.status === 400 || res.status === 402 || res.status === 404 || res.status === 422) {
-      try { detail = (await res.clone().text()).slice(0, 500); } catch { /* body already consumed */ }
+      detail = (await readProviderErrorBody(res)).slice(0, 500);
     }
     const modelError = isModelError(res.status, detail);
     // A busy specialist model: try the next model in its chain on the same key
@@ -788,6 +843,12 @@ export interface LoopEffectHooks {
   check: (fingerprint: string) => Promise<{ status: "done"; result: string } | { status: "unknown" } | null>;
   start: (fingerprint: string, toolName: string) => Promise<void>;
   done: (fingerprint: string, result: string) => Promise<void>;
+  /**
+   * Guard-only mode (no ledger exists): return a refusal tool-result for
+   * every effectful call instead of executing it unrecorded. The model
+   * still finishes with what read-only tools found, honestly.
+   */
+  refusal?: (toolName: string) => string | null;
 }
 
 export interface LoopSliceOptions {
@@ -863,7 +924,7 @@ function isApprovalCardResult(result: string): boolean {
   } catch { return false; }
 }
 
-export type LoopOpts = { usageOwner?: string; botId?: string | null; conversationId?: string; deadlineMs?: number; disabledTools?: Set<string>; chatModel?: boolean; maxSteps?: number; extra?: { def: object; name: string; run: (args: any) => Promise<string> }; extras?: { def: object; name: string; run: (args: any) => Promise<string> }[]; /** DB client for the persistent per-conversation plan (agent_plans); omit to keep the plan in-memory only (hosted bots, voice, channels). */ planDb?: AgentPlanDb; slice?: LoopSliceOptions; /** Called with the provider/model that answered each step (for messages.metadata). */ onProvider?: (info: ProviderInfo) => void; /** Persisted conversation summary: reused at start, updated on checkpoint. */ contextCheckpoint?: ContextCheckpointHooks };
+export type LoopOpts = { usageOwner?: string; botId?: string | null; conversationId?: string; deadlineMs?: number; disabledTools?: Set<string>; chatModel?: boolean; maxSteps?: number; extra?: { def: object; name: string; run: (args: any, signal?: AbortSignal) => Promise<string> }; extras?: { def: object; name: string; run: (args: any, signal?: AbortSignal) => Promise<string> }[]; /** Effect ledger hooks outside slice mode (legacy background runs pass a guard that refuses effectful tools when no ledger exists — fail closed, never unrecorded). */ effectsGuard?: LoopEffectHooks; /** DB client for the persistent per-conversation plan (agent_plans); omit to keep the plan in-memory only (hosted bots, voice, channels). */ planDb?: AgentPlanDb; slice?: LoopSliceOptions; /** Called with the provider/model that answered each step (for messages.metadata). */ onProvider?: (info: ProviderInfo) => void; /** Persisted conversation summary: reused at start, updated on checkpoint. */ contextCheckpoint?: ContextCheckpointHooks };
 
 /** Runs the loop and emits transcript events; returns the final answer text. */
 export async function runAgentLoop(
@@ -924,10 +985,10 @@ async function runLoopCore(
         ? "The signed-in browser is unavailable on this surface. Tell the user, in their language, to open the Ceyo app and ask in the one-to-one chat there, where the sign-in and approval cards can be shown. Do not claim you used the browser."
         : `The ${name} tool is unavailable on this surface. Continue without it and do not claim you used it.`;
     }
-    const raw = () => { const extra = extras.find((e) => e.name === name); return extra ? extra.run(args) : runTool(name, args, computer); };
+    const raw = (toolSignal: AbortSignal) => { const extra = extras.find((e) => e.name === name); return extra ? extra.run(args, toolSignal) : runTool(name, args, computer, toolSignal); };
     // Every tool runs under its hard cap, so a stuck provider or sandbox
     // surfaces as a tool error the model can recover from — never a dead spinner.
-    const run = () => withToolTimeout(name, raw);
+    const run = () => withToolTimeout(name, raw, undefined, signal);
     const execute = async (): Promise<string> => {
       if (!CACHEABLE.has(name)) return run();
       const k = name + JSON.stringify(args ?? {});
@@ -937,8 +998,11 @@ async function runLoopCore(
     // Background slices ledger effectful calls so a resume never repeats an
     // external action: a done fingerprint replays its recorded result, a
     // started-but-unknown one pauses the job for the user (see jobEffects).
-    if (!slice?.effects || !isEffectfulTool(name, args)) return execute();
-    const effects = slice.effects;
+    const effectHooks = slice?.effects ?? opts.effectsGuard;
+    if (!effectHooks || !isEffectfulTool(name, args)) return execute();
+    const guardRefusal = effectHooks.refusal?.(name);
+    if (guardRefusal) return guardRefusal;
+    const effects = effectHooks;
     const fingerprint = await fingerprintToolCall(name, args);
     // A hung/failed ledger must not hang the slice (the lease heartbeat
     // would keep renewing it forever) nor let an effectful call run
@@ -949,10 +1013,9 @@ async function runLoopCore(
     if (prior?.status === "unknown") throw new UnknownEffectError(name);
     await promiseTimeout(effects.start(fingerprint, name), 10_000, "effect ledger start timed out")
       .catch(() => { throw new UnknownEffectError(name); });
+    let result: string;
     try {
-      const result = await execute();
-      await promiseTimeout(effects.done(fingerprint, result.slice(0, 2_000)), 10_000, "effect ledger save timed out").catch(() => undefined);
-      return result;
+      result = await execute();
     } catch (error) {
       // A clean tool error is a known outcome; a timeout is not — the action
       // may still land, so its ledger row stays "started" (unknown) and a
@@ -962,8 +1025,15 @@ async function runLoopCore(
       }
       throw error;
     }
+    // The effect happened; if recording it fails, the ledger still says
+    // "started" and a resume would pause as unknown — surface that now
+    // instead of continuing/completing as if it were recorded (fail-open
+    // ledger writes hid exactly the repeat risk the ledger exists for).
+    await promiseTimeout(effects.done(fingerprint, result.slice(0, 2_000)), 10_000, "effect ledger save timed out")
+      .catch(() => { throw new UnknownEffectError(name); });
+    return result;
   };
-  const addComputerTool = (name: string, description: string, properties: object, required: string[], run: (args: any) => Promise<string>) => extras.push({ name, def: { type: "function", function: { name, description, parameters: { type: "object", properties, required } } }, run });
+  const addComputerTool = (name: string, description: string, properties: object, required: string[], run: (args: any, signal?: AbortSignal) => Promise<string>) => extras.push({ name, def: { type: "function", function: { name, description, parameters: { type: "object", properties, required } } }, run });
   addComputerTool("prepare_dev_env", "Install full dev environment on cloud computer: Node, npm, bun, pnpm, yarn, git, Cloudflare wrangler, Supabase CLI. ALWAYS call before cloning/building/previewing any repo/project (Rolldown, Vite, Next, Cloudflare Workers, Supabase). Then clone, install with lockfile manager (fallback managers), build, run preview server on 4173, curl+screenshot, export result. Never tell user a project cannot build/preview locally or needs cloud deploy before trying all fallbacks; report only exact failing command+error.", {}, [], async () => { const result = await computer.prepareDevEnv(); if (!result.ok) throw new Error(result.output); return result.output; });
   addComputerTool("prepare_media", "Install ffmpeg on the isolated computer for editing video/audio. Use run_code afterwards; export finished files before the task ends.", {}, [], async () => { const result = await computer.prepareMedia(); if (!result.ok) throw new Error(result.output); return result.output; });
   addComputerTool("search_stock_media", "Search real cinematic footage and photos across Pexels, Pixabay (when keys exist), Wikimedia Commons, Openverse, NASA and Internet Archive (public-domain films) in parallel. Returns direct file URLs with size, duration, preview, author and license. Use several specific visual queries (subject + shot type + mood, e.g. 'aerial city night drone', 'slow motion coffee pour'). Include attribution in your final reply; never invent results.", { query: { type: "string" }, kind: { type: "string", enum: ["image", "video"] }, source: { type: "string", enum: [...STOCK_SOURCES] }, orientation: { type: "string", enum: ["any", "vertical", "horizontal", "square"] }, limit: { type: "integer" } }, ["query"], (args) => searchStockMedia(args, getProviderKey));
@@ -1086,18 +1156,36 @@ async function runLoopCore(
   addComputerTool("find_tools", "Find and switch on extra ready-made tools for this task (web page reader, GitHub, npm/PyPI, Stack Overflow, arXiv, Hacker News, diagrams, webhooks, dictionary, countries, holidays, web archive, IP/DNS lookup, books, prayer times, Quran, recipes, food barcodes, TV shows, app store, medical and scholarly papers, deep research reports, air quality, link shortener...). Describe what you need in a few words; the matching tools become callable right away.", { query: { type: "string" } }, ["query"], async (args) => {
     const hits = searchCatalog(catalog.map((t) => t.entry), String(args?.query ?? ""), 5);
     const added = new Set<string>();
+    const already = new Set<string>();
+    // Cap total activations per run: repeated find_tools calls used to
+    // grow the tool list without bound until providers 400'd on schema
+    // size and the loop degraded to core/no tools mid-task.
+    const MAX_ACTIVATED_TOOLS = 15;
     for (const hit of hits) {
       const t = catalog.find((c) => c.name === hit.name);
-      if (!t || seenTools.has(t.name) || opts.disabledTools?.has(t.name)) continue;
+      if (!t || opts.disabledTools?.has(t.name)) continue;
+      if (seenTools.has(t.name)) { already.add(t.name); continue; }
+      if (activated.length >= MAX_ACTIVATED_TOOLS) continue;
       seenTools.add(t.name);
       added.add(t.name);
       extras.push({ name: t.name, def: t.def, run: t.run });
       activated.push(t.def);
     }
-    // Only the tools actually switched on are reported: a hit that was
-    // already active is not re-announced as newly available.
+    // Report new and already-active separately: answering "no match" for
+    // tools that are already switched on made the model retry find_tools
+    // in a loop instead of calling the tool it already had.
     const newlyAvailable = hits.filter((h) => added.has(h.name)).map((h) => ({ name: h.name, description: h.description }));
-    return JSON.stringify({ tools: newlyAvailable, note: newlyAvailable.length ? "These tools are now available; call them directly." : "No catalogue tool matches; use your other tools." });
+    const alreadyAvailable = hits.filter((h) => already.has(h.name)).map((h) => ({ name: h.name, description: h.description }));
+    const capped = activated.length >= MAX_ACTIVATED_TOOLS && hits.some((h) => !added.has(h.name) && !already.has(h.name));
+    return JSON.stringify({
+      tools: newlyAvailable,
+      ...(alreadyAvailable.length ? { alreadyAvailable } : {}),
+      note: newlyAvailable.length || alreadyAvailable.length
+        ? "These tools are available; call them directly. Do not call find_tools again for the same need."
+        : capped
+          ? "Tool activation limit for this task is reached; use the tools you already have."
+          : "No catalogue tool matches; use your other tools.",
+    });
   });
   // Bundled skill library (363 playbooks: 353 imported + 10 Ceyo originals): search the catalogue, then load one
   // playbook's full text. Only the loaded playbook reaches the model, so the
@@ -1314,6 +1402,12 @@ async function runLoopCore(
       sourcesEmitted = true;
       emit({ id: `${turn}-sources`, type: "agent.message", parts: [{ type: "text", text: sourcesBlock, stream_id: `${turn}-sources` }] });
     }
+    // Server-truth first task: a turn actually completed with a real
+    // answer (handoffs/progress excluded). Once-guarded + deterministic
+    // insert id; metadata only, never message content.
+    if (!keepProgress && base.trim() && opts.usageOwner) {
+      void trackServerFunnelOnce(OBS_EVENTS.firstTask, opts.usageOwner, { tools_used: toolsUsed });
+    }
     return { done: true, text: base + sourcesBlock, stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
   };
   const pauseOutcome = (reason: "slice" | "waiting_user" | "cancelled" | "quota", detail?: string): LoopSliceOutcome =>
@@ -1441,6 +1535,10 @@ async function runLoopCore(
 
   try {
   let streamRetries = 0;
+  // Structured provider refusals (delta.refusal / finish_reason
+  // content_filter) fail over to a different provider, bounded — one
+  // provider's filter must not kill a reply another provider would answer.
+  let refusalRetries = 0;
   let lengthContinuations = 0;
   let joinNextWithoutBreak = false;
   let providerRetries = 0;
@@ -1453,6 +1551,12 @@ async function runLoopCore(
   // provider will not accept): degrade tools full -> core -> none so the
   // chat still answers instead of dying on every message.
   let toolsDegraded = 0;
+  let toolsDegradedAtStep = -99;
+  // Consecutive usage charge/record failures: one transient hiccup must
+  // not kill a gated turn, but repeated failures mean usage is unmetered
+  // — fail closed instead of running the whole task for free.
+  let usageFailures = 0;
+  let recordFailures = 0;
   // All-providers-down gets ONE degraded retry before the paused update:
   // tool-free, hard-compacted, trimmed system, smaller output budget.
   // The full agent request (huge system + dozens of tool schemas +
@@ -1534,15 +1638,27 @@ async function runLoopCore(
     if (chargeOutcome) {
       const { error } = await chargeOutcome;
       if (error) {
-        if (/timed out/.test((error as Error)?.message || "")) console.warn("chargeUsage timed out twice; continuing the reply without blocking on it");
         // A background slice pauses on an exhausted daily allowance and
         // resumes after the reset instead of failing the whole task.
-        else if (slice && isUsageExhausted((error as Error)?.message)) return pauseOutcome("quota");
-        else if (isUsageExhausted((error as Error)?.message)) throw error;
-        // A billing hiccup must never kill a reply mid-task (browser work
-        // died on this); the turn was gated at its start, so warn and go on.
-        else console.warn("chargeUsage failed; continuing the reply", (error as Error)?.message);
-      }
+        if (slice && isUsageExhausted((error as Error)?.message)) return pauseOutcome("quota");
+        if (isUsageExhausted((error as Error)?.message)) throw error;
+        // One billing hiccup must not kill a reply mid-task (the turn was
+        // gated at its start), but a second consecutive failure means the
+        // cap is unenforceable: fail closed (slice pauses for later,
+        // interactive turn stops with a retryable usage error).
+        usageFailures++;
+        console.warn("chargeUsage failed", (error as Error)?.message);
+        if (usageFailures >= 2) {
+          if (slice) return pauseOutcome("quota");
+          throw new Error("Could not check usage. Please try again later.");
+        }
+      } else usageFailures = 0;
+    }
+    // Token recording failed twice: today's count is not moving, so the
+    // daily cap cannot trip. Stop before another unmetered model step.
+    if (recordFailures >= 2) {
+      if (slice) return pauseOutcome("quota");
+      throw new Error("Could not check usage. Please try again later.");
     }
     // Verification is a quality pass, never a new way for a finished reply
     // to die: any provider failure on that step returns the intercepted
@@ -1568,7 +1684,7 @@ async function runLoopCore(
         ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined)
         : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
       if (!res.ok || !res.body) {
-        const detail = (await res.text().catch(() => "")).slice(0, 300);
+        const detail = (await readProviderErrorBody(res)).slice(0, 300);
         console.error(`[agentLoop] provider ${res.status} step ${step} toolsUsed ${toolsUsed}: ${detail}`);
         if (thisStepVerifies && verifyDraft && !signal.aborted) return verifyDraftFallback();
         // A rejected request mid-task (context too large after browser DOM
@@ -1588,6 +1704,7 @@ async function runLoopCore(
         }
         if ((res.status === 400 || res.status === 422) && stepTools.length && toolsDegraded < 2 && !signal.aborted) {
           toolsDegraded++;
+          toolsDegradedAtStep = step;
           console.warn("[agentLoop] provider rejected request shape; retrying with", toolsDegraded === 1 ? "core tools only" : "no tools", detail.slice(0, 160));
           step--;
           continue;
@@ -1639,6 +1756,7 @@ async function runLoopCore(
         if (!degradedDownRetry && step <= 1) {
           degradedDownRetry = true;
           toolsDegraded = 2;
+          toolsDegradedAtStep = step;
           compactMessages(messages, 12_000, 2);
           if (typeof messages[0]?.content === "string" && messages[0].content.length > 8000) {
             messages[0] = { role: "system", content: messages[0].content.slice(0, 8000) };
@@ -1689,6 +1807,7 @@ async function runLoopCore(
     const sid = `${turn}-${step}`;
     let n = 0;
     let dropped = false;
+    let structuredRefusal = "";
     let finishReason = "";
     let gotChunk = false;
     const stepUsage: StepUsage = {};
@@ -1753,7 +1872,13 @@ async function runLoopCore(
       }
       if (j.choices?.[0]?.finish_reason) finishReason = String(j.choices[0].finish_reason);
       const d = j.choices?.[0]?.delta ?? j.choices?.[0]?.message ?? {};
-      if (d.refusal) throw new Error(typeof d.refusal === "string" ? d.refusal : "The model refused this request.");
+      // Structured refusal: capture, stop the stream, and let the step
+      // fail over below. Throwing here killed the whole reply with the
+      // provider's raw refusal text and never tried another provider.
+      if (d.refusal) {
+        structuredRefusal = typeof d.refusal === "string" && d.refusal.trim() ? d.refusal.trim() : "The model refused this request.";
+        return false;
+      }
       // Some providers stream content as an array of text parts.
       const content = typeof d.content === "string" ? d.content
         : Array.isArray(d.content) ? d.content.map((part: any) => (typeof part?.text === "string" ? part.text : "")).join("")
@@ -1839,8 +1964,33 @@ async function runLoopCore(
               : Math.ceil((JSON.stringify(messages).length + JSON.stringify(stepTools).length) / 4),
           });
           await promiseTimeout((await import("./usage.server")).recordDailyTokens(owner, tokens), 5_000, "recordDailyTokens timed out");
-        })().catch((error) => console.warn("recordDailyTokens failed", error))
+        })().then(() => { recordFailures = 0; }, (error) => { recordFailures++; console.warn("recordDailyTokens failed", error); })
       : Promise.resolve();
+    // Structured refusal (delta.refusal, or a content_filter finish with no
+    // answer): this provider will not answer, another one may. Fail over
+    // only when nothing was shown yet — visible text is never retracted —
+    // and no tool from this step has executed (execution happens below, so
+    // discarding the step's calls here is always safe). Bounded to two
+    // failovers; after that, salvage or fail plainly, never loop.
+    if (!structuredRefusal && finishReason === "content_filter" && !text.trim() && !calls.length) {
+      structuredRefusal = "The model refused this request.";
+    }
+    if (structuredRefusal) {
+      await recordTokens;
+      if (thisStepVerifies && verifyDraft && !signal.aborted) return verifyDraftFallback();
+      console.warn(`[agentLoop] structured refusal from ${lastProvider?.provider ?? "provider"} step ${step}: ${structuredRefusal.slice(0, 160)}`);
+      if (!live && !signal.aborted && refusalRetries < 2) {
+        refusalRetries++;
+        if (lastProvider) excludedProviders.add(lastProvider.provider);
+        modelShift++;
+        step--;
+        continue;
+      }
+      if (live) throw new Error(structuredRefusal);
+      const salvaged = salvageOutcome();
+      if (salvaged) return salvaged;
+      throw new Error("I couldn't complete that request. Please rephrase it or send it again.");
+    }
     if (dropped) {
       await recordTokens;
       // A dropped verification step returns the intercepted draft — the
@@ -1927,8 +2077,13 @@ async function runLoopCore(
     if (text.trim() || real.length) {
       providerRetries = 0;
       streamRetries = 0;
+      refusalRetries = 0;
       emptyProviderRetries = 0;
-      toolsDegraded = 0;
+      // Tool degradation re-escalates only after several successful steps:
+      // resetting on the first degraded success looped full-tools -> 400
+      // -> core -> success -> full-tools on EVERY step, paying a failed
+      // provider call each time without consuming step budget (step--).
+      if (step - toolsDegradedAtStep >= 8) toolsDegraded = 0;
       if (real.length) lengthContinuations = 0;
     }
     const [steer] = await Promise.all([
@@ -2210,12 +2365,19 @@ async function runLoopCore(
     // No prefetch when a gate below may refuse a call before it runs
     // (big-task plan gate on step 0, exact-repeat refusal): a prefetched
     // call has already executed by the time the loop reaches it.
-    // Last step offers no tools so a final answer arrives, but a handoff
-    // tool call there (browser login/show_user) must still pause the run;
-    // verification/degraded/plain-conversation steps refuse unoffered calls.
+    // Last step offers no tools so a final answer arrives, but a pure
+    // handoff call there (ask_user/connect_app/request_secure_login, or
+    // browser login/show_user — gated by action below) must still pause
+    // the run for the user. ONLY those: widening to every tool let a
+    // provider run arbitrary effectful work on the final step, after the
+    // wrap-up instruction said no more tools. Verification/degraded/
+    // plain-conversation steps refuse unoffered calls entirely.
     const offeredToolNames = new Set(stepTools.map((t: any) => t?.function?.name).filter(Boolean));
     if (left <= 1 && !verifyPending && toolsDegraded < 2) {
-      for (const t of [...allTools, ...activated] as any[]) if (t?.function?.name) offeredToolNames.add(t.function.name);
+      for (const t of [...allTools, ...activated] as any[]) {
+        const name = t?.function?.name;
+        if (name && LAST_STEP_HANDOFF_TOOLS.has(name)) offeredToolNames.add(name);
+      }
     }
     const gateMayRefuse = (bigTask && !plan.length && step === 0)
       || real.some((c) => !offeredToolNames.has(c.name))
@@ -2262,6 +2424,12 @@ async function runLoopCore(
       try { args = JSON.parse(c.args || "{}"); } catch { /* keep empty */ }
       // The model often sends null for optional fields; treat them as omitted so tool validation doesn't fail.
       if (args && typeof args === "object" && !Array.isArray(args)) args = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== null));
+      // Browser is a last-step handoff only for login/show_user; any other
+      // action there is ordinary work the final step must not start.
+      if (left <= 1 && !verifyPending && toolsDegraded < 2 && c.name === "browser" && !isLastStepHandoffCall(c.name, args)) {
+        messages.push({ role: "tool", tool_call_id: c.id, content: "Not executed: browser actions other than login/show_user are not available in the final step. Answer with the evidence you already have." });
+        continue;
+      }
       if (c.truncated) {
         const refusal = `Not executed: your ${c.name} call was cut off at the output limit, so its arguments were incomplete. Re-issue the complete ${c.name} call now (shorter if needed) and continue the task.`;
         emit({ id: `${c.id}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: c.id, tool_name: c.name, args: {} } });

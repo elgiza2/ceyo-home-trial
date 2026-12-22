@@ -28,6 +28,8 @@ describe("comparePage", () => {
     expect(html).toContain("EGP 350/month");
     expect(html).not.toContain("1,000+");
     expect(html).not.toMatch(/crypto wallet|video call|call you/i);
+    expect(html).not.toMatch(/cloud computer/i);
+    expect(html).toContain("cloud workspace");
   });
   it("ChatGPT page answers in depth", () => {
     const html = comparePage(toolBySlug("chatgpt")!, "https://ceyo.si");

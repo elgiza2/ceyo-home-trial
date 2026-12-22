@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import { reconcileUsageStatus, type UsageStatus } from "./usage";
+import { freshTrialActive, reconcileUsageStatus, type UsageStatus } from "./usage";
 import { dailyTokenLimitForPlan } from "@/lib/payments/plans";
 
 /** Client usage read (settings / chat warning). Shares the exact
@@ -20,7 +20,7 @@ export const getUsageStatus = createServerFn({ method: "POST" }).handler(async (
   if (error || !data || typeof data !== "object") throw new Error("Could not load usage. Please try again.");
   const truthy = (v: unknown) => v === true || v === 1 || v === "true" || v === "t";
   const num = (v: unknown): number | null => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) ? n : null; };
-  const trialActive = truthy(data.trialActive);
+  const trialActive = freshTrialActive(truthy(data.trialActive), typeof data.trialEndsAt === "string" ? data.trialEndsAt : null);
   const plan = typeof data.plan === "string" && data.plan ? data.plan : "free";
   const tokenLimitRaw = num(data.tokenLimit);
   // Access is decided by the database, never the browser (see usage.server.ts).
@@ -32,7 +32,7 @@ export const getUsageStatus = createServerFn({ method: "POST" }).handler(async (
     trialEndsAt: typeof data.trialEndsAt === "string" ? data.trialEndsAt : null,
     trialUsed: truthy(data.trialUsed),
     trialEligible: truthy(data.trialEligible),
-    trialEnded: truthy(data.trialEnded),
+    trialEnded: truthy(data.trialEnded) || (truthy(data.trialActive) && !trialActive),
     tokensToday: Math.max(0, num(data.tokensToday) ?? 0),
     tokenLimit: tokenLimitRaw !== null && tokenLimitRaw > 0 ? tokenLimitRaw : dailyTokenLimitForPlan(plan),
     allowanceUsd: Math.max(0, num(data.allowanceUsd) ?? 0),

@@ -11,3 +11,10 @@ export function markOnboarded(uid: string) {
   completedAccounts.add(uid);
   writeCache("onboarded", true, uid);
 }
+
+/** Drop a stale completion mark (e.g. onboarding_completed was set before
+ *  the username write landed) so the gate routes back to setup. */
+export function forgetOnboarded(uid: string) {
+  completedAccounts.delete(uid);
+  writeCache("onboarded", false, uid);
+}

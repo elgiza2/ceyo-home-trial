@@ -350,7 +350,12 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
               if (error) throw new Error("effect ledger start failed");
             },
             done: async (fingerprint, result) => {
-              await db.from("agent_job_effects").update({ status: "done", result, updated_at: nowIso() }).eq("job_id", job.id).eq("fingerprint", fingerprint);
+              // Throw on a DB error AND on zero rows updated: the effect
+              // already happened, so a silently unrecorded outcome is
+              // exactly the repeat-on-resume risk the ledger exists for.
+              // The loop turns this into an unknown-effect pause.
+              const { data, error } = await db.from("agent_job_effects").update({ status: "done", result, updated_at: nowIso() }).eq("job_id", job.id).eq("fingerprint", fingerprint).select("id");
+              if (error || !data?.length) throw new Error("effect ledger done failed");
             },
           },
         },
@@ -551,7 +556,19 @@ async function runJobLegacy(db: Db, jobId: string): Promise<string> {
     let providerInfo: { provider: string; model: string } | undefined;
     const text = await runAgentLoop(
       job.system_prompt + "\nComplete this background task and export produced files. Only perform account actions explicitly authorized in the user's goal. If login is required, hand off and stop. No workspace or integration API actions are available; do not claim them.",
-      [{ role: "user", content: job.goal }], (event) => { if (event.type !== "agent.reasoning") transcript.push(event); }, AbortSignal.timeout(8 * 60000), poll, { usageOwner: job.user_id, botId: job.bot_id, maxSteps: 40, onProvider: (info) => { providerInfo = info; } },
+      [{ role: "user", content: job.goal }], (event) => { if (event.type !== "agent.reasoning") transcript.push(event); }, AbortSignal.timeout(8 * 60000), poll, {
+        usageOwner: job.user_id, botId: job.bot_id, maxSteps: 40, onProvider: (info) => { providerInfo = info; },
+        // Legacy mode has no effect ledger (slicing schema not applied):
+        // effectful tools are refused, never run unrecorded — a retry of
+        // this job must not repeat a sent message or a purchase. Read-only
+        // tools still run, and the final answer must say what was not done.
+        effectsGuard: {
+          check: async () => null,
+          start: async () => { throw new Error("effect ledger unavailable in legacy mode"); },
+          done: async () => { throw new Error("effect ledger unavailable in legacy mode"); },
+          refusal: (toolName) => `Not executed: ${toolName} changes things outside this chat, and this background run has no effect ledger to record it safely, so it cannot run here. Do not claim it was done. Finish with what you found using read-only tools and tell the user plainly which action still needs them (or a retry from the app).`,
+        },
+      },
     );
     const waiting = needsBrowserLogin(transcript);
     if (!text.trim() && !waiting) throw new Error("No completed answer");

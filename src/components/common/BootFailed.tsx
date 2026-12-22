@@ -5,7 +5,7 @@
  */
 export function BootFailed() {
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 px-6 text-center">
+    <main role="alert" className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 px-6 text-center">
       <h1 className="text-lg font-semibold tracking-tight">Couldn't load Ceyo</h1>
       <p className="max-w-xs text-sm opacity-70">
         The app files didn't finish downloading. Check your connection and try again.
@@ -22,7 +22,7 @@ export function BootFailed() {
       >
         Reload
       </button>
-    </div>
+    </main>
   );
 }
 

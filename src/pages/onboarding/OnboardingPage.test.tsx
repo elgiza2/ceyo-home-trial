@@ -32,6 +32,7 @@ describe("first-run recovery", () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "Failed" } }).mockResolvedValueOnce({ data: "same-bot", error: null });
     render(<OnboardingPage />);
     await screen.findByPlaceholderText("Your name");
+    fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Get Started" }));
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
@@ -41,7 +42,7 @@ describe("first-run recovery", () => {
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
     expect(mocks.rpc.mock.calls[0]?.[0]).toBe("complete_onboarding");
     expect(mocks.rpc.mock.calls[1]?.[0]).toBe("complete_onboarding");
-    expect(mocks.rpc.mock.calls[1]?.[1]).toMatchObject({ p_name: "Test", p_bot_name: "Ceyo" });
+    expect(mocks.rpc.mock.calls[1]?.[1]).toMatchObject({ p_name: "Test", p_bot_name: "Ceyo", p_age: 30 });
   });
   it("requires a valid username before continuing", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
@@ -49,6 +50,8 @@ describe("first-run recovery", () => {
     mocks.search.mockResolvedValue([]);
     render(<OnboardingPage />);
     await screen.findByPlaceholderText("Your name");
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "41" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     const input = await screen.findByLabelText("Username");
     expect(screen.getByRole("button", { name: "Get Started" })).toBeDisabled();

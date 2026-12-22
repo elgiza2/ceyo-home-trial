@@ -4,7 +4,7 @@
  * Mounted once; listens for the upgrade-moment event and shows a contextual
  * upgrade sheet at the exact moment the user hit the value moment.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
@@ -15,6 +15,14 @@ import { UPGRADE_MOMENT_EVENT, type UpgradeMomentPayload } from "@/lib/upgradeMo
 export default function UpgradeMomentHost() {
   const navigate = useNavigate();
   const [payload, setPayload] = useState<UpgradeMomentPayload | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!payload) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPayload(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [payload]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -32,7 +40,7 @@ export default function UpgradeMomentHost() {
     "More bots for longer work",
     "Every bot gets its own computer",
     "Bot groups that finish whole projects",
-    "Connect 1000+ apps",
+    "Connect apps you approve — some need your own API key",
   ];
 
   return createPortal(
@@ -60,6 +68,7 @@ export default function UpgradeMomentHost() {
             className="fixed z-[121] left-1/2 bottom-0 sm:bottom-auto sm:top-1/2 w-[min(440px,100vw)] -translate-x-1/2 sm:-translate-y-1/2 rounded-t-3xl sm:rounded-3xl border border-border bg-card p-6 shadow-2xl"
           >
             <button
+              ref={closeRef}
               type="button"
               aria-label="Close"
               onClick={() => setPayload(null)}
@@ -107,7 +116,7 @@ export default function UpgradeMomentHost() {
                 type="button"
                 onClick={() => {
                   setPayload(null);
-                  navigate("/pricing");
+                  navigate("/settings/plans");
                 }}
                 className="flex-[1.4] rounded-xl bg-foreground px-4 py-3 text-[14px] font-semibold text-background transition-opacity hover:opacity-90"
               >

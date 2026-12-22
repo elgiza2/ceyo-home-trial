@@ -160,12 +160,16 @@ export async function captureServerError(
   }
 }
 
-/** Server-side funnel truth (signup/payment/first task) -> Mixpanel. */
+/** Server-side funnel truth (signup/payment/first task) -> Mixpanel.
+ * `insertId` makes retries/replays dedupe in Mixpanel instead of
+ * double-counting: pass a deterministic id (order id, user id) for
+ * once-per-entity events. Fail-soft: no token = silent no-op. */
 export async function trackServerEvent(
   event: string,
   userId: string | undefined,
   props?: Record<string, unknown>,
   fetchFn: FetchLike = fetch,
+  insertId?: string,
 ) {
   try {
     const token = await poolOrEnv("mixpanel", "MIXPANEL_TOKEN");
@@ -180,7 +184,7 @@ export async function trackServerEvent(
             token,
             distinct_id: userId || "server",
             time: Math.floor(Date.now() / 1000),
-            $insert_id: crypto.randomUUID(),
+            $insert_id: insertId || crypto.randomUUID(),
             source: "server",
             ...sanitizeProps(props),
           },
@@ -191,6 +195,29 @@ export async function trackServerEvent(
   } catch {
     /* ignore */
   }
+}
+
+// Once-per-user funnel events (signup_completed, first_task) have no
+// server-side "already fired" column, so guard in-process AND send a
+// deterministic $insert_id for cross-instance dedupe in Mixpanel.
+// The set is bounded; losing it on restart only re-sends the same
+// insert_id, which Mixpanel dedupes.
+const funnelOnceSeen = new Set<string>();
+export async function trackServerFunnelOnce(
+  event: string,
+  userId: string | undefined,
+  props?: Record<string, unknown>,
+) {
+  if (!userId) return;
+  const key = `${event}:${userId}`;
+  if (funnelOnceSeen.has(key)) return;
+  // Do not consume the once-guard while unconfigured, or the event is
+  // lost forever for this user once keys are added.
+  const token = await poolOrEnv("mixpanel", "MIXPANEL_TOKEN").catch(() => null);
+  if (!token) return;
+  if (funnelOnceSeen.size > 10_000) funnelOnceSeen.clear();
+  funnelOnceSeen.add(key);
+  await trackServerEvent(event, userId, props, fetch, key);
 }
 
 /** All-providers-down: one call fans out to Sentry + Langfuse + Mixpanel. */

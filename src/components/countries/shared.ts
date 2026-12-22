@@ -1,5 +1,5 @@
 /** Shared pieces for the per-country landing pages: types, escaping, SEO head, fonts, pricing data and footer. */
-import { EGYPT_PLAN_PRICES_EGP, PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, EGYPT_PLAN_PRICES_EGP, PLAN_PRICES } from "@/lib/payments/plans";
 import { isIndexableCountry } from "./indexable";
 
 export type CountryData = {
@@ -46,7 +46,11 @@ export function plansFor(code: string, lang = "en") {
       tier, name: tier[0].toUpperCase() + tier.slice(1), price,
       currency: egypt ? "EGP" : "USD",
       display: egypt ? (lang === "ar" ? `${price} جنيه` : `EGP ${price}`) : `$${price}`,
-      popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier],
+      // No "most popular" claim: there is no published sales data behind it.
+      popular: false,
+      feature: lang === "ar"
+        ? `بوتات وفرق أكتر من غير حد ثابت لعدد البوتات · ${BROWSER_MINUTE_LIMITS[tier]} دقيقة تصفح في الشهر${tier === "ultra" ? " · حد استخدام يومي أعلى" : ""}`
+        : `More bots and teams, no fixed bot cap · ${BROWSER_MINUTE_LIMITS[tier]} browser minutes a month${tier === "ultra" ? " · Higher daily usage allowance" : ""}`,
     };
   });
 }
@@ -75,8 +79,8 @@ const START_FREE: Record<string, string> = {
 
 /** Correct public pricing copy (no token numbers, no cancelled 3-day trial). */
 const PRICING_TEXT: Record<string, string> = {
-  en: "Free to start, no card. Paid plans let you add more bots: Plus $20, Pro $60 and Ultra $120 a month.",
-  ar: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر.",
+  en: "Free to start, no card. Eligible new users can try Plus free for 7 days, no card. Paid plans let you add more bots: Plus $20, Pro $60 and Ultra $120 a month; only Ultra raises the daily usage allowance.",
+  ar: "ابدأ مجانًا من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر؛ وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
   fr: "Commencez gratuitement, sans carte. Les formules payantes permettent d'ajouter plus de bots : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois.",
   es: "Empieza gratis, sin tarjeta. Los planes de pago permiten añadir más bots: Plus 20 $, Pro 60 $ y Ultra 120 $ al mes.",
   pt: "Comece grátis, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
@@ -93,8 +97,8 @@ const PRICING_TEXT: Record<string, string> = {
 };
 /** Egypt's fixed local prices in words (Plus 350 / Pro 1,050 / Ultra 2,100 EGP). */
 const EGYPT_PRICING_TEXT: Record<string, string> = {
-  en: `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
-  ar: `ابدأ مجانًا من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
+  en: `Free to start, no card. Eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
+  ar: `ابدأ مجانًا من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
 };
 export const pricingText = (lang: string, code = "") =>
   code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
@@ -181,13 +185,13 @@ export const faqList = (d: CountryData, cls = "faq") =>
 
 export function doc(ctx: Ctx, css: string, body: string, js = "") {
   const { d } = ctx;
-  return `<!DOCTYPE html><html lang="${esc(d.lang)}" dir="${d.dir === "rtl" ? "rtl" : "ltr"}"><head>${ctx.head}<style>${css}</style></head><body>${body}<script>${SPLIT_JS}${REVEAL_JS}${js}</script></body></html>`;
+  return `<!DOCTYPE html><html lang="${esc(d.lang)}" dir="${d.dir === "rtl" ? "rtl" : "ltr"}"><head>${ctx.head}<style>${css}a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}.ceyo-skip{position:absolute;inset-inline-start:16px;top:-60px;z-index:99;background:#111;color:#fff;padding:10px 18px;border-radius:999px}.ceyo-skip:focus{top:12px}</style></head><body><a class="ceyo-skip" href="#pricing">Skip to pricing</a>${body}<script>${SPLIT_JS}${REVEAL_JS}${js}</script></body></html>`;
 }
 
 /** Footer: every country (in its own language) and every comparison page. */
 export function footer(ctx: Ctx, cls = "ft") {
   const { d } = ctx;
-  return `<footer class="${cls}"><div class="ft-top"><a class="ft-brand" href="/">Ceyo</a><nav><a href="#uses">${esc(ui(d, "features", "Features"))}</a><a href="#pricing">${esc(ui(d, "pricing", "Pricing"))}</a><a href="#faq">${esc(ui(d, "faq", "FAQ"))}</a><a href="/compare">${esc(ui(d, "compare", "Compare"))}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div>${ctx.links}<div class="ft-links"><h4>Listed on</h4><div><a href="https://toolpilot.ai" target="_blank" rel="noopener">Toolpilot</a><a href="https://www.aitoolzdir.com" target="_blank">AI Toolz Dir</a><a href="https://aihustle.tools" target="_blank" rel="noopener">AI Hustle</a></div></div><p class="ft-c">© 2026 Ceyo by Megsy · ${esc(ui(d, "rights", "All rights reserved"))}</p></footer>`;
+  return `<footer class="${cls}"><div class="ft-top"><a class="ft-brand" href="/">Ceyo</a><nav><a href="#uses">${esc(ui(d, "features", "Features"))}</a><a href="#pricing">${esc(ui(d, "pricing", "Pricing"))}</a><a href="#faq">${esc(ui(d, "faq", "FAQ"))}</a><a href="/compare">${esc(ui(d, "compare", "Compare"))}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/subscription-terms">Subscription &amp; refunds</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a></nav></div>${ctx.links}<p class="ft-c">© 2026 Ceyo by Megsy · ${esc(ui(d, "rights", "All rights reserved"))}</p></footer>`;
 }
 
 const hexRgb = (h: string) => { const m = /^#?([0-9a-f]{6})$/i.exec((h || "").trim()); const n = m ? parseInt(m[1], 16) : 0x5b7cf0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

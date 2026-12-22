@@ -16,7 +16,7 @@ const en: LandingCopy = {
     menuBots: "Bots", menuGroups: "Groups", menuWork: "Routines", menuFaq: "Questions",
     startCta: "Start with Ceyo",
     heroEyebrow: "Much more than an AI agent",
-    heroBody: "Build a whole team of bots. Each one has its own computer and works on its own job, from marketing and coding to making and editing images and videos, so complete projects get done while you get on with your day.",
+    heroBody: "Build a whole team of bots. They work on their own jobs in a cloud workspace — from marketing and coding to making and editing images and videos — so complete projects get done while you get on with your day.",
     heroSecondary: "Meet the bots",
     chatTitle: "Launch team", chatMembers: "3 bots · you",
     chatUser: "Plan a launch post for our new product.",
@@ -40,7 +40,7 @@ const en: LandingCopy = {
     tri2Title: "Works on its own",
     tri2Body: "Bots repeat tasks and bring you the result.",
     storyTitle: "Everything a bot can do",
-    storyIntro: "Ceyo isn't a simple chatbot. It's a full workspace where every bot has its own computer, its own skills and its own job, and they work side by side on entire projects. You decide what each one is allowed to do.",
+    storyIntro: "Ceyo isn't a simple chatbot. It's a full workspace where every bot has its own skills and its own job, and they work side by side on entire projects in a cloud workspace. You decide what each one is allowed to do.",
     faqTitle: "Questions",
     ctaTitle: "Your bots are waiting",
     ctaBody: "Start free and build your first team of bots in a minute.",
@@ -51,7 +51,7 @@ const en: LandingCopy = {
     fColLegal: "Legal", fPrivacy: "Privacy", fTerms: "Terms",
   },
   rows: [
-    { color: "ocean", title: "Every bot has its own computer", body: "Each bot runs on a separate computer, so it can write and run code, build files, process media and keep working without waiting for the others." },
+    { color: "ocean", title: "A cloud workspace for real work", body: "Bots write and run code, build files and process media in a cloud workspace, so tasks keep moving without waiting for your phone." },
     { color: "aurora", title: "Whole projects, not single answers", body: "Hand over a full project. Bots plan it, split the work, check their own results and keep going until it's finished." },
     { color: "mint", title: "Specialists working in parallel", body: "One bot handles marketing, another codes, another creates and edits images and videos. They work at the same time and share what they find." },
     { color: "ember", title: "Talk by voice in the app", body: "Chat by text or talk to any bot by voice in the app — each bot has its own voice." },
@@ -69,12 +69,12 @@ const en: LandingCopy = {
     { q: "Is there a phone app?", a: "Yes for Android — download the Android app (APK) from the Android app button at the top of this page. Ceyo is not on Google Play yet, so Android may ask you to allow the install from your browser. There is no iOS app today; on iPhone, open web.ceyo.si in your browser. Ceyo is also available for Windows." },
     { q: "Is it free?", a: "Yes — free to start with one bot, no card needed, and eligible new users can try Plus free for 7 days, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month, and only Ultra raises the daily usage allowance. Cancel anytime. Every paid plan also includes Shodi Plus free." },
     { q: "Does my subscription include Shodi?", a: "Yes. One account works in both apps: any paid Ceyo plan unlocks Shodi Plus free, and a Shodi Plus subscription unlocks Ceyo Plus free for the same period." },
-    { q: "Can it handle a whole project?", a: "Yes. Split a project between bots: one does the research and marketing, one writes the code, one makes the images and videos. Each works on its own computer at the same time." },
+    { q: "Can it handle a whole project?", a: "Yes. Split a project between bots: one does the research and marketing, one writes the code, one makes the images and videos. They work in a shared cloud workspace at the same time." },
     { q: "Can I talk to my bot by voice?", a: "Yes — talk to any bot by voice in the app, or chat by text in the app or Telegram." },
     { q: "Can Ceyo run a whole project on its own, or do I have to watch it?", a: "You hand it the whole project and its bots plan it, split the work between specialists, check their own results and keep going — then report back in your chat. You check in when you want instead of watching every step, and if a step needs your decision, the bot asks you." },
-    { q: "How is Ceyo different from chatting with ChatGPT or Claude?", a: "A chatbot answers while you are talking to it. Ceyo gives you personal bots with their own cloud computer: they keep working after you close the app, open websites themselves, run code and repeat tasks on a schedule. You talk to them in the app or in Telegram, by text or voice." },
+    { q: "How is Ceyo different from chatting with ChatGPT or Claude?", a: "A chatbot answers while you are talking to it. Ceyo gives you personal bots with a cloud workspace: they keep working after you close the app, open websites themselves, run code and repeat tasks on a schedule. You talk to them in the app or in Telegram, by text or voice." },
     { q: "What happens when I use up my daily usage?", a: "Your allowance renews the next day, so you can keep working tomorrow. Plus and Pro mainly unlock more bots and more browser time; only Ultra raises the daily usage allowance." },
-    { q: "Do my bots keep working while my phone is off?", a: "Yes. Each bot runs on its own cloud computer, not on your phone, so routines and tasks keep running around the clock. Results arrive in your chat or in Telegram, and you check them whenever you open the app." },
+    { q: "Do my bots keep working while my phone is off?", a: "Yes. Bots run in the cloud, not on your phone, so routines and tasks keep running around the clock. Results arrive in your chat or in Telegram, and you check them whenever you open the app." },
   ],
 };
 
@@ -120,7 +120,7 @@ const ar: LandingCopy = {
   },
   rows: [
     { color: "aurora", title: "كلام ومكالمات", body: "اكتب للروبوت أو كلمه مكالمة بالصوت، وكل روبوت ليه صوته." },
-    { color: "ocean", title: "كمبيوتر خاص بيه", body: "الروبوت يقدر يشغل كود، يشتغل على ملفات، ويعمل فيديوهات ومستندات تنزلها." },
+    { color: "ocean", title: "مساحة شغل سحابية", body: "الروبوت يقدر يشغل كود، يشتغل على ملفات، ويعمل فيديوهات ومستندات تنزلها في مساحة شغل سحابية." },
     { color: "mint", title: "يتصفح النت", body: "الروبوت يفتح المواقع ويشوف الصفحة ويضغط فيها. ولو الموقع محتاج تسجيل دخول، انت اللي بتسجل بنفسك." },
     { color: "ember", title: "يربط تطبيقاتك", body: "اربط التطبيقات اللي بتستخدمها عشان الروبوتات تشتغل عليها، بعد موافقتك على كل حساب." },
     { color: "sun", title: "يفتكر ويقرا", body: "الروبوتات بتحتفظ بملاحظات عنك وبتقرا الملفات اللي بتبعتها، في كل الشاتات." },
@@ -134,9 +134,9 @@ const ar: LandingCopy = {
     { q: "هو مجاني؟", a: "أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة، والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتشيل حد الروبوت الواحد: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر، وUltra بس هي اللي بترفع حد الاستخدام اليومي. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان." },
     { q: "اشتراكي يشمل شودى؟", a: "أيوه. حساب واحد بيشتغل في التطبيقين: أي باقة Ceyo مدفوعة تفتح شودى Plus مجانًا، واشتراك شودى Plus يفتح Ceyo Plus مجانًا لنفس المدة." },
     { q: "Ceyo يقدر يخلّص مشروع كامل لوحده ولا لازم أتابعه خطوة بخطوة؟", a: "بتديله المشروع كامل والروبوتات بتخطط وتقسم الشغل بين المتخصصين وتراجع نتائجها وتكمل، وبعدين بتبعتلك النتيجة في الشات. بتتابع وقت ما تحب بدل ما تراقب كل خطوة، ولو خطوة محتاجة قرارك الروبوت بيسألك." },
-    { q: "إيه الفرق بين Ceyo وبين إني أكلم ChatGPT أو Claude؟", a: "الشات بوت بيرد وانت بتكلمه. Ceyo بيديك روبوتات شخصية ليها كمبيوتر سحابي خاص: بتكمل شغلها بعد ما تقفل التطبيق، بتفتح المواقع بنفسها، بتشغّل كود، وبتكرر المهام بمواعيد. بتكلمهم من التطبيق أو تيليجرام، كتابة أو صوت." },
+    { q: "إيه الفرق بين Ceyo وبين إني أكلم ChatGPT أو Claude؟", a: "الشات بوت بيرد وانت بتكلمه. Ceyo بيديك روبوتات شخصية ليها مساحة شغل سحابية: بتكمل شغلها بعد ما تقفل التطبيق، بتفتح المواقع بنفسها، بتشغّل كود، وبتكرر المهام بمواعيد. بتكلمهم من التطبيق أو تيليجرام، كتابة أو صوت." },
     { q: "إيه اللي بيحصل لما أخلص استخدام اليوم؟", a: "الحد بيتجدد تاني يوم، فتقدر تكمل شغلك بكرة. Plus وPro بيفتحوا بوتات أكتر ووقت تصفح أطول أساسًا، وUltra بس هي اللي بترفع حد الاستخدام اليومي." },
-    { q: "الروبوتات بتكمل شغلها وموبايلي مقفول؟", a: "أيوه. كل روبوت شغال على كمبيوتر سحابي خاص بيه، مش على موبايلك، فالمهام والمهام المتكررة بتكمل على مدار الساعة. النتائج بتوصلك في الشات أو تيليجرام، وبتشوفها وقت ما تفتح التطبيق." },
+    { q: "الروبوتات بتكمل شغلها وموبايلي مقفول؟", a: "أيوه. الروبوتات شغالة في السحابة، مش على موبايلك، فالمهام والمهام المتكررة بتكمل على مدار الساعة. النتائج بتوصلك في الشات أو تيليجرام، وبتشوفها وقت ما تفتح التطبيق." },
   ],
 };
 

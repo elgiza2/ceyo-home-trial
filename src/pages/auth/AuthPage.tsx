@@ -14,10 +14,11 @@ import MobileAuthIntro from "@/components/mobile-showcase/MobileAuthIntro";
 import MobileAuthFlow from "@/components/auth/mobile/MobileAuthFlow";
 import MobileAuthExtras from "@/components/auth/mobile/MobileAuthExtras";
 import DesktopAuth from "@/components/auth/DesktopAuth";
+import DesktopAuthExtras from "@/components/auth/DesktopAuthExtras";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { usePrefetchOnIdle } from "@/hooks/usePrefetchOnIdle";
 
-import { t as authT, tf as authTf, translateAuthError, useUserLang } from "@/lib/authI18n";
+import { t as authT, tf as authTf, isEmailNotConfirmedError, translateAuthError, useUserLang } from "@/lib/authI18n";
 import { safeInternalPath } from "@/lib/security/safeRedirect";
 import { absoluteAuthRedirect, navigateAfterAuth } from "@/lib/authNavigation";
 import { subscribeAuthEvents } from "@/lib/authStore";
@@ -87,6 +88,11 @@ const AuthPage = () => {
   const [region] = useState<PayRegion>(() => getPayRegionOrGuess());
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [otpValues, setOtpValues] = useState(["", "", "", "", "", ""]);
+  // True while the account exists but its email is unconfirmed (signUp
+  // returned no session, or password sign-in said "Email not confirmed"):
+  // the OTP step then verifies/resends as a signup confirmation, not as a
+  // fresh sign-in code.
+  const [pendingEmailConfirmation, setPendingEmailConfirmation] = useState(false);
   const [verifiedResetCode, setVerifiedResetCode] = useState("");
   const isMobile = useIsMobile();
   const [step, setStep] = useState<Step>(() =>
@@ -325,6 +331,48 @@ const AuthPage = () => {
     }
   };
 
+  // Resend the signup confirmation (code + link) for an account that exists
+  // but is unconfirmed. signInWithOtp cannot do this: it is a sign-in code
+  // for confirmed users. Note the code only appears if the hosted confirm
+  // template includes {{ .Token }}; the link in the same email still works
+  // via emailRedirectTo either way.
+  const resendConfirmation = async (targetEmail?: string) => {
+    const normalizedEmail = (targetEmail || email).trim().toLowerCase();
+    setIsSubmitting(true);
+    try {
+      const { error } = await withTimeout(supabase.auth.resend({ type: "signup", email: normalizedEmail, options: { emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
+      if (error) throw error;
+      toast.success(authT("otpSent"));
+      startCountdown();
+      setTimeout(() => inputRefs.current[0]?.focus(), 100);
+    } catch (e: any) {
+      notifyMobileIntroError(translateAuthError(e, "couldNotSendCode"));
+      throw e;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  /** Land on the verification step for an unconfirmed account instead of a
+   *  generic error. `justSent` = signUp already mailed the confirmation, so
+   *  only start the resend countdown; otherwise mail a fresh one now. */
+  const goToEmailConfirmation = async (justSent: boolean) => {
+    setPendingEmailConfirmation(true);
+    setOtpValues(["", "", "", "", "", ""]);
+    setStep("otp-signup");
+    if (justSent) {
+      startCountdown();
+      toast.message(authT("emailNotConfirmed"));
+      return;
+    }
+    try { await resendConfirmation(); } catch { /* error already shown inline on the OTP step; resend stays available */ }
+  };
+
+  const handleResendOtp = () => {
+    if (step === "otp-signup" && pendingEmailConfirmation) void resendConfirmation().catch(() => {});
+    else void sendOTP(undefined, false).catch(() => {});
+  };
+
   const handlePasswordLogin = async () => {
     if (isSubmitting || providerSubmitting) return;
     clearMobileError();
@@ -358,7 +406,11 @@ const AuthPage = () => {
       else navigate("/");
     } catch (e: any) {
       const msg = String(e?.message || "");
-      if (/failed to (send|fetch)|network|load failed|networkerror|timed out|timeout/i.test(msg)) {
+      if (isEmailNotConfirmedError(e)) {
+        // Account exists but was never confirmed: verify it now (fresh code
+        // mailed by goToEmailConfirmation) instead of a dead-end error.
+        await goToEmailConfirmation(false);
+      } else if (/failed to (send|fetch)|network|load failed|networkerror|timed out|timeout/i.test(msg)) {
         setMobileError(authT("previewProxyBlocked"));
       } else if (/invalid login|invalid credentials|user not found/i.test(msg)) {
         if (authMode === "signin" || userExists) {
@@ -545,11 +597,19 @@ const AuthPage = () => {
       const { error } = await withTimeout(supabase.auth.verifyOtp({
         email: email.trim().toLowerCase(),
         token: code,
-        type: "email",
+        // A pending signup confirmation verifies as "signup"; other steps
+        // are sign-in/reset codes mailed by signInWithOtp ("email").
+        type: step === "otp-signup" && pendingEmailConfirmation ? "signup" : "email",
       }), AUTH_REQUEST_TIMEOUT_MS, "Verification timed out");
-      if (error) throw new Error(error.message);
+      if (error) throw error;
 
-      if (step === "otp-2fa") {
+      if (step === "otp-signup" && pendingEmailConfirmation) {
+        // Account already exists and verifyOtp just created the session:
+        // finish sign-in directly instead of signing up a second time.
+        setPendingEmailConfirmation(false);
+        toast.success(authT("accountCreated"));
+        await finishSignIn();
+      } else if (step === "otp-2fa") {
         if (redirectUrl) navigateAfterAuth(navigate, redirectUrl, window.location.search);
         else navigate("/");
       } else if (step === "otp-reset") {
@@ -612,6 +672,7 @@ const AuthPage = () => {
       if (error && /already (been )?(registered|exists)/i.test(error.message)) {
         const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
         if (!signInErr) { await finishSignIn(); return; }
+        if (isEmailNotConfirmedError(signInErr)) { await goToEmailConfirmation(false); return; }
         setUserExists(true);
         setStep("password");
         setPassword("");
@@ -620,14 +681,27 @@ const AuthPage = () => {
       }
       if (error) throw error;
       if (!data.session) {
-        const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
-        if (signInErr) throw signInErr;
+        // No session from signUp means email confirmation is required (the
+        // confirmation mail was just sent) — except the anti-enumeration
+        // shape for an already-confirmed account: a user with no identities
+        // and no mail sent. Password sign-in here would only fail with
+        // "Email not confirmed" and dead-end the signup.
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setUserExists(true);
+          setStep("password");
+          setPassword("");
+          toast.message(authT("emailExists"), { description: authT("emailExistsDesc") });
+          return;
+        }
+        await goToEmailConfirmation(true);
+        return;
       }
       toast.success(authT("accountCreated"));
       if (redirectUrl) navigateAfterAuth(navigate, redirectUrl, window.location.search);
       else navigate("/");
     } catch (e: any) {
-      notifyMobileIntroError(translateAuthError(e, "couldNotCreate"));
+      if (isEmailNotConfirmedError(e)) await goToEmailConfirmation(false);
+      else notifyMobileIntroError(translateAuthError(e, "couldNotCreate"));
     } finally {
       setIsSubmitting(false);
     }
@@ -750,6 +824,7 @@ const AuthPage = () => {
     setStep("email");
     setPassword("");
     setNewPassword("");
+    setPendingEmailConfirmation(false);
     setOtpValues(["", "", "", "", "", ""]);
   };
 
@@ -910,19 +985,20 @@ const AuthPage = () => {
     );
   }
 
-  // ─── OTP / set-password / reset-password / forgot-password (mobile) ─────
-  // Rendered by MobileAuthExtras, which now uses the exact same hero-video
-  // shell, typography and pill controls as the sign-up screen.
+  // ─── OTP / set-password / reset-password / forgot-password ─────────────
+  // Desktop/tablet gets the centred DesktopAuth card; only the phone flow
+  // renders MobileAuthExtras.
   if (
     (isOtpStep ||
       step === "set-password" ||
       step === "reset-password" ||
       step === "forgot-password")
   ) {
+    const Extras = isMobile ? MobileAuthExtras : DesktopAuthExtras;
     return (
       <>
         <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
-        <MobileAuthExtras
+        <Extras
           screen={step}
           email={email}
           otpValues={otpValues}
@@ -935,7 +1011,7 @@ const AuthPage = () => {
           setShowNewPassword={setShowNewPassword}
           isSubmitting={isSubmitting}
           countdown={countdown}
-          onResendOtp={() => void sendOTP(undefined, false)}
+          onResendOtp={handleResendOtp}
           onSubmitSetPassword={() => handleCreateAccount()}
           onSubmitResetPassword={handleResetPassword}
           onSubmitForgotPassword={handleForgotPassword}
@@ -1184,7 +1260,7 @@ const AuthPage = () => {
                           </p>
                         ) : (
                           <button
-                            onClick={() => sendOTP()}
+                            onClick={handleResendOtp}
                             disabled={isSubmitting || !!providerSubmitting}
                             className="text-[12px] text-foreground/65 hover:text-foreground transition-colors disabled:opacity-40"
                           >

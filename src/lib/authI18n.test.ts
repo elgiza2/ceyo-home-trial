@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/legacyClient", () => ({ supabase: { auth: { getUser: vi.fn(async () => ({ data: { user: null } })) } } }));
 vi.mock("@/lib/payRegion", () => ({ setPayRegion: vi.fn() }));
 import { setPayRegion } from "@/lib/payRegion";
-import { initUserLang, setUserLang, t } from "./authI18n";
+import { initUserLang, isEmailNotConfirmedError, setUserLang, t, translateAuthError } from "./authI18n";
 import { loadBundledLanguage } from "./i18n/bundledLocales";
 
 describe("saved app language", () => {
@@ -49,6 +49,18 @@ describe("saved app language", () => {
     expect(await initUserLang()).toBe("ar-eg");
     expect(document.documentElement.dir).toBe("rtl");
     expect(mockedSetPayRegion).toHaveBeenCalledWith("arab");
+  });
+  it("detects and translates email-not-confirmed errors", async () => {
+    await setUserLang("en", { syncRemote: false });
+    expect(isEmailNotConfirmedError({ code: "email_not_confirmed", message: "Email not confirmed" })).toBe(true);
+    expect(isEmailNotConfirmedError(new Error("Email not confirmed"))).toBe(true);
+    expect(isEmailNotConfirmedError(new Error("Invalid login credentials"))).toBe(false);
+    expect(translateAuthError(new Error("Email not confirmed"), "loginFailed"))
+      .toBe("Your email isn't confirmed yet. Enter the code we sent to verify it.");
+    await setUserLang("ar-eg", { syncRemote: false });
+    expect(translateAuthError({ code: "email_not_confirmed", message: "Email not confirmed" }, "loginFailed"))
+      .toBe("الإيميل لسه مش متأكد. اكتب الكود اللي بعتناه عشان تأكده.");
+    await setUserLang("en", { syncRemote: false });
   });
   it("uses English and the global zone on a first visit", async () => {
     expect(await initUserLang()).toBe("en");

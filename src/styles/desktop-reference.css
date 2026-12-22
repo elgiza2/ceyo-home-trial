@@ -30,7 +30,7 @@
     --desktop-surface-hover: #f4f4f6;
     --desktop-active: #efeff2;
     --desktop-ink: #111111;
-    --desktop-muted: #8a8a93;
+    --desktop-muted: #5c5c62; /* AA on white: 6.64:1 (was #8a8a93, 3.42:1) */
     --desktop-line: #ececf0;
     --desktop-bubble: #f0f0f2;
     --desktop-user-bubble: #111111;
@@ -112,6 +112,7 @@
   .ceyo-app-frame[data-desktop-enabled] .cx-bubble-user { background: var(--desktop-user-bubble) !important; color: #ffffff !important; border-end-end-radius: 7px; }
   .ceyo-app-frame[data-desktop-enabled] .cx-bubble-agent { background: var(--desktop-bubble); border: 0; color: var(--desktop-ink); border-end-start-radius: 7px; }
   .ceyo-app-frame[data-desktop-enabled] .cx-bubble-agent a { color: var(--ceyo-orange); }
+  html[data-theme="light"] .ceyo-app-frame[data-desktop-enabled] .cx-bubble-agent a { color: #c2410c; } /* AA on light bubble: 5.18:1 (orange was 2.61:1) */
   .ceyo-app-frame[data-desktop-enabled] .cx-composer-wrap { position: relative !important; inset: auto !important; padding: 0 22px 20px; background: var(--desktop-bg); pointer-events: auto; }
   .ceyo-app-frame[data-desktop-enabled] .cx-chat .cx-composer { width: min(760px, 100%); min-height: 56px; margin-inline: auto; padding: 8px 8px 8px 14px !important; gap: 6px; align-items: center; border: 1px solid var(--desktop-line) !important; border-radius: 20px !important; background: var(--desktop-bg) !important; box-shadow: 0 4px 18px rgb(0 0 0 / 5%) !important; backdrop-filter: none !important; }
   .ceyo-app-frame[data-desktop-enabled] .cx-chat .cx-composer:focus-within { border-color: rgb(255 122 0 / 55%) !important; }
@@ -125,21 +126,24 @@
   .ceyo-app-frame[data-desktop-enabled] .ceyo-desktop-welcome h1 { margin: 4px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.02em; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-desktop-welcome .ceyo-desktop-start { min-width: 168px; height: 46px; border: 0; border-radius: 999px; background: var(--desktop-ink) !important; color: var(--desktop-bg) !important; box-shadow: none !important; }
 
-  /* ── Right: bot screen + routines (320px, wide desktop only) ── */
-  @media (min-width: 1180px) {
+  /* ── Right: bot screen + routines (320px, wide desktop only) ──
+     1440px floor (was 1180): at 1180 the placeholder inspector left the
+     chat only ~304px. Below 1440 routines stay reachable from the bot
+     profile; the chat keeps the width. */
+  @media (min-width: 1440px) {
     .ceyo-app-frame[data-desktop-enabled] .agent-hub[data-content-open="true"] { grid-template-columns: 292px minmax(0, 1fr) 320px; }
     .ceyo-app-frame[data-desktop-enabled] .agent-hub[data-content-open="true"] .ceyo-desktop-inspector { display: flex; flex-direction: column; gap: 0; min-height: 0; padding: 18px 22px 22px; overflow-y: auto; border-inline-start: 1px solid var(--desktop-line); background: var(--desktop-bg); color: var(--desktop-ink); }
   }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-head { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-head strong { display: block; font-size: 15px; font-weight: 600; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-head small { color: var(--desktop-muted); font-size: 12.5px; }
-  .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-screen { display: grid; place-items: center; gap: 10px; aspect-ratio: 16 / 10; padding: 20px 18px; border: 0; border-radius: 16px; background: var(--desktop-surface-raised); color: var(--desktop-muted); text-align: center; }
+  .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-screen { display: grid; place-items: center; gap: 10px; padding: 22px 18px; border: 0; border-radius: 16px; background: var(--desktop-surface-raised); color: var(--desktop-muted); text-align: center; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-screen svg { color: var(--desktop-muted); }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-screen p { margin: 0; font-size: 13.5px; line-height: 1.55; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-routines { margin-top: 30px; text-align: start; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-routines h2 { margin: 0 0 8px; color: var(--desktop-muted); font-size: 14px; font-weight: 500; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-routines p { margin: 0 0 16px; color: var(--desktop-muted); font-size: 13.5px; line-height: 1.6; }
-  .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-routines button { height: 40px; padding: 0 17px; border: 1px solid var(--desktop-line); border-radius: 11px; background: var(--desktop-surface-raised); color: var(--desktop-ink); font-size: 14.5px; font-weight: 550; cursor: pointer; }
+  .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-routines button { min-height: 44px; padding: 0 17px; border: 1px solid var(--desktop-line); border-radius: 11px; background: var(--desktop-surface-raised); color: var(--desktop-ink); font-size: 14.5px; font-weight: 550; cursor: pointer; }
   .ceyo-app-frame[data-desktop-enabled] .ceyo-inspector-routines button:hover { background: var(--desktop-surface-hover); }
 
   /* ── Create bot (reference screen, neutral + orange accent) ── */

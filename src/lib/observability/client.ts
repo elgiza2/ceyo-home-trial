@@ -11,7 +11,17 @@
  * Do-Not-Track always wins.
  */
 import { OBS_EVENTS, normalizePath, sanitizeProps, type ObsEvent } from "./events";
-import { hasTrackingConsent } from "@/lib/analytics/consent";
+import { COOKIES_ACCEPTED_EVENT, COOKIES_REJECTED_EVENT, hasTrackingConsent } from "@/lib/analytics/consent";
+import { attributionEventProps, captureAttribution, clearAttribution } from "@/lib/analytics/attribution";
+
+/** Funnel events that carry campaign attribution (first/last touch). */
+const ATTRIBUTED_EVENTS: ReadonlySet<string> = new Set([
+  OBS_EVENTS.signupCompleted,
+  OBS_EVENTS.firstTask,
+  OBS_EVENTS.checkoutStarted,
+  OBS_EVENTS.paymentCompleted,
+  OBS_EVENTS.planViewed,
+]);
 
 type Queued = { event: string; properties: Record<string, unknown> };
 
@@ -70,6 +80,9 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
   try {
     if (typeof window === "undefined" || optedOut()) return;
     const clean = sanitizeProps(props);
+    // Campaign dimensions ride the funnel events only; captureAttribution
+    // already sanitized them and returns nothing without consent.
+    if (ATTRIBUTED_EVENTS.has(String(event))) Object.assign(clean, attributionEventProps());
     const path = normalizePath(location.pathname);
     // spaBoot and PageViewTracker can both report the initial route. Count
     // one page view per path in a short window; later revisits still count.
@@ -182,6 +195,12 @@ export function initClickTracking() {
 
 /** Boot the whole browser layer (called on idle from spaBoot). */
 export function initObservability() {
+  // Store UTM/click IDs from the landing URL (echoed through the signup
+  // links by serveLanding) — only if consent already exists; when the
+  // visitor accepts later, the parameters are still in the URL.
+  captureAttribution();
+  window.addEventListener(COOKIES_ACCEPTED_EVENT, () => captureAttribution());
+  window.addEventListener(COOKIES_REJECTED_EVENT, () => clearAttribution());
   initClickTracking();
   track(OBS_EVENTS.pageView, { referrer_host: safeReferrerHost() });
 }

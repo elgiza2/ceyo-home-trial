@@ -12,6 +12,7 @@
  */
 const out = [];
 const line = (s = "") => out.push(s);
+let failed = false; // configured-but-failing tools exit 1 so cron notices
 
 async function sentry() {
   const { SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT } = process.env;
@@ -20,9 +21,9 @@ async function sentry() {
     line("- not configured (SENTRY_AUTH_TOKEN/SENTRY_ORG/SENTRY_PROJECT)");
     return;
   }
-  const url = `https://sentry.io/api/0/projects/${SENTRY_ORG}/${SENTRY_PROJECT}/issues/?query=is:unresolved&statsPeriod=24h&sort=freq&limit=15`;
-  const res = await fetch(url, { headers: { authorization: `Bearer ${SENTRY_AUTH_TOKEN}` } });
-  if (!res.ok) return line(`- Sentry API ${res.status}`);
+  const url = `https://sentry.io/api/0/projects/${encodeURIComponent(SENTRY_ORG)}/${encodeURIComponent(SENTRY_PROJECT)}/issues/?query=is:unresolved&statsPeriod=24h&sort=freq&limit=15`;
+  const res = await fetch(url, { headers: { authorization: `Bearer ${SENTRY_AUTH_TOKEN}` }, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) { failed = true; return line(`- Sentry API ${res.status}`); }
   const issues = await res.json();
   if (!issues.length) return line("- no unresolved issues in 24h");
   for (const i of issues) {
@@ -40,9 +41,9 @@ async function langfuse() {
   }
   const auth = Buffer.from(`${LANGFUSE_PUBLIC_KEY}:${LANGFUSE_SECRET_KEY}`).toString("base64");
   const res = await fetch(`${host}/api/public/observations?type=GENERATION&limit=100`, {
-    headers: { authorization: `Basic ${auth}` },
+    headers: { authorization: `Basic ${auth}` }, signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) return line(`- Langfuse API ${res.status}`);
+  if (!res.ok) { failed = true; return line(`- Langfuse API ${res.status}`); }
   const { data = [] } = await res.json();
   const byModel = new Map();
   let errors = 0;
@@ -57,6 +58,10 @@ async function langfuse() {
   }
 }
 
-await sentry().catch((e) => line(`- Sentry failed: ${e.message}`));
-await langfuse().catch((e) => line(`- Langfuse failed: ${e.message}`));
+await sentry().catch((e) => { failed = true; line(`- Sentry failed: ${e.message}`); });
+await langfuse().catch((e) => { failed = true; line(`- Langfuse failed: ${e.message}`); });
+// Mixpanel has no read API wired here (needs a service account); say so
+// instead of implying the digest covers it.
+line("\n## Mixpanel\n- not in digest (no service-account read wired); check Live View / Lexicon in Mixpanel");
 console.log(out.join("\n"));
+if (failed) process.exitCode = 1;

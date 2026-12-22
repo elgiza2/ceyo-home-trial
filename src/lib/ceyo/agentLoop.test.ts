@@ -24,7 +24,7 @@ describe("steerable execution", () => {
       ],
     });
     expect(result).toBe("");
-    expect(browserRun).toHaveBeenCalledWith({ action });
+    expect(browserRun).toHaveBeenCalledWith({ action }, expect.any(AbortSignal));
     expect(nextRun).not.toHaveBeenCalled();
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(events.some((event) => event.type === "agent.tool_result" && (event.part as Record<string, unknown>)?.result === handoff)).toBe(true);
@@ -316,5 +316,69 @@ describe("deterministic source citations", () => {
     const secondBody = JSON.parse(fetcher.mock.calls[1][1].body);
     expect(secondBody.messages.some((m: any) => m.role === "tool" && typeof m.content === "string" && m.content.includes("Cite your sources in the reply"))).toBe(true);
     expect(result).toContain("Sources:\n- [Show HN: AI tool](https://example.com/tool)");
+  });
+});
+
+describe("structured refusal failover + last-step handoff narrowing", () => {
+  const toolDef = (name: string) => ({ type: "function", function: { name, parameters: { type: "object", properties: {} } } });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it("fails over to another provider on delta.refusal instead of dying", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(reply({ refusal: "I can't help with that." }))
+      .mockResolvedValue(reply({ content: "Recovered answer." }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "Hello there" }], () => {}, new AbortController().signal, async () => [], {});
+    expect(result).toContain("Recovered answer.");
+    expect(fetcher.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+  it("refuses a non-handoff tool invented on the last step", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const run = vi.fn(async () => "must not execute");
+    const fetcher = vi.fn().mockResolvedValue(reply({ content: "Working", tool_calls: [{ index: 0, id: "c", function: { name: "send_email", arguments: "{}" } }] }));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(runAgentLoop("Partner", [{ role: "user", content: "Send it" }], () => {}, new AbortController().signal, async () => [], {
+      maxSteps: 1, extras: [{ name: "send_email", def: toolDef("send_email"), run }],
+    })).rejects.toThrow();
+    expect(run).not.toHaveBeenCalled();
+  });
+  it("refuses browser non-handoff actions on the last step", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const run = vi.fn(async () => "clicked");
+    const fetcher = vi.fn().mockResolvedValue(reply({ content: "Working", tool_calls: [{ index: 0, id: "c", function: { name: "browser", arguments: JSON.stringify({ action: "click", selector: "#pay" }) } }] }));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(runAgentLoop("Partner", [{ role: "user", content: "Click pay" }], () => {}, new AbortController().signal, async () => [], {
+      maxSteps: 1, extras: [{ name: "browser", def: toolDef("browser"), run }],
+    })).rejects.toThrow();
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("effectsGuard (legacy, no ledger)", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it("refuses effectful tools unrecorded, read-only flow still finishes", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const run = vi.fn(async () => "sent");
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(reply({ tool_calls: [{ index: 0, id: "c", function: { name: "send_email", arguments: "{}" } }] }))
+      .mockImplementation(async () => reply({ content: "I could not send it here; it still needs you." }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "Send the email" }], () => {}, new AbortController().signal, async () => [], {
+      extras: [{ name: "send_email", def: { type: "function", function: { name: "send_email", parameters: { type: "object", properties: {} } } }, run }],
+      effectsGuard: {
+        check: async () => null,
+        start: async () => { throw new Error("no ledger"); },
+        done: async () => { throw new Error("no ledger"); },
+        refusal: (name) => `Not executed: ${name} has no effect ledger here.`,
+      },
+    });
+    expect(run).not.toHaveBeenCalled();
+    expect(result).toContain("still needs you");
+    const secondBody = JSON.parse(fetcher.mock.calls[1][1].body);
+    expect(secondBody.messages.some((m: any) => m.role === "tool" && String(m.content).includes("Not executed: send_email"))).toBe(true);
   });
 });

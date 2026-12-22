@@ -69,7 +69,7 @@ export default function MobileAuthExtras(p: Props) {
 
         <form onSubmit={(e) => { e.preventDefault(); if (!isOtp) submit(); }} className="ceyo-auth-form">
           {isOtp && (
-            <div className="ceyo-otp">
+            <div className="ceyo-otp" role="group" aria-label={authT("verifyEmailTitle")}>
               {p.otpValues.map((v, i) => (
                 <input
                   key={i}
@@ -78,7 +78,7 @@ export default function MobileAuthExtras(p: Props) {
                   name={i === 0 ? "otp" : `otp-${i}`}
                   maxLength={i === 0 ? 6 : 1}
                   value={v}
-                  aria-label={`Digit ${i + 1}`}
+                  aria-label={`Digit ${i + 1} of 6`}
                   className={v ? "filled" : ""}
                   onChange={(e) => {
                     const raw = e.target.value.replace(/\D/g, "");
@@ -103,15 +103,15 @@ export default function MobileAuthExtras(p: Props) {
 
           {isPwd && (
             <div className="ceyo-auth-field">
-              <input type={p.showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder={authT("atLeast8")} value={p.newPassword} onChange={(e) => p.setNewPassword(e.target.value)} autoFocus disabled={p.isSubmitting} />
-              <button type="button" onClick={() => p.setShowNewPassword(!p.showNewPassword)} aria-label="toggle password">
+              <input type={p.showNewPassword ? "text" : "password"} autoComplete="new-password" aria-label={authT("passwordLabel")} required minLength={8} placeholder={authT("atLeast8")} value={p.newPassword} onChange={(e) => p.setNewPassword(e.target.value)} autoFocus disabled={p.isSubmitting} />
+              <button type="button" onClick={() => p.setShowNewPassword(!p.showNewPassword)} aria-label={p.showNewPassword ? "Hide password" : "Show password"}>
                 {p.showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           )}
 
           {p.screen === "forgot-password" && (
-            <div className="ceyo-auth-field"><input type="email" value={p.email} disabled /></div>
+            <div className="ceyo-auth-field"><input type="email" value={p.email} disabled aria-label={authT("emailLabel")} autoComplete="email" /></div>
           )}
 
           {!isOtp && (

@@ -17,6 +17,16 @@ import { withTimeout } from "@/lib/chat/chatStability";
 const SETUP_TIMEOUT_MS = 30_000;
 
 const TOTAL_STEPS = 2;
+/** complete_onboarding's definition is live-only (not in this repo); the
+ *  generated types require p_age: number (profiles.age itself is nullable,
+ *  but the RPC arg is not), so the honest value is the age the user enters
+ *  here — never a fabricated default, and never null/0 sent blind into an
+ *  unknown RPC. 1–120 matches the profiles age sanity bound. */
+const parseAge = (v: string): number | null => {
+  if (!/^\d{1,3}$/.test(v.trim())) return null;
+  const n = Number(v.trim());
+  return n >= 1 && n <= 120 ? n : null;
+};
 const INVITES = [["everyone", "Everyone"], ["contacts", "Contacts"], ["nobody", "Nobody"]] as const;
 type UserStatus = "idle" | "checking" | "available" | "taken" | "unknown";
 
@@ -26,6 +36,11 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  // onboarding_completed already true but username missing (the username
+  // write after the RPC failed on a previous run): only the handle is
+  // missing, so finish() must not re-run complete_onboarding.
+  const [alreadyCompleted, setAlreadyCompleted] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [hadUsername, setHadUsername] = useState(false);
@@ -52,17 +67,24 @@ export default function OnboardingPage() {
         if (!alive) return;
         if (error) throw error;
         if (!data.user) return nav("/auth?mode=signup", { replace: true });
-        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("display_name,avatar_url,onboarding_completed,username").eq("id", data.user.id).maybeSingle());
+        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("display_name,avatar_url,onboarding_completed,username,age").eq("id", data.user.id).maybeSingle());
         if (profileError) throw new Error("Profile unavailable");
         // A missing profile row (no signup trigger fired) must not dead-end
         // setup on an error screen retry can never fix: run first-run setup
         // with blank fields and let complete_onboarding create/finish it.
         if (!alive) return;
-        if (p?.onboarding_completed) return nav("/", { replace: true });
+        if (p?.onboarding_completed && p.username) return nav("/", { replace: true });
         setUid(data.user.id);
         if (p?.display_name) setName(p.display_name);
         if (p?.avatar_url) setAvatar(p.avatar_url);
+        if (typeof p?.age === "number" && parseAge(String(p.age)) !== null) setAge(String(p.age));
         if (p?.username) { setUsername(p.username); setHadUsername(true); }
+        if (p?.onboarding_completed && !p.username) {
+          // Completed without a handle: go straight to picking one instead
+          // of bouncing home (where the gate would send them back here).
+          setAlreadyCompleted(true);
+          setStep(1);
+        }
       } catch { if (alive) setLoadError("Couldn't load your account. Try again."); }
       finally { if (alive) setLoading(false); }
     })();
@@ -91,20 +113,27 @@ export default function OnboardingPage() {
 
   const finish = async () => {
     if (!uid || busy) return;
+    const ageYears = parseAge(age);
+    if (!alreadyCompleted && ageYears === null) { setErr("Enter your real age to continue."); goStep(0); return; }
     setBusy(true); setErr("");
     try {
-      // complete_onboarding creates the profile row when the signup trigger
-      // missed it; username/invites updates before it silently hit 0 rows.
-      const { data, error } = await withTimeout(supabase.rpc("complete_onboarding", {
-        p_name: name.trim(), p_avatar: avatar ?? "", p_age: 22, p_type: "other",
-        p_bot_name: "Ceyo", p_description: "", p_instructions: "", p_look: {} as never,
-      }), SETUP_TIMEOUT_MS, "Setup timed out");
-      if (error || !data) throw new Error("Setup failed");
+      if (!alreadyCompleted) {
+        // complete_onboarding creates the profile row when the signup trigger
+        // missed it; username/invites updates before it silently hit 0 rows.
+        // p_age is the age entered on step 1 (see parseAge note above).
+        const { data, error } = await withTimeout(supabase.rpc("complete_onboarding", {
+          p_name: name.trim(), p_avatar: avatar ?? "", p_age: ageYears as number, p_type: "other",
+          p_bot_name: "Ceyo", p_description: "", p_instructions: "", p_look: {} as never,
+        }), SETUP_TIMEOUT_MS, "Setup timed out");
+        if (error || !data) throw new Error("Setup failed");
+      }
       if (!hadUsername) { await withTimeout(peopleApi.setUsername(username), SETUP_TIMEOUT_MS, "Setup timed out"); setHadUsername(true); }
       const { data: invRows, error: invErr } = await withTimeout(supabase.from("profiles").update({ group_invites: invites } as never).eq("id", uid).select("id"), SETUP_TIMEOUT_MS, "Setup timed out");
       if (invErr || !invRows?.length) throw invErr ?? new Error("Profile update failed");
       const { data: saved, error: verifyErr } = await withTimeout(supabase.from("profiles").select("display_name,username,onboarding_completed").eq("id", uid).maybeSingle(), SETUP_TIMEOUT_MS, "Setup timed out");
-      if (verifyErr || !saved?.onboarding_completed || saved.display_name !== name.trim() || saved.username !== username) throw new Error("Setup was not saved");
+      // The already-completed path never rewrites the name, so only the
+      // handle + completed flag are verified there.
+      if (verifyErr || !saved?.onboarding_completed || saved.username !== username || (!alreadyCompleted && saved.display_name !== name.trim())) throw new Error("Setup was not saved");
       markOnboarded(uid);
       nav("/", { replace: true });
     } catch (e) {
@@ -127,7 +156,7 @@ export default function OnboardingPage() {
   return (
     <div className="ob" dir="ltr">
       <header className="ob-top">
-        {step > 0 ? <Button variant="ghost" size="icon" className="ob-back" disabled={busy} onClick={() => goStep(step - 1)} aria-label="Back"><CaretLeft size={20} weight="bold" /></Button> : <span className="ob-spacer" />}
+        {step > 0 && !alreadyCompleted ? <Button variant="ghost" size="icon" className="ob-back" disabled={busy} onClick={() => goStep(step - 1)} aria-label="Back"><CaretLeft size={20} weight="bold" /></Button> : <span className="ob-spacer" />}
         <div className="ob-bars" aria-hidden="true">{Array.from({ length: TOTAL_STEPS }, (_, d) => <span key={d} className={d < step ? "done" : d === step ? "on" : ""}><i /></span>)}</div>
         <span className="ob-step-num">{step + 1}/{TOTAL_STEPS}</span>
       </header>
@@ -147,8 +176,10 @@ export default function OnboardingPage() {
               {err && <p role="alert" className="ob-err">{err}</p>}
               <input className="ob-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={40} autoFocus disabled={busy} aria-describedby="ob-name-hint" />
               <p id="ob-name-hint" className="ob-hint">{name.trim().length < 2 ? "Enter at least 2 characters to continue" : ""}</p>
+              <input className="ob-input" value={age} onChange={(e) => { setErr(""); setAge(e.target.value.replace(/\D/g, "").slice(0, 3)); }} placeholder="Your age" inputMode="numeric" autoComplete="off" disabled={busy} aria-label="Your age" aria-describedby="ob-age-hint" />
+              <p id="ob-age-hint" className="ob-hint">{parseAge(age) === null ? "Enter your real age" : ""}</p>
             </div>
-            <Button variant="neutral" className="ob-btn" disabled={name.trim().length < 2} onClick={() => { setErr(""); goStep(1); }}>Continue</Button>
+            <Button variant="neutral" className="ob-btn" disabled={name.trim().length < 2 || parseAge(age) === null} onClick={() => { setErr(""); goStep(1); }}>Continue</Button>
           </>
         )}
         {step === 1 && (

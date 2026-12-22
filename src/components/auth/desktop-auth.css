@@ -26,40 +26,62 @@
 .dauth-logo-tile .brand-logo-wrap, .dauth-form-logo .brand-logo-wrap, .dauth-logo-img { width: 100%; height: 100%; }
 .dauth-logo-img { display: block; object-fit: cover; }
 .dauth-wordmark { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
-.dauth-back-site { color: #8a8a93; font-size: 14.5px; font-weight: 550; text-decoration: none; }
+.dauth-back-site { color: #5c5c62; font-size: 14.5px; font-weight: 550; text-decoration: none; }
 .dauth-back-site:hover { color: #111111; }
 .dauth-card { display: block; width: min(440px, 100%); padding: 38px 40px 34px; box-sizing: border-box; border: 1px solid #ececf0; border-radius: 24px; background: #ffffff; box-shadow: 0 24px 60px rgb(20 20 40 / 8%); }
 .dauth-form { width: 100%; }
 .dauth-title { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.03em; text-align: center; }
-.dauth-subtitle { margin: 10px 0 30px; font-size: 15.5px; line-height: 1.55; color: #8a8a93; text-align: center; }
+.dauth-subtitle { margin: 10px 0 30px; font-size: 15.5px; line-height: 1.55; color: #5c5c62; text-align: center; }
 .dauth-error { margin-bottom: 18px; padding: 12px 16px; border: 1px solid #f3c2c2; background: #fdf0f0; color: #b3261e; border-radius: 12px; font-size: 14.5px; }
 .dauth-label { display: block; font-size: 14.5px; font-weight: 600; margin-bottom: 8px; }
 .dauth-input { width: 100%; height: 54px; box-sizing: border-box; margin-bottom: 20px; border: 1px solid #ececf0; border-radius: 13px; padding: 0 16px; background: #ffffff; color: #111111; font-size: 15.5px; outline: none; }
-.dauth-input::placeholder { color: #a7a7b0; }
+.dauth-input::placeholder { color: #6e6e73; }
 .dauth-input:focus { border-color: var(--ceyo-orange); box-shadow: 0 0 0 3px rgb(255 122 0 / 16%); }
-.dauth-input:disabled { background: #f3f3f5; color: #8a8a93; }
+.dauth-input:disabled { background: #f3f3f5; color: #5c5c62; }
 .dauth-password-wrap { position: relative; }
-.dauth-input-password { padding-right: 52px; }
-.dauth-eye { position: absolute; right: 14px; top: 27px; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #a7a7b0; display: grid; place-items: center; }
+.dauth-input-password { padding-inline-end: 52px; }
+.dauth-eye { position: absolute; inset-inline-end: 14px; width: 40px; height: 40px; top: 27px; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #6e6e73; display: grid; place-items: center; }
 .dauth-eye svg { width: 22px; height: 22px; }
 .dauth-options { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 8px; font-size: 14.5px; }
 .dauth-remember { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 .dauth-remember input { position: absolute; opacity: 0; pointer-events: none; }
 .dauth-checkbox { width: 23px; height: 23px; border-radius: 7px; border: 1px solid #d8d8de; display: grid; place-items: center; font-size: 14px; color: #fff; background: #fff; }
 .dauth-remember input:checked + .dauth-checkbox { background: #111111; border-color: #111111; }
-.dauth-forgot, .dauth-footer-link { border: 0; background: none; cursor: pointer; color: #e85d04; font-size: 14.5px; font-weight: 650; }
+.dauth-forgot, .dauth-footer-link { border: 0; background: none; cursor: pointer; color: #c2410c; font-size: 14.5px; font-weight: 650; }
 .dauth-login { width: 100%; height: 54px; margin-top: 10px; border: 0; border-radius: 999px; background: #111111; color: #ffffff; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform .15s ease, background .15s ease; }
 .dauth-login:hover:not(:disabled) { background: #000000; }
 .dauth-login:active:not(:disabled) { transform: scale(.985); }
 .dauth-login:disabled { opacity: .35; cursor: default; }
-.dauth-divider { display: flex; align-items: center; gap: 14px; margin: 24px 0; color: #a7a7b0; font-size: 14px; }
+.dauth-divider { display: flex; align-items: center; gap: 14px; margin: 24px 0; color: #6e6e73; font-size: 14px; }
 .dauth-divider::before, .dauth-divider::after { content: ""; flex: 1; height: 1px; background: #ececf0; }
 .dauth-google { width: 100%; height: 54px; border-radius: 999px; border: 1px solid #ececf0; background: #ffffff; color: #111111; font-size: 15.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 11px; }
 .dauth-google:hover:not(:disabled) { background: #f4f4f6; }
 .dauth-google:disabled { opacity: .5; cursor: default; }
 .dauth-g { width: 22px; height: 22px; }
-.dauth-footer { margin: 24px 0 0; text-align: center; font-size: 14.5px; color: #8a8a93; }
-.dauth-footer-accent { color: #e85d04; font-weight: 700; }
+.dauth-footer { margin: 24px 0 0; text-align: center; font-size: 14.5px; color: #5c5c62; }
+.dauth-footer-accent { color: #c2410c; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   .dauth *, .dauth *::before, .dauth *::after { animation: none !important; transition: none !important; }
+}
+
+.dauth-legal { margin: 16px 0 0; text-align: center; font-size: 13px; line-height: 1.55; color: #5c5c62; }
+.dauth-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.dauth-legal a:hover { color: #111111; }
+.dauth :is(a, button, input):focus-visible { outline: 2px solid var(--ceyo-orange); outline-offset: 3px; }
+.dauth-otp { display: flex; gap: 8px; justify-content: center; margin: 4px 0 22px; }
+.dauth-otp input { flex: 1 1 0; min-width: 0; max-width: 54px; height: 60px; box-sizing: border-box; text-align: center; font-size: 24px; font-weight: 650; color: #111111; background: #ffffff; border: 1px solid #ececf0; border-radius: 13px; outline: none; }
+.dauth-otp input:focus { border-color: var(--ceyo-orange); box-shadow: 0 0 0 3px rgb(255 122 0 / 16%); }
+.dauth-otp input.filled { border-color: #d8d8de; }
+.dauth-otp input:disabled { opacity: .55; }
+.dauth-resend { display: flex; justify-content: center; margin-top: 6px; font-size: 14.5px; color: #5c5c62; text-align: center; }
+@media (max-width: 900px) {
+  .dauth { padding: 76px 18px 32px; }
+  .dauth-hero { padding: 18px 20px; }
+  .dauth-card { padding: 32px 26px 28px; }
+}
+@media (max-width: 420px) {
+  .dauth-card { padding: 28px 20px 24px; border-radius: 20px; }
+  .dauth-title { font-size: 26px; }
+  .dauth-otp { gap: 6px; }
+  .dauth-otp input { height: 54px; font-size: 21px; }
 }

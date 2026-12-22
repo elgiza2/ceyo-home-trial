@@ -1,4 +1,5 @@
 // Operator-only module. Never import this into the browser or a public endpoint.
+import { pathToFileURL } from "node:url";
 export const projectRef = "kcrssdgsefhpzoidlhhm";
 
 export function buildHostingerAuthConfig(env) {
@@ -48,4 +49,14 @@ export async function configureHostingerAuth(env, request = fetch) {
     && current.smtp_sender_name === config.smtp_sender_name;
   if (!matches) throw new Error("Email configuration read-back did not match; activation is unverified.");
   return { configured: true };
+}
+// CLI entrypoint (operator only): `node scripts/hostinger-auth-config.mjs`
+// reads the HOSTINGER_SMTP_* + CEYO_SUPABASE_MANAGEMENT_TOKEN env vars,
+// applies SMTP config via the Management API and read-back verifies it.
+// Prints only a plain status line — never credentials or response bodies.
+// Importing this module (tests) runs nothing.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  configureHostingerAuth(process.env)
+    .then(() => { console.log("Hostinger SMTP configured and read-back verified. Inbox delivery still needs a real sign-in email test."); })
+    .catch((e) => { console.error(`Hostinger SMTP not configured: ${e.message}`); process.exitCode = 1; });
 }

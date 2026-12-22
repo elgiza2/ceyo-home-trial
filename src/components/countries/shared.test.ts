@@ -73,15 +73,15 @@ describe("headline", () => {
 });
 
 describe("PLANS", () => {
-  it("has plus, pro, ultra in order with pro popular", () => {
+  it("has plus, pro, ultra in order with no unproven popular claim", () => {
     expect(PLANS.map((p) => p.tier)).toEqual(["plus", "pro", "ultra"]);
     expect(PLANS.map((p) => p.name)).toEqual(["Plus", "Pro", "Ultra"]);
-    expect(PLANS.map((p) => p.popular)).toEqual([false, true, false]);
+    expect(PLANS.map((p) => p.popular)).toEqual([false, false, false]);
   });
-  it("has positive prices and daily limits", () => {
+  it("has positive prices and honest per-tier features", () => {
     for (const p of PLANS) {
       expect(p.price).toBeGreaterThan(0);
-      expect(p.daily).toBeGreaterThan(0);
+      expect(p.feature).toContain("browser minutes");
     }
   });
   it("prices increase with tier", () => {
@@ -195,7 +195,8 @@ describe("pageHead / faqList / doc / footer", () => {
   it("doc wraps body in a full HTML document with rtl for Arabic", () => {
     const out = doc(ctx(), "body{color:red}", "<p>hi</p>");
     expect(out.startsWith("<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\">")).toBe(true);
-    expect(out).toContain("<style>body{color:red}</style>");
+    expect(out).toContain("<style>body{color:red}");
+    expect(out).toContain("ceyo-skip");
     expect(out).toContain("<p>hi</p>");
     expect(out).toContain("IntersectionObserver");
   });

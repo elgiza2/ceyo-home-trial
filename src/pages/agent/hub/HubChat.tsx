@@ -285,22 +285,27 @@ function ComposerInner({
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
         ) : onCall && !listening ? (
-          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-voice-call" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={() => { if (callGuard.current.claim("call")) onCall(); }}><AudioLines size={19} strokeWidth={2.2} /></Button>
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-voice-call" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onPointerEnter={warmCallIntent} onFocus={warmCallIntent} onPointerDown={warmCallIntent} onClick={() => { if (callGuard.current.claim("call")) onCall(); }}><AudioLines size={19} strokeWidth={2.2} /></Button>
         ) : null}
       </div>
     </div>
   );
 }
 
+/** Warm LiveKit only on call intent (hover/focus/press of the call button). */
+const warmCallIntent = () => {
+  void import("@/lib/calls/preloadCall").then(({ preloadCall }) => preloadCall(true)).catch(() => {});
+};
+
 // Streaming re-renders HubChat per frame; the composer (textarea, attach
 // menu, recorder) must not follow unless its own props actually change.
 export const Composer = memo(ComposerInner);
 
-// Warm the voice-call chunk + catalogue while the chat is open so a call
-// tap starts instantly (Phase 4). Idle-scheduled inside preloadCall.
-if (typeof window !== "undefined") {
-  void import("@/lib/calls/preloadCall").then(({ preloadCall }) => preloadCall()).catch(() => {});
-}
+// LiveKit (~577KB chunk) is NOT warmed when a chat opens — most chats never
+// become calls, and warming cost every user network/battery (22 Dec 2026
+// audit). It warms on call intent instead: hover/focus/pointer-down on the
+// call button (warmCallIntent below), or immediately on voice=1/prewarm
+// entry (App.tsx). The call path itself still loads it on tap.
 
 export function HubChat({
   lang,

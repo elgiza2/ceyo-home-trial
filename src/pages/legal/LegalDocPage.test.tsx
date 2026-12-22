@@ -25,9 +25,9 @@ describe("LegalDocPage", () => {
     // Footer (the email and copyright also appear in the document body).
     expect(screen.getAllByText("© 2026 Megsy LLC").length).toBeGreaterThan(0);
     expect(screen.getAllByText("hello@ceyo.si").length).toBeGreaterThan(0);
-    expect(screen.getByText("Toolpilot")).toBeTruthy();
-    expect(screen.getByText("AI Toolz Dir")).toBeTruthy();
-    expect(screen.getByText("AI Hustle")).toBeTruthy();
+    // No unverified directory-listing claims in the footer.
+    expect(screen.queryByText("Toolpilot")).toBeNull();
+    expect(screen.getByText("Subscription & refunds")).toBeTruthy();
   });
 
   it("renders the markdown body", () => {

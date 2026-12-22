@@ -149,12 +149,15 @@ export async function listAgentTemplates() {
 export async function resolveUserAgent(userId: string, origin: string, id?: string) {
   if (id === "higgsfield") return ensureHiggsfieldAgent(userId, origin);
   if (!id?.startsWith("template:"))
-    return id ? getOwnedAgent(userId, id) : ensureDefaultAgent(userId, origin);
+    return id ? getOwnedAgent(userId, id, origin) : ensureDefaultAgent(userId, origin);
   const template = (await listAgentTemplates()).find((a) => `template:${a.id}` === id);
   if (!template) throw new AgentSkyError(404, "not_found", "Agent not found");
   const name = `${ownerPrefix(userId)}_tpl_${template.id}`.slice(0, 60);
   const existing = (await listUserAgents(userId)).find((a) => a.name === name);
-  if (existing) return existing;
+  if (existing) {
+    await refreshAgentToolsToken(existing, userId, origin);
+    return existing;
+  }
   const { agent } = await api<{ agent: any }>("/agents", {
     method: "POST",
     headers: { "Idempotency-Key": name },
@@ -175,10 +178,11 @@ export async function resolveUserAgent(userId: string, origin: string, id?: stri
   return agent;
 }
 
-export async function getOwnedAgent(userId: string, agentId: string) {
+export async function getOwnedAgent(userId: string, agentId: string, origin?: string) {
   const { agent } = await api<{ agent: any }>(`/agents/${encodeURIComponent(agentId)}`);
   if (!String(agent?.name || "").startsWith(ownerPrefix(userId)) || agent.archived)
     throw new AgentSkyError(404, "not_found", "Agent not found");
+  if (origin) await refreshAgentToolsToken(agent, userId, origin);
   return agent;
 }
 
@@ -204,10 +208,97 @@ export function verify(value: string, sig: string): boolean {
   const b = Buffer.from(sig || "");
   return a.length === b.length && timingSafeEqual(a, b);
 }
-export const mcpToken = (userId: string) => `${userId}.${sign("mcp:" + userId)}`;
-export function readMcpToken(token: string): string | null {
-  const [uid, sig] = String(token || "").split(".");
-  return uid && sig && verify("mcp:" + uid, sig) ? uid : null;
+/**
+ * Agent-tools (MCP) tokens: short-lived, audience-bound, revocable.
+ *
+ * Format: `<userId>.<expUnixSeconds>.<sig>` where sig signs
+ * `mcp2:<epoch>:<userId>:<exp>`. The token only ever authorises the
+ * agent-tools endpoint for that one user (every tool still re-checks
+ * the user's plan live); it is not a session and grants nothing else.
+ *
+ * - Expiry: AGENT_TOOL_TOKEN_TTL_DAYS (default 7, clamped 1–30). The
+ *   stored agent config is refreshed before expiry (see
+ *   refreshAgentToolsToken / ensureDefaultAgent), so a leaked URL dies
+ *   on its own instead of working forever.
+ * - Revocation/rotation: bump AGENT_TOOL_TOKEN_EPOCH in the secret
+ *   store to invalidate every outstanding token immediately (agents
+ *   re-mint on their next ensure/fetch). Rotating
+ *   AGENT_TOOL_SIGNING_SECRET does the same. Per-user revocation would
+ *   need a live DB check on the tools endpoint; until that schema is
+ *   applied, epoch bump + short TTL is the revocation path.
+ * - Legacy permanent tokens (`<userId>.<sig>`, no expiry) are rejected
+ *   unless AGENT_TOOL_ALLOW_LEGACY_TOKENS=1 is set explicitly as a
+ *   temporary migration bridge.
+ */
+export function agentToolTokenTtlMs(): number {
+  const days = Number(process.env.AGENT_TOOL_TOKEN_TTL_DAYS);
+  const clamped = Number.isFinite(days) && days > 0 ? Math.min(30, Math.max(1, days)) : 7;
+  return clamped * 24 * 60 * 60 * 1000;
+}
+function agentToolTokenEpoch(): string {
+  return (process.env.AGENT_TOOL_TOKEN_EPOCH || "1").trim() || "1";
+}
+export function mcpTokenWithExpiry(
+  userId: string,
+  nowMs: number = Date.now(),
+): { token: string; expiresAt: number } {
+  const exp = Math.floor((nowMs + agentToolTokenTtlMs()) / 1000);
+  const sig = sign(`mcp2:${agentToolTokenEpoch()}:${userId}:${exp}`);
+  return { token: `${userId}.${exp}.${sig}`, expiresAt: exp * 1000 };
+}
+export const mcpToken = (userId: string) => mcpTokenWithExpiry(userId).token;
+export function readMcpToken(token: string, nowMs: number = Date.now()): string | null {
+  const parts = String(token || "").split(".");
+  if (parts.length === 3) {
+    const [uid, expRaw, sig] = parts;
+    const exp = Number(expRaw);
+    if (!uid || !sig || !Number.isInteger(exp) || exp <= 0) return null;
+    if (exp * 1000 <= nowMs) return null;
+    // A token minted with a far-future expiry (clock/config abuse) is
+    // not honoured beyond the maximum TTL window.
+    if (exp * 1000 > nowMs + 31 * 24 * 60 * 60 * 1000) return null;
+    return verify(`mcp2:${agentToolTokenEpoch()}:${uid}:${exp}`, sig) ? uid : null;
+  }
+  if (parts.length === 2 && process.env.AGENT_TOOL_ALLOW_LEGACY_TOKENS === "1") {
+    const [uid, sig] = parts;
+    return uid && sig && verify("mcp:" + uid, sig) ? uid : null;
+  }
+  return null;
+}
+
+/** Re-mint the stored agent-tools URL before its token expires (or when
+ *  the agent still carries a legacy permanent token / no expiry stamp).
+ *  Best-effort: a failed refresh must not break the current request —
+ *  the next ensure/fetch retries while the old token is still valid. */
+export async function refreshAgentToolsToken(
+  agent: AgentRecord,
+  userId: string,
+  origin: string,
+): Promise<void> {
+  const exp = Number(agent.metadata?.mcpTokenExp);
+  if (Number.isFinite(exp) && exp > Date.now() + 24 * 60 * 60 * 1000) return;
+  const minted = mcpTokenWithExpiry(userId);
+  try {
+    await api(`/agents/${encodeURIComponent(agent.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        mcpServers: [
+          {
+            type: "url",
+            name: "megsy",
+            url: `${origin}/api/public/agent-tools/${minted.token}`,
+          },
+        ],
+        metadata: { ...(agent.metadata ?? {}), mcpTokenExp: minted.expiresAt },
+      }),
+    });
+    agent.metadata = { ...(agent.metadata ?? {}), mcpTokenExp: minted.expiresAt };
+  } catch (e) {
+    console.error(
+      "agent-tools token refresh failed:",
+      e instanceof Error ? e.message : "unknown error",
+    );
+  }
 }
 
 /* ---------- agent prompt ---------- */
@@ -258,6 +349,7 @@ export function agentSpec(opts: {
 }) {
   const suffix =
     opts.kind === "default" ? "_default" : `_${Math.random().toString(36).slice(2, 8)}`;
+  const minted = mcpTokenWithExpiry(opts.userId);
   return {
     name: (ownerPrefix(opts.userId) + suffix).slice(0, 60),
     displayName: opts.displayName.slice(0, 60),
@@ -273,7 +365,7 @@ export function agentSpec(opts: {
       {
         type: "url",
         name: "megsy",
-        url: `${opts.origin}/api/public/agent-tools/${mcpToken(opts.userId)}`,
+        url: `${opts.origin}/api/public/agent-tools/${minted.token}`,
       },
     ],
     metadata: {
@@ -281,6 +373,7 @@ export function agentSpec(opts: {
       kind: opts.kind,
       color: opts.color || "aurora",
       userPrompt: opts.prompt || "",
+      mcpTokenExp: minted.expiresAt,
     },
   };
 }
@@ -330,6 +423,7 @@ export async function ensureDefaultAgent(userId: string, origin: string) {
       const prompt = [BASE_PROMPT, cfg.extra, agent.metadata?.userPrompt || "", stamp]
         .filter(Boolean)
         .join("\n\n");
+      const minted = mcpTokenWithExpiry(userId);
       await api(`/agents/${encodeURIComponent(found.id)}`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -339,11 +433,17 @@ export async function ensureDefaultAgent(userId: string, origin: string) {
             {
               type: "url",
               name: "megsy",
-              url: `${origin}/api/public/agent-tools/${mcpToken(userId)}`,
+              url: `${origin}/api/public/agent-tools/${minted.token}`,
             },
           ],
+          metadata: { ...(agent.metadata ?? {}), mcpTokenExp: minted.expiresAt },
         }),
       });
+      agent.metadata = { ...(agent.metadata ?? {}), mcpTokenExp: minted.expiresAt };
+    } else {
+      // Short-lived tools token: re-mint before it expires (also migrates
+      // agents still carrying a legacy permanent token).
+      await refreshAgentToolsToken(agent, userId, origin);
     }
     return agent;
   }
@@ -362,7 +462,10 @@ export async function ensureHiggsfieldAgent(userId: string, origin: string) {
   const name = `${ownerPrefix(userId)}_higgsfield`;
   const mine = await listUserAgents(userId);
   const existing = mine.find((a) => a.name === name);
-  if (existing) return existing;
+  if (existing) {
+    await refreshAgentToolsToken(existing, userId, origin);
+    return existing;
+  }
   const { agents } = await api<{ agents: any[] }>("/agents");
   const template = agents.find((a) => !a.archived && ["Hypit", "Chat · Hypit"].includes(a.name));
   if (!template)

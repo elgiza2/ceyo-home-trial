@@ -1,1 +1,20 @@
 project_id = "kcrssdgsefhpzoidlhhm"
+
+# Intended hosted Auth URL configuration (Dec 22, 2026). NOT applied by
+# editing this file: an operator must run `supabase config push` or set
+# the same values in Dashboard -> Authentication -> URL Configuration,
+# then verify with a real sign-in email. SMTP is configured separately
+# by scripts/hostinger-auth-config.mjs (see docs/hostinger-email.md).
+[auth]
+site_url = "https://web.ceyo.si"
+additional_redirect_urls = [
+  "https://ceyo.si/**",
+  "https://web.ceyo.si/**",
+  "https://app.ceyo.si/**",
+  "https://computer.ceyo.si/**",
+  "https://telegram.ceyo.si/**",
+  "https://api.ceyo.si/**",
+  "https://startups.ceyo.si/**",
+  "http://localhost:3000/**",
+  "http://localhost:5173/**",
+]

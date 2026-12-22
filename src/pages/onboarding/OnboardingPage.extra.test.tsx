@@ -36,7 +36,7 @@ function setupSignedIn(profileOver: Record<string, unknown> = {}, bots = 0) {
   const profileChain = {
     maybeSingle: vi.fn()
       .mockResolvedValueOnce({
-        data: { display_name: "Hamza", avatar_url: null, onboarding_completed: false, username: null, ...profileOver },
+        data: { display_name: "Hamza", avatar_url: null, onboarding_completed: false, username: null, age: 30, ...profileOver },
         error: null,
       })
       .mockResolvedValue({
@@ -97,8 +97,8 @@ describe("OnboardingPage — extra", () => {
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/auth?mode=signup", { replace: true }));
   });
 
-  it("redirects home when onboarding is already completed", async () => {
-    setupSignedIn({ onboarding_completed: true });
+  it("redirects home when onboarding is already completed with a username", async () => {
+    setupSignedIn({ onboarding_completed: true, username: "hamza" });
     render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
   });
@@ -194,7 +194,7 @@ describe("OnboardingPage — extra", () => {
     fireEvent.click(screen.getByText("Get Started"));
     await waitFor(() => expect(mocks.setUsername).toHaveBeenCalledWith("hamza"));
     expect(mocks.rpc).toHaveBeenCalledWith("complete_onboarding", expect.objectContaining({
-      p_name: "Hamza", p_bot_name: "Ceyo", p_age: 22, p_type: "other",
+      p_name: "Hamza", p_bot_name: "Ceyo", p_age: 30, p_type: "other",
     }));
     expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true });
   });
@@ -226,5 +226,33 @@ describe("OnboardingPage — extra", () => {
     await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
     fireEvent.click(screen.getByText("Get Started"));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That username is taken. Try another."));
+  });
+
+  it("completed without a username stays to pick a handle and finishes without re-running the RPC", async () => {
+    setupSignedIn({ onboarding_completed: true, username: null });
+    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("Pick your handle")).toBeTruthy());
+    expect(mocks.nav).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
+    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
+    fireEvent.click(screen.getByText("Get Started"));
+    await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
+    expect(mocks.setUsername).toHaveBeenCalledWith("hamza");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("requires a real entered age and sends exactly that age", async () => {
+    setupSignedIn({ age: null });
+    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("What should we call you?")).toBeTruthy());
+    expect((screen.getByText("Continue") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "17" } });
+    expect((screen.getByText("Continue") as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByText("Continue"));
+    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
+    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
+    fireEvent.click(screen.getByText("Get Started"));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("complete_onboarding", expect.objectContaining({ p_age: 17 })));
   });
 });

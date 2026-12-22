@@ -18,6 +18,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/api/supabaseServerConfig";
+import { mfaChallengeRequired } from "@/lib/api/mfaGate";
 import { redactSecrets } from "@/lib/secrets";
 import {
   MASTER_KEY_HEADER,
@@ -56,7 +57,8 @@ export async function authenticateMasterUser(request: Request) {
     global: { headers: { Authorization: `Bearer ${token}` } },
   }) as SupabaseClient;
   const { data, error } = await db.auth.getUser(token);
-  if (error || !data.user) throw new MasterError(401, "unauthorized", "Please sign in");
+  if (error || !data.user || mfaChallengeRequired(data.user, token))
+    throw new MasterError(401, "unauthorized", "Please sign in");
   return { db, userId: data.user.id };
 }
 

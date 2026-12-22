@@ -1,0 +1,6 @@
+# Live sitemap URLs intentionally dropped by a future publish, one path per
+# line, each with its redirect target or noindex decision as a comment:
+#   /guides/old-slug  # 301 -> /guides/new-slug (merged 2026-12-23)
+# Empty on purpose (22 Dec 2026): nothing may be dropped until the live
+# guide source is synced into the repo and a keep/merge/delete pass is
+# reviewed. scripts/seo-sitemap-guard.mjs enforces this before publishing.

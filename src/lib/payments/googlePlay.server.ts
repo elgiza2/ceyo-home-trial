@@ -3,7 +3,7 @@ import { SignJWT, importPKCS8 } from "jose";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { priceOf, playProductId, playGiftProductId, type BillingInterval, type Tier } from "./plans";
 import { newGiftCode } from "./giftCode";
-import { PaymentsUnavailable } from "./kashier.server";
+import { PaymentsUnavailable, trackPaymentCompleted } from "./kashier.server";
 import { googlePlayConfiguration } from "./playCredentials.server";
 
 const db = () => supabaseAdmin as any;
@@ -66,6 +66,7 @@ async function verifyAndSettle(userId: string, purchaseToken: string, expected?:
   if (created.error) throw new Error("Purchase could not be recorded");
   const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: orderId });
   if (settled.error) throw new Error("Purchase could not be activated");
+  if (settled.data === true) trackPaymentCompleted({ id: orderId, user_id: userId, tier: plan.tier, interval: plan.interval, amount: priceOf(plan.tier, plan.interval), currency: "USD" }, "google_play");
   return { orderId };
 }
 
@@ -102,6 +103,7 @@ export async function verifyPlayGift(userId: string, tier: Tier, interval: Billi
   }
   const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: purchase.orderId || orderId });
   if (settled.error) throw new Error("Gift card could not be activated");
+  if (settled.data === true) trackPaymentCompleted({ id: orderId, user_id: userId, tier, interval, amount: usd, currency: "USD", purpose: "gift" }, "google_play");
   // Consuming confirms the purchase with Google Play (unconfirmed ones are refunded) and lets the same gift be bought again.
   if (purchase.consumptionState !== 1) {
     const used = await fetch(`${purchaseUrl}:consume`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });

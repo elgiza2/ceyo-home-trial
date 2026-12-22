@@ -1,24 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/api/supabaseServerConfig";
+import { mfaChallengeRequired } from "@/lib/api/mfaGate";
 
-/** True when the account has a verified MFA factor but this token only
- *  proved the first factor (aal1). The browser challenge alone is not a
- *  gate: a stolen password must not reach the API by skipping the UI. */
-export function mfaChallengeRequired(
-  user: { factors?: Array<{ status?: string }> | null },
-  token: string,
-): boolean {
-  const hasVerifiedFactor = (user.factors ?? []).some((f) => f?.status === "verified");
-  if (!hasVerifiedFactor) return false;
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return true;
-    const json = JSON.parse(Buffer.from(payload.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8")) as { aal?: string };
-    return json.aal !== "aal2";
-  } catch {
-    return true;
-  }
-}
+// Re-exported for existing callers/tests; the gate itself lives in
+// lib/api/mfaGate so every API auth path shares the exact same rule.
+export { mfaChallengeRequired };
 
 export async function authenticate(request: Request) {
   const auth = request.headers.get("authorization") || "";

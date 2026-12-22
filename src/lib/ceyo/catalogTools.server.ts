@@ -9,7 +9,9 @@ export type CatalogTool = AgentTool & { entry: CatalogEntry };
 const str = { type: "string" };
 const clip = (s: string, n = 15000) => (s.length > n ? `${s.slice(0, n)}\n…[truncated]` : s);
 async function getText(url: string, headers: Record<string, string> = {}) {
-  const r = await fetch(url, { headers: { "User-Agent": "CeyoAgent/1.0", ...headers } });
+  // Bounded fetch: catalogue calls used to hang past the tool cap with the
+  // request still running (the loop timeout only abandoned the promise).
+  const r = await fetch(url, { headers: { "User-Agent": "CeyoAgent/1.0", ...headers }, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`Request failed (${r.status})`);
   return r.text();
 }

@@ -309,3 +309,13 @@
   .ceyo-app-frame[data-desktop-enabled] .agent-hub.ceyo-page.ceyo-paywall .paywall-tabs-pill,
   .ceyo-app-frame[data-desktop-enabled] .agent-hub.ceyo-page.ceyo-paywall .paywall-tabs button { border-radius: 6px; }
 }
+
+/* Tablet (861–1023px): the hub shows list + content side by side, so the
+   empty-content welcome must render there too — it was desktop-only and
+   left a blank right panel on tablets. */
+@media (min-width: 861px) and (max-width: 1023px) {
+  .ceyo-desktop-welcome { display:flex; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:16px; text-align:center; padding:32px; }
+  .ceyo-desktop-welcome h1 { font-size:28px; font-weight:600; letter-spacing:-.02em; margin:4px 0 0; }
+  .ceyo-desktop-welcome .ceyo-desktop-start { min-width:160px; }
+}
+.ceyo-desktop-welcome-sub { margin:0; max-width:420px; color:var(--hub-muted, #9a9aa3); font-size:14.5px; line-height:1.6; }

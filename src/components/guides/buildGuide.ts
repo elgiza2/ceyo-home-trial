@@ -121,7 +121,7 @@ footer{border-top:1px solid ${t.ink}14;margin-top:40px}
 .card:hover,.rel a:hover{transform:translateY(-4px);box-shadow:0 18px 36px ${t.ink}1f}
 .toc a{transition:padding-left .2s cubic-bezier(.23,1,.32,1),color .2s}.toc a:hover{padding-left:8px;color:${t.accent}}
 @supports(animation-timeline:view()){article h2,article figure,.card,.steps li,.brief,.band,details,.rel a{animation:rise .7s cubic-bezier(.23,1,.32,1) both;animation-timeline:view();animation-range:entry 0% entry 38%}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a:focus-visible,summary:focus-visible{outline:3px solid ${t.accent};outline-offset:3px}.skip{position:absolute;left:16px;top:-60px;z-index:20;background:${t.ink};color:${t.paper};padding:10px 18px;border-radius:999px;font-weight:700}.skip:focus{top:12px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---- hero patterns ---- */
 .hero{position:relative}.hero-in{position:relative;z-index:1}
 .hero::before{content:"";position:absolute;inset:0;pointer-events:none}
@@ -161,10 +161,10 @@ footer{border-top:1px solid ${t.ink}14;margin-top:40px}
 `;
 function shell(origin:string,path:string,title:string,desc:string,body:string,ld:unknown[],t:typeof THEMES[number],image:string,cls="v0 pat5 st0 ty0",fp=""){
  const url=origin+path;
- return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Ceyo</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><meta property="og:type" content="article"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ceyo — your personal AI bots"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="Ceyo — your personal AI bots"><link rel="icon" href="/favicon.png"><style>${CSS(t)}</style>${ld.map(x=>`<script type="application/ld+json">${JSON.stringify(x).replace(/</g,"\\u003c")}</script>`).join("")}</head><body class="${cls}" data-design="${fp}">
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Ceyo</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><meta property="og:type" content="article"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ceyo — your personal AI bots"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="Ceyo — your personal AI bots"><link rel="icon" href="/favicon.png"><style>${CSS(t)}</style>${ld.map(x=>`<script type="application/ld+json">${JSON.stringify(x).replace(/</g,"\\u003c")}</script>`).join("")}</head><body class="${cls}" data-design="${fp}"><a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="top-in"><a class="logo" href="/"><img src="/brand/ceyo-ghost-${t.dark?"light":"dark"}-192.png" alt="Ceyo bot" width="34" height="34">CEYO</a><nav><a href="/guides">Guides</a><a href="/compare">Compare</a><a href="/pricing">Pricing</a></nav></div></header>
-${body}
-<footer><div class="foot"><a href="/">Ceyo</a><a href="/guides">All guides</a><a href="/pricing">Pricing</a><a href="/compare">Compare AI tools</a><a href="/countries">Ceyo by country</a><span>Free to start, no card. Plus $20/month, Pro $60/month, Ultra $120/month.</span></div></footer>
+<main id="main">${body}</main>
+<footer><div class="foot"><a href="/">Ceyo</a><a href="/guides">All guides</a><a href="/pricing">Pricing</a><a href="/compare">Compare AI tools</a><a href="/countries">Ceyo by country</a><span>Free to start, no card. Eligible new users can try Plus free for 7 days, no card. Plus $20/month, Pro $60/month, Ultra $120/month; in Egypt from EGP 350/month.</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/subscription-terms">Subscription &amp; refunds</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a></div></footer>
 </body></html>`;
 }
 export function guidePage(p:GuidePage,origin:string):string{
@@ -172,8 +172,8 @@ export function guidePage(p:GuidePage,origin:string):string{
  const related=GUIDE_PAGES.filter(x=>x.slug!==p.slug&&(x.useCase===p.useCase||x.intent===p.intent)).slice(0,6);
  const uc=p.useCase, UC=cap(uc);
  const faqs=[
-  [`What is the best way to use an AI agent for ${uc}?`,`Give it a clear outcome, the source material (${p.inputs}), and a review step. Ceyo bots work on their own cloud computer, so the job keeps running after you close the app and the result lands in chat, Telegram or a voice call.`],
-  [`Can I start free?`,`Yes. Ceyo is free to start with one bot and no card. Paid plans are Plus $20/month, Pro $60/month and Ultra $120/month for more bots.`],
+  [`What is the best way to use an AI agent for ${uc}?`,`Give it a clear outcome, the source material (${p.inputs}), and a review step. Ceyo bots work on their own cloud computer, so the job keeps running after you close the app and the result lands in chat or Telegram.`],
+  [`Can I start free?`,`Yes. Ceyo is free to start with one bot and no card, and eligible new users can try Plus free for 7 days, no card. Paid plans are Plus $20/month, Pro $60/month and Ultra $120/month (in Egypt from EGP 350/month) for more bots and more browser time; only Ultra raises the daily usage allowance.`],
   [`What do I get back from ${uc} automation?`,`You get ${p.outputs} — with sources where the work is research, so you can check the claims instead of trusting a summary.`],
   [`What goes wrong most often with ${uc}?`,`The classic failure is ${p.pitfall}. The fix is a written brief, real inputs, and approving the output before anything is sent or published.`],
   [`Is Ceyo a chatbot or an agent?`,`An agent. A chatbot answers while you watch; a Ceyo bot plans the steps, browses, writes files or code, follows routines, and reports back when the work is done.`]];
@@ -185,7 +185,7 @@ export function guidePage(p:GuidePage,origin:string):string{
 <p class="lead">Most tools answer questions about ${esc(uc)}. An AI agent does the work: it can ${esc(p.job)}, keep going in the background, and hand you ${esc(p.outputs)}. This is the complete setup — the brief to copy, the workflow, the costs, and the mistakes that waste money.</p>
 <div class="cta"><a class="btn" href="/pricing">Free to start, no card</a><a class="btn ghost" href="/compare">Compare AI agents</a></div>
 </div><img class="hero-bot" src="/brand/ceyo-char.webp" alt="Ceyo bot — your personal AI agent for ${esc(uc)}" width="420" height="370" fetchpriority="high"></div></section>
-<div class="meta"><span>Updated ${esc(p.date)}</span><span>6 min read</span><span>By the Ceyo team</span><span>Free to start, no card</span></div>
+<div class="meta"><span>Updated ${esc(p.date)}</span><span>By the Ceyo team</span><span>Free to start, no card</span></div>
 <div class="wrap">
 <aside class="toc"><p>On this page</p>
 <a href="#what-good-looks-like">What good looks like</a><a href="#workflow">The workflow</a><a href="#brief">Copy this brief</a><a href="#example">A week with the bot</a><a href="#scorecard">How to judge tools</a><a href="#costs">Costs, honestly</a><a href="#faq">FAQ</a><a href="#keep-reading">Keep reading</a></aside>
@@ -212,7 +212,7 @@ export function guidePage(p:GuidePage,origin:string):string{
 <p><strong>Midweek.</strong> While you are in meetings — or asleep — the bot is working on its own cloud computer. It browses, reads, drafts and files things away. When it hits a judgement call, it asks; when it finishes a chunk, it reports in chat or Telegram with sources attached, so ${esc(p.outputs)} arrives as something you can verify, not something you have to trust.</p>
 <p><strong>Friday.</strong> You review the finished work, correct one assumption, and tell the bot to remember it. Then you set the routine: same job, same standard, every week. That is the difference between an agent and a chatbot — the second week costs you almost no attention at all, and ${esc(p.pitfall)} gets caught by the checklist you built together instead of by a customer.</p>
 <h2 id="scorecard">How to judge any ${esc(uc)} tool</h2>
-<table><tr><th>Question</th><th>Why it matters</th><th>Ceyo</th></tr>
+<table><caption style="text-align:left;padding:14px 18px 0;color:${t.muted}">How to judge tools for ${esc(uc)}</caption><tr><th scope="col">Question</th><th scope="col">Why it matters</th><th scope="col">Ceyo</th></tr>
 <tr><td>Does it keep working after you close the app?</td><td>${esc(UC)} is background work, not a chat.</td><td>Yes — own cloud computer per bot</td></tr>
 <tr><td>Does it show sources?</td><td>Unverifiable output is a liability.</td><td>Sources next to factual claims</td></tr>
 <tr><td>Can it repeat on a schedule?</td><td>One-off answers do not compound.</td><td>Routines: daily, weekly, triggers</td></tr>
@@ -225,8 +225,8 @@ export function guidePage(p:GuidePage,origin:string):string{
 <li>Write corrections back into the bot's memory so week two is better than week one.</li>
 </ul>
 <h2 id="costs">Costs, honestly</h2>
-<p>Start free with one bot, no card. When ${esc(uc)} becomes daily work, Plus is $20/month, Pro $60/month and Ultra $120/month. Compare that with the hours ${esc(uc)} eats every week, or with hiring it out — and compare Ceyo against other agents on the <a href="/compare">comparison pages</a> before you pay anyone.</p>
-<div class="band"><div><h2>Put a bot on ${esc(uc)} today</h2><p>Free to start, no card. Your first bot is working in minutes — in chat, Telegram, or by voice call, in your own language.</p><a class="btn" href="/pricing">Start free</a></div><img src="/brand/ceyo-char.webp" alt="Ceyo bot" width="180" height="159" loading="lazy"></div>
+<p>Start free with one bot, no card; eligible new users can try Plus free for 7 days, no card. When ${esc(uc)} becomes daily work, Plus is $20/month, Pro $60/month and Ultra $120/month. Compare that with the hours ${esc(uc)} eats every week, or with hiring it out — and compare Ceyo against other agents on the <a href="/compare">comparison pages</a> before you pay anyone.</p>
+<div class="band"><div><h2>Put a bot on ${esc(uc)} today</h2><p>Free to start, no card. Your first bot is working in minutes — in chat, Telegram, or by voice in the app, in your own language.</p><a class="btn" href="/pricing">Start free</a></div><img src="/brand/ceyo-char.webp" alt="Ceyo bot" width="180" height="159" loading="lazy"></div>
 <h2 id="faq">FAQ</h2>
 ${faqs.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
 <h2 id="keep-reading">Keep reading</h2>
@@ -241,12 +241,12 @@ export function guidesIndex(origin:string):string{
  const t=THEMES[0];
  const items=GUIDE_PAGES.slice(-300).reverse().map(p=>`<a href="/guides/${p.slug}"><img src="${guideImagePath(p)}" alt="${esc(p.title)}" width="1200" height="630" loading="lazy"><span>${esc(p.title)}</span></a>`).join("");
  const shown=GUIDE_PAGES.slice(-300).reverse();
- const body=`<section class="hero"><div class="hero-in"><div><p class="kicker">Guides · Updated daily</p><h1>AI agent guides</h1><p class="lead">Agentic AI, autonomous AI agents and personal AI assistants — complete, practical pages for real work. Each guide stands on its own: workflow, brief, costs and FAQ. Free to start, no card.</p><div class="cta"><a class="btn" href="/pricing">Free to start, no card</a><a class="btn ghost" href="/compare">Compare AI agents</a></div></div><img class="hero-bot" src="/brand/ceyo-char.webp" alt="Ceyo bot — personal AI agent" width="420" height="370"></div></section>
+ const body=`<section class="hero"><div class="hero-in"><div><p class="kicker">Guides</p><h1>AI agent guides</h1><p class="lead">Agentic AI, autonomous AI agents and personal AI assistants — complete, practical pages for real work. Each guide stands on its own: workflow, brief, costs and FAQ. Free to start, no card.</p><div class="cta"><a class="btn" href="/pricing">Free to start, no card</a><a class="btn ghost" href="/compare">Compare AI agents</a></div></div><img class="hero-bot" src="/brand/ceyo-char.webp" alt="Ceyo bot — personal AI agent" width="420" height="370"></div></section>
 <div class="wrap" style="grid-template-columns:1fr"><article>
 <h2>What these guides cover</h2>
-<p>People search for the best AI agent, a free AI agent, a personal AI assistant or an autonomous agent for a specific job — market research, SEO audits, coding, lead generation, support, content and more. Every Ceyo guide answers that search directly: what good output looks like, the exact workflow, a brief you can copy, what it costs (free to start, no card; Plus $20, Pro $60, Ultra $120 a month), and the mistakes that waste money. New guides are added daily as agentic AI trends move.</p>
+<p>People search for the best AI agent, a free AI agent, a personal AI assistant or an autonomous agent for a specific job — market research, SEO audits, coding, lead generation, support, content and more. Every Ceyo guide answers that search directly: what good output looks like, the exact workflow, a brief you can copy, what it costs (free to start, no card; Plus $20, Pro $60, Ultra $120 a month), and the mistakes that waste money. Guides are updated as the product changes.</p>
 <p>Start with the job you actually have, judge the first output against the guide's checklist, then turn the work into a routine so it repeats without you. Comparing tools first? See <a href="/compare">Ceyo vs ChatGPT, Claude, Manus and 30 more</a>, or find <a href="/countries">Ceyo in your country and language</a>.</p>
-<h2>Latest guides (${shown.length} shown, updated daily)</h2>
+<h2>Latest guides (${shown.length} shown)</h2>
 <div class="rel">${items}</div></article></div>`;
  const ld=[{"@context":"https://schema.org","@type":"CollectionPage",name:"Ceyo AI agent guides",url:origin+"/guides",description:"Practical guides to AI agents, agentic AI and personal AI assistants: workflows, examples and costs. Free to start, no card."},
  {"@context":"https://schema.org","@type":"ItemList",itemListElement:shown.slice(0,100).map((g,i)=>({"@type":"ListItem",position:i+1,name:g.title,url:origin+"/guides/"+g.slug}))},
@@ -261,13 +261,13 @@ export function guideResponse(request:Request,slug?:string):Response{
  const {host,origin}=requestHostOrigin(request); const base=canonicalOrigin(host,origin);
  if(!slug) return new Response(guidesIndex(base),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
  const p=GUIDE_PAGES.find(x=>x.slug===slug);
- if(!p) return new Response("Not found",{status:404});
+ if(!p) return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Not found — Ceyo</title></head><body><h1>Page not found</h1><p><a href=\"/guides\">All guides</a> · <a href=\"/\">Ceyo home</a></p></body></html>",{status:404,headers:{"Content-Type":"text/html; charset=utf-8","X-Robots-Tag":"noindex, nofollow"}});
  return new Response(guidePage(p,base),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
 }
 export function guideImageResponse(request:Request,slug:string):Response{
  const {host,origin}=requestHostOrigin(request); const base=canonicalOrigin(host,origin);
  const clean=slug.endsWith(".svg")?slug.slice(0,-4):slug;
  const p=GUIDE_PAGES.find(x=>x.slug===clean);
- if(!p) return new Response("Not found",{status:404});
+ if(!p) return new Response("Not found",{status:404,headers:{"X-Robots-Tag":"noindex, nofollow"}});
  return new Response(guideImageSvg(p,base),{headers:{"Content-Type":"image/svg+xml; charset=utf-8","Cache-Control":"public, max-age=86400"}});
 }

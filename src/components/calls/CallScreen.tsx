@@ -172,7 +172,7 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
     // livekit-client is a separate chunk on purpose: it must not ride along
     // with the tap-critical CallHost chunk, and a failure to load it is
     // handled in-screen (with a real Retry) instead of failing the mount.
-    // preloadCall() warms it when the chat opens, so this is usually instant.
+    // preloadCall() warms it on call-button intent, so this is usually instant.
     // A hung chunk download must not leave the call on "Calling" forever
     // (the island would show live with no actual call): time it out into
     // the same load-failed/reload path as a failed import.

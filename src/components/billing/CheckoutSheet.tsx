@@ -17,11 +17,13 @@ import { CheckoutBox } from "./CheckoutBox";
 import { useUserLang } from "@/lib/authI18n";
 import "@/styles/checkout-box.css";
 import { isPlayApp, purchasePlay, purchasePlayGift } from "@/lib/native/playBilling";
-import { kashierCardPayload } from "@/lib/payments/kashierCard";
+import { classifyCardOutcome, kashierCardPayload } from "@/lib/payments/kashierCard";
 import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
 import { toast } from "sonner";
 import { trackMetaEvent } from "@/lib/analytics/metaPixel";
+import { trackTikTokCompletePayment, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
+import { readAttribution } from "@/lib/analytics/attribution";
 import { track } from "@/lib/observability/client";
 import { OBS_EVENTS } from "@/lib/observability/events";
 
@@ -63,7 +65,22 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const [error, setError] = useState("");
   const paidTracked = useRef(false);
   const paying = useRef(false);
-  useEffect(() => { track(OBS_EVENTS.checkoutStarted, { tier, interval, gift }); }, [tier, interval, gift]);
+  const checkoutTracked = useRef("");
+  // One checkout_started + InitiateCheckout per sheet opening for a given
+  // plan: re-renders and plan-tab switches must not inflate the funnel.
+  // The event id is stable for this opening, so Meta/TikTok deduplicate.
+  const checkoutEventId = useRef(`checkout-${tier}-${interval}-${gift ? "gift" : "sub"}-${Math.random().toString(36).slice(2, 10)}`);
+  useEffect(() => {
+    if (checkoutTracked.current) return;
+    checkoutTracked.current = "1";
+    track(OBS_EVENTS.checkoutStarted, { tier, interval, gift });
+    if (!androidBilling) {
+      trackMetaEvent("InitiateCheckout", { eventId: checkoutEventId.current, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
+      trackTikTokFunnelEvent("InitiateCheckout", { eventId: checkoutEventId.current, contentId: `${tier}-${interval}`, contentName: `Ceyo ${name}`, value: quote?.amount, currency: quote?.currency });
+    }
+    // quote is read for value only; firing waits for the sheet, not the quote.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tier, interval, gift]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -96,10 +113,22 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   }, [tier, interval, androidBilling, gift, quoteAttempt]);
 
   const done = () => {
-    if (!paidTracked.current) { paidTracked.current = true; track(OBS_EVENTS.paymentCompleted, { tier, interval, gift, amount: quote?.amount, currency: quote?.currency }); }
+    // Payment is server-verified before done() runs (webhook/reconcile/Play
+    // verification), so this is the real success point for Purchase events.
+    // orderId is the idempotency key on web; Play has no Ceyo order id in
+    // the sheet, so fall back to a per-account plan key.
+    const paymentId = orderId || `play-${getAuthState().userId || "anon"}-${tier}-${interval}`;
+    if (!paidTracked.current) {
+      paidTracked.current = true;
+      track(OBS_EVENTS.paymentCompleted, { tier, interval, gift, amount: quote?.amount, currency: quote?.currency });
+      if (!androidBilling) {
+        trackMetaEvent("Purchase", { eventId: paymentId, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
+        trackTikTokCompletePayment({ paymentId, value: quote?.amount, currency: quote?.currency, productName: `Ceyo ${name}` });
+      }
+    }
     if (!gift) {
       window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
-      if (!androidBilling) trackMetaEvent("Subscribe", { dedupeKey: orderId || `${tier}-${interval}`, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
+      if (!androidBilling) trackMetaEvent("Subscribe", { eventId: paymentId, dedupeKey: paymentId, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
     }
     onPaid?.();
     // Gift cards keep the short message; subscriptions get the full success page on every platform.
@@ -123,7 +152,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       else if (check === "dodo") status = (await billing<{ status: string }>({ action: "dodo_check", orderId }).catch(() => ({ status: "" }))).status;
       else status = (await supabase.from("payment_orders").select("status").eq("id", orderId).maybeSingle()).data?.status ?? "";
       if (status === "paid") done();
-      if (status === "failed") { setState("error"); setError("The payment was declined."); setFrame(""); }
+      if (status === "failed") { setState("error"); setError("The payment was declined and this attempt was not charged. Check your details or try another method."); setFrame(""); }
     }, 4000);
     return () => clearInterval(t);
   }, [orderId, state, check]);
@@ -173,27 +202,36 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     const [mm, yy] = card.exp.split("/");
     if (card.number.length < 13 || !card.name.trim() || !mm || !yy || card.cvv.length < 3) { paying.current = false; setError("Check your card details."); return; }
     setState("loading"); setError("");
+    let createdOrderId = "";
     try {
       const customerReference = getAuthState().userId;
       if (!customerReference) throw new Error("Please sign in first");
-      const o = await billing<{ orderId: string; merchantId: string; amount: number; currency: string; hash: string; endpoint: string; webhookUrl: string; redirect: string; saveCard?: boolean }>({ action: "kashier_card", tier, interval, gift, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" });
+      const o = await billing<{ orderId: string; merchantId: string; amount: number; currency: string; hash: string; endpoint: string; webhookUrl: string; redirect: string; saveCard?: boolean }>({ action: "kashier_card", tier, interval, gift, attribution: readAttribution() ?? undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" });
+      createdOrderId = o.orderId;
       // Card details go straight from this device to Kashier; Ceyo's servers never see them.
       const res = await fetch(o.endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Kashier-Hash": o.hash }, body: JSON.stringify(kashierCardPayload(o, card, customerReference, `Ceyo ${name} ${interval}`)) });
-      const p = await res.json().catch(() => ({}));
-      const url = p?.response?.authentication?.redirectUrl;
+      const outcome = classifyCardOutcome(await res.json().catch(() => ({})));
       setCard({ number: "", name: "", exp: "", cvv: "" });
       setOrderId(o.orderId); setCheck("db");
-      if (url && /^https:\/\/([a-z0-9-]+\.)*kashier\.io\//.test(url)) { setFrame(url); setState("waiting"); return; }
-      if (p?.status === "SUCCESS") { setState("waiting"); return; }
-      throw new Error(p?.messages?.en || p?.message || "The card was declined.");
-    } catch (e) { fail(e); }
+      if (outcome.kind === "redirect") { setFrame(outcome.url); setState("waiting"); return; }
+      if (outcome.kind === "waiting" || outcome.kind === "unknown") { setState("waiting"); return; }
+      throw new Error(`${outcome.message} This attempt was not charged.`);
+    } catch (e) {
+      // The order exists but Kashier's answer was lost: the charge may
+      // have landed. Poll this order — never invite a second payment.
+      if (createdOrderId && !/not charged/.test(String((e as Error)?.message ?? ""))) {
+        setCard({ number: "", name: "", exp: "", cvv: "" });
+        setOrderId(createdOrderId); setCheck("db"); setState("waiting"); return;
+      }
+      fail(e);
+    }
   };
 
   const payWallet = async () => {
     if (paying.current) return; paying.current = true;
     setState("loading"); setError("");
     try {
-      const o = await billing<{ orderId: string }>({ action: "kashier_wallet", tier, interval, phone, gift, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" });
+      const o = await billing<{ orderId: string }>({ action: "kashier_wallet", tier, interval, phone, gift, attribution: readAttribution() ?? undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" });
       setOrderId(o.orderId); setCheck("wallet"); setState("waiting");
     } catch (e) { fail(e); }
   };
@@ -202,7 +240,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     if (paying.current) return; paying.current = true;
     setState("loading"); setError("");
     try {
-      const o = await billing<{ orderId: string; url: string }>({ action: "dodo", tier, interval, country: quote?.country ?? "" });
+      const o = await billing<{ orderId: string; url: string }>({ action: "dodo", tier, interval, country: quote?.country ?? "", attribution: readAttribution() ?? undefined });
       setOrderId(o.orderId); setCheck("dodo"); setState("waiting");
       setFrame(o.url);
     } catch (e) { fail(e); }
@@ -224,6 +262,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   ) : state === "waiting" ? (
     <>
       {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && frame ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
+      <p className="cbox-note" role="note">Payment pending confirmation — please do not pay again while this is confirming. If you were charged, activation follows automatically.</p>
       <p className="cbox-security"><ShieldCheck /> Activation follows verified payment.</p>
     </>
   ) : androidBilling ? (

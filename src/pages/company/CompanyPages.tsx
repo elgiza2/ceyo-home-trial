@@ -49,7 +49,7 @@ function Shell({ slug, kicker, heading, lede, children }: { slug: CompanySlug; k
         {children}
         <section className="cp-band">
           <h2>Your bot team is waiting.</h2>
-          <p>Free to start, no card. Plans at $20, $60 and $120 a month, with a 7-day free Plus trial — no card required.</p>
+          <p>Free to start, no card. Plans at $20, $60 and $120 a month (in Egypt from EGP 350 a month), and eligible new users can try Plus free for 7 days — no card required.</p>
           <a className="cp-cta cp-cta-big" href="/auth?mode=signup">Create your first bot</a>
         </section>
       </main>
@@ -59,6 +59,8 @@ function Shell({ slug, kicker, heading, lede, children }: { slug: CompanySlug; k
         <a href="/pricing">Pricing</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
+        <a href="/subscription-terms">Subscription &amp; refunds</a>
+        <a href="/cookies">Cookies</a>
         <a href="mailto:hello@ceyo.si">hello@ceyo.si</a>
       </footer>
     </div>
@@ -117,7 +119,7 @@ function Research() {
         <h2>1. Architecture overview</h2>
         <p>Each bot runs the same central loop: understand the goal, plan, call tools, observe results, and continue until the task is done or genuinely blocked. The loop is shared across surfaces — web chat, group chats, Telegram-hosted bots and voice calls — so a bot behaves consistently everywhere. Usage is metered atomically per step on the server, so concurrent work can never overspend an account's allowance.</p>
         <h2>2. Tools and the live web</h2>
-        <p>Bots search the live web and extract page content through Nimble's Search and Extract APIs (Ceyo was accepted into the Nimble startup program in December 2026), read documents and files the user shares, generate media, send messages through connected accounts, and operate a real browser and computer environment for tasks that need clicking, forms and logged-in sites. Tool results are evidence: bots are instructed to ground claims in what tools returned and to say plainly when something could not be verified.</p>
+        <p>Bots search the live web and extract page content through search and extraction providers (Ceyo was accepted into the Nimble startup program in December 2026; production use is verified per feature), read documents and files the user shares, generate media, send messages through connected accounts, and operate a real browser and computer environment for tasks that need clicking, forms and logged-in sites. Tool results are evidence: bots are instructed to ground claims in what tools returned and to say plainly when something could not be verified.</p>
         <h2>3. Memory</h2>
         <p>Memory is owner-scoped and shared across a user's bots: saved memories, documents and pinned context persist between chats, with lexical retrieval over the user's own material. Bots must read a file before citing it, and unsupported binaries are rejected rather than guessed at. Users can inspect and delete what their bots remember.</p>
         <h2>4. Skills</h2>
@@ -188,8 +190,8 @@ function Advisors() {
 }
 
 const NEWS: Array<[string, string, string]> = [
-  ["December 11, 2026", "Accepted into the Nimble startup program", "Ceyo joins Nimble's startup program, bringing production-grade web search and extraction to every bot. Search and page reading now run on Nimble."],
-  ["December 11, 2026", "7-day free Plus trial", "New users can try the full Plus plan free for 7 days — no card required. After the trial, stay free or subscribe; nothing is charged automatically."],
+  ["December 11, 2026", "Accepted into the Nimble startup program", "Ceyo was accepted into Nimble's startup program for web search and extraction. Production rollout is verified feature by feature before we claim it live."],
+  ["December 11, 2026", "7-day free Plus trial", "Eligible new users can try the full Plus plan free for 7 days — no card required. After the trial, stay free or subscribe; nothing is charged automatically."],
   ["December 11, 2026", "Ceyo on Meta", "Ceyo's official Facebook Page and Meta business presence are live as we prepare our first campaigns."],
   ["December 7, 2026", "Ceyo opens to the public", "Free to start, no card: one personal bot, renewing daily allowance, and plans at $20, $60 and $120 a month."],
   ["November 30, 2026", "Ceyo is founded", "Hamza Hassan Elgzairy starts building Ceyo — personal AI bot teams that do real work end to end — from Egypt."],

@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { getAuthState } from "@/lib/authStore";
 import { cachedOwner, readCache } from "@/lib/offlineCache";
-import { isOnboarded, markOnboarded } from "@/lib/onboarded";
+import { forgetOnboarded, isOnboarded, markOnboarded } from "@/lib/onboarded";
 
 
 /** A hung account read must surface the retry screen, not pulse forever. */
@@ -27,18 +27,28 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
     let active = true;
     if (attempt > 0) setRetrying(true);
     void (async () => {
+      let wasOnboarded = false;
       try {
         const { data, error } = await withTimeout(supabase.auth.getSession());
         if (error) throw error;
         const user = data.session?.user;
         if (!user) { if (active) setState("ok"); return; }
-        if (isOnboarded(user.id)) { if (active) setState("ok"); return; }
-        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("onboarding_completed").eq("id", user.id).maybeSingle());
+        wasOnboarded = isOnboarded(user.id);
+        // A cached completion mark renders instantly (initial state), but
+        // still verify in the background: accounts marked completed before
+        // their username write landed must return to setup to pick a
+        // handle, not stay home without one.
+        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("onboarding_completed,username").eq("id", user.id).maybeSingle());
         if (profileError) throw profileError;
-        const done = !!p?.onboarding_completed;
+        const done = !!p?.onboarding_completed && !!p?.username?.trim();
         if (done) markOnboarded(user.id);
+        else if (wasOnboarded) forgetOnboarded(user.id);
         if (active) setState(done ? "ok" : "setup");
-      } catch { if (active) setState("error"); }
+      } catch {
+        // A previously-verified account keeps its workspace on a transient
+        // read failure instead of being replaced by the retry screen.
+        if (active) setState(wasOnboarded ? "ok" : "error");
+      }
       finally { if (active) setRetrying(false); }
     })();
     return () => { active = false; };

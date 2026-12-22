@@ -52,7 +52,7 @@ describe("OnboardingGate — setup states", () => {
   });
 
   it("renders the children when the profile is already completed", async () => {
-    mocks.profile.mockResolvedValue({ data: { onboarding_completed: true }, error: null });
+    mocks.profile.mockResolvedValue({ data: { onboarding_completed: true, username: "tester" }, error: null });
     renderGate();
     await screen.findByText("Workspace loaded");
     expect(mocks.writeCache).toHaveBeenCalledWith("onboarded", true, expect.any(String));
@@ -99,5 +99,20 @@ describe("OnboardingGate — setup states", () => {
     mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
     screen.getByRole("button", { name: "جرّب تاني" }).click();
     await screen.findByText("Workspace loaded");
+  });
+
+  it("redirects to /onboarding when completed but username is missing", async () => {
+    mocks.profile.mockResolvedValue({ data: { onboarding_completed: true, username: null }, error: null });
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<OnboardingGate><div>Workspace loaded</div></OnboardingGate>} />
+          <Route path="/onboarding" element={<div>Onboarding page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Onboarding page");
+    expect(screen.queryByText("Workspace loaded")).toBeNull();
+    expect(mocks.writeCache).not.toHaveBeenCalledWith("onboarded", true, expect.any(String));
   });
 });

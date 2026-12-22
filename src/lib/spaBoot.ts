@@ -48,9 +48,12 @@ const __firstVisitWelcome = (() => {
 
 import { installTapReliability } from "@/lib/tapReliability";
 import { installAppInteractionPolicy } from "@/lib/appInteractionPolicy";
-// All render-critical CSS now loads from src/styles/app.css, imported by
-// src/routes/__root.tsx so the stylesheet ships with the HTML instead of
-// arriving with this dynamic chunk (which made pages paint unstyled).
+// Render-critical CSS loads from src/styles/app.css (imported by
+// src/routes/__root.tsx, ships with the HTML). App-only sheets live in
+// app-lazy.css and load with this boot chunk — awaited before the app
+// mounts, so no unstyled paint in the app, and public landing/pricing/
+// guide pages never download signed-in app CSS at all.
+import "@/styles/app-lazy.css";
 import { applyPerfTier } from "@/lib/deviceCapability";
 
 // Classify the device before React mounts so the first painted frame already

@@ -31,7 +31,7 @@ export const WelcomeEmail = ({ name }: WelcomeProps) => {
           {[
             ['Free plan', 'No card needed'],
             ['Every bot', 'Its own computer'],
-            ['Connects to', '1,000+ apps'],
+            ['Connects to', 'Apps you approve'],
           ].map(([k, v]) => (
             <Column key={k} style={{ paddingTop: 18, verticalAlign: 'top', width: '33%' }}>
               <Text style={{ fontSize: 12, color: muted, margin: '0 0 6px' }}>{k}</Text>

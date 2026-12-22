@@ -29,3 +29,21 @@ describe("landingResponse on the home page", () => {
     expect(html).not.toContain('dir="rtl"');
   });
 });
+
+describe("campaign attribution through app links", () => {
+  it("echoes sanitized UTM/click IDs into signup and pricing links", async () => {
+    const res = landingResponse(
+      new Request("https://ceyo.si/pricing?utm_source=facebook&utm_campaign=launch&fbclid=fb123&email=a@b.com&next=/evil"),
+      { lang: "en", mode: "pricing" },
+    );
+    const html = await res.text();
+    expect(html).toContain("utm_source=facebook");
+    expect(html).toContain("utm_campaign=launch");
+    expect(html).toContain("fbclid=fb123");
+    expect(html).not.toContain("a@b.com");
+    expect(html).not.toContain("next=/evil");
+    // Consent-gated capture script for returning visitors.
+    expect(html).toContain("ceyo_attribution_v1");
+    expect(html).toContain('navigator.doNotTrack==="1"');
+  });
+});

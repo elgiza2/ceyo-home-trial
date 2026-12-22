@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, NO_ACCESS_MESSAGE, TRIAL_ENDED_MESSAGE, activePaidTier, blockedMessage, isUsageExhausted, periodEndMs, reconcileUsageStatus, type SubscriptionRow } from "./usage";
+import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, NO_ACCESS_MESSAGE, TRIAL_ENDED_MESSAGE, activePaidTier, blockedMessage, freshTrialActive, isUsageExhausted, periodEndMs, reconcileUsageStatus, type SubscriptionRow } from "./usage";
 import { dailyTokenLimitForPlan, normalizePlanTier, PLAN_DAILY_TOKEN_LIMITS, type Tier } from "@/lib/payments/plans";
 import { MAX_STEP_TOKENS } from "./tokenMetering";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -17,7 +17,9 @@ export async function getUsageStatus(db: SupabaseClient, userId?: string): Promi
   const { data, error } = await db.rpc("agent_usage_status");
   if (error || !data || typeof data !== "object") throw new Error("Could not check usage. Please try again later.");
   const rpcPaid = truthy(data.isPaid);
-  const trialActive = truthy(data.trialActive);
+  // Never trust a trial flag past its own end date (stale RPC/sweep lag
+  // kept expired trials on Plus): the date decides, the flag only agrees.
+  const trialActive = freshTrialActive(truthy(data.trialActive), typeof data.trialEndsAt === "string" ? data.trialEndsAt : null);
   const plan = typeof data.plan === "string" && data.plan ? data.plan : "free";
   const tokensToday = Math.max(0, num(data.tokensToday) ?? 0);
   const tokenLimitRaw = num(data.tokenLimit);
@@ -25,7 +27,7 @@ export async function getUsageStatus(db: SupabaseClient, userId?: string): Promi
   // Access is decided by the database, never the browser. An active 7-day Plus
   // trial carries full Plus entitlements, so it counts as paid for gating even
   // though no card was linked and nothing was charged.
-  const base: UsageStatus = { plan, isPaid: rpcPaid || trialActive, hasAccess: rpcPaid || trialActive || truthy(data.hasAccess), trialActive, trialEndsAt: typeof data.trialEndsAt === "string" ? data.trialEndsAt : null, trialUsed: truthy(data.trialUsed), trialEligible: truthy(data.trialEligible), trialEnded: truthy(data.trialEnded), tokensToday, tokenLimit, remainingUsd: num(data.remainingUsd) ?? 0, stepUsd: num(data.stepUsd) ?? 0.01 };
+  const base: UsageStatus = { plan, isPaid: rpcPaid || trialActive, hasAccess: rpcPaid || trialActive || truthy(data.hasAccess), trialActive, trialEndsAt: typeof data.trialEndsAt === "string" ? data.trialEndsAt : null, trialUsed: truthy(data.trialUsed), trialEligible: truthy(data.trialEligible), trialEnded: truthy(data.trialEnded) || (truthy(data.trialActive) && !trialActive), tokensToday, tokenLimit, remainingUsd: num(data.remainingUsd) ?? 0, stepUsd: num(data.stepUsd) ?? 0.01 };
   // Entitlement reconciliation: the RPC alone sent subscribed accounts to
   // the free cap (null period end, legacy plan spelling, profile-only grant).
   // Reconcile whenever the RPC classifies the account as FREE — not only once
@@ -123,6 +125,10 @@ export async function chargeUsage(userId: string, operationKey: string): Promise
       // No credit is granted or changed.
       const paid = await paidCapState(supabaseAdmin, userId, data as Record<string, unknown>);
       if (paid?.hasRoom) return;
+      // Paid, but today's token count could not be read: unknown usage is
+      // not zero usage. Fail closed as unavailable instead of letting an
+      // exhausted account through on a broken read (fail-open quota).
+      if (paid?.unknownTokens) throw new Error("Could not check usage. Please try again later.");
       if (paid) throw new Error(DAILY_LIMIT_MESSAGE);
       // Free is permanent: legacy charge RPC refuses free accounts as
       // trial/no-access. Allow while under the free daily cap.
@@ -266,7 +272,7 @@ async function readPaidOrders(db: SupabaseClient<any, any, any>, userId: string)
  * plan/isPaid/tokensToday — trust those hints too, since the RPC is the one
  * that just capped the account; its token count is authoritative for its
  * own day boundary when present. */
-async function paidCapState(admin: SupabaseClient<any, any, any>, userId: string, rpcData?: Record<string, unknown>): Promise<{ tier: Tier; tokens: number; limit: number; hasRoom: boolean } | null> {
+async function paidCapState(admin: SupabaseClient<any, any, any>, userId: string, rpcData?: Record<string, unknown>): Promise<{ tier: Tier; tokens: number; limit: number; hasRoom: boolean; unknownTokens: boolean } | null> {
   try {
     if (typeof admin.from !== "function") return null;
     const hintedTokens = num(rpcData?.tokensToday);
@@ -281,11 +287,12 @@ async function paidCapState(admin: SupabaseClient<any, any, any>, userId: string
       else if (truthy(rpcData.isPaid) || truthy(rpcData.trialActive)) tier = "plus";
     }
     if (!tier) return null;
-    const tokens = dbTokens ?? hintedTokens ?? 0;
+    const knownTokens = dbTokens ?? hintedTokens;
+    const tokens = knownTokens ?? 0;
     // Floored at the free cap: Plus (250k) sat below free (500k), so a
     // subscriber was stopped earlier than a free account.
     const limit = dailyTokenLimitForPlan(tier);
-    return { tier, tokens, limit, hasRoom: Number.isFinite(tokens) && tokens < limit };
+    return { tier, tokens, limit, unknownTokens: knownTokens === null, hasRoom: knownTokens !== null && Number.isFinite(tokens) && tokens < limit };
   } catch { return null; }
 }
 

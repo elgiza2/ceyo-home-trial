@@ -2,6 +2,56 @@
 
 ## Current work (Dec 22, 2026)
 
+- Backend hardening pass (Dec 22, local only, NOT published, no UI/prices
+  touched): structured provider refusals (`delta.refusal`/
+  `content_filter`) fail over to a different provider (bounded, only when
+  nothing was shown); the final loop step executes only pure handoff
+  tools (ask_user/connect_app/request_secure_login, browser
+  login/show_user); legacy background runs refuse effectful tools (no
+  effect ledger) and `effects.done` throws on DB error/zero rows;
+  Developer gateway records usage fail-closed after provider success,
+  validates/config-checks before charging, time-bounds every fetch,
+  sends the Gemini key as `x-goog-api-key` header, caps JSON bodies at
+  1MB while reading, and rate-limits durably via the new
+  `check_api_rate_limit_for` RPC (in-memory fallback, warned, until the
+  SQL is applied); Telegram Stars activation never downgrades a higher
+  active plan. SQL in `docs/sql/20261222-review-loop-hardening.sql`
+  (§5–§9, NOT applied live): profiles/subscriptions guards, gift +
+  settle no-downgrade of plan/interval/provider, durable rate-limit RPC,
+  onboarding atomicity/age gaps documented (complete_onboarding is
+  live-only, not redefined; page still hardcodes p_age=22 — UI+RPC fix
+  still owed). Verified locally: agentLoop 21/21, gateway 7/7,
+  telegramStars 7/7, backgroundJobs+jobEffects+slice+telegram suites
+  green, `tsc --noEmit` clean. NOT verified live: SQL application,
+  gateway against real providers/keys, Stars payment end-to-end.
+
+- Frontend/UX/pricing/marketing audit (Dec 22, local only, NOT published,
+  no backend/billing logic touched): desktop/tablet OTP, 2FA, reset,
+  set-password and forgot-password now render the desktop auth card
+  (labelled digits, paste/arrow/backspace handling, live resend state)
+  instead of the phone layout; tablet hub widths (861-1023px) no longer
+  show a blank right panel; the right inspector no longer promises a
+  live computer screen there (steps appear as chat cards); paywall and
+  upgrade copy drop unproven "1000+ apps"/phone-and-video-call claims,
+  state per-tier browser minutes and that only Ultra raises the daily
+  allowance, and upgrade continues to /settings/plans with Escape/focus
+  handling; cookie choice can be reopened from Settings and rejecting
+  after accepting reloads so loaded optional scripts stop; landing,
+  legal, company, compare, guides and country pages gain skip links,
+  legal/refund/cookie/contact footer links, honest download labels
+  (Windows EXE, Android APK not on Google Play), table captions/scopes,
+  HTML noindex 404s, og:locale/image size, and lose unverified
+  "Listed on"/"Most popular"/daily-guide claims; country plan cards
+  show real per-tier features instead of empty text and name the
+  eligible 7-day free Plus trial (no card); prices stay $20/$60/$120,
+  Egypt from EGP 350, no public token numbers. Verified locally:
+  focused suites 450/452 then ErrorBoundary 5/5 after expectation
+  update (19 files incl. new DesktopAuthExtras tests), countries/auth
+  62/62, `tsc --noEmit --skipLibCheck` clean. NOT verified live:
+  exe/apk download availability/signing, X handle ownership, trial
+  start/cancel, consent flow in a real browser, visual phone/tablet/
+  desktop pass, SEO indexing/OG rendering.
+
 - Trust/legal pass (Dec 22, local only, NOT published): one public
   support email, hello@ceyo.si, across legal/company pages, footers,
   site footer and in-app feedback (CEO@megsyai.com/support@ceyo.si
@@ -560,3 +610,42 @@
   suites 864/864. NOT live until published and re-verified on the domains;
   Mixpanel/Langfuse keys, Supabase email config, computer.ceyo.si DNS and
   real payment/device proofs remain open.
+- Dec 22, 2026 conversion/attribution/pricing audit fixes (local only, not
+  published): consent+DNT-gated UTM/gclid/fbclid/ttclid capture with
+  first/last touch (`src/lib/analytics/attribution.ts`), echoed through
+  landing app links and shared across ceyo.si subdomains by cookie;
+  funnel events (signup_completed/first_task/checkout_started/
+  payment_completed) carry ft_*/lt_* dimensions; Meta InitiateCheckout +
+  Purchase and TikTok InitiateCheckout + CompletePayment wired to the
+  server-verified checkout points with order-id event ids; /pricing and
+  landing gained a Free/Plus/Pro/Ultra difference table (bots, browser
+  minutes 30/120/300/600, only Ultra raises the daily allowance, 7-day
+  Plus trial no card) in all 10 page languages; "own/separate computer
+  per bot" copy softened to cloud workspace across landing/pricing
+  languages; self-serve subscription cancellation in Settings via
+  /api/billing `cancel_subscription` (Play stays Play-managed, paid
+  period runs to its end). Order attribution + cancel-at-period-end
+  persistence need `docs/sql/20261222-attribution-and-cancel.sql` applied
+  by the operator (not applied live); until then both degrade honestly.
+- Dec 22, 2026 SEO/perf/UX audit fixes (local only, not published): guide
+  generation frozen (seo-daily cron removed, script opt-in via
+  SEO_GUIDES_GENERATE=1) with a sitemap drop guard
+  (`scripts/seo-sitemap-guard.mjs` + allowlist) so a local publish cannot
+  silently delete the 300+ live guides this repo (100) does not have yet —
+  sync procedure + Search Console steps in
+  `docs/seo/guides-sync-and-search-console.md`; raw country data scrubbed
+  of cancelled 3-day-trial/token copy in all languages
+  (`scripts/clean-country-copy.py`, guarded by `rawCopy.test.ts`), llms
+  country count corrected 195→22 markets; app-only CSS moved out of the
+  render-critical bundle into `app-lazy.css` (spaBoot chunk): critical CSS
+  597,028→356,532 B raw / 104,104→62,339 B gzip; landing footer video
+  preload auto→metadata, BrandGhost srcSet, LiveKit warms on call-button
+  intent only (not chat open); desktop inspector floor 1180→1440px so chat
+  is never squeezed to ~304px, touch targets ≥44px, visible focus incl.
+  call button, light-mode muted/orange contrast to WCAG AA, tablet
+  768–1023 auth canvas + desktop-size OTP; Playwright regression suite in
+  `e2e/` + `.github/workflows/e2e.yml` (local/preview only, production
+  refused by config, checkout intercepted). Verified locally: production
+  build succeeds; sitemap/countries/domains/brand/desktop-shell suites
+  pass. NOT live: guide sync, Search Console resubmission, visual/device
+  checks and the e2e CI gate still need a browser/dashboard pass.

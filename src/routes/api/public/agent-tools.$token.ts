@@ -1,5 +1,9 @@
 /** MCP server (streamable HTTP, JSON responses) the OpenClaw agent calls for app tools.
- *  The URL carries an HMAC-signed user id; every tool re-checks the user's plan live. */
+ *  Auth is a short-lived HMAC token bound to one user (see mcpTokenWithExpiry
+ *  in agentsky.server): carried in the URL path because the MCP client config
+ *  is URL-only, or in an Authorization: Bearer header when the client
+ *  supports headers (preferred — URLs land in logs). Every tool re-checks
+ *  the user's plan live. */
 import { createFileRoute } from "@tanstack/react-router";
 import { readMcpToken, publicOrigin } from "@/lib/agentsky/agentsky.server";
 import {
@@ -773,7 +777,10 @@ export const Route = createFileRoute("/api/public/agent-tools/$token")({
     handlers: {
       GET: async () => new Response("Method not allowed", { status: 405 }),
       POST: async ({ request, params }) => {
-        const userId = readMcpToken(params.token);
+        const bearer = /^Bearer\s+(.+)$/i
+          .exec((request.headers.get("authorization") || "").trim())?.[1]
+          ?.trim();
+        const userId = readMcpToken(bearer || params.token);
         if (!userId) return json({ error: "unauthorized" }, 401);
         let msg: any;
         try {

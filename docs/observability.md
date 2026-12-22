@@ -9,7 +9,7 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
 
 | Tool | Grant | State | Covers |
 |---|---|---|---|
-| Mixpanel | Accepted Dec 1, 2026, first year free up to 1B events; **data must flow within 90 days** (~Mar 1, 2027) or removal | Browser code ready, needs project token; funnel event names exist but signup/payment/first-task emitters are not wired yet | Site, clicks, rage/dead clicks; funnel after emitters are wired |
+| Mixpanel | Accepted Dec 1, 2026, first year free up to 1B events; **data must flow within 90 days** (~Mar 1, 2027) or removal | Browser code ready, needs project token; funnel emitters wired in code (signup_completed, first_task, bot_created, checkout_started, payment_completed) but no event seen live until token set | Site, clicks, rage/dead clicks; funnel after emitters are wired |
 | Sentry | $5,000 startup credit recorded as added Nov 30, 2026 | Browser + server code ready; DSN/project activation not verified, and records also list a card gate — verify in the account before entering any card | Errors, session replay (masked), issue extraction |
 | Langfuse | $2,000/12mo startup credit; coupon was in the approval email | Code ready, needs claimed project keys | Model/agent step metadata: provider, model, step, tool count, status (no latency/content yet) |
 | Future AGI | $1,000/mo × 6 accepted Dec 16 | Eval helper exists but has no caller; **OFF until card approval** (house rule) | Sampled answer-quality evals after wiring + approval |
@@ -25,16 +25,27 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
   and Clarity custom tags. Respects DNT + `ceyo_analytics_consent=denied`.
   Initial page views are de-duplicated; click labels use only
   `data-track`/`aria-label`/element type, never visible row text.
-  `identify()` exists but is not called yet, so browser events remain
-  anonymous until auth wiring is added.
+  `identify()` runs on auth changes (`authStore.ts`); sign-out clears ids.
+  Optional tracking is consent-gated (cookie banner): nothing loads on
+  reject / no-choice / Do-Not-Track.
 - Server (`server.server.ts`): `traceAgentStep` fires from `agentLoop`
   `noteProvider` when a provider response is accepted;
   `reportProvidersDown` fans out to Sentry + Langfuse + Mixpanel.
-  `trackServerEvent` exists for server-truth funnel events, but signup,
-  payment and first-task call sites are not wired yet.
+  Server-truth funnel events are wired to real success points (Dec 22):
+  `checkout_started` when a Kashier pending order is created,
+  `payment_completed` only when `settle_payment_order` returns true
+  (webhook/wallet/renewal — replays never double-count, deterministic
+  `$insert_id` per order), `first_task` when an agent turn completes
+  with a real answer, `signup_completed` when a Telegram account is
+  created server-side. Web OTP signup has no server hook in this repo
+  (Supabase Auth is client-side), so it remains client `trackOnce`
+  until a Supabase auth webhook is configured. All fail-soft, metadata
+  only, silent no-op without keys — no live arrival is claimed.
 - Issue extraction: `node scripts/observability-digest.mjs` prints top
-  Sentry issues + Langfuse model/error summary (read-only, cron-safe).
-  Without credentials it prints explicit `not configured` lines.
+  Sentry issues + Langfuse model/error summary (read-only, cron-safe;
+  20s timeouts, exit 1 when a configured tool fails, exit 0 when simply
+  not configured). Mixpanel is not in the digest (no service-account
+  read wired) and the script says so.
 - Privacy: metadata only. `sanitizeProps` strips content/secrets/emails at
   the boundary; Langfuse gets no prompt/reply. There is no content-capture
   sender to enable accidentally.

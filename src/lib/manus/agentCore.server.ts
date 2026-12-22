@@ -7,6 +7,7 @@
  */
 import { poolSecret } from "@/lib/keys/secrets.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { mfaChallengeRequired } from "@/lib/api/mfaGate";
 
 const API_BASE = process.env.MANUS_API_BASE || "https://api.manus.ai";
 
@@ -47,7 +48,8 @@ function admin(): SupabaseClient {
 async function authenticate(supabase: SupabaseClient, token?: string) {
   if (!token) return null;
   const { data } = await supabase.auth.getUser(token);
-  return data?.user ?? null;
+  if (!data?.user || mfaChallengeRequired(data.user, token)) return null;
+  return data.user;
 }
 
 /** Active keys, least-recently-used first, skipping keys in cooldown. */

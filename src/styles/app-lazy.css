@@ -1,0 +1,21 @@
+/* App-only CSS, loaded with the SPA boot chunk (src/lib/spaBoot.ts, awaited
+ * before the app mounts) instead of the render-critical app.css that every
+ * SSR landing/pricing/guide page ships. These sheets style signed-in app
+ * surfaces only (hub, settings, billing vault, voice, chat cards/toasts),
+ * so public pages no longer download/parse them. Relative order matches
+ * their old position in app.css. */
+@import "./deferred.css";
+@import "./settings-home.css";
+@import "./settings-glass.css";
+@import "./agent-hub.css";
+@import "./ceyo-billing-vault.css";
+@import "./voice.css";
+@import "./google-signin.css";
+@import "./app-interactions.css";
+@import "./accent-pink.css";
+@import "./nav-clean.css";
+@import "./interactive-card.css";
+@import "./glass-controls.css";
+@import "./chat-polish.css";
+@import "./toasts.css";
+@import "./ios28-nav.css";

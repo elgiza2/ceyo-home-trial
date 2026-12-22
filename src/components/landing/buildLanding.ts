@@ -32,15 +32,19 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     featPro: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featUltra: "More bots and teams, no fixed bot limit · {m} browser minutes a month · Higher daily usage allowance",
     shodiIncluded: "Shodi Plus included free",
+    tblTitle: "Compare plans", tblPrice: "Price", tblBots: "Bots", tblOneBot: "1 bot", tblNoBotLimit: "No fixed bot limit",
+    tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
+    tblTrial: "Free trial", tblTrialPlus: "7 days free, no card*", tblShodi: "Shodi Plus included", tblFree: "Free",
+    tblNote: "*7-day free Plus trial for eligible new users, no card required. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.",
     note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash. Every plan is also available yearly. Cancel anytime.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free",
     pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card — eligible new users can try Plus free for 7 days, no card. Cancel anytime.",
     inCountry: "Ceyo in {c}",
-    countryBody: "Personal AI bots for people and teams in {c}. Each bot has its own cloud computer, browses the web, writes code and keeps working while your phone is off.",
+    countryBody: "Personal AI bots for people and teams in {c}. They browse the web, write code in a cloud workspace and keep working while your phone is off.",
     title: "Ceyo — Personal AI Agents That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
     countryTitle: "Ceyo in {c} — Personal AI bots and agents",
-    desc: "Ceyo personal bots work on complete projects with their own cloud computers, specialist teams and app connections you approve. Free to start, no card.",
+    desc: "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams and app connections you approve. Free to start, no card.",
     elsewhere: "Ceyo around the world", languages: "Languages", pricingMenu: "Pricing",
   },
   ar: {
@@ -50,15 +54,19 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     featPro: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
     featUltra: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر · حد استخدام يومي أعلى",
     shodiIncluded: "يشمل شودى Plus مجانًا",
+    tblTitle: "قارن الباقات", tblPrice: "السعر", tblBots: "البوتات", tblOneBot: "بوت واحد", tblNoBotLimit: "من غير حد ثابت لعدد البوتات",
+    tblBrowser: "دقائق التصفح / شهر", tblDaily: "حد الاستخدام اليومي", tblStandard: "الأساسي", tblHigher: "أعلى",
+    tblTrial: "تجربة مجانية", tblTrialPlus: "7 أيام مجانًا، من غير كارت*", tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
+    tblNote: "*تجربة Plus مجانية 7 أيام للمستخدمين الجدد المؤهلين، من غير كارت. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
     note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش. كل الباقات متاحة كمان باشتراك سنوي. الغِ في أي وقت.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
     choose: "ابدأ مجانًا",
     pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة — والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الغِ في أي وقت.",
     inCountry: "Ceyo في {c}",
-    countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. كل روبوت ليه كمبيوتر سحابي خاص، بيتصفح النت ويكتب كود ويكمل شغله حتى وموبايلك مقفول.",
+    countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. بتتصفح النت وتكتب كود في مساحة شغل سحابية وتكمل شغلها حتى وموبايلك مقفول.",
     title: "Ceyo — روبوتاتك الشخصية ومجموعاتك", pricingTitle: "أسعار Ceyo — الباقات والباقة المجانية",
     countryTitle: "Ceyo في {c} — روبوتات ووكلاء ذكاء اصطناعي شخصية",
-    desc: "روبوتات Ceyo الشخصية بتخلّص مشاريع كاملة بكمبيوتر سحابي لكل روبوت، وفرق متخصصة، وربط بتطبيقاتك بموافقتك. ابدأ مجانًا من غير بطاقة.",
+    desc: "روبوتات Ceyo الشخصية بتخلّص مشاريع كاملة في مساحة شغل سحابية، بفرق متخصصة، وربط بتطبيقاتك بموافقتك. ابدأ مجانًا من غير بطاقة.",
     elsewhere: "Ceyo حول العالم", languages: "اللغات", pricingMenu: "الأسعار",
   },
 };
@@ -88,9 +96,30 @@ export function buildLandingHtml(o: LandingOptions): string {
     // free plan is capped at one bot); tiers differ in monthly browser
     // minutes, and only Ultra raises the daily usage allowance.
     const feat = fill((t as Extra)[`feat${name}`] ?? LANDING_EXTRA.en[`feat${name}`], "m", BROWSER_MINUTE_LIMITS[tier]);
-    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${eg.yearly} جنيه في السنة` : `or EGP ${eg.yearly}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${eg.yearly} جنيه في السنة` : `or EGP ${eg.yearly}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
+    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
   }).join("");
+  // Honest difference table from the same catalogue constants as the cards:
+  // free is one bot + 30 browser minutes; paid plans remove the bot cap and
+  // add browser minutes (120/300/600); only Ultra raises the daily usage
+  // allowance. No token numbers, no claim Plus/Pro raise the daily limit.
+  const L = (k: string) => (t as Extra)[k] ?? LANDING_EXTRA.en[k];
+  const priceCell = (tier: "free" | "plus" | "pro" | "ultra") =>
+    tier === "free" ? esc(L("tblFree"))
+    : egypt ? esc(ar ? `${EGYPT_PLAN_PRICES_EGP[tier].monthly} جنيه${t.month}` : `EGP ${EGYPT_PLAN_PRICES_EGP[tier].monthly}${t.month}`)
+    : `$${PLAN_PRICES[tier].monthly}${esc(t.month)}`;
+  const tiers = ["free", "plus", "pro", "ultra"] as const;
+  const tierName = (tier: (typeof tiers)[number]) => tier === "free" ? esc(L("tblFree")) : tier[0].toUpperCase() + tier.slice(1);
+  const tableRow = (label: string, cells: string[]) =>
+    `<tr><th scope="row">${esc(label)}</th>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+  const pricingTable = `<div class="pricing-table-wrap"><table class="pricing-table"><caption>${esc(L("tblTitle"))}</caption><thead><tr><th scope="col"></th>${tiers.map((tier) => `<th scope="col">${tierName(tier)}</th>`).join("")}</tr></thead><tbody>`
+    + tableRow(L("tblPrice"), tiers.map(priceCell))
+    + tableRow(L("tblBots"), tiers.map((tier) => esc(tier === "free" ? L("tblOneBot") : L("tblNoBotLimit"))))
+    + tableRow(L("tblBrowser"), tiers.map((tier) => String(BROWSER_MINUTE_LIMITS[tier])))
+    + tableRow(L("tblDaily"), tiers.map((tier) => esc(tier === "ultra" ? L("tblHigher") : L("tblStandard"))))
+    + tableRow(L("tblTrial"), tiers.map((tier) => tier === "plus" ? esc(L("tblTrialPlus")) : "—"))
+    + tableRow(L("tblShodi"), tiers.map((tier) => tier === "free" ? "—" : "✓"))
+    + `</tbody></table><p class="pricing-table-note">${esc(L("tblNote"))}</p></div>`;
   const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
   const colors = ["aurora", "ocean", "mint", "ember", "sun", "rose"];
   // Egypt's page states the fixed local prices everywhere — cards, intro and
@@ -133,7 +162,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   html = html
     .replace("{{orbCss}}", `<style>${orbCss}</style>`)
     .replace("{{heroEyebrowTag}}", values.heroEyebrowTag)
-    .replace("{{storyRows}}", rows).replace("{{pricingRows}}", pricing).replace("{{faqRows}}", faqs)
+    .replace("{{storyRows}}", rows).replace("{{pricingRows}}", pricing).replace("{{pricingTable}}", pricingTable).replace("{{faqRows}}", faqs)
     .replace(/\{\{(\w+)\}\}/g, (_, k: string) => esc(values[k] ?? ""))
     .replace('<html lang="en">', `<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">`)
     .replace("</head>", ar ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;display=swap"></head>' : "</head>");
@@ -146,7 +175,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     // Social image: the country landmark photo when there is one, otherwise the 1200x630 social image.
     const ogImage = prof ? abs(prof.img) : `${o.seo.origin}/og-image.jpg`;
     const ogAlt = prof ? `${prof.place}, ${cname}` : "Ceyo — your personal AI bots";
-    head += `<meta property="og:site_name" content="Ceyo"><meta property="og:image" content="${esc(ogImage)}"><meta property="og:image:alt" content="${esc(ogAlt)}"><meta name="twitter:image" content="${esc(ogImage)}"><meta name="twitter:image:alt" content="${esc(ogAlt)}">`;
+    head += `<meta property="og:site_name" content="Ceyo"><meta property="og:locale" content="${lang === "ar" ? "ar_EG" : "en_US"}"><meta property="og:image" content="${esc(ogImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(ogAlt)}"><meta name="twitter:image" content="${esc(ogImage)}"><meta name="twitter:image:alt" content="${esc(ogAlt)}">`;
     head += `<link rel="canonical" href="${esc(abs(o.seo.path))}"><meta property="og:url" content="${esc(abs(o.seo.path))}">`;
     head += (o.seo.alternates || []).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${esc(abs(a.path))}">`).join("");
     const ld = [

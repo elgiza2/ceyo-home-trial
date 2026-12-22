@@ -82,35 +82,36 @@ class ErrorBoundary extends Component<Props, State> {
       // Never leak raw technical messages into the UI — they are confusing
       // and non-actionable. The full error is already reported above.
       const chunkFailed = isChunkLoadError(this.state.error);
+      const ar = typeof document !== "undefined" && document.documentElement.lang.toLowerCase().startsWith("ar");
       const detail = chunkFailed
-        ? "الصفحة دي ما اتحملتش. حدّث التطبيق عشان تجيب أحدث نسخة."
-        : "حصلت مشكلة في الصفحة دي بس، وباقي التطبيق شغال. جرّب تاني أو ارجع للرئيسية.";
+        ? (ar ? "الصفحة دي ما اتحملتش. حدّث التطبيق عشان تجيب أحدث نسخة." : "This page didn't finish loading. Reload to get the latest version.")
+        : (ar ? "حصلت مشكلة في الصفحة دي بس، وباقي التطبيق شغال. جرّب تاني أو ارجع للرئيسية." : "Something went wrong on this page only; the rest of the app still works. Try again or go home.");
       return (
-        <div className="min-h-dvh bg-background text-foreground flex items-center justify-center p-6">
+        <div role="alert" className="min-h-dvh bg-background text-foreground flex items-center justify-center p-6">
           <div className="text-center max-w-md space-y-4">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-destructive/10 flex items-center justify-center">
-              <span className="text-2xl">⚠️</span>
+              <span aria-hidden="true" className="text-2xl font-bold text-destructive">!</span>
             </div>
-            <h2 className="text-xl font-bold text-foreground">حصلت مشكلة</h2>
+            <h2 className="text-xl font-bold text-foreground">{ar ? "حصلت مشكلة" : "Something went wrong"}</h2>
             <p className="text-sm text-muted-foreground">{detail}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 onClick={this.retry}
                 className="min-h-11 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
               >
-                جرّب تاني
+                {ar ? "جرّب تاني" : "Try again"}
               </button>
               <button
                 onClick={() => { window.location.assign("/"); }}
                 className="min-h-11 px-6 py-2.5 rounded-lg bg-muted text-foreground text-sm font-medium hover:opacity-90 transition-opacity"
               >
-                الرئيسية
+                {ar ? "الرئيسية" : "Home"}
               </button>
               <button
                 onClick={() => { window.location.reload(); }}
                 className="min-h-11 px-6 py-2.5 rounded-lg bg-muted text-foreground text-sm font-medium hover:opacity-90 transition-opacity"
               >
-                تحديث
+                {ar ? "تحديث" : "Reload"}
               </button>
             </div>
           </div>

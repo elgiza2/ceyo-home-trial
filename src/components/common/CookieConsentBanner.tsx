@@ -49,22 +49,29 @@ export default function CookieConsentBanner() {
     } catch {
       /* ignore */
     }
-    if (storedCookieChoice() !== null) return;
-    setArabic(isArabicPage());
-    setVisible(true);
+    const open = () => { setArabic(isArabicPage()); setVisible(true); };
+    window.addEventListener("ceyo:open-cookie-settings", open);
+    if (storedCookieChoice() === null) open();
+    return () => window.removeEventListener("ceyo:open-cookie-settings", open);
   }, []);
 
   if (!visible) return null;
   const copy = arabic ? COPY.ar : COPY.en;
 
   const choose = (accepted: boolean) => {
+    const wasAccepted = storedCookieChoice() === "accepted";
     recordCookieChoice(accepted);
     setVisible(false);
+    // Already-loaded optional scripts cannot be unloaded in place; reload
+    // so a rejection after an earlier accept actually stops them.
+    if (!accepted && wasAccepted) window.location.reload();
   };
 
   return (
+    <>
+    <style>{".ceyo-cookie-banner :is(a,button):focus-visible{outline:2px solid #f5f5f4;outline-offset:3px}"}</style>
     <div
-      role="region"
+      role="region" className="ceyo-cookie-banner"
       aria-label={copy.label}
       dir={arabic ? "rtl" : "ltr"}
       data-no-translate
@@ -129,5 +136,6 @@ export default function CookieConsentBanner() {
         </button>
       </div>
     </div>
+    </>
   );
 }

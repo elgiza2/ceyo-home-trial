@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizePath, sampled, sanitizeProps } from "./events";
-import { langfuseBatch, sentryEnvelope, traceAgentStep } from "./server.server";
+import { langfuseBatch, sentryEnvelope, traceAgentStep, trackServerEvent, trackServerFunnelOnce } from "./server.server";
 
 describe("observability privacy boundary", () => {
   it("strips content, secrets and emails", () => {
@@ -65,5 +65,37 @@ describe("sentry envelope", () => {
     expect(env.url).toBe("https://o1.ingest.sentry.io/api/42/envelope/");
     expect(env.body).toContain("boom");
     expect(env.body).not.toContain("should-not-appear");
+  });
+});
+
+describe("server funnel events", () => {
+  it("sends deterministic insert_id and sanitized props only", async () => {
+    process.env.MIXPANEL_TOKEN = "test-token";
+    const fetchFn = vi.fn(async () => new Response("{}"));
+    await trackServerEvent("payment_completed", "user-1",
+      { provider: "kashier", amount: 350, email: "a@b.com", prompt: "secret" },
+      fetchFn as never, "payment:order-1");
+    // Pool may supply the token instead of env in some environments;
+    // either way exactly one sanitized event with our insert id goes out.
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String((fetchFn.mock.calls[0] as unknown[])[1] && ((fetchFn.mock.calls[0] as unknown[])[1] as { body: string }).body));
+    expect(body[0].event).toBe("payment_completed");
+    expect(body[0].properties.$insert_id).toBe("payment:order-1");
+    expect(body[0].properties.amount).toBe(350);
+    expect(body[0].properties).not.toHaveProperty("email");
+    expect(body[0].properties).not.toHaveProperty("prompt");
+    delete process.env.MIXPANEL_TOKEN;
+  });
+  it("funnel-once fires once per user and never without a user", async () => {
+    process.env.MIXPANEL_TOKEN = "test-token";
+    const fetchFn = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchFn);
+    const uid = `user-${crypto.randomUUID()}`;
+    await trackServerFunnelOnce("first_task", uid, {});
+    await trackServerFunnelOnce("first_task", uid, {});
+    await trackServerFunnelOnce("first_task", undefined, {});
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    delete process.env.MIXPANEL_TOKEN;
   });
 });

@@ -80,6 +80,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-NBZ77LRT');`;
 
+// Meta dataset 1474535754148962 is the documented Ceyo dataset (connected
+// to the Ceyo ad account; see src/lib/analytics/metaPixel.ts). A second
+// dataset (2321967525258219) was also initialised here with no record of
+// what it belongs to, splitting PageView/conversion signal across two
+// datasets. It is disabled by default; set VITE_META_SECONDARY_DATASET_ID
+// at build time only if that dataset is confirmed intentional.
+const META_SECONDARY_DATASET_ID = (
+  (import.meta.env.VITE_META_SECONDARY_DATASET_ID as string | undefined)?.trim() || ""
+).replace(/[^0-9]/g, "");
 const META_PIXEL_SCRIPT = `!function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -88,7 +97,7 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2321967525258219');
+${META_SECONDARY_DATASET_ID ? `fbq('init', '${META_SECONDARY_DATASET_ID}');` : ""}
 fbq('init', '1474535754148962');
 fbq('track', 'PageView');`;
 
@@ -162,7 +171,7 @@ const ORG_JSON_LD = JSON.stringify({
       sameAs: ["https://x.com/ceyo_ai", "https://www.producthunt.com/products/ceyo-2", "https://t.me/Ceyoai", "https://www.reddit.com/user/ceyoai/"],
       founder: { "@type": "Person", name: "Hamza Hassan Elgzairy", url: "https://www.linkedin.com/in/hamzame" },
       description:
-        "Ceyo is a team of personal AI bots, each with its own cloud computer, that complete whole projects — research, code, files, web browsing and calls. Free to start, no card.",
+        "Ceyo is a team of personal AI bots that work on whole projects in a cloud workspace — research, code, files, web browsing and voice in the app. Free to start, no card.",
     },
     {
       "@type": "WebSite",
@@ -181,7 +190,7 @@ const ORG_JSON_LD = JSON.stringify({
       operatingSystem: "Web",
       url: "https://ceyo.si/",
       description:
-        "Personal AI bots with their own cloud computers that complete whole projects. Free to start, no card; Plus $20, Pro $60, Ultra $120 a month.",
+        "Personal AI bots that work on whole projects in a cloud workspace. Free to start, no card; Plus $20, Pro $60, Ultra $120 a month.",
       offers: {
         "@type": "AggregateOffer",
         priceCurrency: "USD",
@@ -276,7 +285,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Ceyo gives you a team of personal AI bots, each with its own cloud computer, to research, code, browse and finish whole projects. Free to start, no card.",
+          "Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code, browse and finish whole projects. Free to start, no card.",
       },
       {
         property: "og:title",
@@ -285,7 +294,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Ceyo gives you a team of personal AI bots, each with its own cloud computer, to research, code, browse and finish whole projects. Free to start, no card.",
+          "Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code, browse and finish whole projects. Free to start, no card.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Ceyo" },
@@ -331,15 +340,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 // third-party request never competes with the first paint, and re-fired on SPA
 // navigation because the loader only counts one pageView per document.
 // IMPORTANT: the tag only starts after the visitor accepted cookies through
-// Ceyo's own banner (megsy_cookies_accepted === "true"). Loading it earlier
+// Ceyo's own banner (megsy_cookies_accepted === "true"), never under
+// Do-Not-Track, and it stops firing if consent is later rejected — the
+// same rule as GTM/Meta/Clarity and the cookies-page promise. Loading it earlier
 // makes AdRoll/NextRoll show its full-screen Didomi consent dialog, which
 // covers the pricing/checkout UI.
 const ADROLL_SCRIPT = `
 (function(){
-  var start = function(){
+  var allowed = function(){
     try {
-      if (localStorage.getItem("megsy_cookies_accepted") !== "true") return;
-    } catch (e) { return; }
+      if (navigator.doNotTrack === "1") return false;
+      return localStorage.getItem("megsy_cookies_accepted") === "true";
+    } catch (e) { return false; }
+  };
+  var start = function(){
+    if (!allowed()) return;
     if (window.__adroll_loaded) return;
     var w = window, d = document;
     // Consent was already collected by Ceyo's own banner: suppress the
@@ -381,6 +396,7 @@ const ADROLL_SCRIPT = `
     var onNav = function(){
       if (location.pathname === last) return;
       last = location.pathname;
+      if (!allowed()) return;
       try { w.adroll.track("pageView"); } catch (err) {}
     };
     w.addEventListener("megsy:navigation", onNav);

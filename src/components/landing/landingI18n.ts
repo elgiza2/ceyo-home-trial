@@ -12,7 +12,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "Preguntas",
     "startCta": "Empieza con Ceyo",
     "heroEyebrow": "Mucho más que un agente de IA",
-    "heroBody": "Crea un equipo completo de bots. Cada uno cuenta con su propio equipo de cómputo y trabaja en sus tareas, desde marketing y programación hasta crear y editar imágenes y vídeos, para que los proyectos completos se terminen mientras tú sigues con tu día.",
+    "heroBody": "Crea un equipo completo de bots. Trabajan en sus tareas en un espacio de trabajo en la nube, desde marketing y programación hasta crear y editar imágenes y vídeos, para que los proyectos completos se terminen mientras tú sigues con tu día.",
     "heroSecondary": "Conoce a los bots",
     "chatTitle": "Equipo de lanzamiento",
     "chatMembers": "3 bots · tú",
@@ -43,7 +43,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "Trabaja por su cuenta",
     "tri2Body": "Los bots repiten tareas y te presentan el resultado.",
     "storyTitle": "Todo lo que un bot puede hacer",
-    "storyIntro": "Ceyo no es un simple chatbot. Es un espacio de trabajo completo donde cada bot tiene su propio equipo de cómputo, sus propias habilidades y su propio trabajo, y trabajan juntos en proyectos completos. Tú decides qué puede hacer cada uno.",
+    "storyIntro": "Ceyo no es un simple chatbot. Es un espacio de trabajo completo donde cada bot tiene sus propias habilidades y su propio trabajo, y trabajan juntos en un espacio de trabajo en la nube en proyectos completos. Tú decides qué puede hacer cada uno.",
     "faqTitle": "Preguntas",
     "ctaTitle": "Tus bots están esperándote",
     "ctaBody": "Suscríbete y crea tu primer equipo de bots en un minuto.",
@@ -62,8 +62,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "Cada bot tiene su propio equipo de cómputo",
-     "body": "Cada bot se ejecuta en un equipo de cómputo independiente, por lo que puede escribir y ejecutar código, crear archivos, procesar medios y seguir trabajando sin esperar por los demás."
+     "title": "Un espacio de trabajo en la nube para trabajar de verdad",
+     "body": "Los bots pueden escribir y ejecutar código, crear archivos, procesar medios y seguir trabajando sin esperar a tu teléfono."
     },
     {
      "color": "aurora",
@@ -133,7 +133,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "¿Puede manejar un proyecto completo?",
-     "a": "Sí. Divide un proyecto entre bots: uno hace la investigación y el marketing, otro escribe el código, otro crea las imágenes y los vídeos. Cada uno trabaja en su propio equipo de cómputo al mismo tiempo."
+     "a": "Sí. Divide un proyecto entre bots: uno hace la investigación y el marketing, otro escribe el código, otro crea las imágenes y los vídeos. Trabajan al mismo tiempo en un espacio de trabajo en la nube compartido."
     },
     {
      "q": "¿Puedo hablar con mi bot por voz?",
@@ -147,6 +147,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
    "featPro": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
    "featUltra": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes · Mayor límite de uso diario",
+   "tblTitle": "Compara los planes",
+   "tblPrice": "Precio",
+   "tblBots": "Bots",
+   "tblOneBot": "1 bot",
+   "tblNoBotLimit": "Sin límite fijo de bots",
+   "tblBrowser": "Minutos de navegador / mes",
+   "tblDaily": "Límite de uso diario",
+   "tblStandard": "Estándar",
+   "tblHigher": "Mayor",
+   "tblTrial": "Prueba gratuita",
+   "tblTrialPlus": "7 días gratis, sin tarjeta*",
+   "tblShodi": "Shodi Plus incluido",
+   "tblFree": "Gratis",
+   "tblNote": "*Prueba gratuita de Plus de 7 días para usuarios nuevos elegibles, sin tarjeta. Plus y Pro añaden bots y tiempo de navegador; solo Ultra aumenta el límite de uso diario.",
    "note": "Precios en USD. En Egipto los planes empiezan en EGP 350/mes, pagados localmente con tarjeta o Vodafone Cash. Todos los planes también están disponibles con pago anual. Cancela cuando quieras.",
    "month": "/mes",
    "yearly": "o ${p}/año, facturación anual",
@@ -156,11 +170,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "Planes y plan gratuito",
    "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis, sin tarjeta: los usuarios nuevos elegibles pueden probar Plus gratis durante 7 días, sin tarjeta. Cancela cuando quieras.",
    "inCountry": "Ceyo en {c}",
-   "countryBody": "Bots personales de IA para personas y equipos en {c}. Cada bot tiene su propio equipo de cómputo en la nube, navega por la web, escribe código y sigue trabajando mientras tu teléfono está apagado.",
+   "countryBody": "Bots personales de IA para personas y equipos en {c}. Navegan por la web, escribe código y sigue trabajando mientras tu teléfono está apagado.",
    "title": "Ceyo — Tus bots personales y chats de grupo",
    "pricingTitle": "Precios de Ceyo — Planes y plan gratuito",
    "countryTitle": "Ceyo en {c} — Bots y agentes de IA personales",
-   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados y conexiones a tus aplicaciones con tu aprobación. Empieza gratis, sin tarjeta.",
+   "desc": "Los bots personales de Ceyo trabajan en proyectos completos en un espacio de trabajo en la nube, equipos especializados y conexiones a tus aplicaciones con tu aprobación. Empieza gratis, sin tarjeta.",
    "elsewhere": "Ceyo en todo el mundo",
    "languages": "Idiomas",
    "pricingMenu": "Precios"
@@ -200,7 +214,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "Вопросы",
     "startCta": "Начните с Ceyo",
     "heroEyebrow": "Больше, чем просто ИИ-агент",
-    "heroBody": "Соберите целую команду ботов. У каждого есть свой компьютер и своя работа: от маркетинга и кода до создания и редактирования изображений и видео. Так целые проекты будут выполнены, пока вы занимаетесь своими делами.",
+    "heroBody": "Соберите целую команду ботов. Они работают в облачном рабочем пространстве, у каждого своя работа: от маркетинга и кода до создания и редактирования изображений и видео. Так целые проекты будут выполнены, пока вы занимаетесь своими делами.",
     "heroSecondary": "Познакомьтесь с ботами",
     "chatTitle": "Запуск команды",
     "chatMembers": "3 бота · вы",
@@ -231,7 +245,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "Работает сам",
     "tri2Body": "Боты повторяют задачи и приносят вам результат.",
     "storyTitle": "Всё, что умеет бот",
-    "storyIntro": "Ceyo — не простой чат-бот. Это полноценное рабочее пространство, где у каждого бота есть свой компьютер, свои навыки и своя работа. Они работают бок о бок над целыми проектами. Вы решаете, что каждому из них разрешено делать.",
+    "storyIntro": "Ceyo — не простой чат-бот. Это полноценное рабочее пространство, где у каждого бота есть свои навыки и своя работа. Они работают бок о бок в облачном рабочем пространстве над целыми проектами. Вы решаете, что каждому из них разрешено делать.",
     "faqTitle": "Вопросы",
     "ctaTitle": "Ваши боты ждут",
     "ctaBody": "Подпишитесь и создайте первую команду ботов за минуту.",
@@ -250,8 +264,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "У каждого бота есть свой компьютер",
-     "body": "Каждый бот работает на отдельном компьютере, поэтому может писать и запускать код, создавать файлы, обрабатывать медиа и продолжать работу, не ожидая других."
+     "title": "Облачное рабочее пространство для настоящей работы",
+     "body": "Боты могут в облачном рабочем пространстве писать и запускать код, создавать файлы, обрабатывать медиа и продолжать работу, не ожидая ваш телефон."
     },
     {
      "color": "aurora",
@@ -321,7 +335,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Может ли Ceyo взять целый проект?",
-     "a": "Да. Распределите проект между ботами: один занимается исследованиями и маркетингом, второй пишет код, третий создаёт изображения и видео. Каждый работает на своём компьютере одновременно."
+     "a": "Да. Распределите проект между ботами: один занимается исследованиями и маркетингом, второй пишет код, третий создаёт изображения и видео. Они работают одновременно в общем облачном рабочем пространстве."
     },
     {
      "q": "Можно ли говорить с ботом голосом?",
@@ -335,6 +349,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
    "featPro": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
    "featUltra": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц · Выше дневной лимит использования",
+   "tblTitle": "Сравнение тарифов",
+   "tblPrice": "Цена",
+   "tblBots": "Боты",
+   "tblOneBot": "1 бот",
+   "tblNoBotLimit": "Без фиксированного лимита ботов",
+   "tblBrowser": "Минут браузера / месяц",
+   "tblDaily": "Дневной лимит использования",
+   "tblStandard": "Стандартный",
+   "tblHigher": "Выше",
+   "tblTrial": "Бесплатный пробный период",
+   "tblTrialPlus": "7 дней бесплатно, без карты*",
+   "tblShodi": "Shodi Plus включён",
+   "tblFree": "Бесплатно",
+   "tblNote": "*Бесплатный пробный Plus на 7 дней для новых пользователей, которым он доступен, без карты. Plus и Pro добавляют ботов и время браузера; только Ultra повышает дневной лимит использования.",
    "note": "Цены указаны в USD. В Египте тарифы начинаются от EGP 350/месяц, оплата локально картой или Vodafone Cash. Все тарифы также доступны с годовой оплатой. Отмена в любое время.",
    "month": "/месяц",
    "yearly": "или ${p}/год, с годовой оплатой",
@@ -344,11 +372,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "Тарифы и бесплатный план",
    "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно, без карты: новые пользователи, которым это доступно, могут попробовать Plus бесплатно 7 дней, без карты. Отмена в любое время.",
    "inCountry": "Ceyo в {c}",
-   "countryBody": "Личные ИИ-боты для людей и команд в {c}. У каждого бота есть свой облачный компьютер: он работает в интернете, пишет код и продолжает работу, пока ваш телефон выключен.",
+   "countryBody": "Личные ИИ-боты для людей и команд в {c}. Они работают в интернете, пишет код и продолжает работу, пока ваш телефон выключен.",
    "title": "Ceyo — ваши личные боты и групповые чаты",
    "pricingTitle": "Цены Ceyo — тарифы и бесплатный план",
    "countryTitle": "Ceyo в {c} — личные ИИ-боты и агенты",
-   "desc": "Личные боты Ceyo работают над целыми проектами: у них есть собственные облачные компьютеры, команды специалистов и подключения к вашим приложениям с вашего одобрения. Начните бесплатно, без карты.",
+   "desc": "Личные боты Ceyo работают над целыми проектами: облачное рабочее пространство, команды специалистов и подключения к вашим приложениям с вашего одобрения. Начните бесплатно, без карты.",
    "elsewhere": "Ceyo по всему миру",
    "languages": "Языки",
    "pricingMenu": "Тарифы"
@@ -388,7 +416,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "Perguntas",
     "startCta": "Comece com o Ceyo",
     "heroEyebrow": "Muito mais que um agente de IA",
-    "heroBody": "Monte um time inteiro de robôs. Cada um tem seu próprio computador e trabalha na sua própria função, de marketing e programação à criação e edição de imagens e vídeos, para que projetos completos sejam finalizados enquanto você continua o seu dia.",
+    "heroBody": "Monte um time inteiro de robôs. Eles trabalham na sua própria função em um espaço de trabalho em nuvem, de marketing e programação à criação e edição de imagens e vídeos, para que projetos completos sejam finalizados enquanto você continua o seu dia.",
     "heroSecondary": "Conheça os robôs",
     "chatTitle": "Equipe de lançamento",
     "chatMembers": "3 robôs · você",
@@ -419,7 +447,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "Trabalha sozinho",
     "tri2Body": "Robôs repetem tarefas e trazem o resultado para você.",
     "storyTitle": "Tudo o que um robô pode fazer",
-    "storyIntro": "O Ceyo não é um simples robô de chat. É um ambiente de trabalho completo, onde cada robô tem seu próprio computador, suas próprias habilidades e sua própria função, e todos trabalham lado a lado em projetos inteiros. Você decide o que cada um pode fazer.",
+    "storyIntro": "O Ceyo não é um simples robô de chat. É um ambiente de trabalho completo, onde cada robô tem suas próprias habilidades e sua própria função, e todos trabalham lado a lado em um espaço de trabalho em nuvem em projetos inteiros. Você decide o que cada um pode fazer.",
     "faqTitle": "Perguntas",
     "ctaTitle": "Seus robôs estão esperando",
     "ctaBody": "Assine e monte seu primeiro time de robôs em um minuto.",
@@ -438,8 +466,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "Cada robô tem seu próprio computador",
-     "body": "Cada robô roda em um computador separado, de modo que pode escrever e executar código, criar arquivos, processar mídia e continuar trabalhando sem esperar pelos outros."
+     "title": "Um espaço de trabalho em nuvem para trabalho de verdade",
+     "body": "Os robôs podem, em um espaço de trabalho em nuvem, escrever e executar código, criar arquivos, processar mídia e continuar trabalhando sem esperar pelo seu celular."
     },
     {
      "color": "aurora",
@@ -509,7 +537,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Ele consegue lidar com um projeto inteiro?",
-     "a": "Sim. Divida um projeto entre robôs: um faz a pesquisa e o marketing, outro escreve o código e outro cria as imagens e os vídeos. Cada um trabalha no seu próprio computador ao mesmo tempo."
+     "a": "Sim. Divida um projeto entre robôs: um faz a pesquisa e o marketing, outro escreve o código e outro cria as imagens e os vídeos. Eles trabalham ao mesmo tempo em um espaço de trabalho em nuvem compartilhado."
     },
     {
      "q": "Posso falar com meu robô por voz?",
@@ -523,6 +551,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
    "featPro": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
    "featUltra": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês · Limite de uso diário maior",
+   "tblTitle": "Compare os planos",
+   "tblPrice": "Preço",
+   "tblBots": "Robôs",
+   "tblOneBot": "1 robô",
+   "tblNoBotLimit": "Sem limite fixo de robôs",
+   "tblBrowser": "Minutos de navegador / mês",
+   "tblDaily": "Limite de uso diário",
+   "tblStandard": "Padrão",
+   "tblHigher": "Maior",
+   "tblTrial": "Teste grátis",
+   "tblTrialPlus": "7 dias grátis, sem cartão*",
+   "tblShodi": "Shodi Plus incluído",
+   "tblFree": "Grátis",
+   "tblNote": "*Teste grátis do Plus por 7 dias para novos usuários elegíveis, sem cartão. Plus e Pro adicionam robôs e tempo de navegador; só o Ultra aumenta o limite de uso diário.",
    "note": "Preços em USD. No Egito os planos começam em EGP 350/mês, pagos localmente com cartão ou Vodafone Cash. Todos os planos também estão disponíveis com cobrança anual. Cancele quando quiser.",
    "month": "/mês",
    "yearly": "ou ${p}/ano, cobrado anualmente",
@@ -532,11 +574,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "Planos e plano grátis",
    "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis, sem cartão: novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão. Cancele quando quiser.",
    "inCountry": "Ceyo em {c}",
-   "countryBody": "Robôs de IA pessoais para pessoas e times em {c}. Cada robô tem seu próprio computador em nuvem, navega na web, escreve código e continua trabalhando enquanto seu celular está desligado.",
+   "countryBody": "Robôs de IA pessoais para pessoas e times em {c}. Eles navegam na web, escreve código e continua trabalhando enquanto seu celular está desligado.",
    "title": "Ceyo — Seus robôs pessoais e chats de grupo",
    "pricingTitle": "Preços do Ceyo — Planos e plano grátis",
    "countryTitle": "Ceyo em {c} — Robôs e agentes de IA pessoais",
-   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas e conexões aos seus apps com a sua aprovação. Comece grátis, sem cartão.",
+   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos em um espaço de trabalho em nuvem, times especialistas e conexões aos seus apps com a sua aprovação. Comece grátis, sem cartão.",
    "elsewhere": "Ceyo pelo mundo",
    "languages": "Idiomas",
    "pricingMenu": "Preços"
@@ -576,7 +618,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "Questions",
     "startCta": "Commencer avec Ceyo",
     "heroEyebrow": "Bien plus qu'un agent IA",
-    "heroBody": "Assemblez une équipe entière de bots. Chacun dispose de son propre ordinateur et de sa propre mission, du marketing au codage, en passant par la création et l'édition d'images et de vidéos. Vos projets aboutissent pendant que vous poursuivez votre journée.",
+    "heroBody": "Assemblez une équipe entière de bots. Ils travaillent chacun sur leur propre mission dans un espace de travail cloud, du marketing au codage, en passant par la création et l'édition d'images et de vidéos. Vos projets aboutissent pendant que vous poursuivez votre journée.",
     "heroSecondary": "Rencontrez les bots",
     "chatTitle": "Équipe de lancement",
     "chatMembers": "3 bots · vous",
@@ -607,7 +649,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "Fonctionne tout seul",
     "tri2Body": "Les bots répètent les tâches et vous apportent le résultat.",
     "storyTitle": "Tout ce qu'un bot peut faire",
-    "storyIntro": "Ceyo n'est pas un simple chatbot. C'est un espace de travail complet où chaque bot a son propre ordinateur, ses propres compétences et sa propre mission, et où ils travaillent côte à côte sur des projets entiers. Vous décidez de ce que chacun est autorisé à faire.",
+    "storyIntro": "Ceyo n'est pas un simple chatbot. C'est un espace de travail complet où chaque bot a ses propres compétences et sa propre mission, et où ils travaillent côte à côte dans un espace de travail cloud sur des projets entiers. Vous décidez de ce que chacun est autorisé à faire.",
     "faqTitle": "Questions",
     "ctaTitle": "Vos bots vous attendent",
     "ctaBody": "Abonnez-vous et créez votre première équipe de bots en une minute.",
@@ -626,8 +668,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "Chaque bot a son propre ordinateur",
-     "body": "Chaque bot fonctionne sur un ordinateur distinct, ce qui lui permet d'écrire et d'exécuter du code, de créer des fichiers, de traiter des médias et de continuer à travailler sans attendre les autres."
+     "title": "Un espace de travail cloud pour du vrai travail",
+     "body": "Les bots peuvent, dans un espace de travail cloud, écrire et d'exécuter du code, de créer des fichiers, de traiter des médias et de continuer à travailler sans attendre votre téléphone."
     },
     {
      "color": "aurora",
@@ -697,7 +739,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Peut-il gérer un projet entier ?",
-     "a": "Oui. Répartissez un projet entre plusieurs bots : l'un effectue la recherche et le marketing, l'un écrit le code, l'un crée les images et vidéos. Chacun travaille sur son propre ordinateur en même temps."
+     "a": "Oui. Répartissez un projet entre plusieurs bots : l'un effectue la recherche et le marketing, l'un écrit le code, l'un crée les images et vidéos. Ils travaillent en même temps dans un espace de travail cloud partagé."
     },
     {
      "q": "Puis-je parler à mon bot par la voix ?",
@@ -711,6 +753,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
    "featPro": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
    "featUltra": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois · Limite d'utilisation quotidienne plus élevée",
+   "tblTitle": "Comparer les forfaits",
+   "tblPrice": "Prix",
+   "tblBots": "Bots",
+   "tblOneBot": "1 bot",
+   "tblNoBotLimit": "Aucune limite fixe de bots",
+   "tblBrowser": "Minutes de navigateur / mois",
+   "tblDaily": "Limite d'utilisation quotidienne",
+   "tblStandard": "Standard",
+   "tblHigher": "Plus élevée",
+   "tblTrial": "Essai gratuit",
+   "tblTrialPlus": "7 jours gratuits, sans carte*",
+   "tblShodi": "Shodi Plus inclus",
+   "tblFree": "Gratuit",
+   "tblNote": "*Essai Plus gratuit de 7 jours pour les nouveaux utilisateurs éligibles, sans carte. Plus et Pro ajoutent des bots et du temps de navigateur ; seul Ultra augmente la limite d'utilisation quotidienne.",
    "note": "Prix en USD. En Égypte, les forfaits commencent à EGP 350/mois, payés localement par carte ou Vodafone Cash. Tous les forfaits sont aussi disponibles en facturation annuelle. Annulez à tout moment.",
    "month": "/mois",
    "yearly": "ou ${p}/an, facturé annuellement",
@@ -720,11 +776,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "Forfaits et offre gratuite",
    "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement, sans carte : les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte. Annulez à tout moment.",
    "inCountry": "Ceyo en {c}",
-   "countryBody": "Bots IA personnels pour les particuliers et les équipes en {c}. Chaque bot dispose de son propre ordinateur cloud, navigue sur le web, écrit du code et continue de travailler pendant que votre téléphone est éteint.",
+   "countryBody": "Bots IA personnels pour les particuliers et les équipes en {c}. Ils naviguent sur le web, écrit du code et continue de travailler pendant que votre téléphone est éteint.",
    "title": "Ceyo — Vos bots personnels et conversations de groupe",
    "pricingTitle": "Tarifs Ceyo — forfaits et offre gratuite",
    "countryTitle": "Ceyo en {c} — bots IA personnels et agents",
-   "desc": "Les bots personnels Ceyo traitent des projets complets grâce à leurs propres ordinateurs cloud, des équipes spécialisées et des connexions à vos applications avec votre approbation. Commencez gratuitement, sans carte.",
+   "desc": "Les bots personnels Ceyo traitent des projets complets dans un espace de travail cloud, des équipes spécialisées et des connexions à vos applications avec votre approbation. Commencez gratuitement, sans carte.",
    "elsewhere": "Ceyo dans le monde",
    "languages": "Langues",
    "pricingMenu": "Tarifs"
@@ -764,7 +820,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "问题",
     "startCta": "从 Ceyo 开始",
     "heroEyebrow": "远不止一个 AI 智能体",
-    "heroBody": "组建一整支机器人团队。每个机器人都有自己的电脑，独立处理专属任务：从营销、编码，到图片与视频的创作和剪辑，完整项目不断推进，而你也能从容过自己的生活。",
+    "heroBody": "组建一整支机器人团队。它们在云端工作区中独立处理专属任务：从营销、编码，到图片与视频的创作和剪辑，完整项目不断推进，而你也能从容过自己的生活。",
     "heroSecondary": "认识机器人",
     "chatTitle": "发布团队",
     "chatMembers": "3 个机器人 · 你",
@@ -795,7 +851,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "自主运行",
     "tri2Body": "机器人会重复执行任务，并把结果带到你面前。",
     "storyTitle": "机器人能做的所有事情",
-    "storyIntro": "Ceyo 并非简单的聊天机器人。它是一个完整工作台，每个机器人都有独立电脑、独立技能和独立职责，并协同处理完整项目。由你决定每个机器人可以做什么。",
+    "storyIntro": "Ceyo 并非简单的聊天机器人。它是一个完整工作台，每个机器人都有独立技能和独立职责，并在云端工作区中协同处理完整项目。由你决定每个机器人可以做什么。",
     "faqTitle": "问题",
     "ctaTitle": "你的机器人正在等你",
     "ctaBody": "订阅后，一分钟内组建你的第一支机器人团队。",
@@ -814,8 +870,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "每个机器人都拥有自己的电脑",
-     "body": "每个机器人运行在独立电脑上，因此可以编写并执行代码、构建文件、处理媒体，并持续工作，无需等待其他机器人。"
+     "title": "用于真正工作的云端工作区",
+     "body": "机器人可以在云端工作区中编写并执行代码、构建文件、处理媒体，并持续工作，无需等待你的手机。"
     },
     {
      "color": "aurora",
@@ -885,7 +941,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "它能处理整个项目吗？",
-     "a": "可以。把项目分配给不同机器人：一个负责研究和营销，一个负责编写代码，一个负责制作图片和视频。每个机器人都同时在各自电脑上工作。"
+     "a": "可以。把项目分配给不同机器人：一个负责研究和营销，一个负责编写代码，一个负责制作图片和视频。它们同时在共享的云端工作区中工作。"
     },
     {
      "q": "我可以和机器人语音对话吗？",
@@ -899,6 +955,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
    "featPro": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
    "featUltra": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间 · 每日使用额度更高",
+   "tblTitle": "比较计划",
+   "tblPrice": "价格",
+   "tblBots": "机器人",
+   "tblOneBot": "1 个机器人",
+   "tblNoBotLimit": "无固定机器人数量限制",
+   "tblBrowser": "浏览器分钟数 / 月",
+   "tblDaily": "每日使用额度",
+   "tblStandard": "标准",
+   "tblHigher": "更高",
+   "tblTrial": "免费试用",
+   "tblTrialPlus": "免费 7 天，无需银行卡*",
+   "tblShodi": "包含 Shodi Plus",
+   "tblFree": "免费",
+   "tblNote": "*符合条件的新用户可免费试用 Plus 7 天，无需银行卡。Plus 和 Pro 增加机器人和浏览器时间；只有 Ultra 会提高每日使用额度。",
    "note": "价格以美元计。在埃及，计划从 EGP 350/月起，可用银行卡或 Vodafone Cash 在当地支付。所有计划均提供年付。随时取消。",
    "month": "/月",
    "yearly": "或 ${p}/年，按年计费",
@@ -908,11 +978,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "套餐与免费计划",
    "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始，无需银行卡：符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。随时取消。",
    "inCountry": "Ceyo 在 {c}",
-   "countryBody": "面向 {c} 的个人和团队打造的专属 AI 机器人。每个机器人拥有独立云电脑，能浏览网页、编写代码，即使手机关机也能持续工作。",
+   "countryBody": "面向 {c} 的个人和团队打造的专属 AI 机器人。它们能浏览网页、编写代码，即使手机关机也能持续工作。",
    "title": "Ceyo — 你的专属机器人与群聊",
    "pricingTitle": "Ceyo 定价 — 套餐与免费计划",
    "countryTitle": "Ceyo 在 {c} — 专属 AI 机器人与智能体",
-   "desc": "Ceyo 专属机器人凭借独立云电脑、专业团队，以及经你批准的应用连接处理完整项目。免费开始，无需银行卡。",
+   "desc": "Ceyo 专属机器人凭借云端工作区、专业团队，以及经你批准的应用连接处理完整项目。免费开始，无需银行卡。",
    "elsewhere": "世界各地的 Ceyo",
    "languages": "语言",
    "pricingMenu": "定价"
@@ -952,7 +1022,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "सवाल",
     "startCta": "Ceyo से शुरू करें",
     "heroEyebrow": "एआई एजेंट से कहीं ज़्यादा",
-    "heroBody": "बॉट की पूरी टीम बनाएँ। हर बॉट के पास अपना कंप्यूटर है और वह अपने काम पर काम करता है — मार्केटिंग और कोडिंग से लेकर इमेज व वीडियो बनाने-संपादित करने तक, ताकि पूरे प्रोजेक्ट पूरे हो जाएँ और आप अपने दिन के काम में लगे रहें।",
+    "heroBody": "बॉट की पूरी टीम बनाएँ। वे क्लाउड वर्कस्पेस में अपने-अपने काम पर काम करते हैं — मार्केटिंग और कोडिंग से लेकर इमेज व वीडियो बनाने-संपादित करने तक, ताकि पूरे प्रोजेक्ट पूरे हो जाएँ और आप अपने दिन के काम में लगे रहें।",
     "heroSecondary": "बॉट से मिलिए",
     "chatTitle": "लॉन्च टीम",
     "chatMembers": "3 बॉट · आप",
@@ -983,7 +1053,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "खुद से काम करता है",
     "tri2Body": "बॉट काम दोहराते हैं और आपको नतीजा लाते हैं।",
     "storyTitle": "एक बॉट क्या-क्या कर सकता है",
-    "storyIntro": "Ceyo सिर्फ़ एक सादा चैटबॉट नहीं है। यह एक पूरा वर्कस्पेस है, जहाँ हर बॉट के पास अपना कंप्यूटर, अपना कौशल और अपना काम होता है, और वे साथ-साहट पूरे प्रोजेक्ट पर काम करते हैं। आप तय करते हैं कि हर बॉट को क्या-क्या करने देना है।",
+    "storyIntro": "Ceyo सिर्फ़ एक सादा चैटबॉट नहीं है। यह एक पूरा वर्कस्पेस है, जहाँ हर बॉट के पास अपना कौशल और अपना काम होता है, और वे क्लाउड वर्कस्पेस में साथ-साथ पूरे प्रोजेक्ट पर काम करते हैं। आप तय करते हैं कि हर बॉट को क्या-क्या करने देना है।",
     "faqTitle": "सवाल",
     "ctaTitle": "आपके बॉट इंतज़ार में हैं",
     "ctaBody": "सब्सक्राइब करें और एक मिनट में अपना पहला बॉट टीम बनाएँ।",
@@ -1002,8 +1072,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "हर बॉट के पास अपना कंप्यूटर है",
-     "body": "हर बॉट अलग कंप्यूटर पर चलता है, इसलिए वह कोड लिख और चला सकता है, फाइलें बना सकता है, मीडिया प्रोसेस कर सकता है और बाकियों का इंतज़ार किए बिना काम जारी रख सकता है।"
+     "title": "असली काम के लिए क्लाउड वर्कस्पेस",
+     "body": "बॉट क्लाउड वर्कस्पेस में कोड लिख और चला सकता है, फाइलें बना सकता है, मीडिया प्रोसेस कर सकता है और आपके फोन का इंतज़ार किए बिना काम जारी रख सकता है।"
     },
     {
      "color": "aurora",
@@ -1073,7 +1143,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "क्या यह पूरा project संभाल सकता है?",
-     "a": "हाँ। प्रोजेक्ट को बॉट्स में बाँटें: एक research और मार्केटिंग करता है, दूसरा code लिखता है, तीसरा images और videos बनाता है। हर बॉट एक साथ अपने कंप्यूटर पर काम करता है।"
+     "a": "हाँ। प्रोजेक्ट को बॉट्स में बाँटें: एक research और मार्केटिंग करता है, दूसरा code लिखता है, तीसरा images और videos बनाता है। वे एक साथ साझा क्लाउड वर्कस्पेस में काम करते हैं।"
     },
     {
      "q": "क्या मैं अपने बॉट से आवाज़ में बात कर सकता हूँ?",
@@ -1087,6 +1157,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
    "featPro": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
    "featUltra": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट · रोज़ की उपयोग सीमा ज़्यादा",
+   "tblTitle": "प्लान की तुलना करें",
+   "tblPrice": "कीमत",
+   "tblBots": "बॉट",
+   "tblOneBot": "1 बॉट",
+   "tblNoBotLimit": "बॉट की कोई तय सीमा नहीं",
+   "tblBrowser": "ब्राउज़र मिनट / माह",
+   "tblDaily": "रोज़ की उपयोग सीमा",
+   "tblStandard": "मानक",
+   "tblHigher": "ज़्यादा",
+   "tblTrial": "मुफ़्त ट्रायल",
+   "tblTrialPlus": "7 दिन मुफ़्त, बिना कार्ड*",
+   "tblShodi": "Shodi Plus शामिल",
+   "tblFree": "मुफ़्त",
+   "tblNote": "*पात्र नए उपयोगकर्ताओं के लिए 7 दिन का मुफ़्त Plus ट्रायल, बिना कार्ड। Plus और Pro बॉट और ब्राउज़र समय बढ़ाते हैं; सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है।",
    "note": "कीमतें USD में हैं। मिस्र में प्लान EGP 350/माह से शुरू होते हैं, स्थानीय रूप से कार्ड या Vodafone Cash से भुगतान करें। सभी प्लान वार्षिक बिलिंग के साथ भी उपलब्ध हैं। कभी भी रद्द करें।",
    "month": "/माह",
    "yearly": "या ${p}/वर्ष, वार्षिक बिलिंग",
@@ -1096,11 +1180,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "प्लान और निःशुल्क योजना",
    "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं: पात्र नए उपयोगकर्ता Plus को 7 दिन मुफ़्त आज़मा सकते हैं, बिना कार्ड। कभी भी रद्द करें।",
    "inCountry": "{c} में Ceyo",
-   "countryBody": "{c} के लोगों और टीमों के लिए व्यक्तिगत एआई बॉट। हर बॉट के पास अपना क्लाउड कंप्यूटर होता है, वेब पर ब्राउज़ करता है, कोड लिखता है और आपके फोन बंद हो जाने के बाद भी काम करता रहता है।",
+   "countryBody": "{c} के लोगों और टीमों के लिए व्यक्तिगत एआई बॉट। वे वेब पर ब्राउज़ करते हैं, कोड लिखता है और आपके फोन बंद हो जाने के बाद भी काम करता रहता है।",
    "title": "Ceyo — आपके व्यक्तिगत बॉट और समूह चैट",
    "pricingTitle": "Ceyo मूल्य निर्धारण — प्लान और निःशुल्क योजना",
    "countryTitle": "{c} में Ceyo — व्यक्तिगत एआई बॉट और एजेंट",
-   "desc": "Ceyo के व्यक्तिगत बॉट अपने क्लाउड कंप्यूटर्स, विशेषज्ञ टीमों और आपकी मंज़ूरी से जुड़े ऐप कनेक्शन के साथ पूरे प्रोजेक्ट्स पर काम करते हैं। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं।",
+   "desc": "Ceyo के व्यक्तिगत बॉट क्लाउड वर्कस्पेस, विशेषज्ञ टीमों और आपकी मंज़ूरी से जुड़े ऐप कनेक्शन के साथ पूरे प्रोजेक्ट्स पर काम करते हैं। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं।",
    "elsewhere": "पूरे दुनिया में Ceyo",
    "languages": "भाषाएँ",
    "pricingMenu": "भारू"
@@ -1140,7 +1224,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "Sorular",
     "startCta": "Ceyo ile Başla",
     "heroEyebrow": "Yapay zeka ajanından çok daha fazlası",
-    "heroBody": "Tüm bir bot ekibi kur. Her biri kendi bilgisayarında ve kendi işinde çalışır; pazarlamadan kodlamaya, görsel ve video oluşturup düzenlemeye kadar projeler tamamlanırken sen gününe devam edersin.",
+    "heroBody": "Tüm bir bot ekibi kur. Her biri bulut çalışma alanında kendi işinde çalışır; pazarlamadan kodlamaya, görsel ve video oluşturup düzenlemeye kadar projeler tamamlanırken sen gününe devam edersin.",
     "heroSecondary": "Botlarla tanış",
     "chatTitle": "Lansman ekibi",
     "chatMembers": "3 bot · sen",
@@ -1171,7 +1255,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "Kendi başına çalışır",
     "tri2Body": "Botlar görevleri tekrarlayıp sonucu sana iletir.",
     "storyTitle": "Bir botun yapabileceği her şey",
-    "storyIntro": "Ceyo basit bir sohbet botu değil. Tam bir çalışma alanıdır: her botun kendi bilgisayarı, kendi becerileri ve kendi işi vardır; tüm projeleri yan yana yürütürler. Her birinin ne yapabileceğine sen karar verirsin.",
+    "storyIntro": "Ceyo basit bir sohbet botu değil. Tam bir çalışma alanıdır: her botun kendi becerileri ve kendi işi vardır; tüm projeleri bulut çalışma alanında yan yana yürütürler. Her birinin ne yapabileceğine sen karar verirsin.",
     "faqTitle": "Sorular",
     "ctaTitle": "Botların seni bekliyor",
     "ctaBody": "Abone ol ve ilk bot ekibini bir dakikada oluştur.",
@@ -1190,8 +1274,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "Her botun kendi bilgisayarı var",
-     "body": "Her bot ayrı bir bilgisayarda çalışır; kod yazıp çalıştırabilir, dosya oluşturabilir, medya işleyebilir ve diğerlerini beklemeden çalışmaya devam edebilir."
+     "title": "Gerçek iş için bulut çalışma alanı",
+     "body": "Botlar bulut çalışma alanında kod yazıp çalıştırabilir, dosya oluşturabilir, medya işleyebilir ve telefonunu beklemeden çalışmaya devam edebilir."
     },
     {
      "color": "aurora",
@@ -1261,7 +1345,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Tam bir projeyi üstlenebilir mi?",
-     "a": "Evet. Bir projeyi botlar arasında böl: biri araştırma ve pazarlamayı yapar, biri kodu yazar, biri görselleri ve videoları oluşturur. Her biri aynı anda kendi bilgisayarında çalışır."
+     "a": "Evet. Bir projeyi botlar arasında böl: biri araştırma ve pazarlamayı yapar, biri kodu yazar, biri görselleri ve videoları oluşturur. Hepsi aynı anda paylaşılan bulut çalışma alanında çalışır."
     },
     {
      "q": "Botumla sesli konuşabilir miyim?",
@@ -1275,6 +1359,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
    "featPro": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
    "featUltra": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası · Daha yüksek günlük kullanım sınırı",
+   "tblTitle": "Planları karşılaştır",
+   "tblPrice": "Fiyat",
+   "tblBots": "Botlar",
+   "tblOneBot": "1 bot",
+   "tblNoBotLimit": "Sabit bot sınırı yok",
+   "tblBrowser": "Tarayıcı dakikası / ay",
+   "tblDaily": "Günlük kullanım sınırı",
+   "tblStandard": "Standart",
+   "tblHigher": "Daha yüksek",
+   "tblTrial": "Ücretsiz deneme",
+   "tblTrialPlus": "7 gün ücretsiz, kart olmadan*",
+   "tblShodi": "Shodi Plus dahil",
+   "tblFree": "Ücretsiz",
+   "tblNote": "*Uygun yeni kullanıcılar için 7 gün ücretsiz Plus denemesi, kart gerekmez. Plus ve Pro bot ve tarayıcı süresi ekler; günlük kullanım sınırını yalnızca Ultra yükseltir.",
    "note": "Fiyatlar USD cinsindendir. Mısır'da planlar EGP 350/aydan başlar, yerel olarak kart veya Vodafone Cash ile ödenir. Tüm planlar yıllık faturalandırmayla da kullanılabilir. İstediğin zaman iptal et.",
    "month": "/ay",
    "yearly": "veya ${p}/yıl, yıllık faturalandırılır",
@@ -1284,11 +1382,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "Planlar ve ücretsiz plan",
    "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla, kart gerekmez: uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz, kart olmadan deneyebilir. İstediğin zaman iptal et.",
    "inCountry": "{c} İçin Ceyo",
-   "countryBody": "İnsanlar ve ekipler için kişisel yapay zeka botları: {c}. Her botun kendi bulut bilgisayarı var; internette gezinir, kod yazar ve telefonun kapalıyken çalışmaya devam eder.",
+   "countryBody": "İnsanlar ve ekipler için kişisel yapay zeka botları: {c}. İnternette gezinirler, kod yazar ve telefonun kapalıyken çalışmaya devam eder.",
    "title": "Ceyo — Kişisel Botların ve Grup Sohbetlerin",
    "pricingTitle": "Ceyo Fiyatlandırma — Planlar ve ücretsiz plan",
    "countryTitle": "{c} İçin Ceyo — Kişisel Yapay Zeka Botları ve Ajanları",
-   "desc": "Ceyo kişisel botları, kendi bulut bilgisayarları, uzman ekipleri ve onayladığın uygulama bağlantılarıyla tam projeler üzerinde çalışır. Ücretsiz başla, kart gerekmez.",
+   "desc": "Ceyo kişisel botları, bulut çalışma alanı, uzman ekipleri ve onayladığın uygulama bağlantılarıyla tam projeler üzerinde çalışır. Ücretsiz başla, kart gerekmez.",
    "elsewhere": "Dünya genelinde Ceyo",
    "languages": "Diller",
    "pricingMenu": "Fiyatlandırma"
@@ -1328,7 +1426,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "menuFaq": "Fragen",
     "startCta": "Mit Ceyo starten",
     "heroEyebrow": "Viel mehr als ein KI-Agent",
-    "heroBody": "Erstelle ein ganzes Team aus Bots. Jeder hat seinen eigenen Computer und übernimmt eigene Aufgaben – von Marketing über Programmierung bis hin zum Erstellen und Bearbeiten von Bildern und Videos. So werden komplette Projekte erledigt, während du deinem Alltag nachgehst.",
+    "heroBody": "Erstelle ein ganzes Team aus Bots. Sie übernehmen eigene Aufgaben in einem Cloud-Arbeitsbereich – von Marketing über Programmierung bis hin zum Erstellen und Bearbeiten von Bildern und Videos. So werden komplette Projekte erledigt, während du deinem Alltag nachgehst.",
     "heroSecondary": "Lerne die Bots kennen",
     "chatTitle": "Launch-Team",
     "chatMembers": "3 Bots · du",
@@ -1359,7 +1457,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Title": "Arbeitet eigenständig",
     "tri2Body": "Bots wiederholen Aufgaben und liefern dir das Ergebnis.",
     "storyTitle": "Alles, was ein Bot tun kann",
-    "storyIntro": "Ceyo ist kein einfacher Chatbot, sondern ein vollständiges Arbeitsumfeld: Jeder Bot hat seinen eigenen Computer, eigene Fähigkeiten und eigene Aufgaben, und gemeinsam arbeiten sie an kompletten Projekten. Du legst fest, welche Aufgaben jeder Bot übernehmen darf.",
+    "storyIntro": "Ceyo ist kein einfacher Chatbot, sondern ein vollständiges Arbeitsumfeld: Jeder Bot hat eigene Fähigkeiten und eigene Aufgaben, und gemeinsam arbeiten sie in einem Cloud-Arbeitsbereich an kompletten Projekten. Du legst fest, welche Aufgaben jeder Bot übernehmen darf.",
     "faqTitle": "Fragen",
     "ctaTitle": "Deine Bots warten",
     "ctaBody": "Mit Abonnement baust du in einer Minute dein erstes Bot-Team.",
@@ -1378,8 +1476,8 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "rows": [
     {
      "color": "ocean",
-     "title": "Jeder Bot hat einen eigenen Computer",
-     "body": "Jeder Bot läuft auf einem separaten Computer und kann Code schreiben und ausführen, Dateien erstellen, Medien verarbeiten und weiterarbeiten, ohne auf die anderen zu warten."
+     "title": "Ein Cloud-Arbeitsbereich für echte Arbeit",
+     "body": "Bots können in einem Cloud-Arbeitsbereich Code schreiben und ausführen, Dateien erstellen, Medien verarbeiten und weiterarbeiten, ohne auf dein Telefon zu warten."
     },
     {
      "color": "aurora",
@@ -1449,7 +1547,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Kann es ein ganzes Projekt übernehmen?",
-     "a": "Ja. Du kannst ein Projekt auf Bots aufteilen: einer macht Recherche und Marketing, einer schreibt Code, einer erstellt Bilder und Videos. Jeder arbeitet gleichzeitig auf seinem eigenen Computer."
+     "a": "Ja. Du kannst ein Projekt auf Bots aufteilen: einer macht Recherche und Marketing, einer schreibt Code, einer erstellt Bilder und Videos. Sie arbeiten gleichzeitig in einem gemeinsamen Cloud-Arbeitsbereich."
     },
     {
      "q": "Kann ich mit meinem Bot per Stimme sprechen?",
@@ -1463,6 +1561,20 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "featPlus": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
    "featPro": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
    "featUltra": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat · Höheres tägliches Nutzungslimit",
+   "tblTitle": "Pläne vergleichen",
+   "tblPrice": "Preis",
+   "tblBots": "Bots",
+   "tblOneBot": "1 Bot",
+   "tblNoBotLimit": "Kein festes Bot-Limit",
+   "tblBrowser": "Browser-Minuten / Monat",
+   "tblDaily": "Tägliches Nutzungslimit",
+   "tblStandard": "Standard",
+   "tblHigher": "Höher",
+   "tblTrial": "Kostenlose Testphase",
+   "tblTrialPlus": "7 Tage kostenlos, ohne Karte*",
+   "tblShodi": "Shodi Plus inklusive",
+   "tblFree": "Kostenlos",
+   "tblNote": "*7 Tage Plus kostenlos testen für berechtigte neue Nutzer, ohne Karte. Plus und Pro fügen Bots und Browser-Zeit hinzu; nur Ultra erhöht das tägliche Nutzungslimit.",
    "note": "Preise in USD. In Ägypten beginnen Pläne bei EGP 350/Monat, lokal per Karte oder Vodafone Cash bezahlt. Alle Pläne gibt es auch mit Jahresabrechnung. Jederzeit kündbar.",
    "month": "/Monat",
    "yearly": "oder ${p}/Jahr, jährlich abgerechnet",
@@ -1472,11 +1584,11 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "pricingEyebrow": "Preispakete und kostenloser Plan",
    "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten, ohne Karte: berechtigte neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte. Jederzeit kündbar.",
    "inCountry": "Ceyo in {c}",
-   "countryBody": "Persönliche KI-Bots für Menschen und Teams in {c}. Jeder Bot verfügt über einen eigenen Cloud-Computer, surft im Web, schreibt Code und arbeitet weiter, während dein Telefon ausgeschaltet ist.",
+   "countryBody": "Persönliche KI-Bots für Menschen und Teams in {c}. Sie surfen im Web, schreibt Code und arbeitet weiter, während dein Telefon ausgeschaltet ist.",
    "title": "Ceyo — Deine persönlichen Bots und Gruppenchats",
    "pricingTitle": "Ceyo Preise — Preispakete und kostenloser Plan",
    "countryTitle": "Ceyo in {c} — Persönliche KI-Bots und Agenten",
-   "desc": "Persönliche Ceyo-Bots arbeiten an kompletten Projekten mit eigenen Cloud-Computern, Spezialistenteams und App-Verbindungen mit deiner Freigabe. Kostenlos starten, ohne Karte.",
+   "desc": "Persönliche Ceyo-Bots arbeiten an kompletten Projekten in einem Cloud-Arbeitsbereich, Spezialistenteams und App-Verbindungen mit deiner Freigabe. Kostenlos starten, ohne Karte.",
    "elsewhere": "Ceyo weltweit",
    "languages": "Sprachen",
    "pricingMenu": "Preise"

@@ -50,6 +50,7 @@ const DICT: Record<string, Entry> = {
   emailExists: { en: "This email already has an account", "ar-eg": "الإيميل ده ليه حساب فعلاً" },
   emailExistsDesc: { en: "Please sign in with your existing password.", "ar-eg": "سجّل دخول بكلمة السر بتاعتك." },
   accountCreated: { en: "Account created!", "ar-eg": "الحساب اتعمل!" },
+  emailNotConfirmed: { en: "Your email isn't confirmed yet. Enter the code we sent to verify it.", "ar-eg": "الإيميل لسه مش متأكد. اكتب الكود اللي بعتناه عشان تأكده." },
   couldNotCreate: { en: "Could not create account", "ar-eg": "معرفناش نعمل الحساب" },
   passwordUpdated: { en: "Password updated!", "ar-eg": "كلمة السر اتحدثت!" },
   passwordUpdateFailed: { en: "Failed to update password", "ar-eg": "معرفناش نحدّث كلمة السر" },
@@ -425,6 +426,18 @@ export function tf(
   );
 }
 
+/** Supabase reports an unconfirmed signup as code `email_not_confirmed`
+ *  (message "Email not confirmed") on password sign-in. Detect both shapes
+ *  so callers can route to the verification step instead of a dead error. */
+export function isEmailNotConfirmedError(err: unknown): boolean {
+  const code = err && typeof err === "object" && "code" in err
+    ? String((err as { code?: unknown }).code || "")
+    : "";
+  if (/email[_\s-]*not[_\s-]*confirmed/i.test(code)) return true;
+  const msg = sanitizeErrorMessage(err, "").toLowerCase();
+  return /email[_\s-]*not[_\s-]*confirmed|email.*unconfirmed|confirm your email/.test(msg);
+}
+
 /**
  * Translate a thrown Supabase/network error into the user's language.
  * Falls back to a localized version of the provided fallback key.
@@ -436,6 +449,9 @@ export function translateAuthError(
   const raw = sanitizeErrorMessage(err, "");
   const msg = (raw || "").toLowerCase();
 
+  if (isEmailNotConfirmedError(err)) {
+    return t("emailNotConfirmed");
+  }
   if (/invalid login|invalid credentials|wrong password|incorrect.*password/.test(msg)) {
     return t("wrongPassword");
   }

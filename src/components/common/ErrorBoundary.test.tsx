@@ -25,26 +25,26 @@ describe("ErrorBoundary", () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0].message).toBe("kaboom");
     expect(onError.mock.calls[0][1]).toEqual({ reloaded: false });
-    expect(await screen.findByText("حصلت مشكلة", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Something went wrong", {}, { timeout: 3000 })).toBeInTheDocument();
     // Raw technical errors never reach the UI.
     expect(screen.queryByText("kaboom")).toBeNull();
-    expect(screen.getByRole("button", { name: "جرّب تاني" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "الرئيسية" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "تحديث" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
   });
   it("try-again recovers without a reload once the cause is gone", async () => {
     let broken = true;
     const Flaky = () => { if (broken) throw new Error("flaky"); return <p>Recovered</p>; };
     render(<ErrorBoundary><Flaky /></ErrorBoundary>);
-    const retry = await screen.findByRole("button", { name: "جرّب تاني" }, { timeout: 3000 });
+    const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 3000 });
     broken = false;
     fireEvent.click(retry);
     expect(await screen.findByText("Recovered")).toBeInTheDocument();
   });
   it("renders nothing while silent", async () => {
     render(<ErrorBoundary silent><Boom /></ErrorBoundary>);
-    expect(screen.queryByText("حصلت مشكلة")).toBeNull();
-    await waitFor(() => expect(screen.queryByText("حصلت مشكلة")).toBeNull(), { timeout: 1000 });
+    expect(screen.queryByText("Something went wrong")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Something went wrong")).toBeNull(), { timeout: 1000 });
   });
   it("RouteErrorBoundary renders children under a router", () => {
     render(

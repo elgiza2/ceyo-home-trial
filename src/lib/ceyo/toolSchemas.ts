@@ -21,7 +21,7 @@ export const delegationInput = z.object({
   group_id: z.string().uuid().optional(),
 }).refine((v) => Boolean(v.tasks?.length) || Boolean(v.bot_id && v.task), "Pass bot_id+task, or tasks[] for parallel delegation");
 export const actionInput = z.object({ account_id: z.string().min(1).max(200), tool_slug: z.string().regex(/^[A-Z0-9_]+$/).max(200), arguments: z.record(z.unknown()).refine((v) => JSON.stringify(v).length <= 24000) });
-export type AgentTool = { name: string; def: object; run: (args: unknown) => Promise<string> };
+export type AgentTool = { name: string; def: object; run: (args: unknown, signal?: AbortSignal) => Promise<string> };
 export function tool(name: string, description: string, properties: object = {}, required: string[] = []): object {
   return { type: "function", function: { name, description, parameters: { type: "object", properties, required } } };
 }

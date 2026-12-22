@@ -2,12 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 const plan = { tier: z.enum(["plus", "pro", "ultra"]), interval: z.enum(["monthly", "yearly"]) };
+// Campaign attribution captured client-side after consent; re-sanitized on
+// the server before it is stored with the order (never trusted as-is).
+const attribution = z.object({
+  first: z.record(z.string(), z.unknown()),
+  last: z.record(z.string(), z.unknown()),
+}).optional();
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
-  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default("") }),
-  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default("") }),
+  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution }),
+  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
-  z.object({ action: z.literal("dodo"), ...plan, country: z.string().max(2).default("") }),
+  z.object({ action: z.literal("dodo"), ...plan, country: z.string().max(2).default(""), attribution }),
   z.object({ action: z.literal("dodo_check"), orderId: z.string().min(5).max(80) }),
   z.object({ action: z.literal("play"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
   z.object({ action: z.literal("play_gift"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
@@ -15,7 +21,23 @@ const Body = z.discriminatedUnion("action", [
   // 7-day free Plus trial: web-only in v1, no card and no payment order.
   z.object({ action: z.literal("start_trial"), platform: z.enum(["web", "google_play"]) }),
   z.object({ action: z.literal("cancel_trial"), platform: z.enum(["web", "google_play"]) }),
+  // Self-serve cancellation of a paid web subscription (see
+  // src/lib/payments/cancelSubscription.ts for the honest state machine).
+  z.object({ action: z.literal("cancel_subscription") }),
 ]);
+
+/** Store sanitized attribution on the order. The attribution column ships
+ * in docs/sql/20261222-attribution-and-cancel.sql (not applied live yet);
+ * until then this is a no-op and never blocks checkout. */
+async function persistOrderAttribution(orderId: string, raw: unknown) {
+  try {
+    const { sanitizeAttributionRecord } = await import("@/lib/analytics/attribution");
+    const record = sanitizeAttributionRecord(raw);
+    if (!record || !orderId) return;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await (supabaseAdmin as any).from("payment_orders").update({ attribution: record }).eq("id", orderId);
+  } catch { /* attribution must never break payment */ }
+}
 
 function countryOf(request: Request) {
   // Pricing country must come from a header the platform overwrites, never
@@ -69,14 +91,24 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
           return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
-        case "kashier_card": return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request)));
-        case "kashier_wallet": return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request)));
+        case "kashier_card": {
+          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request));
+          await persistOrderAttribution(order.orderId, i.attribution);
+          return Response.json(order);
+        }
+        case "kashier_wallet": {
+          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request));
+          await persistOrderAttribution(order.orderId, i.attribution);
+          return Response.json(order);
+        }
         case "kashier_wallet_check": return Response.json(await k.reconcileKashierWallet(auth.userId, i.orderId));
         case "dodo": {
           const { DODO_ENABLED } = await import("@/lib/payments/regions");
           if (!DODO_ENABLED) throw new k.PaymentsUnavailable("Dodo is paused");
           const { createDodoCheckout } = await import("@/lib/payments/dodo.server");
-          return Response.json(await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, i.country.toUpperCase(), origin));
+          const checkout = await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, i.country.toUpperCase(), origin);
+          await persistOrderAttribution(checkout.orderId, i.attribution);
+          return Response.json(checkout);
         }
         case "dodo_check": {
           const { confirmDodo } = await import("@/lib/payments/dodo.server");
@@ -101,6 +133,42 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
         case "cancel_trial": {
           if (i.platform !== "web") throw new Error("The free trial is available on the web");
           return Response.json(await k.cancelTrial(auth.userId), { headers: { "cache-control": "no-store" } });
+        }
+        case "cancel_subscription": {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { cancelOutcome, isActivePeriod } = await import("@/lib/payments/cancelSubscription");
+          const db = supabaseAdmin as any;
+          const { data: sub } = await db.from("subscriptions")
+            .select("provider,current_period_end,plan")
+            .eq("user_id", auth.userId)
+            .order("current_period_end", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          const provider = typeof sub?.provider === "string" ? sub.provider : null;
+          const currentPeriodEnd = typeof sub?.current_period_end === "string" ? sub.current_period_end : null;
+          let recorded = false;
+          let autoChargeCancelled = false;
+          if (provider !== "google_play" && isActivePeriod(currentPeriodEnd)) {
+            // Stop any saved-card automatic charge first (legacy card
+            // billing); a normal Kashier period simply expires unpaid.
+            const { data: stopped } = await db.from("card_billing")
+              .update({ status: "cancelled" })
+              .eq("user_id", auth.userId)
+              .in("status", ["active", "charging"])
+              .select("user_id");
+            autoChargeCancelled = Array.isArray(stopped) && stopped.length > 0;
+            // Record cancel-at-period-end. The columns ship in
+            // docs/sql/20261222-attribution-and-cancel.sql; until applied
+            // this update errors and recorded stays false, so the UI shows
+            // the email fallback rather than claiming a recorded cancel.
+            const { error } = await db.from("subscriptions")
+              .update({ cancel_at_period_end: true, cancelled_at: new Date().toISOString() })
+              .eq("user_id", auth.userId)
+              .gt("current_period_end", new Date().toISOString());
+            recorded = !error;
+          }
+          const outcome = cancelOutcome({ provider, currentPeriodEnd, recorded, autoChargeCancelled });
+          return Response.json(outcome, { headers: { "cache-control": "no-store" } });
         }
       }
     } catch (e) {

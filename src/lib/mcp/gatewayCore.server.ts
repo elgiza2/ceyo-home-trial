@@ -5,6 +5,7 @@
  *  caller's Supabase access token and scoped to their own rows.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { mfaChallengeRequired } from "@/lib/api/mfaGate";
 import {
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_SERVICE_ROLE_KEY,
@@ -128,7 +129,8 @@ function sanitize(row: any) {
 async function requireUser(supabase: SupabaseClient, token?: string) {
   if (!token) return null;
   const { data, error } = await supabase.auth.getUser(token);
-  return error || !data.user ? null : data.user;
+  if (error || !data.user || mfaChallengeRequired(data.user, token)) return null;
+  return data.user;
 }
 
 async function loadRow(

@@ -15,7 +15,7 @@ describe("account loading recovery", () => {
   it("does not navigate to setup on a profile-read failure and can retry", async () => {
     mocks.getUser.mockResolvedValue({ data: { session: { user: { id: "test-user" } } }, error: null });
     mocks.profile.mockResolvedValueOnce({ data: null, error: new Error("Unavailable") })
-      .mockResolvedValueOnce({ data: { onboarding_completed: true }, error: null });
+      .mockResolvedValueOnce({ data: { onboarding_completed: true, username: "tester" }, error: null });
     render(<MemoryRouter initialEntries={["/"]}><OnboardingGate><div>Workspace loaded</div></OnboardingGate></MemoryRouter>);
     await screen.findByRole("alert");
     expect(screen.queryByText("Workspace loaded")).toBeNull();

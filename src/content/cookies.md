@@ -17,7 +17,7 @@ Optional measurement tools do **not** load until you press **Accept** in the coo
 Application requests can generate operational logs and technical diagnostics. Sentry (error reports and masked session replay on errors) and Langfuse (server-side model-step metadata) help us find and fix failures; they are not advertising tools. External services and sites apply their own storage policies.
 
 ## Your choices
-The banner stores your accept/reject choice on this device. To change it, clear this site's storage in your browser and the banner will ask again. Browser controls also let you remove cookies, site storage and IndexedDB data or restrict future storage. Using the Service by itself is never treated as consent to optional tracking.
+The banner stores your accept/reject choice on this device. To change it, use Settings → Cookie Settings in the web app, or clear this site's storage in your browser and the banner will ask again. Rejecting after an earlier accept reloads the page so already-loaded optional tools stop. Browser controls also let you remove cookies, site storage and IndexedDB data or restrict future storage. Using the Service by itself is never treated as consent to optional tracking.
 
 ## Questions
 Contact [hello@ceyo.si](mailto:hello@ceyo.si) about browser-storage or privacy concerns.

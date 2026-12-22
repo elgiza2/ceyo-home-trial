@@ -6,7 +6,7 @@ autonomous ai agents (+770%) + ai agents for business (+210%) (growth).
 Rules: no token numbers, no trial claims, prices only $20/$60/$120, free no card.
 Idempotent per date: re-running same day adds nothing once 100 exist for that date.
 """
-import json, re, sys, datetime, pathlib
+import json, os, re, sys, datetime, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT/"src/components/guides/pages.json"
 PER_DAY = 100
@@ -98,6 +98,14 @@ def page(intent, uc, aud, date):
       "job":job,"inputs":inp,"outputs":out,"pitfall":pit,"score":score-(0 if aud else -5),"date":date,
       "desc":desc(title,job)}
 def main():
+    # FROZEN (22 Dec 2026 red-team audit): live serves 300+ guides, this repo
+    # has 100, and scaled templated guides are a quality risk. Generation is
+    # opt-in only until live<->repo sitemaps are synced and a keep/merge/delete
+    # pass is done (docs/seo/guides-sync-and-search-console.md). The scheduled
+    # workflow no longer runs this; a deliberate manual run must set the env.
+    if os.environ.get("SEO_GUIDES_GENERATE") != "1":
+        print("seo-daily: generation frozen (set SEO_GUIDES_GENERATE=1 to run deliberately); no pages added")
+        return
     date = sys.argv[1] if len(sys.argv)>1 else datetime.date.today().isoformat()
     pages = json.loads(DATA.read_text()) if DATA.exists() else []
     have = {p["slug"] for p in pages}; today = sum(1 for p in pages if p["date"]==date)

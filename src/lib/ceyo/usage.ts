@@ -25,6 +25,20 @@ export function usagePercent(status: UsageStatus): number {
   if (!Number.isFinite(status.spentUsd)) return 0; // no spend recorded yet; unknown spend must not render as NaN
   return Math.max(0, Math.min(100, Math.round(status.spentUsd / status.allowanceUsd * 100)));
 }
+/**
+ * A trial flag is only live while its end date is in the future. The usage
+ * RPC can keep returning trialActive=true after the trial row expired (the
+ * expiry sweep runs on a scheduler tick, and legacy rows may never flip):
+ * trusting the flag alone kept expired trials on Plus forever. A missing
+ * end date keeps the flag (older RPC shapes omit it); a past/invalid one
+ * does not.
+ */
+export function freshTrialActive(trialActive: boolean, trialEndsAt: string | number | null | undefined, now = Date.now()): boolean {
+  if (!trialActive) return false;
+  if (trialEndsAt === null || trialEndsAt === undefined || trialEndsAt === "") return true;
+  const end = periodEndMs(trialEndsAt);
+  return end !== null && end > now;
+}
 /** Whole days left in the trial (ceil), or null when there is no valid end date. */
 export function trialDaysLeft(trialEndsAt: string | null | undefined, now = Date.now()): number | null {
   if (!trialEndsAt) return null;
@@ -155,19 +169,24 @@ export function activePaidTier(rows: SubscriptionRow[] | null | undefined, profi
  * trial is capped as free. Paid access is still bounded by the PAID cap —
  * never unlimited — and free users are untouched.
  */
-export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPaid" | "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive" | "trialEnded">>>(
+export function reconcileUsageStatus<T extends Pick<UsageStatus, "plan" | "isPaid" | "hasAccess" | "tokensToday" | "tokenLimit"> & Partial<Pick<UsageStatus, "trialActive" | "trialEnded" | "trialEndsAt">>>(
   status: T, rows: SubscriptionRow[] | null | undefined, profilePlan?: string | null, now = Date.now(), profileTrialEndsAt?: string | number | null,
 ): T {
+  // Stale trial: the RPC flag outlived its end date and no real paid row
+  // backs it — the isPaid the readers derived from that flag must not
+  // resurrect Plus here either.
+  const trialLive = freshTrialActive(Boolean(status.trialActive), status.trialEndsAt ?? profileTrialEndsAt, now);
+  const staleTrialOnly = Boolean(status.trialActive) && !trialLive;
   const realTier = activePaidTier(rows, profilePlan, now, profileTrialEndsAt)
-    ?? (status.isPaid ? (normalizePlanTier(status.plan) === "free" ? "plus" : normalizePlanTier(status.plan) as Tier) : null);
-  const tier = realTier ?? (status.trialActive ? "plus" : null);
+    ?? (status.isPaid && !staleTrialOnly ? (normalizePlanTier(status.plan) === "free" ? "plus" : normalizePlanTier(status.plan) as Tier) : null);
+  const tier = realTier ?? (trialLive ? "plus" : null);
   if (!tier) {
     // Free is permanent, not trial-only: legacy DB RPCs return
     // hasAccess=false for free accounts, which sent every free user to
     // the subscribe gate. Free access is bounded only by the daily cap.
     const tokensToday = Number(status.tokensToday) || 0;
     const tokenLimit = Math.max(Number(status.tokenLimit) || 0, PLAN_DAILY_TOKEN_LIMITS.free);
-    return { ...status, plan: "free", isPaid: false, tokensToday, tokenLimit, hasAccess: tokensToday < tokenLimit };
+    return { ...status, plan: "free", isPaid: false, tokensToday, tokenLimit, hasAccess: tokensToday < tokenLimit, ...(staleTrialOnly ? { trialActive: false, trialEnded: true } : {}) };
   }
   const tokensToday = Number(status.tokensToday) || 0;
   // Floored at the free cap (dailyTokenLimitForPlan): a subscriber must

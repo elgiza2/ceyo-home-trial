@@ -10,9 +10,14 @@
  */
 import { hasTrackingConsent } from "./consent";
 
-export type MetaFunnelEvent = "CompleteRegistration" | "StartTrial" | "Subscribe" | "Purchase";
+export type MetaFunnelEvent = "CompleteRegistration" | "StartTrial" | "Subscribe" | "Purchase" | "InitiateCheckout";
 
-type Fbq = (command: string, event: string, params?: Record<string, unknown>) => void;
+type Fbq = (
+  command: string,
+  event: string,
+  params?: Record<string, unknown>,
+  options?: { eventID: string },
+) => void;
 
 const firedEvents = new Set<string>();
 
@@ -26,11 +31,14 @@ export function trackMetaEvent(
     contentName?: string;
     /** Fire at most once per browser for this dedupeKey (registration, trial). */
     once?: boolean;
+    /** Stable idempotency id (order/checkout id), sent as Meta's eventID so
+     * a future Conversions API copy of the same event deduplicates. */
+    eventId?: string;
   } = {},
 ) {
   if (typeof window === "undefined" || !hasTrackingConsent()) return;
 
-  const guardKey = `megsy_fbq_${event}:${opts.dedupeKey || "session"}`;
+  const guardKey = `megsy_fbq_${event}:${opts.eventId || opts.dedupeKey || "session"}`;
   if (firedEvents.has(guardKey)) return;
   try {
     const store = opts.once ? window.localStorage : window.sessionStorage;
@@ -46,6 +54,7 @@ export function trackMetaEvent(
 
   try {
     const fbq = (window as unknown as { fbq?: Fbq }).fbq;
-    fbq?.("track", event, params);
+    if (opts.eventId) fbq?.("track", event, params, { eventID: opts.eventId });
+    else fbq?.("track", event, params);
   } catch {}
 }

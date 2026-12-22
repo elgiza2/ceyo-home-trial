@@ -1,5 +1,6 @@
 import { poolSecret } from "@/lib/keys/secrets.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { mfaChallengeRequired } from "@/lib/api/mfaGate";
 
 /**
  * Long-running computer sessions — Browser Use Cloud provider.
@@ -30,7 +31,8 @@ function db() {
 async function getUser(supabase: SupabaseClient, token?: string) {
   if (!token) return null;
   const { data, error } = await supabase.auth.getUser(token);
-  return error || !data.user ? null : data.user;
+  if (error || !data.user || mfaChallengeRequired(data.user, token)) return null;
+  return data.user;
 }
 
 async function buKey(supabase: SupabaseClient): Promise<string> {

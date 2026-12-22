@@ -9,6 +9,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { advanceDevRun, classify, wantsDeploy } from "./agentLoop";
+import { mfaChallengeRequired } from "@/lib/api/mfaGate";
 
 export interface DevAgentPayload {
   action?: "start" | "step" | "status" | "stop";
@@ -40,7 +41,8 @@ function db(token?: string): SupabaseClient {
 async function currentUser(supabase: SupabaseClient, token?: string) {
   if (!token) return null;
   const { data, error } = await supabase.auth.getUser(token);
-  return error || !data.user ? null : data.user;
+  if (error || !data.user || mfaChallengeRequired(data.user, token)) return null;
+  return data.user;
 }
 
 async function loadRun(supabase: SupabaseClient, userId: string, runId?: string) {

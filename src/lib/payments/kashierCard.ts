@@ -16,32 +16,26 @@ export function kashierCardPayload(order: Order, card: Card, customerReference: 
     reconciliation: { webhookUrl: order.webhookUrl, merchantRedirect: order.redirect, redirect: false },
   };
 }
+export type CardOutcome =
+  | { kind: "redirect"; url: string }
+  | { kind: "waiting" }
+  | { kind: "declined"; message: string }
+  | { kind: "unknown" };
 
-/** Kashier's top-level status SUCCESS only means the API call worked; the
- * payment itself can already be FAILURE (issuer decline / failed 3DS) with
- * no redirectUrl. Surface Kashier's own reason instead of waiting forever. */
-export function kashierFailureMessage(p: any): string | null {
-  const result = String(p?.response?.result ?? "").toUpperCase();
-  const status = String(p?.response?.status ?? "").toUpperCase();
-  const failed = result === "FAILURE" || result === "FAILED" || status === "FAILURE" || status === "FAILED" || status === "AUTHENTICATION_FAILED" || String(p?.status ?? "").toUpperCase() === "FAILURE";
-  if (!failed) return null;
-  const raw = String(p?.response?.transactionResponseMessage?.en || p?.messages?.en || p?.message || "The card was declined.");
-  const code = p?.response?.transactionResponseCode;
-  // A long/technical upstream reason gets collapsed to the generic
-  // "Something went wrong" by userErrorText downstream; replace it here
-  // with a plain decline that keeps the bank's code for support.
-  const reason = raw.length > 120 || /[{}<>]|https?:\/\/|\b[45]\d\d\b|undefined|null|exception/i.test(raw)
-    ? "The bank declined this card. Please try another card or Vodafone Cash."
-    : raw;
-  return code && code !== "00" ? `${reason} (${code})` : reason;
-}
-
-/** 3DS iframe completion message (reconciliation.redirect=false path):
- * { message: "merchantStoreRedirect", params: { status, response } }. */
-export function kashier3dsOutcome(data: unknown): "success" | "failure" | null {
-  const d = data as any;
-  if (!d || d.message !== "merchantStoreRedirect" || !d.params) return null;
-  const status = String(d.params.status ?? "").toUpperCase();
-  if (status === "SUCCESS") return String(d.params.response?.card?.result ?? "SUCCESS").toUpperCase() === "SUCCESS" ? "success" : "failure";
-  return "failure";
+/** Classify Kashier's Direct API card response. Only an explicit failure
+ * is a decline the user may safely retry; anything ambiguous is
+ * "unknown" — the charge may have landed, so the client must poll the
+ * existing order instead of creating a second one (double charge). */
+export function classifyCardOutcome(p: unknown): CardOutcome {
+  const r = (p ?? {}) as { status?: string; message?: string; messages?: { en?: string };
+    response?: { status?: string; result?: string; authentication?: { redirectUrl?: string } } };
+  const url = r.response?.authentication?.redirectUrl;
+  if (url && /^https:\/\/([a-z0-9-]+\.)*kashier\.io\//.test(url)) return { kind: "redirect", url };
+  const states = [r.status, r.response?.status, r.response?.result]
+    .map((v) => String(v ?? "").toUpperCase());
+  if (states.some((v) => v === "SUCCESS" || v === "CAPTURED")) return { kind: "waiting" };
+  if (states.some((v) => v === "FAILURE" || v === "FAILED" || v === "DECLINED" || v === "REJECTED")) {
+    return { kind: "declined", message: r.messages?.en || r.message || "The card was declined." };
+  }
+  return { kind: "unknown" };
 }

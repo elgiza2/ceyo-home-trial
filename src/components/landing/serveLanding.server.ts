@@ -4,6 +4,7 @@ import { cleanRefCode, marketerCodeForHost } from "@/lib/referrals/rules";
 import { COUNTRIES, PAGE_LANGS } from "./localePages";
 import type { PageLang as LandingLang } from "./localePages";
 import { COUNTRY_PAGES } from "@/components/countries/list";
+import { attributionCaptureScript, attributionQueryString } from "@/lib/analytics/attribution";
 
 /** Counts one marketer-page visit per browser session (same rule the in-app landing used). */
 const refVisitScript = (code: string) => `<script>(function(){try{if(sessionStorage.getItem("ceyo_ref_visit"))return;sessionStorage.setItem("ceyo_ref_visit","1");fetch("/api/public/ref-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:${JSON.stringify(code).replace(/</g, "\\u003c")}}),keepalive:true}).catch(function(){})}catch(e){}})()</script>`;
@@ -16,22 +17,31 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   const host = fwd || url.host;
   const origin = fwd ? `https://${fwd}` : url.origin;
   const ref = url.searchParams.get("ref");
+  // Campaign parameters (UTM/gclid/fbclid/ttclid) are echoed through the
+  // app links so they survive ceyo.si → web.ceyo.si; nothing is stored on
+  // the landing itself before consent (the capture script below and the
+  // web app both wait for the cookie choice).
+  const attributionQs = attributionQueryString(url.searchParams);
   const country = opts.countryCode ? COUNTRIES.find((c) => c.code === opts.countryCode) : undefined;
   const suffix = country ? `/${country.code}` : opts.mode === "pricing" ? "/pricing" : "";
-  // /en is the same English page as "/": point it at "/" so Google sees one page, not a duplicate.
-  const path = opts.root || (!suffix && opts.lang === "en") ? "/" : `/${opts.lang}${suffix}`;
-  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: !suffix && l === "en" ? "/" : `/${l}${suffix}` }));
+  const path = opts.root ? "/" : `/${opts.lang}${suffix}`;
+  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: `/${l}${suffix}` }));
   alternates.push({ hreflang: "x-default", path: opts.root || !suffix ? "/" : `/en${suffix}` });
   const o: LandingOptions = {
     lang: opts.lang, mode: opts.mode, country,
     appLink: (p) => {
-      const withRef = ref && /^[a-z0-9_-]{1,32}$/i.test(ref) ? `${p}${p.includes("?") ? "&" : "?"}ref=${ref}` : p;
-      return webAppUrl(host, origin, withRef);
+      let path = ref && /^[a-z0-9_-]{1,32}$/i.test(ref) ? `${p}${p.includes("?") ? "&" : "?"}ref=${ref}` : p;
+      if (attributionQs) path = `${path}${path.includes("?") ? "&" : "?"}${attributionQs}`;
+      return webAppUrl(host, origin, path);
     },
     seo: { origin: canonicalOrigin(host, origin), path, alternates },
   };
   const visitCode = marketerCodeForHost(host) ?? cleanRefCode(ref);
   let html = buildLandingHtml(o);
+  // Consent-gated first/last-touch capture for returning visitors who
+  // already accepted tracking; first-time visitors store nothing here and
+  // the parameters ride the app links until they choose in the web app.
+  html = html.replace("</body>", `${attributionCaptureScript()}</body>`);
   if (visitCode) html = html.replace("</body>", `${refVisitScript(visitCode)}</body>`);
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300" } });
 }

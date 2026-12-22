@@ -11,7 +11,7 @@
  *
  * Fast start: mic capture starts in parallel with the token fetch, the
  * agent-audio wait is event-driven (TrackSubscribed, no polling), and
- * preloadCall() warms this chunk + the voice catalogue when chat opens.
+ * preloadCall() warms this chunk + the voice catalogue on call intent.
  *
  * Phase 3 cleanup kept: every failure path (token fetch, connect, mic
  * publish, agent join, server disconnect, caller abort, timeout) runs one

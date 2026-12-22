@@ -13,7 +13,7 @@ const SANDBOX_TTL_S = 600;
 type Sandbox = { id: string; token?: string; domain: string; key: string };
 
 export type Computer = {
-  run: (code: string, language?: ComputerLanguage, timeoutMs?: number) => Promise<{ ok: boolean; output: string }>;
+  run: (code: string, language?: ComputerLanguage, timeoutMs?: number, signal?: AbortSignal) => Promise<{ ok: boolean; output: string }>;
   readFile: (path: string) => Promise<Uint8Array>;
   writeFile: (path: string, bytes: Uint8Array, mime?: string) => Promise<void>;
   prepareMedia: () => Promise<{ ok: boolean; output: string }>;
@@ -67,7 +67,7 @@ export function createComputer(scope?: ThreadScope): Computer {
   let box: Promise<Sandbox> | null = null;
   const open = (key: string) => (scope ? openThreadSandbox(key, scope) : openSandbox(key));
   const computer: Computer = {
-    async run(code, language = "python", timeoutMs = 60_000) {
+    async run(code, language = "python", timeoutMs = 60_000, signal?: AbortSignal) {
       const key = await getProviderKey("e2b");
       if (!key) return { ok: false, output: "The cloud computer is unavailable: no E2B key is configured." };
       box ??= open(key);
@@ -79,6 +79,13 @@ export function createComputer(scope?: ThreadScope): Computer {
         return { ok: false, output: e instanceof Error ? e.message : "The cloud computer could not start." };
       }
       const ctrl = new AbortController();
+      // Tool timeout / user cancel must actually stop the sandbox fetch,
+      // not just abandon it while code keeps running server-side.
+      const onAbort = () => ctrl.abort(signal?.reason);
+      if (signal) {
+        if (signal.aborted) ctrl.abort(signal.reason);
+        else signal.addEventListener("abort", onAbort, { once: true });
+      }
       const timer = setTimeout(() => ctrl.abort(), Math.min(Math.max(timeoutMs, 1000), 300_000));
       try {
         const res = await fetch(`https://49999-${sb.id}.${sb.domain}/execute`, {
@@ -90,10 +97,11 @@ export function createComputer(scope?: ThreadScope): Computer {
         if (!res.ok) return { ok: false, output: `The cloud computer refused the code (${res.status}).` };
         return formatExecution(await res.text());
       } catch (e: any) {
-        if (ctrl.signal.aborted) return { ok: false, output: "The code took too long and was stopped. Make it smaller or faster." };
+        if (ctrl.signal.aborted) return { ok: false, output: signal?.aborted ? "The code run was stopped before it finished; its outcome is unknown — do not assume side effects completed." : "The code took too long and was stopped. Make it smaller or faster." };
         return { ok: false, output: `The cloud computer failed: ${String(e?.message || e).slice(0, 200)}` };
       } finally {
         clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
       }
     },
     async prepareMedia() {

@@ -463,7 +463,6 @@ export const EGYPTIAN_PAGES_5: Record<string, string> = {
   "So your bots know who they're helping.": "عشان بوتاتك تعرف هي بتساعد مين.",
   "Something else…": "حاجة تانية…",
   "Speech engine": "محرك الكلام",
-  "Start 3 days free": "ابدأ 3 أيام مجاناً",
   "Start chat": "ابدأ شات",
   "Start chatting": "ابدأ الكلام",
   "Starting…": "بنبدأ…",

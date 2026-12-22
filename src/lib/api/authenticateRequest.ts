@@ -1,5 +1,6 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabaseServerConfig";
+import { mfaChallengeRequired } from "./mfaGate";
 import { DOMAINS } from "@/config/domains";
 
 export interface AuthenticatedRequest {
@@ -16,6 +17,11 @@ export async function authenticateRequest(request: Request): Promise<Authenticat
   });
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
+  // MFA gate (same rule as ceyo/auth.server): an account with a verified
+  // factor must present an aal2 token on API routes too, not just in the
+  // browser UI. Without this a stolen password reaches chat/computer/
+  // dev/mcp/transcribe by skipping the challenge screen.
+  if (mfaChallengeRequired(data.user, token)) return null;
   return { user: data.user };
 }
 

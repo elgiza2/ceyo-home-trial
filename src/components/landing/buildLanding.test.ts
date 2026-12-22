@@ -50,7 +50,8 @@ describe("buildLandingHtml", () => {
   });
   it("includes the English story rows and FAQs", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain("Every bot has its own computer");
+    expect(html).toContain("A cloud workspace for real work");
+    expect(html).not.toContain("own computer");
     expect(html).toContain("What is Ceyo?");
   });
   it("pricing mode clears the hero eyebrow and moves pricing first", () => {
@@ -133,5 +134,33 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
     expect(html).not.toContain("1,000+");
     expect(html).not.toMatch(/phone calls|video call|crypto wallet|built-in wallet/i);
+  });
+});
+
+describe("pricing difference table", () => {
+  it("compares Free/Plus/Pro/Ultra from the catalogue constants", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).toContain("Compare plans");
+    expect(html).toContain("1 bot");
+    expect(html).toContain("No fixed bot limit");
+    // Browser minutes free/plus/pro/ultra from BROWSER_MINUTE_LIMITS.
+    for (const m of ["30", "120", "300", "600"]) expect(html).toContain(`<td>${m}</td>`);
+    expect(html).toContain("7 days free, no card");
+    expect(html).toContain("only Ultra raises the daily usage allowance");
+    // No token numbers, no unproven claims on the pricing surface.
+    expect(html).not.toMatch(/\d{2,3},000 tokens|1,000\+|crypto wallet|phone calls/i);
+  });
+
+  it("Egypt country page prices the table in EGP", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing", country: country("eg") });
+    expect(html).toContain("EGP 350");
+    expect(html).toContain("EGP 1050");
+    expect(html).toContain("EGP 2100");
+  });
+
+  it("renders the table in Arabic and in an i18n language", () => {
+    expect(buildLandingHtml({ lang: "ar", appLink, mode: "pricing" })).toContain("قارن الباقات");
+    expect(buildLandingHtml({ lang: "es", appLink, mode: "pricing" })).toContain("Compara los planes");
+    expect(buildLandingHtml({ lang: "de", appLink, mode: "pricing" })).toContain("Pläne vergleichen");
   });
 });

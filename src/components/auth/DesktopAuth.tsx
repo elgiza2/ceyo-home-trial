@@ -1,7 +1,7 @@
 /** Desktop-only sign-in / sign-up in Ceyo colours (black blob, white eyes,
  *  red-orange gradient) on the reference layout Hamza approved Dec 22, 2026.
  *  Rendered by AuthPage only when !isMobile — phone flow untouched. */
-import { Eye, EyeOff, Monitor, MoonStar, Inbox } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { t as authT } from "@/lib/authI18n";
 import "./desktop-auth.css";
@@ -39,15 +39,6 @@ export default function DesktopAuth(p: DesktopAuthProps) {
           </div>
           <a className="dauth-back-site" href="https://ceyo.si">Back to Website</a>
         </header>
-        <div className="dauth-pitch">
-          <h2 className="dauth-headline">Your bots.<br />Whole projects.<br />Done for you.</h2>
-          <p className="dauth-sub">Give Ceyo a goal and a team of personal AI bots plans it, builds it and keeps it moving — while you watch.</p>
-          <ul className="dauth-points">
-            <li><span><Monitor size={18} /></span>Every bot gets its own computer and screen</li>
-            <li><span><MoonStar size={18} /></span>Routines that keep working on a schedule</li>
-            <li><span><Inbox size={18} /></span>Free to start, no card — plans from $20/month, EGP 350 in Egypt</li>
-          </ul>
-        </div>
       </section>
 
       <section className="dauth-card">
@@ -63,7 +54,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
 
           <label className="dauth-label" htmlFor="dauth-email">{authT("emailLabel")}</label>
           <input
-            id="dauth-email" className="dauth-input" type="email" placeholder="Input your email"
+            id="dauth-email" className="dauth-input" type="email" placeholder="you@example.com" name="email" required
             value={p.email} onChange={(e) => p.setEmail(e.target.value)}
             autoComplete="email" inputMode="email" autoFocus={!p.showPasswordField}
             disabled={p.showPasswordField}
@@ -75,7 +66,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
               <div className="dauth-password-wrap">
                 <input
                   id="dauth-password" className="dauth-input dauth-input-password"
-                  type={p.showPassword ? "text" : "password"} placeholder="Input your password"
+                  type={p.showPassword ? "text" : "password"} placeholder="Your password" name="password" required
                   value={p.password} onChange={(e) => p.setPassword(e.target.value)}
                   autoComplete={p.creatingPassword ? "new-password" : "current-password"} autoFocus
                 />
@@ -92,7 +83,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
             </>
           )}
 
-          <button type="submit" className="dauth-login" disabled={busy || !p.email.trim() || (p.showPasswordField && !p.password)}>
+          <button type="submit" className="dauth-login" aria-busy={p.isSubmitting || undefined} disabled={busy || !p.email.trim() || (p.showPasswordField && !p.password)}>
             {p.isSubmitting
               ? (p.showPasswordField ? authT("signingIn") : authT("checking"))
               : p.creatingPassword ? authT("createAccount")
@@ -101,7 +92,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
 
           <div className="dauth-divider"><span>Or continue with:</span></div>
 
-          <button type="button" className="dauth-google" onClick={p.onGoogle} disabled={busy}>
+          <button type="button" className="dauth-google" onClick={p.onGoogle} disabled={busy} aria-busy={p.googleSubmitting || undefined}>
             <svg viewBox="0 0 24 24" aria-hidden className="dauth-g">
               <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/>
               <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.3 21.3 7.3 24 12 24z"/>
@@ -117,6 +108,9 @@ export default function DesktopAuth(p: DesktopAuthProps) {
             ) : (
               <>New here? Enter your email above and we will create your account.</>
             )}
+          </p>
+          <p className="dauth-legal">
+            By continuing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
           </p>
         </form>
       </section>

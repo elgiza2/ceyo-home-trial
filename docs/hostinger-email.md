@@ -18,7 +18,7 @@ not an anonymous or service-role API key.
 Run in a trusted operator environment that has the above secrets:
 
 ```sh
-bun scripts/configure-hostinger-email.mjs
+node scripts/hostinger-auth-config.mjs
 ```
 
 The script updates only SMTP fields through the Supabase Management API, then
@@ -38,3 +38,16 @@ Hostinger sending limits still apply; this setup does not bypass those limits.
 
 Marketing mail is not sent by Supabase Auth. No bulk-mail endpoint or marketing
 campaign sender is introduced by this setup.
+## Auth redirect allowlist
+
+`supabase/config.toml` now records the intended hosted Auth redirects
+(site URL `https://web.ceyo.si`, allowlist for ceyo.si / web / app /
+computer / telegram / api / startups + localhost dev). It is **not
+applied** until an operator pushes config (`supabase config push`) or
+sets the same values in Dashboard → Authentication → URL Configuration;
+verify there before assuming email/OAuth links land on the right host.
+Auth email templates themselves live in the Supabase dashboard (or
+`[auth.email.template.*]` config); the React templates in
+`src/lib/email-templates/` are for app-sent mail (welcome/trial/task),
+not Supabase Auth mail — do not claim Auth mail is branded until the
+dashboard templates are set and a real inbox test passes.

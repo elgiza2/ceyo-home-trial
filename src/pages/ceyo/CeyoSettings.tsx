@@ -37,7 +37,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { dailyTokenLimitForPlan, priceOf, TRIAL_DAYS } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf, TRIAL_DAYS } from "@/lib/payments/plans";
 import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
 import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import "@/styles/gift-cards.css";
@@ -245,7 +245,7 @@ function Main({ nav }: { nav: Nav }) {
       </Group>
       <Group>
         <Row label="Telegram Community" sub="t.me/Ceyois" onClick={() => window.open("https://t.me/Ceyois", "_blank", "noopener")} right={<Ext />} />
-        <Row label="X Community" sub="@ceyosi" onClick={() => window.open("https://x.com/ceyosi", "_blank", "noopener")} right={<Ext />} />
+        <Row label="X Community" sub="@ceyo_ai" onClick={() => window.open("https://x.com/ceyo_ai", "_blank", "noopener")} right={<Ext />} />
       </Group>
       <Group>
         <Row label="Help Center" sub="Guides for bots, groups and routines" onClick={() => nav("/docs")} right={<Ext />} />
@@ -255,6 +255,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Terms of Service" onClick={() => nav("/terms")} right={<Ext />} />
         <Row label="Subscription Terms" onClick={() => nav("/subscription-terms")} right={<Ext />} />
         <Row label="Cookies & Local Storage" onClick={() => nav("/cookies")} right={<Ext />} />
+        {!(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid) && <Row label={ar ? "إعدادات الكوكيز" : "Cookie Settings"} sub={ar ? "قبول أو رفض كوكيز التحليلات والإعلانات" : "Accept or reject analytics and advertising cookies"} onClick={() => window.dispatchEvent(new Event("ceyo:open-cookie-settings"))} />}
         <Row label="Security" onClick={() => nav("/security")} right={<Ext />} />
         <Row label={t("reportContent", lang)} sub={ar ? "الإبلاغ عن محتوى الذكاء الاصطناعي" : "Report AI-generated content"} onClick={() => nav("/settings/report-content")} />
       </Group>
@@ -353,8 +354,8 @@ function Usage({ nav }: { nav: Nav }) {
     { en: "More bots for longer work", ar: "بوتات أكتر لشغل أطول" },
     { en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
     { en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
-    { en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
-    { en: "Phone and video calls with your bots", ar: "مكالمات صوت وفيديو مع البوتات" },
+    { en: "Connect apps you approve — some need your own API key", ar: "اربط التطبيقات بموافقتك — بعضها محتاج مفتاح API بتاعك" },
+    { en: "Talk to your bots by voice in the app", ar: "كلم البوتات بالصوت جوه التطبيق" },
   ];
   return (
     <Shell title={title} back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
@@ -438,7 +439,7 @@ const PLANS = [
 ] as const;
 
 const PLAN_TAGLINES: Record<(typeof PLANS)[number]["id"], { en: string; ar: string }> = {
-  plus: { en: "Your own team of bots, each with its own computer.", ar: "فريق بوتات خاص بيك، كل بوت بكمبيوتر خاص بيه." },
+  plus: { en: "Your own team of bots, working in a cloud workspace.", ar: "فريق بوتات خاص بيك، بيشتغل في مساحة شغل سحابية." },
   pro: { en: "Hand over whole projects and let your bots finish them.", ar: "سلّم مشاريع كاملة وسيب البوتات تخلّصها." },
   ultra: { en: "Delegate everything to a team that keeps working.", ar: "سيب كل حاجة على فريق بيفضل شغال." },
 };
@@ -448,11 +449,11 @@ const PLAN_TAGLINES: Record<(typeof PLANS)[number]["id"], { en: string; ar: stri
 const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: dailyTokenLimitForPlan("pro") / dailyTokenLimitForPlan("plus"), ultra: dailyTokenLimitForPlan("ultra") / dailyTokenLimitForPlan("plus") };
 /** Real Ceyo capabilities (same as the landing page). */
 const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
-  { icon: <PhDesktop weight="duotone" />, en: "Every bot has its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
+  { icon: <PhDesktop weight="duotone" />, en: "A cloud workspace to run code and build files", ar: "مساحة شغل سحابية لتشغيل الكود وبناء الملفات" },
   { icon: <PhUsersThree weight="duotone" />, en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
   { icon: <PhGlobe weight="duotone" />, en: "Browses the web for you", ar: "بيتصفح النت بدالك" },
-  { icon: <PhPlugs weight="duotone" />, en: "Connects to 1,000+ apps", ar: "بيتربط بأكتر من 1000 تطبيق" },
-  { icon: <PhPhoneCall weight="duotone" />, en: "Phone and video calls", ar: "مكالمات تليفون وفيديو" },
+  { icon: <PhPlugs weight="duotone" />, en: "Connects to your apps after you approve each account; some need your own API key", ar: "بيتربط بتطبيقاتك بعد موافقتك على كل حساب؛ بعضها محتاج مفتاح API بتاعك" },
+  { icon: <PhPhoneCall weight="duotone" />, en: "Talk by voice in the app", ar: "كلام بالصوت جوه التطبيق" },
   { icon: <PhMoonStars weight="duotone" />, en: "Routines that run while you sleep", ar: "مهام متكررة بتشتغل وانت نايم" },
 ];
 
@@ -545,7 +546,7 @@ function Plans({ nav }: { nav: Nav }) {
         <p className="paywall-tagline">{tagline}</p>
         <div className="paywall-tabs" role="tablist" aria-label="Plans" style={{ "--i": tab, "--n": PLANS.length } as CSSProperties}>
           <span className="paywall-tabs-pill" aria-hidden />
-          {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" onClick={() => chooseTab(i)}>{x.name}</button>)}
+          {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" tabIndex={i === tab ? 0 : -1} onClick={() => chooseTab(i)} onKeyDown={(e) => { const next = e.key === "ArrowRight" ? (i + (ar ? -1 : 1) + PLANS.length) % PLANS.length : e.key === "ArrowLeft" ? (i + (ar ? 1 : -1) + PLANS.length) % PLANS.length : e.key === "Home" ? 0 : e.key === "End" ? PLANS.length - 1 : null; if (next !== null) { e.preventDefault(); chooseTab(next); requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()); } }}>{x.name}</button>)}
         </div>
         {web && (usage.trialActive || usage.trialEligible) && (
           <section className="paywall-card" role="status" aria-label={ar ? "التجربة المجانية" : "Free trial"}>
@@ -599,6 +600,7 @@ function Plans({ nav }: { nav: Nav }) {
           </div>
           {discount > 0 && <p className="paywall-fine" role="status">{ar ? "خصم ٥٠٪ لأول شهر — بيتضاف تلقائيًا" : "50% off your first month — applied automatically"}</p>}
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
+          <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
           <button type="button" role="switch" aria-checked={wantYearly} className="paywall-yearly" onClick={() => setWantYearly((v) => !v)}>
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
@@ -1002,8 +1004,8 @@ function Computer({ nav }: { nav: Nav }) {
       </section>
       <Group title="Ceyo Desktop">
         <Row label={ar ? "صفحة ربط الكمبيوتر" : "Computer pairing page"} sub="computer.ceyo.si" onClick={() => window.open("https://computer.ceyo.si/", "_blank")} right={<Globe size={17} />} />
-        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 1.0.1 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Setup-1.0.1.exe", "_blank")} right={<Monitor size={17} />} />
-        <Row label={ar ? "نزّل تطبيق أندرويد" : "Download for Android"} sub="Ceyo 1.7.11 · Android" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/android-v1.7.11/Ceyo-1.7.11-55.apk", "_blank")} right={<Smartphone size={17} />} />
+        <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 1.0.1 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Setup-1.0.1.exe", "_blank", "noopener")} right={<Monitor size={17} />} />
+        <Row label={ar ? "نزّل تطبيق أندرويد" : "Download for Android"} sub={ar ? "Ceyo 1.7.11 · أندرويد · مش على Google Play لسه" : "Ceyo 1.7.11 · Android · not on Google Play yet"} onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/android-v1.7.11/Ceyo-1.7.11-55.apk", "_blank", "noopener")} right={<Smartphone size={17} />} />
         {pairCode
           ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في computer.ceyo.si من جوه برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it at computer.ceyo.si inside Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
           : <Row label={ar ? "اربط كمبيوترك" : "Connect your computer"} sub={ar ? "اعمل كود ربط لبرنامج Ceyo Desktop" : "Create a pairing code for Ceyo Desktop"} onClick={makePairCode} right={<Plus size={17} />} />}
@@ -1336,22 +1338,60 @@ function Timezone({ nav }: { nav: Nav }) {
 
 const PLAY_BILLING = "https://play.google.com/store/account/subscriptions";
 
-/** Google Play owns the card, the receipts and the cancellation. */
+/** Google Play owns its card, receipts and cancellation; web subscriptions
+ * cancel here: renewal/auto-charge stops, the paid period runs to its end. */
 function Subscription({ nav }: { nav: Nav }) {
   const usage = useUsage();
   const { plan, data } = usage;
-  const [provider, setProvider] = useState<string | null>(null);
-  useEffect(() => { void supabase.from("subscriptions").select("provider").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setProvider(data?.provider || null)); }, []);
-  const play = provider === "google_play";
+  const ar = useUserLang().startsWith("ar");
+  const [sub, setSub] = useState<{ provider: string | null; currentPeriodEnd: string | null }>({ provider: null, currentPeriodEnd: null });
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelState, setCancelState] = useState<string | null>(null);
+  useEffect(() => { void supabase.from("subscriptions").select("provider,current_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setSub({ provider: data?.provider || null, currentPeriodEnd: data?.current_period_end || null })); }, []);
+  const play = sub.provider === "google_play";
   const openBilling = () => window.open(PLAY_BILLING, "_blank", "noopener");
+  const periodEnd = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString(ar ? "ar" : undefined) : null;
+  const cancelSubscription = async () => {
+    const ok = await askConfirm({
+      title: ar ? "إلغاء الاشتراك؟" : "Cancel your subscription?",
+      body: ar
+        ? `مش هيتجدد الاشتراك ولا هيتخصم منك تاني. باقتك الحالية هتفضل شغالة لحد نهاية الفترة المدفوعة${periodEnd ? ` (${periodEnd})` : ""}، وبعدها ترجع للباقة المجانية. الإلغاء مش بيرد فلوس الفترة الحالية.`
+        : `Your subscription will not renew and you will not be charged again. Your current plan stays active until the end of the paid period${periodEnd ? ` (${periodEnd})` : ""}, then returns to the free plan. Cancelling does not refund the current period.`,
+      confirm: ar ? "إلغاء الاشتراك" : "Cancel subscription",
+      cancel: ar ? "خلي الاشتراك" : "Keep subscription",
+      danger: true,
+    });
+    if (!ok) return;
+    setCancelBusy(true);
+    try {
+      const { data: session } = await supabase.auth.getSession();
+      const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.session?.access_token || ""}` }, body: JSON.stringify({ action: "cancel_subscription" }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not cancel");
+      setCancelState(typeof json.state === "string" ? json.state : null);
+      if (json.state === "cancelled_at_period_end") toast.success(ar ? "اتلغى الاشتراك — باقتك شغالة لحد نهاية الفترة" : "Subscription cancelled — your plan stays active until the period ends");
+      else if (json.state === "auto_charge_cancelled_unrecorded") toast.success(ar ? "وقفنا الخصم التلقائي" : "Automatic charge switched off");
+      else if (json.state === "no_active_subscription") toast(ar ? "مفيش اشتراك نشط للإلغاء" : "No active subscription to cancel");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not cancel. Please try again.");
+    } finally { setCancelBusy(false); }
+  };
+  const cancelled = cancelState === "cancelled_at_period_end" || cancelState === "auto_charge_cancelled_unrecorded";
   return (
     <Shell title="Subscription" back={() => backToPrevious(() => nav("/settings", { replace: true }))} className="ceyo-subscription-settings">
       <section className="ceyo-subscription-overview">
         <span className="ceyo-subscription-label">Current plan</span>
-        {usage.isPending ? <p role="status">Loading your plan…</p> : usage.isError ? <p role="alert">Could not load your current plan.</p> : <><h2>{plan === "free" ? "Free" : `Ceyo ${plan.charAt(0).toUpperCase() + plan.slice(1)}`}</h2><span className="ceyo-subscription-status">{data?.isPaid ? "Active subscription" : "Free plan"}</span></>}
+        {usage.isPending ? <p role="status">Loading your plan…</p> : usage.isError ? <p role="alert">Could not load your current plan.</p> : <><h2>{plan === "free" ? "Free" : `Ceyo ${plan.charAt(0).toUpperCase() + plan.slice(1)}`}</h2><span className="ceyo-subscription-status">{data?.isPaid ? (cancelled ? (ar ? `ملغي — شغال لحد ${periodEnd ?? "نهاية الفترة"}` : `Cancelled — active until ${periodEnd ?? "period end"}`) : "Active subscription") : "Free plan"}{data?.isPaid && periodEnd && !cancelled ? ` · ${ar ? "الفترة الحالية بتخلص" : "current period ends"} ${periodEnd}` : ""}</span></>}
         <Button variant="secondary" className="ceyo-subscription-primary" onClick={() => nav("/settings/plans")}>{data?.isPaid ? "Manage plan" : "View plans"}<ChevronRight size={18} /></Button>
       </section>
-      {play ? <Group title="Billing"><Row icon={<CreditCard size={22} />} label="Manage in Google Play" sub="Payments and receipts" onClick={openBilling} right={<Ext />} /><Row icon={<X size={22} />} label="Cancel subscription" sub="Open Google Play" onClick={openBilling} right={<Ext />} /></Group> : data?.isPaid ? <Group title="Billing"><Row icon={<CreditCard size={22} />} label="Payments and cancellation" sub="Use the management link in your payment receipt." right={<span />} /></Group> : null}
+      {play ? <Group title="Billing"><Row icon={<CreditCard size={22} />} label="Manage in Google Play" sub="Payments and receipts" onClick={openBilling} right={<Ext />} /><Row icon={<X size={22} />} label="Cancel subscription" sub="Open Google Play" onClick={openBilling} right={<Ext />} /></Group>
+        : data?.isPaid ? <Group title="Billing">
+            {cancelled
+              ? <Row icon={<Check size={22} />} label={ar ? "الاشتراك ملغي" : "Subscription cancelled"} sub={periodEnd ? (ar ? `باقتك شغالة لحد ${periodEnd} ومش هيتجدد` : `Your plan stays active until ${periodEnd} and will not renew`) : (ar ? "مش هيتجدد الاشتراك" : "It will not renew")} right={<span />} />
+              : <Row icon={<X size={22} />} label={cancelBusy ? (ar ? "بنلغي…" : "Cancelling…") : (ar ? "إلغاء الاشتراك" : "Cancel subscription")} sub={ar ? "يوقف التجديد، والباقة تكمل لنهاية الفترة" : "Stops renewal; plan runs to the period end"} onClick={cancelBusy ? undefined : () => void cancelSubscription()} right={<ChevronRight size={18} />} />}
+            {cancelState === "not_recorded" && <p className="ceyo-note" role="alert">{ar ? "معرفناش نسجل الإلغاء تلقائيًا دلوقتي. ابعتلنا على " : "We could not record the cancellation automatically just now. Email "}<a href="mailto:hello@ceyo.si?subject=Cancel%20my%20Ceyo%20subscription">hello@ceyo.si</a>{ar ? " وهنلغيه يدويًا — متدفعش تاني." : " and we will cancel it manually — do not pay again."}</p>}
+          </Group>
+        : null}
     </Shell>
   );
 }

@@ -1,7 +1,7 @@
 /** Landing footer readability guard: on mobile the starry background is a
  *  canvas painted from the video — if the video never loads, the canvas stays
  *  blank. The footer must carry its own dark background so the white text
- *  (brand, link columns, copyright, "Listed on", SEO panels) stays readable
+ *  (brand, link columns, copyright, SEO panels) stays readable
  *  even with no poster, no video and no painted sky. */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";

@@ -69,6 +69,14 @@ export async function ensureTelegramAccount(db: Db, tg: TelegramUser) {
   const identity = await db.from("channel_identities")
     .insert({ platform: "telegram", external_user_id: externalId, user_id: userId, bot_id: botId })
     .select("*").single();
+  if (!identity.error) {
+    // Server-truth signup: the account+profile+identity now exist.
+    // (Web OTP signup has no server hook in this repo; it stays on the
+    // client trackOnce until a Supabase auth webhook is configured.)
+    const { trackServerFunnelOnce } = await import("@/lib/observability/server.server");
+    const { OBS_EVENTS } = await import("@/lib/observability/events");
+    void trackServerFunnelOnce(OBS_EVENTS.signupCompleted, userId, { channel: "telegram" });
+  }
   if (identity.error) {
     const { data: raced } = await db.from("channel_identities").select("*").eq("platform", "telegram").eq("external_user_id", externalId).maybeSingle();
     if (raced) return { identity: raced, created: false };
