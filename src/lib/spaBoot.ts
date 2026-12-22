@@ -29,7 +29,7 @@ const __hasSession = () => {
 
 const __firstVisitWelcome = (() => {
   try {
-    if (window.location.hostname === "telegram.ceyo.si") return false;
+    if (window.location.hostname === "telegram.ceyo.si" || window.location.hostname === "computer.ceyo.si") return false;
     if (typeof window === "undefined") return false;
     const p = window.location.pathname.replace(/\/+$/, "") || "/";
     if (p !== "/" && p !== "/index" && p !== "/chat") return false;

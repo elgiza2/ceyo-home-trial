@@ -965,7 +965,10 @@ function Computer({ nav }: { nav: Nav }) {
       const { desktopCreatePairingCode } = await import("@/lib/ceyo/desktop.functions");
       setPairCode((await desktopCreatePairingCode()).code);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : (ar ? "معرفناش نعمل كود الربط" : "Could not create a pairing code"));
+      const msg = e instanceof Error ? e.message : "";
+      toast.error(/Missing Supabase|not set up/i.test(msg)
+        ? (ar ? "ربط الكمبيوتر لسه بيجهز على السيرفر — جرّب كمان شوية" : "Computer pairing is still being set up on the server — try again shortly")
+        : msg || (ar ? "معرفناش نعمل كود الربط" : "Could not create a pairing code"));
     } finally { setBusy(false); }
   };
   const copyPairCode = async () => {
@@ -995,10 +998,11 @@ function Computer({ nav }: { nav: Nav }) {
         </div>
       </section>
       <Group title="Ceyo Desktop">
+        <Row label={ar ? "صفحة ربط الكمبيوتر" : "Computer pairing page"} sub="computer.ceyo.si" onClick={() => window.open("https://computer.ceyo.si/", "_blank")} right={<Globe size={17} />} />
         <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 1.0.1 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Setup-1.0.1.exe", "_blank")} right={<Monitor size={17} />} />
         <Row label={ar ? "نزّل تطبيق أندرويد" : "Download for Android"} sub="Ceyo 1.7.11 · Android" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/android-v1.7.11/Ceyo-1.7.11-55.apk", "_blank")} right={<Smartphone size={17} />} />
         {pairCode
-          ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it in Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
+          ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في computer.ceyo.si من جوه برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it at computer.ceyo.si inside Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
           : <Row label={ar ? "اربط كمبيوترك" : "Connect your computer"} sub={ar ? "اعمل كود ربط لبرنامج Ceyo Desktop" : "Create a pairing code for Ceyo Desktop"} onClick={makePairCode} right={<Plus size={17} />} />}
         {devices.length === 0
           ? <Row label={ar ? "الكمبيوترات المتصلة" : "Connected computers"} value={ar ? "لا يوجد بعد" : "None yet"} right={<Monitor size={17} />} />

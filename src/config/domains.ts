@@ -5,9 +5,9 @@ import { marketerCodeForHost } from "@/lib/referrals/rules";
  *  Stars payments + Telegram auto-registration exist ONLY there).
  *  ceyo.app also serves the landing (301s public pages to ceyo.si).
  *  Other hosts (preview, localhost) act as the web app. */
-export type Surface = "landing" | "web" | "android" | "telegram" | "api" | "startups";
+export type Surface = "landing" | "web" | "android" | "telegram" | "api" | "startups" | "computer";
 
-export const DOMAINS = { landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si" } as const;
+export const DOMAINS = { landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si", computer: "computer.ceyo.si" } as const;
 
 /** Every host that serves the public landing pages. */
 export const LANDING_HOSTS = ["ceyo.si", "ceyo.app", "matra.ceyo.app"] as const;
@@ -39,6 +39,7 @@ export function surfaceFor(host: string): Surface {
   if (h === DOMAINS.telegram) return "telegram";
   if (h === DOMAINS.api) return "api";
   if (h === DOMAINS.startups) return "startups";
+  if (h === DOMAINS.computer) return "computer";
   return "web";
 }
 
@@ -59,7 +60,7 @@ export function telegramFeaturesAllowed(host: string): boolean {
 /** True on a production Ceyo domain (landing, web, Android or Telegram). */
 export function isProductionHost(host: string): boolean {
   const h = bare(host);
-  return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram || h === DOMAINS.api || h === DOMAINS.startups;
+  return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram || h === DOMAINS.api || h === DOMAINS.startups || h === DOMAINS.computer;
 }
 
 /** True on a phone (Android app shell, mobile browser, or a small touch
@@ -87,6 +88,13 @@ export function landingRedirect(host: string, path: string, search = "", phone =
   if (surfaceFor(host) === "api") {
     if (path === "/" || path === "/developers" || path.startsWith("/v1/") || path === "/v1" || path.startsWith("/api/")) return null;
     return `https://${DOMAINS.api}/`;
+  }
+  // computer.ceyo.si is the dedicated Agent Computer / pairing surface
+  // (Hamza, Dec 22, 2026): the pairing page at "/", sign-in, and the
+  // desktop API only — everything else returns to the pairing page.
+  if (surfaceFor(host) === "computer") {
+    if (path === "/" || path === "/computer" || path.startsWith("/auth") || path.startsWith("/api/")) return null;
+    return `https://${DOMAINS.computer}/`;
   }
   if (surfaceFor(host) === "startups") {
     if (path === "/" || path === "/startups" || path.startsWith("/api/")) return null;
@@ -127,7 +135,7 @@ export function isPublicPath(path: string): boolean {
  *  stay out of search. */
 export function robotsTagFor(host: string, path: string): string | null {
   const surface = surfaceFor(host);
-  if (surface === "android" || surface === "telegram") return "noindex, nofollow";
+  if (surface === "android" || surface === "telegram" || surface === "computer") return "noindex, nofollow";
   if (surface === "web" && isProductionHost(host) && (path === "/" || !PUBLIC_PATHS.test(path))) return "noindex";
   return null;
 }

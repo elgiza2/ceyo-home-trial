@@ -29,11 +29,23 @@ export const newPairingCode = () =>
 export const newDeviceToken = () =>
   `ceyo_desk_${[...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 
+const NOT_SETUP = "Computer pairing is not set up on the server yet.";
 async function admin() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any; // desktop tables not in generated types yet
+  // The project URL is a public value with a bundled fallback
+  // (supabaseServerConfig); only the service-role key must come from the
+  // host env. Building the client here keeps a missing SUPABASE_URL on
+  // Vercel from breaking pairing, and a missing service key surfaces as
+  // a plain "not set up" message instead of raw env-var names in the UI.
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = await import("@/lib/api/supabaseServerConfig");
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("[desktop] SUPABASE_SERVICE_ROLE_KEY/CEYO_SERVICE_ROLE_KEY missing in server env");
+    throw new Error(NOT_SETUP);
+  }
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }) as any; // desktop tables not in generated types yet
 }
-const NOT_SETUP = "Ceyo Desktop is not set up on the server yet (desktop tables missing).";
 function checked(r: any) {
   if (r.error) {
     if (/desktop_(pairing_codes|devices|commands)/.test(r.error.message || "")) throw new Error(NOT_SETUP);

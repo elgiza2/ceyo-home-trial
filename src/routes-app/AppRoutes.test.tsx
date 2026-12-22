@@ -35,7 +35,7 @@ describe("AppRoutes — route tree", () => {
     expect(paths.sort()).toEqual([
       "*", "/",
       "/about", "/auth", "/auth/callback/:provider", "/auth/mfa",
-      "/advisors", "/chat", "/contact", "/cookies", "/docs", "/docs/:slug",
+      "/advisors", "/chat", "/computer", "/contact", "/cookies", "/docs", "/docs/:slug",
       "/g/:username", "/index", "/invite/:token", "/landing", "/library",
       "/library/preview/:id", "/link/whatsapp", "/login", "/oauth/authorize", "/onboarding", "/privacy",
       "/news", "/referral", "/referrals", "/register", "/research", "/reset-password",

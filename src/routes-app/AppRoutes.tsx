@@ -28,6 +28,7 @@ const WelcomeGate = lazy(() => import("@/pages/agent/hub/WelcomeGate").then((m) 
 const CeyoAppsSettings = lazy(() => import("@/pages/ceyo/CeyoAppsSettings"));
 const CeyoSettings = lazy(() => import("@/pages/ceyo/CeyoSettings"));
 const GiftCardsPage = lazy(() => import("@/pages/ceyo/GiftCardsPage"));
+const ComputerPage = lazy(() => import("@/pages/ceyo/ComputerPage"));
 
 const guard = (el: React.ReactNode, guest?: string) => <ProtectedRoute guestEntry={guest}>{el}</ProtectedRoute>;
 const home = <Navigate to="/" replace />;
@@ -44,9 +45,15 @@ export function ChatRedirect() {
 }
 
 /** Ceyo: landing, sign-in, the bot home and settings. Everything else returns home. */
+const isComputerHost = () =>
+  typeof window !== "undefined" && window.location.hostname === "computer.ceyo.si";
+
 export const AppRoutes = (_props: { currentUserId: string | null }) => (
   <>
-    <Route path="/" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
+    {/* computer.ceyo.si is the dedicated Agent Computer / pairing surface;
+        /computer serves the same page on every host. */}
+    <Route path="/" element={isComputerHost() ? <ComputerPage /> : guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
+    <Route path="/computer" element={<ComputerPage />} />
     <Route path="/index" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
     <Route path="/g/:username" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
     <Route path="/welcome" element={<WelcomeGate />} />
