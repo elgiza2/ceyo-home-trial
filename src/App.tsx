@@ -85,14 +85,20 @@ function CallHostBoundary() {
   const { active, mountedKey } = useCalls();
   const [loadError, setLoadError] = useState<Error | null>(null);
   useEffect(() => {
-    // Warm the call screen so the first tap doesn't pay the download.
+    // Warm the call screen so the first tap doesn't pay the download — but
+    // only after the first screen has settled: preloading ~600KB during the
+    // initial mount competed with it on weak CPUs (ANR, Dec 22 2026). The
+    // voice=1/prewarm fast path below still warms immediately.
     // Don't swallow a failure: a stale chunk is the standard one-guard-reload
     // case (the app self-heals before the user taps), anything else is
     // reported so a broken call screen is never invisible.
-    void loadCallHost().catch((error) => {
-      if (isChunkLoadError(error)) recoverFromChunkLoadError(error);
-      else void reportError(error, { source: "call-host-preload" });
-    });
+    const timer = window.setTimeout(() => {
+      void loadCallHost().catch((error) => {
+        if (isChunkLoadError(error)) recoverFromChunkLoadError(error);
+        else void reportError(error, { source: "call-host-preload" });
+      });
+    }, 8000);
+    return () => window.clearTimeout(timer);
   }, []);
   // A mounted screen clears any earlier load error (e.g. the boundary's
   // silent retry recovered); the error card only persists while nothing mounts.

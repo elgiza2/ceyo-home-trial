@@ -1,7 +1,256 @@
-# Ceyo Telegram Contest Mini App
-- Mini app: public/contest/index.html -> ceyo.si/contest (set as bot WebApp URL in BotFather)
-- API: GET/POST /api/contest/state (signed-in Ceyo user; link_telegram validates initData HMAC; claim_ref attributes ?ref= signup)
-- Server: src/lib/ceyo/contest.server.ts (points 1/3/20, prizes 50/30/20 GRAM, leaderboard, awardEvent first_task/plus exactly once)
-- SQL: docs/sql/20261220-contest-referral.sql (apply in Supabase kcrssdgsefhpzoidlhhm)
-- Secret needed: TELEGRAM_CONTEST_BOT_TOKEN (Lovable server secret, from BotFather bot)
-- Remaining wiring: capture ?ref= on landing/signup and POST claim_ref after signup; call awardEvent(userId,'first_task') on first completed task and awardEvent(userId,'plus') on paid Plus; create bot in BotFather + set WebApp URL + announce. Do not announce prize until GRAM wallet balance confirmed.
+# Ceyo
+
+## Current work (Dec 22, 2026)
+
+- First-launch ANR fix (Dec 22, 2026, local only, not published):
+  Run Cloud test of 1.7.11 showed "Ceyo isn't responding" after Get
+  Started. Root causes: HubChat statically imported into AgentHubPage
+  (~2MB deps incl. markdown/KaTeX, AttachMenu, integrations catalogue)
+  so bot-home first paint paid for the chat; `lazyWithRetry` 8s timeout
+  was named ChunkLoadError, so slow-but-healthy loads triggered a full
+  document reload restarting the cold boot; CallHost (~600KB) preloaded
+  during initial mount; People section + realtime mounted during first
+  paint; nextHop forced warm-up at 1.2s idle deadline. Fixes: HubChat
+  lazy (AgentHubPage chunk 224KB → 52.5KB in local build, HubChat
+  172KB separate), timeout 20s and no longer a chunk-load error (no
+  reload on slowness), CallHost preload delayed 8s (voice fast path
+  unchanged), People mounts after idle, nextHop warms AgentHub from
+  /onboarding and waits for real idle. Verified: tsc clean, new
+  lazyWithRetry tests 2/2, vite build succeeds. NOT verified: publish
+  to app.ceyo.si, retest on Run Cloud/real phone, post-sign-in flow.
+
+## Current work (Dec 21, 2026)
+
+- Documents/reports/plan display (Dec 21, 2026, local only, not
+  published): text/markdown reports in the file preview now render
+  formatted (`DocumentText`: dir=auto per block, named link chips
+  instead of raw percent-encoded URLs, headings/lists, normal font)
+  instead of raw monospace that garbled Arabic and markdown brackets;
+  source view toggle kept, code/data files stay raw LTR. Chat answers
+  get dir=auto on paragraphs/items/headings. Preview bar filename is
+  bidi-isolated and back is a clean labelled pill (رجوع/Back, RTL
+  chevron) in both file preview and media lightbox. Plan card no
+  longer renders in chat (internal update_plan tracking unchanged).
+  Report completeness gate: short/unstructured/"no information"
+  report drafts are sent back for real research and a full structured
+  report (summary, sections, verified facts, conclusion, relevant
+  sources) up to twice before saving. Tests: DocumentText +
+  PreviewGlassBar + selfHealing + FormattedAnswer 44/44.
+
+- Egypt EGP 350 / Ceyo by Megsy / Meta Ember audit (Dec 21, 2026, local
+  only, not published): Egypt fixed prices (Plus 350 / Pro 1,050 /
+  Ultra 2,100 EGP monthly, yearly x10) were already correct in
+  `plans.ts`, billing quote, Kashier order/renewal, landing cards+note
+  and Settings plans. Gaps fixed: `/countries/egypt` designs, offers
+  JSON-LD, FAQ and pricing body now use EGP 350 via `plansFor("eg")`
+  (other countries stay USD); Egypt landing intro/FAQ no longer state
+  $20; `llms.txt`/`llms-full.txt` now state Egypt EGP prices and
+  "Ceyo by Megsy"; Arabic trial-discount copy now says 175 EGP instead
+  of 350 in Egypt; gift-card page shows the server EGP quote for
+  Egyptian web buyers. "Ceyo by Megsy" verified in About/company
+  pages, legal About source, Settings About row/footer and
+  delete-account. Meta Ember verified first in `META_MODELS`
+  (`muse-ember-1.1`, then `muse-spark-1.3`); live Ember call and
+  publishing still pending.
+
+- Bots not showing fix (Dec 21, 2026): workspace bootstrap in
+  `src/lib/agentsky/store.ts` is now time-bounded (12s) and retried
+  (3 attempts, growing delay); an empty roster result is retried
+  (session/RLS race after sign-in) and never replaces a previously
+  known/cached roster; a failed refresh with known bots clears the
+  error instead of banner-ing over them; the fresh-window shortcut no
+  longer reuses an empty roster. AgentHub home now shows an explicit
+  "No bots found" state with Reload / Create instead of a silent blank
+  list. Tests: `store.test.ts` + botLooks/HubParts 7/7, tsc clean.
+  Publishing still pending (local worktree; live surfaces unchanged
+  until deployed).
+
+- Meta cheapest-first model chain (Dec 21, 2026, local only, not
+  published): owner asked for the training-data (Contributor) model,
+  cheapest and best; Meta removed `muse-spark-*-contributor` from
+  Model API on Dec 16, 2026 (requests fail), so `META_MODELS` is now
+  `["muse-ember-1.1", "muse-spark-1.3"]` — Ember 1.1 first
+  ($0.07/$0.002 cached/$0.35 per 1M, 1M context, tool calling),
+  Spark 1.3 same-key fallback. Key stays in the `provider_api_keys`
+  pool / `META_API_KEY` env only, never in code. Live Ember call with
+  the owner's key and publishing still pending.
+
+- Email/Google sign-in ANR pass (Dec 21, 2026, local only, web not
+  published; Android shell 1.7.10): removed the unused 4.5s auth-page
+  interval that re-rendered the whole sign-in screen forever, email
+  account-lookup chunk prefetches on idle at the email step instead of
+  on the Continue tap, no framer step transition inside the Android
+  shell, Google id-token exchange bounded at 30s, auth-orbit orb
+  extras (halo/dots/wave/sleep) never paint. Native shell: keyboard
+  visualViewport resizes coalesced to one --ceyo-vh write per frame,
+  auth characters fully static (the generic orb-float cap had
+  re-animated all 8), image MutationObserver skipped on auth screens,
+  offscreen pre-raster off, INJECT once per load, Google sheet
+  cancellation settles immediately (no stacked second sheet/Custom
+  Tab after a cancel), fast Custom-Tab back-out settles cancelled,
+  PKCE callback no longer loads "/" racing the exchange. Auth suites
+  35/35 + tsc clean locally; phone/Run Cloud retest still pending.
+
+- Chat lightness pass (Dec 21, 2026, local only, not published): transcript
+  text materialises lazily instead of re-cleaning the whole reply per
+  streamed chunk (cleanText/payload caches, choice-JSON fast path);
+  HubChat composer/avatars/pinned bar are memoised with stable props so
+  stream frames skip them, per-bubble O(n^2) lookups precomputed, window
+  expansion locked to one step per restore, scroll-follow coalesced to
+  one rAF, LatestButton observer no longer re-subscribes per render;
+  phone blur cap leaks closed (composer 12px, legacy /chat composer 22px,
+  toasts/hub bars 18px, orb state morph) at the existing 8px budget.
+  Relevant suites pass locally (timing assertion flakes only under
+  parallel sibling load); real-phone verification still pending.
+
+- Long-task reliability pass (Dec 21, 2026, local only, not published):
+  final-result delivery hardened end to end — background `deliverFinal`
+  overwrites empty placeholder rows instead of being swallowed, a saved
+  chat final can no longer be replaced/hung by post-save steps
+  (conversation touch, tracked-task close, push all bounded/fail-soft),
+  progress saves are serialized+bounded, reply reclaim and stale-chat
+  recovery claim only the exact heartbeat they saw (no duplicate runs),
+  stale plain-chat replies get a visible interrupted note instead of an
+  empty row, background retry attempts reset after real progress
+  (per-incident), loop poll/cancel/checkpoint/effect-ledger hooks are
+  time-bounded and effectful tools never run unledgered, duplicated
+  O(n^2) block removed from context compaction, team-tick preserves
+  progress across retries with a 96-cycle ceiling, agent-scheduler
+  claims atomically honouring each row's cron and never marks a failed
+  session-create "done", team-orchestrate surfaces save failures.
+
+- Web auth/onboarding silent-failure pass (Dec 21, 2026, local only, not
+  published): Google/provider sign-in has its own submitting state (spinner
+  on the Google button only, email form only disabled) with a 120s ceiling
+  covering the native external-browser return, inline localized
+  timeout/cancel feedback, and bfcache recovery; email/password/OTP and
+  onboarding setup requests are bounded (30s) with inline role=alert
+  errors on every auth surface (intro, OTP/reset extras, desktop, MFA
+  with Retry); unhandled errors/rejections from any page/button now show
+  a throttled toast instead of failing silently (aborts/chunk reloads
+  stay quiet); `agentsky/store.ts` TypeScript errors fixed at the source
+  (`agentApi.sessions()` typed `SessionInfo[]`, cached sessions sanitized).
+
+
+- Ceyo Control v8 (Dec 20, 2026, local package): separate Android companion
+  links via ceyo.si/link (signup first there if signed out, then automatic
+  return), orders come from Ceyo chat through the approval-gated
+  `phone_control` tool and `/api/control/*` queue. Apply
+  `docs/sql/20261220-control-link.sql` in Supabase before live linking works.
+  English UI everywhere.
+
+- Premium/free-limit fix (Dec 19, 2026, local only): paid daily cap is
+  floored at the free cap (Plus sat below free), provider live-status
+  spellings and paid-order spellings reconcile as paid, browser minutes
+  read real entitlement, and `docs/sql/20261219-premium-free-limit-fix.sql`
+  syncs profiles.plan/status at settlement. Not published; SQL not applied.
+
+- Guest entry (Dec 19, 2026, local only): root/pricing Start CTAs go to
+  `/welcome` on the app host instead of straight to signup. First-visit
+  guests see Welcome, then Get Started continues to signup (plan/interval/
+  ref preserved); returning guests who finished Welcome skip to signup;
+  signed-in users go home. Gate: `src/lib/welcomeGate.ts` +
+  `WelcomeGate` shared by both routers.
+
+- Owner clarification: **publishing is on Lovable, but the database and
+  keys are stored in Supabase, not Lovable.** No Lovable secret or Vercel
+  env is the primary store for any service key; host env holds only the
+  Supabase bootstrap (`SUPABASE_URL` / service-role / publishable) and is
+  otherwise fallback only.
+- Supabase pool-first audit done for Composio (`composio`), Keenable
+  (`keenable`), Murf (`murf` + `murf_voice_id`), Future AGI
+  (`futureagi` / `futureagi_secret` / `future_agi_enabled`, still OFF
+  until card approval), the cross-server master key
+  (`ceyo_master_api_key`), and `/auth/shodi` (Quantum-style design +
+  build fixes, carried in the same publish package). Canonical provider
+  mappings live in `src/lib/keys/secrets.server.ts`; the API-site gateway
+  now reads `provider_api_keys` by `status='active'` (it previously
+  filtered on a non-existent `is_active` column, so pool keys never
+  loaded there).
+- Two different Shodi keys, never conflated:
+  1. Ceyo API user key `ceyo_live_…` — hash only in Ceyo Supabase
+     `ceyo_api_keys` (Hamza's row), raw value only in Shodi Apps 1
+     `waneesa_provider_api_keys` provider `ceyo`.
+  2. Cross-server master key — Ceyo `provider_api_keys` provider
+     `ceyo_master_api_key`, same value in Shodi Apps 1
+     `waneesa_provider_api_keys` provider `ceyo_master_api_key`.
+  The Apps 1 plaintext `ceyo_api_keys` table is wrong/noncanonical and
+  must not be used. Contracts: `docs/cross-shodi-master-api.md`,
+  `docs/cross-shodi-auth.md`.
+- Shodi internal key (Dec 18, 2026, Hamza: make an internal key from
+  Ceyo's own database, no api.ceyo.si sign-in): master action
+  `internal_api_key` (master-key only, no user token) mints a
+  `ceyo_live_…` key, stores only its hash in `ceyo_api_keys` under the
+  owner's account (name `Shodi internal`, previous internal keys older
+  than 5 minutes revoked), and returns the raw value once to the Shodi
+  server, which stores it in Apps 1 `waneesa_provider_api_keys`
+  provider `ceyo` and self-provisions whenever that row is missing.
+  Shodi proxy side is deployed live (her-proxy production
+  `dpl_7bEds8WydMcb6SdkjffbaxQ4BmEM`, READY, aliases shodi.ceyo.si +
+  her-proxy.vercel.app); live health still `ceyoConfigured:false`
+  until this Ceyo package is published on Lovable, after which the
+  first health/chat call provisions the key and Ceyo becomes primary.
+- Ceyo API (api.ceyo.si): extract the publish zip to `main`, Lovable
+  publish, point api.ceyo.si DNS to the same project, host-route
+  root -> /developers on the api host only, apply `docs/sql`, key
+  creation via `/developers` (`newApiKey` + `hashKey`, shown once).
+  Real: text Groq/Mistral pool, voice Cartesia+Groq Whisper, image
+  Gemini/Pollinations, video queued job (worker/provider must fill
+  `result_url` before claiming video generation live).
+
+## Verification (local only — nothing here is live yet)
+
+- Dec 21, 2026 Meta model chain: `cerebrasKey.tables.test.ts` 45/45
+  passed (Ember-first chain asserted); `freeProviders.test.ts` 9/10,
+  the 1 failure pre-existing Arabic all-providers-down wording,
+  unrelated. Contributor removal + Ember pricing from Meta's official
+  pricing page (dev.meta.ai, checked Dec 21, 2026). Not published;
+  no live Ember request sent yet.
+
+- Dec 21, 2026 long-task pass: relevant vitest suites 419/420 passed
+  (agentLoop x5, chatTurnClaim, backgroundJobs incl. 3 new delivery
+  tests, backgroundChatRecovery, selfHealing x2, agentPlans, new
+  longTaskDelivery, teamWork, schedulerRunner x2); the 1 failure is
+  pre-existing (agentLoop.test step-exhaustion expects the retired
+  'say "continue"' wording). `npx tsc --noEmit` exit 0. Edge functions
+  syntax-checked only (no Deno locally). Not published; live long task
+  + stream-drop delivery still needs a real-device/live check.
+
+- Dec 21, 2026 auth/onboarding pass: `npx tsc --noEmit` clean (was 2
+  errors in `src/lib/agentsky/store.ts`); targeted vitest suites passed
+  (Google button, MobileAuthIntro, global error feedback, onboarding +
+  gate, MFA, OAuth callback/authorize, invite, reset/change/delete,
+  TwoFactor, authI18n, native googleAuth, chatOrder); `npm run build`
+  succeeded. Not published; live Google sign-in not retested.
+
+
+- Dec 19, 2026 welcome gate: welcomeGate + landing suites 56/56 passed;
+  `npx tsc --noEmit` clean; `npm run build` succeeded. Not published.
+
+- Dec 18, 2026 targeted tests: 11 files / 145 tests passed (secrets
+  provider mappings, providerKey pool+env fallback incl.
+  keenable/murf/futureagi, apiSite gateway pool-first, catalog/master
+  key, Murf, Future AGI off-by-default, Keenable mapping, Composio,
+  config-status).
+- `npx tsc --noEmit` clean; `npm run build` succeeded (auth/shodi route
+  present in the server output).
+- Dec 18, 2026 internal-key round: `masterApi.test.ts` 6/6 passed;
+  Shodi proxy tests 3/3 (pool routing + internal-key
+  self-provisioning mock: mint -> store in Apps 1 -> chat primary
+  `ceyo`, raw value absent from health/chat bodies); her-proxy
+  production deployment READY and live health checked (still
+  `ceyoConfigured:false`, primary groq — Ceyo side not published yet).
+- NOT verified live: GitHub extract, Lovable publish, Supabase key rows
+  (by provider name only, values never in chat/repo), `/auth/shodi` on
+  app.ceyo.si, master `health`/entitlement/agent, and the Shodi proxy
+  reading its Supabase rows. Do not claim any of these until checked on
+  the live surface.
+- Dec 21, 2026 login freeze / missing email button (Android 1.7.5):
+  auth entry no longer clips actions (100dvh+min-height:690+hidden
+  removed), entrance keyframes no longer start at opacity:0, orbit
+  @property travel animation removed (main-thread repaint), /chat+
+  /library prefetch skipped in the native shell. Native shell INJECT
+  carries the same guards so the fix works against the live site.
+  Verified locally only: vitest MobileAuthIntro+GoogleSignInButton
+  9/9, CSS/TSX syntax checks, APK 1.7.6 (50) built+signed. Web side
+  NOT published; device confirmation pending.

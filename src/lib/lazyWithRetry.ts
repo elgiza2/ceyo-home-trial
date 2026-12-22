@@ -1,14 +1,21 @@
 import { lazy, ComponentType } from "react";
 import { recoverFromChunkLoadError } from "@/lib/chunkRecovery";
 
-const LOAD_TIMEOUT_MS = 8_000;
+// 20s, not 8s: on a weak/emulated CPU the timeout budget is spent mostly on
+// parsing+executing the chunk, not the network. An 8s budget fired on healthy
+// loads and the recovery path then reloaded the whole document, restarting
+// the cold boot that was already too slow (first-launch ANR, Dec 22 2026).
+const LOAD_TIMEOUT_MS = 20_000;
 
 function withTimeout<T>(factory: () => Promise<T>, timeoutMs: number): Promise<T> {
   let timer = 0;
   const timeout = new Promise<never>((_, reject) => {
     timer = window.setTimeout(() => {
-      const error = new Error("ChunkLoadError: screen module timed out");
-      error.name = "ChunkLoadError";
+      // A timeout is NOT a chunk-load failure: the module may still arrive.
+      // Naming it ChunkLoadError made recoverFromChunkLoadError reload the
+      // page, which is the most expensive possible response to slowness.
+      const error = new Error("Screen module load timed out");
+      error.name = "ChunkLoadTimeout";
       reject(error);
     }, timeoutMs);
   });

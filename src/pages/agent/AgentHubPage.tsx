@@ -32,7 +32,12 @@ import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
 import { agentApi, type AgentInfo, type SessionInfo } from "@/lib/agentsky/client";
 import { loadWorkspace, useWorkspaceStore, workspace } from "@/lib/agentsky/store";
 import { dedupeById, sessionActivity, sortChatRows, sortSessions } from "@/lib/agentsky/chatOrder";
-import { HubChat } from "./hub/HubChat";
+// HubChat is lazy: it drags markdown/KaTeX, AttachMenu and the integrations
+// catalogue (~2MB of deps) and the chat only opens on a tap. Importing it
+// statically made first paint of the bot home pay for all of it (ANR on
+// weak/emulated CPUs, Dec 22 2026). Content already renders in <Suspense>.
+const loadHubChat = () => import("./hub/HubChat");
+const HubChat = lazyWithRetry(() => loadHubChat().then((m) => ({ default: m.HubChat })));
 import { PermissionPromptQueue, permissionQueueReady } from "@/components/permissions/PermissionPromptSheet";
 import { setBotLook } from "./hub/botLooks";
 import type { AgentFormValue } from "./hub/HubPanels";
@@ -121,8 +126,14 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [appsOpen, setAppsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  // Idle warm-up of likely next hops only (profile + panels), after first paint.
-  useEffect(() => { if (!demo) runOnIdle(() => { void loadBotProfile().catch(() => {}); void loadPanels().catch(() => {}); }, 4000); }, [demo]);
+  // Idle warm-up of likely next hops only (profile + panels + chat), well
+  // after first paint: a 4s forced idle deadline fired while the home list
+  // was still mounting on weak CPUs and competed with it (ANR, Dec 22 2026).
+  useEffect(() => { if (!demo) runOnIdle(() => { void loadHubChat().catch(() => {}); void loadBotProfile().catch(() => {}); void loadPanels().catch(() => {}); }, 15000); }, [demo]);
+  // People section (chunk + realtime channel + thread fetch) mounts after
+  // first paint, not during it.
+  const [peopleReady, setPeopleReady] = useState(false);
+  useEffect(() => { if (!demo) runOnIdle(() => setPeopleReady(true), 8000); }, [demo]);
   useEffect(() => { try { const saved: unknown = JSON.parse(localStorage.getItem("ceyo_hub_collapsed") || "[]"); if (Array.isArray(saved)) setCollapsed(new Set(saved.filter((v): v is string => typeof v === "string"))); } catch { /* optional preference */ } }, []);
   const toggleCategory = (category: string) => setCollapsed((current) => {
     const next = new Set(current);
@@ -475,7 +486,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         ) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
 
         
-        {!demo && <Suspense fallback={null}><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></Suspense>}
+        {!demo && (peopleReady || params.get("people")) && <Suspense fallback={null}><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></Suspense>}
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
 

@@ -27,7 +27,15 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
     match: /^\/auth(\/|$)/,
     hops: [
       () => import("@/pages/agent/AgentHubPage"),
-      () => import("@/pages/ceyo/CeyoSettings"),
+    ],
+  },
+  // Onboarding → Get Started lands on the bot home; warm it while the user
+  // is still typing their name/handle instead of paying the cold load at
+  // the tap (first-launch ANR, Dec 22 2026).
+  {
+    match: /^\/onboarding(\/|$)/,
+    hops: [
+      () => import("@/pages/agent/AgentHubPage"),
     ],
   },
   // Chat → settings and pricing are the two menu exits.
@@ -66,8 +74,10 @@ const done = new Set<string>();
 function whenIdle(fn: () => void): void {
   const ric = (globalThis as { requestIdleCallback?: (cb: () => void, o?: unknown) => void })
     .requestIdleCallback;
-  if (typeof ric === "function") ric(fn, { timeout: 1200 });
-  else setTimeout(fn, 200);
+  // Generous idle deadline: forcing warm-up at 1.2s made it compete with
+  // the current screen's mount on weak CPUs instead of waiting for idle.
+  if (typeof ric === "function") ric(fn, { timeout: 10000 });
+  else setTimeout(fn, 2000);
 }
 
 /**
@@ -99,5 +109,5 @@ export function prefetchNextHop(pathname: string): void {
       .then(() => whenIdle(step));
   };
   // Give the current screen room to finish painting and settle first.
-  window.setTimeout(() => whenIdle(step), 1200);
+  window.setTimeout(() => whenIdle(step), 4000);
 }
