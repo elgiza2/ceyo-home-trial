@@ -4,7 +4,7 @@
  *  (brand, link columns, copyright, SEO panels) stays readable
  *  even with no poster, no video and no painted sky. */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const html = readFileSync("src/components/landing/ceyo-landing.html", "utf8");
 
@@ -19,5 +19,22 @@ describe("landing footer background", () => {
     const mobile = html.split("@media (max-width:760px)")[1]?.split("@media")[0] ?? "";
     expect(mobile).not.toMatch(/\.fscene\{[^}]*background\s*:\s*(transparent|none|var\(--paper\))/);
     expect(mobile).not.toContain(".fscene{background");
+  });
+  it("references only local assets that exist in public/", () => {
+    // The footer video/poster and character webps were referenced but never
+    // shipped in the repo — every local src/href must resolve to a real file.
+    const refs = [...html.matchAll(/(?:src|href|poster)="([^"]+)"/g)].map((m) => m[1]);
+    const local = refs.filter((r) => r.startsWith("/") && !r.startsWith("//"));
+    expect(local.length).toBeGreaterThan(0);
+    for (const ref of local) {
+      const path = ref.split(/[?#]/)[0];
+      if (/\.(?:png|jpe?g|webp|ico|mp4|webm|svg|gif)$/.test(path)) {
+        expect(existsSync(`public${path}`), `${ref} missing from public/`).toBe(true);
+      }
+    }
+    expect(html).not.toContain("/landing/footer/");
+    expect(html).not.toContain("/brand/characters/");
+    expect(html).not.toContain("<video");
+    expect(html).toContain('class="f-poster" src="/brand/sky-hero.webp"');
   });
 });

@@ -100,12 +100,3 @@ export const plansKeyboard = () => ({
     { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
   ]),
 });
-
-
-/** createInvoiceLink body: same Stars invoice without a chat_id. */
-export function starsInvoiceLink(userId: string, tier: Tier, interval: BillingInterval) {
-  const invoice = starsInvoice(0, userId, tier, interval);
-  if (!invoice) return null;
-  const { chat_id: _chatId, ...link } = invoice;
-  return link;
-}

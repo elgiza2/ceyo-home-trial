@@ -83,6 +83,12 @@ describe("LEGAL_DOCS", () => {
     const terms = S("subscription-terms").source;
     expect(terms).toContain("Cancelling — in plain words");
     expect(terms).toContain("Refunds — in plain words");
+    // Honest manual path: no automatic refund is claimed, requests go
+    // by email to hello@ceyo.si with receipt details.
+    expect(terms).toContain("no automatic refund and no in-app refund button");
+    expect(terms).toContain("reviewed manually by email");
+    expect(terms).toContain("does not guarantee a refund");
+    expect(terms).toContain("receipt or transaction reference");
     expect(terms).toContain("does **not** cancel a renewing subscription");
     expect(terms).toContain("not on Google Play");
   });

@@ -797,3 +797,9 @@
   ceyo.si/pricing checked Dec 22 21:02 Cairo still serves the older
   separate-computer copy, so extraction/deployment of the 100% package
   was not yet live. Verified: guides/landing/compare suites 112/112.
+
+## Round Dec 22 late night (templates/contest/landing/quality gates)
+- Welcome email: removed separate-computer claim, guard test bans 1,000+ apps/wallet/3-day/token claims; llms states 195 country pages, 22 indexable markets, rest noindex.
+- Contest closed honestly (410 API, noindex page, robots disallow); tiktok-purchase Edge Function now requires authenticated user + MFA gate, identity from verified record only; refund terms state manual review via hello@ceyo.si, no automatic refund.
+- Landing footer dead video/poster and missing character assets replaced with existing assets; computer.ceyo.si settings row disabled "coming soon" until DNS; download buttons aria-label mismatch fixed (axe).
+- Quality gates activated: Playwright+axe e2e (25/26 before aria fix), lint:e2e green, full lint completes with pre-existing prettier/any debt; Android version unified 1.7.13/57.

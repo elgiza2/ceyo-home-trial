@@ -1,15 +1,14 @@
 /**
- * Ceyo Telegram contest: share Ceyo, win GRAM.
- * Points only on real outcomes: confirmed signup = 1, first real task = 3,
- * paid Plus = 20. Self-referral impossible (DB check + code guard),
- * one referrer per referred user (PK), flagged rows score 0.
- * Tables: contest_participants / contest_referrals
- * (docs/sql/20261220-contest-referral.sql), service-role only.
- * Telegram identity is proven by validating WebApp initData HMAC with the
- * bot token (env TELEGRAM_CONTEST_BOT_TOKEN, server secret, never shipped).
+ * CLOSED contest data helpers — retained only so historical
+ * contest_participants / contest_referrals rows stay readable.
+ * Owner decision: the contest is closed and launch comes first.
+ * /api/contest/state fails closed with 410 and public/contest is a
+ * closed notice, so nothing here is reachable by users, no new
+ * participants or referrals are accepted, and no prizes are offered
+ * or promised anywhere. Do not re-expose this without funded prizes
+ * and published rules.
  */
 export const POINTS = { signup: 1, firstTask: 3, plus: 20 } as const;
-export const PRIZES_GRAM = [50, 30, 20] as const;
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -112,7 +111,6 @@ export async function contestState(userId: string) {
     signups: (mine ?? []).filter((r: any) => !r.flagged).length,
     points: scoreRows(mine ?? []),
     rank: rank || null,
-    prizesGram: PRIZES_GRAM,
     leaderboard: board.slice(0, 10).map((b, i) => ({
       rank: i + 1,
       name: names.get(b.uid) ? `@${names.get(b.uid)}` : "Ceyo user",

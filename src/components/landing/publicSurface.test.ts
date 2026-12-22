@@ -18,6 +18,13 @@ describe("llms.txt / llms-full.txt (AI-facing public copy)", () => {
     expect(t).toMatch(/7-day free Plus trial with no card/);
     expect(t).toContain("https://ceyo.si/guides");
     expect(t).toContain("https://ceyo.si/pricing");
+    // Country numbers must match the code: 195 country pages
+    // (COUNTRY_PAGES), only 22 curated markets indexable
+    // (INDEXABLE_COUNTRY_CODES); the rest are noindex / out of sitemap.
+    expect(t).toContain("195 country pages");
+    expect(t).toContain("22 curated markets are indexable");
+    expect(t).toContain("noindex");
+    expect(t).not.toContain("pages for 22 markets");
     expect(t).not.toMatch(/3-day|three-day|1,000\+|own (cloud )?computer|separate computer|phone calls?|video calls?|crypto wallet|App Store/i);
     expect(t).not.toMatch(/\d[\d,]*\s*tokens/i);
     // No duplicated platform sentence back to back (intro + FAQ may each mention it once).

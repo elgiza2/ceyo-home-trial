@@ -17,3 +17,8 @@ Canonical Android source: `~/workspace/ceyo-android/`
 - The Capacitor copy's manifest in ceyo-android is older (broader
   permissions, Dec 14) than the canonical lean manifest; build from
   app-gradle/native-apk, not from that copy, until it is re-synced.
+- Version (22 Dec 2026): `app/build.gradle` here is synced to the latest
+  known source, **1.7.13 / versionCode 57** (`ceyo-android/app-gradle`),
+  up from the stale 1.3.1 / 14. Last shipped APK was 1.7.11 / 55.
+  `capacitor.config.ts` carries no version. No APK was built from this
+  worktree for the sync — it cannot build one (see above).

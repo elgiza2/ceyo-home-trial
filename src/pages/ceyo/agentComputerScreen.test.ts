@@ -22,4 +22,12 @@ describe("agent computer settings screen (direction 3)", () => {
   it("has no dots, badges or skills section", () => {
     expect(computer).not.toMatch(/badge|skill/i);
   });
+  it("shows computer.ceyo.si as coming soon, never a dead link", () => {
+    // No DNS for computer.ceyo.si yet: the row must say so and open nothing,
+    // while the pairing feature (code, devices, permissions) stays in place.
+    expect(computer).not.toContain('window.open("https://computer.ceyo.si');
+    expect(computer).toContain("Coming soon");
+    expect(computer).toContain("قريبًا");
+    expect(computer).toMatch(/Computer pairing page"[^>]*disabled/);
+  });
 });

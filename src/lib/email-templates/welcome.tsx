@@ -18,7 +18,7 @@ export const WelcomeEmail = ({ name }: WelcomeProps) => {
       <Eyebrow center>Much more than an AI agent</Eyebrow>
       <Title center size={72}>Ceyo</Title>
       <Lead center>
-        {name ? `Welcome, ${name}. ` : 'Welcome. '}Build a whole team of bots. Each one has its own computer and works on its own job, from marketing and coding to making and editing images and videos, so complete projects get done while you get on with your day.
+        {name ? `Welcome, ${name}. ` : 'Welcome. '}Build a whole team of bots. Each one works on its own job in a cloud workspace, from marketing and coding to making and editing images and videos, so complete projects get done while you get on with your day.
       </Lead>
       <Section style={{ textAlign: 'center', margin: '28px 0 0' }}>
         <Pill href={APP_URL}>Start with Ceyo</Pill>
@@ -30,7 +30,7 @@ export const WelcomeEmail = ({ name }: WelcomeProps) => {
         <Row>
           {[
             ['Free plan', 'No card needed'],
-            ['Every bot', 'Its own computer'],
+            ['Every bot', 'A cloud workspace'],
             ['Connects to', 'Apps you approve'],
           ].map(([k, v]) => (
             <Column key={k} style={{ paddingTop: 18, verticalAlign: 'top', width: '33%' }}>

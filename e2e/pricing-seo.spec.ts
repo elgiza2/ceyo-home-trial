@@ -36,10 +36,13 @@ test("SEO metadata: title, canonical host, hreflang, JSON-LD parses", async ({
   for (const path of ["/", "/pricing"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveTitle(/Ceyo/i);
-    const canonical = await page
-      .locator('link[rel="canonical"]')
-      .first()
-      .getAttribute("href");
+    // count() first: getAttribute() on a missing canonical waits out the
+    // whole test timeout (observed 22 Dec 2026 — no canonical on the local
+    // dev render, test hung 60s instead of reporting).
+    const canonicalLocator = page.locator('link[rel="canonical"]').first();
+    const canonical = (await canonicalLocator.count())
+      ? await canonicalLocator.getAttribute("href")
+      : null;
     if (canonical) {
       // Canonical always points at ceyo.si in production; localhost in dev.
       expect(canonical).toMatch(
@@ -68,7 +71,8 @@ test("robots + sitemap: page URLs only, 22 countries, no .svg, no duplicates", a
   expect(new Set(locs).size).toBe(locs.length);
   for (const loc of locs) {
     expect(loc).not.toMatch(/\.(svg|png|jpe?g|webp|gif|ico)$/i);
-    expect(loc).not.toContain("lovable");
+    // Host leak only: /compare/lovable is a legitimate competitor slug.
+    expect(loc).not.toContain("lovable.app");
   }
   const countries = locs.filter((l) => l.includes("/countries/"));
   expect(countries).toHaveLength(22);

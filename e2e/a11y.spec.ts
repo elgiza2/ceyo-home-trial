@@ -1,26 +1,29 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
-/** Accessibility gate: axe serious/critical = fail (when @axe-core/playwright
- *  is installed, as in CI), plus keyboard focus visibility which axe cannot
- *  judge. */
+/** Accessibility gate: axe serious/critical = fail, plus keyboard focus
+ *  visibility which axe cannot judge. @axe-core/playwright is a pinned
+ *  devDependency (22 Dec 2026) — imported directly so a missing install
+ *  fails loudly instead of silently skipping the gate. */
 test("home + pricing + auth: no serious/critical axe violations", async ({
   page,
 }) => {
-  let AxeBuilder: typeof import("@axe-core/playwright").default;
-  try {
-    AxeBuilder = (await import("@axe-core/playwright")).default;
-  } catch {
-    test.skip(true, "@axe-core/playwright not installed (CI installs it)");
-    return;
-  }
+  // Collect every path before asserting, with the offending node, so one
+  // run reports the full fix list instead of stopping at the first page.
+  const bad: string[] = [];
   for (const path of ["/", "/pricing", "/auth"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     const { violations } = await new AxeBuilder({ page }).analyze();
-    const bad = violations.filter(
-      (v) => v.impact === "serious" || v.impact === "critical",
-    );
-    expect(bad.map((v) => `${path}: ${v.id} (${v.impact})`)).toEqual([]);
+    for (const v of violations.filter(
+      (x) => x.impact === "serious" || x.impact === "critical",
+    )) {
+      for (const node of v.nodes)
+        bad.push(
+          `${path}: ${v.id} (${v.impact}) at ${node.target.join(" ")} :: ${node.html.slice(0, 160)}`,
+        );
+    }
   }
+  expect(bad).toEqual([]);
 });
 
 test("keyboard focus is visible on interactive elements", async ({ page }) => {

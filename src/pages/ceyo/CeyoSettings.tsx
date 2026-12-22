@@ -996,11 +996,12 @@ function Computer({ nav }: { nav: Nav }) {
         </div>
       </section>
       <Group title="Ceyo Desktop">
-        <Row label={ar ? "صفحة ربط الكمبيوتر" : "Computer pairing page"} sub="computer.ceyo.si" onClick={() => window.open("https://computer.ceyo.si/", "_blank")} right={<Globe size={17} />} />
+        {/* computer.ceyo.si has no DNS yet — honest coming-soon row instead of a dead link; the pairing feature itself stays. */}
+        <Row label={ar ? "صفحة ربط الكمبيوتر" : "Computer pairing page"} sub={ar ? "computer.ceyo.si — قريبًا، لسه مش متاح" : "computer.ceyo.si — coming soon, not available yet"} value={ar ? "قريبًا" : "Coming soon"} disabled right={<Globe size={17} />} />
         <Row label={ar ? "نزّل تطبيق ويندوز" : "Download for Windows"} sub="Ceyo Desktop 1.0.1 · Windows 10/11" onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/v1.0.1/Ceyo-Setup-1.0.1.exe", "_blank", "noopener")} right={<Monitor size={17} />} />
         <Row label={ar ? "نزّل تطبيق أندرويد" : "Download for Android"} sub={ar ? "Ceyo 1.7.11 · أندرويد · مش على Google Play لسه" : "Ceyo 1.7.11 · Android · not on Google Play yet"} onClick={() => window.open("https://github.com/elgiza2/ceyo-downloads/releases/download/android-v1.7.11/Ceyo-1.7.11-55.apk", "_blank", "noopener")} right={<Smartphone size={17} />} />
         {pairCode
-          ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله في computer.ceyo.si من جوه برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it at computer.ceyo.si inside Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
+          ? <Row label={ar ? "كود الربط" : "Pairing code"} value={pairCode} sub={ar ? "صالح 10 دقايق — دخّله من جوه برنامج Ceyo Desktop على كمبيوترك" : "Valid 10 minutes — enter it inside Ceyo Desktop on your computer"} onClick={copyPairCode} right={<Copy size={17} />} />
           : <Row label={ar ? "اربط كمبيوترك" : "Connect your computer"} sub={ar ? "اعمل كود ربط لبرنامج Ceyo Desktop" : "Create a pairing code for Ceyo Desktop"} onClick={makePairCode} right={<Plus size={17} />} />}
         {devices.length === 0
           ? <Row label={ar ? "الكمبيوترات المتصلة" : "Connected computers"} value={ar ? "لا يوجد بعد" : "None yet"} right={<Monitor size={17} />} />

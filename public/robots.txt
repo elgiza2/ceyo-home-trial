@@ -18,6 +18,7 @@ Disallow: /reset-password
 Disallow: /*?*token=
 Disallow: /*?*code=
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 
 # AI answer engines are welcome on public content
@@ -37,6 +38,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -57,6 +59,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -77,6 +80,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -97,6 +101,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -117,6 +122,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -137,6 +143,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -157,6 +164,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -177,6 +185,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -197,6 +206,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -217,6 +227,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -237,6 +248,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -257,6 +269,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -277,6 +290,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -297,6 +311,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -317,6 +332,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -337,6 +353,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -357,6 +374,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
@@ -377,6 +395,7 @@ Disallow: /slides/file-preview/
 Disallow: /research/preview/
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /contest/
 Disallow: /v1/
 Disallow: /*?*token=
 Disallow: /*?*code=
