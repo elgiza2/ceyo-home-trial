@@ -23,7 +23,10 @@ describe("distinct full pages",()=>{
    const html=guidePage(p,"https://ceyo.si");
    expect(html).toContain("/brand/ceyo-char.webp");
    expect(html).toContain(guideImagePath(p));
-   expect(html).toContain('property="og:image" content="https://ceyo.si'+guideImagePath(p)+'"');
+   // OG/LD image is the raster social image, never the .svg poster.
+   expect(html).toContain('property="og:image" content="https://ceyo.si/og-image.jpg"');
+   expect(html).not.toContain('property="og:image" content="https://ceyo.si'+guideImagePath(p)+'"');
+   expect(html).toContain('property="og:image:alt"');
    expect(strip(html).split(" ").length).toBeGreaterThanOrEqual(900);
   }
  });

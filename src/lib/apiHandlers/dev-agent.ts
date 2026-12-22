@@ -16,6 +16,8 @@ export default async function handler(req: Request): Promise<Response> {
   }
   const guard = await guardApiRequest(req, "dev-agent");
   if (!guard.ok) return guardResponse(guard, cors);
+  try { await (await import("@/lib/ceyo/usage.server")).chargeUsage(guard.userId!, "dev-agent:" + crypto.randomUUID()); }
+  catch (e) { return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Usage unavailable" }), { status: 402, headers: cors }); }
   try {
     const payload = (await req.json().catch(() => null)) as DevAgentPayload | null;
     const result = await handleDevAgent(payload);

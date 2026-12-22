@@ -251,7 +251,7 @@ async function readPaidOrders(db: SupabaseClient<any, any, any>, userId: string)
   for (const o of res.data as Record<string, unknown>[]) {
     if (!PAID_ORDER_STATUSES.has(String(o.status ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_"))) continue;
     if (String(o.purpose ?? "subscription").toLowerCase() === "gift") continue;
-    const paidAt = periodEndMs((o.updated_at ?? o.created_at) as string | null);
+    const paidAt = periodEndMs((o.created_at ?? o.updated_at) as string | null); // created_at: a later row update must not extend entitlement
     if (paidAt === null) continue;
     const days = String(o.interval ?? "").toLowerCase().startsWith("year") ? 373 : 38;
     const end = paidAt + days * 86_400_000;

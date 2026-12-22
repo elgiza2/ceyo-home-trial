@@ -58,14 +58,15 @@ const deviceCache = new Map<string, { id: string; name: string; at: number }>();
 
 /** In-memory attempt throttle (per key bucket passed in). */
 const attempts = new Map<string, { count: number; resetAt: number }>();
-export function controlRateLimited(key: string, now = Date.now()): boolean {
+export function controlRateLimited(key: string, now = Date.now(), limit = 20): boolean {
   const entry = attempts.get(key);
   if (!entry || entry.resetAt < now) {
     attempts.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    if (attempts.size > 5000) for (const [k, v] of attempts) if (v.resetAt < now) attempts.delete(k);
     return false;
   }
   entry.count += 1;
-  return entry.count > 20;
+  return entry.count > limit;
 }
 
 /** Phone starts linking. Returns the code to show/open and the claim secret. */
@@ -86,6 +87,10 @@ export async function startPairing(input: { deviceName?: string }, rateKey: stri
 
 /** Signed-in user approves the phone on ceyo.si/link. */
 export async function approvePairing(userId: string, code: string) {
+  // 6-digit codes are guessable: cap approvals per account and globally.
+  if (controlRateLimited(`approve:${userId}`, Date.now(), 10) || controlRateLimited("approve:global", Date.now(), 200)) {
+    throw new Error("Too many link attempts. Wait a few minutes.");
+  }
   const db = await admin();
   const codeHash = await sha256Hex(code.replace(/[-\\s]/g, ""));
   const row = checked(await db.from("control_pairings").select("code_hash,device_name")

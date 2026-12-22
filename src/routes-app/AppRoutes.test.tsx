@@ -34,7 +34,7 @@ describe("AppRoutes — route tree", () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths.sort()).toEqual([
       "*", "/",
-      "/about", "/auth", "/auth/callback/:provider", "/auth/mfa",
+      "/about", "/agents", "/auth", "/auth/callback/:provider", "/auth/mfa",
       "/advisors", "/chat", "/computer", "/contact", "/cookies", "/docs", "/docs/:slug",
       "/g/:username", "/index", "/invite/:token", "/landing", "/library",
       "/library/preview/:id", "/link/whatsapp", "/login", "/oauth/authorize", "/onboarding", "/privacy",
@@ -44,7 +44,7 @@ describe("AppRoutes — route tree", () => {
       "/settings/apps/category/:slug", "/settings/change-email",
       "/settings/change-password", "/settings/delete-account", "/settings/gift-cards",
       "/settings/two-factor", "/signin", "/signup",
-      "/subscription-terms", "/terms", "/welcome",
+      "/subscription-terms", "/terms", "/wallet", "/welcome",
     ].sort());
   });
 
@@ -56,6 +56,8 @@ describe("AppRoutes — route tree", () => {
   it.each([
     ["/referrals", "/settings/referrals"],
     ["/referral", "/settings/referrals"],
+    ["/agents", "/"],
+    ["/wallet", "/settings/plans"],
     ["*", "/"],
     ["/welcome", undefined],
   ])("redirects %s", (path, to) => {

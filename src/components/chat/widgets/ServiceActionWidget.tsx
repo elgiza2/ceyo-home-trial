@@ -113,7 +113,7 @@ export default function ServiceActionWidget({
             >
               Full details
             </WidgetButton>
-            {data.url && (
+            {data.url && /^https:\/\//i.test(data.url) && (
               <WidgetButton onClick={() => window.open(data.url, "_blank", "noopener")}>Open in {data.service}</WidgetButton>
             )}
             <WidgetButton onClick={() => onSend(`Run that ${data.service} action again.`)}>Run again</WidgetButton>

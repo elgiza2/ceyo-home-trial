@@ -54,14 +54,21 @@ export default function ComputerPage() {
 
   useEffect(() => {
     void loadDesk();
+    let unsub: (() => void) | undefined;
     void (async () => {
       try {
         const { supabase } = await import("@/integrations/supabase/client");
         const { data } = await supabase.auth.getSession();
         setSignedIn(!!data.session);
         if (data.session) void loadDevices();
+        const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+          setSignedIn(!!session);
+          if (session) void loadDevices();
+        });
+        unsub = () => sub.subscription.unsubscribe();
       } catch { setSignedIn(false); }
     })();
+    return () => unsub?.();
   }, [loadDesk, loadDevices]);
 
   const connect = async () => {
@@ -136,7 +143,7 @@ export default function ComputerPage() {
             : "Your bots work on your computer and the web inside the app — apps, screenshots, mouse, keyboard, opening sites — all under Allow / Ask / Deny permissions."}
         </p>
 
-        {note && <div style={{ ...S.note, ...(note.ok ? S.noteOk : S.noteBad) }}>{note.text}</div>}
+        {note && <div role={note.ok ? "status" : "alert"} style={{ ...S.note, ...(note.ok ? S.noteOk : S.noteBad) }}>{note.text}</div>}
 
         <section style={S.card} aria-label={ar ? "إدخال كود الربط" : "Enter pairing code"}>
           <h2 style={S.h2}>
@@ -148,7 +155,13 @@ export default function ComputerPage() {
             <>
               <p style={S.p}>{desk?.deviceName} · Ceyo Desktop {desk?.version}</p>
               <button type="button" style={S.ghost} disabled={!!busy}
-                onClick={async () => { await desktopBridge()?.unpair(); void loadDesk(); }}>
+                onClick={async () => {
+                  if (busy || !window.confirm(ar ? "تفصل الكمبيوتر ده؟ بوتاتك مش هتقدر تشتغل عليه لحد ما تربطه تاني." : "Disconnect this computer? Your bots will not be able to work on it until you reconnect.")) return;
+                  setBusy("unpair"); setNote(null);
+                  try { await desktopBridge()?.unpair(); void loadDesk(); void loadDevices(); }
+                  catch (e) { setNote({ ok: false, text: friendly(e, ar) }); }
+                  finally { setBusy(null); }
+                }}>
                 {ar ? "افصل هذا الكمبيوتر" : "Disconnect this computer"}
               </button>
             </>
@@ -253,11 +266,11 @@ const S: Record<string, React.CSSProperties> = {
   h2: { margin: 0, fontSize: 20, fontWeight: 650 },
   p: { margin: 0, fontSize: 15, lineHeight: 1.6, color: "#d6d3d1" },
   codeRow: { display: "flex", gap: 12, flexWrap: "wrap" },
-  codeInput: { flex: "1 1 200px", fontSize: 28, letterSpacing: ".35em", textAlign: "center", padding: "14px 16px", borderRadius: 12, border: "1px solid #3f3f46", background: "#0a0a0c", color: "#fff", outline: "none" },
+  codeInput: { flex: "1 1 200px", fontSize: 28, letterSpacing: ".35em", textAlign: "center", padding: "14px 16px", borderRadius: 12, border: "1px solid #3f3f46", background: "#0a0a0c", color: "#fff", outlineOffset: 2 },
   primary: { fontSize: 16, fontWeight: 650, padding: "14px 28px", borderRadius: 999, border: "none", background: "linear-gradient(135deg,#f43f2e,#f97316)", color: "#fff", cursor: "pointer", textAlign: "center" },
   ghost: { fontSize: 15, fontWeight: 600, padding: "10px 20px", borderRadius: 999, border: "1px solid #3f3f46", background: "transparent", color: "#f5f5f4", cursor: "pointer", alignSelf: "flex-start" },
   linkBtn: { textDecoration: "none", alignSelf: "flex-start", display: "inline-block" },
-  bigCode: { fontSize: 44, fontWeight: 750, letterSpacing: ".3em", textAlign: "center", padding: "10px 0" },
+  bigCode: { fontSize: "clamp(28px, 10vw, 44px)", fontWeight: 750, letterSpacing: ".3em", textAlign: "center", padding: "10px 0" },
   note: { borderRadius: 12, padding: "14px 18px", fontSize: 15, lineHeight: 1.6 },
   noteOk: { background: "#052e16", border: "1px solid #166534", color: "#bbf7d0" },
   noteBad: { background: "#2a0a0a", border: "1px solid #7f1d1d", color: "#fecaca" },

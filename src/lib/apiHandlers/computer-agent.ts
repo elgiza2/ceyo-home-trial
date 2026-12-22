@@ -13,6 +13,8 @@ export default async function handler(req: Request): Promise<Response> {
   }
   const guard = await guardApiRequest(req, "computer-agent");
   if (!guard.ok) return guardResponse(guard, headers);
+  try { await (await import("@/lib/ceyo/usage.server")).chargeUsage(guard.userId!, "computer-agent:" + crypto.randomUUID()); }
+  catch (e) { return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Usage unavailable" }), { status: 402, headers }); }
   const payload = (await req.json().catch(() => null)) as ComputerPayload | null;
   const result = await handleComputerAgent(payload);
   return new Response(JSON.stringify(result.body), { status: result.status, headers });

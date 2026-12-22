@@ -28,7 +28,7 @@ async function playToken() {
 type PlaySub = {
   subscriptionState?: string;
   acknowledgementState?: string;
-  lineItems?: { productId?: string }[];
+  lineItems?: { productId?: string; expiryTime?: string; latestSuccessfulOrderId?: string }[];
   externalAccountIdentifiers?: { obfuscatedExternalAccountId?: string };
 };
 
@@ -51,11 +51,17 @@ async function verifyAndSettle(userId: string, purchaseToken: string, expected?:
   if (!res.ok) throw new Error("Purchase could not be verified");
   const sub = (await res.json()) as PlaySub;
   const active = sub.subscriptionState === "SUBSCRIPTION_STATE_ACTIVE" || sub.subscriptionState === "SUBSCRIPTION_STATE_IN_GRACE_PERIOD";
-  const productId = (sub.lineItems ?? []).map((l) => l.productId ?? "").find((id) => (expected ? id === playProductId(expected.tier, expected.interval) : PLAN_OF(id) !== null));
+  const line = (sub.lineItems ?? []).find((l) => (expected ? l.productId === playProductId(expected.tier, expected.interval) : PLAN_OF(l.productId ?? "") !== null));
+  const productId = line?.productId ?? "";
   const plan = productId ? PLAN_OF(productId) : null;
-  if (!active || !productId || !plan || sub.externalAccountIdentifiers?.obfuscatedExternalAccountId !== userId) throw new Error("Purchase could not be verified");
+  const expiryMs = line?.expiryTime ? Date.parse(line.expiryTime) : NaN;
+  if (!active || !productId || !plan || sub.externalAccountIdentifiers?.obfuscatedExternalAccountId !== userId
+    || (Number.isFinite(expiryMs) && expiryMs <= Date.now())) throw new Error("Purchase could not be verified");
   if (sub.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") await acknowledge(pkg, token, productId, purchaseToken);
-  const orderId = `play_${(await sha(purchaseToken)).slice(0, 40)}`;
+  // One order per Play billing period: the token is stable across renewals,
+  // so keying on it alone would swallow every renewal after the first.
+  const periodKey = line?.latestSuccessfulOrderId || line?.expiryTime || purchaseToken;
+  const orderId = `play_${(await sha(`${purchaseToken}:${periodKey}`)).slice(0, 40)}`;
   const created = await db().from("payment_orders").upsert({ id: orderId, user_id: userId, tier: plan.tier, interval: plan.interval, amount: priceOf(plan.tier, plan.interval), currency: "USD", provider: "google_play" }, { onConflict: "id", ignoreDuplicates: true });
   if (created.error) throw new Error("Purchase could not be recorded");
   const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: orderId });

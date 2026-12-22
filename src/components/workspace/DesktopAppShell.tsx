@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, MessageSquare, Library, Grid2x2Plus, Wallet, Settings, Star, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Bot, MessageSquare, Library, Grid2x2Plus, Settings, Star, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,6 @@ const destinations = [
   { label: 'Chat', path: '/chat', icon: MessageSquare },
   { label: 'Library', path: '/library', icon: Library },
   { label: 'Integrations', path: '/settings/apps', icon: Grid2x2Plus },
-  { label: 'Wallet', path: '/wallet', icon: Wallet },
   { label: 'Plans', path: '/settings/plans', icon: Star },
   { label: 'Settings', path: '/settings', icon: Settings },
 ];
@@ -20,7 +19,7 @@ const destinations = [
 /** One account and existing routes; desktop adds navigation, never duplicate screens. */
 /** Signed-in app surfaces get the separate desktop design; landing,
  *  marketing, legal, auth and onboarding keep their own pages. */
-const DESKTOP_APP_PREFIXES = ['/chat', '/library', '/settings', '/wallet', '/usage', '/profile', '/bots', '/people', '/groups'];
+const DESKTOP_APP_PREFIXES = ['/chat', '/library', '/settings', '/usage', '/profile', '/bots', '/people', '/groups'];
 export function isDesktopAppRoute(pathname: string): boolean {
   if (pathname === '/' || pathname === '/index') return true;
   return DESKTOP_APP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

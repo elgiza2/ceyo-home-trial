@@ -3,7 +3,7 @@ import { liveStreamReady, safeVisibleLength } from "./liveStream";
 import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
 import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
-import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerFetchTimeoutMs, retryBackoffMs } from "./providerFailover";
+import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerAttemptTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { traceAgentStep, reportProvidersDown } from "@/lib/observability/server.server";
 import { replyLanguageInstruction } from "./replyLanguage";
@@ -513,7 +513,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // whole 240s call budget before the last-resort lanes are reached.
     const remainingMs = CEREBRAS_CALL_MAX_MS - (Date.now() - callStartedAt);
     const untriedCount = keys.length - triedKeyIdx.size;
-    const attemptMs = Math.max(8_000, Math.min(providerFetchTimeoutMs(providerName, streaming), Math.floor(remainingMs / (untriedCount + 1)) || 8_000));
+    const attemptMs = providerAttemptTimeoutMs(providerName, streaming, remainingMs, untriedCount);
     const fetchCtl = fetchSignal(signal, attemptMs);
     try {
       res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: variantBody(providerName, compat, coarena, coarena ? models[modelCursor] : cerebrasChain[cerebrasModelCursor]) });
@@ -523,8 +523,9 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
       // key's breaker (short cooldown), try the next model/key/provider in
       // the same request, then bounded whole-pool rounds with jitter.
       if (signal.aborted) throw error;
-      lastStatus = 0;
-      if (typeof key !== "string") void markCerebrasFailure(key, 503, "network").catch(() => {});
+      const localTimeout = fetchCtl.signal.aborted;
+      lastStatus = localTimeout ? 408 : 0;
+      if (typeof key !== "string") void markCerebrasFailure(key, localTimeout ? 408 : 0, localTimeout ? "local_timeout" : "network").catch(() => {});
       // Network failure / first-byte timeout is provider-shaped: the next
       // model on the same hung provider only adds another timeout. Rotate
       // straight to the next candidate.
@@ -1275,7 +1276,9 @@ async function runLoopCore(
   const tokenMeter = createTokenMeter(lastUserText);
   const totalSteps = () => (resume?.stepsUsed ?? 0) + stepsThisSlice;
   const checkpointNow = (): LoopCheckpoint => buildLoopCheckpoint({ messages, plan, stepsUsed: totalSteps(), toolsUsed, verified, answer, toolLedger });
+  let attachProducedFiles = false;
   const doneOutcome = (text: string, keepProgress = false): LoopSliceOutcome => {
+    if (!keepProgress) attachProducedFiles = true;
     let final = text;
     if (!keepProgress) {
       for (const progress of progressTexts) {
@@ -2385,7 +2388,7 @@ async function runLoopCore(
     // used to leave the session spinning after the answer had already arrived.
     await promiseTimeout(browser?.close() ?? Promise.resolve(), 10_000, "browser close timed out").catch(() => {});
     // Every file the agent made this run reaches the chat, even if it forgot export_file.
-    if (opts.usageOwner && !signal.aborted) await attachNewFiles(computer, opts.usageOwner, opts.botId, startedAt, emit).catch(() => undefined);
+    if (attachProducedFiles && opts.usageOwner && !signal.aborted) await promiseTimeout(attachNewFiles(computer, opts.usageOwner, opts.botId, startedAt, emit), 10_000, "file attach timed out").catch(() => undefined);
     await promiseTimeout(computer.close(), 10_000, "computer close timed out").catch(() => {});
   }
 }
@@ -2396,7 +2399,8 @@ async function attachNewFiles(computer: Computer, owner: string, botId: string |
   if (!out.ok) return;
   const done = exportedPaths.get(computer) ?? new Set<string>();
   const MIME: Record<string, string> = { pdf: "application/pdf", csv: "text/csv", txt: "text/plain", md: "text/markdown", json: "application/json", html: "text/html", py: "text/x-python", js: "text/javascript", ts: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", mp3: "audio/mpeg", wav: "audio/wav", zip: "application/zip", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
-  const files = out.output.split("\n").map((l) => l.trim()).filter((p) => p.startsWith("/home/user/") && !done.has(p) && MIME[p.split(".").pop()!.toLowerCase()]).slice(0, 6);
+  const sensitiveName = /(^|[/._-])(env|credentials?|secrets?|tokens?|passwords?|passwd|private|api[-_]?key|auth|cookies?|session)([/._-]|$)/i;
+  const files = out.output.split("\n").map((l) => l.trim()).filter((p) => p.startsWith("/home/user/") && !done.has(p) && !sensitiveName.test(p) && MIME[p.split(".").pop()!.toLowerCase()]).slice(0, 6);
   for (const path of files) {
     const name = path.split("/").pop()!;
     try {

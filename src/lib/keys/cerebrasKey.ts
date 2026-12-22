@@ -102,17 +102,27 @@ export const FREE_PROVIDERS = [
   { name: "sambanova", url: "https://api.sambanova.ai/v1/chat/completions", env: "SAMBANOVA_API_KEY", models: ["Meta-Llama-3.3-70B-Instruct"] },
   { name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", env: "NVIDIA_API_KEY", models: ["meta/llama-3.3-70b-instruct"] },
   { name: "huggingface", url: "https://router.huggingface.co/v1/chat/completions", env: "HUGGINGFACE_API_KEY", models: ["meta-llama/Llama-3.3-70B-Instruct"] },
-  // Keyless last-resort lanes (verified Dec 2026, NOT unlimited): a synthetic
-  // "unused" bearer is added when no pool/env key exists, tiered after every
-  // keyed provider. Kilo free router: 200 req/hour per IP, prompts may be
-  // logged/trained on upstream. LLM7 anonymous: ~10 req/min, 60/hour,
-  // 500K tokens/day on turbo models. Pollinations classic: 1 text request
-  // per 45s per IP, 100/day, ~16K-char prompts. Disable all with
-  // CEYO_DISABLE_KEYLESS=1 or one with <NAME>_DISABLE=1.
+  // Keyless last-resort lanes (verified Dec 2026, NOT unlimited): DISABLED
+  // by default. Anonymous upstream services may log prompts or train on
+  // them, so full conversations, memories and integration results must
+  // never be routed there silently. The owner may explicitly opt in with
+  // CEYO_ENABLE_KEYLESS=1 after accepting that privacy tradeoff; a real
+  // configured key always replaces the synthetic bearer. Kilo free router:
+  // 200 req/hour per IP. LLM7 anonymous: ~10 req/min, 60/hour, 500K
+  // tokens/day on turbo models. Pollinations classic: 1 text request per
+  // 45s per IP, 100/day, ~16K-char prompts. CEYO_DISABLE_KEYLESS=1 or
+  // <NAME>_DISABLE=1 always wins over the opt-in.
   { name: "kilo", url: "https://api.kilo.ai/api/gateway/chat/completions", env: "KILO_API_KEY", models: ["kilo-auto/free", "nvidia/nemotron-3-ultra-550b-a55b:free"], keyless: true },
   { name: "llm7", url: "https://api.llm7.io/v1/chat/completions", env: "LLM7_API_KEY", models: ["gpt-oss", "minimax-m2.7", "codestral-latest"], keyless: true },
   { name: "pollinations", url: "https://text.pollinations.ai/openai/chat/completions", env: "POLLINATIONS_API_KEY", models: ["gpt-oss-20b", "openai-fast"], keyless: true },
 ] as const;
+
+/** Anonymous keyless lanes are opt-in only (prompts may be logged upstream). */
+export function keylessEnabled(name: string): boolean {
+  if (process.env.CEYO_DISABLE_KEYLESS === "1") return false;
+  if (process.env[`${name.toUpperCase()}_DISABLE`] === "1") return false;
+  return process.env.CEYO_ENABLE_KEYLESS === "1";
+}
 
 export interface CompatProviderDef {
   name: string;
@@ -324,11 +334,10 @@ export async function getFreeProviderKeys(
     // every pool key failed (or is cooling down), instead of never being
     // tried because a pool row exists.
     const configured = [...new Set([...envKeys(p.env), ...(EXTRA_TOKEN_ENVS[p.name] ?? []).flatMap((name) => envKeys(name))])];
-    const keylessOff = process.env.CEYO_DISABLE_KEYLESS === "1" || process.env[`${p.name.toUpperCase()}_DISABLE`] === "1";
-    // The anonymous lane is the last line of defence: keep it as a
-    // candidate even when a configured key exists — that key dying or
-    // cooling is exactly when the keyless lane is needed.
-    const effective = p.keyless && !keylessOff ? [...configured, "unused"] : configured;
+    const keylessOptedIn = keylessEnabled(p.name);
+    // Privacy gate: anonymous lanes are opt-in only, and a configured key
+    // replaces (never supplements) the synthetic bearer.
+    const effective = p.keyless && keylessOptedIn && configured.length === 0 ? ["unused"] : configured;
     effective.forEach((api_key, i) => {
       if (seen.has(api_key)) return;
       const id = api_key === "unused" ? `env-${p.name}-keyless` : i ? `env-${p.name}-${i + 1}` : `env-${p.name}`;

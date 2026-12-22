@@ -27,7 +27,7 @@ export async function signOutEverywhere(redirectTo = "/auth"): Promise<void> {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && (/^sb-.*-auth-token/.test(key) || key.startsWith("supabase.auth."))) keys.push(key);
+      if (key && (/^sb-.*-auth-token/.test(key) || key.startsWith("supabase.auth.") || key === "ceyo_anon_id" || key.startsWith("ceyo_obs_once_"))) keys.push(key);
     }
     keys.forEach((key) => localStorage.removeItem(key));
   } catch {

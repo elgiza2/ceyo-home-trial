@@ -17,10 +17,17 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("cancel_trial"), platform: z.enum(["web", "google_play"]) }),
 ]);
 
-function countryOf(request: Request, tz: string, guess: (tz: string) => string | null) {
-  const h = request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || "";
+function countryOf(request: Request) {
+  // Pricing country must come from a header the platform overwrites, never
+  // from the client: cf-ipcountry is only trustworthy on our Cloudflare zone
+  // (a direct *.vercel.app hit can spoof it and buy Egypt pricing), and the
+  // browser timezone is client-chosen, so it no longer decides price.
+  const host = new URL(request.url).hostname.toLowerCase();
+  const onCloudflareZone = host === "ceyo.si" || host.endsWith(".ceyo.si");
+  const h = (onCloudflareZone ? request.headers.get("cf-ipcountry") : null)
+    || request.headers.get("x-vercel-ip-country") || "";
   if (/^[A-Z]{2}$/.test(h) && h !== "XX") return h;
-  return guess(tz) || "US";
+  return "US";
 }
 
 /** Signed-in billing: Kashier Direct API (Egypt card/Vodafone Cash in fixed EGP;
@@ -45,9 +52,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       const i = parsed.data;
       switch (i.action) {
         case "quote": {
-          const { providerFor, methodsFor, countryFromTimeZone } = await import("@/lib/payments/regions");
+          const { providerFor, methodsFor } = await import("@/lib/payments/regions");
           const { priceOf, promotionalPrice } = await import("@/lib/payments/plans");
-          const country = countryOf(request, i.tz, countryFromTimeZone);
+          const country = countryOf(request);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
           const discountPercent = !i.gift && provider === "kashier" && i.platform !== "google_play" ? await k.subscriptionDiscount(auth.userId, i.interval) : 0;
@@ -62,8 +69,8 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
           return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
-        case "kashier_card": { const { countryFromTimeZone } = await import("@/lib/payments/regions"); return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request, i.tz, countryFromTimeZone))); }
-        case "kashier_wallet": { const { countryFromTimeZone } = await import("@/lib/payments/regions"); return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request, i.tz, countryFromTimeZone))); }
+        case "kashier_card": return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request)));
+        case "kashier_wallet": return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, countryOf(request)));
         case "kashier_wallet_check": return Response.json(await k.reconcileKashierWallet(auth.userId, i.orderId));
         case "dodo": {
           const { DODO_ENABLED } = await import("@/lib/payments/regions");

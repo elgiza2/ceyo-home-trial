@@ -379,25 +379,46 @@ export async function runDueMorningRecords(now = new Date()) {
   const deps = realMorningDeps(db);
   deps.now = () => now;
 
-  let bots: MorningBotRow[] = [];
-  const filtered = await db.from("bots").select("id,owner_id,name,look")
-    .eq("look->morningRecord->>enabled", "true").limit(200);
-  if (!filtered.error && Array.isArray(filtered.data)) {
-    bots = filtered.data as MorningBotRow[];
-  } else {
-    // Fail-soft: if the JSON filter is unavailable, scan a bounded page and
+  const pageSize = 500;
+  const fetchPages = async (enabledOnly: boolean): Promise<MorningBotRow[] | null> => {
+    const rows: MorningBotRow[] = [];
+    for (let from = 0; ; from += pageSize) {
+      let query = db.from("bots").select("id,owner_id,name,look").order("id");
+      if (enabledOnly) query = query.eq("look->morningRecord->>enabled", "true");
+      const page = await query.range(from, from + pageSize - 1);
+      if (page.error || !Array.isArray(page.data)) return null;
+      rows.push(...(page.data as MorningBotRow[]));
+      if (page.data.length < pageSize) return rows;
+    }
+  };
+  let bots = await fetchPages(true);
+  if (!bots) {
+    // Fail-soft: if the JSON filter is unavailable, scan every page and
     // parse settings locally — disabled/unconfigured bots are skipped.
-    const scanned = await db.from("bots").select("id,owner_id,name,look").limit(500);
-    bots = ((scanned.data ?? []) as MorningBotRow[])
+    bots = ((await fetchPages(false)) ?? [])
       .filter((b) => morningSettingsFromLook(b.look)?.enabled);
   }
-  const results: { botId: string; status: string }[] = [];
-  for (const bot of bots.slice(0, 100)) {
-    const outcome = await deliverMorningRecord(deps, bot).catch(
-      (e): MorningOutcome => ({ status: "failed", localDate: "", error: String(e) }),
-    );
-    results.push({ botId: bot.id, status: outcome.status });
-  }
+  // Fair rotation: bots with no/oldest last delivery go first, so a tick
+  // cap can never permanently starve bots beyond an arbitrary first page.
+  bots.sort((a, b) => {
+    const at = morningLastDeliveryFromLook(a.look)?.at || "";
+    const bt = morningLastDeliveryFromLook(b.look)?.at || "";
+    return at.localeCompare(bt) || a.id.localeCompare(b.id);
+  });
+  const selected = bots.slice(0, 200);
+  const results: { botId: string; status: string }[] = new Array(selected.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(5, selected.length) }, async () => {
+    while (cursor < selected.length) {
+      const index = cursor++;
+      const bot = selected[index];
+      const outcome = await deliverMorningRecord(deps, bot).catch(
+        (e): MorningOutcome => ({ status: "failed", localDate: "", error: String(e) }),
+      );
+      results[index] = { botId: bot.id, status: outcome.status };
+    }
+  });
+  await Promise.all(workers);
   return results;
 }
 

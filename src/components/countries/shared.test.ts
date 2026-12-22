@@ -170,6 +170,15 @@ describe("pageHead / faqList / doc / footer", () => {
     expect(out).toContain("FAQPage");
     expect(out).toContain("BreadcrumbList");
     expect(out).toContain("og:image");
+    expect(out).toContain('property="og:image:alt" content="one"');
+    expect(out).not.toContain('name="robots"');
+  });
+  it("pageHead noindexes non-market countries and drops hreflang", () => {
+    const d = base(); d.code = "jp"; d.lang = "ja";
+    const out = pageHead(d, "https://ceyo.si", "/countries/japan", null);
+    expect(out).toContain('<meta name="robots" content="noindex,follow">');
+    expect(out).not.toContain("hreflang=");
+    expect(out).toContain('rel="canonical" href="https://ceyo.si/countries/japan"');
   });
   it("pageHead omits the font link without a script family", () => {
     expect(pageHead(base(), "https://ceyo.si", "/x", null)).not.toContain("fonts.googleapis");

@@ -30,6 +30,13 @@ export default async function handler(req: Request): Promise<Response> {
     if (file.type && !/^(audio|video)\//.test(file.type)) {
       return new Response(JSON.stringify({ text: "", error: "Unsupported file type" }), { status: 415, headers });
     }
+    try {
+      const { chargeUsage, recordDailyTokens } = await import("@/lib/ceyo/usage.server");
+      await chargeUsage(guard.userId!, `transcribe:${crypto.randomUUID()}`);
+      await recordDailyTokens(guard.userId!, 2000).catch(() => {});
+    } catch (e) {
+      return new Response(JSON.stringify({ text: "", error: e instanceof Error ? e.message : "Usage unavailable" }), { status: 402, headers });
+    }
     const filename = (file as File).name || undefined;
     const { status, body } = await transcribeAudio(file, { language, filename });
     return new Response(JSON.stringify(body), { status, headers });

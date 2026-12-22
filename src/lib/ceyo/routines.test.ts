@@ -76,7 +76,7 @@ describe("automatic routine execution", () => {
   it("sends the phone notification only after the reply and next occurrence are saved", async () => {
     await executeRoutine(database(), routine, "run");
     expect(mocks.settleRoutineRun).toHaveBeenCalledBefore(mocks.sendPhonePush);
-    expect(mocks.sendPhonePush).toHaveBeenCalledExactlyOnceWith("owner", expect.objectContaining({ id: "run", botName: "المساعد", text: "ملخص تيليجرام\n\nلخصت الرسائل الجديدة." }));
+    expect(mocks.sendPhonePush).toHaveBeenCalledExactlyOnceWith("owner", expect.objectContaining({ id: "run", botName: "المساعد", text: "نتيجة الروتين جاهزة. افتح المحادثة عشان تشوفها." }));
   });
 
   it("does not announce successful completion when the run is waiting for sign-in", async () => {

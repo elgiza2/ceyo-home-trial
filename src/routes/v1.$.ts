@@ -7,6 +7,8 @@ async function handle(request:Request){
  const key=await g.authApiKey(request);
  if(!key) return j({error:{code:"invalid_api_key",message:"Use Authorization: Bearer ceyo_live_..."}},401);
  try{
+  const len=Number(request.headers.get("content-length")||0);
+  if(len>25*1024*1024) return j({error:{code:"payload_too_large",message:"Body too large"}},413);
   if(path==="chat/completions") return j(await g.textChat(key,await request.json()));
   if(path==="audio/speech"){const r=await g.voice(key,await request.json());return r instanceof Response?r:j(r)}
   if(path==="audio/transcriptions") return j(await g.transcribe(key,await request.formData()));
@@ -14,6 +16,6 @@ async function handle(request:Request){
   if(path==="videos/generations") return j(await g.videoJob(key,await request.json()),202);
   if(path.startsWith("jobs/")) return j(await g.jobStatus(key,path.slice(5)));
   return j({error:{code:"not_found",message:"Unknown endpoint"}},404);
- }catch(e:any){return j({error:{code:"provider_error",message:e?.message||"Failed"}},502)}
+ }catch(e:any){const st=Number(e?.status)||502;return j({error:{code:st===429?"rate_limited":st===402?"quota_exceeded":"provider_error",message:e?.message||"Failed"}},st)}
 }
 export const Route=createFileRoute("/v1/$")({server:{handlers:{GET:({request})=>handle(request),POST:({request})=>handle(request),OPTIONS:()=>new Response(null,{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, OPTIONS"}})}}});

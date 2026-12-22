@@ -64,15 +64,20 @@ function assertHttpsUrl(raw: string): URL {
   } catch {
     throw new McpProtocolError("Invalid server URL");
   }
-  const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  const hostname = url.hostname.toLowerCase();
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  // Localhost MCP servers are a dev-only convenience; in production a
+  // user-supplied localhost URL is SSRF against the runtime itself.
+  const isLocal = (hostname === "localhost" || hostname === "127.0.0.1")
+    && typeof process !== "undefined" && process.env.NODE_ENV === "development";
   const privateHost =
-    hostname === "0.0.0.0" ||
-    hostname === "::" ||
-    hostname === "::1" ||
-    hostname.endsWith(".local") ||
-    /^10\./.test(hostname) ||
+    hostname === "localhost" || hostname === "0.0.0.0" ||
+    hostname === "::" || hostname === "::1" ||
+    hostname.startsWith("::ffff:") ||
+    hostname.endsWith(".local") || hostname.endsWith(".internal") ||
+    hostname === "metadata.google.internal" ||
+    /^(10|127)\./.test(hostname) ||
     /^192\.168\./.test(hostname) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(hostname) ||
     /^(172\.(1[6-9]|2\d|3[0-1]))\./.test(hostname) ||
     hostname.startsWith("169.254.");
   if (privateHost && !isLocal)
@@ -305,7 +310,8 @@ function resourceMetadataUrlFrom(wwwAuthenticate: string | null, serverUrl: URL)
 
 async function fetchJson(url: string): Promise<any | null> {
   try {
-    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "error" });
+    assertHttpsUrl(url); // metadata-supplied URLs get the same SSRF gate
+    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(10000) });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -366,6 +372,7 @@ export async function registerOAuthClient(
 ): Promise<{ client_id: string; client_secret?: string } | null> {
   if (!metadata.registration_endpoint) return null;
   try {
+    assertHttpsUrl(metadata.registration_endpoint);
     const res = await fetch(metadata.registration_endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -417,7 +424,7 @@ export function buildAuthorizeUrl(input: {
   resource: string;
   scopes?: string[];
 }): string {
-  const url = new URL(input.metadata.authorization_endpoint);
+  const url = assertHttpsUrl(input.metadata.authorization_endpoint);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", input.clientId);
   url.searchParams.set("redirect_uri", input.redirectUri);
@@ -451,7 +458,8 @@ async function tokenRequest(
   if (clientSecret) {
     headers["Authorization"] = `Basic ${btoa(`${body.get("client_id")}:${clientSecret}`)}`;
   }
-  const res = await fetch(endpoint, { method: "POST", headers, body, redirect: "error" });
+  assertHttpsUrl(endpoint);
+  const res = await fetch(endpoint, { method: "POST", headers, body, redirect: "error", signal: AbortSignal.timeout(15000) });
   const doc = await res.json().catch(() => null);
   if (!res.ok || !doc?.access_token) {
     throw new McpProtocolError(

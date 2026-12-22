@@ -56,10 +56,20 @@ function localRateLimit(endpoint: string, key: string): { ok: boolean; retryAfte
   return { ok: true, retryAfter: 0 };
 }
 
-function clientIp(headers: Headers): string {
-  return (
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "unknown"
-  );
+/** Platform-written client IP. The first X-Forwarded-For hop is client-spoofable
+ * on direct Vercel hits, so never key a limiter on it: Cloudflare's header is
+ * trusted only on our own zone, then the platform x-real-ip, then the LAST
+ * forwarded hop (appended by the nearest proxy). */
+export function clientIp(request: Request): string {
+  const host = new URL(request.url).hostname.toLowerCase();
+  if (host === "ceyo.si" || host.endsWith(".ceyo.si")) {
+    const cf = request.headers.get("cf-connecting-ip")?.trim();
+    if (cf) return cf;
+  }
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const hops = request.headers.get("x-forwarded-for")?.split(",").map((h) => h.trim()).filter(Boolean);
+  return hops?.[hops.length - 1] || "unknown";
 }
 
 /** Best-effort pre-auth throttle for login/admin bridges that cannot require an app session. */
@@ -69,11 +79,14 @@ export function guardPublicRequest(
   limit: number,
   windowMs: number,
 ): GuardResult {
-  const key = `${clientIp(request.headers)}:${endpoint}`;
+  const key = `${clientIp(request)}:${endpoint}`;
   const now = Date.now();
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
     buckets.set(key, { count: 1, resetAt: now + windowMs });
+    if (buckets.size > 5000) {
+      for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
+    }
     return { ok: true, status: 200 };
   }
   bucket.count += 1;
@@ -116,7 +129,7 @@ export async function guardApiRequest(request: Request, endpoint: string): Promi
       // The durable limiter is best-effort. A transient RPC/schema outage must
       // not take chat, research and media down with it; retain protection with
       // the same per-user in-memory window used for unauthenticated transports.
-      limited = localRateLimit(endpoint, auth.user.id || clientIp(request.headers));
+      limited = localRateLimit(endpoint, auth.user.id || clientIp(request));
     } else {
       limited = {
         ok: data[0].allowed === true,
@@ -124,7 +137,7 @@ export async function guardApiRequest(request: Request, endpoint: string): Promi
       };
     }
   } else {
-    limited = localRateLimit(endpoint, auth.user.id || clientIp(request.headers));
+    limited = localRateLimit(endpoint, auth.user.id || clientIp(request));
   }
   if (!limited.ok) {
     return {

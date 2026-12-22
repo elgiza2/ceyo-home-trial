@@ -17,6 +17,8 @@ export default async function handler(req: Request): Promise<Response> {
   }
   const guard = await guardApiRequest(req, "anything");
   if (!guard.ok) return guardResponse(guard, cors);
+  try { await (await import("@/lib/ceyo/usage.server")).chargeUsage(guard.userId!, "anything:" + crypto.randomUUID()); }
+  catch (e) { return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Usage unavailable" }), { status: 402, headers: cors }); }
   const payload = await req.json().catch(() => null);
   const result = await proxyAnythingRequest(payload, (await poolSecret("ANYTHING_API_KEY")) ?? undefined);
   return new Response(JSON.stringify(result.body), { status: result.status, headers: cors });

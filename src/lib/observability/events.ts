@@ -42,7 +42,8 @@ export const OBS_EVENTS = {
 export type ObsEvent = (typeof OBS_EVENTS)[keyof typeof OBS_EVENTS];
 
 const BLOCKED_KEY =
-  /(email|phone|password|token|secret|api[_-]?key|authorization|prompt|message|content|text|name|address|card|iban|otp|code$)/i;
+  /(email|phone|password|token|secret|api[_-]?key|authorization|prompt|message|content|text|name|address|card|iban|otp|query|title|code$)/i;
+const SAFE_LABEL = /^[a-z0-9][a-z0-9_.:-]{0,79}$/i;
 const MAX_STRING = 160;
 const MAX_KEYS = 24;
 
@@ -57,6 +58,16 @@ export function sanitizeProps(
     if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
     else if (typeof value === "boolean") out[key] = value;
     else if (typeof value === "string") {
+      // Labels are tracking ids only. Aria labels can contain bot/chat/person
+      // names, so free-form label text never leaves the browser/server.
+      if (key === "label" && !SAFE_LABEL.test(value)) continue;
+      // Paths/hrefs are route templates only; error strings are codes only.
+      if (key === "path" || key === "href") {
+        let v = value;
+        try { v = new URL(value).pathname; } catch { /* already a path */ }
+        out[key] = normalizePath(v); continue;
+      }
+      if (key === "error" && !SAFE_LABEL.test(value)) continue;
       // Drop values that look like emails / long free text outright.
       if (/@/.test(value) || value.length > MAX_STRING) continue;
       out[key] = value.replace(/https?:\/\/\S+/g, "[url]").slice(0, MAX_STRING);
@@ -69,8 +80,12 @@ export function sanitizeProps(
 export function normalizePath(path: string): string {
   const clean = (path || "/").split(/[?#]/)[0] || "/";
   return clean
+    // Sensitive dynamic segments (invite tokens, usernames, document ids)
+    // never reach analytics, whatever their shape.
+    .replace(/\/(invite|g|u|profile|library\/preview|document|preview|slides\/preview|slides\/file-preview|research\/preview)\/[^/]+/gi, "/$1/:id")
     .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ":id")
     .replace(/\/\d+(?=\/|$)/g, "/:id")
+    .replace(/\/[A-Za-z0-9_-]{24,}(?=\/|$)/g, "/:id")
     .slice(0, 120);
 }
 

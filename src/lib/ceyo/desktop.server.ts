@@ -56,6 +56,10 @@ function checked(r: any) {
 
 export async function createPairingCode(userId: string) {
   const db = await admin();
+  // A new code invalidates every earlier unused code for this account.
+  await db.from("desktop_pairing_codes")
+    .update({ used_at: new Date().toISOString() })
+    .eq("user_id", userId).is("used_at", null);
   const code = newPairingCode();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   checked(await db.from("desktop_pairing_codes").insert({
@@ -66,15 +70,19 @@ export async function createPairingCode(userId: string) {
 
 /** In-memory pair-attempt throttle (per code hash + IP bucket passed in). */
 const pairAttempts = new Map<string, { count: number; resetAt: number }>();
-export function pairRateLimited(key: string, now = Date.now()): boolean {
+export function pairRateLimited(key: string, now = Date.now(), limit = 10): boolean {
   const entry = pairAttempts.get(key);
-  if (!entry || entry.resetAt < now) { pairAttempts.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 }); return false; }
+  if (!entry || entry.resetAt < now) {
+    pairAttempts.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    if (pairAttempts.size > 5000) for (const [k, v] of pairAttempts) if (v.resetAt < now) pairAttempts.delete(k);
+    return false;
+  }
   entry.count += 1;
-  return entry.count > 10;
+  return entry.count > limit;
 }
 
 export async function pairDevice(input: { code: string; name: string; os?: string; agentVersion?: string }, rateKey: string) {
-  if (pairRateLimited(rateKey)) throw new Error("Too many pairing attempts. Wait a few minutes.");
+  if (pairRateLimited(rateKey) || pairRateLimited("pair:global", Date.now(), 200)) throw new Error("Too many pairing attempts. Wait a few minutes.");
   const db = await admin();
   const codeHash = await sha256Hex(input.code.replace(/[-\s]/g, ""));
   const row = checked(await db.from("desktop_pairing_codes").select("*")
@@ -106,8 +114,14 @@ export async function authenticateDevice(request: Request) {
 export async function pollCommands(request: Request) {
   const { db, device } = await authenticateDevice(request);
   await db.from("desktop_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", device.id);
+  // Commands expire after 2 minutes: a shell/mouse/keyboard command queued
+  // while the computer was offline must never execute on reconnect.
+  const cutoff = new Date(Date.now() - 2 * 60_000).toISOString();
+  await db.from("desktop_commands")
+    .update({ status: "error", error: "Command expired before the computer received it", completed_at: new Date().toISOString() })
+    .eq("device_id", device.id).in("status", ["queued", "sent"]).lt("created_at", cutoff);
   const rows = checked(await db.from("desktop_commands").select("id,command,args")
-    .eq("device_id", device.id).eq("status", "queued").order("created_at").limit(5));
+    .eq("device_id", device.id).eq("status", "queued").gte("created_at", cutoff).order("created_at").limit(5));
   if (rows?.length) {
     await db.from("desktop_commands").update({ status: "sent" })
       .in("id", rows.map((r: any) => r.id)).eq("status", "queued");
@@ -166,6 +180,11 @@ export async function runDesktopCommand(userId: string, command: DesktopCommand,
       throw new Error(current.error || "The computer refused the command");
     }
   }
+  // Timed out still queued = never received: cancel it so it cannot run later.
+  const cancelled = checked(await db.from("desktop_commands")
+    .update({ status: "error", error: "Command timed out before the computer received it", completed_at: new Date().toISOString() })
+    .eq("id", row.id).eq("status", "queued").select("id"));
+  if (cancelled?.length) throw new Error("The computer did not receive the command in time. It was cancelled and will not run later.");
   return { device: device.name, pending: true, command_id: row.id,
-    note: "Command sent; the computer has not answered yet (it may be offline or waiting for approval on the computer)." };
+    note: "Command sent; the computer has not answered yet (it may be waiting for approval on the computer)." };
 }

@@ -17,7 +17,7 @@ import { disabledTools } from "./botSkills";
 import { normalizeChatHistory, selectTurnContextRows } from "./chatHistory";
 import { hasInteractiveHandoff } from "./taskOutcome";
 import { promiseTimeout } from "./promiseTimeout";
-import { redactSecrets } from "@/lib/secrets";
+import { redactSecrets, redactSecretsDeep } from "@/lib/secrets";
 import type { LoopEvent } from "./agentLoop.server";
 
 export type ConversationRow = { id: string; bot_id: string | null; group_id: string | null };
@@ -181,12 +181,24 @@ export async function buildChatTools(input: {
     const started = await jobs.startLongTask({ origin: input.origin, system: input.turnSystem, goal: parsed.goal, userId, conversationId: conv.id, botId: conv.bot_id, cursorAt: input.turnCursor, notifyCall: parsed.notify_call === true, ...(input.triggerMessageId ? { idempotencyKey: `${input.triggerMessageId}:${parsed.goal}` } : {}) });
     return JSON.stringify({ saved: true, job_id: started.jobId, note: started.queued ? "Saved. A short got-it message from you is already in the chat; confirm briefly that you have it and it will be done. Do NOT mention any queue, waiting line, position, order, or that another task must finish first — that stays internal. They can ask to cancel it, or to do this one first." : "Saved and started in the background even if the app closes; the result arrives in this chat with a notification and email. If it needs sign-in, approval or an answer, it pauses and notifies the user. Confirm briefly; never mention internal splitting, queueing, budgets or steps." });
   } });
-  tools.push({ name: "cancel_background_task", def: { type: "function", function: { name: "cancel_background_task", description: "Cancel the user's running background task (the one started with start_background_task). Use when the user asks to stop/cancel the background work.", parameters: { type: "object", properties: {}, required: [] } } }, run: async () => {
-    const { data: active } = await db.from("agent_jobs").select("id").eq("user_id", userId).in("status", ["queued", "running", "waiting_user"]).order("created_at").limit(1).maybeSingle();
-    if (!active) return JSON.stringify({ cancelled: false, note: "No background task is running." });
+  tools.push({ name: "cancel_background_task", def: { type: "function", function: { name: "cancel_background_task", description: "Cancel a background task started with start_background_task. Pass job_id when the user identifies a specific task. If several are active in this chat and no job_id is given, this returns the choices instead of cancelling the wrong one.", parameters: { type: "object", properties: { job_id: { type: "string" } }, required: [] } } }, run: async (args: unknown) => {
+    const parsed = z.object({ job_id: z.string().uuid().optional() }).parse(args ?? {});
+    let query = db.from("agent_jobs").select("id,goal,status,created_at").eq("user_id", userId).eq("conversation_id", conv.id).in("status", ["queued", "running", "waiting_user"]);
+    if (parsed.job_id) query = query.eq("id", parsed.job_id);
+    const { data: activeRows } = await query.order("created_at", { ascending: false }).limit(10);
+    const active = (activeRows ?? []) as Array<{ id: string; goal?: string; status?: string }>;
+    if (!active.length) return JSON.stringify({ cancelled: false, note: "No background task is running in this chat." });
+    if (!parsed.job_id && active.length > 1) {
+      return JSON.stringify({
+        cancelled: false,
+        needs_clarification: true,
+        choices: active.map((job) => ({ job_id: job.id, task: String(job.goal || "").slice(0, 160), status: job.status })),
+        note: "Several background tasks are active. Ask the user which one to cancel; do not cancel any yet.",
+      });
+    }
     const jobs = await import("./backgroundJobs.server");
-    const result = await jobs.cancelBackgroundJob(active.id, userId, input.origin);
-    return JSON.stringify({ cancelled: true, status: result.status, note: result.status === "cancelling" ? "It is stopping now; a confirmation message lands in this chat when it has actually stopped. Tell the user it is being stopped." : "Cancelled. A confirmation message from you is already in the chat; confirm briefly." });
+    const result = await jobs.cancelBackgroundJob(active[0].id, userId, input.origin);
+    return JSON.stringify({ cancelled: true, job_id: active[0].id, status: result.status, note: result.status === "cancelling" ? "It is stopping now; a confirmation message lands in this chat when it has actually stopped. Tell the user it is being stopped." : "Cancelled. A confirmation message from you is already in the chat; confirm briefly." });
   } });
   return tools;
 }
@@ -459,7 +471,7 @@ export async function finalizeChatTurn(input: {
   notify: boolean;
 }): Promise<{ waiting: boolean; waitingDetail: string; bgHandoff: boolean }> {
   const { db, userId, conv, events } = input;
-  const { error } = await db.from("messages").upsert({ id: input.rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: redactSecrets(input.text.trim()).text, metadata: { events: events.filter((e) => e.type.startsWith("agent.tool")), transcript: events, ...(input.turnProvider ? { provider: input.turnProvider.provider, model: input.turnProvider.model } : {}), ...(input.memberProviders?.length ? { member_providers: input.memberProviders } : {}), ...(input.extraMetadata || {}) } as never }, { onConflict: "id" });
+  const { error } = await db.from("messages").upsert({ id: input.rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: redactSecrets(input.text.trim()).text, metadata: { events: redactSecretsDeep(events.filter((e) => e.type.startsWith("agent.tool"))), transcript: redactSecretsDeep(events), ...(input.turnProvider ? { provider: input.turnProvider.provider, model: input.turnProvider.model } : {}), ...(input.memberProviders?.length ? { member_providers: input.memberProviders } : {}), ...(input.extraMetadata || {}) } as never }, { onConflict: "id" });
   if (error) throw new Error(error.message);
   // The final answer is saved from here on: nothing below may throw or
   // hang, or the caller would replace a delivered result with an error

@@ -47,9 +47,7 @@ describe("localePages", () => {
   it("marketingPaths includes home, pricing, compare, languages and countries", () => {
     const paths = marketingPaths();
     expect(paths).toContain("/");
-    expect(paths).not.toContain("/pricing"); // canonical is /en/pricing
-    expect(paths).toContain("/en/pricing");
-    expect(paths).not.toContain("/en"); // canonical is "/"
+    expect(paths).toContain("/pricing");
     expect(paths).toContain("/compare");
     expect(paths).toContain("/compare/chatgpt");
     expect(paths).toContain("/ar");
@@ -57,7 +55,17 @@ describe("localePages", () => {
     expect(paths).toContain("/countries");
     expect(paths).toContain("/countries/egypt");
     expect(paths).toContain("/guides");
-    expect(paths.length).toBeGreaterThan(1 + 30 + 19 + 1 + 195 + 100);
+    expect(paths.length).toBeGreaterThan(3 + 30 + 20 + 1 + 22 + 100);
+  });
+  it("sitemap paths list only real-market countries, never thin pages or assets", () => {
+    const paths = marketingPaths();
+    const countries = paths.filter((p) => p.startsWith("/countries/"));
+    expect(countries).toHaveLength(COUNTRIES.length);
+    expect(countries).toContain("/countries/egypt");
+    expect(countries).toContain("/countries/united-states");
+    expect(countries).not.toContain("/countries/japan");
+    expect(countries).not.toContain("/countries/vatican-city");
+    expect(paths.some((p) => p.endsWith(".svg"))).toBe(false);
   });
   it("marketingPaths has no duplicates", () => {
     const paths = marketingPaths();

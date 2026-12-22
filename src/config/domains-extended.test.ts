@@ -136,8 +136,10 @@ describe("canonicalOrigin", () => {
       expect(canonicalOrigin(h, "https://ignored.example")).toBe("https://ceyo.si");
     }
   });
-  it("uses the request origin on previews", () => {
-    expect(canonicalOrigin("preview.vercel.app", "https://preview.vercel.app")).toBe("https://preview.vercel.app");
+  it("duplicate/preview hosts canonicalise to ceyo.si, localhost keeps its origin", () => {
+    expect(canonicalOrigin("preview.vercel.app", "https://preview.vercel.app")).toBe("https://ceyo.si");
+    expect(canonicalOrigin("ceyo.lovable.app", "https://ceyo.lovable.app")).toBe("https://ceyo.si");
+    expect(canonicalOrigin("localhost:5173", "http://localhost:5173")).toBe("http://localhost:5173");
   });
   it("SEO_HOST is ceyo.si", () => {
     expect(SEO_HOST).toBe("ceyo.si");
@@ -169,15 +171,17 @@ describe("robotsTagFor", () => {
     expect(robotsTagFor("web.ceyo.si", "/auth")).toBe("noindex");
     expect(robotsTagFor("web.ceyo.si", "/settings")).toBe("noindex");
   });
-  it("allows public pages on the web host", () => {
-    expect(robotsTagFor("web.ceyo.si", "/terms")).toBeNull();
-    expect(robotsTagFor("web.ceyo.si", "/pricing")).toBeNull();
-    expect(robotsTagFor("web.ceyo.si", "/docs")).toBeNull();
+  it("noindexes public pages on the web host too (duplicates of ceyo.si)", () => {
+    expect(robotsTagFor("web.ceyo.si", "/terms")).toBe("noindex");
+    expect(robotsTagFor("web.ceyo.si", "/pricing")).toBe("noindex");
+    expect(robotsTagFor("web.ceyo.si", "/docs")).toBe("noindex");
   });
-  it("returns null for landing hosts and previews", () => {
+  it("returns null for landing hosts and localhost, noindex for preview duplicates", () => {
     expect(robotsTagFor("ceyo.si", "/")).toBeNull();
     expect(robotsTagFor("ceyo.si", "/terms")).toBeNull();
-    expect(robotsTagFor("preview.vercel.app", "/auth")).toBeNull();
+    expect(robotsTagFor("localhost:5173", "/")).toBeNull();
+    expect(robotsTagFor("preview.vercel.app", "/auth")).toBe("noindex, nofollow");
+    expect(robotsTagFor("ceyo.lovable.app", "/")).toBe("noindex, nofollow");
   });
 });
 

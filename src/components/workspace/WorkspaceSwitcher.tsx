@@ -164,7 +164,7 @@ export default function WorkspaceSwitcher({ children, align = "start", side = "t
               <button
                 onClick={() => {
                   setOpen(false);
-                  navigate(`/settings/workspaces/${activeId}`);
+                  navigate("/settings");
                 }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-bold text-left transition active:translate-x-[1px] active:translate-y-[1px]"
                 style={{ color: TEXT }}
@@ -182,7 +182,7 @@ export default function WorkspaceSwitcher({ children, align = "start", side = "t
             <button
               onClick={() => {
                 setOpen(false);
-                navigate("/settings/workspaces");
+                navigate("/settings");
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-bold text-left transition active:translate-x-[1px] active:translate-y-[1px]"
               style={{ color: TEXT }}
@@ -195,7 +195,7 @@ export default function WorkspaceSwitcher({ children, align = "start", side = "t
             <button
               onClick={() => {
                 setOpen(false);
-                navigate("/settings/workspaces/new");
+                navigate("/settings");
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-[13px] font-bold text-left transition active:translate-x-[1px] active:translate-y-[1px]"
               style={{ color: TEXT }}

@@ -19,14 +19,14 @@ describe("DesktopAppShell", () => {
     renderShell(true, "/settings");
     expect(screen.getByRole("navigation", { name: "Desktop navigation" })).toBeInTheDocument();
     expect(screen.getByText("Workspace")).toBeInTheDocument();
-    expect(screen.getByText("Wallet")).toBeInTheDocument();
+    expect(screen.queryByText("Wallet")).toBeNull(); // no /wallet route exists; a dead link must not render
     expect(screen.getByText("Plans")).toBeInTheDocument();
     expect(screen.getByText("Settings")).toBeInTheDocument();
     expect(screen.getByText("Integrations")).toBeInTheDocument();
   });
   it("marks the current destination", () => {
-    renderShell(true, "/wallet");
-    expect(screen.getByRole("button", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
+    renderShell(true, "/library");
+    expect(screen.getByRole("button", { name: "Library" })).toHaveAttribute("aria-current", "page");
   });
   it("hides the rail when signed out", () => {
     renderShell(false, "/");
@@ -46,7 +46,7 @@ describe("DesktopAppShell", () => {
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
   });
   it("brand button navigates home", () => {
-    const { container } = renderShell(true, "/wallet");
+    const { container } = renderShell(true, "/library");
     fireEvent.click(screen.getByRole("button", { name: "Ceyo" }));
     expect(container.querySelector(".ceyo-app-frame")).toHaveAttribute("data-hub-route", "true");
   });
@@ -61,7 +61,7 @@ import { readFileSync } from "node:fs";
 
 describe("desktop design separation", () => {
   it("enables the desktop frame on every signed-in app page", () => {
-    for (const path of ["/", "/index", "/chat", "/library", "/library/preview/1", "/settings", "/settings/apps", "/wallet", "/usage", "/profile"]) {
+    for (const path of ["/", "/index", "/chat", "/library", "/library/preview/1", "/settings", "/settings/apps", "/usage", "/profile"]) {
       expect(isDesktopAppRoute(path), path).toBe(true);
     }
   });

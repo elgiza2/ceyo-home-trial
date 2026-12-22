@@ -117,4 +117,21 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain("$20");
     expect(html).toContain("EGP 350/month");
   });
+  it("pricing shows the 7-day Plus trial, cancel anytime and honest tier limits", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).toContain("try Plus free for 7 days, no card");
+    expect(html).toContain("Cancel anytime");
+    expect(html).toContain("no fixed bot limit");
+    expect(html).toContain("120 browser minutes a month");
+    expect(html).toContain("300 browser minutes a month");
+    expect(html).toContain("600 browser minutes a month");
+    expect(html).toContain("only Ultra raises the daily usage allowance");
+    expect(html).not.toMatch(/\d[.,]\d{3}\s*(?:tokens|token)/i);
+  });
+  it("hero headline and no unproven phone/video/1000+/wallet claims", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
+    expect(html).not.toContain("1,000+");
+    expect(html).not.toMatch(/phone calls|video call|crypto wallet|built-in wallet/i);
+  });
 });

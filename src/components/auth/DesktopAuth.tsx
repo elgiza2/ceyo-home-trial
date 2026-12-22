@@ -1,7 +1,6 @@
 /** Desktop-only sign-in / sign-up in Ceyo colours (black blob, white eyes,
  *  red-orange gradient) on the reference layout Hamza approved Dec 22, 2026.
  *  Rendered by AuthPage only when !isMobile — phone flow untouched. */
-import { useState } from "react";
 import { Eye, EyeOff, Monitor, MoonStar, Inbox } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { t as authT } from "@/lib/authI18n";
@@ -27,7 +26,6 @@ export interface DesktopAuthProps {
 }
 
 export default function DesktopAuth(p: DesktopAuthProps) {
-  const [remember, setRemember] = useState(true);
   const submit = () => (p.showPasswordField ? p.onSubmitPassword() : p.onSubmitEmail());
   const busy = p.isSubmitting || p.googleSubmitting;
 
@@ -87,11 +85,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
               </div>
               {!p.creatingPassword && (
                 <div className="dauth-options">
-                  <label className="dauth-remember">
-                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                    <span className="dauth-checkbox" aria-hidden>{remember ? "✓" : ""}</span>
-                    Remember Me
-                  </label>
+                  <span />
                   <button type="button" className="dauth-forgot" onClick={p.onForgotPassword}>{authT("forgotPasswordLink")}</button>
                 </div>
               )}
@@ -121,7 +115,7 @@ export default function DesktopAuth(p: DesktopAuthProps) {
             {p.showPasswordField ? (
               <button type="button" className="dauth-footer-link" onClick={p.onBack}>← {authT("back")}</button>
             ) : (
-              <>Don’t have an account? <span className="dauth-footer-accent">Sign up here</span> — just enter your email.</>
+              <>New here? Enter your email above and we will create your account.</>
             )}
           </p>
         </form>

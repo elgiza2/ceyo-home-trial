@@ -48,14 +48,27 @@ export const Route = createFileRoute("/api/public/tg-bot/$docId")({ server: { ha
   let reply = hosting.fixedReply(cfg, text);
   if (reply === null && cfg.mode === "ai_chat") {
     try {
-      // Full agent loop (not a single LLM call): web lookup + read-only
-      // shared memories, under the hosted safe-tool denylist. Usage is
-      // charged per loop step (usageOwner); no botId is passed — a hosted
-      // bot is a document, not a bots row, so it gets no persistent browser.
-      // Webhook budget is 60s; the loop deadline is 55s so it finishes with
-      // a tool-free final answer instead of being cut off mid-stream.
-      const memories = await hosting.loadHostedBotMemories(db, doc.user_id);
-      const system = hosting.hostedBotSystemPrompt(cfg, { memories, business: Boolean(business) });
+      // Anti-spam / cost ceiling before any model call. The current update
+      // was already saved to telegram_inbox above, so count > cap means the
+      // cap was reached by earlier messages in this chat. Fail closed on a
+      // count error: a public webhook must not burn the owner's allowance
+      // when its limiter cannot be verified.
+      const since = new Date(Date.now() - 60 * 60_000).toISOString();
+      const { count: recentCount, error: rateError } = await db.from("telegram_inbox")
+        .select("id", { count: "exact", head: true })
+        .eq("doc_id", params.docId).eq("chat_id", msg.chat.id).eq("outgoing", false)
+        .gte("created_at", since);
+      if (rateError || typeof recentCount !== "number" || recentCount > hosting.HOSTED_BOT_AI_REPLIES_PER_CHAT_HOUR) {
+        reply = cfg.default_reply || null;
+      } else {
+      // Full agent loop (not a single LLM call): web lookup only, under the
+      // hosted safe-tool denylist. Owner memories are never loaded for a
+      // public hosted bot. Usage is charged per loop step (usageOwner); no
+      // botId is passed — a hosted bot is a document, not a bots row, so it
+      // gets no persistent browser. Webhook budget is 60s; the loop deadline
+      // is 55s so it finishes with a tool-free final answer instead of being
+      // cut off mid-stream.
+      const system = hosting.hostedBotSystemPrompt(cfg, { business: Boolean(business) });
       // In groups several people talk at once: label each line with its sender so replies go to the right person.
       const isGroup = msg.chat.type === "group" || msg.chat.type === "supergroup";
       const sender = personName(msg.from) || "Member";
@@ -75,10 +88,10 @@ export const Route = createFileRoute("/api/public/tg-bot/$docId")({ server: { ha
         chatModel: true,
         maxSteps: hosting.HOSTED_BOT_MAX_STEPS,
         deadlineMs: 55_000,
-        extras: [hosting.hostedBotMemoryTool(db, doc.user_id)],
         disabledTools: hosting.HOSTED_BOT_DISABLED_TOOLS,
       });
       reply = out.trim() || null;
+      }
     } catch (error) {
       console.error("hosted telegram bot reply failed", error instanceof Error ? error.message : error);
       reply = cfg.default_reply || null;

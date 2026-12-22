@@ -40,7 +40,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: mockAdm
 import { Route } from "./billing";
 
 const call = (body: unknown, headers?: Record<string, string>) =>
-  post(Route, body, { url: "https://x/api/billing", headers });
+  post(Route, body, { url: "https://web.ceyo.si/api/billing", headers });
 
 describe("POST /api/billing — auth and validation", () => {
   beforeEach(() => {
@@ -115,11 +115,13 @@ describe("POST /api/billing — quote", () => {
   const quote = (extra: Record<string, unknown> = {}, headers?: Record<string, string>) =>
     call({ action: "quote", tier: "pro", interval: "monthly", ...extra }, headers);
 
-  it("uses the cf-ipcountry header first", async () => {
+  it("uses cf-ipcountry only on the Cloudflare zone", async () => {
     const res = await quote({}, { "cf-ipcountry": "EG" });
-    const body = await res.json();
-    expect(body.country).toBe("EG");
-    expect(mockCountryFromTz).not.toHaveBeenCalled();
+    expect((await res.json()).country).toBe("EG");
+    const spoofed = await post(Route, { action: "quote", tier: "pro", interval: "monthly" }, {
+      url: "https://ceyo.vercel.app/api/billing", headers: { "cf-ipcountry": "EG" },
+    });
+    expect((await spoofed.json()).country).toBe("US");
   });
 
   it("falls back to x-vercel-ip-country", async () => {
@@ -127,12 +129,9 @@ describe("POST /api/billing — quote", () => {
     expect((await res.json()).country).toBe("SA");
   });
 
-  it("ignores XX and falls back to the timezone guess", async () => {
-    mockCountryFromTz.mockReturnValue("FR");
-    const res = await quote({ tz: "Europe/Paris" }, { "cf-ipcountry": "XX" });
-    const body = await res.json();
-    expect(body.country).toBe("FR");
-    expect(mockCountryFromTz).toHaveBeenCalledWith("Europe/Paris");
+  it("ignores XX and never prices from the client timezone", async () => {
+    const res = await quote({ tz: "Africa/Cairo" }, { "cf-ipcountry": "XX" });
+    expect((await res.json()).country).toBe("US");
   });
 
   it("defaults to US when nothing resolves a country", async () => {
@@ -220,7 +219,7 @@ describe("POST /api/billing — actions", () => {
     mockKashier.createKashierOrder.mockResolvedValue({ url: "https://kashier/checkout" });
     const res = await call({ action: "kashier_card", tier: "pro", interval: "yearly", gift: true });
     expect(await res.json()).toEqual({ url: "https://kashier/checkout" });
-    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://x", true, "EG");
+    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://web.ceyo.si", true, "US");
   });
 
   it("kashier_wallet looks up the caller's email first", async () => {
@@ -228,7 +227,7 @@ describe("POST /api/billing — actions", () => {
     const res = await call({ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "01012345678" });
     expect(await res.json()).toEqual({ status: "pending" });
     expect(mockKashier.requestKashierWallet).toHaveBeenCalledWith(
-      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://x", false, "EG",
+      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://web.ceyo.si", false, "US",
     );
   });
 
@@ -243,7 +242,7 @@ describe("POST /api/billing — actions", () => {
     mockDodo.createDodoCheckout.mockResolvedValue({ checkoutUrl: "https://dodo/x" });
     const res = await call({ action: "dodo", tier: "pro", interval: "monthly", country: "us" });
     expect(await res.json()).toEqual({ checkoutUrl: "https://dodo/x" });
-    expect(mockDodo.createDodoCheckout).toHaveBeenCalledWith("user-1", "u@example.com", "pro", "monthly", "US", "https://x");
+    expect(mockDodo.createDodoCheckout).toHaveBeenCalledWith("user-1", "u@example.com", "pro", "monthly", "US", "https://web.ceyo.si");
   });
 
   it("dodo_check confirms by order id", async () => {

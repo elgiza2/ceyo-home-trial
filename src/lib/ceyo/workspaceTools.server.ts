@@ -266,6 +266,18 @@ export function workspaceTools(ctx: Context): AgentTool[] {
       day_of_week: parsedWhen.day_of_week ?? derived.day_of_week,
       timezone: parsedWhen.timezone,
     };
+    const { data: existingRoutines, error: existingError } = await db.from("agent_routines")
+      .select("id,title,goal,interval_minutes,interval_hours,active")
+      .eq("user_id", userId).eq("active", true).limit(100);
+    if (existingError) throw new Error("Could not check your routines. Please try again.");
+    const activeRoutines = existingRoutines ?? [];
+    if (activeRoutines.length >= 20) throw new Error("You already have 20 active routines. Pause or delete one before adding another.");
+    const duplicate = activeRoutines.find((r: any) =>
+      String(r.title).trim().toLowerCase() === input.title.trim().toLowerCase()
+      && String(r.goal).trim().toLowerCase() === input.goal.trim().toLowerCase()
+      && (r.interval_minutes ?? null) === (input.interval_minutes ?? null)
+      && r.interval_hours === input.interval_hours);
+    if (duplicate) return JSON.stringify({ saved: false, duplicate: true, id: duplicate.id, note: "An identical active routine already exists; it was not duplicated." });
     const firstAt = firstRun(input.interval_minutes, input.interval_hours, when);
     const tz = when.timezone || ctx.timeZone || null;
     const payload = { ...input, schedule_anchor_at: firstAt, user_id: userId, conversation_id: ctx.conversationId, next_run_at: firstAt, ...(tz ? { time_zone: tz } : {}) };

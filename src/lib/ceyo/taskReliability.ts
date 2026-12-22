@@ -450,7 +450,7 @@ export function detectCompletionClaims(text: string): ClaimCategory[] {
 }
 
 const INCOMPLETE_ADMISSION =
-  /(لسه|لم يتم|ما خلص|مخلصش|ما تمش|فشل|مقدرتش|ما قدرتش|ناقص|متبقي|not done|not finished|failed|couldn'?t|incomplete|still (?:need|missing|left)|remaining)/i;
+  /(لسه|لم يتم|ما خلص|مخلصش|ما تمش|فشل|مقدرتش|ما قدرتش|ناقص|متبقي|من غير نتائج|بدون نتائج|انتهت المهلة|not done|not finished|failed|couldn'?t|incomplete|still (?:need|missing|left)|remaining|without (?:search )?results|timed out)/i;
 
 /** The honest replacement text when a claim has no evidence behind it. */
 export function noEvidenceGateText(lang: TaskLang): string {
@@ -524,6 +524,17 @@ export function completionGate(input: {
       });
     });
     if (missing.length > 0) {
+      // A generic "finished" that itself admits the failure ("Finished
+      // without search results" after the search timed out) is an honest
+      // partial report, not a false completion: deliver it with the
+      // ledger's not-done note instead of replacing it with "clarify".
+      // Specific claims (send/publish/book/file/…) are never rescued.
+      if (missing.length === 1 && missing[0] === "generic" && ok.length === 0 && evidence.length > 0 && admits) {
+        const note = input.lang === "ar"
+          ? `واللي ما تمش: ${notDone.join("، ")} — قول «كمل» وهحاول فيه تاني بطريقة تانية.`
+          : `What didn’t get done: ${notDone.join(", ")} — say “continue” and I’ll try that part another way.`;
+        return { allowed: true, text: `${text.trim()}\n\n${note}`, done, notDone, reason: "partial_failure" };
+      }
       return {
         allowed: false,
         text: noEvidenceGateText(input.lang),

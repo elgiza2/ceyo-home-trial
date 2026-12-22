@@ -49,6 +49,9 @@ describe("steerable execution", () => {
   it("recovers when the provider rejects the tool schema (400) by degrading tools", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    // Keyless lanes are opt-in (privacy gate); this test exercises shape
+    // rotation across cerebras + the three keyless groups.
+    vi.stubEnv("CEYO_ENABLE_KEYLESS", "1");
     // Shape rejections rotate through every candidate first (cerebras +
     // the three keyless lanes); only when all of them reject does the loop
     // degrade full -> core -> none, rotating again at each level.

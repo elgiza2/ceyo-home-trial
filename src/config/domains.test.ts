@@ -29,10 +29,20 @@ describe("search engine addresses", () => {
   it("every production host points search engines at ceyo.si", () => {
     expect(["ceyo.app", "matra.ceyo.app", "web.ceyo.si"].map((h) => canonicalOrigin(h, `https://${h}`))).toEqual(["https://ceyo.si", "https://ceyo.si", "https://ceyo.si"]);
   });
-  it("previews keep their own address", () => expect(canonicalOrigin("localhost:8080", "http://localhost:8080")).toBe("http://localhost:8080"));
+  it("localhost keeps its own address", () => expect(canonicalOrigin("localhost:8080", "http://localhost:8080")).toBe("http://localhost:8080"));
+  it("duplicate hosts canonicalise to ceyo.si, never to themselves", () => {
+    for (const h of ["web.ceyo.si", "ceyo.lovable.app", "preview.vercel.app"]) {
+      expect(canonicalOrigin(h, `https://${h}`)).toBe("https://ceyo.si");
+    }
+  });
   it("the Android app is never indexed", () => expect(robotsTagFor("app.ceyo.si", "/pricing")).toBe("noindex, nofollow"));
   it("private web-app screens are not indexed", () => expect(robotsTagFor("web.ceyo.si", "/settings")).toBe("noindex"));
-  it("public pages on the web app stay indexable", () => expect(robotsTagFor("web.ceyo.si", "/privacy")).toBeNull());
+  it("public pages on the web host are duplicates of ceyo.si, so noindex too", () => expect(robotsTagFor("web.ceyo.si", "/privacy")).toBe("noindex"));
+  it("Lovable/preview duplicates are never indexed", () => {
+    expect(robotsTagFor("ceyo.lovable.app", "/")).toBe("noindex, nofollow");
+    expect(robotsTagFor("preview.vercel.app", "/pricing")).toBe("noindex, nofollow");
+    expect(robotsTagFor("localhost:8080", "/")).toBeNull();
+  });
   it("the landing is indexable", () => expect(robotsTagFor("ceyo.app", "/")).toBeNull());
 });
 

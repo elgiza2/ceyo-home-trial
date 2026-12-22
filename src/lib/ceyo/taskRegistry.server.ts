@@ -441,8 +441,10 @@ export async function handleTaskControlMessage(
       };
     }
 
-    /* ---- waiting task: answer / explicit resume (existing behavior) ---- */
-    if (waiting && !(detection.isAction && !detection.resume)) {
+    /* ---- waiting task: answer / explicit resume ---- */
+    const unrelatedQuestion = /[?؟]\s*$/.test(input.text.trim())
+      || /^(what|why|how|when|where|who|which|can you|could you|هل|إيه|ايه|ليه|إزاي|ازاي|امتى|إمتى|فين|مين)\b/i.test(input.text.trim());
+    if (waiting && !unrelatedQuestion && !(detection.isAction && !detection.resume)) {
       const job = waiting;
       const unknownEffect = String(job.error || "").includes("unknown_effect");
       if (unknownEffect && !detection.resume) return { handled: false };

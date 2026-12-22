@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cerebrasRequest } from "./agentLoop.server";
-import { providerFetchTimeoutMs } from "./providerFailover";
+import { cooldownMsForStatus, providerAttemptTimeoutMs, providerFetchTimeoutMs } from "./providerFailover";
 import { getFreeProviderKeys, type CerebrasKey } from "../keys/cerebrasKey";
 import { providerTier } from "../models/modelRouter";
 
@@ -27,6 +27,14 @@ describe("first-byte budgets", () => {
     expect(providerFetchTimeoutMs("openrouter", true)).toBe(20_000);
     expect(providerFetchTimeoutMs("groq", false)).toBe(60_000);
     expect(providerFetchTimeoutMs("unknown-lane", true)).toBe(20_000);
+  });
+
+  it("a large pool cannot shrink a healthy attempt to 8s or poison it as a 5xx", () => {
+    expect(providerAttemptTimeoutMs("groq", true, 240_000, 29)).toBe(15_000);
+    expect(providerAttemptTimeoutMs("meta", true, 240_000, 29)).toBe(18_750);
+    expect(providerAttemptTimeoutMs("meta", true, 10_000, 29)).toBe(10_000);
+    expect(providerAttemptTimeoutMs("groq", false, 240_000, 29)).toBe(30_000);
+    expect(cooldownMsForStatus(408, 1, undefined, () => 0.5)).toBe(5_000);
   });
 
   it("a 5xx rotates to the next provider instead of trying its next model", async () => {

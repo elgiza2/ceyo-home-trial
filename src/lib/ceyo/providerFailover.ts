@@ -64,7 +64,13 @@ export function cooldownMsForStatus(
     if (retryAfterMs) return Math.min(60 * MIN, jitter(Math.min(60 * MIN, Math.max(30_000, retryAfterMs)), rand));
     return Math.min(60 * MIN, jitter(escalate(5 * MIN, 60 * MIN), rand));
   }
-  if (status >= 500 || status === 0 || status === 408) {
+  if (status === 408) {
+    // A local first-byte timeout is weaker evidence than an upstream 5xx:
+    // the lane may simply be queued/reasoning. Cool briefly, never poison
+    // a healthy key for minutes because our own budget expired.
+    return Math.min(MIN, jitter(escalate(5_000, MIN), rand));
+  }
+  if (status >= 500 || status === 0) {
     if (retryAfterMs) return Math.min(10 * MIN, jitter(Math.min(10 * MIN, Math.max(10_000, retryAfterMs)), rand));
     return Math.min(10 * MIN, jitter(escalate(30_000, 10 * MIN), rand));
   }
@@ -117,6 +123,27 @@ export const NON_STREAM_FETCH_TIMEOUT_MS = 60_000;
 export function providerFetchTimeoutMs(providerName: string, streaming: boolean): number {
   if (!streaming) return NON_STREAM_FETCH_TIMEOUT_MS;
   return PROVIDER_FIRST_BYTE_MS[providerName] ?? 20_000;
+}
+
+/**
+ * Budget-aware attempt timeout with a real floor. Dividing the remaining
+ * call budget by every untried candidate used to shrink a healthy Meta /
+ * Groq attempt to 8s in a large pool, then mark that healthy key failed.
+ * Fair-share can still shorten an attempt, but never below 75% of the
+ * provider's streaming budget (15s for 20s lanes, ~19s for Meta) or 30s
+ * non-streaming; the whole-call remaining budget remains the hard cap.
+ */
+export function providerAttemptTimeoutMs(
+  providerName: string,
+  streaming: boolean,
+  remainingMs: number,
+  untriedCount: number,
+): number {
+  const budget = providerFetchTimeoutMs(providerName, streaming);
+  const remaining = Math.max(1_000, Math.floor(remainingMs) || 1_000);
+  const fairShare = Math.floor(remaining / (Math.max(0, untriedCount) + 1)) || remaining;
+  const floor = streaming ? Math.min(budget, Math.max(15_000, Math.floor(budget * 0.75))) : 30_000;
+  return Math.min(budget, remaining, Math.max(floor, Math.min(budget, fairShare)));
 }
 
 /** Bounded exponential backoff with jitter for in-request retries. */

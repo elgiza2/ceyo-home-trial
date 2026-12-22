@@ -31,13 +31,17 @@ const DOCS = [
 export default function DocsPage() {
   const nav = useNavigate();
   const { slug: raw } = useParams<{ slug: string }>();
-  const active = DOCS.find((d) => d.slug === (raw || "overview")) || DOCS[0];
+  const found = DOCS.find((d) => d.slug === (raw || "overview"));
+  const active = found || DOCS[0];
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    document.title = `${active.label} | Ceyo Docs`;
+    document.title = found ? `${active.label} | Ceyo Docs` : "Page not found | Ceyo Docs";
     setQuery("");
-  }, [active.slug]);
+    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) { link = document.createElement("link"); link.rel = "canonical"; document.head.appendChild(link); }
+    link.href = `https://ceyo.si/docs${active.slug === "overview" ? "" : `/${active.slug}`}`;
+  }, [active.slug, found]);
 
   const shown = query.trim()
     ? DOCS.filter((d) => d.source.toLowerCase().includes(query.trim().toLowerCase()))
@@ -80,6 +84,12 @@ export default function DocsPage() {
       </div>
 
       <div className="ceyo-scroll">
+        {!found ? (
+          <div className="cx-md">
+            <h2>Page not found</h2>
+            <p>That docs page does not exist. Pick a topic above, or start with the <Link to="/docs">overview</Link>.</p>
+          </div>
+        ) : (
         <div className="cx-md">
           <Markdown
             remarkPlugins={[remarkGfm]}
@@ -97,6 +107,7 @@ export default function DocsPage() {
             {active.source}
           </Markdown>
         </div>
+        )}
       </div>
     </div>
   );

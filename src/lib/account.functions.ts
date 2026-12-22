@@ -31,6 +31,34 @@ export const deleteOwnAccount = createServerFn({ method: "POST" })
       if (rowError) throw new Error("Could not remove your files. Please try again.");
       if (batch === 99) throw new Error("File removal needs another attempt. Please try again.");
     }
+    // Some user files are not registered in agent_artifacts (morning-record
+    // audio, workspace files). Remove every object under the user's own
+    // prefix in each user-namespaced bucket, recursively.
+    const removeUserPrefix = async (bucket: string, prefix: string): Promise<void> => {
+      for (let page = 0; page < 100; page++) {
+        const { data: entries, error: listError } = await db.storage.from(bucket).list(prefix, { limit: 100, offset: 0 });
+        if (listError) {
+          if (/bucket.*not found|not found|does not exist/i.test(listError.message)) return;
+          throw new Error("Could not remove your files. Please try again.");
+        }
+        if (!entries?.length) return;
+        const files: string[] = [];
+        for (const entry of entries) {
+          const path = `${prefix}/${entry.name}`;
+          if (entry.id) files.push(path);
+          else await removeUserPrefix(bucket, path);
+        }
+        if (files.length) {
+          const { error: removeError } = await db.storage.from(bucket).remove(files);
+          if (removeError) throw new Error("Could not remove your files. Please try again.");
+        }
+        if (entries.length < 100) return;
+      }
+      throw new Error("File removal needs another attempt. Please try again.");
+    };
+    for (const bucket of ["agent-artifacts", "agent-workspace", "agent-files"]) {
+      await removeUserPrefix(bucket, auth.userId);
+    }
     const { error: cleanupError } = await db.rpc("cleanup_account_data", { p_user: auth.userId });
     if (cleanupError) throw new Error("Could not finish removing account data. Please try again.");
     const { error: deleteError } = await db.auth.admin.deleteUser(auth.userId);

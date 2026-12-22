@@ -9,7 +9,7 @@ async function handle(request: Request) {
   if (!parsed.success) return Response.json({ error: "Invalid pairing request" }, { status: 400, headers: noStore });
   try {
     const { pairDevice } = await import("@/lib/ceyo/desktop.server");
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const { clientIp } = await import("@/lib/api/apiGuard"); const ip = clientIp(request);
     return Response.json(await pairDevice(
       { code: parsed.data.code, name: parsed.data.name, os: parsed.data.os, agentVersion: parsed.data.agent_version }, ip,
     ), { headers: noStore });

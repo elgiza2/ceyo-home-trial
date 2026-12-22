@@ -122,7 +122,7 @@ async function streamCerebras(
     // first token close while still letting the model think when it must.
     reasoning_effort: "low",
     temperature: 0.7,
-    max_completion_tokens: Math.min(Math.max(Number(payload?.maxTokens) || 8192, 512), 40960),
+    max_completion_tokens: Math.min(Math.max(Number(payload?.maxTokens) || 4096, 512), 8192),
     messages: normalizeProviderMessages([{ role: "system", content: system }, ...messages]),
   });
   for (const key of keys) {
@@ -137,7 +137,10 @@ async function streamCerebras(
       try {
         // Portable fields only; stream_options is dropped for Meta Model API
         // (routed models differ on it) and kept for the free providers.
-        const compatBody = () => { const { stream, stream_options, temperature, messages } = JSON.parse(body); return JSON.stringify({ model: compatModel, stream, ...(key.name === "meta" ? {} : { stream_options }), temperature, messages }); };
+        // Keep an explicit output cap: dropping it left Meta/compat lanes on
+        // the provider default (truncation or unbounded spend). Meta/Gemini
+        // keep 8192; other compat lanes cap at 4096 (mirrors agentLoop).
+        const compatBody = () => { const { stream, stream_options, temperature, messages, max_completion_tokens } = JSON.parse(body); const cap = key.name === "meta" || key.name === "gemini" ? 8192 : 4096; return JSON.stringify({ model: compatModel, stream, ...(key.name === "meta" ? {} : { stream_options }), temperature, messages, max_tokens: Math.min(typeof max_completion_tokens === "number" ? max_completion_tokens : 4096, cap) }); };
         resp = await fetch(compat && key.url ? key.url : coarena ? COARENA_URL : `${CEREBRAS_BASE}/chat/completions`, {
           method: "POST",
           // First-byte budget: a hung provider must not stall the stream
@@ -147,9 +150,11 @@ async function streamCerebras(
           body: compat ? compatBody() : coarena ? JSON.stringify({ ...JSON.parse(body), model: COARENA_MODEL }) : body,
         });
       } catch (error) {
+        // A local first-byte timeout is 408 (brief cooldown), not a 500:
+        // marking a healthy-but-slow lane 500 poisoned it for minutes.
         void markCerebrasFailure(
           key,
-          500,
+          error instanceof Error && error.name === "TimeoutError" ? 408 : 0,
           error instanceof Error ? error.message : "upstream_failed",
         ).catch(() => {});
         break;
@@ -219,7 +224,7 @@ export async function streamChatProxy(
     stream_options: { include_usage: true },
     include_reasoning: payload?.thinking !== false,
     temperature: 0.7,
-    max_tokens: Math.min(Math.max(Number(payload?.maxTokens) || 8192, 512), 16384),
+    max_tokens: Math.min(Math.max(Number(payload?.maxTokens) || 4096, 512), 8192),
     messages: normalizeProviderMessages([{ role: "system", content: system }, ...messages]),
   });
 

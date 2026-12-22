@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 const noStore = { "Cache-Control": "no-store" };
-const ipOf = (r: Request) => r.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+const ipOf = async (r: Request) => (await import("@/lib/api/apiGuard")).clientIp(r);
 async function handle(request: Request) {
   const body = await request.json().catch(() => null) as any;
   try {
@@ -9,12 +9,12 @@ async function handle(request: Request) {
     if (body?.action === "start") {
       const p = z.object({ device_name: z.string().max(80).optional() }).safeParse(body);
       if (!p.success) return Response.json({ error: "Invalid link request" }, { status: 400, headers: noStore });
-      return Response.json(await c.startPairing({ deviceName: p.data.device_name }, ipOf(request)), { headers: noStore });
+      return Response.json(await c.startPairing({ deviceName: p.data.device_name }, await ipOf(request)), { headers: noStore });
     }
     if (body?.action === "claim") {
       const p = z.object({ code: z.string().min(6).max(12), secret: z.string().min(32).max(128) }).safeParse(body);
       if (!p.success) return Response.json({ error: "Invalid link request" }, { status: 400, headers: noStore });
-      return Response.json(await c.claimPairing(p.data, ipOf(request)), { headers: noStore });
+      return Response.json(await c.claimPairing(p.data, await ipOf(request)), { headers: noStore });
     }
     return Response.json({ error: "Invalid link request" }, { status: 400, headers: noStore });
   } catch (e) {

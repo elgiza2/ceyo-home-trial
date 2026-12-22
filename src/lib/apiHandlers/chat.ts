@@ -26,6 +26,15 @@ export default async function handler(req: Request): Promise<Response> {
     const guard = await guardApiRequest(req, "deep-research");
     if (!guard.ok) return guardResponse(guard, headers);
     const payload = await req.json().catch(() => null);
+    // Daily allowance applies here too: an exhausted account must not burn
+    // the provider pool through a side endpoint.
+    try {
+      const { chargeUsage, recordDailyTokens } = await import("@/lib/ceyo/usage.server");
+      await chargeUsage(guard.userId!, `deep-research:${crypto.randomUUID()}`);
+      await recordDailyTokens(guard.userId!, 20000).catch(() => {});
+    } catch (e) {
+      return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Usage unavailable" }), { status: 402, headers });
+    }
     return streamDeepResearch(payload ?? {}, req);
   }
 
@@ -35,5 +44,14 @@ export default async function handler(req: Request): Promise<Response> {
   if (!guard.ok) return guardResponse(guard, headers);
 
   const payload = (await req.json().catch(() => null)) as ChatProxyPayload | null;
+  try {
+    const { chargeUsage, recordDailyTokens } = await import("@/lib/ceyo/usage.server");
+    await chargeUsage(guard.userId!, `chat-proxy:${crypto.randomUUID()}`);
+    const inputChars = JSON.stringify(payload?.messages ?? []).length;
+    const estimate = Math.ceil(inputChars / 4) + Math.min(Math.max(Number(payload?.maxTokens) || 2048, 0), 8192);
+    await recordDailyTokens(guard.userId!, estimate).catch(() => {});
+  } catch (e) {
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Usage unavailable" }), { status: 402, headers });
+  }
   return streamChatProxy(payload ?? {}, headers as unknown as Record<string, string>);
 }

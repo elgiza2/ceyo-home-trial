@@ -122,14 +122,14 @@ export function MediaCard({ media, lang, aspect, onAction }: { media: MediaPaylo
         <div className={strip ? "ag-media-strip" : "w-full"}>
           {urls.map((u, i) => (
             <div key={`${u}:${retryNonce}`} className={`ag-media group ${strip ? "ag-media-strip__item" : "w-full"}`} style={{ aspectRatio: isVideo && !aspect ? "9 / 16" : ratio(aspect), maxHeight: isVideo ? "78dvh" : undefined }}>
-              {isVideo ? <video src={u} controls playsInline loop /> : <span className="block h-full w-full cursor-zoom-in" role="button" aria-label={tr(lang, "Open image", "افتح الصورة")} onClick={() => setLightbox(u)}><RevealImage fill borderRadius={0} src={u} alt="" onError={() => onImgError(u)} /></span>}
+              {isVideo ? <video src={u} controls playsInline loop /> : <button type="button" className="block h-full w-full cursor-zoom-in" aria-label={tr(lang, "Open image", "افتح الصورة")} onClick={() => setLightbox(u)}><RevealImage fill borderRadius={0} src={u} alt="" onError={() => onImgError(u)} /></button>}
               {isVideo && <button type="button" onClick={() => setLightbox(u)} aria-label={tr(lang, "Open fullscreen", "افتح ملء الشاشة")} className="absolute end-2 bottom-12 grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white backdrop-blur"><Maximize2 size={15} /></button>}
               {isVideo && <a
                 href={u}
                 download={`ceyo-${media.runId}-${i}.${isVideo ? "mp4" : u.startsWith("data:image/svg") ? "svg" : "png"}`}
                 target="_blank"
                 rel="noreferrer"
-                className="absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 focus:opacity-100"
+                className="absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white opacity-100 backdrop-blur transition sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
                 aria-label={tr(lang, "Download", "تحميل")}
               >
                 <Download size={16} />
@@ -436,7 +436,7 @@ function formatSize(n?: number) {
 export function FileCard({ name, url, content, mime, size, lang }: { name: string; url?: string; content?: string; mime?: string; size?: number; lang: Lang }) {
   const ext = (name.split(".").pop() || "file").slice(0, 4).toUpperCase();
   const download = () => {
-    if (url) {
+    if (url && /^https:\/\//i.test(url)) {
       window.open(url, "_blank", "noopener");
       return;
     }

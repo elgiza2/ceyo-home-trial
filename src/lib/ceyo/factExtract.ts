@@ -27,13 +27,17 @@ const MAX_FACTS_PER_TURN = 3;
 
 /** Anything that looks like a secret or sensitive identifier kills the fact. */
 const SENSITIVE = /(password|passwd|passcode|otp|verification code|api[_ -]?key|secret|token|باسورد|كلمة السر|كلمه السر|رمز التحقق|كود التحقق|توكن|مفتاح|رقم الكارت|رقم البطاقة|رقم الحساب|iban|swift|cvv|pin\b)/i;
+/** Health, finance and protected-attribute details are never auto-extracted.
+ * A user can still explicitly ask a bot to remember something; automatic
+ * extraction from ordinary chat must stay conservative. */
+const SENSITIVE_CATEGORY = /(diagnos|disease|illness|disability|depress|anxiety|pregnan|medical|health condition|salary|income|debt|bank balance|religion|religious|political|sexual orientation|مرض|تشخيص|إعاقة|اعاقة|اكتئاب|قلق|حامل|حمل|صحتي|صحته|راتب|مرتب|دخل|ديون|دين عليا|رصيد البنك|ديانة|ديني|سياسي|ميول جنسية)/i;
 const LONG_DIGITS = /(?:\d[\s-]?){7,}\d/;
 const EMAIL_OR_PHONE = /[\w.+-]+@[\w-]+\.[\w.]+|(?:\+?\d[\s-]?){10,}/;
 
 export function isSafeFact(content: string): boolean {
   const c = content.trim();
   if (c.length < 4 || c.length > MAX_FACT_CHARS) return false;
-  if (SENSITIVE.test(c) || LONG_DIGITS.test(c) || EMAIL_OR_PHONE.test(c)) return false;
+  if (SENSITIVE.test(c) || SENSITIVE_CATEGORY.test(c) || LONG_DIGITS.test(c) || EMAIL_OR_PHONE.test(c)) return false;
   // The shared secret redactor must find nothing to redact.
   if (redactSecrets(c).text !== c) return false;
   return true;
@@ -43,7 +47,7 @@ export function isSafeFact(content: string): boolean {
 export function containsSecretLike(content: string): boolean {
   const c = (content || "").trim();
   if (!c) return false;
-  if (SENSITIVE.test(c) || LONG_DIGITS.test(c) || EMAIL_OR_PHONE.test(c)) return true;
+  if (SENSITIVE.test(c) || SENSITIVE_CATEGORY.test(c) || LONG_DIGITS.test(c) || EMAIL_OR_PHONE.test(c)) return true;
   return redactSecrets(c).text !== c;
 }
 

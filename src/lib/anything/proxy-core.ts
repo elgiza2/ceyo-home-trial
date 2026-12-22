@@ -28,8 +28,10 @@ export async function proxyAnythingRequest(
     return { status: 400, body: { error: "Missing 'path'" } };
   }
 
-  const path = payload.path.startsWith("/") ? payload.path : `/${payload.path}`;
-  if (!path.startsWith("/v0/api/") || path.includes("..")) {
+  const rawPath = payload.path.startsWith("/") ? payload.path : `/${payload.path}`;
+  let path: string;
+  try { path = decodeURIComponent(rawPath); } catch { return { status: 400, body: { error: "Invalid path" } }; }
+  if (!path.startsWith("/v0/api/") || path.split("/").some((seg) => seg === ".." || seg === ".") || path.includes("\\")) {
     return { status: 400, body: { error: "Invalid path" } };
   }
 
@@ -39,6 +41,9 @@ export async function proxyAnythingRequest(
   }
 
   const url = new URL(API_BASE + path);
+  if (url.origin !== API_BASE || !url.pathname.startsWith("/v0/api/")) {
+    return { status: 400, body: { error: "Invalid path" } };
+  }
   for (const [k, v] of Object.entries(payload.query ?? {})) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }

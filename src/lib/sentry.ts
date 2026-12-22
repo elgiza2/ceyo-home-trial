@@ -13,6 +13,9 @@ export async function initSentry() {
   const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
   if (!dsn) return; // silently disabled — Sentry is optional
   try {
+    if (navigator.doNotTrack === "1" || localStorage.getItem("ceyo_analytics_consent") === "denied") return;
+  } catch { /* storage unavailable */ }
+  try {
     const Sentry = await import("@sentry/react");
     sentry = Sentry;
     Sentry.init({
@@ -40,16 +43,30 @@ export async function initSentry() {
         /Failed to fetch dynamically imported module/i,
       ],
       beforeSend(event) {
-        // Strip potential PII from URLs/query strings
+        // Metadata only: drop user identity, breadcrumbs (they carry URLs,
+        // clicks and console text), extra/contexts payloads and query strings.
+        delete event.user;
+        delete event.breadcrumbs;
+        delete event.extra;
+        delete event.contexts;
+        if (event.transaction) {
+          event.transaction = event.transaction
+            .replace(/\/(invite|g|u|profile|document|preview)\/[^/]+/gi, "/$1/:id")
+            .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ":id");
+        }
         if (event.request?.url) {
           try {
             const url = new URL(event.request.url);
-            for (const key of ["email", "token", "code", "access_token"]) {
-              if (url.searchParams.has(key)) url.searchParams.set(key, "[redacted]");
-            }
+            url.search = "";
+            url.pathname = url.pathname
+              .replace(/\/(invite|g|u|profile|document|preview)\/[^/]+/gi, "/$1/:id")
+              .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ":id");
             event.request.url = url.toString();
+            delete event.request.headers;
+            delete event.request.cookies;
+            delete event.request.data;
           } catch {
-            /* ignore */
+            delete event.request;
           }
         }
         return event;
@@ -64,7 +81,13 @@ export async function initSentry() {
 export function captureAppError(err: unknown, context?: Record<string, unknown>) {
   if (!initialized || !sentry) return;
   try {
-    sentry.captureException(err, context ? { extra: context } : undefined);
+    // Only slug-like context values leave the browser.
+    const safe = context
+      ? Object.fromEntries(Object.entries(context).filter(([, v]) =>
+          typeof v === "number" || typeof v === "boolean"
+          || (typeof v === "string" && /^[a-z0-9][a-z0-9_.:-]{0,79}$/i.test(v))))
+      : undefined;
+    sentry.captureException(err, safe && Object.keys(safe).length ? { extra: safe } : undefined);
   } catch {
     /* ignore */
   }

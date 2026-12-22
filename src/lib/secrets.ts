@@ -47,6 +47,7 @@ const BOT_TOKEN_RE = /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/g;
 // Keyword-anchored values only: a bare word can never be identified as a secret.
 const PASSWORD_RE =
   /(password|passwd|pwd|passcode|api[_-]?key|secret|client[_-]?secret|access[_-]?token|auth[_-]?token)(\s*(?:is|:|=)\s*)(["']?)([^\s"'\n]{4,200})\3/gi;
+const TOKEN_RE = /(token|authorization|cookie)(\s*(?:=|:)\s*)([^\s"'\n]{4,200})/gi;
 const OTP_RE =
   /(otp|one-time (?:code|password)|verification code|2fa code|authenticator code|login code)(\D{0,30}?)(\d{4,8})/gi;
 
@@ -82,12 +83,43 @@ export function redactSecrets(text: string): RedactionResult {
     kinds.add("password");
     return `${label}${sep}[redacted]`;
   });
+  out = out.replace(TOKEN_RE, (_m, label: string, sep: string) => {
+    kinds.add("password");
+    return `${label}${sep}[redacted]`;
+  });
   out = out.replace(OTP_RE, (_m, label: string, between: string) => {
     kinds.add("otp-code");
     return `${label}${between}[redacted]`;
   });
 
   return { text: out, redacted: kinds.size > 0, kinds: [...kinds] };
+}
+
+const SENSITIVE_KEY = /(authorization|cookie|password|passwd|passcode|secret|token|api[_-]?key|credential|private[_-]?key|otp|verification[_-]?code)/i;
+
+/**
+ * Deep-redact a JSON-like value before persistence (tool transcripts,
+ * checkpoints, message metadata). Strings pass through redactSecrets and
+ * are capped; values under sensitive keys are removed outright regardless
+ * of shape. This is a persistence boundary, not a display formatter.
+ */
+export function redactSecretsDeep<T>(value: T, maxString = 8_000): T {
+  const seen = new WeakSet<object>();
+  const walk = (input: unknown, key = ""): unknown => {
+    if (SENSITIVE_KEY.test(key)) return "[redacted]";
+    if (typeof input === "string") {
+      const clean = redactSecrets(input).text;
+      return clean.length > maxString ? `${clean.slice(0, maxString)}…[truncated]` : clean;
+    }
+    if (!input || typeof input !== "object") return input;
+    if (seen.has(input)) return "[circular]";
+    seen.add(input);
+    if (Array.isArray(input)) return input.map((item) => walk(item));
+    return Object.fromEntries(
+      Object.entries(input as Record<string, unknown>).map(([k, v]) => [k, walk(v, k)]),
+    );
+  };
+  return walk(value) as T;
 }
 
 /** True when the text looks like it contains a secret (use for warnings). */

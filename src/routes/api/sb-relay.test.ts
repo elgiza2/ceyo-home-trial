@@ -86,8 +86,8 @@ describe("relay /api/sb/$", () => {
       connection: "keep-alive",
       "content-length": "5",
       "accept-encoding": "gzip",
-      origin: "https://evil.test",
-      referer: "https://evil.test/",
+      origin: "https://web.ceyo.si",
+      referer: "https://web.ceyo.si/",
       "cf-ray": "abc",
       "x-forwarded-for": "1.2.3.4",
       authorization: "Bearer token",
@@ -108,7 +108,7 @@ describe("relay /api/sb/$", () => {
 
   it("forwards the body for POST", async () => {
     await relay("POST", "rest/v1/bots", { "content-type": "application/json" }, '{"name":"x"}');
-    expect(vi.mocked(fetch).mock.calls[0][1].body).toBeInstanceOf(ArrayBuffer);
+    expect(vi.mocked(fetch).mock.calls[0][1].body).toBeInstanceOf(ReadableStream);
     expect(vi.mocked(fetch).mock.calls[0][1].redirect).toBe("manual");
   });
 
@@ -119,6 +119,14 @@ describe("relay /api/sb/$", () => {
     expect(res.headers.get("content-length")).toBeNull();
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("content-type")).toBe("application/json");
+  });
+
+  it("rejects cross-site browser origins and path traversal", async () => {
+    const evil = await relay("GET", "rest/v1/bots", { origin: "https://evil.test" });
+    expect(evil.status).toBe(403);
+    const trav = await relay("GET", "rest/v1/%2e%2e/%2e%2e/auth/v1/user");
+    expect(trav.status).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("keeps the upstream status and status text", async () => {

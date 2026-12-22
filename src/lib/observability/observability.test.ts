@@ -10,14 +10,19 @@ describe("observability privacy boundary", () => {
       email: "a@b.com",
       prompt: "secret user text",
       api_key: "sk-123",
-      label: "x".repeat(300),
+      label: "Bot named Sara — private chat",
+      query: "private search",
+      title: "private title",
       href: "https://ceyo.si/pricing?token=abc",
     });
-    expect(out).toEqual({ provider: "meta", step: 2, href: "[url]" });
+    expect(out).toEqual({ provider: "meta", step: 2, href: "/pricing" });
   });
   it("normalizes ids out of paths", () => {
     expect(normalizePath("/chat/123e4567-e89b-12d3-a456-426614174000?x=1")).toBe("/chat/:id");
     expect(normalizePath("/pricing")).toBe("/pricing");
+    expect(normalizePath("/invite/SECRETTOKEN123")).toBe("/invite/:id");
+    expect(normalizePath("/g/hamza")).toBe("/g/:id");
+    expect(sanitizeProps({ path: "/invite/SECRETTOKEN123", error: "free form user text here" })).toEqual({ path: "/invite/:id" });
   });
   it("samples deterministically", () => {
     expect(sampled(0, "a")).toBe(false);

@@ -47,7 +47,7 @@ const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 /** `gift`: paid orders create a code, never a purchaser subscription. `trialEndsAt`: the user is converting from the 7-day free Plus trial (started with no card); the existing 50% first-month offer applies on Kashier. */
 export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid, trialEndsAt = null }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void; trialEndsAt?: string | null }) {
   const usd = priceOf(tier, interval) ?? 0;
-  const ar = useUserLang() === "ar";
+  const ar = useUserLang().startsWith("ar");
   const native = playApi();
   const playNative = isPlayApp();
   const androidBilling = playNative || !!native; // Play Billing only in-app, gifts included

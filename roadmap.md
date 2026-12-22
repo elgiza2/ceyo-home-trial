@@ -1,7 +1,8 @@
-## Email infrastructure — notify.ceyo.si (2026-12-17)
-- [x] Activate the linked sender, update managed email packages, preserve Ceyo templates and verify protected previews.
-- [x] Automatic build and focused sender/configuration tests pass; no real external email sent during checks.
-- [ ] Publish and live-verify one real delivery in More → Emails.
+## Review loop — Dec 22, 2026 late evening
+- [x] Round 1 agent/privacy fixes: hosted-bot memory removal + rate cap, keyless opt-in, provider timeout floor/408, routine retry/cap/dedupe, background/morning fairness, transcript deep-redaction, generic completion notices, scoped cancel, account prefix deletion, fact-extraction sensitive categories.
+- [x] Round 2 auth/payments/API/public fixes: developer gateway quota/rate/caps + honest video 501, side-endpoint usage charging, Egypt header trust, pairing limits, relay Origin/streaming, observability path templates, robots AI disallows, llms/cookies truth, Play renewal period key, checkout in-flight/poll cap.
+- [x] Prepared docs/sql/20261222-review-loop-hardening.sql (API-key guard, gift anti-hoarding/no-downgrade, rate-limit RPC if missing) — NOT applied.
+- [ ] Publish one unified package last, apply hardening SQL, live-verify chat/OTP/redemption/payment/device/consent, decide Plus-vs-Free limits; only then small free-code wave.
 
 ## Morning record — daily voice note (2026-12-12)
 - [x] Explicit opt-in only in bot profile Scheduled tab (MorningRecordCard replaces the "Soon" placeholder): editable local time + time zone, per-source choice (calendar/tasks/email/news/weather+city), calendar/email disabled in UI when no connected account, easy off, send-a-test-now (once/day), last delivery/failure shown. Settings in bots.look.morningRecord via owner-verified /api/bot-profile; never enabled = never sends.

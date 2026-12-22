@@ -1,6 +1,30 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { hashKey, MODELS } from "./catalog";
 const db=()=>supabaseAdmin as any;
+export class ApiSiteError extends Error { constructor(message:string, readonly status=400){ super(message); } }
+// Per-user admission limit (not per key: minting more keys must not multiply
+// quota). In-memory per instance; the daily usage charge below is the durable
+// cap. 60/min text+media combined is far above console/SDK normal use.
+const buckets=new Map<string,{count:number;resetAt:number}>();
+export function assertApiRate(userId:string){
+ const now=Date.now(); const b=buckets.get(userId);
+ if(!b||b.resetAt<=now){ buckets.set(userId,{count:1,resetAt:now+60_000});
+  if(buckets.size>5000) for(const [k,v] of buckets) if(v.resetAt<=now) buckets.delete(k);
+  return; }
+ b.count+=1;
+ if(b.count>60) throw new ApiSiteError("Rate limit exceeded. Retry in a minute.",429);
+}
+async function charge(key:any,kind:string){
+ assertApiRate(key.user_id);
+ const { chargeUsage }=await import("@/lib/ceyo/usage.server");
+ try{ await chargeUsage(key.user_id,`api-site:${kind}:${crypto.randomUUID()}`); }
+ catch(e){ throw new ApiSiteError(e instanceof Error?e.message:"Usage unavailable",402); }
+}
+async function record(key:any,tokens:number){
+ if(!(tokens>0)) return;
+ const { recordDailyTokens }=await import("@/lib/ceyo/usage.server");
+ await recordDailyTokens(key.user_id,Math.min(Math.ceil(tokens),100_000)).catch(()=>{});
+}
 export async function authApiKey(req:Request){
  const k=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
  if(!k.startsWith("ceyo_live_")) return null;
@@ -26,7 +50,12 @@ async function logUsage(key:any,kind:string,model:string,ok:boolean){
 // whenever those two keys were dead, even though the pool was healthy.
 // Tools pass through so Shodi's create_panel etc. work via Ceyo.
 export async function textChat(key:any,body:any){
- const { FREE_PROVIDERS, cloudflareAccountId } = await import("@/lib/keys/cerebrasKey");
+ if(!body||typeof body!=="object") throw new ApiSiteError("JSON body required");
+ const messages=Array.isArray(body.messages)?body.messages:null;
+ if(messages&&(messages.length>60||JSON.stringify(messages).length>120_000)) throw new ApiSiteError("messages too large (max 60 messages / 120k chars)",413);
+ if(Array.isArray(body.tools)&&body.tools.length>32) throw new ApiSiteError("too many tools (max 32)",413);
+ await charge(key,"text");
+ const { FREE_PROVIDERS, cloudflareAccountId, keylessEnabled } = await import("@/lib/keys/cerebrasKey");
  const lanes:any[] = [...FREE_PROVIDERS,
   {name:"cerebras",url:"https://api.cerebras.ai/v1/chat/completions",env:"CEREBRAS_API_KEY",models:["gpt-oss-120b","llama-3.3-70b"]}];
  for(const p of lanes){
@@ -34,13 +63,17 @@ export async function textChat(key:any,body:any){
   if(p.name==="cloudflare"){ const acct=cloudflareAccountId() || (await providerKey("cloudflare_account_id")) || "";
    if(!acct) continue; url=url.replace("{account_id}",acct); }
   if(!url) continue;
-  const pk=(await providerKey(p.name)) || process.env[p.env]?.trim() || (p.keyless ? "unused" : null);
+  // Anonymous keyless lanes receive the full prompt: opt-in only, same gate
+  // as the main chat (CEYO_ENABLE_KEYLESS=1).
+  const pk=(await providerKey(p.name)) || process.env[p.env]?.trim() || (p.keyless && keylessEnabled(p.name) ? "unused" : null);
   if(!pk) continue;
   for(const model of p.models){
-   const payload:any={model,messages:body.messages||[{role:"user",content:String(body.prompt||"")}],temperature:body.temperature??.7,stream:false};
+   const payload:any={model,messages:body.messages||[{role:"user",content:String(body.prompt||"")}],temperature:Math.min(Math.max(Number(body.temperature??.7)||0.7,0),2),stream:false};
    if(Array.isArray(body.tools)&&body.tools.length){payload.tools=body.tools; if(body.tool_choice)payload.tool_choice=body.tool_choice;}
-   if(body.max_tokens)payload.max_tokens=body.max_tokens;
-   const r=await fetch(url,{method:"POST",headers:{Authorization:`Bearer ${pk}`,"Content-Type":"application/json"},body:JSON.stringify(payload)}).catch(()=>null);
+   payload.max_tokens=Math.min(Math.max(Number(body.max_tokens)||2048,1),8192);
+   // Non-streaming ceiling (60s, same as providerFailover): a hung lane
+   // must fail over to the next provider, never hang the API request.
+   const r=await fetch(url,{method:"POST",signal:AbortSignal.timeout(60_000),headers:{Authorization:`Bearer ${pk}`,"Content-Type":"application/json"},body:JSON.stringify(payload)}).catch(()=>null);
    if(!r?.ok){ if(r) console.error(`[apiSite] ${p.name}/${model} -> ${r.status}`); continue; }
    const j=await r.json().catch(()=>null);
    const msg=j?.choices?.[0]?.message;
@@ -49,6 +82,7 @@ export async function textChat(key:any,body:any){
    if(!j?.choices?.length||(!content&&!hasTools)) continue;
    if(!hasTools&&content.length<=4&&/^(ok|okay|تمام|حاضر|ماشي)[.!\s]*$/i.test(content)) continue;
    await logUsage(key,"text","ceyo-text",true);
+   await record(key,Number(j.usage?.total_tokens)||Math.ceil(JSON.stringify(messages??body.prompt??"").length/4)+Math.ceil(content.length/4));
    return {id:"chat_"+Date.now(),object:"chat.completion",model:"ceyo-text",choices:j.choices,usage:j.usage};
   }
  }
@@ -56,7 +90,7 @@ export async function textChat(key:any,body:any){
 }
 // Voice TTS via Cartesia startup credits if key present, else Groq Whisper for STT
 export async function voice(key:any,body:any){
- if(body.text){ const pk=await providerKey("cartesia"); if(!pk) throw new Error("Voice synthesis not configured");
+ if(body?.text){ await charge(key,"voice"); await record(key,Math.ceil(String(body.text).length/4)+500); const pk=await providerKey("cartesia"); if(!pk) throw new Error("Voice synthesis not configured");
   const r=await fetch("https://api.cartesia.ai/tts/bytes",{method:"POST",headers:{"X-API-Key":pk,"Cartesia-Version":"2024-11-13","Content-Type":"application/json"},body:JSON.stringify({model_id:"sonic-2",transcript:String(body.text).slice(0,2000),voice:{mode:"id",id:body.voice||"a0e99841-438c-4a64-b679-ae501e7d6091"},output_format:{container:"mp3",sample_rate:44100,bit_rate:128000}})});
   if(!r.ok) throw new Error("Voice provider error"); await logUsage(key,"voice","ceyo-voice",true);
   return new Response(await r.arrayBuffer(),{headers:{"Content-Type":"audio/mpeg"}});
@@ -64,27 +98,39 @@ export async function voice(key:any,body:any){
  throw new Error("Send {text} for speech, or multipart audio to /v1/audio/transcriptions");
 }
 export async function transcribe(key:any,form:FormData){
+ const file=form.get("file");
+ if(!(file instanceof Blob)||file.size===0) throw new ApiSiteError("audio file required");
+ if(file.size>20*1024*1024) throw new ApiSiteError("audio file too large (max 20MB)",413);
+ if(file.type&&!/^(audio|video)\//.test(file.type)) throw new ApiSiteError("unsupported file type",415);
+ await charge(key,"transcribe"); await record(key,2000);
  const pk=await providerKey("groq"); if(!pk) throw new Error("Transcription not configured");
- const f=new FormData(); f.append("file",form.get("file") as Blob); f.append("model","whisper-large-v3-turbo");
+ const f=new FormData(); f.append("file",file); f.append("model","whisper-large-v3-turbo");
  const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:`Bearer ${pk}`},body:f});
  if(!r.ok) throw new Error("Transcription provider error"); await logUsage(key,"voice","ceyo-voice",true); return r.json();
 }
 // Image: Gemini image model if key, else Pollinations keyless fallback
 export async function imageGen(key:any,body:any){
- const prompt=String(body.prompt||"").slice(0,1000); if(!prompt) throw new Error("prompt required");
+ const prompt=String(body?.prompt||"").slice(0,1000); if(!prompt) throw new ApiSiteError("prompt required");
+ await charge(key,"image"); await record(key,5000);
  const pk=await providerKey("gemini");
  if(pk){ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${pk}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})}).catch(()=>null);
   const j=r?.ok?await r.json():null; const part=j?.candidates?.[0]?.content?.parts?.find((p:any)=>p.inlineData);
   if(part){await logUsage(key,"image","ceyo-image",true);return {data:[{b64_json:part.inlineData.data,mime:part.inlineData.mimeType}]}} }
- await logUsage(key,"image","ceyo-image",true);
- return {data:[{url:`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true`}]};
+ // Pollinations receives the prompt anonymously: only with the same explicit
+ // keyless opt-in as text lanes, never as a silent fallback.
+ const { keylessEnabled }=await import("@/lib/keys/cerebrasKey");
+ if(keylessEnabled("pollinations")){
+  await logUsage(key,"image","ceyo-image",true);
+  return {data:[{url:`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true`}]};
+ }
+ await logUsage(key,"image","ceyo-image",false);
+ throw new ApiSiteError("Image generation is not available right now",503);
 }
 // Video: async job record; provider webhook/worker fills result_url. Honest queued state.
-export async function videoJob(key:any,body:any){
- const prompt=String(body.prompt||"").slice(0,1000); if(!prompt) throw new Error("prompt required");
- const {data,error}=await db().from("ceyo_api_jobs").insert({user_id:key.user_id,api_key_id:key.id,kind:"video",prompt,status:"queued"}).select("id,status").single();
- if(error) throw new Error("Video queue unavailable"); await logUsage(key,"video","ceyo-video",true);
- return {id:data.id,status:data.status,model:"ceyo-video",poll:`/v1/jobs/${data.id}`};
+export async function videoJob(_key:any,_body:any){
+ // No video processor/worker exists yet: a queued row would never complete.
+ // Say so honestly instead of accepting work that cannot run.
+ throw new ApiSiteError("Video generation is not available yet",501);
 }
 export async function jobStatus(key:any,id:string){
  const {data}=await db().from("ceyo_api_jobs").select("id,kind,status,result_url,error,created_at").eq("id",id).eq("user_id",key.user_id).maybeSingle();

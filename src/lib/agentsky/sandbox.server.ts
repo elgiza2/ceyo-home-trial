@@ -31,39 +31,27 @@ export async function runSandboxCode(
 
 export async function serverWebFetch(rawUrl: string): Promise<{ ok: boolean; output: string }> {
   let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return { ok: false, output: "Invalid URL" };
-  }
+  try { parsed = new URL(rawUrl); } catch { return { ok: false, output: "Invalid URL" }; }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
     return { ok: false, output: "Only http/https URLs are allowed" };
-  if (isBlockedHost(parsed.hostname))
-    return { ok: false, output: "Private network addresses are blocked" };
-  const attempts = [parsed.toString()];
   let last = "";
-  for (const url of attempts) {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 20_000);
-      const resp = await fetch(url, {
-        headers: { Accept: "text/plain", "User-Agent": "MegsyAgent/1.0" },
-        signal: ctrl.signal,
-      });
-      clearTimeout(t);
-      if (!resp.ok) {
-        last = `Fetch failed with ${resp.status}`;
-        continue;
-      }
-      const text = await resp.text();
+  try {
+    // DNS-validated, redirect-revalidated fetch (ssrfGuard) — never a raw
+    // fetch of a model/user-supplied URL.
+    const { safeFetch } = await import("@/lib/search/ssrfGuard");
+    const { response: resp } = await safeFetch(parsed.toString(), {
+      headers: { Accept: "text/plain", "User-Agent": "MegsyAgent/1.0" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!resp.ok) last = `Fetch failed with ${resp.status}`;
+    else {
+      const text = (await resp.text()).slice(0, 2_000_000);
       if (text.trim().length > 50) return { ok: true, output: clip(text) };
       last = "Page returned almost no text";
-    } catch (e: any) {
-      last = `Fetch failed: ${String(e?.message || e).slice(0, 200)}`;
     }
+  } catch (e: any) {
+    last = `Fetch failed: ${String(e?.message || e).slice(0, 200)}`;
   }
-  // Direct fetch failed/thin: Nimble extract (rendered Markdown) when a key
-  // is configured; fail-soft to the direct-fetch error otherwise.
   try {
     const { nimbleExtract } = await import("@/lib/search/nimbleCore.server");
     const page = await nimbleExtract(parsed.toString());

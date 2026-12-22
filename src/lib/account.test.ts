@@ -4,7 +4,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => ({ inputValidato
 vi.mock("@tanstack/react-start/server", () => ({ getRequest: () => new Request("http://localhost:8080") }));
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), remove: vi.fn(), cleanup: vi.fn() }));
 vi.mock("@/lib/ceyo/auth.server", () => ({ authenticate: mocks.authenticate }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }), rpc: mocks.cleanup, auth: { admin: { deleteUser: mocks.remove } } } }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }), storage: { from: () => ({ list: async () => ({ data: [], error: null }), remove: async () => ({ error: null }) }) }, rpc: mocks.cleanup, auth: { admin: { deleteUser: mocks.remove } } } }));
 import "./account.functions";
 describe("verified account deletion", () => {
  it("does not delete any data if the password does not verify", async () => {

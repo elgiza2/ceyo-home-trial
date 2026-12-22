@@ -83,11 +83,86 @@ export async function executeRoutine(db: SupabaseClient, routine: DueRoutine, ru
       kind: "message",
       id: runId,
       botName: bot?.name || "Ceyo",
-      text: `${routine.title}\n\n${text}`,
+      text: /[\u0600-\u06FF]/.test(`${routine.title} ${routine.goal}`) ? "نتيجة الروتين جاهزة. افتح المحادثة عشان تشوفها." : "Your routine result is ready. Open the chat to view it.",
       path: conv.bot_id ? "/?chat=" + encodeURIComponent("bot:" + conv.bot_id) : "/",
     });
   }
   return waiting ? "paused" : "completed";
+}
+
+export const ROUTINE_MAX_CONSECUTIVE_FAILURES = 3;
+export const ROUTINE_TICK_CONCURRENCY = 3;
+const ROUTINE_RETRY_BACKOFF_MS = [5 * 60_000, 15 * 60_000] as const;
+
+async function runClaimedRoutine(db: SupabaseClient, routine: DueRoutine): Promise<{ id: string; status: string }> {
+  const { data: run, error: claimError } = await db.from("agent_routine_runs").insert({ routine_id: routine.id, user_id: routine.user_id, scheduled_at: routine.next_run_at }).select("id").single();
+  if (claimError || !run) {
+    await db.from("agent_routines").update({ active: false, last_error: "Previous run needs review; paused to prevent duplicate execution", lease_until: null }).eq("id", routine.id);
+    return { id: routine.id, status: "paused" };
+  }
+  try {
+    const { data: current } = await db.from("agent_routines").select("active").eq("id", routine.id).single();
+    if (!current?.active) throw new Error("Routine paused");
+    // Self-heal anchors that were computed without the schedule named in the
+    // goal text (e.g. creation + 168h). Best effort: the time_zone column
+    // only exists after the 2026-12-07 RLS migration, and routines without
+    // it keep their stored anchor (list_routines flags them instead).
+    try {
+      const stored = (await db.from("agent_routines").select("time_zone").eq("id", routine.id).single()) as unknown as { data: { time_zone?: string | null } | null };
+      const tz = stored?.data?.time_zone || null;
+      if (tz && !routine.interval_minutes && (routine.interval_hours === 24 || routine.interval_hours === 168)) {
+        const fixed = rederiveRoutineFirstRun(`${routine.title} ${routine.goal}`, routine.interval_hours, tz, new Date());
+        if (fixed && fixed !== routine.next_run_at) {
+          await db.from("agent_routines").update({ next_run_at: fixed, schedule_anchor_at: fixed } as never).eq("id", routine.id);
+          routine.next_run_at = fixed;
+          routine.schedule_anchor_at = fixed;
+        }
+      }
+    } catch {
+      /* column missing or routine gone — run with the stored anchor */
+    }
+    const status = await executeRoutine(db, routine, run.id);
+    return { id: routine.id, status };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Routine failed";
+    await db.from("agent_routine_runs").update({ status: "failed", error: message }).eq("id", run.id);
+    if (message === "Routine paused") {
+      await db.from("agent_routines").update({ active: false, lease_until: null, last_error: message }).eq("id", routine.id);
+      return { id: routine.id, status: "paused" };
+    }
+    // A transient provider/quota/memory failure must not kill a routine
+    // forever. Retry with backoff; pause + notify only after consecutive
+    // failures, so the user is never left silently without their routine.
+    const { data: recentRuns } = await db.from("agent_routine_runs")
+      .select("status").eq("routine_id", routine.id)
+      .order("created_at", { ascending: false }).limit(ROUTINE_MAX_CONSECUTIVE_FAILURES);
+    let consecutiveFailures = 0;
+    for (const recent of recentRuns ?? []) {
+      if (recent.status !== "failed") break;
+      consecutiveFailures += 1;
+    }
+    if (consecutiveFailures < ROUTINE_MAX_CONSECUTIVE_FAILURES) {
+      const backoff = ROUTINE_RETRY_BACKOFF_MS[Math.max(0, consecutiveFailures - 1)] ?? ROUTINE_RETRY_BACKOFF_MS[1];
+      await db.from("agent_routines").update({
+        active: true,
+        lease_until: null,
+        last_error: message,
+        next_run_at: new Date(Date.now() + backoff).toISOString(),
+      }).eq("id", routine.id);
+      return { id: routine.id, status: "retry_scheduled" };
+    }
+    await db.from("agent_routines").update({ active: false, lease_until: null, last_error: message }).eq("id", routine.id);
+    await (await import("./phonePush.server")).sendPhonePush(routine.user_id, {
+      kind: "message",
+      id: `routine-paused:${routine.id}:${run.id}`,
+      botName: "Ceyo",
+      text: /[\u0600-\u06FF]/.test(`${routine.title} ${routine.goal}`)
+        ? "الروتين وقف بعد محاولات فاشلة متكررة. افتح المحادثة عشان تراجعه وتشغله تاني."
+        : "A routine paused after repeated failures. Open the chat to review and restart it.",
+      path: "/",
+    }).catch(() => undefined);
+    return { id: routine.id, status: "paused" };
+  }
 }
 
 /** Called only after a verified scheduler credential; saved goal bounds authorization. */
@@ -95,43 +170,15 @@ export async function runDueRoutines() {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const { data: routines, error } = await db.rpc("claim_agent_routines");
   if (error) throw new Error(error.message);
-  const results: { id: string; status: string }[] = [];
-  for (const routine of routines || []) {
-    const { data: run, error: claimError } = await db.from("agent_routine_runs").insert({ routine_id: routine.id, user_id: routine.user_id, scheduled_at: routine.next_run_at }).select("id").single();
-    if (claimError || !run) {
-      await db.from("agent_routines").update({ active: false, last_error: "Previous run needs review; paused to prevent duplicate execution", lease_until: null }).eq("id", routine.id);
-      continue;
+  const claimed = (routines || []) as DueRoutine[];
+  const results: { id: string; status: string }[] = new Array(claimed.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(ROUTINE_TICK_CONCURRENCY, claimed.length) }, async () => {
+    while (cursor < claimed.length) {
+      const index = cursor++;
+      results[index] = await runClaimedRoutine(db as SupabaseClient, claimed[index]);
     }
-    try {
-      const { data: current } = await db.from("agent_routines").select("active").eq("id", routine.id).single();
-      if (!current?.active) throw new Error("Routine paused");
-      // Self-heal anchors that were computed without the schedule named in the
-      // goal text (e.g. creation + 168h). Best effort: the time_zone column
-      // only exists after the 2026-12-07 RLS migration, and routines without
-      // it keep their stored anchor (list_routines flags them instead).
-      try {
-        const stored = (await db.from("agent_routines").select("time_zone").eq("id", routine.id).single()) as unknown as { data: { time_zone?: string | null } | null };
-        const tz = stored?.data?.time_zone || null;
-        if (tz && !routine.interval_minutes && (routine.interval_hours === 24 || routine.interval_hours === 168)) {
-          const fixed = rederiveRoutineFirstRun(`${routine.title} ${routine.goal}`, routine.interval_hours, tz, new Date());
-          if (fixed && fixed !== routine.next_run_at) {
-            await db.from("agent_routines").update({ next_run_at: fixed, schedule_anchor_at: fixed } as never).eq("id", routine.id);
-            routine.next_run_at = fixed;
-            routine.schedule_anchor_at = fixed;
-          }
-        }
-      } catch {
-        /* column missing or routine gone — run with the stored anchor */
-      }
-      const status = await executeRoutine(db, routine, run.id);
-      results.push({ id: routine.id, status });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Routine failed";
-      await db.from("agent_routine_runs").update({ status: "failed", error: message }).eq("id", run.id);
-      await db.from("agent_routines").update({ active: false, lease_until: null, last_error: message }).eq("id", routine.id);
-      results.push({ id: routine.id, status: "paused" });
-      // Only this routine is paused. Other owners and independent routines remain untouched.
-    }
-  }
+  });
+  await Promise.all(workers);
   return results;
 }

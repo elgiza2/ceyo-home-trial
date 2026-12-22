@@ -26,7 +26,6 @@ import {
   Monitor,
   Plug,
   Library,
-  Wallet,
   Settings,
 } from "lucide-react";
 import SEOHead from "@/components/common/SEOHead";
@@ -543,7 +542,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         <div className="ceyo-desktop-footer-links">
           <button type="button" onClick={() => nav("/settings/apps")}><Plug size={17} />{ar ? "التكاملات" : "Plugins"}</button>
           <button type="button" onClick={() => nav("/library")}><Library size={17} />{ar ? "المكتبة" : "Library"}</button>
-          <button type="button" onClick={() => nav("/wallet")}><Wallet size={17} />{ar ? "المحفظة" : "Wallet"}</button>
         </div>
         <button type="button" className="ceyo-desktop-profile" onClick={() => nav("/settings")} aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
           <span className="ceyo-desktop-profile-avatar">{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</span>

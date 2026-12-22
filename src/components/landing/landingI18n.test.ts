@@ -32,6 +32,15 @@ describe("LANDING_I18N", () => {
     expect(extra.plansBody).not.toContain("50,000");
     expect(extra.title).toContain("Ceyo");
   });
+  it.each(LOCALES.map((l) => [l]))("%s pricing copy has no token numbers or 1,000+ claim", (locale) => {
+    const { copy, extra } = LANDING_I18N[locale];
+    const all = JSON.stringify({ copy, extra });
+    expect(all).not.toContain("1,000");
+    expect(extra.plansBody).toContain("20");
+    expect(extra.plansBody).toContain("7");
+    expect(extra.featPlus).toContain("{m}");
+    expect(extra.featUltra).toContain("{m}");
+  });
   it("Spanish start CTA is translated", () => {
     expect(LANDING_I18N.es.copy.text.startCta).toBe("Empieza con Ceyo");
   });

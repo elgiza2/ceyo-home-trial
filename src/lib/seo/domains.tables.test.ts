@@ -159,8 +159,10 @@ describe("canonicalOrigin", () => {
     expect(canonicalOrigin("web.ceyo.si", "https://web.ceyo.si")).toBe("https://ceyo.si");
     expect(canonicalOrigin("matra.ceyo.app", "https://matra.ceyo.app")).toBe("https://ceyo.si");
   });
-  it("previews keep their own origin", () => {
+  it("localhost keeps its own origin, duplicates canonicalise to ceyo.si", () => {
     expect(canonicalOrigin("localhost:3000", "http://localhost:3000")).toBe("http://localhost:3000");
+    expect(canonicalOrigin("preview.vercel.app", "https://preview.vercel.app")).toBe("https://ceyo.si");
+    expect(canonicalOrigin("ceyo.lovable.app", "https://ceyo.lovable.app")).toBe("https://ceyo.si");
   });
 });
 
@@ -212,18 +214,19 @@ describe("robotsTagFor", () => {
     expect(robotsTagFor("web.ceyo.si", "/chat")).toBe("noindex");
     expect(robotsTagFor("web.ceyo.si", "/settings")).toBe("noindex");
   });
-  it("production web host: public pages are indexable", () => {
-    expect(robotsTagFor("web.ceyo.si", "/terms")).toBeNull();
-    expect(robotsTagFor("web.ceyo.si", "/pricing")).toBeNull();
-    expect(robotsTagFor("web.ceyo.si", "/en")).toBeNull();
+  it("production web host: public pages are noindex duplicates of ceyo.si", () => {
+    expect(robotsTagFor("web.ceyo.si", "/terms")).toBe("noindex");
+    expect(robotsTagFor("web.ceyo.si", "/pricing")).toBe("noindex");
+    expect(robotsTagFor("web.ceyo.si", "/en")).toBe("noindex");
   });
   it("landing hosts have no robots tag", () => {
     expect(robotsTagFor("ceyo.si", "/")).toBeNull();
     expect(robotsTagFor("ceyo.si", "/chat")).toBeNull();
   });
-  it("previews have no robots tag", () => {
+  it("localhost has no robots tag, preview duplicates are noindex", () => {
     expect(robotsTagFor("localhost:3000", "/chat")).toBeNull();
-    expect(robotsTagFor("preview.vercel.app", "/")).toBeNull();
+    expect(robotsTagFor("preview.vercel.app", "/")).toBe("noindex, nofollow");
+    expect(robotsTagFor("ceyo.lovable.app", "/")).toBe("noindex, nofollow");
   });
 });
 
