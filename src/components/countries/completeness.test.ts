@@ -6,7 +6,7 @@
  * so a word floor would misjudge Chinese/Japanese/Korean pages. */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
-import type { CountryData } from "./shared";
+import { cleanCountryData, STALE_PRICING, type CountryData } from "./shared";
 
 describe("country pages are complete, genuine pages (no thin stubs)", () => {
   const files = readdirSync("src/components/countries/data").filter((f) => f.endsWith(".json"));
@@ -31,6 +31,15 @@ describe("country pages are complete, genuine pages (no thin stubs)", () => {
       ];
       const nonSpace = parts.filter(Boolean).join("").replace(/\s/g, "").length;
       expect(nonSpace).toBeGreaterThanOrEqual(1500);
+    }
+  });
+
+  it("no cleaned page still carries the cancelled 3-day trial or token copy", () => {
+    for (const f of files) {
+      const d = JSON.parse(readFileSync("src/components/countries/data/" + f, "utf8")) as CountryData;
+      const { flag, images, landmarks, ...copy } = cleanCountryData(d);
+      void flag; void images; void landmarks;
+      expect(JSON.stringify(copy), f).not.toMatch(STALE_PRICING);
     }
   });
 });

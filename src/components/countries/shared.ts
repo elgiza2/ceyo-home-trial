@@ -112,8 +112,20 @@ const EGYPT_PRICING_TEXT: Record<string, string> = {
 export const pricingText = (lang: string, code = "") =>
   code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
 
-/** Stale generated copy: cancelled 3-day trial and/or token wording/numbers. */
-const STALE_PRICING = /3[- ]day|three[- ]day|3 maalmood|3 أيام|٣ أيام|tokens? (a|per) day|daily tokens|توكن في اليوم|jetons par jour|tokens al día|токенов в день|Token pro Tag|up to\s+(daily\s+)?tokens|with up to\s+tokens|\b\d[\d,]*\s*(?:k\s*)?tokens?\b/i;
+/** Stale generated copy: cancelled 3-day trial and/or token wording/numbers,
+ *  in every language the country data ships in. The day-word list covers the
+ *  generated locales (dies/ditë/dias/jours/Tage/giorni/дней/dni/zile/dage/
+ *  dagar/dagen/gün/hari/araw/ngày/วัน/दिन/天/일/أيام/روز/ימים/dana/denní/
+ *  päeva/dienas/ημερών/napos…); token stems likewise. A bare "3 steps" or
+ *  "Web3" is not stale — the 3 must sit next to a day word. Broken copy left
+ *  by the old number-stripper ("Plus , Pro , Ultra") is stale too. */
+export const STALE_PRICING = new RegExp([
+  "3\\s*[-–]?\\s*(?:day|dies|ditë|ditore|ditës|dias|días|jours|tage|tägig|giorni|дн|dni|zile|dage|dagar|dagen|gün|hari|araw|ngày|วัน|दिन|天|日間|일|أيام|ايام|روز|ימים|dana|denní|dny|dní|päeva|dienas|dienų|ημ[έε]ρ|päiv|daags|dnevn|денн|дзён|dager|napos|nap|diena|maalmood|օրյա|օր|დღე|kun|kunun|dita|ditësh)",
+  "three[- ]day|٣\\s*(?:أيام|ايام)",
+  "tokens?|jetons?|токен|توكن|توکن|词元|トークン|토큰|टोकन|টোকেন|ٹوکن|โทเคน|թոքեն|ტოკენ|žeton|tocyn|tákn|tokenë|tokeni|tokenu|tokena|tokenov|tokenů|tokenit|tokenų|tokenia|tokenów|tokenuri",
+  "\\b1[.,\\s]000[.,\\s]000\\b",
+  "Plus\\s*,\\s*Pro\\s*,?\\s*(?:and|e|y|et|und|i|și|و)?\\s*Ultra\\s*,?\\s*$",
+].join("|"), "i");
 
 /** Returns a copy with every stale pricing/trial field replaced by correct public copy.
  *  Applied at serve time so all country pages (visible text, meta description and

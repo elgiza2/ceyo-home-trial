@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { PLAN_HIGHLIGHTS, getDisplayPrice, getPlan } from "@/data/pricingData";
+import { PLAN_PRICES } from "@/lib/payments/plans";
 import { UPGRADE_MOMENT_EVENT, type UpgradeMomentPayload } from "@/lib/upgradeMoment";
 
 export default function UpgradeMomentHost() {
@@ -27,8 +27,13 @@ export default function UpgradeMomentHost() {
 
   if (typeof document === "undefined") return null;
 
-  const pro = getPlan("pro");
-  const price = pro ? getDisplayPrice(pro, false) : null;
+  const price = PLAN_PRICES.plus.monthly ?? 20;
+  const highlights = [
+    "More daily usage for longer work",
+    "Every bot gets its own computer",
+    "Bot groups that finish whole projects",
+    "Connect 1000+ apps",
+  ];
 
   return createPortal(
     <AnimatePresence>
@@ -64,7 +69,7 @@ export default function UpgradeMomentHost() {
             </button>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              <Sparkles className="h-3 w-3" /> Pro
+              <Sparkles className="h-3 w-3" /> Plus
             </span>
 
             <h2 className="mt-3 text-[20px] font-semibold leading-tight text-foreground">
@@ -76,7 +81,7 @@ export default function UpgradeMomentHost() {
             </p>
 
             <ul className="mt-4 space-y-2">
-              {PLAN_HIGHLIGHTS.pro.slice(0, 4).map((f) => (
+              {highlights.map((f) => (
                 <li key={f} className="flex gap-2 text-[13px] text-foreground/85">
                   <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/40" />
                   {f}
@@ -84,16 +89,11 @@ export default function UpgradeMomentHost() {
               ))}
             </ul>
 
-            {price && (
-              <p className="mt-4 text-[13px] text-muted-foreground">
-                Start at{" "}
-                <span className="font-semibold text-foreground">${price.price}</span>{" "}
-                for your first month
-                {price.isIntro && (
-                  <span className="ml-1 line-through opacity-60">${price.strike}</span>
-                )}
-              </p>
-            )}
+            <p className="mt-4 text-[13px] text-muted-foreground">
+              Plus is{" "}
+              <span className="font-semibold text-foreground">${price}/month</span>
+              {" "}— free to start, no card.
+            </p>
 
             <div className="mt-5 flex gap-2">
               <button
@@ -111,7 +111,7 @@ export default function UpgradeMomentHost() {
                 }}
                 className="flex-[1.4] rounded-xl bg-foreground px-4 py-3 text-[14px] font-semibold text-background transition-opacity hover:opacity-90"
               >
-                Continue with Pro
+                Continue with Plus
               </button>
             </div>
           </motion.div>

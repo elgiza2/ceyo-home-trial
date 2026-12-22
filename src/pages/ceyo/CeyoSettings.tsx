@@ -350,7 +350,7 @@ function Usage({ nav }: { nav: Nav }) {
   const used = usage.data && usage.data.tokenLimit > 0 ? Math.min(100, Math.round(usage.data.tokensToday / usage.data.tokenLimit * 100)) : 0;
   const title = paid ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan` : (ar ? "الباقة المجانية" : "Free plan");
   const perks = [
-    { en: "Up to 20x more tokens a day", ar: "توكنات أكتر لحد 20 ضعف في اليوم" },
+    { en: "More daily usage for longer work", ar: "استخدام يومي أكبر لشغل أطول" },
     { en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
     { en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
     { en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
@@ -361,11 +361,11 @@ function Usage({ nav }: { nav: Nav }) {
     <div className="zu-page" dir={ar ? "rtl" : "ltr"}>
       {usage.isError && <button type="button" className="zu-card" onClick={() => void usage.refetch()}><div className="zu-row"><span>{ar ? "تعذر التحميل" : "Could not load usage"}</span><em>{ar ? "حاول تاني" : "Try again"}</em></div></button>}
       <div className="zu-card">
-        <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? "…" : paid ? (ar ? "مفتوح" : "Unlimited") : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
-        <div className="zu-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={paid ? 0 : used}><i style={{ width: `${paid ? 0 : used}%` }} /></div>
+        <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? "…" : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
+        <div className="zu-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used}><i style={{ width: `${used}%` }} /></div>
       </div>
-      {!paid && usage.data && <div className="zu-card">
-        <div className="zu-row"><span>{ar ? "حد اليوم" : "Daily limit"}</span><em>{usage.data.tokensToday.toLocaleString("en-US")} / {usage.data.tokenLimit.toLocaleString("en-US")} {ar ? "توكن" : "tokens"}</em></div>
+      {usage.data && <div className="zu-card">
+        <div className="zu-row"><span>{ar ? "استخدام اليوم" : "Today's usage"}</span><em>{used}%</em></div>
       </div>}
       {usage.data && <div className="zu-card">
         <div className="zu-row"><span>{ar ? "مكالمات صوتية النهارده" : "Voice calls today"}</span><em>{usage.data.voiceMinutesToday ?? 0} {ar ? "دقيقة" : "min"}</em></div>

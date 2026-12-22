@@ -2,6 +2,27 @@
 
 ## Current work (Dec 22, 2026)
 
+- Stale-copy cleanup (Dec 22, local only, not published): the country-page
+  sanitizer now catches the cancelled 3-day trial and token wording in
+  every shipped language (dies/ditë/jours/Tage/дней/ημέρες/päivää/天/일/…),
+  not only English — a completeness test proves all 195 cleaned pages carry
+  none of it, while legitimate "3 steps"/Web3 copy stays. Settings usage
+  no longer shows token numbers or "Up to 20x" (percentage only, paid is
+  not labelled Unlimited). Docs mobile page no longer promises the
+  cancelled 3-day Play trial, Ceyo.com, or Teams/Enterprise; it states
+  Plus $20 / Pro $60 / Ultra $120, Egypt from EGP 350, free to start no
+  card. UpgradeMomentHost now reads the real catalogue
+  (`src/lib/payments/plans.ts`, Plus $20) instead of the dead $7
+  `pricingData` model (that file is now imported only by its own test).
+  ChangeEmailPage tests updated for the intentional `emailRedirectTo`.
+  Verified locally: tsc clean; countries shared+completeness and
+  ChangeEmailPage suites pass. NOT verified: live publish or visual check.
+  Still open before any wide free-code distribution: live deployment,
+  computer.ceyo.si, Supabase/OTP, real chat after the outage fix, real
+  code redemption, real Kashier/Play payment, device test after ANR fix,
+  bridge EXE, and a decision on Plus-vs-Free daily limits (currently
+  equal at 500k/day, so a free Plus code raises no token limit).
+
 - Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click (browser, no SDK), Langfuse model/agent step metadata from agentLoop, Sentry browser/server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary; initial page views de-duplicated and click labels never use visible row text. Funnel emitters, auth identify, and a Future AGI caller are not wired yet. The extracted package initially broke the visible Vercel build by removing the legacy `providerKey` export; a compatibility alias is included in the Dec 22 fix package. No Mixpanel/Langfuse/Sentry/Future AGI sink is live-verified until its token/DSN/keys are set on the dedicated live project and a real event/trace/error/eval is seen. Activation steps and card gates are in `docs/observability.md`.
 
 - Desktop reference design corrected after Hamza rejected the first

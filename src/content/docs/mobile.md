@@ -85,10 +85,9 @@ mobile app:
 3. Complete the in-app purchase through the App Store on iOS or Google Play on
 Android.
 
-Only monthly individual plans are available through the mobile app. For yearly
-billing, Teams, or Enterprise plans, subscribe on
-Ceyo.com. If you subscribed in the
-app and want on-demand usage, enable it on the web.
+Plans are Plus ($20/month), Pro ($60/month) and Ultra ($120/month); in
+Egypt they start at EGP 350/month. You can also subscribe on the web at
+ceyo.si. Ceyo is free to start, with no card required.
 
 ### Manage or cancel a phone subscription
 
@@ -104,15 +103,9 @@ plan in the Google Play app under
 **Payments & subscriptions → Subscriptions**. For Google Play billing
 questions and refunds, use
 [Google Play's refund support](https://support.google.com/googleplay/answer/2479637).
-Eligible new Android subscribers can use the **3-day free trial** offered by
-Google Play. You pay $0 for the first 3 days; then the selected plan renews
-automatically at the displayed price unless you cancel before the trial ends.
-Google Play confirms your eligibility, exact price and charge date before you
-subscribe.
-
-The Ceyo Bot usage-credit trial claimed on web or desktop is separate and does
-not start a paid subscription; see
-Is there a free trial?.
+Ceyo is free to start, with no card required. Paid plans are Plus
+($20/month), Pro ($60/month) and Ultra ($120/month); in Egypt they start at
+EGP 350/month.
 
 ## Message a Bot
 

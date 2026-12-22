@@ -230,6 +230,23 @@ describe("cleanCountryData (SEO pricing truth)", () => {
     expect(out.code).toBe(d.code);
     expect(out.images).toEqual(d.images);
   });
+  it("cleans the cancelled trial / token copy in other languages too", () => {
+    const d = base(); d.code = "ad"; d.lang = "ca";
+    d.description = "Prova gratuïta de 3 dies.";
+    d.steps = [{ t: "Comença", d: "Inicia la prova de 3 dies amb fins a 1.000.000 de tokens diaris vinculant una targeta." }];
+    d.faq = [{ q: "Preus?", a: "Plus , Pro i Ultra tokens per dia" }];
+    d.ui = { pricingBody: "Essai gratuit de 3 jours", ctaBody: "3天免费试用", stepsTitle: "Get Started in 3 Simple Steps" };
+    d.uses = [{ t: "Web3 monitoring", d: "Track wallets in 3 steps." }];
+    const out = cleanCountryData(d);
+    expect(out.description).toBe(pricingText("ca", "ad"));
+    expect(out.steps[0].d).toBe(pricingText("ca", "ad"));
+    expect(out.faq[0].a).toBe(pricingText("ca", "ad"));
+    expect(out.ui.pricingBody).toBe(pricingText("ca", "ad"));
+    expect(out.ui.ctaBody).toBe(pricingText("ca", "ad"));
+    // Legitimate "3 steps" / Web3 copy is not stale pricing and stays.
+    expect(out.ui.stepsTitle).toBe("Get Started in 3 Simple Steps");
+    expect(out.uses[0]).toEqual({ t: "Web3 monitoring", d: "Track wallets in 3 steps." });
+  });
   it("leaves clean copy untouched and falls back to English pricing", () => {
     const d = base(); d.lang = "xx";
     expect(cleanCountryData(d).faq[0].a).toBe("This.");
