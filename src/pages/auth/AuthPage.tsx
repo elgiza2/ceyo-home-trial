@@ -13,6 +13,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import MobileAuthIntro from "@/components/mobile-showcase/MobileAuthIntro";
 import MobileAuthFlow from "@/components/auth/mobile/MobileAuthFlow";
 import MobileAuthExtras from "@/components/auth/mobile/MobileAuthExtras";
+import DesktopAuth from "@/components/auth/DesktopAuth";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { usePrefetchOnIdle } from "@/hooks/usePrefetchOnIdle";
 
@@ -311,7 +312,7 @@ const AuthPage = () => {
     const normalizedEmail = (targetEmail || email).trim().toLowerCase();
     setIsSubmitting(true);
     try {
-      const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
+      const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false, emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
       if (error) throw new Error(error.message);
       toast.success(authT("otpSent"));
       startCountdown();
@@ -607,7 +608,7 @@ const AuthPage = () => {
     try {
       const normalizedEmail = email.trim().toLowerCase();
       setPayRegion(region);
-      const { data, error } = await withTimeout(supabase.auth.signUp({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Creating the account timed out");
+      const { data, error } = await withTimeout(supabase.auth.signUp({ email: normalizedEmail, password: newPassword, options: { emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search) } }), AUTH_REQUEST_TIMEOUT_MS, "Creating the account timed out");
       if (error && /already (been )?(registered|exists)/i.test(error.message)) {
         const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
         if (!signInErr) { await finishSignIn(); return; }
@@ -853,6 +854,32 @@ const AuthPage = () => {
   if (step === "intro1" || step === "email" || step === "password" || step === "create-password") {
     const creatingPassword = step === "create-password";
     const isExpanded = step !== "intro1";
+    // Desktop gets its own hero design; the phone flow below is untouched.
+    if (!isMobile) {
+      return (
+        <>
+          <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
+          <DesktopAuth
+            creatingPassword={creatingPassword}
+            showPasswordField={step === "password" || creatingPassword}
+            email={email}
+            setEmail={setEmailClear}
+            password={creatingPassword ? newPassword : password}
+            setPassword={creatingPassword ? value => { setNewPassword(value); clearMobileError(); } : setPasswordClear}
+            showPassword={creatingPassword ? showNewPassword : showPassword}
+            setShowPassword={creatingPassword ? setShowNewPassword : setShowPassword}
+            isSubmitting={isSubmitting}
+            googleSubmitting={providerSubmitting === "google"}
+            onSubmitEmail={handleCheckEmail}
+            onSubmitPassword={creatingPassword ? handleSignupPassword : handlePasswordLogin}
+            onGoogle={handleGoogleLogin}
+            onForgotPassword={() => setStep("forgot-password")}
+            onBack={() => { if (!isSubmitting && !providerSubmitting) setStep("email"); }}
+            error={mobileError}
+          />
+        </>
+      );
+    }
     return (
       <>
         <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />

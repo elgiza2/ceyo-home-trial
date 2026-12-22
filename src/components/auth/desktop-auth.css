@@ -1,0 +1,157 @@
+/* Desktop auth hero — reference artboard 1672×941, --u scale unit.
+   Only mounted on desktop (AuthPage gates on !isMobile). */
+.dauth {
+  --u: max(.62px, min(100vw / 1672, 100dvh / 941));
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #10131c;
+  font-family: "Red Hat Display", "General Sans", system-ui, sans-serif;
+  color: #fff;
+}
+.dauth-plate, .dauth-clip, .dauth-shade { position: absolute; inset: 0; }
+.dauth-plate { background-size: cover; background-position: center; }
+.dauth-clip {
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  opacity: 0; transition: opacity .8s ease;
+}
+.dauth-clip.is-ready { opacity: 1; }
+.dauth-shade {
+  background:
+    linear-gradient(90deg, rgba(10,8,4,.55), transparent calc(150 * var(--u))),
+    linear-gradient(180deg, rgba(10,8,4,.45), transparent calc(140 * var(--u))),
+    linear-gradient(0deg, rgba(20,10,0,.38), transparent calc(420 * var(--u)));
+  pointer-events: none;
+}
+.dauth-hero {
+  position: relative; z-index: 1; flex: 1; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: calc(57 * var(--u)) calc(40 * var(--u)) calc(64 * var(--u)) calc(92.5 * var(--u));
+}
+.dauth-top { display: flex; align-items: center; justify-content: space-between; animation: dauth-rise .7s .05s backwards; }
+.dauth-logo { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.dauth-logo-tile {
+  width: calc(48 * var(--u)); height: calc(48 * var(--u));
+  border-radius: calc(12 * var(--u)); background: #000;
+  display: grid; place-items: center; overflow: hidden;
+}
+.dauth-logo-img { width: 82%; height: 82%; object-fit: contain; }
+.dauth-wordmark { font-size: calc(35.5 * var(--u)); font-weight: 680; letter-spacing: calc(-.95 * var(--u)); }
+.dauth-back-site { color: #FBAE05; font-size: calc(17.4 * var(--u)); font-weight: 520; text-decoration: none; }
+.dauth-back-site:hover { text-decoration: underline; }
+.dauth-pitch { max-width: calc(760 * var(--u)); }
+.dauth-headline {
+  margin: 0; font-size: calc(62 * var(--u)); line-height: calc(70 * var(--u));
+  font-weight: 600; letter-spacing: calc(-2.6 * var(--u));
+}
+.dauth-line-mask { display: block; overflow: hidden; }
+.dauth-line { display: block; animation: dauth-wipe .8s cubic-bezier(.22,.8,.24,1) backwards; }
+.dauth-sub {
+  margin: calc(19 * var(--u)) 0 0; font-size: calc(20 * var(--u));
+  line-height: calc(27.5 * var(--u)); font-weight: 460; color: rgba(255,255,255,.88);
+  animation: dauth-rise .7s .75s backwards;
+}
+.dauth-dots { display: flex; gap: calc(9 * var(--u)); margin-top: calc(35.5 * var(--u)); animation: dauth-rise .7s .9s backwards; }
+.dauth-dot {
+  width: calc(9 * var(--u)); height: calc(9 * var(--u)); border: 0; padding: 0;
+  border-radius: 999px; background: rgba(255,255,255,.55); cursor: pointer;
+  transition: width .35s ease, background .35s ease;
+}
+.dauth-dot.is-active { width: calc(34.5 * var(--u)); background: #F59A08; }
+
+.dauth-card {
+  position: relative; z-index: 1;
+  width: calc(742.4 * var(--u)); flex: none;
+  margin: calc(18 * var(--u)) calc(18 * var(--u)) calc(22.5 * var(--u)) 0;
+  background: #FEFEFE; color: #000; border-radius: calc(20 * var(--u));
+  display: flex; align-items: center;
+  animation: dauth-card-in .9s .15s cubic-bezier(.22,.8,.24,1) backwards;
+}
+.dauth-form { width: calc(559 * var(--u)); margin-left: calc(96.2 * var(--u)); }
+.dauth-form > * { animation: dauth-rise .65s backwards; }
+.dauth-form > *:nth-child(1) { animation-delay: .3s; }
+.dauth-form > *:nth-child(2) { animation-delay: .38s; }
+.dauth-form > *:nth-child(3) { animation-delay: .46s; }
+.dauth-form > *:nth-child(4) { animation-delay: .54s; }
+.dauth-form > *:nth-child(5) { animation-delay: .62s; }
+.dauth-form > *:nth-child(6) { animation-delay: .7s; }
+.dauth-form > *:nth-child(7) { animation-delay: .78s; }
+.dauth-form > *:nth-child(8) { animation-delay: .86s; }
+.dauth-form > *:nth-child(9) { animation-delay: .94s; }
+.dauth-form > *:nth-child(10) { animation-delay: 1.02s; }
+.dauth-title { margin: 0; font-size: calc(50.6 * var(--u)); font-weight: 660; letter-spacing: calc(-1.9 * var(--u)); }
+.dauth-subtitle { margin: calc(10 * var(--u)) 0 calc(34 * var(--u)); font-size: calc(19 * var(--u)); color: #5F636B; }
+.dauth-error {
+  margin-bottom: calc(18 * var(--u)); padding: calc(12 * var(--u)) calc(16 * var(--u));
+  border: 1px solid #f3c2c2; background: #fdf0f0; color: #b3261e;
+  border-radius: calc(10 * var(--u)); font-size: calc(15 * var(--u));
+}
+.dauth-label { display: block; font-size: calc(17.4 * var(--u)); font-weight: 560; margin-bottom: calc(10 * var(--u)); }
+.dauth-input {
+  width: 100%; height: calc(66 * var(--u)); box-sizing: border-box;
+  border: 1px solid #E2E4E7; border-radius: calc(10 * var(--u));
+  padding: 0 calc(20 * var(--u)); font-size: calc(17.4 * var(--u)); color: #000;
+  background: #fff; outline: none; margin-bottom: calc(24 * var(--u));
+}
+.dauth-input::placeholder { color: #95999F; }
+.dauth-input:focus { border-color: #F59A08; box-shadow: 0 0 0 3px rgba(245,154,8,.18); }
+.dauth-input:disabled { background: #F7F7F8; color: #5F636B; }
+.dauth-password-wrap { position: relative; }
+.dauth-input-password { padding-right: calc(58 * var(--u)); }
+.dauth-eye {
+  position: absolute; right: calc(14 * var(--u)); top: calc(33 * var(--u));
+  transform: translateY(-50%); border: 0; background: none; cursor: pointer;
+  color: #898D94; display: grid; place-items: center;
+}
+.dauth-eye svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.dauth-options {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: calc(-6 * var(--u)) 0 calc(6 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+.dauth-remember { display: flex; align-items: center; gap: calc(10 * var(--u)); cursor: pointer; color: #000; }
+.dauth-remember input { position: absolute; opacity: 0; pointer-events: none; }
+.dauth-checkbox {
+  width: calc(26 * var(--u)); height: calc(26 * var(--u)); border-radius: calc(7 * var(--u));
+  border: 1px solid #E2E4E7; display: grid; place-items: center;
+  font-size: calc(16 * var(--u)); color: #fff; background: #fff;
+}
+.dauth-remember input:checked + .dauth-checkbox { background: #161515; border-color: #161515; }
+.dauth-forgot { border: 0; background: none; cursor: pointer; color: #F59A08; font-size: calc(16 * var(--u)); font-weight: 560; }
+.dauth-login {
+  width: 100%; height: calc(66 * var(--u)); margin-top: calc(14 * var(--u));
+  border: 0; border-radius: 999px; background: #161515; color: #F59A08;
+  font-size: calc(18 * var(--u)); font-weight: 640; cursor: pointer;
+  transition: background .25s ease, box-shadow .25s ease, transform .15s ease;
+}
+.dauth-login:hover:not(:disabled) { background: #000; box-shadow: 0 14px 30px rgba(0,0,0,.22); }
+.dauth-login:active:not(:disabled) { transform: scale(.985); }
+.dauth-login:disabled { opacity: .45; cursor: default; }
+.dauth-divider {
+  display: flex; align-items: center; gap: calc(16 * var(--u));
+  margin: calc(28 * var(--u)) 0; color: #898D94; font-size: calc(15 * var(--u));
+}
+.dauth-divider::before, .dauth-divider::after { content: ""; flex: 1; height: 1px; background: #E9EAEC; }
+.dauth-google {
+  width: 100%; height: calc(66 * var(--u)); border-radius: 999px;
+  border: 1px solid #E2E4E7; background: #fff; color: #000;
+  font-size: calc(17.4 * var(--u)); font-weight: 560; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u));
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.dauth-google:hover:not(:disabled) { border-color: #cfd3d8; box-shadow: 0 10px 24px rgba(0,0,0,.08); }
+.dauth-google:disabled { opacity: .5; cursor: default; }
+.dauth-g { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.dauth-footer { margin: calc(28 * var(--u)) 0 0; text-align: center; font-size: calc(16 * var(--u)); color: #5F636B; }
+.dauth-footer-accent { color: #F59A08; font-weight: 620; }
+.dauth-footer-link { border: 0; background: none; cursor: pointer; color: #F59A08; font-size: calc(16 * var(--u)); font-weight: 620; }
+
+@keyframes dauth-rise { from { opacity: 0; transform: translateY(calc(18 * var(--u))); } }
+@keyframes dauth-wipe { from { transform: translateY(110%); } }
+@keyframes dauth-card-in { from { opacity: 0; transform: translateY(calc(26 * var(--u))) scale(.99); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dauth *, .dauth *::before, .dauth *::after { animation: none !important; transition: none !important; }
+}
