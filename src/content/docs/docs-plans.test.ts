@@ -30,6 +30,13 @@ describe("docs plan names", () => {
     }
   });
 
+  it("never promises platforms or plans Ceyo does not have", () => {
+    for (const [slug, source] of DOCS) {
+      expect(source, slug).not.toMatch(/App Store|The X Subscription|Ceyo Teams|Ceyo Business|weekly usage|Privacy Mode|ceyo\.si\/bot|Siri|Admin API/);
+      expect(source, slug).not.toMatch(/runs on macOS|desktop app runs on|iOS 18|iPadOS/);
+    }
+  });
+
   it("mentions the current plan names", () => {
     const all = DOCS.map(([, source]) => source).join("\n");
     for (const plan of ["Plus", "Pro", "Ultra"]) expect(all).toContain(plan);

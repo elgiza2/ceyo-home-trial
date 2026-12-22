@@ -33,7 +33,7 @@ describe("steerable execution", () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ content: "Starting", tool_calls: [{ index: 0, id: "c", function: { name: "test_tool", arguments: "{}" } }] })));
-    await expect(runAgentLoop("Partner", [], () => {}, new AbortController().signal, async () => [], { maxSteps: 1, extras: [{ name: "test_tool", def: {}, run: async () => "done" }] })).rejects.toThrow("say \"continue\"");
+    await expect(runAgentLoop("Partner", [], () => {}, new AbortController().signal, async () => [], { maxSteps: 1, extras: [{ name: "test_tool", def: {}, run: async () => "done" }] })).rejects.toThrow("Nothing was completed or recorded as done");
   });
   it("rejects an empty final response even after successful tools", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
@@ -49,18 +49,21 @@ describe("steerable execution", () => {
   it("recovers when the provider rejects the tool schema (400) by degrading tools", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "invalid tool schema" }), { status: 400 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "invalid tool schema" }), { status: 400 }))
-      .mockResolvedValueOnce(reply({ content: "Still here." }));
+    // Shape rejections rotate through every candidate first (cerebras +
+    // the three keyless lanes); only when all of them reject does the loop
+    // degrade full -> core -> none, rotating again at each level.
+    const fetcher = vi.fn();
+    for (let i = 0; i < 8; i++) fetcher.mockResolvedValueOnce(new Response(JSON.stringify({ error: "invalid tool schema" }), { status: 400 }));
+    fetcher.mockResolvedValueOnce(reply({ content: "Still here." }));
     vi.stubGlobal("fetch", fetcher);
     await expect(runAgentLoop("Partner", [{ role: "user", content: "hi" }], () => {}, new AbortController().signal, async () => [], {
       extras: [{ name: "show_card", def: { type: "function", function: { name: "show_card", parameters: { type: "object", properties: {} } } }, run: async () => "ok" }],
     })).resolves.toBe("Still here.");
     const bodies = fetcher.mock.calls.map((c: any) => JSON.parse(c[1].body));
     expect(bodies[0].tools.length).toBeGreaterThan(4);
-    expect(bodies[1].tools.length).toBe(4);
-    expect(bodies[2].tools).toBeUndefined();
+    expect(bodies[3].tools.length).toBe(bodies[0].tools.length);
+    expect(bodies[4].tools.length).toBe(4);
+    expect(bodies[8].tools).toBeUndefined();
   });
   it("recovers when the retry of an empty final step answers", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");

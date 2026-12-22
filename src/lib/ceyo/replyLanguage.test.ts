@@ -28,3 +28,20 @@ it("mixed Arabic/English prompt mirrors the mix", () => {
   const latinLed = replyLanguageInstruction([{ role: "user", content: "Please write a quick summary about sleep benefits يعني فوايد النوم" }]);
   expect(latinLed).toContain("mirror that mix");
 });
+it("internal English nudges never flip an Arabic user's reply language", () => {
+  const nudges = [
+    "[Server already ran the real web_search for this request. Results: English sources]",
+    "[Not finished yet: execute NOW with your tools]",
+    "You claimed this is done, but no tool result shows it happened.",
+    "[Your reply was cut off at the output limit mid-sentence. Continue.]",
+    "Do not claim a file was created and do not promise one.",
+    "[That draft is not a complete report — too short.]",
+  ];
+  for (const nudge of nudges) {
+    const out = replyLanguageInstruction([
+      { role: "user", content: "ابحثلي عن أخبار النهارده واكتبلي تقرير" },
+      { role: "user", content: nudge },
+    ]);
+    expect(out).toContain("MUST be Arabic, not English");
+  }
+});

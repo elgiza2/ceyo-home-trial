@@ -142,8 +142,8 @@ export function botTaskUpdateText(kind: TaskUpdateKind, lang: TaskLang, detail =
       return ar ? "خلصت، النتيجة جاهزة فوق." : "All done — the result is ready above.";
     case "completed_partial":
       return ar
-        ? "وصلت لحد الوقت/المحاولات المسموح قبل ما تخلص كلها، فبعتلك اللي تم فعلًا فوق ووضحت اللي لسه ناقص. هكملها تلقائيًا من نفس النقطة وأبعتلك النتيجة."
-        : "I hit the time/attempt limit before finishing everything, so I sent what actually got done above and marked what’s left. I’ll resume it automatically from the same point and send the result.";
+        ? "وصلت لحد الوقت/المحاولات المسموح قبل ما تخلص كلها، فبعتلك اللي تم فعلًا فوق ووضحت اللي لسه ناقص. لو عايز أكمل الباقي قولي «كمل» وهبدأ من نفس النقطة."
+        : "I hit the time/attempt limit before finishing everything, so I sent what actually got done above and marked what’s left. Say “continue” and I’ll pick up the rest from the same point.";
     case "waiting": {
       if (detail.startsWith("unknown_effect")) {
         return ar
@@ -159,6 +159,11 @@ export function botTaskUpdateText(kind: TaskUpdateKind, lang: TaskLang, detail =
         return ar
           ? "وقفت عند خطوة محتاجة موافقتك، هتلاقي بطاقة الموافقة في المحادثة. وافق أو ارفض من البطاقة وهكمل على حسب اختيارك، أو قولي «الغيها»."
           : "I stopped at a step that needs your approval — the approval card is in the chat. Approve or decline on the card and I’ll continue accordingly, or say “cancel it”.";
+      }
+      if (detail === "providers_down") {
+        return ar
+          ? "حصل عطل مؤقت في الخدمة، فالمهمة واقفة دلوقتي وهتكمل لوحدها أول ما الخدمة ترجع، من نفس النقطة. لو عايز تلغيها قولي «الغيها»."
+          : "There’s a temporary service outage, so this task is paused and will continue on its own from the same point once the service is back. Say “cancel it” to drop it.";
       }
       if (detail === "quota") {
         return ar

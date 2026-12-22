@@ -429,12 +429,24 @@ async function runJobSlice(db: Db, job: JobRow, origin?: string): Promise<string
     // the bot's own update, and do not burn a retry attempt.
     const { isAllProvidersDown } = await import("./providerFailover");
     if (isAllProvidersDown(error)) {
+      // Past the job deadline a providers-down requeue would loop
+      // forever: end explicitly instead of rescheduling without a cap.
+      if (Date.now() >= deadlineAt) {
+        const { data: moved } = await db.from("agent_jobs").update({
+          status: "failed", lease_until: null, error: "providers_down past deadline", updated_at: nowIso(),
+        }).eq("id", job.id).eq("status", "running").select("id").maybeSingle();
+        if (moved) {
+          await postBotTaskUpdate(db, job, "failed", { detail: "providers_down", push: true });
+          await promoteNextQueued(db, job.user_id, origin);
+        }
+        return "failed";
+      }
       const delayMs = Math.min(30 * 60_000, Math.max(60_000, error.retryAfterMs ?? 5 * 60_000));
       const { data: moved } = await db.from("agent_jobs").update({
         status: "queued", next_run_at: new Date(Date.now() + delayMs).toISOString(),
         lease_until: null, error: "waiting:providers_down", updated_at: nowIso(),
       }).eq("id", job.id).eq("status", "running").select("id").maybeSingle();
-      if (moved) await postBotTaskUpdate(db, job, "waiting", { detail: "quota", push: true });
+      if (moved) await postBotTaskUpdate(db, job, "waiting", { detail: "providers_down", push: true });
       return "retry_queued";
     }
     const attempts = attemptsBase + 1;

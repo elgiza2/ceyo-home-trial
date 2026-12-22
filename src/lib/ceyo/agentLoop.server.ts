@@ -475,6 +475,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
   // Whole-pool retry rounds after network failures: bounded (2) with
   // backoff+jitter, so a dead pool pauses the reply instead of hanging it.
   let networkRounds = 0;
+  let shapeRotations = 0;
   const providersTried: string[] = [];
   // Candidates actually attempted: rate-limit jumps skip same-provider
   // keys, and those skipped keys must still be probed before giving up.
@@ -625,10 +626,16 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
       // A request-shaped rejection (400/409/413/422…) from ONE lane says
       // nothing about the others: Cerebras sits mid-rotation, and
       // returning its 400 here killed replies while Mistral/GitHub/
-      // keyless fallbacks behind it were never tried. Rotate until
-      // every candidate has actually been attempted.
-      const nextIdx = keyCursor + 1 < keys.length ? keyCursor + 1 : firstUntried();
-      if (nextIdx >= 0) {
+      // keyless fallbacks behind it were never tried. Rotate to a
+      // DIFFERENT provider group only (same-provider keys reject the
+      // same shape), capped at 3 shape rotations so a truly invalid
+      // schema reaches the loop's tool degradation instead of being
+      // re-sent to every lane in the pool.
+      const groupOfShape = (k: string | CerebrasKey) => typeof k === "string" ? "cerebras" : k.provider === "compat" ? `compat:${k.name}` : k.provider ?? "cerebras";
+      let nextIdx = keys.findIndex((k, i) => i > keyCursor && groupOfShape(k) !== groupOfShape(key));
+      if (nextIdx < 0) nextIdx = keys.findIndex((k, i) => !triedKeyIdx.has(i) && groupOfShape(k) !== groupOfShape(key));
+      if (nextIdx >= 0 && shapeRotations < 3) {
+        shapeRotations++;
         await res.body?.cancel().catch(() => {});
         keyCursor = nextIdx; modelCursor = 0; cerebrasModelCursor = 0;
         continue;
@@ -1500,7 +1507,7 @@ async function runLoopCore(
     const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
     messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages. Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
-    const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? [...tools] : [...allTools, ...activated])
+    const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? tools.filter((t: any) => !opts.disabledTools?.has(t?.function?.name)) : [...allTools, ...activated])
       .filter((t: any) => !plainConversation || !["update_plan","start_background_task","start_long_task"].includes(t?.function?.name));
     const thisStepVerifies = verifyPending;
     // Force show_card once search data exists (quiz: immediately). Dropped
@@ -1936,7 +1943,7 @@ async function runLoopCore(
         messages.push({ role: "user", content: "[Your reply was cut off at the output limit mid-sentence. Continue exactly where you stopped — do not repeat anything, do not restart, finish the task/report completely in the same language.]" });
         continue;
       }
-      if (!live && !steer.length && !techAskNudged && looksLikeTechnicalAsk(text)) {
+      if (!live && !steer.length && !techAskNudged && left > 1 && looksLikeTechnicalAsk(text)) {
         // Asking an everyday user for IDs, code or API steps: find it out with tools instead.
         techAskNudged = true;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
@@ -1944,7 +1951,7 @@ async function runLoopCore(
         messages.push({ role: "user", content: "I'm not technical — don't ask me for IDs, API details or code steps. Find what you need yourself with your tools (read_telegram_messages, telegram_bot getMe/getUpdates, web_search, browser, run_code, http_request, list_connected_accounts) and do the task. If something truly needs me, tell me in 1-3 simple steps using the app's button names, in my language, no technical words." });
         continue;
       }
-      if (!steer.length && fakeToolNudges < 2 && looksLikeFakeToolCall(text, toolNames)) {
+      if (!steer.length && fakeToolNudges < 2 && left > 1 && looksLikeFakeToolCall(text, toolNames)) {
         // The model wrote a tool call as plain text; make it call the real tool (text already shown stays).
         fakeToolNudges++;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
@@ -1960,7 +1967,9 @@ async function runLoopCore(
       // Never save a give-up/apology draft as the requested file and then
       // announce "file attached" under "I couldn't complete it" (live
       // Dec 15): fall through to the give-up/alternative-route gate instead.
-      if (!live && !steer.length && !serverFileDone && !steered && isFileRequest(lastUserText) && !looksLikeGiveUp(text)
+      const fileSaveAvailable = (seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf"))
+        || (seenTools.has("save_file") && !opts.disabledTools?.has("save_file"));
+      if (!live && !steer.length && !serverFileDone && !steered && fileSaveAvailable && isFileRequest(lastUserText) && !looksLikeGiveUp(text)
         && (toolsUsed === 0 || verified)
         && !toolLedger.some((r) => r.status === "ok" && ["generate_pdf", "save_file", "export_file"].includes(r.name))) {
         const claimOnly = text.trim().length < 600 && /(لقد قمت|قمت بإنشاء|تم إنشاء|أنشأت|i (?:have )?(?:created|saved|generated)|file (?:created|saved))/i.test(text);
@@ -1978,7 +1987,6 @@ async function runLoopCore(
           // Incomplete report (short / no sections / "no information" padding):
           // research properly and write the full structured report first.
           reportNudges++;
-          verified = false;
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
           messages.push({ role: "user", content: "[That draft is not a complete report — too short, unstructured, or it says information is unavailable and pads with unrelated sources. Do the research properly now: search with specific queries about the exact subject, open the relevant sources, then write the FULL report in the user's language: title, short summary, clear sections with headings, the concrete facts/numbers/dates you verified, analysis, conclusion, and a sources list with only relevant [title](URL) links. Never save a report that admits it found nothing without first searching harder with different queries.]" });
@@ -2033,7 +2041,7 @@ async function runLoopCore(
         messages.push({ role: "user", content: ACTION_NUDGE });
         continue;
       }
-      if (!live && !steer.length && !refusalNudged && toolsUsed === 0 && looksLikeRefusal(text)) {
+      if (!live && !steer.length && !refusalNudged && toolsUsed === 0 && left > 1 && looksLikeRefusal(text)) {
         // Grok-style: try the tools before declining or handing the user manual steps.
         refusalNudged = true;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
@@ -2199,7 +2207,15 @@ async function runLoopCore(
     // No prefetch when a gate below may refuse a call before it runs
     // (big-task plan gate on step 0, exact-repeat refusal): a prefetched
     // call has already executed by the time the loop reaches it.
+    // Last step offers no tools so a final answer arrives, but a handoff
+    // tool call there (browser login/show_user) must still pause the run;
+    // verification/degraded/plain-conversation steps refuse unoffered calls.
+    const offeredToolNames = new Set(stepTools.map((t: any) => t?.function?.name).filter(Boolean));
+    if (left <= 1 && !verifyPending && toolsDegraded < 2) {
+      for (const t of [...allTools, ...activated] as any[]) if (t?.function?.name) offeredToolNames.add(t.function.name);
+    }
     const gateMayRefuse = (bigTask && !plan.length && step === 0)
+      || real.some((c) => !offeredToolNames.has(c.name))
       || real.some((c) => { try { return failures.peek(c.name, JSON.parse(c.args || "{}")).giveUp; } catch { return false; } });
     const startSegment = (from: number) => {
       if (gateMayRefuse) return;
@@ -2231,6 +2247,13 @@ async function runLoopCore(
         injectSteer(updates);
         redirected = true;
         break;
+      }
+      if (!offeredToolNames.has(c.name)) {
+        // A provider returned a call for a tool this step never offered
+        // (verification/final/degraded/plain-conversation steps): never
+        // execute it — a repeated side effect is worse than a refusal.
+        messages.push({ role: "tool", tool_call_id: c.id, content: `Not executed: ${c.name} is not available in this step. Answer with the evidence you already have, or use an offered tool.` });
+        continue;
       }
       let args: any = {};
       try { args = JSON.parse(c.args || "{}"); } catch { /* keep empty */ }

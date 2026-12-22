@@ -69,7 +69,7 @@ describe("agent loop completion", () => {
       () => reply({ content: "Finished: the research is complete and the report file deliverable is both done and ready above." }),
     ]);
     const result = await runAgentLoop("Partner",
-      [{ role: "user", content: "Build a full research report and create the file, complete every part" }],
+      [{ role: "user", content: "Build the full research analysis and complete every part of it" }],
       () => {}, new AbortController().signal, async () => [],
       { extras: [{ name: "work_tool", def: def("work_tool"), run: work }] });
     expect(work).toHaveBeenCalledTimes(1);

@@ -5,8 +5,8 @@ type LanguageMessage = { role: string; content?: string | null };
  * never flip the reply language (Phase 1). */
 export function isInternalNudge(text: string): boolean {
   const t = text.trim();
-  return /^\[(?:internal-orchestrator|hand-off|rejected|earlier conversation recap|the connection dropped|my previous attempt|card |[^\]]*card\])/i.test(t)
-    || /^(?:before your final answer, verify|you only replied with text|you wrote a tool call as text|don't decline or hand me|i'm not technical|your last reply was empty|continue the task from where|the user sent a voice|teammates above already answered)/i.test(t);
+  return /^\[(?:internal-orchestrator|hand-off|rejected|earlier conversation recap|the connection dropped|my previous attempt|card |[^\]]*card\]|server (?:already ran|ran|tried)|not finished yet|your reply was cut off|that draft is not a complete report|the user just sent new instructions|finalize only this request)/i.test(t)
+    || /^(?:before your final answer, verify|you only replied with text|you wrote a tool call as text|don't decline or hand me|i'm not technical|your last reply was empty|continue the task from where|the user sent a voice|teammates above already answered|you claimed this is done|do not claim a file was created)/i.test(t);
 }
 
 /** Recomputed per turn: old assistant/tool English must never set the user's language. */

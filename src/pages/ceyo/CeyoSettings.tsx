@@ -37,7 +37,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { PLAN_DAILY_TOKEN_LIMITS, priceOf, TRIAL_DAYS } from "@/lib/payments/plans";
+import { dailyTokenLimitForPlan, priceOf, TRIAL_DAYS } from "@/lib/payments/plans";
 import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
 import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import "@/styles/gift-cards.css";
@@ -442,8 +442,10 @@ const PLAN_TAGLINES: Record<(typeof PLANS)[number]["id"], { en: string; ar: stri
   pro: { en: "Hand over whole projects and let your bots finish them.", ar: "سلّم مشاريع كاملة وسيب البوتات تخلّصها." },
   ultra: { en: "Delegate everything to a team that keeps working.", ar: "سيب كل حاجة على فريق بيفضل شغال." },
 };
-/** Usage each plan gets compared with Plus, derived from the daily token caps in plans.ts. */
-const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: PLAN_DAILY_TOKEN_LIMITS.pro / PLAN_DAILY_TOKEN_LIMITS.plus, ultra: PLAN_DAILY_TOKEN_LIMITS.ultra / PLAN_DAILY_TOKEN_LIMITS.plus };
+/** Usage each plan gets compared with Plus, from the EFFECTIVE daily caps
+ * (dailyTokenLimitForPlan floors paid plans at the free cap, so raw caps
+ * would overstate Pro/Ultra multipliers on the paywall). */
+const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: dailyTokenLimitForPlan("pro") / dailyTokenLimitForPlan("plus"), ultra: dailyTokenLimitForPlan("ultra") / dailyTokenLimitForPlan("plus") };
 /** Real Ceyo capabilities (same as the landing page). */
 const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
   { icon: <PhDesktop weight="duotone" />, en: "Every bot has its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },

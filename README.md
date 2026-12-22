@@ -2,6 +2,32 @@
 
 ## Current work (Dec 22, 2026)
 
+- Review-and-fix loop (Dec 22 evening, local only, not published):
+  agent audit fixes — internal English nudges (server search notes,
+  not-finished/claim/file/report nudges) no longer flip an Arabic
+  user's reply language; tools not offered in a step (verification,
+  degraded, plain-conversation) are refused instead of executed, while
+  last-step browser login/show_user handoffs still pause; request-shape
+  provider rejections rotate only to a different provider group, capped
+  at 3, so tool degradation is reached instead of re-sending an invalid
+  schema to every lane; the file/report gate only runs when a save tool
+  exists and no longer un-verifies a checked draft; background
+  providers-down now tells the user it is a temporary outage (not the
+  daily quota) and ends explicitly past the job deadline instead of
+  requeueing forever; completed-partial no longer promises automatic
+  resume. User-journey fixes — all nine user docs rewritten truthfully
+  (web/Android APK/Windows/Telegram only; no iOS/macOS/Linux/Teams/
+  Enterprise claims) with a guard test; Android FAQ in every landing
+  language and llms.txt/llms-full.txt say direct APK download, not
+  Google Play/closed testing; settings paywall usage multipliers derive
+  from effective daily limits (Pro x1, Ultra x2 vs Plus today).
+  Verified locally: tsc clean; agent/provider/docs suites 202/202;
+  VERCEL=1 build succeeds. NOT verified: live publish, real chat,
+  code redemption, payment. Still open: non-Egypt checkout still routes
+  to Kashier EGP/Vodafone Cash, developer billing page has no real
+  payment path, contest page cannot link accounts, phase2 registry
+  tests fail (3, pre-existing), Plus-vs-Free limits decision.
+
 - Stale-copy cleanup (Dec 22, local only, not published): the country-page
   sanitizer now catches the cancelled 3-day trial and token wording in
   every shipped language (dies/ditë/jours/Tage/дней/ημέρες/päivää/天/일/…),

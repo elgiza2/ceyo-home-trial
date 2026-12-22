@@ -125,7 +125,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "¿Hay una aplicación para el teléfono?",
-     "a": "Ceyo está disponible actualmente en la web. La app de Android está en pruebas cerradas y todavía no está disponible públicamente en Google Play."
+     "a": "Sí — descarga la app de Android (APK) con el botón Android de esta página. Ceyo también está en la web y para Windows; todavía no está en Google Play."
     },
     {
      "q": "¿Es gratis?",
@@ -310,7 +310,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Есть ли приложение для телефона?",
-     "a": "Сейчас Ceyo доступен в веб-версии. Приложение для Android находится в закрытом тестировании и пока не доступно в Google Play."
+     "a": "Да — скачайте Android-приложение (APK) по кнопке Android на этой странице. Ceyo также доступен в вебе и для Windows; в Google Play его пока нет."
     },
     {
      "q": "Это бесплатно?",
@@ -495,7 +495,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Existe app para celular?",
-     "a": "O Ceyo está disponível na web agora. O app para Android está em testes fechados e ainda não está disponível publicamente no Google Play."
+     "a": "Sim — baixe o app Android (APK) pelo botão Android desta página. O Ceyo também está na web e para Windows; ainda não está no Google Play."
     },
     {
      "q": "É grátis?",
@@ -680,7 +680,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Existe-t-il une application mobile ?",
-     "a": "Ceyo est actuellement disponible sur le web. L'application Android est en test fermé et n'est pas encore publiquement disponible sur Google Play."
+     "a": "Oui — téléchargez l'application Android (APK) via le bouton Android de cette page. Ceyo est aussi sur le web et pour Windows ; pas encore sur Google Play."
     },
     {
      "q": "Est-ce gratuit ?",
@@ -865,7 +865,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "有手机应用吗？",
-     "a": "Ceyo 目前可在网页上使用。Android 应用正在封闭测试，尚未在 Google Play 公开上架。"
+     "a": "有——通过本页的 Android 按钮下载 Android 应用（APK）。Ceyo 也可以在网页和 Windows 上使用；尚未上架 Google Play。"
     },
     {
      "q": "免费吗？",
@@ -1050,7 +1050,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "क्या कोई फोन ऐप है?",
-     "a": "अभी, Ceyo वेब पर उपलब्ध है। ऐंड्रॉइड ऐप बंद परीक्षण में है और अभी Google Play पर आम लोगों के लिए उपलब्ध नहीं है।"
+     "a": "हाँ — इस पेज के Android बटन से Android ऐप (APK) डाउनलोड करें। Ceyo वेब और Windows पर भी उपलब्ध है; Google Play पर अभी नहीं है।"
     },
     {
      "q": "क्या यह निःशुल्क है?",
@@ -1235,7 +1235,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Telefon uygulaması var mı?",
-     "a": "Ceyo şu anda web üzerinden mevcut. Android uygulaması kapalı test aşamasında ve henüz Google Play'de herkese açık değil."
+     "a": "Evet — Android uygulamasını (APK) bu sayfadaki Android düğmesinden indirin. Ceyo web'de ve Windows için de mevcut; Google Play'de henüz yok."
     },
     {
      "q": "Ücretsiz mi?",
@@ -1420,7 +1420,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Gibt es eine App für das Smartphone?",
-     "a": "Ceyo ist jetzt im Web verfügbar. Die Android-App befindet sich in geschlossener Testphase und ist noch nicht öffentlich auf Google Play verfügbar."
+     "a": "Ja — laden Sie die Android-App (APK) über die Android-Schaltfläche auf dieser Seite herunter. Ceyo gibt es auch im Web und für Windows; auf Google Play noch nicht."
     },
     {
      "q": "Ist es kostenlos?",
