@@ -4,7 +4,7 @@ import orbCss from "@/styles/agent.css?raw";
 import skyPainting from "@/assets/landing/sky-painting.jpg";
 import { LANDING_COPY } from "./landingContent";
 import type { PageLang as LandingLang } from "./localePages";
-import { EGYPT_PLAN_PRICES_EGP, PLAN_PRICES } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, EGYPT_PLAN_PRICES_EGP, PLAN_PRICES } from "@/lib/payments/plans";
 import { LANG_NAMES, PAGE_LANGS, countryName, type Country } from "./localePages";
 import { LANDING_I18N } from "./landingI18n";
 import { COUNTRY_PROFILES } from "./countryProfiles";
@@ -27,32 +27,38 @@ type Extra = Record<string, string>;
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: "Free to start, no card. Paid plans let you add more bots: Plus $20, Pro $60, Ultra $120 a month. Every paid plan includes Shodi Plus free — one account, both apps.",
+    plansBody: "Free to start with one bot, no card. Eligible new users can try Plus free for 7 days, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month — only Ultra raises the daily usage allowance. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.",
+    featPlus: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
+    featPro: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
+    featUltra: "More bots and teams, no fixed bot limit · {m} browser minutes a month · Higher daily usage allowance",
     shodiIncluded: "Shodi Plus included free",
-    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash. Every plan is also available yearly.",
+    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash. Every plan is also available yearly. Cancel anytime.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free",
-    pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card.",
+    pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card — eligible new users can try Plus free for 7 days, no card. Cancel anytime.",
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. Each bot has its own cloud computer, browses the web, writes code and keeps working while your phone is off.",
     title: "Ceyo — Personal AI Agents That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
     countryTitle: "Ceyo in {c} — Personal AI bots and agents",
-    desc: "Ceyo personal bots work on complete projects with their own cloud computers, specialist teams, 1,000+ app connections and calls. Free to start, no card.",
+    desc: "Ceyo personal bots work on complete projects with their own cloud computers, specialist teams and app connections you approve. Free to start, no card.",
     elsewhere: "Ceyo around the world", languages: "Languages", pricingMenu: "Pricing",
   },
   ar: {
     plansTitle: "باقات لمشروعك الجاي",
-    plansBody: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
+    plansBody: "ابدأ مجانًا بروبوت واحد من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتشيل حد الروبوت الواحد: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
+    featPlus: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
+    featPro: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
+    featUltra: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر · حد استخدام يومي أعلى",
     shodiIncluded: "يشمل شودى Plus مجانًا",
-    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش. كل الباقات متاحة كمان باشتراك سنوي.",
+    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش. كل الباقات متاحة كمان باشتراك سنوي. الغِ في أي وقت.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
     choose: "ابدأ مجانًا",
-    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة.",
+    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة — والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الغِ في أي وقت.",
     inCountry: "Ceyo في {c}",
     countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. كل روبوت ليه كمبيوتر سحابي خاص، بيتصفح النت ويكتب كود ويكمل شغله حتى وموبايلك مقفول.",
     title: "Ceyo — روبوتاتك الشخصية ومجموعاتك", pricingTitle: "أسعار Ceyo — الباقات والباقة المجانية",
     countryTitle: "Ceyo في {c} — روبوتات ووكلاء ذكاء اصطناعي شخصية",
-    desc: "روبوتات Ceyo الشخصية بتخلّص مشاريع كاملة بكمبيوتر سحابي لكل روبوت، وفرق متخصصة، وربط بأكتر من 1000 تطبيق ومكالمات. ابدأ مجانًا من غير بطاقة.",
+    desc: "روبوتات Ceyo الشخصية بتخلّص مشاريع كاملة بكمبيوتر سحابي لكل روبوت، وفرق متخصصة، وربط بتطبيقاتك بموافقتك. ابدأ مجانًا من غير بطاقة.",
     elsewhere: "Ceyo حول العالم", languages: "اللغات", pricingMenu: "الأسعار",
   },
 };
@@ -78,20 +84,25 @@ export function buildLandingHtml(o: LandingOptions): string {
     const name = tier[0].toUpperCase() + tier.slice(1);
     const href = o.appLink(`/welcome?plan=${tier}&interval=monthly`);
     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
-    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${eg.yearly} جنيه في السنة` : `or EGP ${eg.yearly}/year, billed annually`)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    // Honest per-tier line: paid plans have no fixed bot cap in code (only the
+    // free plan is capped at one bot); tiers differ in monthly browser
+    // minutes, and only Ultra raises the daily usage allowance.
+    const feat = fill((t as Extra)[`feat${name}`] ?? LANDING_EXTRA.en[`feat${name}`], "m", BROWSER_MINUTE_LIMITS[tier]);
+    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${eg.yearly} جنيه في السنة` : `or EGP ${eg.yearly}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
   }).join("");
   const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
   const colors = ["aurora", "ocean", "mint", "ember", "sun", "rose"];
   // Egypt's page states the fixed local prices everywhere — cards, intro and
   // FAQ (visible + JSON-LD) — never the USD catalogue prices.
   const egyptPlansBody = ar
-    ? `ابدأ مجانًا من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
-    : `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month. Every paid plan includes Shodi Plus free — one account, both apps.`;
-  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر. وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month. Every paid plan also includes Shodi Plus free.` } : f);
+    ? `ابدأ مجانًا بروبوت واحد من غير بطاقة، والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
+    : `Free to start with one bot, no card, and eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month — only Ultra raises the daily usage allowance. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.`;
+  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة، والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed, and eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
   const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
 
   let html = template
+    .replace("<h1>Ceyo</h1>", lang === "en" ? '<h1 class="hero-title">Fire your chatbot.<br>Hire a crew.</h1>' : "<h1>Ceyo</h1>")
     .replace("Plans for your next project", esc(t.plansTitle))
     .replace("Free to start, no card. Paid plans let you add more bots.", esc(egypt ? egyptPlansBody : t.plansBody))
     .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
@@ -134,7 +145,8 @@ export function buildLandingHtml(o: LandingOptions): string {
     const abs = (p: string) => `${o.seo!.origin}${p}`;
     // Social image: the country landmark photo when there is one, otherwise the 1200x630 social image.
     const ogImage = prof ? abs(prof.img) : `${o.seo.origin}/og-image.jpg`;
-    head += `<meta property="og:image" content="${esc(ogImage)}"><meta name="twitter:image" content="${esc(ogImage)}">`;
+    const ogAlt = prof ? `${prof.place}, ${cname}` : "Ceyo — your personal AI bots";
+    head += `<meta property="og:site_name" content="Ceyo"><meta property="og:image" content="${esc(ogImage)}"><meta property="og:image:alt" content="${esc(ogAlt)}"><meta name="twitter:image" content="${esc(ogImage)}"><meta name="twitter:image:alt" content="${esc(ogAlt)}">`;
     head += `<link rel="canonical" href="${esc(abs(o.seo.path))}"><meta property="og:url" content="${esc(abs(o.seo.path))}">`;
     head += (o.seo.alternates || []).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${esc(abs(a.path))}">`).join("");
     const ld = [

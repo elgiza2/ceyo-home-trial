@@ -7,6 +7,7 @@
  * answer "how many visitors, which pages, how long" in the admin Telegram bot.
  */
 import { supabase } from "@/integrations/supabase/legacyClient";
+import { hasTrackingConsent } from "./consent";
 
 const VISITOR_KEY = "megsy_visitor_id";
 
@@ -93,7 +94,8 @@ export async function closePageView(): Promise<void> {
 const TRACKING_ENABLED = false;
 
 export async function trackPageView(path: string): Promise<void> {
-  if (!TRACKING_ENABLED) return;
+  // Even first-party page-view tracking waits for cookie consent.
+  if (!TRACKING_ENABLED || !hasTrackingConsent()) return;
   await closePageView();
   startedAt = Date.now();
   const id = newId();

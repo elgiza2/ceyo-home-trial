@@ -6,10 +6,12 @@
  * No SDK dependency: Mixpanel's HTTP ingestion API is a single POST, so the
  * initial bundle pays ~0 for analytics. Everything is fail-soft, batched,
  * and a no-op until VITE_MIXPANEL_TOKEN is set (project token is public by
- * design). Respects Do-Not-Track and an explicit consent opt-out
- * (localStorage "ceyo_analytics_consent" = "denied").
+ * design). Opt-in only: nothing is recorded before the visitor accepts
+ * optional tracking in the cookie banner (src/lib/analytics/consent.ts);
+ * Do-Not-Track always wins.
  */
 import { OBS_EVENTS, normalizePath, sanitizeProps, type ObsEvent } from "./events";
+import { hasTrackingConsent } from "@/lib/analytics/consent";
 
 type Queued = { event: string; properties: Record<string, unknown> };
 
@@ -24,12 +26,7 @@ function token(): string {
 }
 
 function optedOut(): boolean {
-  try {
-    if (navigator.doNotTrack === "1") return true;
-    return localStorage.getItem("ceyo_analytics_consent") === "denied";
-  } catch {
-    return false;
-  }
+  return !hasTrackingConsent();
 }
 
 function anonId(): string {
@@ -83,7 +80,7 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
     }
     // GTM mirror (GTM-NBZ77LRT already loaded in __root.tsx).
     const w = window as unknown as { dataLayer?: Record<string, unknown>[]; clarity?: (...a: unknown[]) => void };
-    w.dataLayer?.push({ event: `ceyo_${event}`, path, ...clean });
+    w.dataLayer?.push({ event: `ceyo_${event}`, ...clean, path });
     // Clarity custom tag so heatmaps/recordings can be filtered by funnel step.
     try {
       w.clarity?.("set", "ceyo_event", String(event));
@@ -98,9 +95,9 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
         distinct_id: distinctId || anonId(),
         time: Math.floor(Date.now() / 1000),
         $insert_id: crypto.randomUUID(),
+        ...clean,
         path,
         host: location.hostname,
-        ...clean,
       },
     });
     if (queue.length >= 20) flush();
@@ -113,6 +110,9 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
 /** Fire a funnel event at most once per browser for a stable key
  * (signup/first-task per account). Fail-soft like track(). */
 export function trackOnce(event: ObsEvent | string, key: string, props?: Record<string, unknown>) {
+  // Do not consume the once-guard while opted out or before the sink is
+  // configured, or the funnel event is lost forever.
+  if (typeof window === "undefined" || optedOut() || !token()) return;
   try {
     const guard = `ceyo_obs_once_${event}:${key}`;
     if (localStorage.getItem(guard) === "1") return;
@@ -147,10 +147,8 @@ export function initClickTracking() {
           // Never send visible text: bot/chat/profile names can appear in
           // clickable rows. Explicit tracking ids and aria labels are the
           // only labels allowed to leave the browser.
-          const label =
-            el.getAttribute("data-track") ||
-            el.getAttribute("aria-label") ||
-            el.tagName.toLowerCase();
+          const rawLabel = el.getAttribute("data-track") || el.tagName.toLowerCase();
+          const label = /^[a-z0-9][a-z0-9_.:-]{0,79}$/i.test(rawLabel) ? rawLabel : el.tagName.toLowerCase();
           const href = el instanceof HTMLAnchorElement ? normalizePath(el.pathname) : undefined;
           track(OBS_EVENTS.click, { label, href, path });
           if (href && /\.(apk|exe|zip)$/i.test(el.getAttribute("href") || "")) {

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: December 21, 2026_
+_Last updated: December 22, 2026_
 
 This policy explains what **Megsy LLC** ("Megsy", "we") collects when you use Ceyo, why, and the choices you have.
 
@@ -15,7 +15,13 @@ Original voice recordings are cached on the sending device. When you request tra
 
 The Vault screen in settings syncs account-scoped card, login and contact metadata to your account so your bots can use it when you ask; passwords stay on your device only. It is not a password manager; saved card labels must contain only the last four digits, not a full card number or security code.
 
-**Device permissions (Android app):** the app can ask for microphone (voice messages and calls), camera (photos you choose to take or send), notifications, contacts, calendar, location, phone calls and Bluetooth. Each permission is requested only for the feature that needs it, you can refuse or revoke it in your device settings, and the related feature simply will not work without it. Contacts, calendar and location are used only to carry out tasks you request, such as messaging a contact, checking your schedule or answering about where you are.
+**Device permissions (Android app):** the current Android build declares only the permissions below in its manifest.
+
+- **Asked at runtime, only for the feature that needs it:** microphone (voice messages, voice calls and the voice assistant), camera (photos you choose to take or send), and notifications, including promoted/live-update notifications for calls and agent work. You can refuse or revoke any of these in your device settings; the related feature simply will not work without it.
+- **Photos and files:** picked through the system photo/file picker, so the app only receives the items you choose. It has no broad photo, video, audio or storage permission.
+- **System permissions that are not asked separately:** internet and network state (to reach the Service), vibration, audio settings (call audio routing), wake lock and a microphone foreground service (so a call you started keeps running with the screen off), and Play billing (only if you buy through Google Play).
+- **Assistant services:** if you choose Ceyo as your device assistant or speech-recognition service, Android binds those services so voice invocation works. They are not active unless you select them.
+- **Not requested:** contacts, calendar, location, phone calls or call logs, SMS, Bluetooth, nearby devices, or background location. The current build also removes the screen-capture service, so it cannot record your screen.
 
 ## 2. How we use it
 - to provide the Service: run your bots, answer your messages, voice and calls, and complete tasks you approve;
@@ -34,7 +40,7 @@ Depending on the feature you use, we use service partners for:
 - requested web-page reading and authorized app operations;
 - account and support email delivery.
 
-Measurement tools (tag management, analytics/session diagnostics and advertising pixels) may process visits, interactions, conversions and browser identifiers when you visit the site. Advertising event code can include transaction/event information, page URL, referrer and available campaign identifiers. Retargeting loads only when the site's acceptance flag is present. Connected apps and messaging services apply their own privacy policies to information you choose to send them.
+Optional measurement tools (tag management, analytics/session diagnostics and advertising pixels, including retargeting) load only after you accept them in the cookie banner; if you reject, or have not chosen yet, they do not load. When accepted, they may process visits, interactions, conversions and browser identifiers, and advertising event code can include transaction/event information, page URL, referrer and available campaign identifiers. Error diagnostics that keep the Service working are separate from optional tracking. Connected apps and messaging services apply their own privacy policies to information you choose to send them.
 
 We may also disclose information when required by law or to protect the rights and safety of users and the public. We do not sell your private chats, memories or documents.
 
@@ -60,6 +66,6 @@ Service partners may process data outside your country. The region and transfer 
 If we change this policy we will update the date above and notify you in the app when the change is significant.
 
 ## 10. Contact
-Megsy LLC — [CEO@megsyai.com](mailto:CEO@megsyai.com)
+Megsy LLC — [hello@ceyo.si](mailto:hello@ceyo.si)
 
 Learn about browser storage in [Cookies & Local Storage](/cookies), or submit a request through [Contact](/contact).

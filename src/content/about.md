@@ -1,5 +1,7 @@
 # About Ceyo
 
+_Last updated: December 22, 2026_
+
 **Ceyo by Megsy**
 
 Ceyo is an AI workspace owned and operated by **Megsy LLC**.
@@ -16,6 +18,6 @@ Review requests to change data in connected services before approving them. Mana
 ## Company & contact
 **Operator:** Megsy LLC  
 **Product:** Ceyo by Megsy  
-**Company contact:** [CEO@megsyai.com](mailto:CEO@megsyai.com)
+**Company contact:** [hello@ceyo.si](mailto:hello@ceyo.si)
 
 For account, billing, privacy or security questions, visit [Contact](/contact). Our [Terms of Service](/terms) and [Privacy Policy](/privacy) explain the conditions of use and data processing.

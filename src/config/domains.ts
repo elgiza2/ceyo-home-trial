@@ -120,9 +120,13 @@ export function webAppOrigin(host: string, currentOrigin: string): string {
  *  so ceyo.si, ceyo.app, marketer subdomains and web.ceyo.si never compete as duplicate copies. */
 export const SEO_HOST = "ceyo.si";
 
-/** Origin for canonical/hreflang/sitemap links: the SEO host on production, the current origin on previews. */
+/** Origin for canonical/hreflang/sitemap links: always the SEO host, so the
+ *  same page on web.ceyo.si, a Lovable/Vercel preview or any other duplicate
+ *  host canonicalises to ceyo.si instead of competing with it. Only local
+ *  development keeps its own origin (so dev links stay clickable). */
 export function canonicalOrigin(host: string, requestOrigin: string): string {
-  return isProductionHost(host) ? `https://${SEO_HOST}` : requestOrigin;
+  const h = bare(host);
+  return h === "localhost" || h === "127.0.0.1" || h === "[::1]" ? requestOrigin : `https://${SEO_HOST}`;
 }
 
 /** True for paths that belong to the public website (crawlable on every host). */
@@ -130,14 +134,21 @@ export function isPublicPath(path: string): boolean {
   return path === "/" || PUBLIC_PATHS.test(path);
 }
 
-/** X-Robots-Tag for a page: the Android shell and the Telegram version are never
- *  indexed (SEO lives on ceyo.si only), and private app screens on the web host
- *  stay out of search. */
+/** X-Robots-Tag for a page. SEO lives on ceyo.si only: the Android shell, the
+ *  Telegram version and the computer surface are never indexed, and neither
+ *  is any duplicate copy of the site — every page on web.ceyo.si (public
+ *  pages included; their canonical already points at ceyo.si) and every
+ *  Lovable/Vercel/unknown preview host is noindex, so duplicates never
+ *  compete with the canonical host. Landing hosts and localhost stay
+ *  indexable; api/startups are separate surfaces and keep their own rules. */
 export function robotsTagFor(host: string, path: string): string | null {
+  void path;
+  const h = bare(host);
+  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return null;
   const surface = surfaceFor(host);
-  if (surface === "android" || surface === "telegram" || surface === "computer") return "noindex, nofollow";
-  if (surface === "web" && isProductionHost(host) && (path === "/" || !PUBLIC_PATHS.test(path))) return "noindex";
-  return null;
+  if (surface === "landing" || surface === "api" || surface === "startups") return null;
+  if (surface === "web" && isProductionHost(host)) return "noindex";
+  return "noindex, nofollow";
 }
 
 /** Host and origin of a request, trusting x-forwarded-host only behind the local dev proxy. */

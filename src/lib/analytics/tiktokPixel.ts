@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { hasTrackingConsent } from "./consent";
 
 const TIKTOK_PIXEL_ID = "DAKS6DRC77UES9754TBG";
 
@@ -26,8 +27,13 @@ declare global {
   }
 }
 
+/** Opt-in only: no pixel (browser or server copy) before cookie consent. */
+function trackingOptedOut(): boolean {
+  return !hasTrackingConsent();
+}
+
 export function loadTikTokPixel() {
-  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (typeof window === "undefined" || typeof document === "undefined" || trackingOptedOut()) return;
   if (window.ttq?.load) return;
 
   const queue = (window.ttq = window.ttq || ([] as unknown as TikTokQueue));
@@ -94,7 +100,7 @@ export function trackTikTokCompletePayment({
   currency,
   productName,
 }: CompletePayment) {
-  if (typeof window === "undefined" || !paymentId) return;
+  if (typeof window === "undefined" || !paymentId || trackingOptedOut()) return;
 
   // The browser copy is guarded per tab; the server copy is retried until
   // Supabase confirms success. A permanent guard before the server response
@@ -185,7 +191,7 @@ export function trackTikTokFunnelEvent(
     once?: boolean;
   } = {},
 ) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || trackingOptedOut()) return;
 
   const eventId = opts.eventId || `${event}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const guardKey = `megsy_ttq_${event}:${opts.eventId || "session"}`;

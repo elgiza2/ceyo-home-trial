@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { normalizePlanTier } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, normalizePlanTier } from "@/lib/payments/plans";
+
+export { BROWSER_MINUTE_LIMITS };
 
 /** Disconnecting one control client must not destroy the remote task session. */
 export const browserSessionLifetime = { timeout: 600, keepAlive: true };
@@ -206,17 +208,11 @@ export function secretFieldRefusal(input: BrowserActionInput): string | null {
 }
 
 /**
- * Browser-minute metering: conservative monthly caps per plan (minutes of
- * provider browser time). Metering records actual session wall-clock; the
- * cap is checked before a new session opens. Numbers are defaults the
- * owner can tune here in one place.
+ * Browser-minute metering: conservative monthly caps per plan live in
+ * plans.ts (BROWSER_MINUTE_LIMITS, re-exported above) so public pricing
+ * copy shows the same numbers. Metering records actual session wall-clock;
+ * the cap is checked before a new session opens.
  */
-export const BROWSER_MINUTE_LIMITS: Record<string, number> = {
-  free: 30,
-  plus: 120,
-  pro: 300,
-  ultra: 600,
-};
 export function browserMinuteLimit(plan: string | null | undefined): number {
   // Normalize every billing spelling (premium/ceyo_plus_monthly/Plus):
   // an exact-match lookup gave subscribers the free 30 minutes.

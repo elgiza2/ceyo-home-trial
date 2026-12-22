@@ -1,10 +1,10 @@
 # Ceyo
 
-> Ceyo is a team of personal AI bots, each with its own cloud computer, that complete whole projects — research, writing, code, images, video, files, web browsing and calls — and keep working after you close the app.
+> Ceyo is a team of personal AI bots, each with its own cloud computer, that complete whole projects — research, writing, code, images, files and web browsing — and keep working after you close the app.
 
-Ceyo gives every user personal bots organized in group chats. A main bot can create specialist bots and split a project between them; each bot runs on its own isolated cloud computer, browses the web, writes and runs code, creates files and media, connects to 1,000+ apps (Gmail, Slack, Shopify, Notion, GitHub and more, only after the owner approves each account), remembers what matters, repeats tasks on a schedule, and talks by text, voice call or video call. Sensitive actions wait for the user's approval.
+Ceyo gives every user personal bots organized in group chats. A main bot can create specialist bots and split a project between them; each bot runs on its own isolated cloud computer, browses the web, writes and runs code, creates files and media, connects to apps such as Gmail, Slack, Shopify, Notion and GitHub where a connection is available (each connection needs the owner to approve the account, and some apps need the owner's own API key), remembers what matters, repeats tasks on a schedule, and talks by text or by voice in the app. Sensitive actions wait for the user's approval.
 
-Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans give more daily usage: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. A 7-day free Plus trial is available with no card required. Prices are in USD, except in Egypt where plans are fixed local prices paid by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Other local currency and payment methods are shown at checkout.
+Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time — Plus 120, Pro 300 and Ultra 600 browser minutes a month — and only Ultra raises the daily usage allowance: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. Eligible new users can start a 7-day free Plus trial with no card required. Cancel anytime. Prices are in USD, except in Egypt where plans are fixed local prices paid by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Outside Egypt, web checkout currently charges by card in EGP at the converted USD price, shown before you pay.
 
 Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from Egypt. Ceyo is owned and operated by Megsy LLC. The web app is at https://web.ceyo.si and Ceyo also works in Telegram. The Android app is available as a direct APK download from ceyo.si; it is not on Google Play yet.
 
@@ -12,13 +12,16 @@ Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy L
 
 - [Ceyo](https://ceyo.si/): Product overview, capabilities, pricing and frequently asked questions.
 - [Pricing](https://ceyo.si/pricing): Free plan and Plus/Pro/Ultra plans.
-- [Guides](https://ceyo.si/guides): Practical AI agent guides — workflows, briefs, examples and costs for real work, updated daily.
+- [Guides](https://ceyo.si/guides): Practical AI agent guides — workflows, briefs, examples and costs for real work.
 - [Compare](https://ceyo.si/compare): Honest side-by-side comparisons with 30 AI tools (ChatGPT, Claude, Manus, Devin, Cursor and more).
 - [Countries](https://ceyo.si/countries): Ceyo pages for 195 countries, each in the local language.
 - [About](https://ceyo.si/about): Ceyo by Megsy, Megsy LLC and founder Hamza Hassan Elgzairy.
 - [Research](https://ceyo.si/research): The Ceyo system paper — agent loop, tools, memory, skills, multi-bot teams, safety and voice.
 - [News](https://ceyo.si/news): Company milestones and launch news.
 - [Advisors](https://ceyo.si/advisors): Advisory board and open seats.
+- [Docs](https://ceyo.si/docs): Product documentation.
+- [Developers](https://api.ceyo.si/developers): Ceyo API — text, voice and image through one key.
+- [Startups](https://startups.ceyo.si): Startup credits program.
 - [Contact](https://ceyo.si/contact): Contact and support — hello@ceyo.si.
 
 ## Policies
@@ -27,6 +30,7 @@ Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy L
 - [Terms](https://ceyo.si/terms): Terms of use.
 - [Subscription terms](https://ceyo.si/subscription-terms): Plans, billing and cancellation.
 - [Security](https://ceyo.si/security): How Ceyo protects accounts and data.
+- [Cookies](https://ceyo.si/cookies): Browser storage and measurement tools.
 
 ## Full text
 

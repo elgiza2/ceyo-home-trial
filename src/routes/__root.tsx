@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import "../styles/app.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import CookieConsentBanner from "../components/common/CookieConsentBanner";
 
 // First-paint colours match the stored theme. No splash screen.
 const BOOT_STYLE = `
@@ -96,6 +97,31 @@ const CLARITY_SCRIPT = `(function(c,l,a,r,i,t,y){
     t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
     y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
 })(window, document, "clarity", "script", "ythzqtrpnz");`;
+
+// Optional tracking (GTM, Meta Pixel, Microsoft Clarity) loads ONLY after
+// the visitor accepts in the cookie banner — never before, never on reject,
+// never under Do-Not-Track, and not inside the Android app WebView. The
+// stored flag ("megsy_cookies_accepted" === "true") and the
+// "megsy:cookies-accepted" event are written by
+// src/lib/analytics/consent.ts; keep the strings in sync.
+const CONSENT_GATED_TRACKING_SCRIPT = `(function(){
+  var loaded=false;
+  var load=function(){
+    if(loaded)return;
+    try{
+      if(localStorage.getItem("megsy_cookies_accepted")!=="true")return;
+      if(navigator.doNotTrack==="1")return;
+      if("MegsyAndroid" in window)return;
+    }catch(e){return;}
+    loaded=true;
+    var inject=function(code){var s=document.createElement("script");s.textContent=code;document.head.appendChild(s);};
+    inject(${JSON.stringify(GTM_SCRIPT)});
+    inject(${JSON.stringify(META_PIXEL_SCRIPT)});
+    inject(${JSON.stringify(CLARITY_SCRIPT)});
+  };
+  load();
+  window.addEventListener("megsy:cookies-accepted",load);
+})();`;
 
 const DEFERRED_FONTS_SCRIPT = `(function () {
   var HREF =
@@ -242,7 +268,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "Ceyo" },
       { name: "application-name", content: "Ceyo" },
       { name: "theme-color", content: "#000000" },
-      { name: "robots", content: "index, follow, max-image-preview:large" },
+      // No global robots meta: indexability is per-host via X-Robots-Tag
+      // (robotsTagFor) so web/Lovable duplicates are noindex while ceyo.si
+      // stays indexable by default.
       { name: "format-detection", content: "telephone=no" },
       { title: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
@@ -373,9 +401,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" dir="ltr" className="dark" translate="no" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: GTM_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: META_PIXEL_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: CLARITY_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_GATED_TRACKING_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: ENTRY_RECOVERY_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
@@ -386,21 +412,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORG_JSON_LD }} />
       </head>
       <body>
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-NBZ77LRT"
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          />
-          <img
-            height="1"
-            width="1"
-            style={{ display: "none" }}
-            src="https://www.facebook.com/tr?id=1474535754148962&ev=PageView&noscript=1"
-            alt=""
-          />
-        </noscript>
+        {/* No noscript GTM/Meta trackers: without JavaScript there is no
+            consent banner, so optional tracking must not fire at all. */}
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <defs>
             <filter id="megsy-glass-warp" x="-10%" y="-10%" width="120%" height="120%">
@@ -457,5 +470,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 export function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  return <QueryClientProvider client={queryClient}><Outlet /></QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Outlet />
+      <CookieConsentBanner />
+    </QueryClientProvider>
+  );
 }

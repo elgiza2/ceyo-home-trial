@@ -2,6 +2,74 @@
 
 ## Current work (Dec 22, 2026)
 
+- Trust/legal pass (Dec 22, local only, NOT published): one public
+  support email, hello@ceyo.si, across legal/company pages, footers,
+  site footer and in-app feedback (CEO@megsyai.com/support@ceyo.si
+  removed from public copy; internal SMTP config untouched); all seven
+  legal documents dated December 22, 2026; privacy Android permissions
+  rewritten to match the current Dec 22 manifest (mic/camera/
+  notifications runtime, photo picker, no contacts/calendar/location/
+  Bluetooth, screen-capture removed); subscription terms now explain
+  cancelling and refunds in plain words per channel (Play/receipt link/
+  manual-crypto, deleting the app does not cancel); cookie consent
+  banner added (accept/reject, EN/AR, hidden in Android WebView) and
+  optional tracking is opt-in only — GTM/Meta/Clarity/AdRoll, TikTok,
+  Mixpanel and first-party page views load only after accept, never on
+  reject/no-choice/Do-Not-Track, noscript trackers removed; landing FAQ
+  (EN/AR + 8 locales) and Terms state Android is a direct APK, not on
+  Google Play yet, and there is no iOS app today. No company address or
+  registration invented. Pricing/llms/sitemap/robots untouched.
+  Verified locally: consent/banner/tiktok/legal/company/landing suites
+  253 tests passed across 9 files (3 files rerun singly after worker
+  timeouts under parallel load). NOT verified: live publish, real
+  browser consent flow on ceyo.si, banner rendering on the landing
+  iframe surface.
+
+- Sequential review rounds (Dec 22 late evening, local only, NOT published;
+  supersedes the keyless/outage notes below): hosted Telegram bots no
+  longer load owner memories or expose `list_memories`, and are capped at
+  30 AI replies/chat/hour; anonymous keyless model lanes (kilo/llm7/
+  pollinations, incl. the developer gateway and Pollinations images) are
+  opt-in only via `CEYO_ENABLE_KEYLESS=1` — a configured key replaces the
+  synthetic bearer; provider attempt timeouts keep a 75% budget floor and
+  local timeouts cool down as 408, not 503; routines retry transient
+  failures (5m/15m) and pause after 3 consecutive failures, run 3-wide,
+  cap 20 active/user with exact-duplicate refusal; background/morning
+  ticks no longer starve behind the first page; tool args/results are
+  deep-redacted before transcript/checkpoint persistence and completion
+  push/email are generic (call only on explicit opt-in); cancel is
+  conversation-scoped with clarification, waiting tasks ignore unrelated
+  questions; account deletion removes every object under the user prefix
+  in agent-artifacts/agent-workspace/agent-files; auto-fact extraction
+  rejects health/finance/protected categories. Round 2: developer `/v1`
+  gateway now charges the daily allowance, rate-limits per user, caps
+  messages/tools/max_tokens/body/file, and video returns honest 501 (no
+  processor exists); `/api/chat`, deep-research, transcribe and costly
+  agent handlers charge usage; Egypt pricing trusts `cf-ipcountry` only
+  on the ceyo.si zone and never the client timezone; pairing approvals
+  are rate-limited per account/globally with trusted client IPs; the
+  Supabase relay checks Origin and streams; observability paths are
+  route templates (invite/username ids stripped), trackOnce no longer
+  consumes its guard while opted out/unconfigured, sign-out clears
+  analytics ids, TikTok/Sentry respect opt-out and Sentry scrubs
+  user/breadcrumbs/extra; robots repeats private disallows for AI
+  crawlers; llms/docs/cookies claims corrected; Play renewal orders key
+  on the billing period; checkout has an in-flight guard and a 15-minute
+  confirmation cap. Prepared SQL (not applied):
+  `docs/sql/20261222-review-loop-hardening.sql` — API-key plan/cap guard,
+  gift anti-hoarding + no-downgrade redemption, durable rate-limit RPC
+  if missing. Verified locally this pass: targeted suites incl.
+  telegramHosting/tg-bot/routines/account/observability 38/38,
+  cerebrasKey tables 46/46, secrets/factExtract/billing/observability
+  56/56, speedProviders/backgroundJobs/phase2 54/54, chat/handlers/
+  billing/observability batch 161/166 before the 5 test-expectation
+  fixes above; `tsc --noEmit` exit 0 on the earlier snapshot (rerun
+  before packaging). NOT verified: live publish, SQL application, real
+  chat/OTP/redemption/payment/device, consent flow, Plus-vs-Free limits,
+  trial RPC definitions (absent from repo), profiles/subscriptions RLS
+  column grants. Free-subscription distribution remains NO-GO until
+  publish + SQL + live checks close.
+
 - Continuation fix + unified package (Dec 22 evening, local only, not
   published): tracked/background task registration now assigns the job
   id explicitly (deterministic for a triggering message/idempotency key,

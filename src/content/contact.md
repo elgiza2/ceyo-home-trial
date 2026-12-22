@@ -1,6 +1,8 @@
 # Contact
 
-Contact **Megsy LLC**, the company operating Ceyo, at [CEO@megsyai.com](mailto:CEO@megsyai.com).
+_Last updated: December 22, 2026_
+
+Contact **Megsy LLC**, the company operating Ceyo, at [hello@ceyo.si](mailto:hello@ceyo.si).
 
 ## Product support
 Tell us what happened, the page involved and the approximate time. A screenshot with personal information hidden can help. Do not include a password, sign-in code or session token.

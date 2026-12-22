@@ -1,6 +1,6 @@
 # Subscription Terms
 
-_Last updated: December 21, 2026_
+_Last updated: December 22, 2026_
 
 These terms apply when you buy a paid plan or credits for Ceyo from **Megsy LLC** ("Megsy", "we"). They add to the [Terms of Service](/terms).
 
@@ -15,24 +15,32 @@ These terms apply when you buy a paid plan or credits for Ceyo from **Megsy LLC*
 - If manual crypto checkout is offered, follow the exact network, amount and reference instructions shown there. Activation requires verified matching and settlement; a screenshot or a claim of payment is not sufficient. Do not transfer funds through instructions invented by a bot.
 - You are responsible for any network or bank fees.
 
-## 3. Duration and renewal
-- A plan lasts for the period shown when you buy it.
-- Plans paid manually (such as crypto) do **not** renew automatically; you choose whether to pay again when the period ends.
-- If a plan is offered with automatic renewal, this will be shown clearly before payment, and you can cancel at any time before the next renewal.
-- Subscriptions bought in the Android app are billed through Google Play and renew automatically at the price and period shown in Google Play's confirmation until you cancel in Google Play (Play Store → Payments and subscriptions). Cancelling stops the next renewal; the paid period you already bought continues until it ends.
+## 3. How long a plan lasts, and renewal
+- A plan lasts for the period shown when you buy it (for example, one month or one year).
+- Plans paid manually (such as crypto) do **not** renew automatically. When the period ends, you simply return to the free plan unless you choose to pay again. There is nothing to cancel.
+- If a plan renews automatically, that is shown clearly before you pay, with the price and period. You can cancel at any time before the next renewal date.
+- If you subscribed through Google Play, Google Play bills you and the subscription renews at the price and period in Google Play's confirmation until you cancel there. The Android app is currently distributed as a direct APK download and is not on Google Play, so most Android users subscribe on the web instead.
 
-## 4. Cancellation and refunds
-- Stopping use or deleting the app does not necessarily cancel a recurring payment. If purchased through an external store or provider, use that provider's cancellation process.
-- The applicable purchase terms and mandatory consumer law govern refunds and withdrawal rights. This page does not create a blanket no-refund rule or shorten statutory rights.
-- Contact us about incorrect charges or activation problems with the purchase date and a receipt or transaction reference, but never full card details, security codes, wallet recovery phrases or private keys.
+## 4. Cancelling — in plain words
+- **Google Play subscription:** cancel in Google Play (Play Store → Payments and subscriptions), or from Settings → Subscription → Cancel subscription in the app, which opens Google Play.
+- **Web subscription:** use the management link in your payment receipt, or email [hello@ceyo.si](mailto:hello@ceyo.si) and we will help you cancel.
+- **Manual/crypto payment:** nothing renews, so there is nothing to cancel.
+- Cancelling stops the **next** renewal. The period you already paid for keeps working until it ends; after that you return to the free plan.
+- Deleting the app, signing out, or simply not using Ceyo does **not** cancel a renewing subscription. Cancel first, then delete if you want to.
 
-## 5. Changes to prices
+## 5. Refunds — in plain words
+- If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — email [hello@ceyo.si](mailto:hello@ceyo.si) with the purchase date and your receipt or transaction reference. We will check the payment and fix it, including refunding a charge that was our error.
+- If you bought through Google Play or another store/provider, that store's refund process and rules apply to that purchase; we cannot refund a store charge directly, but email us and we will tell you exactly where to request it.
+- For other refund or withdrawal requests, the purchase terms shown when you paid and the mandatory consumer law that applies to you govern the outcome. This page does not create a blanket "no refunds" rule and does not shorten any statutory rights you have.
+- Never email full card numbers, security codes, wallet recovery phrases or private keys. We will never ask for them.
+
+## 6. Changes to prices
 We may change prices for future periods. Changes never affect a period you have already paid for.
 
-## 6. Fair use
+## 7. Fair use
 Use must comply with the [Terms of Service](/terms) and allowances disclosed for the purchased plan. Legitimate agent automation is not prohibited solely because it is automated; abuse, unauthorized access and attempts to evade actual service limits are prohibited.
 
-## 7. Contact
-Billing questions: Megsy LLC — [CEO@megsyai.com](mailto:CEO@megsyai.com)
+## 8. Contact
+Billing questions: Megsy LLC — [hello@ceyo.si](mailto:hello@ceyo.si)
 
 Visit [Contact](/contact) for billing and account assistance.

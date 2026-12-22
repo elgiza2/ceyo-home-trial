@@ -77,18 +77,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "Llamadas telefónicas y videollamadas",
-     "body": "Los bots pueden realizar llamadas telefónicas reales por ti, y tú puedes hablar con cualquier bot por voz o cara a cara en una videollamada."
+     "title": "Habla por voz en la app",
+     "body": "Chatea por texto o habla con cualquier bot por voz en la app; cada bot tiene su propia voz."
     },
     {
      "color": "sun",
-     "title": "Una billetera integrada",
-     "body": "Ceyo incluye su propia billetera de criptomonedas: consulta tu saldo, envía, recibe y sigue los precios en tiempo real en un solo lugar."
+     "title": "Las acciones sensibles necesitan tu aprobación",
+     "body": "Tú decides qué puede hacer cada bot. Las acciones sensibles esperan tu aprobación antes de ejecutarse."
     },
     {
      "color": "ocean",
-     "title": "Se conecta a más de 1,000 aplicaciones",
-     "body": "Conecta Gmail, Slack, Shopify, Notion, GitHub y más de 1,000 aplicaciones, y los bots trabajarán dentro de ellas por ti después de que apruebes cada cuenta."
+     "title": "Se conecta a tus aplicaciones",
+     "body": "Conecta aplicaciones como Gmail, Slack, Shopify, Notion y GitHub donde haya una conexión disponible; los bots trabajan en ellas después de que apruebes cada cuenta. Algunas aplicaciones necesitan tu propia clave API."
     },
     {
      "color": "ember",
@@ -125,39 +125,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "¿Hay una aplicación para el teléfono?",
-     "a": "Sí — descarga la app de Android (APK) con el botón Android de esta página. Ceyo también está en la web y para Windows; todavía no está en Google Play."
+     "a": "Sí — descarga la app de Android (APK) con el botón Android de esta página. Ceyo también está en la web y para Windows; todavía no está en Google Play. Aún no hay app para iOS; en iPhone abre web.ceyo.si en el navegador."
     },
     {
      "q": "¿Es gratis?",
-     "a": "Sí — empieza gratis con un bot, sin tarjeta. Los planes de pago permiten añadir más bots: Plus $20, Pro $60 y Ultra $120 al mes."
+     "a": "Sí — empieza gratis con un bot, sin tarjeta, y los usuarios nuevos elegibles pueden probar Plus gratis durante 7 días, sin tarjeta. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras."
     },
     {
      "q": "¿Puede manejar un proyecto completo?",
      "a": "Sí. Divide un proyecto entre bots: uno hace la investigación y el marketing, otro escribe el código, otro crea las imágenes y los vídeos. Cada uno trabaja en su propio equipo de cómputo al mismo tiempo."
     },
     {
-     "q": "¿De verdad los bots pueden llamar a personas?",
-     "a": "Sí. Los bots pueden realizar llamadas telefónicas, y tú puedes hacerle una videollamada a tu bot cara a cara."
+     "q": "¿Puedo hablar con mi bot por voz?",
+     "a": "Sí: habla con cualquier bot por voz en la app, o chatea por texto en la app o en Telegram."
     }
    ]
   },
   "extra": {
    "plansTitle": "Planes para tu próximo proyecto",
-   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los planes de pago permiten añadir más bots: Plus $20, Pro $60 y Ultra $120 al mes.",
-   "note": "Precios en USD. La moneda local y los métodos de pago se muestran al finalizar la compra. Todos los planes también están disponibles con pago anual.",
+   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los usuarios nuevos elegibles pueden probar Plus gratis durante 7 días, sin tarjeta. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras.",
+   "featPlus": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
+   "featPro": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
+   "featUltra": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes · Mayor límite de uso diario",
+   "note": "Precios en USD. En Egipto los planes empiezan en EGP 350/mes, pagados localmente con tarjeta o Vodafone Cash. Todos los planes también están disponibles con pago anual. Cancela cuando quieras.",
    "month": "/mes",
    "yearly": "o ${p}/año, facturación anual",
    "monthly": "Facturación mensual",
    "choose": "Empezar gratis",
    "dailyTokens": "",
    "pricingEyebrow": "Planes y plan gratuito",
-   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis, sin tarjeta.",
+   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis, sin tarjeta: los usuarios nuevos elegibles pueden probar Plus gratis durante 7 días, sin tarjeta. Cancela cuando quieras.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots personales de IA para personas y equipos en {c}. Cada bot tiene su propio equipo de cómputo en la nube, navega por la web, escribe código y sigue trabajando mientras tu teléfono está apagado.",
    "title": "Ceyo — Tus bots personales y chats de grupo",
    "pricingTitle": "Precios de Ceyo — Planes y plan gratuito",
    "countryTitle": "Ceyo en {c} — Bots y agentes de IA personales",
-   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados, 1,000+ conexiones de aplicaciones y llamadas. Empieza gratis, sin tarjeta.",
+   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados y conexiones a tus aplicaciones con tu aprobación. Empieza gratis, sin tarjeta.",
    "elsewhere": "Ceyo en todo el mundo",
    "languages": "Idiomas",
    "pricingMenu": "Precios"
@@ -262,18 +265,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "Телефонные и видеозвонки",
-     "body": "Боты могут делать для вас настоящие телефонные звонки, а вы можете общаться с любым ботом голосом или лицом к лицу по видеосвязи."
+     "title": "Голосовое общение в приложении",
+     "body": "Общайтесь текстом или говорите с любым ботом голосом в приложении — у каждого бота свой голос."
     },
     {
      "color": "sun",
-     "title": "Встроенный кошелёк",
-     "body": "В Ceyo есть собственный криптокошелёк: смотрите баланс, отправляйте и получайте криптовалюту, следите за актуальными ценами в одном месте."
+     "title": "Важные действия требуют вашего одобрения",
+     "body": "Вы решаете, что разрешено каждому боту. Важные действия ждут вашего одобрения."
     },
     {
      "color": "ocean",
-     "title": "Подключает 1,000+ приложений",
-     "body": "Подключите Gmail, Slack, Shopify, Notion, GitHub и более тысячи других приложений: после того как вы подтвердите каждый аккаунт, боты будут работать в них за вас."
+     "title": "Подключается к вашим приложениям",
+     "body": "Подключайте приложения вроде Gmail, Slack, Shopify, Notion и GitHub, где доступно подключение; боты работают в них после вашего одобрения каждого аккаунта. Некоторым приложениям нужен ваш собственный API-ключ."
     },
     {
      "color": "ember",
@@ -310,39 +313,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Есть ли приложение для телефона?",
-     "a": "Да — скачайте Android-приложение (APK) по кнопке Android на этой странице. Ceyo также доступен в вебе и для Windows; в Google Play его пока нет."
+     "a": "Да — скачайте Android-приложение (APK) по кнопке Android на этой странице. Ceyo также доступен в вебе и для Windows; в Google Play его пока нет. Приложения для iOS пока нет; на iPhone откройте web.ceyo.si в браузере."
     },
     {
      "q": "Это бесплатно?",
-     "a": "Да — бесплатный план даёт токенов в день с одним ботом, без карты. Платные планы повышают дневной лимит: Plus за $20 в месяц даёт токенов в день, Pro за $60 — , а Ultra за $120 — ."
+     "a": "Да — начните бесплатно с одним ботом, без карты, а новые пользователи, которым это доступно, могут попробовать Plus бесплатно 7 дней, без карты. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время."
     },
     {
      "q": "Может ли Ceyo взять целый проект?",
      "a": "Да. Распределите проект между ботами: один занимается исследованиями и маркетингом, второй пишет код, третий создаёт изображения и видео. Каждый работает на своём компьютере одновременно."
     },
     {
-     "q": "Действительно ли боты могут звонить людям?",
-     "a": "Да. Боты могут совершать телефонные звонки, а вы можете провести с ботом видеозвонок лицом к лицу."
+     "q": "Можно ли говорить с ботом голосом?",
+     "a": "Да — говорите с любым ботом голосом в приложении или общайтесь текстом в приложении или в Telegram."
     }
    ]
   },
   "extra": {
    "plansTitle": "Тарифы для вашего следующего проекта",
-   "plansBody": "Бесплатный план даёт токенов в день с одним ботом, без карты. Платные планы повышают дневной лимит: Plus — , Pro — , Ultra — токенов в день.",
-   "note": "Цены указаны в USD. Валюта и способы оплаты будут показаны на этапе оформления. Все тарифы также доступны с годовой оплатой.",
+   "plansBody": "Начните бесплатно с одним ботом, без карты. Новые пользователи, которым это доступно, могут попробовать Plus бесплатно 7 дней, без карты. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время.",
+   "featPlus": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
+   "featPro": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
+   "featUltra": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц · Выше дневной лимит использования",
+   "note": "Цены указаны в USD. В Египте тарифы начинаются от EGP 350/месяц, оплата локально картой или Vodafone Cash. Все тарифы также доступны с годовой оплатой. Отмена в любое время.",
    "month": "/месяц",
    "yearly": "или ${p}/год, с годовой оплатой",
    "monthly": "Ежемесячная оплата",
    "choose": "Начать бесплатно",
-   "dailyTokens": "{n} токенов в день",
+   "dailyTokens": "",
    "pricingEyebrow": "Тарифы и бесплатный план",
-   "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно: токенов в день, без карты.",
+   "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно, без карты: новые пользователи, которым это доступно, могут попробовать Plus бесплатно 7 дней, без карты. Отмена в любое время.",
    "inCountry": "Ceyo в {c}",
    "countryBody": "Личные ИИ-боты для людей и команд в {c}. У каждого бота есть свой облачный компьютер: он работает в интернете, пишет код и продолжает работу, пока ваш телефон выключен.",
    "title": "Ceyo — ваши личные боты и групповые чаты",
    "pricingTitle": "Цены Ceyo — тарифы и бесплатный план",
    "countryTitle": "Ceyo в {c} — личные ИИ-боты и агенты",
-   "desc": "Личные боты Ceyo работают над целыми проектами: у них есть собственные облачные компьютеры, команды специалистов, 1,000+ подключений приложений и звонки. Бесплатный план: токенов в день, без карты.",
+   "desc": "Личные боты Ceyo работают над целыми проектами: у них есть собственные облачные компьютеры, команды специалистов и подключения к вашим приложениям с вашего одобрения. Начните бесплатно, без карты.",
    "elsewhere": "Ceyo по всему миру",
    "languages": "Языки",
    "pricingMenu": "Тарифы"
@@ -447,18 +453,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "Chamadas telefônicas e de vídeo",
-     "body": "Robôs podem fazer chamadas telefônicas reais para você, e você pode conversar com qualquer robô por voz ou face a face em uma chamada de vídeo."
+     "title": "Fale por voz no app",
+     "body": "Converse por texto ou fale com qualquer robô por voz no app — cada robô tem a própria voz."
     },
     {
      "color": "sun",
-     "title": "Uma carteira integrada",
-     "body": "O Ceyo inclui sua própria carteira de criptomoedas: consulte seu saldo, envie, receba e acompanhe preços ao vivo em um só lugar."
+     "title": "Ações sensíveis precisam da sua aprovação",
+     "body": "Você decide o que cada robô pode fazer. Ações sensíveis aguardam a sua aprovação."
     },
     {
      "color": "ocean",
-     "title": "Conexões com 1,000+ apps",
-     "body": "Conecte o Gmail, o Slack, o Shopify, o Notion, o GitHub e mais de mil outros apps; depois que você aprova cada conta, os robôs trabalham dentro deles para você."
+     "title": "Conecta-se aos seus apps",
+     "body": "Conecte apps como Gmail, Slack, Shopify, Notion e GitHub onde houver uma conexão disponível; os robôs trabalham neles depois que você aprova cada conta. Alguns apps precisam da sua própria chave de API."
     },
     {
      "color": "ember",
@@ -495,39 +501,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Existe app para celular?",
-     "a": "Sim — baixe o app Android (APK) pelo botão Android desta página. O Ceyo também está na web e para Windows; ainda não está no Google Play."
+     "a": "Sim — baixe o app Android (APK) pelo botão Android desta página. O Ceyo também está na web e para Windows; ainda não está no Google Play. Ainda não há app para iOS; no iPhone, abra web.ceyo.si no navegador."
     },
     {
      "q": "É grátis?",
-     "a": "Sim — comece grátis com um robô, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês."
+     "a": "Sim — comece grátis com um robô, sem cartão, e novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser."
     },
     {
      "q": "Ele consegue lidar com um projeto inteiro?",
      "a": "Sim. Divida um projeto entre robôs: um faz a pesquisa e o marketing, outro escreve o código e outro cria as imagens e os vídeos. Cada um trabalha no seu próprio computador ao mesmo tempo."
     },
     {
-     "q": "Robôs realmente podem fazer ligações para pessoas?",
-     "a": "Sim. Robôs podem fazer chamadas telefônicas e você pode fazer uma chamada de vídeo com seu robô, cara a cara."
+     "q": "Posso falar com meu robô por voz?",
+     "a": "Sim — fale com qualquer robô por voz no app, ou converse por texto no app ou no Telegram."
     }
    ]
   },
   "extra": {
    "plansTitle": "Planos para o seu próximo projeto",
-   "plansBody": "Comece grátis com um robô, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
-   "note": "Preços em USD. A moeda local e os métodos de pagamento são exibidos no checkout. Todos os planos também estão disponíveis com cobrança anual.",
+   "plansBody": "Comece grátis com um robô, sem cartão. Novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser.",
+   "featPlus": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
+   "featPro": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
+   "featUltra": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês · Limite de uso diário maior",
+   "note": "Preços em USD. No Egito os planos começam em EGP 350/mês, pagos localmente com cartão ou Vodafone Cash. Todos os planos também estão disponíveis com cobrança anual. Cancele quando quiser.",
    "month": "/mês",
    "yearly": "ou ${p}/ano, cobrado anualmente",
    "monthly": "Cobrado mensalmente",
    "choose": "Começar grátis",
    "dailyTokens": "",
    "pricingEyebrow": "Planos e plano grátis",
-   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis, sem cartão.",
+   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis, sem cartão: novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão. Cancele quando quiser.",
    "inCountry": "Ceyo em {c}",
    "countryBody": "Robôs de IA pessoais para pessoas e times em {c}. Cada robô tem seu próprio computador em nuvem, navega na web, escreve código e continua trabalhando enquanto seu celular está desligado.",
    "title": "Ceyo — Seus robôs pessoais e chats de grupo",
    "pricingTitle": "Preços do Ceyo — Planos e plano grátis",
    "countryTitle": "Ceyo em {c} — Robôs e agentes de IA pessoais",
-   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas, 1,000+ conexões de apps e chamadas. Comece grátis, sem cartão.",
+   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas e conexões aos seus apps com a sua aprovação. Comece grátis, sem cartão.",
    "elsewhere": "Ceyo pelo mundo",
    "languages": "Idiomas",
    "pricingMenu": "Preços"
@@ -632,18 +641,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "Appels téléphoniques et visioconférences",
-     "body": "Les bots peuvent passer de vrais appels téléphoniques pour vous, et vous pouvez parler à n'importe quel bot par la voix ou en face à face lors d'un appel vidéo."
+     "title": "Parlez par la voix dans l'app",
+     "body": "Discutez par texte ou parlez à n'importe quel bot par la voix dans l'app — chaque bot a sa propre voix."
     },
     {
      "color": "sun",
-     "title": "Un portefeuille intégré",
-     "body": "Ceyo intègre son propre portefeuille crypto : consultez votre solde, envoyez, recevez et suivez les prix en temps réel, au même endroit."
+     "title": "Les actions sensibles demandent votre approbation",
+     "body": "Vous décidez ce que chaque bot peut faire. Les actions sensibles attendent votre approbation."
     },
     {
      "color": "ocean",
-     "title": "Connecté à 1,000+ applications",
-     "body": "Connectez Gmail, Slack, Shopify, Notion, GitHub et plus de 1,000 autres applications ; les bots y travaillent pour vous après votre approbation de chaque compte."
+     "title": "Se connecte à vos applications",
+     "body": "Connectez des applications comme Gmail, Slack, Shopify, Notion et GitHub là où une connexion est disponible ; les bots y travaillent après votre approbation de chaque compte. Certaines applications demandent votre propre clé API."
     },
     {
      "color": "ember",
@@ -680,39 +689,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Existe-t-il une application mobile ?",
-     "a": "Oui — téléchargez l'application Android (APK) via le bouton Android de cette page. Ceyo est aussi sur le web et pour Windows ; pas encore sur Google Play."
+     "a": "Oui — téléchargez l'application Android (APK) via le bouton Android de cette page. Ceyo est aussi sur le web et pour Windows ; pas encore sur Google Play. Il n'y a pas encore d'application iOS ; sur iPhone, ouvrez web.ceyo.si dans le navigateur."
     },
     {
      "q": "Est-ce gratuit ?",
-     "a": "Oui — l'offre gratuite vous donne jetons par jour avec un bot, sans carte. Les forfaits payants augmentent la limite quotidienne : Plus à 20 $ par mois donne jetons par jour, Pro à 60 $ donne et Ultra à 120 $ donne ."
+     "a": "Oui — commencez gratuitement avec un bot, sans carte, et les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment."
     },
     {
      "q": "Peut-il gérer un projet entier ?",
      "a": "Oui. Répartissez un projet entre plusieurs bots : l'un effectue la recherche et le marketing, l'un écrit le code, l'un crée les images et vidéos. Chacun travaille sur son propre ordinateur en même temps."
     },
     {
-     "q": "Les bots peuvent-ils vraiment appeler des personnes ?",
-     "a": "Oui. Les bots peuvent passer des appels téléphoniques, et vous pouvez appeler votre bot en visioconférence en face à face."
+     "q": "Puis-je parler à mon bot par la voix ?",
+     "a": "Oui — parlez à n'importe quel bot par la voix dans l'app, ou discutez par texte dans l'app ou sur Telegram."
     }
    ]
   },
   "extra": {
    "plansTitle": "Forfaits pour votre prochain projet",
-   "plansBody": "L'offre gratuite vous donne jetons par jour avec un bot, sans carte. Les forfaits payants augmentent la limite quotidienne : Plus , Pro et Ultra jetons par jour.",
-   "note": "Prix en USD. La devise locale et les méthodes de paiement sont affichées lors du paiement. Tous les forfaits sont aussi disponibles en facturation annuelle.",
+   "plansBody": "Commencez gratuitement avec un bot, sans carte. Les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment.",
+   "featPlus": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
+   "featPro": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
+   "featUltra": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois · Limite d'utilisation quotidienne plus élevée",
+   "note": "Prix en USD. En Égypte, les forfaits commencent à EGP 350/mois, payés localement par carte ou Vodafone Cash. Tous les forfaits sont aussi disponibles en facturation annuelle. Annulez à tout moment.",
    "month": "/mois",
    "yearly": "ou ${p}/an, facturé annuellement",
    "monthly": "Facturation mensuelle",
    "choose": "Commencer gratuitement",
-   "dailyTokens": "{n} jetons par jour",
+   "dailyTokens": "",
    "pricingEyebrow": "Forfaits et offre gratuite",
-   "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement : jetons par jour, sans carte.",
+   "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement, sans carte : les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte. Annulez à tout moment.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots IA personnels pour les particuliers et les équipes en {c}. Chaque bot dispose de son propre ordinateur cloud, navigue sur le web, écrit du code et continue de travailler pendant que votre téléphone est éteint.",
    "title": "Ceyo — Vos bots personnels et conversations de groupe",
    "pricingTitle": "Tarifs Ceyo — forfaits et offre gratuite",
    "countryTitle": "Ceyo en {c} — bots IA personnels et agents",
-   "desc": "Les bots personnels Ceyo traitent des projets complets grâce à leurs propres ordinateurs cloud, des équipes spécialisées, 1,000+ connexions d'applications et des appels. Offre gratuite : jetons par jour, sans carte.",
+   "desc": "Les bots personnels Ceyo traitent des projets complets grâce à leurs propres ordinateurs cloud, des équipes spécialisées et des connexions à vos applications avec votre approbation. Commencez gratuitement, sans carte.",
    "elsewhere": "Ceyo dans le monde",
    "languages": "Langues",
    "pricingMenu": "Tarifs"
@@ -817,18 +829,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "电话与视频通话",
-     "body": "机器人为你拨打真实电话，你还可以通过语音或视频面对面与任意机器人交谈。"
+     "title": "在应用内语音对话",
+     "body": "用文字聊天，或在应用内与任何机器人语音对话——每个机器人都有自己的声音。"
     },
     {
      "color": "sun",
-     "title": "内置钱包",
-     "body": "Ceyo 内置独立加密钱包：查看余额、发送、接收并实时跟踪价格，一站完成。"
+     "title": "敏感操作需要你的批准",
+     "body": "由你决定每个机器人可以做什么。敏感操作会先等待你的批准。"
     },
     {
      "color": "ocean",
-     "title": "连接 1,000+ 个应用",
-     "body": "连接 Gmail、Slack、Shopify、Notion、GitHub 及上千个其他应用，你批准每个账户后，机器人即可在其中为你工作。"
+     "title": "连接你的应用",
+     "body": "在有可用连接时，连接 Gmail、Slack、Shopify、Notion 和 GitHub 等应用；你批准每个账号后，机器人才能在其中工作。有些应用需要你自己的 API 密钥。"
     },
     {
      "color": "ember",
@@ -865,39 +877,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "有手机应用吗？",
-     "a": "有——通过本页的 Android 按钮下载 Android 应用（APK）。Ceyo 也可以在网页和 Windows 上使用；尚未上架 Google Play。"
+     "a": "有——通过本页的 Android 按钮下载 Android 应用（APK）。Ceyo 也可以在网页和 Windows 上使用；尚未上架 Google Play。目前没有 iOS 应用；在 iPhone 上请用浏览器打开 web.ceyo.si。"
     },
     {
      "q": "免费吗？",
-     "a": "是的——免费计划每天提供 个词元和一个机器人，无需绑定银行卡。付费计划提高每日上限：Plus 每月 20 美元，每天 个词元；Pro 每月 60 美元，每天 个；Ultra 每月 120 美元，每天 个。"
+     "a": "是的——免费开始使用一个机器人，无需银行卡；符合条件的新用户还可以免费试用 Plus 7 天，无需银行卡。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。"
     },
     {
      "q": "它能处理整个项目吗？",
      "a": "可以。把项目分配给不同机器人：一个负责研究和营销，一个负责编写代码，一个负责制作图片和视频。每个机器人都同时在各自电脑上工作。"
     },
     {
-     "q": "机器人真的能打电话吗？",
-     "a": "可以。机器人可以拨打电话，你还可以与机器人进行面对面的视频通话。"
+     "q": "我可以和机器人语音对话吗？",
+     "a": "可以——在应用内与任何机器人语音对话，或在应用或 Telegram 中用文字聊天。"
     }
    ]
   },
   "extra": {
    "plansTitle": "为你的下一个项目选择套餐",
-   "plansBody": "免费计划每天提供 个词元和一个机器人，无需绑定银行卡。付费计划提高每日上限：Plus 每天 个词元，Pro 每天 个，Ultra 每天 个。",
-   "note": "价格以美元计。结算时会显示当地货币和支付方式。所有方案均提供年付。",
+   "plansBody": "免费开始使用一个机器人，无需银行卡。符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。",
+   "featPlus": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
+   "featPro": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
+   "featUltra": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间 · 每日使用额度更高",
+   "note": "价格以美元计。在埃及，计划从 EGP 350/月起，可用银行卡或 Vodafone Cash 在当地支付。所有计划均提供年付。随时取消。",
    "month": "/月",
    "yearly": "或 ${p}/年，按年计费",
    "monthly": "按月计费",
    "choose": "免费开始",
-   "dailyTokens": "每天 {n} 个词元",
+   "dailyTokens": "",
    "pricingEyebrow": "套餐与免费计划",
-   "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始：每天 个词元，无需绑定银行卡。",
+   "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始，无需银行卡：符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。随时取消。",
    "inCountry": "Ceyo 在 {c}",
    "countryBody": "面向 {c} 的个人和团队打造的专属 AI 机器人。每个机器人拥有独立云电脑，能浏览网页、编写代码，即使手机关机也能持续工作。",
    "title": "Ceyo — 你的专属机器人与群聊",
    "pricingTitle": "Ceyo 定价 — 套餐与免费计划",
    "countryTitle": "Ceyo 在 {c} — 专属 AI 机器人与智能体",
-   "desc": "Ceyo 专属机器人凭借独立云电脑、专业团队、1,000+ 应用连接和通话能力处理完整项目。免费计划：每天 个词元，无需绑定银行卡。",
+   "desc": "Ceyo 专属机器人凭借独立云电脑、专业团队，以及经你批准的应用连接处理完整项目。免费开始，无需银行卡。",
    "elsewhere": "世界各地的 Ceyo",
    "languages": "语言",
    "pricingMenu": "定价"
@@ -1002,18 +1017,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "फोन कॉल और विडियो कॉल",
-     "body": "बॉट आपके लिए असली फोन कॉल कर सकते हैं, और आप किसी भी बॉट से आवाज़ से या वीडियो कॉल पर मुँह-तक बात कर सकते हैं।"
+     "title": "ऐप में आवाज़ से बात करें",
+     "body": "टेक्स्ट से चैट करें या ऐप में किसी भी बॉट से आवाज़ में बात करें — हर बॉट की अपनी आवाज़ है।"
     },
     {
      "color": "sun",
-     "title": "बिल्ट-इन वॉलेट",
-     "body": "Ceyo में अपना क्रिप्टो वॉलेट शामिल है: एक ही जगह बैलेंस देखें, भेजें, पाएँ और लाइव प्रीज़ को ट्रैक करें।"
+     "title": "संवेदनशील कामों के लिए आपकी मंज़ूरी चाहिए",
+     "body": "आप तय करते हैं कि हर बॉट क्या कर सकता है। संवेदनशील काम आपकी मंज़ूरी का इंतज़ार करते हैं।"
     },
     {
      "color": "ocean",
-     "title": "1,000+ ऐप्स से जुड़ता है",
-     "body": "Gmail, Slack, Shopify, Notion, GitHub और हज़ारों और ऐप्स को जुड़ाएँ, और हर account की अनुमति देने के बाद बॉट उनके अंदर आपके लिए काम करते हैं।"
+     "title": "आपके ऐप्स से जुड़ता है",
+     "body": "जहाँ कनेक्शन उपलब्ध हो, Gmail, Slack, Shopify, Notion और GitHub जैसे ऐप्स जोड़ें; हर अकाउंट को आपकी मंज़ूरी मिलने के बाद ही बॉट उनमें काम करते हैं। कुछ ऐप्स के लिए आपकी अपनी API key चाहिए।"
     },
     {
      "color": "ember",
@@ -1050,39 +1065,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "क्या कोई फोन ऐप है?",
-     "a": "हाँ — इस पेज के Android बटन से Android ऐप (APK) डाउनलोड करें। Ceyo वेब और Windows पर भी उपलब्ध है; Google Play पर अभी नहीं है।"
+     "a": "हाँ — इस पेज के Android बटन से Android ऐप (APK) डाउनलोड करें। Ceyo वेब और Windows पर भी उपलब्ध है; Google Play पर अभी नहीं है। अभी कोई iOS ऐप नहीं है; iPhone पर ब्राउज़र में web.ceyo.si खोलें।"
     },
     {
      "q": "क्या यह निःशुल्क है?",
-     "a": "हाँ — निःशुल्क योजना में बिना कार्ड के एक बॉट के साथ प्रतिदिन टोकन मिलते हैं। सशुल्क योजनाएँ दैनिक सीमा बढ़ाती हैं: $20 प्रति माह वाली Plus में प्रतिदिन टोकन, $60 वाली Pro में और $120 वाली Ultra में टोकन मिलते हैं।"
+     "a": "हाँ — एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं, और पात्र नए उपयोगकर्ता Plus को 7 दिन मुफ़्त आज़मा सकते हैं, बिना कार्ड। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें।"
     },
     {
      "q": "क्या यह पूरा project संभाल सकता है?",
      "a": "हाँ। प्रोजेक्ट को बॉट्स में बाँटें: एक research और मार्केटिंग करता है, दूसरा code लिखता है, तीसरा images और videos बनाता है। हर बॉट एक साथ अपने कंप्यूटर पर काम करता है।"
     },
     {
-     "q": "क्या बॉट सच में लोगों को call कर सकते हैं?",
-     "a": "हाँ। बॉट फोन कॉल कर सकते हैं, और आप अपने बॉट से वीडियो कॉल पर मुँह-तक बात कर सकते हैं।"
+     "q": "क्या मैं अपने बॉट से आवाज़ में बात कर सकता हूँ?",
+     "a": "हाँ — ऐप में किसी भी बॉट से आवाज़ में बात करें, या ऐप या Telegram में टेक्स्ट से चैट करें।"
     }
    ]
   },
   "extra": {
    "plansTitle": "आपके अगले प्रोजेक्ट के लिए प्लान",
-   "plansBody": "निःशुल्क योजना में बिना कार्ड के एक बॉट के साथ प्रतिदिन टोकन मिलते हैं। सशुल्क योजनाएँ दैनिक सीमा बढ़ाती हैं: Plus में , Pro में और Ultra में टोकन प्रतिदिन।",
-   "note": "भारू USD में हैं। स्थानीय मुद्रा और भुगतान के तरीके cheque पर दिखेंगे। सभी प्लान वार्षिक बिलिंग के साथ भी उपलब्ध हैं।",
+   "plansBody": "एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पात्र नए उपयोगकर्ता Plus को 7 दिन मुफ़्त आज़मा सकते हैं, बिना कार्ड। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें।",
+   "featPlus": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
+   "featPro": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
+   "featUltra": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट · रोज़ की उपयोग सीमा ज़्यादा",
+   "note": "कीमतें USD में हैं। मिस्र में प्लान EGP 350/माह से शुरू होते हैं, स्थानीय रूप से कार्ड या Vodafone Cash से भुगतान करें। सभी प्लान वार्षिक बिलिंग के साथ भी उपलब्ध हैं। कभी भी रद्द करें।",
    "month": "/माह",
    "yearly": "या ${p}/वर्ष, वार्षिक बिलिंग",
    "monthly": "मासिक बिलिंग",
    "choose": "निःशुल्क शुरू करें",
-   "dailyTokens": "प्रतिदिन {n} टोकन",
+   "dailyTokens": "",
    "pricingEyebrow": "प्लान और निःशुल्क योजना",
-   "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। निःशुल्क शुरू करें: प्रतिदिन टोकन, बिना कार्ड।",
+   "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं: पात्र नए उपयोगकर्ता Plus को 7 दिन मुफ़्त आज़मा सकते हैं, बिना कार्ड। कभी भी रद्द करें।",
    "inCountry": "{c} में Ceyo",
    "countryBody": "{c} के लोगों और टीमों के लिए व्यक्तिगत एआई बॉट। हर बॉट के पास अपना क्लाउड कंप्यूटर होता है, वेब पर ब्राउज़ करता है, कोड लिखता है और आपके फोन बंद हो जाने के बाद भी काम करता रहता है।",
    "title": "Ceyo — आपके व्यक्तिगत बॉट और समूह चैट",
    "pricingTitle": "Ceyo मूल्य निर्धारण — प्लान और निःशुल्क योजना",
    "countryTitle": "{c} में Ceyo — व्यक्तिगत एआई बॉट और एजेंट",
-   "desc": "Ceyo के व्यक्तिगत बॉट अपने क्लाउड कंप्यूटर्स, विशेषज्ञ टीमों, 1,000+ ऐप कनेक्शन और कॉलों के साथ पूरे प्रोजेक्ट्स पर काम करते हैं। निःशुल्क योजना: प्रतिदिन टोकन, बिना कार्ड।",
+   "desc": "Ceyo के व्यक्तिगत बॉट अपने क्लाउड कंप्यूटर्स, विशेषज्ञ टीमों और आपकी मंज़ूरी से जुड़े ऐप कनेक्शन के साथ पूरे प्रोजेक्ट्स पर काम करते हैं। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं।",
    "elsewhere": "पूरे दुनिया में Ceyo",
    "languages": "भाषाएँ",
    "pricingMenu": "भारू"
@@ -1187,18 +1205,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "Telefon ve video aramaları",
-     "body": "Botlar senin için gerçek telefon aramaları yapabilir; herhangi bir botla sesli ya da video aramasında yüz yüze konuşabilirsin."
+     "title": "Uygulamada sesli konuş",
+     "body": "Yazıyla sohbet et ya da uygulamada herhangi bir botla sesli konuş — her botun kendi sesi var."
     },
     {
      "color": "sun",
-     "title": "Yerleşik bir cüzdan",
-     "body": "Ceyo, kendi kripto cüzdanını içerir: bakiyeni görüntüle, gönder, al ve canlı fiyatları tek yerden takip et."
+     "title": "Hassas işlemler onayını bekler",
+     "body": "Her botun ne yapabileceğine sen karar verirsin. Hassas işlemler onayını bekler."
     },
     {
      "color": "ocean",
-     "title": "1,000+ uygulamaya bağlanır",
-     "body": "Gmail, Slack, Shopify, Notion, GitHub ve 1,000+ diğer uygulamayı bağla; her hesabı onayladıktan sonra botlar senin için bu uygulamaların içinde çalışır."
+     "title": "Uygulamalarına bağlanır",
+     "body": "Bağlantı olan yerlerde Gmail, Slack, Shopify, Notion ve GitHub gibi uygulamaları bağla; botlar her hesabı onayladıktan sonra içlerinde çalışır. Bazı uygulamalar kendi API anahtarını ister."
     },
     {
      "color": "ember",
@@ -1235,39 +1253,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Telefon uygulaması var mı?",
-     "a": "Evet — Android uygulamasını (APK) bu sayfadaki Android düğmesinden indirin. Ceyo web'de ve Windows için de mevcut; Google Play'de henüz yok."
+     "a": "Evet — Android uygulamasını (APK) bu sayfadaki Android düğmesinden indirin. Ceyo web'de ve Windows için de mevcut; Google Play'de henüz yok. Henüz iOS uygulaması yok; iPhone'da tarayıcıda web.ceyo.si adresini açın."
     },
     {
      "q": "Ücretsiz mi?",
-     "a": "Evet — ücretsiz plan, kart gerekmeden bir botla günde token verir. Ücretli planlar günlük limiti artırır: Ayda $20 olan Plus günde token, $60 olan Pro token ve $120 olan Ultra token verir."
+     "a": "Evet — bir botla ücretsiz başla, kart gerekmez; uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz, kart olmadan deneyebilir. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et."
     },
     {
      "q": "Tam bir projeyi üstlenebilir mi?",
      "a": "Evet. Bir projeyi botlar arasında böl: biri araştırma ve pazarlamayı yapar, biri kodu yazar, biri görselleri ve videoları oluşturur. Her biri aynı anda kendi bilgisayarında çalışır."
     },
     {
-     "q": "Botlar gerçekten telefon görüşmesi yapabilir mi?",
-     "a": "Evet. Botlar telefon görüşmesi yapabilir ve sen de botuyla video aramasında yüz yüze konuşabilirsin."
+     "q": "Botumla sesli konuşabilir miyim?",
+     "a": "Evet — uygulamada herhangi bir botla sesli konuş ya da uygulamada veya Telegram'da yazıyla sohbet et."
     }
    ]
   },
   "extra": {
    "plansTitle": "Bir sonraki projen için planlar",
-   "plansBody": "Ücretsiz plan, kart gerekmeden bir botla günde token verir. Ücretli planlar günlük limiti artırır: Plus günde , Pro ve Ultra token.",
-   "note": "Fiyatlar USD cinsindendir. Yerel para birimi ve ödeme yöntemleri ödeme sırasında gösterilir. Tüm planlar yıllık faturalandırmayla da kullanılabilir.",
+   "plansBody": "Bir botla ücretsiz başla, kart gerekmez. Uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz, kart olmadan deneyebilir. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et.",
+   "featPlus": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
+   "featPro": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
+   "featUltra": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası · Daha yüksek günlük kullanım sınırı",
+   "note": "Fiyatlar USD cinsindendir. Mısır'da planlar EGP 350/aydan başlar, yerel olarak kart veya Vodafone Cash ile ödenir. Tüm planlar yıllık faturalandırmayla da kullanılabilir. İstediğin zaman iptal et.",
    "month": "/ay",
    "yearly": "veya ${p}/yıl, yıllık faturalandırılır",
    "monthly": "Aylık faturalandırılır",
    "choose": "Ücretsiz başla",
-   "dailyTokens": "günde {n} token",
+   "dailyTokens": "",
    "pricingEyebrow": "Planlar ve ücretsiz plan",
-   "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla: kart gerekmeden günde token.",
+   "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla, kart gerekmez: uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz, kart olmadan deneyebilir. İstediğin zaman iptal et.",
    "inCountry": "{c} İçin Ceyo",
    "countryBody": "İnsanlar ve ekipler için kişisel yapay zeka botları: {c}. Her botun kendi bulut bilgisayarı var; internette gezinir, kod yazar ve telefonun kapalıyken çalışmaya devam eder.",
    "title": "Ceyo — Kişisel Botların ve Grup Sohbetlerin",
    "pricingTitle": "Ceyo Fiyatlandırma — Planlar ve ücretsiz plan",
    "countryTitle": "{c} İçin Ceyo — Kişisel Yapay Zeka Botları ve Ajanları",
-   "desc": "Ceyo kişisel botları, kendi bulut bilgisayarları, uzman ekipleri, 1,000+ uygulama bağlantısı ve aramalarıyla tam projeler üzerinde çalışır. Ücretsiz plan: kart gerekmeden günde token.",
+   "desc": "Ceyo kişisel botları, kendi bulut bilgisayarları, uzman ekipleri ve onayladığın uygulama bağlantılarıyla tam projeler üzerinde çalışır. Ücretsiz başla, kart gerekmez.",
    "elsewhere": "Dünya genelinde Ceyo",
    "languages": "Diller",
    "pricingMenu": "Fiyatlandırma"
@@ -1372,18 +1393,18 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "color": "ember",
-     "title": "Telefon- und Videoanrufe",
-     "body": "Bots können echte Telefonanrufe für dich tätigen, und du kannst per Sprache oder face-to-face per Videoanruf mit jedem Bot sprechen."
+     "title": "Sprich per Stimme in der App",
+     "body": "Chatte per Text oder sprich mit jedem Bot per Stimme in der App — jeder Bot hat seine eigene Stimme."
     },
     {
      "color": "sun",
-     "title": "Integriertes Wallet",
-     "body": "Ceyo bietet eine eigene Krypto-Wallet: Guthaben anzeigen, senden, empfangen und Live-Kurse verfolgen – alles an einem Ort."
+     "title": "Sensible Aktionen brauchen deine Freigabe",
+     "body": "Du entscheidest, was jeder Bot darf. Sensible Aktionen warten auf deine Freigabe."
     },
     {
      "color": "ocean",
-     "title": "Verbindet mit 1,000+ Apps",
-     "body": "Verbinde Gmail, Slack, Shopify, Notion, GitHub und über tausend weitere Apps. Nach der Freigabe jedes Kontos arbeiten Bots direkt dort für dich."
+     "title": "Verbindet sich mit deinen Apps",
+     "body": "Verbinde Apps wie Gmail, Slack, Shopify, Notion und GitHub, wo eine Verbindung verfügbar ist; Bots arbeiten darin, nachdem du jedes Konto freigegeben hast. Manche Apps brauchen deinen eigenen API-Schlüssel."
     },
     {
      "color": "ember",
@@ -1420,39 +1441,42 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Gibt es eine App für das Smartphone?",
-     "a": "Ja — laden Sie die Android-App (APK) über die Android-Schaltfläche auf dieser Seite herunter. Ceyo gibt es auch im Web und für Windows; auf Google Play noch nicht."
+     "a": "Ja — laden Sie die Android-App (APK) über die Android-Schaltfläche auf dieser Seite herunter. Ceyo gibt es auch im Web und für Windows; auf Google Play noch nicht. Eine iOS-App gibt es noch nicht; auf dem iPhone öffnen Sie web.ceyo.si im Browser."
     },
     {
      "q": "Ist es kostenlos?",
-     "a": "Ja — der kostenlose Plan gibt dir Token pro Tag mit einem Bot, ohne Karte. Bezahlte Pakete erhöhen das Tageslimit: Plus für $20 im Monat gibt Token pro Tag, Pro für $60 gibt und Ultra für $120 gibt ."
+     "a": "Ja — starte kostenlos mit einem Bot, ohne Karte, und berechtigte neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar."
     },
     {
      "q": "Kann es ein ganzes Projekt übernehmen?",
      "a": "Ja. Du kannst ein Projekt auf Bots aufteilen: einer macht Recherche und Marketing, einer schreibt Code, einer erstellt Bilder und Videos. Jeder arbeitet gleichzeitig auf seinem eigenen Computer."
     },
     {
-     "q": "Können Bots wirklich Menschen anrufen?",
-     "a": "Ja. Bots können Anrufe tätigen, und du kannst per Videoanruf face-to-face mit deinem Bot sprechen."
+     "q": "Kann ich mit meinem Bot per Stimme sprechen?",
+     "a": "Ja — sprich mit jedem Bot per Stimme in der App oder chatte per Text in der App oder in Telegram."
     }
    ]
   },
   "extra": {
    "plansTitle": "Preispakete für dein nächstes Projekt",
-   "plansBody": "Der kostenlose Plan gibt dir Token pro Tag mit einem Bot, ohne Karte. Bezahlte Pakete erhöhen das Tageslimit: Plus , Pro und Ultra Token pro Tag.",
-   "note": "Preise in USD. Die lokale Währung und Zahlungsmethoden werden beim Checkout angezeigt. Alle Pläne gibt es auch mit Jahresabrechnung.",
+   "plansBody": "Starte kostenlos mit einem Bot, ohne Karte. Berechtigte neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar.",
+   "featPlus": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
+   "featPro": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
+   "featUltra": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat · Höheres tägliches Nutzungslimit",
+   "note": "Preise in USD. In Ägypten beginnen Pläne bei EGP 350/Monat, lokal per Karte oder Vodafone Cash bezahlt. Alle Pläne gibt es auch mit Jahresabrechnung. Jederzeit kündbar.",
    "month": "/Monat",
    "yearly": "oder ${p}/Jahr, jährlich abgerechnet",
    "monthly": "Monatliche Abrechnung",
    "choose": "Kostenlos starten",
-   "dailyTokens": "{n} Token pro Tag",
+   "dailyTokens": "",
    "pricingEyebrow": "Preispakete und kostenloser Plan",
-   "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten: Token pro Tag, ohne Karte.",
+   "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten, ohne Karte: berechtigte neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte. Jederzeit kündbar.",
    "inCountry": "Ceyo in {c}",
    "countryBody": "Persönliche KI-Bots für Menschen und Teams in {c}. Jeder Bot verfügt über einen eigenen Cloud-Computer, surft im Web, schreibt Code und arbeitet weiter, während dein Telefon ausgeschaltet ist.",
    "title": "Ceyo — Deine persönlichen Bots und Gruppenchats",
    "pricingTitle": "Ceyo Preise — Preispakete und kostenloser Plan",
    "countryTitle": "Ceyo in {c} — Persönliche KI-Bots und Agenten",
-   "desc": "Persönliche Ceyo-Bots arbeiten an kompletten Projekten mit eigenen Cloud-Computern, Spezialistenteams, 1,000+ App-Verbindungen und Anrufen. Kostenloser Plan: Token pro Tag, ohne Karte.",
+   "desc": "Persönliche Ceyo-Bots arbeiten an kompletten Projekten mit eigenen Cloud-Computern, Spezialistenteams und App-Verbindungen mit deiner Freigabe. Kostenlos starten, ohne Karte.",
    "elsewhere": "Ceyo weltweit",
    "languages": "Sprachen",
    "pricingMenu": "Preise"

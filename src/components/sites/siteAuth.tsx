@@ -26,13 +26,13 @@ export const siteCss=`
 `;
 export function useSiteUser(){const[user,setUser]=useState<any>(null);useEffect(()=>{supabase.auth.getSession().then(({data})=>setUser(data.session?.user??null));const{data}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user??null));return()=>data.subscription.unsubscribe()},[]);return user}
 export function SiteAuth({title}:{title:string}){
- const user=useSiteUser();const[email,setEmail]=useState("");const[code,setCode]=useState("");const[sent,setSent]=useState(false);const[msg,setMsg]=useState("");
+ const user=useSiteUser();const[email,setEmail]=useState("");const[code,setCode]=useState("");const[sent,setSent]=useState(false);const[msg,setMsg]=useState("");const[busy,setBusy]=useState(false);
  if(user)return <div className="msg"><b>Signed in</b><p>{user.email}</p><button className="cta ghost" onClick={()=>supabase.auth.signOut()}>Sign out</button></div>;
  return <div><h2>{title}</h2><p className="sub">Create your account here — you stay on this site. We email you a one-time code, no password and no card.</p>
- {!sent?<form onSubmit={async e=>{e.preventDefault();const{error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+"/auth?oauth=1&redirect=%2Fchat"}});if(error)setMsg(error.message);else{setSent(true);setMsg("Code sent. Check your email.")}}}>
- <input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Work email"/><button className="cta">Email me a code</button></form>
- :<form onSubmit={async e=>{e.preventDefault();const{error}=await supabase.auth.verifyOtp({email,token:code,type:"email"});if(error)setMsg(error.message);else setMsg("Welcome — you are signed in.")}}>
- <input required inputMode="numeric" value={code} onChange={e=>setCode(e.target.value)} placeholder="6-digit code"/><button className="cta">Verify and continue</button></form>}
- {msg&&<p className="msg">{msg}</p>}</div>
+ {!sent?<form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);const{error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+"/auth?oauth=1&redirect=%2Fchat"}});setBusy(false);if(error)setMsg(error.message);else{setSent(true);setMsg("Code sent. Check your email.")}}}>
+ <label htmlFor="site-email">Work email</label><input id="site-email" required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Work email"/><button className="cta" disabled={busy}>{busy?"Sending…":"Email me a code"}</button></form>
+ :<form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);const{error}=await supabase.auth.verifyOtp({email,token:code,type:"email"});setBusy(false);if(error)setMsg(error.message);else setMsg("Welcome — you are signed in.")}}>
+ <label htmlFor="site-code">6-digit code</label><input id="site-code" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="6-digit code"/><button className="cta" disabled={busy}>{busy?"Verifying…":"Verify and continue"}</button></form>}
+ {msg&&<p className="msg" role="status">{msg}</p>}</div>
 }
-export function SiteFooter({name}:{name:string}){return <footer><div><b>● {name}</b><span>Free to start, no card · Plus $20 · Pro $60 · Ultra $120</span><span>support@ceyo.si</span></div></footer>}
+export function SiteFooter({name}:{name:string}){return <footer><div><b>● {name}</b><span>Free to start, no card · Plus $20 · Pro $60 · Ultra $120</span><span>hello@ceyo.si</span></div></footer>}

@@ -3,8 +3,12 @@
  * portfolio). The base pixel script lives in src/routes/__root.tsx and
  * fires PageView on every page; this helper fires the conversion events
  * the ad campaigns optimise on. Browser-only and fail-soft: if fbq is
- * blocked or absent, nothing happens and nothing throws.
+ * blocked or absent, nothing happens and nothing throws. The base pixel
+ * only loads after cookie consent, and this helper checks consent before
+ * consuming its once-per-browser guard, so an event is not lost forever
+ * if the visitor accepts later in the same session.
  */
+import { hasTrackingConsent } from "./consent";
 
 export type MetaFunnelEvent = "CompleteRegistration" | "StartTrial" | "Subscribe" | "Purchase";
 
@@ -24,7 +28,7 @@ export function trackMetaEvent(
     once?: boolean;
   } = {},
 ) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !hasTrackingConsent()) return;
 
   const guardKey = `megsy_fbq_${event}:${opts.dedupeKey || "session"}`;
   if (firedEvents.has(guardKey)) return;

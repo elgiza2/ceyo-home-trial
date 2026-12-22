@@ -1384,7 +1384,7 @@ function Feedback({ nav }: { nav: Nav }) {
 
   const send = () => {
     const body = encodeURIComponent(`${text.trim()}\n\nBot: ${bot}`);
-    window.location.href = `mailto:support@ceyo.si?subject=Ceyo%20feedback&body=${body}`;
+    window.location.href = `mailto:hello@ceyo.si?subject=Ceyo%20feedback&body=${body}`;
     toast("Send the draft in your email app to submit feedback.");
   };
 
@@ -1476,7 +1476,8 @@ export default function CeyoSettings() {
   const nav: Nav = useCallback((to, opts) => navigate(to, opts), [navigate]);
   const [, , section] = pathname.split("/");
   switch (section) {
-    case "account": return <Account nav={nav} />;
+    case "account":
+    case "security": return <Account nav={nav} />;
     case "usage": return <Usage nav={nav} />;
     case "storage": return <Storage nav={nav} />;
     case "plans": return <Plans nav={nav} />;

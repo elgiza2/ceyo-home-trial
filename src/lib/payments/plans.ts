@@ -72,6 +72,18 @@ export function dailyTokenLimitForPlan(plan: string | null | undefined): number 
   return Math.max(PLAN_DAILY_TOKEN_LIMITS.free, PLAN_DAILY_TOKEN_LIMITS[normalizePlanTier(plan)]);
 }
 
+/** Monthly browser-minute caps per plan (minutes of provider browser time,
+ * rolling 30 days; checked before a new browser session opens). Lives here,
+ * browser-safe, so public pricing copy and the server metering in
+ * browserRules read the same numbers. Only Ultra raises the daily usage
+ * allowance above; Plus/Pro differ from free by bots and browser time. */
+export const BROWSER_MINUTE_LIMITS: Record<"free" | Tier, number> = {
+  free: 30,
+  plus: 120,
+  pro: 300,
+  ultra: 600,
+};
+
 /** Price for a tier/interval, or null when that combination is not sold. */
 export function priceOf(tier: string, interval: string): number | null {
   const row = PLAN_PRICES[tier as Tier];

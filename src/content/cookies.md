@@ -1,6 +1,6 @@
 # Cookies & Local Storage
 
-_Last updated: November 18, 2026_
+_Last updated: December 22, 2026_
 
 This notice explains browser storage used by Ceyo, operated by **Megsy LLC**. It supplements the [Privacy Policy](/privacy).
 
@@ -10,11 +10,14 @@ The browser stores sign-in session information so you can remain signed in and r
 ## Preferences & device-local data
 Local storage may retain language, theme, device preferences and device-only Vault passwords; Vault card/login/contact metadata syncs to your account (see the Privacy Policy). Voice recordings are cached in IndexedDB on the sending device. Some settings are also persisted with your account. Clearing browser data may remove local labels or recordings and will not necessarily remove server-side history.
 
-## Diagnostics & measurement
-Application requests can generate operational logs and technical diagnostics. Optional tag-management, analytics and advertising tools can measure visits, interactions or conversions and use browser or campaign identifiers. Optional retargeting checks the site's stored acceptance flag before loading. External services and sites apply their own storage policies.
+## Optional analytics & advertising — only with your consent
+Optional measurement tools do **not** load until you press **Accept** in the cookie banner. If you press **Reject**, or have not chosen yet, they stay off. The tools covered by this choice are Google Tag Manager, Meta Pixel, TikTok Pixel, Microsoft Clarity, Mixpanel (product events such as page views and clicks, with a persistent anonymous id and, when signed in, your account id) and retargeting. When accepted, they can measure visits, interactions or conversions and use browser or campaign identifiers; event properties are stripped of chat content, names and secrets before sending. Do-Not-Track also keeps them off, even after an earlier accept.
+
+## Diagnostics
+Application requests can generate operational logs and technical diagnostics. Sentry (error reports and masked session replay on errors) and Langfuse (server-side model-step metadata) help us find and fix failures; they are not advertising tools. External services and sites apply their own storage policies.
 
 ## Your choices
-Use the available app settings to change preferences and sign out. Browser controls let you remove cookies, site storage and IndexedDB data or restrict future storage. Where consent is legally required for optional tracking, that tracking must not be treated as authorized simply because you use the Service.
+The banner stores your accept/reject choice on this device. To change it, clear this site's storage in your browser and the banner will ask again. Browser controls also let you remove cookies, site storage and IndexedDB data or restrict future storage. Using the Service by itself is never treated as consent to optional tracking.
 
 ## Questions
-Contact [CEO@megsyai.com](mailto:CEO@megsyai.com) about browser-storage or privacy concerns.
+Contact [hello@ceyo.si](mailto:hello@ceyo.si) about browser-storage or privacy concerns.

@@ -14,11 +14,11 @@ interface SEOHeadProps {
   emitLandingAlternates?: boolean;
 }
 
-// Canonicals and alternates use absolute URLs: the current origin in the
-// browser (so each host canonicalises to itself), https://ceyo.si during
-// server rendering. The old "/" value produced protocol-relative canonicals
-// like "//auth".
-const SITE_URL = typeof window !== "undefined" && window.location.origin ? window.location.origin : "https://ceyo.si";
+// Canonicals and alternates always point at the one indexed host, even when
+// this renders on web.ceyo.si or a Lovable preview — a duplicate host must
+// never canonicalise to itself. The old "/" value produced
+// protocol-relative canonicals like "//auth".
+const SITE_URL = "https://ceyo.si";
 const DEFAULT_IMAGE = "https://ceyo.si/og-image.jpg";
 
 const SEOHead = ({
@@ -68,6 +68,7 @@ const SEOHead = ({
       <meta property="og:title" content={localizedFullTitle} />
       <meta property="og:description" content={localizedDescription} />
       <meta property="og:image" content={ogImage} />
+      <meta property="og:image:alt" content="Ceyo — your personal AI bots" />
       <meta property="og:site_name" content={brandName} />
       <meta property="og:locale" content={ogLocale} />
       {meta?.code !== "en" && <meta property="og:locale:alternate" content="en_US" />}
@@ -76,6 +77,7 @@ const SEOHead = ({
       <meta name="twitter:title" content={localizedFullTitle} />
       <meta name="twitter:description" content={localizedDescription} />
       <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image:alt" content="Ceyo — your personal AI bots" />
 
       {emitLandingAlternates && (
         <>

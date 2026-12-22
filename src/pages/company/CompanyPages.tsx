@@ -15,7 +15,7 @@ export const COMPANY_PAGES: Record<CompanySlug, { title: string; description: st
   research: { title: "Research", description: "The Ceyo system paper: agent loop, tools, browser and computer use, memory, skills, multi-bot teams, safety gates and voice." },
   advisors: { title: "Advisory Board", description: "Ceyo's advisory board — founder-led today, with open seats for operators in AI, product and growth." },
   news: { title: "News", description: "Ceyo company news and milestones: launches, startup programs and product updates from the personal AI bot team platform." },
-  contact: { title: "Contact", description: "Contact Ceyo — hello@ceyo.si, support@ceyo.si and our public channels." },
+  contact: { title: "Contact", description: "Contact Ceyo — hello@ceyo.si for support, billing, privacy and partnerships, plus our public channels." },
 };
 
 const NAV: Array<[CompanySlug, string]> = [
@@ -215,8 +215,7 @@ function News() {
 
 function Contact() {
   const channels: Array<[string, string, string]> = [
-    ["General & partnerships", "hello@ceyo.si", "mailto:hello@ceyo.si"],
-    ["Product support", "support@ceyo.si", "mailto:support@ceyo.si"],
+    ["Support, billing & partnerships", "hello@ceyo.si", "mailto:hello@ceyo.si"],
     ["X (Twitter)", "@ceyo_ai", "https://x.com/ceyo_ai"],
     ["Instagram", "@ceyoai", "https://www.instagram.com/ceyoai"],
     ["Reddit", "u/ceyoai", "https://www.reddit.com/user/ceyoai/"],

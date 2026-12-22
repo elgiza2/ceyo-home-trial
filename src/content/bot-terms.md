@@ -1,6 +1,6 @@
 # Terms of Service
 
-_Last updated: November 7, 2026_
+_Last updated: December 22, 2026_
 
 These Terms govern your use of Ceyo (the "Service"), an app for creating and running personal AI bots, operated by **Megsy LLC** ("Megsy", "we", "us"). By creating an account or using the Service you agree to these Terms. If you do not agree, do not use the Service.
 
@@ -14,6 +14,7 @@ These Terms govern your use of Ceyo (the "Service"), an app for creating and run
 - Available tools can read web pages, process supported text files, use saved memories and work with apps you authorize. A request to use a tool is not proof that it succeeded.
 - Availability depends on the account, configured providers and hosting. Scheduling, computer control, code execution and payment features must not be assumed available merely because they are mentioned by a bot or listed in the interface.
 - Some features depend on outside providers. If a provider is unavailable, the bot will tell you it cannot reply instead of pretending to.
+- Platforms, honestly: Ceyo runs on the web, on Windows, in Telegram, and as an Android app distributed as a direct APK download from ceyo.si — it is not currently on Google Play, so Android may ask you to allow installs from your browser. There is no iOS app today; on iPhone, use the web app at web.ceyo.si. Only download the APK from ceyo.si, never from a link a bot or a stranger sends you.
 
 ## 3. Actions taken by bots
 - Bots only act in connected apps after you connect them yourself, and actions that change data ask for your approval first.
@@ -55,6 +56,6 @@ How we handle your information is explained in the [Privacy Policy](/privacy).
 To the extent permitted by applicable law, the Service is provided "as is" and "as available" without a guarantee of uninterrupted availability, error-free output or suitability for a particular purpose. Nothing in these Terms excludes liability or limits statutory consumer rights where doing so would be unlawful. No arbitrary monetary liability cap is specified here.
 
 ## 10. Contact
-Megsy LLC — [CEO@megsyai.com](mailto:CEO@megsyai.com)
+Megsy LLC — [hello@ceyo.si](mailto:hello@ceyo.si)
 
 For company information, visit [About Ceyo](/about). For support or account requests, visit [Contact](/contact).
