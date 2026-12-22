@@ -22,6 +22,11 @@
 --    callers (auth.uid() is NULL there, so §3's RPC cannot serve them).
 -- 9) Onboarding atomicity/age gaps documented; age sanity bound only —
 --    complete_onboarding is live-only and is not redefined blind.
+-- 10) MFA at the database: restrictive RLS policies so an aal1 token on
+--    an account with a verified factor cannot read/write user data via
+--    PostgREST directly (API-route gates alone left that path open —
+--    e.g. minting a ceyo_live_ key or reading gift codes with only a
+--    stolen password).
 
 BEGIN;
 
@@ -184,25 +189,53 @@ END $$;
 
 -- ── 4) Service-only functions/tables: never client-executable ──────────────
 -- settle_payment_order activates subscriptions/gift cards by order id alone;
--- charge/record take a user_id. If the manual revokes were never applied,
--- any signed-in user could settle an unpaid order or drain another account.
+-- charge/record/credits take a user_id; read_*/next_provider_key return
+-- secrets. If the manual revokes were never applied, any signed-in user
+-- could settle an unpaid order, grant themselves credits, or read provider
+-- keys. Revoke by NAME (every signature): the schema-completeness file only
+-- revokes inside its create-if-absent branch, so a live function that
+-- already exists with the default PUBLIC execute grant keeps it there.
 DO $$
-DECLARE fn text;
+DECLARE fn record;
 BEGIN
-  FOREACH fn IN ARRAY ARRAY[
-    'public.settle_payment_order(text,text)',
-    'public.charge_agent_usage(uuid,text)',
-    'public.record_trial_tokens(uuid,integer)',
-    'public.create_gift_card_order(uuid,text,text,text,text,numeric,text,numeric,text,text)'
-  ] LOOP
-    IF to_regprocedure(fn) IS NOT NULL THEN
-      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', fn);
-      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', fn);
-    END IF;
+  FOR fn IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname IN (
+      'settle_payment_order','charge_agent_usage','record_trial_tokens',
+      'create_gift_card_order','create_kashier_promotional_order',
+      'subscription_discount','start_pro_trial','start_card_trial',
+      'claim_due_card_charges','finish_card_charge',
+      'add_credits','grant_user_credits','deduct_credits',
+      'charge_credits_once','refund_credits_once','has_paid_plan',
+      'next_provider_key','get_image_provider_key','take_agentsky_key',
+      'read_agentsky_api_key','store_agentsky_api_key',
+      'read_telegram_bot_token','store_telegram_bot_token',
+      'read_kashier_credentials','read_channel_credential',
+      'store_channel_credential','read_runtime_credential',
+      'store_runtime_credential','wallet_encryption_key','save_wallet_once'
+    )
+  LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', fn.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', fn.sig);
   END LOOP;
   IF to_regclass('public.provider_api_keys') IS NOT NULL THEN
     EXECUTE 'REVOKE ALL ON public.provider_api_keys FROM PUBLIC, anon, authenticated';
     EXECUTE 'GRANT ALL ON public.provider_api_keys TO service_role';
+  END IF;
+  -- Dodo webhook idempotency is check-then-insert on polar_event_id; a
+  -- unique index makes concurrent replays lose instead of double-granting.
+  -- Guarded: column may not exist in every schema, and pre-existing
+  -- duplicate rows must not roll back the whole hardening transaction.
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema='public' AND table_name='payment_events'
+               AND column_name='polar_event_id') THEN
+    BEGIN
+      EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS payment_events_polar_event_id_key '
+           || 'ON public.payment_events(polar_event_id) WHERE polar_event_id IS NOT NULL';
+    EXCEPTION WHEN others THEN
+      RAISE NOTICE 'SKIPPED payment_events unique index (dedupe first): %', SQLERRM;
+    END;
   END IF;
 END $$;
 
@@ -412,6 +445,54 @@ END $$;
 -- After checking for out-of-range rows, validate:
 --   ALTER TABLE public.profiles VALIDATE CONSTRAINT profiles_age_sane;
 
+-- ── 10) MFA satisfied at the database (restrictive RLS) ─────────────────────
+-- The app/Edge MFA gates only cover server routes. Direct PostgREST with
+-- an aal1 token (stolen password, challenge skipped) still passed the
+-- owner-scoped policies: read gift codes, mint ceyo_live_ keys, read
+-- vault/chat data. A RESTRICTIVE policy ANDs with the permissive owner
+-- policies, so aal1 + verified factor gets nothing, while no-factor
+-- accounts (aal1 is their only level) and aal2 sessions pass unchanged.
+-- Service role bypasses RLS; SECURITY DEFINER billing RPCs run as their
+-- owner and are unaffected. Invoker RPCs (complete_onboarding) correctly
+-- wait until the challenge is passed.
+-- VERIFY LIVE before relying on this: as an MFA user with an aal1 token,
+-- select on profiles/ceyo_api_keys must return zero rows and key insert
+-- must fail; the same with aal2 must work; a no-MFA user must be
+-- unaffected. If auth.mfa_factors is absent the section is a no-op.
+DO $$
+DECLARE t text;
+BEGIN
+  IF to_regclass('auth.mfa_factors') IS NULL THEN
+    RAISE NOTICE 'auth.mfa_factors absent; MFA RLS section skipped';
+    RETURN;
+  END IF;
+  EXECUTE $fn$
+    CREATE OR REPLACE FUNCTION public.mfa_satisfied() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $body$
+      SELECT coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+          OR NOT EXISTS (SELECT 1 FROM auth.mfa_factors f
+                         WHERE f.user_id = auth.uid() AND f.status = 'verified')
+    $body$;
+  $fn$;
+  EXECUTE 'REVOKE ALL ON FUNCTION public.mfa_satisfied() FROM PUBLIC, anon';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mfa_satisfied() TO authenticated, service_role';
+  FOREACH t IN ARRAY ARRAY[
+    'profiles','subscriptions','payment_orders','gift_cards',
+    'ceyo_api_keys','ceyo_api_usage','ceyo_api_jobs','vault_items',
+    'bots','conversations','messages','agent_documents','agent_memories',
+    'agent_routines','people_threads','people_thread_members','people_messages'
+  ] LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+      EXECUTE format('DROP POLICY IF EXISTS mfa_satisfied_gate ON public.%I', t);
+      EXECUTE format(
+        'CREATE POLICY mfa_satisfied_gate ON public.%I AS RESTRICTIVE '
+        || 'FOR ALL TO authenticated '
+        || 'USING (public.mfa_satisfied()) WITH CHECK (public.mfa_satisfied())', t);
+    END IF;
+  END LOOP;
+END $$;
+
 COMMIT;
 
 NOTIFY pgrst, 'reload schema';
@@ -441,4 +522,6 @@ NOTIFY pgrst, 'reload schema';
 --   supabase/migrations/20261130004705_*.sql; drop triggers profiles_guard /
 --   subscriptions_guard; restore settle_payment_order from
 --   docs/sql/20261219-premium-free-limit-fix.sql; drop function
---   public.check_api_rate_limit_for(uuid,text,int,int).
+--   public.check_api_rate_limit_for(uuid,text,int,int);
+--   drop policy mfa_satisfied_gate on each §10 table (and
+--   public.mfa_satisfied()) to undo the database MFA gate.

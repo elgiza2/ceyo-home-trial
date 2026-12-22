@@ -134,6 +134,11 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
     expect(html).not.toContain("1,000+");
     expect(html).not.toMatch(/phone calls|video call|crypto wallet|built-in wallet/i);
+    // Arabic copy says voice in the app, never phone calls (مكالمات).
+    const ar = buildLandingHtml({ lang: "ar", appLink });
+    expect(ar).not.toContain("مكالمات");
+    expect(ar).toContain("كلام بالصوت");
+    expect(ar).toContain("7 أيام");
   });
 });
 

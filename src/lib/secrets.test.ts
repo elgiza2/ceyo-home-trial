@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redactSecretsDeep } from "./secrets";
+import { redactSecrets, redactSecretsDeep } from "./secrets";
 
 describe("redactSecretsDeep", () => {
   it("redacts sensitive keys and secret-shaped strings before persistence", () => {
@@ -26,5 +26,18 @@ describe("redactSecretsDeep", () => {
       result: "xxxxxxxxxx…[truncated]",
       self: "[circular]",
     });
+  });
+});
+
+describe("redactSecrets provider prefixes + Arabic labels", () => {
+  it("redacts Ceyo/Stripe/Groq-style keys and Arabic password labels", () => {
+    const fake = (p: string) => p + "a".repeat(32);
+    for (const key of [fake("ceyo_live_"), fake("sk_live_"), fake("gsk_"), fake("whsec_")]) {
+      expect(redactSecrets(`key ${key} end`).text).not.toContain(key);
+    }
+    expect(redactSecrets("كلمة السر هي hunter2secret").text).not.toContain("hunter2secret");
+    expect(redactSecrets("الباسورد: hunter2secret").text).not.toContain("hunter2secret");
+    // Ordinary prose is untouched.
+    expect(redactSecrets("كلمة السر مهمة لحماية حسابك").redacted).toBe(false);
   });
 });

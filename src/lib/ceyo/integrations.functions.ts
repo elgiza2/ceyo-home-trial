@@ -37,6 +37,9 @@ async function oauthConfigStore(userId: string) {
     get: async (slug: string) => (await read())[slug] || null,
     set: async (slug: string, configId: string) => {
       const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
+      // A failed read must not overwrite the stored map/other app_metadata
+      // (wallet, permissions) with a near-empty object.
+      if (!u.user) throw new Error("Could not save the connection settings");
       const map = { ...(await read()), [slug]: configId };
       const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user?.app_metadata || {}), composio_oauth_configs: map } });
       if (error) throw new Error("Could not save the connection settings");
@@ -107,9 +110,11 @@ export const integrationApproval = createServerFn({ method: "POST" })
       const host = String((pending.arguments as { host?: string } | null)?.host || pending.account_id || "");
       if (data.always && host.includes(".")) {
         const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
-        const list = new Set<string>(Array.isArray(u.user?.app_metadata?.auto_approve_sites) ? u.user.app_metadata.auto_approve_sites : []);
-        list.add(host);
-        await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user?.app_metadata || {}), auto_approve_sites: [...list] } });
+        if (u.user) {
+          const list = new Set<string>(Array.isArray(u.user.app_metadata?.auto_approve_sites) ? u.user.app_metadata.auto_approve_sites : []);
+          list.add(host);
+          await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user.app_metadata || {}), auto_approve_sites: [...list] } });
+        }
       }
       let siteResult;
       try {
@@ -130,9 +135,11 @@ export const integrationApproval = createServerFn({ method: "POST" })
       const app = (await listAccounts(userId)).find((a: { id: string }) => a.id === pending.account_id)?.app;
       if (app) {
         const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
-        const list = new Set<string>(Array.isArray(u.user?.app_metadata?.auto_approve_apps) ? u.user.app_metadata.auto_approve_apps : []);
-        list.add(String(app));
-        await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user?.app_metadata || {}), auto_approve_apps: [...list] } });
+        if (u.user) {
+          const list = new Set<string>(Array.isArray(u.user.app_metadata?.auto_approve_apps) ? u.user.app_metadata.auto_approve_apps : []);
+          list.add(String(app));
+          await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user.app_metadata || {}), auto_approve_apps: [...list] } });
+        }
       }
     }
     let result;
@@ -188,7 +195,8 @@ export const integrationPermissionSet = createServerFn({ method: "POST" })
     const { userId } = await authenticate(getRequest());
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
-    const meta = u.user?.app_metadata || {};
+    if (!u.user) throw new Error("Could not save the permission");
+    const meta = u.user.app_metadata || {};
     const all = { ...(meta.integration_permissions && typeof meta.integration_permissions === "object" ? meta.integration_permissions : {}) } as Record<string, Record<string, string>>;
     all[data.app] = { ...(all[data.app] || {}), [data.kind]: data.mode };
     // Keep legacy auto_approve_apps in sync with the write permission.

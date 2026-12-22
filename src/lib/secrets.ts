@@ -41,12 +41,12 @@ function luhnOk(digits: string): boolean {
 
 const CARD_RE = /\b(?:\d[ -]?){13,19}\b/g;
 const PRIVATE_KEY_RE = /-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g;
-const API_KEY_RE = /\b(?:sk-(?:proj|ant|live)-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
+const API_KEY_RE = /\b(?:sk-(?:proj|ant|live)-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}|(?:sk|rk)_live_[A-Za-z0-9]{16,}|ceyo_live_[A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{20,}|csk-[A-Za-z0-9_-]{16,}|sk-or-[A-Za-z0-9_-]{16,}|nvapi-[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{16,}|sbp_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi;
 const BOT_TOKEN_RE = /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/g;
 // Keyword-anchored values only: a bare word can never be identified as a secret.
 const PASSWORD_RE =
-  /(password|passwd|pwd|passcode|api[_-]?key|secret|client[_-]?secret|access[_-]?token|auth[_-]?token)(\s*(?:is|:|=)\s*)(["']?)([^\s"'\n]{4,200})\3/gi;
+  /(password|passwd|pwd|passcode|api[_-]?key|secret|client[_-]?secret|access[_-]?token|auth[_-]?token|كلمة السر|كلمه السر|الباسورد|باسورد)(\s*(?:is|هي|هو|:|=)\s*)(["']?)([^\s"'\n]{4,200})\3/gi;
 const TOKEN_RE = /(token|authorization|cookie)(\s*(?:=|:)\s*)([^\s"'\n]{4,200})/gi;
 const OTP_RE =
   /(otp|one-time (?:code|password)|verification code|2fa code|authenticator code|login code)(\D{0,30}?)(\d{4,8})/gi;

@@ -60,12 +60,25 @@ export async function createPairingCode(userId: string) {
   await db.from("desktop_pairing_codes")
     .update({ used_at: new Date().toISOString() })
     .eq("user_id", userId).is("used_at", null);
-  const code = newPairingCode();
+  // code_hash is the primary key and used/expired rows used to stay
+  // forever: with only 900k possible codes, inserts eventually collide
+  // with an old row (birthday bound ~1k codes ever issued) and code
+  // creation starts failing at random. Drop expired rows, and retry
+  // with a fresh code if this one is somehow still taken.
+  await db.from("desktop_pairing_codes").delete()
+    .lt("expires_at", new Date().toISOString());
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  checked(await db.from("desktop_pairing_codes").insert({
-    code_hash: await sha256Hex(code), user_id: userId, expires_at: expiresAt,
-  }));
-  return { code, expiresAt };
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = newPairingCode();
+    const inserted = await db.from("desktop_pairing_codes").insert({
+      code_hash: await sha256Hex(code), user_id: userId, expires_at: expiresAt,
+    });
+    if (!inserted.error) return { code, expiresAt };
+    if (!/duplicate|unique|already exists/i.test(inserted.error.message || "")) {
+      checked(inserted); // throws the real error (incl. not-set-up)
+    }
+  }
+  throw new Error("Could not create a pairing code. Try again.");
 }
 
 /** In-memory pair-attempt throttle (per code hash + IP bucket passed in). */

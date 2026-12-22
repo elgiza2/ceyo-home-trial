@@ -503,7 +503,10 @@ export async function finalizeChatTurn(input: {
     if (command) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: me } = await promiseTimeout(supabaseAdmin.auth.admin.getUserById(userId), 10_000, "memory setting load timed out");
-      await promiseTimeout(supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(me?.user?.app_metadata || {}), memory_auto_extract: command === "on" } }), 10_000, "memory setting save timed out");
+      // Never write app_metadata from a failed read: it also holds the
+      // sealed wallet and integration permissions.
+      if (!me?.user) throw new Error("memory setting load failed");
+      await promiseTimeout(supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(me.user.app_metadata || {}), memory_auto_extract: command === "on" } }), 10_000, "memory setting save timed out");
     } else if (input.appMetadata.memory_auto_extract !== false && userText && (await import("./featureFlags.server")).featureEnabled("memory_extract")) {
       const facts = extractFacts(userText);
       if (facts.length) await promiseTimeout(saveExtractedFacts(db, { userId, conversationId: conv.id, facts }), 5_000, "fact extraction timed out");

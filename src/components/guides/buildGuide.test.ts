@@ -11,6 +11,7 @@ describe("daily SEO guides",()=>{
    expect(strip(html).split(" ").length).toBeGreaterThanOrEqual(550);
    expect(html).toContain("FAQPage"); expect(html).toContain("Free to start, no card");
    expect(html.toLowerCase()).not.toContain("token"); expect(html).not.toContain("3-day");
+   expect(html.toLowerCase()).not.toMatch(/own cloud computer|cloud computer per bot|separate computer/);
   }});
 });
 import { guideTheme, guideImageSvg, guideImagePath } from "./buildGuide";

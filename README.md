@@ -2,6 +2,70 @@
 
 ## Current work (Dec 22, 2026)
 
+- Agent/providers/background/memory/privacy review pass (Dec 22 evening,
+  local only, NOT published, prices untouched $20/$60/$120 + Egypt from
+  EGP 350, 7-day Plus trial no card, no token numbers/3-day trial in
+  public copy — re-grepped clean): Keiki/WhatsApp webhook is now
+  fail-closed (503 when KEIKI_WEBHOOK_SECRET is missing, constant-time
+  plain-secret compare, empty secret never verifies — it previously
+  accepted forged inbound messages for any linked phone); secret
+  redactor now covers ceyo_live_/sk_live_/gsk_/whsec_-style keys and
+  Arabic password labels before persistence/model; fetchPublic has a
+  30s whole-chain timeout (approved http/webhook + RSS callers passed
+  no signal); app_metadata writers (memory toggle, bot-profile,
+  Composio OAuth map, auto-approve lists, integration permissions)
+  refuse/skip on a failed user read instead of overwriting the sealed
+  wallet/permissions with a near-empty object; integration read-only
+  classification treats money/state verbs (PAY/TRANSFER/SUBSCRIBE/…)
+  behind a read verb as approval-required. Verified locally: focused
+  suites 44/44 + 189/189, `tsc --noEmit` clean. NOT verified live:
+  WhatsApp secret presence in the pool (webhook now 503s until it
+  exists), real provider/payment/background runs. Verdict stays NO-GO
+  for wide distribution until live proof.
+
+- Claims/UI audit pass (Dec 22, local only, NOT published): Arabic landing
+  row no longer claims phone calls ("كلام بالصوت" in the app); desktop
+  composer radius is the specified 18px in both desktop sheets (was
+  20px/14px overrides); SEOHead brand is "Ceyo" (was "Ceyo SI"); country
+  pages: raw data (47 files) and the serve-time cleaner now drop the
+  "000" number-stripper remnants (incl. Romanian token/card-trial copy
+  and Slovenian card-charged copy) and rewrite phone-call and
+  separate/dedicated-computer-per-bot claims to voice-in-app / cloud
+  workspace across the generated languages, with completeness guards.
+  Prices unchanged ($20/$60/$120, Egypt from EGP 350, 7-day free Plus
+  trial no card visible on landing/pricing/paywall). Verified locally:
+  focused suites 214/214 (landing, countries, consent, cookie banner,
+  sitemap), `tsc --noEmit --skipLibCheck` clean. NOT verified live:
+  nothing published; onboarding remains English/LTR-only and requires
+  age (RPC arg), app-wide pink accent options remain user-selectable
+  (desktop frame itself is black/white with red-orange accent only).
+
+- Security review pass (Dec 22, local only, NOT published, prices
+  untouched $20/$60/$120 + Egypt EGP 350/1050/2100): Edge Functions now
+  enforce the MFA gate (`supabase/functions/_shared/mfaGate.ts`) at every
+  getUser site — agentsky, anything-api, media-image/video/poll,
+  subscription-manage reject aal1-on-MFA-account, chat-alibaba/chat-fast
+  downgrade it to guest; legacy Megsy checkout Edge Functions
+  (dodo-checkout, kashier-checkout, kashier-direct-order,
+  kashier-applepay-session — stale $7/$15 catalogue, self-selectable
+  trial/winback slots, no current client) return 410, checkout is
+  /api/billing only; edge kashier-webhook pins signed
+  merchantOrderId+status and checks amount/currency against the order
+  before settling; dodo-webhook enforces the 5-minute Standard Webhooks
+  replay window + constant-time compare; operator/cron secret compares
+  are constant-time (operatorAuthorization, kashier-renewals, x-poll).
+  SQL hardening file extended (NOT applied live): §4 revokes every
+  service-only RPC by name/all signatures (credits, secrets, trials,
+  card charges — schema-completeness only revoked on create) +
+  payment_events unique index; §10 restrictive RLS `mfa_satisfied_gate`
+  so direct PostgREST with an aal1 token on an MFA account cannot read
+  gift codes, mint ceyo_live_ keys, or read user data. Verified
+  locally: edgeMfaGate 2/2, operatorAuthorization 2/2, api mfaGate 6/6,
+  kashierWebhook 38/38, giftCode 45/45, bun parse of every touched Edge
+  Function. NOT verified live: SQL application (incl. §10 aal1/aal2/
+  no-MFA PostgREST checks), Edge Function deployment, real payments.
+  Verdict stays NO-GO until live proof.
+
 - Backend hardening pass (Dec 22, local only, NOT published, no UI/prices
   touched): structured provider refusals (`delta.refusal`/
   `content_filter`) fail over to a different provider (bounded, only when
@@ -19,8 +83,7 @@
   (§5–§9, NOT applied live): profiles/subscriptions guards, gift +
   settle no-downgrade of plan/interval/provider, durable rate-limit RPC,
   onboarding atomicity/age gaps documented (complete_onboarding is
-  live-only, not redefined; page still hardcodes p_age=22 — UI+RPC fix
-  still owed). Verified locally: agentLoop 21/21, gateway 7/7,
+  live-only, not redefined; page now sends the entered age (fixed later Dec 22)). Verified locally: agentLoop 21/21, gateway 7/7,
   telegramStars 7/7, backgroundJobs+jobEffects+slice+telegram suites
   green, `tsc --noEmit` clean. NOT verified live: SQL application,
   gateway against real providers/keys, Stars payment end-to-end.
@@ -223,7 +286,7 @@
   equal at 500k/day, so a free Plus code raises no token limit).
 
 - Observability audit (Dec 22, later pass): funnel dedupe ids shared client/server (`payment:<orderId>`, `<event>:<userId>`), server checkout step renamed `checkout_order_created`, `identify()` merges anon->user once (rotates on account switch), consent withdrawal drops queue/identifiers, Sentry + web-vitals now opt-in (were running with no choice stored; web-vitals path normalized), Langfuse trace per turn, props cannot override identity/dedupe fields. `scripts/observability-verify.mjs` = name-only activation report + synthetic probes; per-system arrival proof and the one-payment Kashier proof protocol are in `docs/observability.md`. Focused tests: observability/analytics/consent/attribution/landing 65/65. Still no sink live-verified (no keys set), Kashier still has no successful payment on record.
-- Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click (browser, no SDK), Langfuse model/agent step metadata from agentLoop, Sentry browser/server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary; initial page views de-duplicated and click labels never use visible row text. Funnel emitters, auth identify, and a Future AGI caller are not wired yet. The extracted package initially broke the visible Vercel build by removing the legacy `providerKey` export; a compatibility alias is included in the Dec 22 fix package. No Mixpanel/Langfuse/Sentry/Future AGI sink is live-verified until its token/DSN/keys are set on the dedicated live project and a real event/trace/error/eval is seen. Activation steps and card gates are in `docs/observability.md`.
+- Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click (browser, no SDK), Langfuse model/agent step metadata from agentLoop, Sentry browser/server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary; initial page views de-duplicated and click labels never use visible row text. Funnel emitters and auth identify were wired later Dec 22; Future AGI stays off until card approval. The extracted package initially broke the visible Vercel build by removing the legacy `providerKey` export; a compatibility alias is included in the Dec 22 fix package. No Mixpanel/Langfuse/Sentry/Future AGI sink is live-verified until its token/DSN/keys are set on the dedicated live project and a real event/trace/error/eval is seen. Activation steps and card gates are in `docs/observability.md`.
 
 - Desktop reference design corrected after Hamza rejected the first
   implementation as ugly (Dec 22, 2026, local only, not published):
@@ -666,3 +729,11 @@
   `tsc --noEmit` clean, `VERCEL=1 vite build` succeeds, countries
   722/722, observability 65/65, sitemap/guides 56/56. NOT live: publish,
   SQL application, OTP/chat/payment/device proof, analytics arrival.
+- Dec 22, 2026 continuation claims sweep (local only, not published):
+  last public "own/separate computer per bot" remnants removed from the
+  upgrade dialog (`UpgradeMomentHost`) and the SEO guide generator
+  (`buildGuide.ts` FAQ/cards/workflow/scorecard), now "cloud workspace
+  for the task"; guide tests guard against the claim returning. Live
+  ceyo.si/pricing checked Dec 22 21:02 Cairo still serves the older
+  separate-computer copy, so extraction/deployment of the 100% package
+  was not yet live. Verified: guides/landing/compare suites 112/112.

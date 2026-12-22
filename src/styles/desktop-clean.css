@@ -118,7 +118,7 @@
   /* ── Chat ── */
   .ceyo-app-frame[data-desktop-enabled] .cx-chat { animation: none !important; }
   .ceyo-app-frame[data-desktop-enabled] .cx-bubble { border-radius: 12px; box-shadow: none; }
-  .ceyo-app-frame[data-desktop-enabled] .cx-composer { border-radius: 14px; }
+  .ceyo-app-frame[data-desktop-enabled] .cx-composer { border-radius: 18px; }
 
   /* ── Sheets, dialogs, popovers: centred desktop panels, not phone
         bottom sheets. ── */

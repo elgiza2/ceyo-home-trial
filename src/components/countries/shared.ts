@@ -113,8 +113,12 @@ export const pricingText = (lang: string, code = "") =>
 export const STALE_PRICING = new RegExp([
   "3\\s*[-–]?\\s*(?:day|dies|ditë|ditore|ditës|dias|días|jours|tage|tägig|giorni|дн|dni|zile|dage|dagar|dagen|gün|hari|araw|ngày|วัน|दिन|天|日間|일|أيام|ايام|روز|ימים|dana|denní|dny|dní|päeva|dienas|dienų|ημ[έε]ρ|päiv|daags|dnevn|денн|дзён|dager|napos|nap|diena|maalmood|օրյա|օր|დღე|kun|kunun|dita|ditësh)",
   "three[- ]day|٣\\s*(?:أيام|ايام)",
-  "tokens?|jetons?|токен|توكن|توکن|词元|トークン|토큰|टोकन|টোকেন|ٹوکن|โทเคน|թոքեն|ტოკენ|žeton|tocyn|tákn|tokenë|tokeni|tokenu|tokena|tokenov|tokenů|tokenit|tokenų|tokenia|tokenów|tokenuri",
+  "tokens?|jetons?|jetoan|токен|توكن|توکن|词元|トークン|토큰|टोकन|টোকেন|ٹوکن|โทเคน|թոքեն|ტოკენ|žeton|tocyn|tákn|tokenë|tokeni|tokenu|tokena|tokenov|tokenů|tokenit|tokenų|tokenia|tokenów|tokenuri",
   "\\b1[.,\\s]000[.,\\s]000\\b",
+  // Remnant of the old number-stripper ("Free to start, no card. 000."):
+  // a standalone 000 group not preceded by a digit/separator, so a real
+  // "500,000" population figure is never stale.
+  "(?<![\\d.,])000(?:[.,]000)*\\b",
   "Plus\\s*,\\s*Pro\\s*,?\\s*(?:and|e|y|et|und|i|și|و)?\\s*Ultra\\s*,?\\s*$",
 ].join("|"), "i");
 
@@ -124,8 +128,52 @@ export const STALE_PRICING = new RegExp([
  *  the old wording. Every copy field is walked — description/sub/manifesto/uses/
  *  chapters included — not only faq/steps/highlights/ui. Identity and asset
  *  fields (code/lang/dir/flag/images/landmarks) are never rewritten. */
+/** Unproven capability claims in the generated copy, rewritten phrase by
+ *  phrase (whole-field replacement would destroy otherwise good local
+ *  copy): no separate/dedicated computer per bot — bots work in a cloud
+ *  workspace — and no phone-call answering/scheduling claims; voice is
+ *  in the app. Covers the languages the generated data actually ships
+ *  these phrases in; the raw data files carry the same fixes. */
+const CLAIM_FIXES: [RegExp, string][] = [
+  // Phone-call claims (English generated copy).
+  [/automated client call management/gi, "automated client follow-ups"],
+  [/answering calls( 24\/7)?/gi, "replying in chat"],
+  [/schedules (follow-up )?calls/gi, "schedules follow-ups"],
+  [/bots & calls/gi, "bots & voice in the app"],
+  [/, calls,/gi, ", voice in the app,"],
+  // Separate-computer claims, per language.
+  [/\b(?:dedicated|isolated|own|private|separate) (?:cloud )?computers?\b/gi, "cloud workspace"],
+  [/\bvirtual computers?\b/gi, "cloud workspaces"],
+  [/\bcloud computers\b/gi, "cloud workspaces"],
+  [/\bcloud computer\b/gi, "cloud workspace"],
+  [/computadoras (?:virtuales|aisladas|cloud)(?: en la nube)?/gi, "espacios de trabajo en la nube"],
+  [/computadora (?:virtual|aislada|cloud)(?: en la nube)?/gi, "espacio de trabajo en la nube"],
+  [/computador dedicado na nuvem/gi, "espaço de trabalho na nuvem"],
+  [/os computadores rodam/gi, "os agentes trabalham"],
+  [/ordinadors aïllats al núvol|ordinadors al núvol/gi, "espais de treball al núvol"],
+  [/ordinador aïllat al núvol|ordinador al núvol/gi, "espai de treball al núvol"],
+  [/computere cloud (?:izolate|dedicate)/gi, "spații de lucru în cloud"],
+  [/computerele cloud(?: Ceyo)?/gi, "spațiile de lucru în cloud"],
+  [/computerul cloud dedicat|propriul computer în cloud|computer în cloud/gi, "spațiu de lucru în cloud"],
+  [/mașină virtuală izolată în cloud/gi, "spațiu de lucru în cloud"],
+  [/(?:izolovan\w*|sopstven\w*|zasebni|lični|vlastit\w*) (?:cloud )?računar\w*/gi, "cloud radni prostor"],
+  [/cloud računari/gi, "cloud radni prostori"],
+  [/cloud računar\w*/gi, "cloud radni prostor"],
+  [/izolovanim serverima/gi, "cloud radnom prostoru"],
+  [/macchina virtuale cloud indipendente|ambiente informatico isolato|proprio cloud dedicato/gi, "spazio di lavoro cloud"],
+  [/son propre ordinateur hébergé dans le cloud/gi, "son espace de travail cloud"],
+  [/ordinateurs cloud/gi, "espaces de travail cloud"],
+  [/serveur cloud dédié/gi, "espace de travail cloud"],
+  [/ločenem računalniku v oblaku/gi, "prostoru za delo v oblaku"],
+];
+const fixClaims = (v: string) =>
+  CLAIM_FIXES.reduce(
+    (s, [rx, to]) => s.replace(rx, (m) => (m[0] === m[0].toUpperCase() && m[0] !== m[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to)),
+    v,
+  );
+
 export function cleanCountryData(d: CountryData): CountryData {
-  const fix = (v: string) => (STALE_PRICING.test(v) ? pricingText(d.lang, d.code) : v);
+  const fix = (v: string) => (STALE_PRICING.test(v) ? pricingText(d.lang, d.code) : fixClaims(v));
   const walk = (v: unknown): unknown => {
     if (typeof v === "string") return fix(v);
     if (Array.isArray(v)) return v.map(walk);

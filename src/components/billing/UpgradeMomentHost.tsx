@@ -38,7 +38,7 @@ export default function UpgradeMomentHost() {
   const price = PLAN_PRICES.plus.monthly ?? 20;
   const highlights = [
     "More bots for longer work",
-    "Every bot gets its own computer",
+    "A cloud workspace for longer work",
     "Bot groups that finish whole projects",
     "Connect apps you approve — some need your own API key",
   ];

@@ -21,7 +21,7 @@ Run the two-phase protocol. Phase 1 gathers facts: read the manifest, the declar
 
 ## Relevance to Ceyo
 
-- Relevant. Ceyo's Android app is on Google Play, and a Dec 4 Play Store rejection for missing in-app reporting of offensive AI-generated content is an open issue.
+- Relevant. Ceyo's Android app was suspended on Google Play on Dec 21, 2026 and is distributed as a direct APK meanwhile; policy audits matter for the appeal/relaunch, and earlier rejections (including missing in-app reporting of offensive AI-generated content) must stay fixed.
 
 - Be precise about the scope: this skill audits data safety, demo login credentials, and restricted permissions. It does not audit user-generated-content reporting flows, so it helps with general Play policy hygiene and the next submission, but it does not directly cover the Dec 4 rejection. Fix the in-app reporting flow itself in the Ceyo web app and the Play Console declarations.
 

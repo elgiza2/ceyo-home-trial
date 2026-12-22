@@ -21,7 +21,7 @@ Find the billing dependency in build.gradle.kts or libs.versions.toml, then try 
 
 ## Relevance to Ceyo
 
-- Relevant. Ceyo's Android app is on Google Play, and its subscriptions ($20 to $120 per month) are sold through Play billing, so keeping the Billing Library current is a real maintenance task.
+- Relevant. Ceyo's Android app is currently distributed as a direct APK (Google Play suspended it on Dec 21, 2026; appeal pending), so Play billing work matters for a future relaunch, not for a live Play listing today.
 
 - Check which Billing Library version the Capacitor billing plugin in the Android project actually pins before planning the migration, and verify the purchase and subscription flows after the upgrade.
 

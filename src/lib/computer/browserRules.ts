@@ -114,14 +114,20 @@ export async function assertPublicHost(rawUrl: string): Promise<string> {
  * server into an internal one), caps hops, and drops credential headers
  * when a redirect crosses origins.
  */
+/** Whole-chain budget for one agent-supplied fetch (all redirect hops). */
+export const FETCH_PUBLIC_TIMEOUT_MS = 30_000;
 export async function fetchPublic(rawUrl: string, init: RequestInit = {}, maxRedirects = 5): Promise<Response> {
   let url = await assertPublicHost(rawUrl);
   let method = (init.method || "GET").toUpperCase();
   let body = init.body;
   const headers = new Headers(init.headers);
   if (!headers.has("user-agent")) headers.set("User-Agent", "CeyoAgent/1.0");
+  // Never hang on a silent host: callers outside the agent loop (approved
+  // http/webhook actions, RSS) pass no signal of their own.
+  const timeout = AbortSignal.timeout(FETCH_PUBLIC_TIMEOUT_MS);
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   for (let hop = 0; ; hop++) {
-    const res = await fetch(url, { ...init, method, body, headers, redirect: "manual" });
+    const res = await fetch(url, { ...init, method, body, headers, signal, redirect: "manual" });
     const location = res.headers.get("location");
     if (![301, 302, 303, 307, 308].includes(res.status) || !location) return res;
     if (hop >= maxRedirects) throw new Error("Too many redirects");

@@ -172,7 +172,7 @@ export function guidePage(p:GuidePage,origin:string):string{
  const related=GUIDE_PAGES.filter(x=>x.slug!==p.slug&&(x.useCase===p.useCase||x.intent===p.intent)).slice(0,6);
  const uc=p.useCase, UC=cap(uc);
  const faqs=[
-  [`What is the best way to use an AI agent for ${uc}?`,`Give it a clear outcome, the source material (${p.inputs}), and a review step. Ceyo bots work on their own cloud computer, so the job keeps running after you close the app and the result lands in chat or Telegram.`],
+  [`What is the best way to use an AI agent for ${uc}?`,`Give it a clear outcome, the source material (${p.inputs}), and a review step. Ceyo bots work in a cloud workspace for the task, so the job keeps running after you close the app and the result lands in chat or Telegram.`],
   [`Can I start free?`,`Yes. Ceyo is free to start with one bot and no card, and eligible new users can try Plus free for 7 days, no card. Paid plans are Plus $20/month, Pro $60/month and Ultra $120/month (in Egypt from EGP 350/month) for more bots and more browser time; only Ultra raises the daily usage allowance.`],
   [`What do I get back from ${uc} automation?`,`You get ${p.outputs} — with sources where the work is research, so you can check the claims instead of trusting a summary.`],
   [`What goes wrong most often with ${uc}?`,`The classic failure is ${p.pitfall}. The fix is a written brief, real inputs, and approving the output before anything is sent or published.`],
@@ -194,7 +194,7 @@ export function guidePage(p:GuidePage,origin:string):string{
 <p>For ${esc(uc)}, good output is not a wall of text. It is ${esc(p.outputs)}, built from ${esc(p.inputs)}, with the reasoning visible enough that you can spot a wrong assumption in seconds. That is the bar to judge any AI agent against — including Ceyo. If a tool cannot show its sources, cannot keep working after you close the tab, and cannot repeat the job on a schedule, it is a chatbot with better marketing.</p>
 <div class="grid">
 <div class="card"><h3>You give it</h3><p>${esc(cap(p.inputs))} — the real material, not a summary of it.</p></div>
-<div class="card"><h3>It does</h3><p>${esc(cap(p.job))}, step by step, on its own cloud computer.</p></div>
+<div class="card"><h3>It does</h3><p>${esc(cap(p.job))}, step by step, in a cloud workspace for the task.</p></div>
 <div class="card"><h3>You get back</h3><p>${esc(cap(p.outputs))}, ready to review and use.</p></div>
 </div>
 <figure><img src="${guideImagePath(p)}" alt="${esc(p.title)} — Ceyo bot poster" width="1200" height="630" loading="lazy"><figcaption>${esc(UC)} with a Ceyo bot: ${esc(p.job)}, without you watching a chat window.</figcaption></figure>
@@ -202,18 +202,18 @@ export function guidePage(p:GuidePage,origin:string):string{
 <ol class="steps">
 <li><strong>Write the outcome in one sentence.</strong> Not "help with ${esc(uc)}" but the finished thing you want: ${esc(p.outputs)}.</li>
 <li><strong>Hand over the real inputs.</strong> Give the bot ${esc(p.inputs)}. Agents fail on missing context far more often than on model quality.</li>
-<li><strong>Let it plan, then approve the plan.</strong> A Ceyo bot breaks the job into steps across its cloud computer, browser and connected apps. Check the plan before it spends effort in the wrong direction.</li>
+<li><strong>Let it plan, then approve the plan.</strong> A Ceyo bot breaks the job into steps across a cloud workspace, browser and connected apps. Check the plan before it spends effort in the wrong direction.</li>
 <li><strong>Review against sources.</strong> Ask for links and evidence next to every claim that matters. Reject ${esc(p.pitfall)} on sight.</li>
 <li><strong>Turn it into a routine.</strong> Once the output is right, schedule it — daily, weekly, or on a trigger — so ${esc(uc)} happens without you remembering.</li>
 </ol>
 <div class="brief" id="brief"><h3>Copy this brief</h3><p>"You are my agent for ${esc(uc)}. Your job: ${esc(p.job)}. Use ${esc(p.inputs)}. Deliver ${esc(p.outputs)}. Show sources for factual claims, flag anything you could not verify, and stop for my approval before sending or publishing anything. Avoid ${esc(p.pitfall)}."</p></div>
 <h2 id="example">A week of ${esc(uc)} with the bot running</h2>
 <p><strong>Monday.</strong> You paste the brief above into a new Ceyo bot and attach ${esc(p.inputs)}. The bot replies with a plan, not a paragraph: what it will check, in what order, and what it needs from you. You approve it from your phone in under a minute.</p>
-<p><strong>Midweek.</strong> While you are in meetings — or asleep — the bot is working on its own cloud computer. It browses, reads, drafts and files things away. When it hits a judgement call, it asks; when it finishes a chunk, it reports in chat or Telegram with sources attached, so ${esc(p.outputs)} arrives as something you can verify, not something you have to trust.</p>
+<p><strong>Midweek.</strong> While you are in meetings — or asleep — the bot is working in its cloud workspace. It browses, reads, drafts and files things away. When it hits a judgement call, it asks; when it finishes a chunk, it reports in chat or Telegram with sources attached, so ${esc(p.outputs)} arrives as something you can verify, not something you have to trust.</p>
 <p><strong>Friday.</strong> You review the finished work, correct one assumption, and tell the bot to remember it. Then you set the routine: same job, same standard, every week. That is the difference between an agent and a chatbot — the second week costs you almost no attention at all, and ${esc(p.pitfall)} gets caught by the checklist you built together instead of by a customer.</p>
 <h2 id="scorecard">How to judge any ${esc(uc)} tool</h2>
 <table><caption style="text-align:left;padding:14px 18px 0;color:${t.muted}">How to judge tools for ${esc(uc)}</caption><tr><th scope="col">Question</th><th scope="col">Why it matters</th><th scope="col">Ceyo</th></tr>
-<tr><td>Does it keep working after you close the app?</td><td>${esc(UC)} is background work, not a chat.</td><td>Yes — own cloud computer per bot</td></tr>
+<tr><td>Does it keep working after you close the app?</td><td>${esc(UC)} is background work, not a chat.</td><td>Yes — background work in a cloud workspace</td></tr>
 <tr><td>Does it show sources?</td><td>Unverifiable output is a liability.</td><td>Sources next to factual claims</td></tr>
 <tr><td>Can it repeat on a schedule?</td><td>One-off answers do not compound.</td><td>Routines: daily, weekly, triggers</td></tr>
 <tr><td>Can a team split the work?</td><td>Research, production and checking differ.</td><td>Specialist bots, one chat</td></tr>

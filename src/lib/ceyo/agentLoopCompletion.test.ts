@@ -151,7 +151,7 @@ describe("agent loop completion", () => {
       () => {}, new AbortController().signal, async () => [],
       { extras: [{ name: "work_tool", def: def("work_tool"), run: work }] });
     expect(work).toHaveBeenCalledTimes(1);
-    expect(work).toHaveBeenCalledWith({ big: "complete" });
+    expect(work).toHaveBeenCalledWith({ big: "complete" }, expect.any(AbortSignal));
     expect(result).toContain("complete call");
   });
 

@@ -316,16 +316,25 @@ export async function handleVoiceTurn(request: Request): Promise<Response> {
           const r: any = await runPhoneTask(body.userId, phoneCmd.task, 12_000,
             { source: "voice", commandId: deterministicUuid(`${body.turnId}:phone`) })
             .catch((e: any) => ({ error: String(e?.message || e) }));
+          // Never speak the raw runner/DB error (it leaked internals
+          // like "db.from(...).is is not a function" out loud). Map the
+          // known user-facing cases; everything else is a plain retry.
+          const ar = body.language.startsWith("ar");
+          const errText = String(r?.error || "");
           let spoken = r?.pending
-            ? (body.language.startsWith("ar") ? "بعتها للتليفون، لسه ما ردش." : "Sent to your phone; no answer yet.")
+            ? (ar ? "بعتها للتليفون، لسه ما ردش." : "Sent to your phone; no answer yet.")
             : r?.error
-              ? (body.language.startsWith("ar") ? `ما نفذتش: ${String(r.error).slice(0,120)}` : `Not done: ${String(r.error).slice(0,120)}`)
+              ? (/No phone linked/i.test(errText)
+                  ? (ar ? "تليفونك مش مربوط. افتح Ceyo Control واربطه الأول." : "Your phone is not linked. Open Ceyo Control and link it first.")
+                  : /never types passwords/i.test(errText)
+                    ? (ar ? "دي خطوة لازم تعملها بنفسك على التليفون." : "That step has to be done by you on the phone.")
+                    : shortPhoneReply(phoneCmd.task, false, body.language))
               : shortPhoneReply(phoneCmd.task, true, body.language);
           if (phoneCmd.task === "read screen" && r?.result) spoken = String(r.result?.text || r.result).slice(0, 500);
           void db.from("messages").upsert({
             id: assistantId, conversation_id: conv.id, user_id: body.userId, bot_id: conv.bot_id,
             role: "assistant", content: spoken,
-            metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, phoneFastPath: true },
+            metadata: { internal: true, voiceOrigin: "call", callId: body.callId, turnId: body.turnId, phoneFastPath: true, ...(r?.error ? { phoneError: redactSecrets(errText).text.slice(0, 200) } : {}) },
           }, { onConflict: "id", ignoreDuplicates: true }).then(()=>undefined,()=>undefined);
           speak(spoken);
           send({ type: "final", conversationId: conv.id, messageId: assistantId, fullText: spoken, waiting: false });

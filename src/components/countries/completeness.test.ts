@@ -42,4 +42,18 @@ describe("country pages are complete, genuine pages (no thin stubs)", () => {
       expect(JSON.stringify(copy), f).not.toMatch(STALE_PRICING);
     }
   });
+
+  it("no cleaned page claims phone calls or a separate computer per bot", () => {
+    // Voice is in the app; bots work in a cloud workspace. The generated
+    // copy shipped "answering calls", "cloud računar", "ordinador aïllat",
+    // "computadora aislada" etc. — cleanCountryData rewrites them and the
+    // raw data carries the same fixes, so neither may regress.
+    const forbidden = /answering calls|schedules (follow-up )?calls|bots & calls|client call management|cloud računar|ordinadors? aïllats?|computadoras? (virtuales?|aisladas?)|computere cloud|computer în cloud|macchina virtuale|jetoane|(?<![\d.,])000(?:[.,]000)*\b/i;
+    for (const f of files) {
+      const d = JSON.parse(readFileSync("src/components/countries/data/" + f, "utf8")) as CountryData;
+      const { flag, images, landmarks, ...copy } = cleanCountryData(d);
+      void flag; void images; void landmarks;
+      expect(JSON.stringify(copy), f).not.toMatch(forbidden);
+    }
+  });
 });

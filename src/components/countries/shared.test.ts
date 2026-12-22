@@ -257,6 +257,26 @@ describe("cleanCountryData (SEO pricing truth)", () => {
     expect(out.ui.stepsTitle).toBe("Get Started in 3 Simple Steps");
     expect(out.uses[0]).toEqual({ t: "Web3 monitoring", d: "Track wallets in 3 steps." });
   });
+  it("rewrites phone-call and separate-computer claims, keeps the user's own computer", () => {
+    const d = base(); d.code = "nz"; d.lang = "en";
+    d.description = "Automate research, coding, calls, and workflows. Each bot gets its own cloud computer, answering calls 24/7.";
+    d.sub = "Bots keep working when your computer or phone is off.";
+    d.highlights = ["Computadora aislada en la nube 24/7", "Izolovani cloud računar 24/7"];
+    const out = cleanCountryData(d);
+    expect(out.description).not.toMatch(/answering calls|own cloud computer|, calls,/i);
+    expect(out.description).toContain("cloud workspace");
+    expect(out.sub).toBe(d.sub);
+    expect(out.highlights[0]).toContain("Espacio de trabajo en la nube");
+    expect(out.highlights[1]).not.toMatch(/računar/i);
+  });
+  it("treats the 000 stripper remnant as stale pricing, not a population figure", () => {
+    const d = base(); d.code = "ad"; d.lang = "ca";
+    d.steps = [{ t: "Comença", d: "Free to start, no card. 000." }];
+    d.sub = "Andorra has 500,000 visitors a year.";
+    const out = cleanCountryData(d);
+    expect(out.steps[0].d).toBe(pricingText("ca", "ad"));
+    expect(out.sub).toBe(d.sub);
+  });
   it("leaves clean copy untouched and falls back to English pricing", () => {
     const d = base(); d.lang = "xx";
     expect(cleanCountryData(d).faq[0].a).toBe("This.");
