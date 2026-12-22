@@ -2,7 +2,7 @@
 
 ## Current work (Dec 22, 2026)
 
-- Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click + funnel (browser, no SDK), Langfuse model/agent step traces from agentLoop, Sentry server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary. Activation (tokens/keys, Sentry/Future AGI card gates) in `docs/observability.md`. tsc clean, observability+keys+PageViewTracker tests 65/65. Not published yet.
+- Observability (Dec 22): unified layer in `src/lib/observability/` — Mixpanel site/click/rage/dead-click (browser, no SDK), Langfuse model/agent step metadata from agentLoop, Sentry browser/server errors, providers-down fan-out, `scripts/observability-digest.mjs` issue extraction. Metadata-only privacy boundary; initial page views de-duplicated and click labels never use visible row text. Funnel emitters, auth identify, and a Future AGI caller are not wired yet. The extracted package initially broke the visible Vercel build by removing the legacy `providerKey` export; a compatibility alias is included in the Dec 22 fix package. No Mixpanel/Langfuse/Sentry/Future AGI sink is live-verified until its token/DSN/keys are set on the dedicated live project and a real event/trace/error/eval is seen. Activation steps and card gates are in `docs/observability.md`.
 
 - Desktop reference design corrected after Hamza rejected the first
   implementation as ugly (Dec 22, 2026, local only, not published):

@@ -17,6 +17,7 @@ let queue: Queued[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 let distinctId: string | null = null;
 let started = false;
+let lastPageView: { path: string; at: number } | null = null;
 
 function token(): string {
   return (import.meta.env.VITE_MIXPANEL_TOKEN as string | undefined)?.trim() || "";
@@ -73,6 +74,13 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>)
     if (typeof window === "undefined" || optedOut()) return;
     const clean = sanitizeProps(props);
     const path = normalizePath(location.pathname);
+    // spaBoot and PageViewTracker can both report the initial route. Count
+    // one page view per path in a short window; later revisits still count.
+    if (event === OBS_EVENTS.pageView) {
+      const now = Date.now();
+      if (lastPageView?.path === path && now - lastPageView.at < 2000) return;
+      lastPageView = { path, at: now };
+    }
     // GTM mirror (GTM-NBZ77LRT already loaded in __root.tsx).
     const w = window as unknown as { dataLayer?: Record<string, unknown>[]; clarity?: (...a: unknown[]) => void };
     w.dataLayer?.push({ event: `ceyo_${event}`, path, ...clean });
@@ -125,10 +133,13 @@ export function initClickTracking() {
         const el = target?.closest?.("button,a,[role='button'],[data-track]") as HTMLElement | null;
         const path = normalizePath(location.pathname);
         if (el) {
+          // Never send visible text: bot/chat/profile names can appear in
+          // clickable rows. Explicit tracking ids and aria labels are the
+          // only labels allowed to leave the browser.
           const label =
             el.getAttribute("data-track") ||
             el.getAttribute("aria-label") ||
-            (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60);
+            el.tagName.toLowerCase();
           const href = el instanceof HTMLAnchorElement ? normalizePath(el.pathname) : undefined;
           track(OBS_EVENTS.click, { label, href, path });
           if (href && /\.(apk|exe|zip)$/i.test(el.getAttribute("href") || "")) {

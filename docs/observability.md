@@ -9,13 +9,13 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
 
 | Tool | Grant | State | Covers |
 |---|---|---|---|
-| Mixpanel | Accepted Dec 1, 2026, first year free up to 1B events; **data must flow within 90 days** (~Mar 1, 2027) or removal | Code ready, needs project token | Site, clicks, rage/dead clicks, funnel (signup → first task → payment) |
-| Sentry | $5,000/yr startup credit | Code ready (browser + server); activation is **card-gated** — needs Hamza's card approval | Errors, session replay (masked), issue extraction |
-| Langfuse | $2,000/12mo startup credit | Code ready, needs project keys (apply/claim) | Model/agent traces per step: provider, model, latency, status |
-| Future AGI | $1,000/mo × 6 accepted Dec 16 | Eval hook ready, **OFF until card approval** (house rule) | Sampled answer-quality evals |
-| GTM + Meta Pixel + Clarity | Already live in `src/routes/__root.tsx` | Mirrored events + Clarity tags added | Ads attribution, heatmaps/recordings |
+| Mixpanel | Accepted Dec 1, 2026, first year free up to 1B events; **data must flow within 90 days** (~Mar 1, 2027) or removal | Browser code ready, needs project token; funnel event names exist but signup/payment/first-task emitters are not wired yet | Site, clicks, rage/dead clicks; funnel after emitters are wired |
+| Sentry | $5,000 startup credit recorded as added Nov 30, 2026 | Browser + server code ready; DSN/project activation not verified, and records also list a card gate — verify in the account before entering any card | Errors, session replay (masked), issue extraction |
+| Langfuse | $2,000/12mo startup credit; coupon was in the approval email | Code ready, needs claimed project keys | Model/agent step metadata: provider, model, step, tool count, status (no latency/content yet) |
+| Future AGI | $1,000/mo × 6 accepted Dec 16 | Eval helper exists but has no caller; **OFF until card approval** (house rule) | Sampled answer-quality evals after wiring + approval |
+| GTM + Meta Pixel + Clarity | Scripts are in `src/routes/__root.tsx` | Mirrored events + Clarity tags in code; live receipt not re-verified in this review | Ads attribution, heatmaps/recordings |
 | Statsig | Listed accepted Dec 15, later records say **unconfirmed** | Not integrated until confirmed | Experiments/flags (later) |
-| PostHog / Amplitude | Not accepted (Amplitude = apply; PostHog emails were teammate invites) | Not integrated | — |
+| PostHog / Amplitude / Grafana / OpenTelemetry | No accepted grant or code in this package | **Not integrated** — do not report them as active | — |
 
 ## Wiring
 
@@ -23,14 +23,29 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
   ingestion (no SDK in bundle), click/rage/dead-click capture, page views
   from `PageViewTracker`, mirrors into GTM `dataLayer` (`ceyo_*` events)
   and Clarity custom tags. Respects DNT + `ceyo_analytics_consent=denied`.
+  Initial page views are de-duplicated; click labels use only
+  `data-track`/`aria-label`/element type, never visible row text.
+  `identify()` exists but is not called yet, so browser events remain
+  anonymous until auth wiring is added.
 - Server (`server.server.ts`): `traceAgentStep` fires from `agentLoop`
-  `noteProvider` (every model step), `reportProvidersDown` fans out to
-  Sentry + Langfuse + Mixpanel. `trackServerEvent` for server-truth funnel.
+  `noteProvider` when a provider response is accepted;
+  `reportProvidersDown` fans out to Sentry + Langfuse + Mixpanel.
+  `trackServerEvent` exists for server-truth funnel events, but signup,
+  payment and first-task call sites are not wired yet.
 - Issue extraction: `node scripts/observability-digest.mjs` prints top
   Sentry issues + Langfuse model/error summary (read-only, cron-safe).
+  Without credentials it prints explicit `not configured` lines.
 - Privacy: metadata only. `sanitizeProps` strips content/secrets/emails at
-  the boundary; Langfuse gets no prompt/reply unless owner sets
-  `LANGFUSE_CAPTURE_CONTENT=1` (not implemented as a sender — deliberate).
+  the boundary; Langfuse gets no prompt/reply. There is no content-capture
+  sender to enable accidentally.
+- Deployment check Dec 22, 2026: the observability zip was extracted on
+  GitHub main (`5013bd0`), but the visible Vercel project
+  `cosmic-momentum-compass` deployment for that commit ended `ERROR`
+  because the package removed the legacy `providerKey` export used by
+  `src/lib/voice/murfCore.server.ts` and
+  `src/lib/eval/futureAgiCore.server.ts`. A compatibility alias is now in
+  `providerKey.server.ts`; it still needs publishing and a Ready deployment
+  on the dedicated live project before any sink can be called active.
 
 ## Activation checklist (browser steps for the parent agent)
 
@@ -41,11 +56,13 @@ Code lives in `src/lib/observability/` (+ existing `src/lib/sentry.ts`,
 2. Langfuse: claim $2k startup credit, create project, keys → Supabase
    pool providers `langfuse_public` / `langfuse_secret` (env fallback
    `LANGFUSE_PUBLIC_KEY/SECRET_KEY`). Verify a trace after one chat.
-3. Sentry: activation needs Hamza's card approval first (do not enter a
-   card without it). Then DSN → `VITE_SENTRY_DSN` + `SENTRY_DSN`, verify a
-   test error + replay masking.
-4. Future AGI: same card gate; after approval set pool `futureagi` /
-   `futureagi_secret` + `future_agi_enabled=1`.
+3. Sentry: sign in and verify whether the recorded $5,000 credit/project
+   is already usable. If the account asks for a card, stop for Hamza's
+   explicit approval (do not enter a card without it). Then DSN →
+   `VITE_SENTRY_DSN` + `SENTRY_DSN`, verify a test error + replay masking.
+4. Future AGI: card gate is confirmed; after Hamza's approval, wire a
+   sampled caller first, then set pool `futureagi` / `futureagi_secret` +
+   `future_agi_enabled=1` and verify one eval result.
 5. Digest cron: weekly `observability-digest.mjs` with
    `SENTRY_AUTH_TOKEN/SENTRY_ORG/SENTRY_PROJECT` + Langfuse keys; report
    top issues to Hamza, fix root causes, never just silence.

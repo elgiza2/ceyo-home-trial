@@ -58,6 +58,51 @@ export async function getProviderKey(provider: KeyProvider, exclude: string[] = 
   return (await getProviderKeyChoice(provider, exclude))?.key ?? null;
 }
 
+/**
+ * Compatibility alias for older call sites still importing `providerKey`
+ * (for example the repo's voice/eval modules). Accepts either a canonical
+ * pool provider (`providerKey("murf")`) or an env-style name with an
+ * optional env fallback (`providerKey("murf_voice_id", "MURF_VOICE_ID")`).
+ * Keeping this export prevents an observability/key-pool package from
+ * breaking unrelated modules that have not migrated to getProviderKey.
+ */
+export async function providerKey(
+  provider: KeyProvider | string,
+  envName?: string,
+  exclude: string[] = [],
+): Promise<string | null> {
+  if (Object.prototype.hasOwnProperty.call(ENV, provider)) {
+    return getProviderKey(provider as KeyProvider, exclude);
+  }
+  const db = adminDb();
+  if (db) {
+    const { data, error } = await db
+      .from("provider_api_keys")
+      .select("api_key")
+      .eq("provider", provider)
+      .eq("status", "active")
+      .order("last_used_at", { ascending: true, nullsFirst: true })
+      .limit(10);
+    if (!error) {
+      const excluded = new Set(exclude.map((key) => key.trim()));
+      const row = (data ?? []).find(
+        (candidate) =>
+          typeof candidate.api_key === "string" &&
+          candidate.api_key.trim() &&
+          !excluded.has(candidate.api_key.trim()),
+      );
+      if (row?.api_key) return row.api_key.trim();
+    }
+  }
+  const envNames = [envName, provider.toUpperCase(), `${provider.toUpperCase()}_API_KEY`]
+    .filter((name): name is string => Boolean(name));
+  for (const name of [...new Set(envNames)]) {
+    const value = process.env[name]?.trim();
+    if (value && !exclude.includes(value)) return value;
+  }
+  return null;
+}
+
 /** The row id is a non-secret account binding; never persist key material in session rows. */
 export async function getProviderKeyChoice(provider: KeyProvider, exclude: string[] = [], preferredIds: string[] = []): Promise<{ id: string; key: string } | null> {
   const db = adminDb();

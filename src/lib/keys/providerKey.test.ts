@@ -4,7 +4,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from: () => {
   const chain = { select: () => chain, eq: (...args: unknown[]) => { fixture.eq(...args); return chain; }, order: () => chain, limit: async () => ({ data: fixture.rows }), update: (value: unknown) => { fixture.writes(value); return chain; }, maybeSingle: async () => ({ data: fixture.rows[0] ?? null }) };
   return chain;
 } }) }));
-import { getProviderKeyChoice, getProviderKeyById, invalidateProviderKeyCache } from "./providerKey.server";
+import { getProviderKeyChoice, getProviderKeyById, invalidateProviderKeyCache, providerKey } from "./providerKey.server";
 
 describe("Hyperbrowser key distribution", () => {
   beforeEach(() => {
@@ -34,5 +34,11 @@ describe("Hyperbrowser key distribution", () => {
     await getProviderKeyById("hyperbrowser", "a");
     expect(fixture.eq).toHaveBeenCalledWith("id", "a");
     expect(fixture.eq).toHaveBeenCalledWith("provider", "hyperbrowser");
+  });
+  it("keeps the legacy providerKey export for older voice/eval modules", async () => {
+    vi.stubEnv("MURF_VOICE_ID", "fixture-voice");
+    await expect(providerKey("murf")).resolves.toMatch(/^fixture-/);
+    fixture.rows = [];
+    await expect(providerKey("murf_voice_id", "MURF_VOICE_ID")).resolves.toBe("fixture-voice");
   });
 });

@@ -1136,7 +1136,8 @@ async function runLoopCore(
     ...(!resume && opts.contextCheckpoint?.summary ? [{ role: "system", content: `${CHECKPOINT_SUMMARY_PREFIX}\n${opts.contextCheckpoint.summary.slice(0, CHECKPOINT_SUMMARY_MAX_CHARS)}` }] : []),
     ...(resume ? resume.messages : history)];
   let lastProvider: ProviderInfo | undefined;
-  const noteProvider = (info: ProviderInfo) => { lastProvider = info; try { opts.onProvider?.(info); } catch { /* reporting only */ } void traceAgentStep({ conversationId: opts.conversationId, userId: opts.usageOwner, botId: opts.botId, provider: info.provider, model: info.model }); };
+  let traceStep = 0;
+  const noteProvider = (info: ProviderInfo) => { lastProvider = info; try { opts.onProvider?.(info); } catch { /* reporting only */ } traceStep += 1; void traceAgentStep({ conversationId: opts.conversationId, userId: opts.usageOwner, botId: opts.botId, provider: info.provider, model: info.model, step: traceStep, toolCount: allTools.length, status: "ok" }); };
   // Step texts that preceded tool calls are progress notes: shown live,
   // never glued into the saved final answer (Phase 1).
   const progressTexts: string[] = [];
