@@ -19,9 +19,9 @@
  * spawn background work at all.
  */
 
-export type ReplyLang = "ar" | "en" | "es" | "fr" | "de" | "pt" | "other";
+export type ReplyLang = "ar" | "en" | "es" | "fr" | "de" | "pt" | "hi" | "other";
 
-const STOPWORDS: Record<Exclude<ReplyLang, "ar" | "other">, string[]> = {
+const STOPWORDS: Record<Exclude<ReplyLang, "ar" | "hi" | "other">, string[]> = {
   en: ["the", "you", "your", "and", "with", "for", "this", "that", "here", "need", "anything", "help", "whenever", "ready"],
   es: ["que", "la", "el", "una", "para", "con", "quieres", "necesitas", "llamada", "parece", "muy", "escríbeme", "ayudo", "terminaste"],
   fr: ["je", "tu", "vous", "avec", "pour", "dans", "merci", "bonjour", "besoin", "aide"],
@@ -41,14 +41,16 @@ function proseOf(text: string): string {
 
 export function detectReplyLanguage(text: string): ReplyLang {
   const prose = proseOf(text);
-  const arabic = (prose.match(/\p{Script=Arabic}/gu) || []).length;
+  const arabic = (prose.match(/\p{Script=Arabic}/gu) || []).length;  
+   const devanagari = (prose.match(/\p{Script=Devanagari}/gu) || []).length;
   const latin = (prose.match(/[a-zà-ÿ]/gi) || []).length;
-  if (arabic >= 4 && arabic >= latin) return "ar";
-  if (latin < 8) return arabic > 0 ? "ar" : "other";
+  if (arabic >= 4 && arabic >= latin && arabic >= devanagari) return "ar";
+      if (devanagari >= 4 && devanagari >= latin) return "hi";
+  if (latin < 8) return arabic > 0 ? "ar" : devanagari > 0 ? "hi" : "other";
   const words = new Set(prose.toLowerCase().match(/[a-zà-ÿ']+/g) || []);
   let best: ReplyLang = "en";
   let bestScore = 0;
-  for (const [lang, stops] of Object.entries(STOPWORDS) as Array<[Exclude<ReplyLang, "ar" | "other">, string[]]>) {
+  for (const [lang, stops] of Object.entries(STOPWORDS) as Array<[Exclude<ReplyLang, "ar" | "hi" | "other">, string[]]>) {
     const score = stops.filter((w) => words.has(w)).length;
     if (score > bestScore) { bestScore = score; best = lang; }
   }
