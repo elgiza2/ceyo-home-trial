@@ -110,7 +110,9 @@ export async function loadChatTurnContext(
   // Memory ranking and voice guidance follow the message being answered,
   // not a newer message still queued behind it.
   const memory = await loadMemories(db, { userId, botId: conv.bot_id, query: triggerUser?.content || "" });
-  if (memory.error) throw new MemoryUnavailableError(memory.error);
+  // Fail-soft, as loadMemories itself promises: a memory-table/RLS hiccup
+  // must not kill every reply in every chat. Answer without saved context.
+  if (memory.error) console.warn("[chat] memory unavailable; continuing without saved context:", memory.error);
   const isRecording = (triggerUser?.metadata as Record<string, unknown> | null)?.voiceOrigin === "recording";
   const voiceGuidance = isRecording ? "\nThe user sent a voice recording. Your reply will normally be delivered as a voice message. Speak naturally, clearly and concisely in their language, like a friendly conversational voice note. Avoid markdown or lists unless the answer needs code, exact data or links. Never claim to be human." : "";
   const skillGuidance = customSkills?.length ? `\nCustom skills the owner taught you (follow one when its "when to use" matches the request):\n${customSkills.map((k: { name: string; description: string; instructions: string }) => `- ${k.name}: when to use: ${k.description}\n  instructions: ${k.instructions.slice(0, 1000)}`).join("\n")}` : "";

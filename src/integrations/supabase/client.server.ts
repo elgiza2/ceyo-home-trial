@@ -30,7 +30,11 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 function createSupabaseAdminClient() {
-  const SUPABASE_URL = (process.env['SUPABASE_URL'] || process.env['CEYO_SUPABASE_URL']);
+  // The project URL is a public value shipped in the browser bundle; only
+  // the service-role key is a secret. Falling back to the public URL means
+  // a host that set just the key still works (live Dec 23: neither was set
+  // and chargeUsage threw before any model step).
+  const SUPABASE_URL = (process.env['SUPABASE_URL'] || process.env['CEYO_SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'] || 'https://kcrssdgsefhpzoidlhhm.supabase.co');
   const SUPABASE_SERVICE_ROLE_KEY = (process.env['SUPABASE_SERVICE_ROLE_KEY'] || process.env['CEYO_SERVICE_ROLE_KEY']);
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {

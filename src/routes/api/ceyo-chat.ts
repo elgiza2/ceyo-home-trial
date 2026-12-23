@@ -22,7 +22,8 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     const input = z.object({ conversationId: z.string().uuid(), timeZone: z.string().max(64).optional(), messageId: z.string().uuid().optional(), retry: z.boolean().optional() }).safeParse(await request.json().catch(() => null));
     if (!input.success) return new Response("Invalid conversation", { status: 400 });
     const { db, userId, appMetadata } = auth;
-    const { data: conv } = await db.from("conversations").select("id,bot_id,group_id").eq("id", input.data.conversationId).eq("user_id", userId).maybeSingle();
+    const { data: conv, error: convError } = await db.from("conversations").select("id,bot_id,group_id").eq("id", input.data.conversationId).eq("user_id", userId).maybeSingle();
+    if (convError) { console.error("[ceyo-chat] conversation load failed:", chatDiag(convError)); return chatFailure("I couldn't load this conversation just now. Your message is saved; please try again in a moment.", "context_unavailable"); }
     if (!conv) return new Response("Not found", { status: 404 });
     let status: import("@/lib/ceyo/usage.server").UsageStatus;
     try { status = await (await import("@/lib/ceyo/usage.server")).getUsageStatus(db, userId); }
@@ -34,7 +35,11 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       ctx = await loadChatTurnContext(db, { userId, conv, timeZone: input.data.timeZone, triggerMessageId: input.data.messageId });
     } catch (error) {
       if (error instanceof MemoryUnavailableError) { console.error("[ceyo-chat] memory load failed:", chatDiag(error)); return chatFailure("I couldn't load my saved memory just now. Your message is saved; please try again in a moment.", "memory_unavailable"); }
-      throw error;
+      // A pre-stream throw used to escape as a bare 500: the client then
+      // waited 120s for a saved reply that could never exist and showed
+      // the generic "Something went wrong". Fail as a named chat event.
+      console.error("[ceyo-chat] context load failed:", chatDiag(error));
+      return chatFailure("I couldn't prepare this reply just now. Your message is saved; please try again in a moment.", "context_unavailable");
     }
     const { bot, cursor, contextCheckpoint, primary, latestUser, system } = ctx;
     // Bind this request to ONE user message. A reconnect/second tab/

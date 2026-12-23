@@ -299,15 +299,23 @@ function rowKey(r: PoolRow, base: Partial<CerebrasKey>): CerebrasKey | null {
  * every model step; a single round trip plus the short in-process cache
  * below keeps pool lookup off the reply's critical path.
  */
+let poolUnreachableLogged = false;
 async function fetchPoolRows(supabase: SupabaseClient | null): Promise<PoolRow[]> {
-  if (!supabase) return [];
+  if (!supabase) {
+    // Live Dec 23: the deployment had no service-role env, the pool read
+    // silently returned [] and every chat died as "all providers down".
+    // Name the missing bootstrap once in logs (never a value).
+    if (!poolUnreachableLogged) { poolUnreachableLogged = true; console.error("[keys] provider pool unreachable: SUPABASE_SERVICE_ROLE_KEY/CEYO_SERVICE_ROLE_KEY missing in server env"); }
+    return [];
+  }
   const names = [...new Set(["coarena", "cerebras", ...allCompatProviders().map((p) => p.name)])];
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("provider_api_keys")
     .select("id,api_key,provider,cooldown_until,failure_count,last_used_at")
     .in("provider", names)
     .eq("status", "active")
     .order("last_used_at", { ascending: true, nullsFirst: true });
+  if (error) console.error("[keys] provider pool query failed:", error.message);
   return (data ?? []) as PoolRow[];
 }
 
