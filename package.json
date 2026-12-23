@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@anam-ai/js-sdk": "^4.29.1",
+    "@tonconnect/ui": "^2.4.1",
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8",
     "@capacitor/browser": "^8",
