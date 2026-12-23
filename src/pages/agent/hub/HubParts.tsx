@@ -19,23 +19,46 @@ export function useGroupAvatar(id: string) {
   return v;
 }
 
-/** Distinct silhouettes for the four drawn bots — no background disc,
- *  each shape is its own character (cloud / heart / ghost / bolt). */
-const SHAPE_PATHS: Record<string, string> = {
-  cloud: "M32 14c2-6 8-10 14-9 7 1 12 7 12 13 6 1 10 6 9 12-1 7-7 11-14 11H22c-7 0-13-5-13-12 0-6 5-11 11-12 2-4 7-6 12-3z",
-  heart: "M32 56C14 42 8 32 8 22 8 13 14 7 22 7c5 0 8 3 10 6 2-3 5-6 10-6 8 0 14 6 14 15 0 10-6 20-24 34z",
-  ghost: "M32 5c12 0 21 9 21 22v30l-7-6-7 6-7-6-7 6-7-6-7 6V27C11 14 20 5 32 5z",
-  bolt: "M38 3 14 38h14l-6 23L48 25H33z",
-};
-
-export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; size: number }) {
-  const dark = hex.toLowerCase() === "#151515";
-  const eye = dark ? "#ffffff" : "#151515";
+/** Landing-page robots drawn as SVG (lavender + aurora), replicating the
+ *  landing CSS characters in ceyo-landing.html (.cc-lav-body/.cc-aurora-body);
+ *  the Ceyo red/black robots render from their brand images instead. */
+export function BotShapeSvg({ shape, size }: { shape: string; hex: string; size: number }) {
+  if (shape === "landing-aurora") {
+    return (
+      <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="cc-aurora" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor="#f6f0ff" />
+            <stop offset="52%" stopColor="#e3c8ff" /><stop offset="74%" stopColor="#9a6bff" />
+            <stop offset="92%" stopColor="#4f7cff" /><stop offset="100%" stopColor="#3b6bff" />
+          </linearGradient>
+          <clipPath id="cc-aurora-clip"><circle cx="32" cy="32" r="30" /></clipPath>
+        </defs>
+        <g clipPath="url(#cc-aurora-clip)">
+          <circle cx="32" cy="32" r="30" fill="url(#cc-aurora)" />
+          <ellipse cx="14" cy="50" rx="22" ry="16" fill="#8a3fff" opacity="0.55" />
+          <ellipse cx="36" cy="56" rx="28" ry="15" fill="#265cff" opacity="0.6" />
+          <ellipse cx="52" cy="14" rx="15" ry="12" fill="#ffa67a" opacity="0.55" />
+        </g>
+        <ellipse cx="26.4" cy="29.4" rx="2.7" ry="5" fill="#17142b" />
+        <ellipse cx="37.6" cy="29.4" rx="2.7" ry="5" fill="#17142b" />
+      </svg>
+    );
+  }
+  // landing-lavender (default drawn robot)
   return (
     <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d={SHAPE_PATHS[shape] || SHAPE_PATHS.cloud} fill={hex} />
-      <ellipse cx="25" cy="30" rx="3" ry="5" fill={eye} />
-      <ellipse cx="39" cy="30" rx="3" ry="5" fill={eye} />
+      <defs>
+        <radialGradient id="cc-lav" cx="35%" cy="28%" r="80%">
+          <stop offset="0%" stopColor="#f3e8ff" /><stop offset="45%" stopColor="#d9bfff" />
+          <stop offset="78%" stopColor="#b388ff" /><stop offset="100%" stopColor="#9668e8" />
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="url(#cc-lav)" />
+      <ellipse cx="20" cy="31" rx="5" ry="3.8" fill="#ff9696" opacity="0.7" />
+      <ellipse cx="44" cy="28.6" rx="5" ry="3.8" fill="#ff9696" opacity="0.7" />
+      <ellipse cx="27.8" cy="25.3" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 27.8 25.3)" />
+      <ellipse cx="38.4" cy="23.1" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 38.4 23.1)" />
     </svg>
   );
 }

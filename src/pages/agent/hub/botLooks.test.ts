@@ -8,10 +8,10 @@ describe("bot looks", () => {
     expect(new Set(BOT_SHAPES.map((s) => s.id)).size).toBe(BOT_SHAPES.length);
     const images = BOT_SHAPES.map((s) => s.image).filter(Boolean);
     expect(new Set(images).size).toBe(images.length);
-    expect(BOT_SHAPES.slice(0, 4).map((s) => s.id)).toEqual(["cloud", "heart", "ghost", "bolt"]);
+    expect(BOT_SHAPES.slice(0, 4).map((s) => s.id)).toEqual(["landing-lavender", "landing-ceyo", "landing-aurora", "landing-ceyo-black"]);
   });
   it("saved server look wins and colour normalizes to palette", () => {
-    expect(lookFor({ id: "x", name: "X", look: { shape: "heart", hex: "#00ff00" } })).toEqual({ shape: "heart", hex: "#14c96b" });
+    expect(lookFor({ id: "x", name: "X", look: { shape: "heart", hex: "#00ff00" } })).toEqual({ shape: "landing-ceyo", hex: "#14c96b" });
     expect(normalizeBotHex("#ec4899")).toBe("#ec4899");
   });
   it("defaults distribute distinct characters and palette colours", () => {

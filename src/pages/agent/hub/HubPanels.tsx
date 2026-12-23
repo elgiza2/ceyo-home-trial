@@ -86,7 +86,7 @@ export function AgentForm({
   onSubmit: (value: AgentFormValue) => void;
   onCancel: () => void;
 }) {
-  const start = initial ? lookFor(initial) : { shape: "cloud", hex: "#ffffff" };
+  const start = initial ? lookFor(initial) : { shape: "landing-ceyo", hex: "#ffffff" };
   const [name, setName] = useState(initial?.name || "");
   const [shape, setShape] = useState(start.shape);
   const [hex, setHex] = useState(start.hex);
