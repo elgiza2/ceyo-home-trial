@@ -1,0 +1,35 @@
+name: Extract ceyo-profile-nav-dec23
+on:
+  push:
+    branches: [main]
+    paths: ["ceyo-profile-nav-dec23.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract zip onto main
+        run: |
+          if [ ! -f ceyo-profile-nav-dec23.zip ]; then echo "zip already extracted"; exit 0; fi
+          unzip -o ceyo-profile-nav-dec23.zip
+          rm ceyo-profile-nav-dec23.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract ceyo-profile-nav-dec23" || exit 0
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main; then
+              git push origin HEAD:main && break
+            else
+              git rebase --abort || true
+              git fetch origin main
+              if ! git cat-file -e origin/main:ceyo-profile-nav-dec23.zip 2>/dev/null; then echo "already extracted on main"; exit 0; fi
+            fi
+            sleep 5
+          done
