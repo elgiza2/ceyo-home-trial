@@ -11,8 +11,10 @@
   --bp-line: rgba(255, 255, 255, 0.08);
   --bp-pink: #ec4899;
   position: relative;
-  display: flex;
-  flex-direction: column;
+  /* Block, not flex column: a sticky child of a fixed-height flex scroll
+     container stops sticking after one viewport, so the header/tabs
+     vanished on every long tab (Identity, Scheduled, ...). */
+  display: block;
   height: 100dvh;
   overflow-y: auto;
   scrollbar-width: none;
@@ -320,3 +322,23 @@ html[data-theme="light"] .bp-danger { color: #c81e1e !important; }
 
 /* Nav tabs stay visible while long panels (Scheduled/Identity) scroll. */
 .bp-tabs{position:sticky;top:calc(max(14px, env(safe-area-inset-top)) + 48px);z-index:19;background:var(--bp-bg);padding-top:8px;padding-bottom:8px}
+
+/* SOUL / MEMORY cards: clean animated wavy background (owner Dec 23).
+   Layered soft radial waves drift slowly; text stays readable. */
+.bp-id-card{position:relative;overflow:hidden;isolation:isolate}
+.bp-id-card::before,.bp-id-card::after{
+  content:"";position:absolute;inset:-60%;z-index:-1;border-radius:50%;
+  background:
+    radial-gradient(closest-side,rgba(255,255,255,.28),transparent 70%) 20% 30%/55% 55% no-repeat,
+    radial-gradient(closest-side,rgba(255,255,255,.16),transparent 70%) 80% 75%/60% 60% no-repeat,
+    radial-gradient(closest-side,rgba(0,0,0,.14),transparent 70%) 65% 15%/50% 50% no-repeat;
+  animation:bpWave 9s ease-in-out infinite alternate;
+}
+.bp-id-card::after{animation-duration:13s;animation-direction:alternate-reverse;opacity:.7}
+.bp-id-card[data-kind="memory"]::before,.bp-id-card[data-kind="memory"]::after{animation-delay:-4s}
+@keyframes bpWave{
+  0%{transform:translate(-4%,-2%) rotate(0deg) scale(1)}
+  50%{transform:translate(3%,4%) rotate(8deg) scale(1.08)}
+  100%{transform:translate(-2%,6%) rotate(-6deg) scale(1.04)}
+}
+@media(prefers-reduced-motion:reduce){.bp-id-card::before,.bp-id-card::after{animation:none}}

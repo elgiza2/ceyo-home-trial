@@ -8,7 +8,7 @@
  * empty tabs say so honestly. Share carries name + public description
  * only — never instructions or memory. Arabic/English with RTL/LTR.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Copy,
   Pause, Pencil, Play, Share2, X,
@@ -74,6 +74,15 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const [notify, setNotify] = useState(() => {
     try { return localStorage.getItem(`ceyo_bot_notify:${agent.id}`) !== "0"; } catch { return true; }
   });
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // Keep the active tab visible inside the horizontally scrolling tab bar
+  // (Identity is last and was off-screen, so navigation looked gone).
+  useEffect(() => {
+    const bar = tabsRef.current;
+    const active = bar?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!bar || !active) return;
+    bar.scrollTo?.({ left: active.offsetLeft - (bar.clientWidth - active.clientWidth) / 2, behavior: "smooth" });
+  }, [tab, sub]);
   const data = props.data !== undefined ? props.data : loaded;
   const loading = data === null;
 
@@ -393,7 +402,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
         </div>
       ) : (
         <>
-          <div className="bp-tabs" role="tablist" aria-label={L("Bot profile sections", "أقسام ملف البوت")} onKeyDown={onTabKey}>
+          <div ref={tabsRef} className="bp-tabs" role="tablist" aria-label={L("Bot profile sections", "أقسام ملف البوت")} onKeyDown={onTabKey}>
             {PROFILE_TABS.map((t) => {
               return (
                 <button key={t} id={`bp-tab-${t}`} type="button" role="tab"

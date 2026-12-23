@@ -493,12 +493,12 @@ html[data-ceyo-surface="bot"] .agent-hub.ceyo-page{--ceyo-page-bg:#1c1c1e;--ceyo
 .cx-sheet-group button:active{background:rgba(255,255,255,.05)}
 
 /* ===== Profile / sub pages ===== */
-.cx-sub{position:relative;display:flex;flex-direction:column;height:100dvh;overflow-y:auto;background:#000000;color:#fff;scrollbar-width:none}
+.cx-sub{position:relative;display:block;height:100dvh;overflow-y:auto;background:#000000;color:#fff;scrollbar-width:none}
 .cx-sub-head{position:sticky;top:0;z-index:20;display:flex;min-height:72px;align-items:center;padding:max(14px,env(safe-area-inset-top)) 16px 8px;background:#000000}
 .cx-sub-head h1{position:absolute;inset-inline:80px;margin:0;font-size:17px;font-weight:500;text-align:center;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cx-sub-right{position:relative;margin-inline-start:auto}
 .cx-sub-right .cx-pop-down{top:52px;inset-inline-end:0}
-.cx-sub-empty{margin:auto;max-width:340px;padding:0 24px 80px;color:#8e8e90;font-size:15px;line-height:1.5;text-align:center}
+.cx-sub-empty{margin:32dvh auto 0;max-width:340px;padding:0 24px 80px;color:#8e8e90;font-size:15px;line-height:1.5;text-align:center}
 .cx-profile,.cx-edit{display:flex;flex-direction:column;align-items:center;padding:8px 24px 40px}
 .cx-profile-avatar{display:grid;min-height:110px;place-items:center;margin:6px 0 14px;border:0;background:transparent}
 .cx-profile-group{transform:scale(1.15)}
