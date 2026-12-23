@@ -58,7 +58,7 @@ function bridgePurchase(payload: Record<string, unknown>): Promise<string> {
 const capacitorNative = () =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 
-export async function purchasePlay(productId: string, accountId: string, offerId = "first-two-months"): Promise<string> {
+export async function purchasePlay(productId: string, accountId: string, offerId = "first-month-1usd"): Promise<string> {
   if (bridge()?.purchase) return bridgePurchase({ productId, accountId, offerId });
   if (!capacitorNative()) throw new Error(FRIENDLY);
   const result = await billing.purchase({ productId, accountId, offerId });

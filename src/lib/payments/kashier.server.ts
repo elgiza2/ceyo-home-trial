@@ -2,7 +2,7 @@
 import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
-import { egyptPriceOf, priceOf } from "./plans";
+import { egyptPriceOf, FIRST_MONTH_USD, priceOf } from "./plans";
 import { OBS_EVENTS } from "@/lib/observability/events";
 import { captureServerError, trackServerEvent } from "@/lib/observability/server.server";
 
@@ -17,9 +17,15 @@ export function trackPaymentCompleted(order: { id: string; user_id?: string; tie
   }, fetch, `payment:${order.id}`);
 }
 
-export async function subscriptionDiscount(userId: string, interval: string): Promise<number> {
-  const { data, error } = await db().rpc("subscription_discount", { p_user: userId, p_interval: interval });
-  if (error || ![0, 50].includes(data)) throw new PaymentsUnavailable("Subscription offer could not be verified");
+/** $1 first-month eligibility, decided in the database (monthly only, no
+ * prior paid subscription order). Fails closed: if the intro SQL
+ * (docs/sql/20261223-first-month-1usd.sql) is not applied yet, checkout
+ * stops with PaymentsUnavailable instead of silently charging the old
+ * 50% price or the full price under $1 copy. */
+export async function subscriptionIntroEligible(userId: string, interval: string): Promise<boolean> {
+  if (interval !== "monthly") return false;
+  const { data, error } = await db().rpc("subscription_intro_eligible", { p_user: userId, p_interval: interval });
+  if (error || typeof data !== "boolean") throw new PaymentsUnavailable("Subscription offer could not be verified");
   return data;
 }
 
@@ -127,11 +133,16 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   // else on Kashier pays the USD price converted at the live rate.
   const egypt = country.toUpperCase() === "EG" ? egyptPriceOf(tier, interval) : null;
   const fullAmount = egypt ?? await usdToEgp(usd);
+  // $1 first month: charged as its EGP equivalent at the live rate (Egypt
+  // included — the fixed EGP 350/1,050/2,100 prices are the regular price
+  // from month two). The RPC re-checks eligibility atomically and only
+  // uses this amount for an eligible first monthly order.
+  const introAmount = interval === "monthly" && !gift ? await usdToEgp(FIRST_MONTH_USD) : fullAmount;
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
   const { data: orderData, error } = gift
     ? await db().rpc("create_gift_card_order", { p_user: userId, p_order: requestedOrderId, p_code: newGiftCode(), p_tier: tier, p_interval: interval, p_amount: fullAmount, p_currency: currency, p_usd: usd, p_provider: "kashier", p_method: method }).then((result: { data: unknown; error: { message: string } | null }) => ({ ...result, data: result.data ? { id: requestedOrderId, amount: fullAmount, discount_percent: 0 } : null }))
-    : await db().rpc("create_kashier_promotional_order", { p_user: userId, p_order: requestedOrderId, p_tier: tier, p_interval: interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: method });
+    : await db().rpc("create_kashier_intro_order", { p_user: userId, p_order: requestedOrderId, p_tier: tier, p_interval: interval, p_full_usd: usd, p_full_egp: fullAmount, p_intro_egp: introAmount, p_method: method, p_country: country.toUpperCase() });
   if (error) throw new Error(error.message);
   const order = Array.isArray(orderData) ? orderData[0] : orderData;
   if (!order) throw new Error("Order could not be created");
@@ -299,17 +310,24 @@ export async function chargeDueCards(origin: string) {
       continue;
     }
     // A subscriber who bought at Egypt's fixed local price renews at that
-    // same price, never at the FX-converted USD amount. Their last paid
-    // order proves it: amount / (1 - discount) equals the Egypt price.
+    // same price, never at the FX-converted USD amount. The $1 first month
+    // is the same EGP equivalent everywhere, so its amount alone cannot
+    // prove Egypt — the order's billing_country does. Legacy orders (50%
+    // era, no country) fall back to amount / (1 - discount) = Egypt price.
     const egypt = egyptPriceOf(row.tier, row.interval);
     let fullAmount = await usdToEgp(usd);
+    let billingCountry = "";
     if (egypt !== null) {
-      const { data: last } = await db().from("payment_orders").select("amount,discount_percent").eq("user_id", row.user_id).eq("status", "paid").eq("tier", row.tier).eq("interval", row.interval).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      const lastFull = last ? Math.round(Number(last.amount) * 100 / (100 - Number(last.discount_percent || 0))) : null;
-      if (lastFull === egypt) fullAmount = egypt;
+      const { data: last } = await db().from("payment_orders").select("amount,discount_percent,billing_country").eq("user_id", row.user_id).eq("status", "paid").eq("tier", row.tier).eq("interval", row.interval).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      billingCountry = typeof last?.billing_country === "string" ? last.billing_country : "";
+      const lastFull = last && Number(last.discount_percent || 0) < 90
+        ? Math.round(Number(last.amount) * 100 / (100 - Number(last.discount_percent || 0))) : null;
+      if (billingCountry === "EG" || lastFull === egypt) { fullAmount = egypt; billingCountry = "EG"; }
     }
     const currency = "EGP";
-    const ins = await db().rpc("create_kashier_promotional_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: "card_renewal" });
+    // Renewals go through the same atomic order RPC: a prior paid month
+    // makes the account ineligible, so the regular price is charged.
+    const ins = await db().rpc("create_kashier_intro_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_intro_egp: await usdToEgp(FIRST_MONTH_USD), p_method: "card_renewal", p_country: billingCountry });
     const order = Array.isArray(ins.data) ? ins.data[0] : ins.data;
     if (ins.error || !order) {
       await db().rpc("finish_card_charge", { p_user: row.user_id, p_ok: false, p_error: "Order could not be created" });

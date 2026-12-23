@@ -143,7 +143,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planes para tu próximo proyecto",
-   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los usuarios nuevos elegibles pueden probar Plus gratis durante 7 días, sin tarjeta. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras.",
+   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los usuarios nuevos elegibles pueden probar Plus gratis durante 7 días, sin tarjeta. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras. Tu primer mes pagado cuesta $1 en cualquier plan mensual, luego el precio regular desde el segundo mes.",
    "featPlus": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
    "featPro": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
    "featUltra": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes · Mayor límite de uso diario",
@@ -345,7 +345,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Тарифы для вашего следующего проекта",
-   "plansBody": "Начните бесплатно с одним ботом, без карты. Новые пользователи, которым это доступно, могут попробовать Plus бесплатно 7 дней, без карты. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время.",
+   "plansBody": "Начните бесплатно с одним ботом, без карты. Новые пользователи, которым это доступно, могут попробовать Plus бесплатно 7 дней, без карты. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время. Первый платный месяц — $1 на любом месячном тарифе, далее обычная цена со второго месяца.",
    "featPlus": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
    "featPro": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
    "featUltra": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц · Выше дневной лимит использования",
@@ -547,7 +547,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planos para o seu próximo projeto",
-   "plansBody": "Comece grátis com um robô, sem cartão. Novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser.",
+   "plansBody": "Comece grátis com um robô, sem cartão. Novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser. Seu primeiro mês pago custa US$ 1 em qualquer plano mensal, depois o preço regular a partir do segundo mês.",
    "featPlus": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
    "featPro": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
    "featUltra": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês · Limite de uso diário maior",
@@ -749,7 +749,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Forfaits pour votre prochain projet",
-   "plansBody": "Commencez gratuitement avec un bot, sans carte. Les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment.",
+   "plansBody": "Commencez gratuitement avec un bot, sans carte. Les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment. Votre premier mois payant est à 1 $ sur tout forfait mensuel, puis le prix régulier dès le deuxième mois.",
    "featPlus": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
    "featPro": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
    "featUltra": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois · Limite d'utilisation quotidienne plus élevée",
@@ -951,7 +951,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "为你的下一个项目选择套餐",
-   "plansBody": "免费开始使用一个机器人，无需银行卡。符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。",
+   "plansBody": "免费开始使用一个机器人，无需银行卡。符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。任何月度套餐的首个付费月均为 1 美元，之后从第二个月起按常规价格收费。",
    "featPlus": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
    "featPro": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
    "featUltra": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间 · 每日使用额度更高",
@@ -1153,7 +1153,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "आपके अगले प्रोजेक्ट के लिए प्लान",
-   "plansBody": "एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पात्र नए उपयोगकर्ता Plus को 7 दिन मुफ़्त आज़मा सकते हैं, बिना कार्ड। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें।",
+   "plansBody": "एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पात्र नए उपयोगकर्ता Plus को 7 दिन मुफ़्त आज़मा सकते हैं, बिना कार्ड। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें। किसी भी मासिक प्लान का पहला पेड महीना $1 है, फिर दूसरे महीने से नियमित कीमत।",
    "featPlus": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
    "featPro": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
    "featUltra": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट · रोज़ की उपयोग सीमा ज़्यादा",
@@ -1355,7 +1355,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Bir sonraki projen için planlar",
-   "plansBody": "Bir botla ücretsiz başla, kart gerekmez. Uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz, kart olmadan deneyebilir. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et.",
+   "plansBody": "Bir botla ücretsiz başla, kart gerekmez. Uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz, kart olmadan deneyebilir. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et. Herhangi bir aylık planda ilk ücretli ay $1, ikinci aydan itibaren normal fiyat.",
    "featPlus": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
    "featPro": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
    "featUltra": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası · Daha yüksek günlük kullanım sınırı",
@@ -1557,7 +1557,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Preispakete für dein nächstes Projekt",
-   "plansBody": "Starte kostenlos mit einem Bot, ohne Karte. Berechtigte neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar.",
+   "plansBody": "Starte kostenlos mit einem Bot, ohne Karte. Berechtigte neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar. Dein erster bezahlter Monat kostet bei jedem Monatstarif $1, danach gilt ab dem zweiten Monat der reguläre Preis.",
    "featPlus": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
    "featPro": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
    "featUltra": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat · Höheres tägliches Nutzungslimit",

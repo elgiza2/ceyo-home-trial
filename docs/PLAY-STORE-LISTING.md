@@ -53,18 +53,19 @@ Support: support@ceyo.si
 
 Create and activate these four products in Play Console after the first bundle upload. Google Play sets final country prices/taxes. Do not offer Pro/Ultra yearly: the app does not sell those combinations.
 
-## عرض أول شهر — 50٪ فقط
+## عرض أول شهر — 1 دولار فقط
 للمشترك الذي لم يسبق له امتلاك أي اشتراك في التطبيق، على الباقات الشهرية فقط:
 | الاشتراك | أول شهر بالدولار المرجعي | الشهر الثاني وما بعده |
 |---|---|---|
-| Plus | 10 | 20 كل شهر |
-| Pro | 30 | 60 كل شهر |
-| Ultra | 60 | 120 كل شهر |
+| Plus | 1 | 20 كل شهر |
+| Pro | 1 | 60 كل شهر |
+| Ultra | 1 | 120 كل شهر |
 
 - النوع: اشتراك auto-renewing، وليس منتجًا لمرة واحدة.
 - Base plan: monthly، مدة P1M.
-- Offer ID: first-month-half؛ الأهلية New customer acquisition → Never had any subscription in this app.
-- مرحلة عرض واحدة: P1M، recurrenceCount=1، خصم نسبي 50٪. بعدها Google Play يرجع تلقائيًا لسعر الباقة المتكرر الكامل.
+- Offer ID: first-month-1usd؛ الأهلية New customer acquisition → Never had any subscription in this app.
+- مرحلة عرض واحدة: P1M، recurrenceCount=1، خصم نسبي يوصل السعر المرجعي بالدولار إلى 1 دولار (Plus ‏95٪، Pro ‏98.33٪، Ultra ‏99.17٪)؛ الأسعار المحلية يحددها Google Play وتظهر في شاشته قبل الشراء. بعدها Google Play يرجع تلقائيًا لسعر الباقة المتكرر الكامل.
+- العروض القديمة first-month-half وfirst-two-months لازم تتعطل في Play Console قبل تفعيل العرض الجديد، عشان التطبيق ما يبيعش الشروط القديمة. المشتركون الحاليون يحتفظون بشروطهم المقبولة.
 - السنوي Plus يبقى 199 دولارًا سنويًا؛ لا خصم أول شهر عليه. شاشة Google Play تعرض السعر المحلي والضرائب والأهلية قبل التأكيد.
 - لم تُنشأ المنتجات داخل Play Console بعد؛ لا توجد صلاحية حساب خدمة مُهيأة هنا.
 

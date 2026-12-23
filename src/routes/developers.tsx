@@ -20,7 +20,7 @@ export function DevelopersPage(){
  useEffect(()=>{load()},[user?.id]);
  const loadPlan=async()=>{if(!user){setCurrentPlan(null);return}const p=await getActiveSubscriptionPlan(user.id).catch(()=>null);
   // A free-trial Plus row resolves as paid, but the trial user must still
-  // be able to buy Plus (50% first month) instead of a disabled
+  // be able to buy Plus ($1 first month) instead of a disabled
   // "Current plan" button. Fail-soft: any read error keeps the plan.
   let trialing=false;
   try{const{data}=await supabase.from("subscriptions").select("provider,current_period_end").eq("user_id",user.id);

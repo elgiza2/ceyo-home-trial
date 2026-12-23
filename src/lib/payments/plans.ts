@@ -25,11 +25,34 @@ export function egyptPriceOf(tier: string, interval: string): number | null {
 }
 
 /** 7-day free Plus trial, web-only in v1, with no card linking at any point during
- * the trial. Full Plus limits apply; converting uses the existing first-month
- * promotion below (50% off $20 = $10 on Kashier), never a second discount. */
+ * the trial. Full Plus limits apply; converting uses the first-month offer
+ * below, never a second discount. */
 export const TRIAL_DAYS = 7;
 export const TRIAL_TIER: Tier = "plus";
-export const TRIAL_DISCOUNT_PERCENT = 50;
+
+/** First paid month offer (owner, Dec 23 2026): the first monthly paid
+ * subscription month costs $1 on every tier, then the regular monthly price
+ * ($20/$60/$120; Egypt EGP 350/1,050/2,100) from month two. One per account:
+ * eligibility is decided atomically in the database (no prior paid
+ * subscription order; gifts and the legacy trial card check do not consume
+ * it). Yearly plans, gift cards and renewals are never discounted. Web
+ * checkout charges the EGP equivalent of $1 through Kashier, shown before
+ * payment; the regular price is always shown next to it. */
+export const FIRST_MONTH_USD = 1;
+
+/** USD price of a monthly plan's first paid month for an eligible account. */
+export function firstMonthPriceUsd(fullUsd: number, eligible: boolean): number {
+  if (!Number.isFinite(fullUsd) || fullUsd <= 0) throw new Error("Invalid subscription promotion");
+  return eligible ? Math.min(FIRST_MONTH_USD, fullUsd) : fullUsd;
+}
+
+/** Approximate percent saved by the $1 first month (95/98/99), for the
+ * discount_percent column and display only — the charged amount is always
+ * the fixed $1 equivalent, never derived from this percent. */
+export function firstMonthDiscountPercent(fullUsd: number): number {
+  if (!Number.isFinite(fullUsd) || fullUsd <= FIRST_MONTH_USD) return 0;
+  return Math.round((1 - FIRST_MONTH_USD / fullUsd) * 100);
+}
 
 /** Daily token allowance per plan, renewing every UTC day. The free tier is
  * permanent (500,000 tokens/day, one bot, no card); eligible new users may also
@@ -97,8 +120,3 @@ export const playProductId = (tier: Tier, interval: BillingInterval) => `ceyo_${
 /** Google Play one-time product id for a gift card (create the same ids in Play Console at the plan price). */
 export const playGiftProductId = (tier: Tier, interval: BillingInterval) => `ceyo_gift_${tier}_${interval}`;
 
-/** Discounts are applied only to verified billing cycles, not calendar guesses. */
-export function promotionalPrice(fullPrice: number, discountPercent: number): number {
-  if (!Number.isFinite(fullPrice) || fullPrice < 0 || ![0, 50].includes(discountPercent)) throw new Error("Invalid subscription promotion");
-  return Math.round(fullPrice * (100 - discountPercent)) / 100;
-}

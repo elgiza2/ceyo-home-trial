@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import {
+  PLAY_CATALOG,
+  PLAY_FIRST_MONTH_OFFER,
+  PLAY_GIFT_CATALOG,
+  playFirstMonthRelativeDiscount,
+  playOfferPayload,
+} from "./playCatalog";
+
+describe("PLAY_CATALOG", () => {
+  it("has one entry per tier and interval", () => {
+    expect(PLAY_CATALOG).toHaveLength(6);
+    expect(PLAY_CATALOG.map((p) => `${p.tier}_${p.interval}`)).toEqual([
+      "plus_monthly",
+      "plus_yearly",
+      "pro_monthly",
+      "pro_yearly",
+      "ultra_monthly",
+      "ultra_yearly",
+    ]);
+  });
+  it.each([
+    ["plus", "monthly", "Ceyo Plus", "ceyo_plus_monthly", "P1M", 20, 1],
+    ["plus", "yearly", "Ceyo Plus Annual", "ceyo_plus_yearly", "P1Y", 199, null],
+    ["pro", "monthly", "Ceyo Pro", "ceyo_pro_monthly", "P1M", 60, 1],
+    ["pro", "yearly", "Ceyo Pro Annual", "ceyo_pro_yearly", "P1Y", 599, null],
+    ["ultra", "monthly", "Ceyo Ultra", "ceyo_ultra_monthly", "P1M", 120, 1],
+    ["ultra", "yearly", "Ceyo Ultra Annual", "ceyo_ultra_yearly", "P1Y", 999, null],
+  ])(
+    "catalog %s/%s: %s, %s, %s, $%s, intro $%s",
+    (tier, interval, title, productId, period, usd, intro) => {
+      const row = PLAY_CATALOG.find((p) => p.tier === tier && p.interval === interval)!;
+      expect(row.title).toBe(title);
+      expect(row.productId).toBe(productId);
+      expect(row.basePlanId).toBe(interval);
+      expect(row.billingPeriodDuration).toBe(period);
+      expect(row.recurringUsd).toBe(usd);
+      expect(row.introductoryUsd).toBe(intro);
+    },
+  );
+  it("all product ids are unique", () => {
+    const ids = PLAY_CATALOG.map((p) => p.productId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("PLAY_FIRST_MONTH_OFFER", () => {
+  it("is a $1 first-month offer on the monthly base plan", () => {
+    expect(PLAY_FIRST_MONTH_OFFER.offerId).toBe("first-month-1usd");
+    expect(PLAY_FIRST_MONTH_OFFER.basePlanId).toBe("monthly");
+    expect(PLAY_FIRST_MONTH_OFFER.duration).toBe("P1M");
+    expect(PLAY_FIRST_MONTH_OFFER.recurrenceCount).toBe(1);
+    expect(PLAY_FIRST_MONTH_OFFER.introductoryUsd).toBe(1);
+    expect(playFirstMonthRelativeDiscount(20)).toBe(0.95);
+  });
+});
+
+describe("playOfferPayload", () => {
+  it("builds the Play offer payload for a monthly product", () => {
+    const payload = playOfferPayload("ceyo_plus_monthly", ["US", "EG"]);
+    expect(payload.packageName).toBe("si.ceyo.app");
+    expect(payload.productId).toBe("ceyo_plus_monthly");
+    expect(payload.basePlanId).toBe("monthly");
+    expect(payload.offerId).toBe("first-month-1usd");
+    expect(payload.targeting.acquisitionRule.scope.anySubscriptionInApp).toEqual({});
+    expect(payload.regionalConfigs).toEqual([
+      { regionCode: "US", newSubscriberAvailability: true },
+      { regionCode: "EG", newSubscriberAvailability: true },
+    ]);
+    expect(payload.phases).toEqual([
+      {
+        duration: "P1M",
+        recurrenceCount: 1,
+        regionalConfigs: [
+          { regionCode: "US", relativeDiscount: 0.95 },
+          { regionCode: "EG", relativeDiscount: 0.95 },
+        ],
+      },
+    ]);
+  });
+  it.each(["ceyo_pro_monthly", "ceyo_ultra_monthly"])("accepts monthly product %s", (productId) => {
+    expect(playOfferPayload(productId, ["GB"]).productId).toBe(productId);
+  });
+  it.each(["ceyo_plus_yearly", "ceyo_pro_yearly", "ceyo_ultra_yearly", "ceyo_unknown_monthly", "", "ceyo_plus"])(
+    "rejects non-monthly product %s",
+    (productId) => {
+      expect(() => playOfferPayload(productId as string, ["US"])).toThrow(
+        "No monthly introductory offer for this product",
+      );
+    },
+  );
+  it("rejects empty regions", () => {
+    expect(() => playOfferPayload("ceyo_plus_monthly", [])).toThrow("Offer regions required");
+  });
+  it("keeps region order", () => {
+    const payload = playOfferPayload("ceyo_pro_monthly", ["EG", "US", "GB"]);
+    expect(payload.regionalConfigs.map((r) => r.regionCode)).toEqual(["EG", "US", "GB"]);
+    expect(payload.phases[0].regionalConfigs.map((r) => r.regionCode)).toEqual(["EG", "US", "GB"]);
+  });
+});
+
+describe("PLAY_GIFT_CATALOG", () => {
+  it("has one gift product per catalog entry", () => {
+    expect(PLAY_GIFT_CATALOG).toHaveLength(6);
+  });
+  it.each([
+    ["plus", "monthly", "Ceyo Plus gift card", "ceyo_gift_plus_monthly", 20],
+    ["plus", "yearly", "Ceyo Plus Annual gift card", "ceyo_gift_plus_yearly", 199],
+    ["pro", "monthly", "Ceyo Pro gift card", "ceyo_gift_pro_monthly", 60],
+    ["pro", "yearly", "Ceyo Pro Annual gift card", "ceyo_gift_pro_yearly", 599],
+    ["ultra", "monthly", "Ceyo Ultra gift card", "ceyo_gift_ultra_monthly", 120],
+    ["ultra", "yearly", "Ceyo Ultra Annual gift card", "ceyo_gift_ultra_yearly", 999],
+  ])("gift %s/%s: %s, %s, $%s", (tier, interval, title, productId, usd) => {
+    const row = PLAY_GIFT_CATALOG.find((p) => p.tier === tier && p.interval === interval)!;
+    expect(row.title).toBe(title);
+    expect(row.productId).toBe(productId);
+    expect(row.usd).toBe(usd);
+  });
+  it("gift prices always match the matching subscription price", () => {
+    for (const gift of PLAY_GIFT_CATALOG) {
+      const sub = PLAY_CATALOG.find((p) => p.tier === gift.tier && p.interval === gift.interval)!;
+      expect(gift.usd).toBe(sub.recurringUsd);
+    }
+  });
+});

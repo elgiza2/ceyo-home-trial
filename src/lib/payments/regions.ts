@@ -8,7 +8,8 @@ export type WebProvider = "kashier" | "dodo";
  * Kashier card only, charged in EGP at the converted USD price, and the UI must
  * say so. Vodafone Cash is an Egyptian wallet (01xxxxxxxxx) — Egypt only, never
  * offered to other countries. Re-enabling Dodo also needs pro_yearly/ultra_yearly
- * products (missing below) and a gift path; do not flip this flag alone. */
+ * products (missing below), a gift path, and the $1 first-month offer
+ * (currently Kashier/Play only); do not flip this flag alone. */
 export const DODO_ENABLED = false;
 
 /** Egypt pays through Kashier (card + Vodafone Cash in EGP); everyone else through Dodo Payments when enabled. */

@@ -34,11 +34,11 @@ export function trialNotificationDue(startedAt: string, endsAt: string, now: Dat
 
 export function trialPushText(kind: TrialNotificationKind, ar: boolean): string {
   if (kind === "day2") return ar
-    ? "انت في اليوم التاني من تجربة Plus المجانية. اشترك قبل ما تخلص وخد خصم ٥٠٪ على أول شهر — السعر النهائي بيظهر وقت الدفع."
-    : "You're on day 2 of your free Plus trial. Subscribe before it ends for 50% off your first month — final price shown at checkout.";
+    ? "انت في اليوم التاني من تجربة Plus المجانية. أول شهر مدفوع بـ1 دولار بس، وبعدها السعر المعتاد من الشهر الثاني — المبلغ النهائي بيظهر وقت الدفع."
+    : "You're on day 2 of your free Plus trial. Your first paid month is $1, then the regular price from month two — final amount shown at checkout.";
   return ar
-    ? "تجربة Plus المجانية بتخلص بكرة. اشترك دلوقتي بخصم ٥٠٪ على أول شهر، أو ارجع للباقة المجانية من غير أي خصم."
-    : "Your free Plus trial ends tomorrow. Subscribe now for 50% off your first month, or return to the free plan with no charge.";
+    ? "تجربة Plus المجانية بتخلص بكرة. أول شهر مدفوع بـ1 دولار بس وبعدها السعر المعتاد، أو ارجع للباقة المجانية من غير أي خصم."
+    : "Your free Plus trial ends tomorrow. Your first paid month is $1, then the regular price — or return to the free plan with no charge.";
 }
 
 function schemaMissing(error: { code?: string; message?: string } | null | undefined): boolean {

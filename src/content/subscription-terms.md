@@ -1,12 +1,13 @@
 # Subscription Terms
 
-_Last updated: December 22, 2026_
+_Last updated: December 23, 2026_
 
 These terms apply when you buy a paid plan or credits for Ceyo from **Megsy LLC** ("Megsy", "we"). They add to the [Terms of Service](/terms).
 
 ## 1. Plans and prices
 - Ceyo is free to start, no card required. Paid plans are Plus $20, Pro $60 and Ultra $120 per month; where a yearly period or a local-currency price is offered, it is shown before you pay. Current plans, prices and what each includes are shown on the pricing page before you pay. The price shown at checkout is the price you pay.
-- Eligible new users may start a 7-day free Plus trial with no card required and nothing charged automatically when it ends: after the trial you return to the free plan unless you choose to subscribe. Any first-month discount is shown in the purchase flow before you pay.
+- Eligible new users may start a 7-day free Plus trial with no card required and nothing charged automatically when it ends: after the trial you return to the free plan unless you choose to subscribe.
+- First paid month $1: an account that has never paid for a Ceyo subscription pays $1 for its first month on any monthly plan (Plus, Pro or Ultra), then the regular monthly price from month two. One $1 month per account. Yearly plans and gift cards are not discounted. Web checkout charges the Egyptian-pound (EGP) equivalent of $1 through Kashier, and the exact amount plus the regular price from month two are shown before you pay; on Google Play, Google Play's confirmation shows the exact local first-month and regular prices.
 - Only features and allowances explicitly included in your purchase are covered. A plan listing does not establish that a payment method or every displayed feature is active.
 - Any credit allowance, deduction, expiry or limitation must be disclosed in the applicable purchase flow; no universal credit formula is established by this page.
 

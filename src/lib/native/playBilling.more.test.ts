@@ -54,7 +54,7 @@ describe("purchasePlay", () => {
   it("passes product, account and the default offer to the plugin", async () => {
     plugin.purchase.mockResolvedValueOnce({ purchaseToken: "tok-1" });
     await expect(purchasePlay("sub_monthly", "user-1")).resolves.toBe("tok-1");
-    expect(plugin.purchase).toHaveBeenCalledWith({ productId: "sub_monthly", accountId: "user-1", offerId: "first-two-months" });
+    expect(plugin.purchase).toHaveBeenCalledWith({ productId: "sub_monthly", accountId: "user-1", offerId: "first-month-1usd" });
   });
 
   it("passes an explicit offer id through", async () => {

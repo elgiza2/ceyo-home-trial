@@ -10,8 +10,9 @@ export function trialEndLabel(trialEndsAt: string | undefined, ar: boolean): str
   return new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' }).format(end)
 }
 
-/** Day-2 message for the 7-day free Plus trial: advertises the existing 50%
- * first-month offer (50% off; amount depends on billing country). No card was linked for the trial. */
+/** Day-2 message for the 7-day free Plus trial: advertises the $1 first
+ * paid month (charged as its EGP equivalent on web checkout, regular price
+ * from month two). No card was linked for the trial. */
 export function TrialDay2Email({ name = '', language = 'en', trialEndsAt, actionUrl }: TrialEmailProps) {
   const ar = language.startsWith('ar')
   const ends = trialEndLabel(trialEndsAt, ar)
@@ -22,17 +23,17 @@ export function TrialDay2Email({ name = '', language = 'en', trialEndsAt, action
       eyebrow={ar ? 'تجربة Plus المجانية' : 'Free Plus trial'}
       title={ar ? 'انت في اليوم التاني من تجربة Plus' : "You're on day 2 of your free Plus trial"}
       message={ar
-        ? `تجربتك بتخلص ${ends}. لو اشتركت قبلها هتاخد خصم ٥٠٪ على أول شهر — السعر النهائي بيظهر وقت الدفع. مفيش كارت مربوط بالتجربة، والدفع بس لو اخترت تشترك.`
-        : `Your trial ends ${ends}. Subscribe before then and your first paid month is 50% off — final price shown at checkout. No card is linked to the trial; you only pay if you choose to subscribe.`}
+        ? `تجربتك بتخلص ${ends}. أول شهر مدفوع بـ1 دولار بس (ما يعادله بالجنيه المصري بيظهر وقت الدفع)، وبعدها السعر المعتاد من الشهر الثاني. مفيش كارت مربوط بالتجربة، والدفع بس لو اخترت تشترك.`
+        : `Your trial ends ${ends}. Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two. No card is linked to the trial; you only pay if you choose to subscribe.`}
       actionUrl={actionUrl}
-      actionLabel={ar ? 'اشترك بخصم ٥٠٪' : 'Subscribe with 50% off'}
+      actionLabel={ar ? 'اشترك — أول شهر بـ1 دولار' : 'Subscribe — first month $1'}
     />
   )
 }
 
 export const template = {
   component: TrialDay2Email,
-  subject: (d: Record<string, any>) => (String(d?.language || '').startsWith('ar') ? 'اليوم التاني من تجربة Plus — خصم ٥٠٪ على أول شهر' : 'Day 2 of your free Plus trial — 50% off your first month'),
+  subject: (d: Record<string, any>) => (String(d?.language || '').startsWith('ar') ? 'اليوم التاني من تجربة Plus — أول شهر مدفوع بـ1 دولار' : 'Day 2 of your free Plus trial — first paid month $1'),
   displayName: 'Trial day 2',
   previewData: { name: 'Alex', language: 'en', trialEndsAt: '2026-12-18T00:00:00.000Z', actionUrl: 'https://web.ceyo.si/settings/plans' },
 } satisfies TemplateEntry

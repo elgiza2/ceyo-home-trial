@@ -21,11 +21,16 @@ describe("checkout disclosure guards", () => {
     expect(page).toContain("Charged in Egyptian pounds (EGP) through Kashier");
   });
 
-  it("trial offer amounts follow billing country, not UI language", () => {
+  it("$1 first-month copy states the EGP equivalent and regular price, no 50% remnants", () => {
     const settings = read("../../pages/ceyo/CeyoSettings.tsx");
-    expect(settings).toContain('localPrices.country === "EG" ? " (EGP 175 instead of EGP 350)"');
-    expect(settings).not.toContain("($10 instead of $20)");
-    expect(settings).not.toContain("(175 جنيه بدل 350 في مصر)");
+    const sheet = read("../../components/billing/CheckoutSheet.tsx");
+    expect(settings).toContain("Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two");
+    expect(settings).toContain("أول شهر مدفوع بـ1 دولار بس");
+    expect(sheet).toContain("Your first month is $1 (charged as its EGP equivalent:");
+    expect(sheet).toContain("regular price");
+    expect(settings).not.toContain("175");
+    expect(settings).not.toContain("50% off");
+    expect(sheet).not.toContain("50% off");
     // A recorded cancel survives reload.
     expect(settings).toContain('select("cancel_at_period_end")');
   });

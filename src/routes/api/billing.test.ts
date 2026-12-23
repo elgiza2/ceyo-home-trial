@@ -1,16 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { handlersOf, post, fakeAuth, makeDb, makeQuery } from "./testHelpers";
 
-const { mockAuth, mockProviderFor, mockMethodsFor, mockCountryFromTz, mockPriceOf, mockPromo, mockEgyptPriceOf, mockKashier, mockDodo, mockPlay, mockAdmin, mockRegions } = vi.hoisted(() => ({
+const { mockAuth, mockProviderFor, mockMethodsFor, mockCountryFromTz, mockPriceOf, mockEgyptPriceOf, mockKashier, mockDodo, mockPlay, mockAdmin, mockRegions } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockProviderFor: vi.fn(),
   mockMethodsFor: vi.fn(),
   mockCountryFromTz: vi.fn(),
   mockPriceOf: vi.fn(),
-  mockPromo: vi.fn(),
   mockEgyptPriceOf: vi.fn(),
   mockKashier: {
-    subscriptionDiscount: vi.fn(),
+    subscriptionIntroEligible: vi.fn(),
     usdToEgpCached: vi.fn(),
     createKashierOrder: vi.fn(),
     requestKashierWallet: vi.fn(),
@@ -31,7 +30,11 @@ vi.mock("@/lib/payments/regions", () => ({
   countryFromTimeZone: mockCountryFromTz,
   get DODO_ENABLED() { return mockRegions.DODO_ENABLED; },
 }));
-vi.mock("@/lib/payments/plans", () => ({ priceOf: mockPriceOf, promotionalPrice: mockPromo, egyptPriceOf: mockEgyptPriceOf }));
+vi.mock("@/lib/payments/plans", () => ({
+  priceOf: mockPriceOf, egyptPriceOf: mockEgyptPriceOf, FIRST_MONTH_USD: 1,
+  firstMonthPriceUsd: (full: number, eligible: boolean) => (eligible ? Math.min(1, full) : full),
+  firstMonthDiscountPercent: (full: number) => (full > 1 ? Math.round((1 - 1 / full) * 100) : 0),
+}));
 vi.mock("@/lib/payments/kashier.server", () => mockKashier);
 vi.mock("@/lib/payments/dodo.server", () => mockDodo);
 vi.mock("@/lib/payments/googlePlay.server", () => mockPlay);
@@ -50,9 +53,8 @@ describe("POST /api/billing — auth and validation", () => {
     mockMethodsFor.mockReturnValue(["Card"]);
     mockCountryFromTz.mockReturnValue("EG");
     mockPriceOf.mockReturnValue(15);
-    mockPromo.mockImplementation((full: number, pct: number) => full * (1 - pct / 100));
-    mockKashier.subscriptionDiscount.mockResolvedValue(0);
-    mockKashier.usdToEgpCached.mockResolvedValue(720);
+    mockKashier.subscriptionIntroEligible.mockResolvedValue(false);
+    mockKashier.usdToEgpCached.mockImplementation(async (usd: number) => Math.ceil(usd * 48));
     mockEgyptPriceOf.mockImplementation((tier: string, interval: string) => ({ plus: 350, pro: 1050, ultra: 2100 }[tier] ?? null) * (interval === "yearly" ? 10 : 1));
     mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "u@example.com" } } });
   });
@@ -106,9 +108,8 @@ describe("POST /api/billing — quote", () => {
     mockMethodsFor.mockReturnValue(["Card"]);
     mockCountryFromTz.mockReturnValue("EG");
     mockPriceOf.mockImplementation((tier: string, interval: string) => (interval === "yearly" ? 120 : 15));
-    mockPromo.mockImplementation((full: number, pct: number) => full * (1 - pct / 100));
-    mockKashier.subscriptionDiscount.mockResolvedValue(0);
-    mockKashier.usdToEgpCached.mockResolvedValue(720);
+    mockKashier.subscriptionIntroEligible.mockResolvedValue(false);
+    mockKashier.usdToEgpCached.mockImplementation(async (usd: number) => Math.ceil(usd * 48));
     mockEgyptPriceOf.mockImplementation((tier: string, interval: string) => ({ plus: 350, pro: 1050, ultra: 2100 }[tier] ?? null) * (interval === "yearly" ? 10 : 1));
   });
 
@@ -159,19 +160,33 @@ describe("POST /api/billing — quote", () => {
     });
   });
 
-  it("returns an EGP quote with the Kashier discount applied", async () => {
+  it("returns the $1 first-month EGP quote with the regular Egypt price beside it", async () => {
     mockProviderFor.mockReturnValue("kashier");
-    mockKashier.subscriptionDiscount.mockResolvedValue(20);
+    mockKashier.subscriptionIntroEligible.mockResolvedValue(true);
     const res = await quote({}, { "cf-ipcountry": "EG" });
     const body = await res.json();
     expect(body.provider).toBe("kashier");
     expect(body.currency).toBe("EGP");
-    expect(body.discountPercent).toBe(20);
-    expect(body.usd).toBe(12);
-    // Egypt pays the fixed local price (Pro EGP 1,050), never FX-converted.
+    expect(body.introEligible).toBe(true);
+    expect(body.firstMonthUsd).toBe(1);
+    expect(body.usd).toBe(1);
+    // Regular price from month two is Egypt's fixed Pro EGP 1,050.
     expect(body.fullAmount).toBe(1050);
-    expect(body.amount).toBe(Math.ceil(1050 * 0.8));
-    expect(mockKashier.usdToEgpCached).not.toHaveBeenCalled();
+    // First month charges the EGP equivalent of $1 (fixture rate 48).
+    expect(body.amount).toBe(48);
+    expect(mockKashier.usdToEgpCached).toHaveBeenCalledWith(1);
+    expect(mockKashier.usdToEgpCached).not.toHaveBeenCalledWith(15);
+  });
+
+  it("quotes the regular price when the $1 month is already used", async () => {
+    mockProviderFor.mockReturnValue("kashier");
+    mockKashier.subscriptionIntroEligible.mockResolvedValue(false);
+    const res = await quote({}, { "cf-ipcountry": "EG" });
+    const body = await res.json();
+    expect(body.introEligible).toBe(false);
+    expect(body.firstMonthUsd).toBeNull();
+    expect(body.discountPercent).toBe(0);
+    expect(body.amount).toBe(1050);
   });
 
   it("forces Kashier for gift quotes; non-Egypt gift buyers get card only, never Vodafone Cash", async () => {
@@ -199,11 +214,13 @@ describe("POST /api/billing — quote", () => {
     expect((await res.json()).approximate).toBe(true);
   });
 
-  it("skips the discount on google_play even for Kashier countries", async () => {
+  it("skips the $1 web offer on google_play even for Kashier countries", async () => {
     mockProviderFor.mockReturnValue("kashier");
     const res = await quote({ platform: "google_play" }, { "cf-ipcountry": "EG" });
-    expect((await res.json()).discountPercent).toBe(0);
-    expect(mockKashier.subscriptionDiscount).not.toHaveBeenCalled();
+    const body = await res.json();
+    expect(body.discountPercent).toBe(0);
+    expect(body.introEligible).toBe(false);
+    expect(mockKashier.subscriptionIntroEligible).not.toHaveBeenCalled();
   });
 });
 

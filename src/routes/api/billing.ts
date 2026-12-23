@@ -75,21 +75,27 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, promotionalPrice } = await import("@/lib/payments/plans");
+          const { priceOf, firstMonthPriceUsd, firstMonthDiscountPercent, FIRST_MONTH_USD } = await import("@/lib/payments/plans");
           const country = countryOf(request);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
-          const discountPercent = !i.gift && provider === "kashier" && i.platform !== "google_play" ? await k.subscriptionDiscount(auth.userId, i.interval) : 0;
-          const usd = promotionalPrice(fullUsd, discountPercent);
+          // $1 first month (monthly, one per account, web/Kashier only;
+          // Play has its own offer, gifts/yearly never). Eligibility is
+          // verified in the database and fails closed until the intro SQL
+          // is applied — never quote $1 that checkout cannot charge.
+          const introEligible = !i.gift && provider === "kashier" && i.platform !== "google_play"
+            ? await k.subscriptionIntroEligible(auth.userId, i.interval) : false;
+          const discountPercent = introEligible ? firstMonthDiscountPercent(fullUsd) : 0;
+          const usd = firstMonthPriceUsd(fullUsd, introEligible);
           const { egyptPriceOf } = await import("@/lib/payments/plans");
           const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
           const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const local = { amount: provider === "kashier" ? Math.ceil(fullAmount * (100-discountPercent)/100) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          const local = { amount: provider === "kashier" ? (introEligible ? await k.usdToEgpCached(FIRST_MONTH_USD) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
           // Egypt-only in both cases.
           const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
-          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introEligible, firstMonthUsd: introEligible ? FIRST_MONTH_USD : null, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
           const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request));

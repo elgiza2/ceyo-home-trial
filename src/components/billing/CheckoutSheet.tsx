@@ -31,7 +31,7 @@ import { OBS_EVENTS } from "@/lib/observability/events";
 type PlayApi = { purchase?: (json: string) => void };
 declare global { interface Window { ceyoPlayPurchase?: (token: string) => void } }
 const playApi = () => (typeof window !== "undefined" ? ((window as unknown as { MegsyAndroid?: PlayApi }).MegsyAndroid ?? null) : null);
-type Quote = { country: string; provider: "kashier" | "dodo"; methods: string[]; amount: number; currency: string; fullAmount?: number; discountPercent?: number };
+type Quote = { country: string; provider: "kashier" | "dodo"; methods: string[]; amount: number; currency: string; fullAmount?: number; discountPercent?: number; introEligible?: boolean; firstMonthUsd?: number | null };
 
 async function billing<T = Record<string, unknown>>(body: unknown): Promise<T> {
   const { data } = await supabase.auth.getSession();
@@ -47,7 +47,7 @@ const money = (amount: number, currency: string) => {
 };
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 
-/** `gift`: paid orders create a code, never a purchaser subscription. `trialEndsAt`: the user is converting from the 7-day free Plus trial (started with no card); the existing 50% first-month offer applies on Kashier. */
+/** `gift`: paid orders create a code, never a purchaser subscription. `trialEndsAt`: the user is converting from the 7-day free Plus trial (started with no card); the $1 first paid month applies on Kashier when the server quote says introEligible. */
 export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid, trialEndsAt = null }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void; trialEndsAt?: string | null }) {
   const usd = priceOf(tier, interval) ?? 0;
   const ar = useUserLang().startsWith("ar");
@@ -182,7 +182,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         if (!gift && (await recoverPlayPurchases(playProductId(tier, interval))) > 0) { done(); return; }
         const token = gift
           ? await purchasePlayGift(playGiftProductId(tier, interval), data.user.id)
-          : await purchasePlay(playProductId(tier, interval), data.user.id, "first-two-months");
+          : await purchasePlay(playProductId(tier, interval), data.user.id, interval === "monthly" ? "first-month-1usd" : "");
         await billing({ action: gift ? "play_gift" : "play", tier, interval, purchaseToken: token });
         done();
       } catch (e) { fail(e); }
@@ -255,7 +255,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const kashier = quote?.provider === "kashier";
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
-  const discountNote = (quote?.discountPercent ?? 0) > 0 ? <p className="cbox-note" role="note">{trialEndsAt ? `Trial offer: 50% off your first paid month when you subscribe before ${new Date(trialEndsAt).toLocaleDateString()}. ` : "50% off your first paid month, applied automatically. "}This offer lasts one month. Regular price: {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month two.</p> : null;
+  const discountNote = quote?.introEligible ? <p className="cbox-note" role="note">{ar
+    ? <>أول شهر بـ1 دولار بس (ما يعادله بالجنيه المصري: {total})، وبيتضاف تلقائيًا. العرض لشهر واحد؛ السعر المعتاد {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} في الشهر من الشهر الثاني.</>
+    : <>Your first month is $1 (charged as its EGP equivalent: {total}), applied automatically. One month only; regular price {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month two.</>}</p> : null;
   // Non-Egypt web buyers are charged in EGP through Kashier while the
   // international (Dodo/USD) checkout is paused — say it before card entry,
   // never let the USD catalogue price imply a USD charge.

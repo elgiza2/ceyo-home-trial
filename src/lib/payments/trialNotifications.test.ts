@@ -88,13 +88,12 @@ describe("trial notification windows", () => {
     expect(trialNotificationDue(START, END, at("2026-12-17T00:00:00Z"))).toBe("expiry24h");
     expect(trialNotificationDue(START, END, at("2026-12-18T00:00:00Z"))).toBeNull();
   });
-  it("copy advertises the existing 50% offer in both languages", () => {
-    // No billing country in a push: never quote an amount by language
-    // (Egypt pays EGP 175, abroad half the converted USD price in EGP).
-    expect(trialPushText("day2", false)).toContain("50% off");
-    expect(trialPushText("day2", false)).not.toContain("$10");
-    expect(trialPushText("day2", true)).not.toContain("175");
-    expect(trialPushText("expiry24h", true)).toContain("٥٠٪");
+  it("copy advertises the $1 first month in both languages", () => {
+    expect(trialPushText("day2", false)).toContain("first paid month is $1");
+    expect(trialPushText("day2", false)).not.toContain("50%");
+    expect(trialPushText("day2", true)).toContain("بـ1 دولار");
+    expect(trialPushText("expiry24h", true)).toContain("بـ1 دولار");
+    expect(trialPushText("expiry24h", false)).toContain("regular price");
   });
 });
 

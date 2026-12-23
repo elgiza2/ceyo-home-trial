@@ -120,10 +120,33 @@ export const TRIAL_TEXT: Record<string, string> = {
   sw: "Watumiaji wapya wanaostahili wanaweza kujaribu Plus bure kwa siku 7, bila kadi.",
   so: "Isticmaalayaasha cusub ee u qalma waxay Plus ku tijaabin karaan bilaash 7 maalmood, kaar la'aan.",
 };
+/** $1 first paid month (monthly plans, accounts that never paid for a
+ * subscription; regular price from month two) wherever pricing is shown.
+ * Languages without an entry keep their local pricing body as-is. */
+export const FIRST_MONTH_TEXT: Record<string, string> = {
+  en: "Your first paid month is $1 on any monthly plan, then the regular price from month two.",
+  ar: "أول شهر مدفوع بـ1 دولار بس على أي باقة شهرية، وبعدها السعر المعتاد من الشهر الثاني.",
+  fr: "Votre premier mois payant est à 1 $ sur tout forfait mensuel, puis le prix régulier dès le deuxième mois.",
+  es: "Tu primer mes pagado cuesta $1 en cualquier plan mensual, luego el precio regular desde el segundo mes.",
+  pt: "Seu primeiro mês pago custa US$ 1 em qualquer plano mensal, depois o preço regular a partir do segundo mês.",
+  ru: "Первый платный месяц — $1 на любом месячном тарифе, далее обычная цена со второго месяца.",
+  de: "Dein erster bezahlter Monat kostet bei jedem Monatstarif $1, danach gilt ab dem zweiten Monat der reguläre Preis.",
+  nl: "Je eerste betaalde maand is $1 op elk maandabonnement, daarna de reguliere prijs vanaf de tweede maand.",
+  it: "Il primo mese a pagamento costa 1 $ su qualsiasi piano mensile, poi il prezzo regolare dal secondo mese.",
+  fa: "اولین ماه پرداختی در هر طرح ماهانه ۱ دلار است و از ماه دوم قیمت معمول اعمال می‌شود.",
+  zh: "任何月度套餐的首个付费月均为 1 美元，之后从第二个月起按常规价格收费。",
+  hi: "किसी भी मासिक प्लान का पहला पेड महीना $1 है, फिर दूसरे महीने से नियमित कीमत।",
+  tr: "Herhangi bir aylık planda ilk ücretli ay $1, ikinci aydan itibaren normal fiyat.",
+  sw: "Mwezi wako wa kwanza wa kulipia ni $1 kwa mpango wowote wa kila mwezi, kisha bei ya kawaida kuanzia mwezi wa pili.",
+  so: "Bishaada ugu horreysa ee lacagta waa $1 qorshe kasta oo bille ah, ka dibna qiimaha caadiga ah laga bilaabo bisha labaad.",
+};
 export const pricingText = (lang: string, code = "") => {
   const base = code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
   const trial = TRIAL_TEXT[lang];
-  return trial && !base.includes(trial) ? `${base} ${trial}` : base;
+  const firstMonth = FIRST_MONTH_TEXT[lang];
+  let out = trial && !base.includes(trial) ? `${base} ${trial}` : base;
+  if (firstMonth && !out.includes(firstMonth)) out = `${out} ${firstMonth}`;
+  return out;
 };
 
 /** Stale generated copy: cancelled 3-day trial and/or token wording/numbers,
@@ -208,8 +231,12 @@ export function cleanCountryData(d: CountryData): CountryData {
   // Egypt's page must state the fixed local price above the plan cards too,
   // not only in the cards/FAQ (the generated copy carries no local price).
   if (code.toLowerCase() === "eg") cleaned.ui = { ...cleaned.ui, pricingBody: pricingText(lang, code) };
-  else if (TRIAL_TEXT[lang] && cleaned.ui?.pricingBody && !cleaned.ui.pricingBody.includes(TRIAL_TEXT[lang]))
-    cleaned.ui = { ...cleaned.ui, pricingBody: `${cleaned.ui.pricingBody} ${TRIAL_TEXT[lang]}` };
+  else if (cleaned.ui?.pricingBody) {
+    let body = cleaned.ui.pricingBody;
+    if (TRIAL_TEXT[lang] && !body.includes(TRIAL_TEXT[lang])) body = `${body} ${TRIAL_TEXT[lang]}`;
+    if (FIRST_MONTH_TEXT[lang] && !body.includes(FIRST_MONTH_TEXT[lang])) body = `${body} ${FIRST_MONTH_TEXT[lang]}`;
+    if (body !== cleaned.ui.pricingBody) cleaned.ui = { ...cleaned.ui, pricingBody: body };
+  }
   return cleaned;
 }
 

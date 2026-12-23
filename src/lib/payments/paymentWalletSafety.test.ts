@@ -39,7 +39,7 @@ beforeEach(() => {
     data:
       name === "read_kashier_credentials"
         ? { KASHIER_MERCHANT_ID: "MID-1", KASHIER_PAYMENT_API_KEY: "secret-key" }
-        : [{ id: "ceyo_wallet_1", amount: 175, discount_percent: 50 }],
+        : [{ id: "ceyo_wallet_1", amount: 50, discount_percent: 95 }],
   }));
 });
 afterEach(() => vi.unstubAllGlobals());

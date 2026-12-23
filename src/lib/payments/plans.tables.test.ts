@@ -6,7 +6,8 @@ import {
   playGiftProductId,
   playProductId,
   priceOf,
-  promotionalPrice,
+  firstMonthDiscountPercent,
+  firstMonthPriceUsd,
 } from "./plans";
 
 describe("PLAN_PRICES", () => {
@@ -111,32 +112,22 @@ describe("playProductId / playGiftProductId", () => {
   });
 });
 
-describe("promotionalPrice", () => {
+describe("firstMonthPriceUsd", () => {
   it.each([
-    [20, 0, 20],
-    [20, 50, 10],
-    [60, 50, 30],
-    [120, 50, 60],
-    [199, 50, 99.5],
-    [599, 50, 299.5],
-    [0, 50, 0],
-    [0, 0, 0],
-    [29, 50, 14.5],
-  ])("promotionalPrice(%s, %s%%) = %s", (full, pct, expected) => {
-    expect(promotionalPrice(full as number, pct as number)).toBe(expected);
+    [20, true, 1],
+    [60, true, 1],
+    [120, true, 1],
+    [20, false, 20],
+    [60, false, 60],
+    [120, false, 120],
+  ])("firstMonthPriceUsd(%s, %s) = %s", (full, eligible, expected) => {
+    expect(firstMonthPriceUsd(full as number, eligible as boolean)).toBe(expected);
   });
-
-  it.each([
-    [-1, 50],
-    [NaN, 50],
-    [Infinity, 50],
-    [20, 60], // removed second-month discount
-    [20, 10],
-    [20, 25],
-    [20, 100],
-    [20, -50],
-    [20, NaN],
-  ])("promotionalPrice(%s, %s) throws", (full, pct) => {
-    expect(() => promotionalPrice(full as number, pct as number)).toThrow("Invalid subscription promotion");
+  it.each([[20, 95], [60, 98], [120, 99], [1, 0]])(
+    "firstMonthDiscountPercent(%s) = %s", (full, expected) => {
+      expect(firstMonthDiscountPercent(full as number)).toBe(expected);
+    });
+  it.each([-1, 0, NaN, Infinity])("firstMonthPriceUsd(%s, true) throws", (full) => {
+    expect(() => firstMonthPriceUsd(full as number, true)).toThrow("Invalid subscription promotion");
   });
 });
