@@ -61,6 +61,14 @@ export function resolveStarsActivation(
 export function starsPayload(userId: string, tier: Tier, interval: BillingInterval) {
   return `ceyo:${tier}:${interval}:${userId}`;
 }
+
+/** Invoice-link payload (createInvoiceLink): XTR, recurring for monthly, no chat_id. */
+export function starsInvoiceLink(userId: string, tier: Tier, interval: BillingInterval) {
+  const inv = starsInvoice(0, userId, tier, interval);
+  if (!inv) return null;
+  const { chat_id: _chatId, ...link } = inv;
+  return link;
+}
 export function parseStarsPayload(payload: string) {
   const m = payload.match(/^ceyo:(plus|pro|ultra):(monthly|yearly):([0-9a-f-]{36})$/i);
   return m ? { tier: m[1].toLowerCase() as Tier, interval: m[2].toLowerCase() as BillingInterval, userId: m[3] } : null;
