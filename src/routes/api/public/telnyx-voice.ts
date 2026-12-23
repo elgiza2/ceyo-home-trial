@@ -12,12 +12,31 @@ const Event = z.object({
 
 const FINISHING = new Set(["call.hangup", "call.conversation.ended", "call.conversation_insights.generated"]);
 
+// The webhook is unsigned (payload distrusted, state re-read from Telnyx),
+// so throttle sync triggers: one sync per call id per minute, bounded map.
+// Prevents unauthenticated callers from amplifying Telnyx API cost.
+const lastSync = new Map<string, number>();
+function throttled(callControlId: string): boolean {
+  const now = Date.now();
+  const prev = lastSync.get(callControlId) ?? 0;
+  if (now - prev < 60_000) return true;
+  if (lastSync.size > 1000) {
+    for (const [k, v] of lastSync) if (now - v >= 60_000) lastSync.delete(k);
+    if (lastSync.size > 1000) return true;
+  }
+  lastSync.set(callControlId, now);
+  return false;
+}
+
 export const Route = createFileRoute("/api/public/telnyx-voice")({ server: { handlers: {
   POST: async ({ request }) => {
     const parsed = Event.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return new Response(null, { status: 204 });
     const { event_type, payload } = parsed.data.data;
     if (!FINISHING.has(event_type) || !payload.call_control_id) return new Response(null, { status: 204 });
+    // Keyed by event type too: hangup then insights for the same call must
+    // both sync (transcript arrives with the later event).
+    if (throttled(`${payload.call_control_id}:${event_type}`)) return new Response(null, { status: 204 });
     try {
       const { syncByCallControlId } = await import("@/lib/phone/telnyx.server");
       await syncByCallControlId(payload.call_control_id);

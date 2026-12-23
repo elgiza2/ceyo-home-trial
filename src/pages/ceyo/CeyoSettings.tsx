@@ -345,7 +345,7 @@ function Usage({ nav }: { nav: Nav }) {
   const title = paid ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan` : (ar ? "الباقة المجانية" : "Free plan");
   const perks = [
     { en: "More bots for longer work", ar: "بوتات أكتر لشغل أطول" },
-    { en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
+    { en: "Bots work in a cloud workspace", ar: "البوتات بتشتغل في مساحة عمل سحابية" },
     { en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
     { en: "Connect apps you approve — some need your own API key", ar: "اربط التطبيقات بموافقتك — بعضها محتاج مفتاح API بتاعك" },
     { en: "Talk to your bots by voice in the app", ar: "كلم البوتات بالصوت جوه التطبيق" },
@@ -520,7 +520,7 @@ function Plans({ nav }: { nav: Nav }) {
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
   const shownPrice = fmt(yearly ? localPrices.yearly : localPrices.monthly);
-  const discount = web && !yearly ? localPrices.discountPercent : 0;
+  const discount = web && !yearly && localPrices.introEligible ? localPrices.discountPercent : 0;
   const regularMonthly = fmt(localPrices.fullMonthly);
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
   const tagline = PLAN_TAGLINES[p.id][ar ? "ar" : "en"];
@@ -546,12 +546,12 @@ function Plans({ nav }: { nav: Nav }) {
             <div className="paywall-card-body">
               {usage.trialActive ? <>
                 <p className="paywall-tagline">{ar ? `تجربة Plus المجانية شغالة — فاضل ${usage.trialDaysLeft ?? 0} يوم` : `Your free Plus trial is active — ${usage.trialDaysLeft ?? 0} days left`}</p>
-                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. اشترك قبلها وخد خصم ٥٠٪ على أول شهر ${localPrices.country === "EG" ? " (175 جنيه بدل 350)" : " — والسعر النهائي بالجنيه المصري بيظهر وقت الدفع"}، أو ارجع للباقة المجانية من غير أي خصم — مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Subscribe before then for 50% off your first month ${localPrices.country === "EG" ? " (EGP 175 instead of EGP 350)" : " — charged in Egyptian pounds (EGP), final amount at checkout"}, or return to the free plan with no charge — no card is linked.`}</p>
-                <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => { chooseTab(0); setWantYearly(false); setPaying(true); }}><span>{ar ? "اشترك دلوقتي — خصم ٥٠٪" : "Subscribe now — 50% off"}</span></button>
+                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. أول شهر مدفوع بـ1 دولار بس (ما يعادله بالجنيه المصري بيظهر وقت الدفع)، وبعدها السعر المعتاد من الشهر الثاني — أو ارجع للباقة المجانية من غير أي خصم، مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two — or return to the free plan with no charge; no card is linked.`}</p>
+                <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => { chooseTab(0); setWantYearly(false); setPaying(true); }}><span>{ar ? "اشترك دلوقتي — أول شهر بـ1 دولار" : "Subscribe now — first month $1"}</span></button>
                 <p className="paywall-fine"><button type="button" className="paywall-link" disabled={trialBusy} onClick={() => void trialAction("cancel_trial")}>{ar ? "إلغاء التجربة" : "Cancel trial"}</button></p>
               </> : <>
                 <p className="paywall-tagline">{ar ? `جرّب Plus مجانًا ${TRIAL_DAYS} أيام — من غير كارت` : `Try Plus free for ${TRIAL_DAYS} days — no card required`}</p>
-                <p className="paywall-fine">{ar ? `حدود Plus كاملة أثناء التجربة. لو اشتركت قبل ما تخلص هتاخد خصم ٥٠٪ على أول شهر ${localPrices.country === "EG" ? " (175 جنيه بدل 350)" : " — والسعر النهائي بالجنيه المصري بيظهر وقت الدفع"}، ولو لا هترجع للباقة المجانية من غير أي خصم.` : `Full Plus limits during the trial. Subscribe before it ends for 50% off your first month ${localPrices.country === "EG" ? " (EGP 175 instead of EGP 350)" : " — charged in Egyptian pounds (EGP), final amount at checkout"}, or return to the free plan with no charge.`}</p>
+                <p className="paywall-fine">{ar ? `حدود Plus كاملة أثناء التجربة. أول شهر مدفوع بـ1 دولار بس (ما يعادله بالجنيه المصري بيظهر وقت الدفع)، وبعدها السعر المعتاد من الشهر الثاني، ولو ما اشتركتش هترجع للباقة المجانية من غير أي خصم.` : `Full Plus limits during the trial. Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two; if you do not subscribe you return to the free plan with no charge.`}</p>
                 <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => void trialAction("start_trial")}><span>{ar ? "ابدأ التجربة المجانية" : "Start free trial"}</span></button>
               </>}
             </div>
@@ -591,7 +591,7 @@ function Plans({ nav }: { nav: Nav }) {
               <span>{ar ? "استخدام" : "usage"}</span>
             </span>
           </div>
-          {discount > 0 && <p className="paywall-fine" role="status">{ar ? "خصم ٥٠٪ لأول شهر — بيتضاف تلقائيًا" : "50% off your first month — applied automatically"}</p>}
+          {discount > 0 && <p className="paywall-fine" role="status">{ar ? "أول شهر بـ1 دولار — بيتضاف تلقائيًا" : "First month $1 — applied automatically"}</p>}
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
           <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
@@ -990,8 +990,8 @@ function Computer({ nav }: { nav: Nav }) {
         <div className="ceyo-computer-frame-body">
           <strong>{ar ? "جاهز" : "Ready"}</strong>
           <p>{ar
-            ? "كل بوت ليه كمبيوتر سحابي خاص بيه وقت ما المهمة تحتاجه. بيشتغل لوحده وبيتمسح لما المهمة تخلص — اطلب من البوت بس."
-            : "Each bot gets its own private cloud computer whenever a task needs it. It starts on its own and is wiped when the task ends — just ask your bot to do the work."}</p>
+            ? "البوتات بتشتغل في مساحة عمل سحابية وقت ما المهمة تحتاجها — اطلب من البوت بس وهو بيكمل الشغل."
+            : "Bots work in a cloud workspace whenever a task needs it — just ask your bot to do the work."}</p>
           <i className="ceyo-computer-cursor" aria-hidden="true" />
         </div>
       </section>

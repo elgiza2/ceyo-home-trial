@@ -7,7 +7,7 @@ const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g,
 export type FooterLang = { path: string; label: string };
 
 export function footerPanels(o: { current?: string; langs?: FooterLang[]; labels?: { world?: string; compare?: string; languages?: string; guides?: string } }) {
-  const L = { world: "SEO around the world", compare: "Comparisons", languages: "Languages", guides: "AI agent guides", ...o.labels };
+  const L = { world: "Ceyo around the world", compare: "Comparisons", languages: "Languages", guides: "AI agent guides", ...o.labels };
   const marketPages = COUNTRY_PAGES.filter((c) => isIndexableCountry(c.code));
   const countries = marketPages.map((c) => `<a class="fp-c" href="/countries/${c.slug}"${c.code === o.current ? ' aria-current="page"' : ""}><img src="https://flagcdn.com/w40/${c.code}.png" alt="" width="24" height="18" loading="lazy">${esc(c.nameEn)}</a>`).join("");
   const compares = TOOLS.map((t) => `<a class="fp-t" href="/compare/${t.slug}"><b>Ceyo vs ${esc(t.name)}</b><span>${esc(t.kind)}</span></a>`).join("");

@@ -17,9 +17,12 @@ async function relay({ request, params }: { request: Request; params: { _splat?:
   if (origin) {
     try {
       const o = new URL(origin);
+      // No wildcard *.vercel.app / *.lovable.app: anyone can deploy there,
+      // which would turn this into an open Supabase proxy for arbitrary
+      // apps. Only our exact deployment hosts are allowed.
       const ok = o.hostname === "ceyo.si" || o.hostname.endsWith(".ceyo.si")
         || o.hostname === "localhost" || o.hostname === "127.0.0.1"
-        || o.hostname.endsWith(".vercel.app") || o.hostname.endsWith(".lovable.app");
+        || o.hostname === "ceyo.vercel.app";
       if (!ok) return new Response("Forbidden", { status: 403 });
     } catch { return new Response("Forbidden", { status: 403 }); }
   }

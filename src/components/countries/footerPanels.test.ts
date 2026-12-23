@@ -6,7 +6,7 @@ import { TOOLS } from "@/components/compare/tools";
 describe("footerPanels", () => {
   it("renders three panels by default (world, compare, no languages)", () => {
     const out = footerPanels({});
-    expect(out).toContain("SEO around the world");
+    expect(out).toContain("Ceyo around the world");
     expect(out).toContain("Comparisons");
     expect(out).not.toContain("Languages</b>");
     expect(out).toContain("<details");

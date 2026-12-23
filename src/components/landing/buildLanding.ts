@@ -27,7 +27,7 @@ type Extra = Record<string, string>;
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: "Free to start with one bot, no card. Eligible new users can try Plus free for 7 days, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month — only Ultra raises the daily usage allowance. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.",
+    plansBody: "Free to start with one bot, no card. Eligible new users can try Plus free for 7 days, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month — only Ultra raises the daily usage allowance. Your first paid month is $1 on any monthly plan, then the regular price from month two. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.",
     featPlus: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featPro: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featUltra: "More bots and teams, no fixed bot limit · {m} browser minutes a month · Higher daily usage allowance",
@@ -35,8 +35,8 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     tblTitle: "Compare plans", tblPrice: "Price", tblBots: "Bots", tblOneBot: "1 bot", tblNoBotLimit: "No fixed bot limit",
     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
     tblTrial: "Free trial", tblTrialPlus: "7 days free, no card*", tblShodi: "Shodi Plus included", tblFree: "Free",
-    tblNote: "*7-day free Plus trial for eligible new users, no card required. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.",
-    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash. Every plan is also available yearly. Cancel anytime.",
+    tblNote: "*7-day free Plus trial for eligible new users, no card required. First paid month $1 on any monthly plan for accounts that have never paid for a subscription, then the regular price from month two; web checkout charges the EGP equivalent of $1, shown before you pay. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.",
+    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash; the $1 first month is charged as its EGP equivalent, shown before you pay. Every plan is also available yearly. Cancel anytime.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free",
     pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card — eligible new users can try Plus free for 7 days, no card. Cancel anytime.",
@@ -49,7 +49,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
   },
   ar: {
     plansTitle: "باقات لمشروعك الجاي",
-    plansBody: "ابدأ مجانًا بروبوت واحد من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتشيل حد الروبوت الواحد: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
+    plansBody: "ابدأ مجانًا بروبوت واحد من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتشيل حد الروبوت الواحد: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. أول شهر مدفوع بـ1 دولار بس على أي باقة شهرية، وبعدها السعر المعتاد من الشهر الثاني. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
     featPlus: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
     featPro: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
     featUltra: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر · حد استخدام يومي أعلى",
@@ -57,8 +57,8 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     tblTitle: "قارن الباقات", tblPrice: "السعر", tblBots: "البوتات", tblOneBot: "بوت واحد", tblNoBotLimit: "من غير حد ثابت لعدد البوتات",
     tblBrowser: "دقائق التصفح / شهر", tblDaily: "حد الاستخدام اليومي", tblStandard: "الأساسي", tblHigher: "أعلى",
     tblTrial: "تجربة مجانية", tblTrialPlus: "7 أيام مجانًا، من غير كارت*", tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
-    tblNote: "*تجربة Plus مجانية 7 أيام للمستخدمين الجدد المؤهلين، من غير كارت. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
-    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش. كل الباقات متاحة كمان باشتراك سنوي. الغِ في أي وقت.",
+    tblNote: "*تجربة Plus مجانية 7 أيام للمستخدمين الجدد المؤهلين، من غير كارت. أول شهر مدفوع بـ1 دولار على أي باقة شهرية للحسابات اللي عمرها ما دفعت اشتراك، وبعدها السعر المعتاد من الشهر الثاني؛ الدفع على الويب بما يعادل 1 دولار بالجنيه المصري وبيظهر قبل الدفع. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
+    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش؛ وأول شهر بـ1 دولار بيتدفع بما يعادله بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي. الغِ في أي وقت.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
     choose: "ابدأ مجانًا",
     pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة — والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الغِ في أي وقت.",
@@ -170,7 +170,7 @@ export function buildLandingHtml(o: LandingOptions): string {
 
   // Crawlable links between every language and country page.
   if (o.seo) {
-    const block = `<div class="f-links">${footerPanels({ labels: { world: ar ? "سيو حول العالم" : "SEO around the world", compare: ar ? "المقارنات" : "Comparisons", languages: t.languages }, langs: PAGE_LANGS.map((l) => ({ path: `/${l}${o.mode === "pricing" ? "/pricing" : ""}`, label: LANG_NAMES[l] })) })}</div>`;
+    const block = `<div class="f-links">${footerPanels({ labels: { world: ar ? "سيو حول العالم" : "Ceyo around the world", compare: ar ? "المقارنات" : "Comparisons", languages: t.languages }, langs: PAGE_LANGS.map((l) => ({ path: `/${l}${o.mode === "pricing" ? "/pricing" : ""}`, label: LANG_NAMES[l] })) })}</div>`;
     html = html.replace("</div>\n</footer>", `</div>\n${block}</footer>`).replace("</style>", ".f-links{position:relative;z-index:2;display:grid;gap:22px;padding:0 clamp(20px,5vw,64px) 40px}.f-links h3{font-size:13px;font-weight:500;opacity:.7;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em}.f-links div{display:flex;flex-wrap:wrap;gap:6px 18px}.f-links a{font-size:13px;opacity:.85;display:inline-flex;align-items:center;min-height:44px;padding:6px 0}.f-links a:hover{opacity:1;text-decoration:underline}.local-grid{display:grid;gap:32px;align-items:center}@media(min-width:860px){.local-grid{grid-template-columns:1.1fr 1fr}}.local-photo{margin:0;border-radius:24px;overflow:hidden;background:var(--soft)}.local-photo img{width:100%;height:auto;display:block}.local-photo figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}.local-uses{list-style:none;padding:0;margin:20px 0 24px;display:grid;gap:12px}.local-uses li{display:flex;gap:12px;align-items:center;font-size:17px}</style>");
   }
 
