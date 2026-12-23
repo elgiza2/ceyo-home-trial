@@ -50,12 +50,11 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
         if (!user) { if (active) setState("ok"); return; }
         wasOnboarded = isOnboarded(user.id);
         // A cached completion mark renders instantly (initial state), but
-        // still verify in the background: accounts marked completed before
-        // their username write landed must return to setup to pick a
-        // handle, not stay home without one.
-        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("onboarding_completed,username").eq("id", user.id).maybeSingle());
+        // still verify in the background. Username is Settings-only and
+        // never gates entry.
+        const { data: p, error: profileError } = await withTimeout(supabase.from("profiles").select("onboarding_completed").eq("id", user.id).maybeSingle());
         if (profileError) throw profileError;
-        const done = !!p?.onboarding_completed && !!p?.username?.trim();
+        const done = !!p?.onboarding_completed;
         if (done) markOnboarded(user.id);
         else if (wasOnboarded) forgetOnboarded(user.id);
         if (active) setState(done ? "ok" : "setup");

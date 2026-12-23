@@ -44,21 +44,15 @@ describe("first-run recovery", () => {
     expect(mocks.rpc.mock.calls[1]?.[0]).toBe("complete_onboarding");
     expect(mocks.rpc.mock.calls[1]?.[1]).toMatchObject({ p_name: "Test", p_bot_name: "Ceyo", p_age: 30 });
   });
-  it("requires a valid username before continuing", async () => {
+  it("never asks for a username; group privacy finishes setup", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
     mocks.profile.mockResolvedValue({ data: { display_name: "Test", onboarding_completed: false }, error: null });
-    mocks.search.mockResolvedValue([]);
     render(<OnboardingPage />);
     await screen.findByPlaceholderText("Your name");
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "41" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    const input = await screen.findByLabelText("Username");
-    expect(screen.getByRole("button", { name: "Get Started" })).toBeDisabled();
-    fireEvent.change(input, { target: { value: "ab" } });
-    expect(screen.getByRole("button", { name: "Get Started" })).toBeDisabled();
-    fireEvent.change(input, { target: { value: "sam_1" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Get Started" })).not.toBeDisabled());
-    expect(mocks.search).toHaveBeenCalledWith("sam_1");
+    await screen.findByText("Group privacy");
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(screen.getByRole("button", { name: "Get Started" })).not.toBeDisabled();
   });
 });

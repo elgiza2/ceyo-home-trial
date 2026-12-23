@@ -103,7 +103,7 @@ describe("OnboardingGate — setup states", () => {
     await screen.findByText("Workspace loaded");
   });
 
-  it("redirects to /onboarding when completed but username is missing", async () => {
+  it("lets completed users in even without a username (Settings-only)", async () => {
     mocks.profile.mockResolvedValue({ data: { onboarding_completed: true, username: null }, error: null });
     render(
       <MemoryRouter initialEntries={["/"]}>
@@ -113,9 +113,8 @@ describe("OnboardingGate — setup states", () => {
         </Routes>
       </MemoryRouter>,
     );
-    await screen.findByText("Onboarding page");
-    expect(screen.queryByText("Workspace loaded")).toBeNull();
-    expect(mocks.writeCache).not.toHaveBeenCalledWith("onboarded", true, expect.any(String));
+    await screen.findByText("Workspace loaded");
+    expect(screen.queryByText("Onboarding page")).toBeNull();
   });
 
   it("rechecks onboarding when the account switches while mounted", async () => {

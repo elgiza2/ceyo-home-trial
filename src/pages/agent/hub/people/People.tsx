@@ -42,31 +42,19 @@ function botAgent(b: ThreadBot): Pick<AgentInfo, "name" | "color" | "isDefault">
   return { id: b.id, name: b.name, color: (colors.includes(b.look?.color) ? b.look?.color : "aurora") as AgentInfo["color"], isDefault: false };
 }
 
-/** Asks once for a username; renders children when one is set. */
+/** Username is set in Settings only; here we just point there when missing. */
 export function UsernameGate({ lang, children }: { lang: HubLang; children: React.ReactNode }) {
-  const ar = false;
+  void lang;
   const [username, setUsername] = useState<string | null | undefined>(undefined);
-  const [value, setValue] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  // A failed lookup is not "no username": showing the picker could silently
-  // rename an account that already has one.
   useEffect(() => { void peopleApi.myUsername().then(setUsername).catch(() => setLoadFailed(true)); }, []);
   if (loadFailed) return <section className="pp-panel"><p className="pp-error" role="alert">Could not load your username. Check your connection and reopen this page.</p></section>;
   if (username === undefined) return null;
   if (username) return <>{children}</>;
-  const save = async () => {
-    setBusy(true); setError("");
-    try { setUsername(await peopleApi.setUsername(value)); } catch (e) { setError(e instanceof Error ? e.message : "Could not save"); } finally { setBusy(false); }
-  };
   return <section className="pp-panel">
-    <h2>{ar ? "اختار اسم مستخدم" : "Choose your username"}</h2>
-    <p className="pp-muted">{ar ? "صحابك وتيمك هيلاقوك بيه ويكلموك." : "Friends and teammates find and message you with it."}</p>
-    <label className="pp-field"><AtSign size={16} /><input value={value} onChange={(e) => setValue(normalizeUsername(e.target.value))} placeholder="username" autoCapitalize="none" autoCorrect="off" maxLength={20} onKeyDown={(e) => { if (e.key === "Enter" && USERNAME_RE.test(value)) void save(); }} /></label>
-    <small className="pp-muted">{ar ? "من 3 لـ 20 حرف إنجليزي صغير أو أرقام أو _" : "3–20 lowercase letters, numbers or _"}</small>
-    {error && <p className="pp-error" role="alert">{userErrorText(error)}</p>}
-    <button type="button" className="pp-primary" disabled={busy || !USERNAME_RE.test(value)} onClick={() => void save()}>{ar ? "حفظ" : "Save"}</button>
+    <h2>Choose your username in Settings</h2>
+    <p className="pp-muted">Friends and teammates find and message you with it. Set it once in Settings → Account → Username, then come back here.</p>
+    <a className="pp-primary" href="/settings/account">Open Settings</a>
   </section>;
 }
 
@@ -642,7 +630,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
           placeholder={isGroup ? (ar ? "اكتب للجروب…" : "Message the group…") : ar ? `رسالة لـ ${title}` : `Message ${title}`}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (mentionMatches.length && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); pickMention(mentionMatches[0].name); return; }
+            if (mentionMatches.length && !e.nativeEvent.isComposing && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); pickMention(mentionMatches[0].name); return; }
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && shouldSendOnEnter(hasFinePointer())) { e.preventDefault(); void send(); }
           }}
         />

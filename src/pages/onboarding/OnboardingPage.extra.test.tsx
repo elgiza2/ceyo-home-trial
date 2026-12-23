@@ -127,48 +127,16 @@ describe("OnboardingPage — extra", () => {
     expect((screen.getByText("Continue") as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("advances to the username step and back", async () => {
+  it("advances to group privacy (no username ask) and back", async () => {
     setupSignedIn();
     render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
     fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByText("Pick your handle")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Group privacy")).toBeTruthy());
     expect(screen.getByText("2/2")).toBeTruthy();
-    expect(screen.getByText("3–20 lowercase letters, numbers or _")).toBeTruthy();
+    expect(screen.queryByLabelText("Username")).toBeNull();
     fireEvent.click(screen.getByLabelText("Back"));
     expect(screen.getByText("What should we call you?")).toBeTruthy();
-  });
-
-  it("checks username availability after typing", async () => {
-    setupSignedIn();
-    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
-    fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
-    expect(mocks.search).toHaveBeenCalledWith("hamza");
-  });
-
-  it("reports a taken username and blocks finishing", async () => {
-    setupSignedIn();
-    mocks.search.mockResolvedValue([{ id: "other-user", username: "hamza" }]);
-    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
-    fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is already taken")).toBeTruthy(), { timeout: 3000 });
-    expect((screen.getByText("Get Started") as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("shows the preset username as already set", async () => {
-    setupSignedIn({ username: "hamza" });
-    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
-    fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByText("Your username is set")).toBeTruthy());
-    expect((screen.getByLabelText("Username") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("switches the group-invite option", async () => {
@@ -188,15 +156,13 @@ describe("OnboardingPage — extra", () => {
     render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
     fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText("Group privacy")).toBeTruthy());
     fireEvent.click(screen.getByText("Get Started"));
-    await waitFor(() => expect(mocks.setUsername).toHaveBeenCalledWith("hamza"));
+    expect(mocks.setUsername).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
     expect(mocks.rpc).toHaveBeenCalledWith("complete_onboarding", expect.objectContaining({
       p_name: "Hamza", p_bot_name: "Ceyo", p_age: 30, p_type: "other",
     }));
-    expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true });
   });
 
   it("shows an error when finishing fails", async () => {
@@ -205,39 +171,17 @@ describe("OnboardingPage — extra", () => {
     render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
     fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText("Group privacy")).toBeTruthy());
     fireEvent.click(screen.getByText("Get Started"));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Couldn't finish setup. Try again."));
     expect(mocks.nav).not.toHaveBeenCalledWith("/", { replace: true });
   });
 
-  it("reports a taken username from the finish call", async () => {
-    setupSignedIn();
-    // setUsername is the step that throws a taken error; the RPC failure
-    // path is generic ("Setup failed") and shows the generic message.
-    mocks.setUsername.mockRejectedValue(new Error("username already taken"));
-    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText("Continue")).toBeTruthy());
-    fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
-    fireEvent.click(screen.getByText("Get Started"));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That username is taken. Try another."));
-  });
-
-  it("completed without a username stays to pick a handle and finishes without re-running the RPC", async () => {
+  it("completed without a username goes straight home (username is Settings-only)", async () => {
     setupSignedIn({ onboarding_completed: true, username: null });
     render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText("Pick your handle")).toBeTruthy());
-    expect(mocks.nav).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
-    fireEvent.click(screen.getByText("Get Started"));
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
-    expect(mocks.setUsername).toHaveBeenCalledWith("hamza");
+    expect(mocks.setUsername).not.toHaveBeenCalled();
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
@@ -249,9 +193,7 @@ describe("OnboardingPage — extra", () => {
     fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "17" } });
     expect((screen.getByText("Continue") as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByText("Continue"));
-    await waitFor(() => expect(screen.getByLabelText("Username")).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hamza" } });
-    await waitFor(() => expect(screen.getByText("@hamza is available")).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText("Group privacy")).toBeTruthy());
     fireEvent.click(screen.getByText("Get Started"));
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("complete_onboarding", expect.objectContaining({ p_age: 17 })));
   });
