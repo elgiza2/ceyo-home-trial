@@ -1,0 +1,26 @@
+name: Extract ceyo-nav-wavy-cards-dec23 bundle
+on:
+  push:
+    paths:
+      - 'ceyo-nav-wavy-cards-dec23.zip'
+      - '.github/workflows/extract-ceyo-nav-wavy-cards-dec23.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract bundle onto main
+        run: |
+          if [ ! -f ceyo-nav-wavy-cards-dec23.zip ]; then echo "zip not uploaded yet"; exit 0; fi
+          unzip -o ceyo-nav-wavy-cards-dec23.zip -d .
+          rm -f ceyo-nav-wavy-cards-dec23.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: ceyo nav + wavy cards (Dec23)" || echo "nothing to commit"
+          git push
