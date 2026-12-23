@@ -1,0 +1,27 @@
+name: Extract ceyo-chat-down-fix-dec23 bundle
+on:
+  push:
+    branches: [main]
+    paths: ["ceyo-chat-down-fix-dec23.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract bundle over repo
+        run: |
+          ls -la ceyo-chat-down-fix-dec23.zip
+          unzip -o ceyo-chat-down-fix-dec23.zip
+          rm -f ceyo-chat-down-fix-dec23.zip
+          rm -f .github/workflows/extract-ceyo-chat-down-fix-dec23.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Apply ceyo-chat-down-fix-dec23 bundle"
+          git push origin main
