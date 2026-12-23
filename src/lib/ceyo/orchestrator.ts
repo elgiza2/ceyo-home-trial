@@ -41,11 +41,11 @@ function proseOf(text: string): string {
 
 export function detectReplyLanguage(text: string): ReplyLang {
   const prose = proseOf(text);
-  const arabic = (prose.match(/\p{Script=Arabic}/gu) || []).length;  
-   const devanagari = (prose.match(/\p{Script=Devanagari}/gu) || []).length;
+  const arabic = (prose.match(/\p{Script=Arabic}/gu) || []).length;
+  const devanagari = (prose.match(/\p{Script=Devanagari}/gu) || []).length;
   const latin = (prose.match(/[a-zà-ÿ]/gi) || []).length;
   if (arabic >= 4 && arabic >= latin && arabic >= devanagari) return "ar";
-      if (devanagari >= 4 && devanagari >= latin) return "hi";
+  if (devanagari >= 4 && devanagari >= latin) return "hi";
   if (latin < 8) return arabic > 0 ? "ar" : devanagari > 0 ? "hi" : "other";
   const words = new Set(prose.toLowerCase().match(/[a-zà-ÿ']+/g) || []);
   let best: ReplyLang = "en";

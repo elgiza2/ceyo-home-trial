@@ -12,6 +12,13 @@ describe("language lock (screenshot failure)", () => {
     expect(languageMismatch("اعمل تقرير عن التونة", "تمام، التقرير جاهز وكل النتائج موجودة في الملف اللي بعتهولك فوق، ولو عايز تعديل قولي وأنا أظبطه على طول.")).toBe(false);
     expect(languageMismatch("هلا", "Hello!")).toBe(false);
   });
+  it("Hindi user gets Hindi; English/French replies to Hindi are held", () => {
+    expect(detectReplyLanguage("नमस्ते, मैं थॉमस हूँ और मुझे अपने काम के लिए मदद चाहिए")).toBe("hi");
+    expect(languageMismatch("नमस्ते, मैं थॉमस हूँ और मुझे अपने काम के लिए मदद चाहिए", "Hello Thomas, I am here to help you with your work and anything else you need today.")).toBe(true);
+    expect(languageMismatch("नमस्ते, मैं थॉमस हूँ", "नमस्ते थॉमस, मैं आपकी मदद के लिए यहाँ हूँ और आपके काम में पूरी सहायता करूँगा।")).toBe(false);
+    expect(languageMismatch("Bonjour, je suis Thomas et j'ai besoin d'aide pour mon travail", "Hello Thomas, I am here to help you with your work and anything else you need today.")).toBe(true);
+    expect(languageMismatch("Hallo, ich bin Thomas und brauche Hilfe bei meiner Arbeit", "Hello Thomas, I am here to help you with your work and anything else you need today.")).toBe(true);
+  });
   it("explicit translation deliverable passes", () => {
     expect(languageMismatch("ترجم ده للإنجليزي: أنا جاهز للشغل بكرة الصبح بدري", "I am ready for work tomorrow morning early, and I will bring everything you asked for with me.")).toBe(false);
   });
