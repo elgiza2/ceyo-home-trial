@@ -3,14 +3,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
-import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, integrationMatchesQuery, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
+import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
 import { IntegrationLogo, prefetchIntegrationIcons } from "@/components/chat/integrations/IntegrationRow";
 import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import "@/styles/connectors.css";
 
-type Nav = (to: string) => void;
+type Nav = (to: string, opts?: { replace?: boolean }) => void;
 /** Live catalogue cached for the session: reopening Connectors must not
  *  refetch/rebuild 2,259 rows (owner lag report Dec 12 02:29). */
 let catalogCache: Integration[] | null = null;
@@ -187,7 +187,12 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   // Match by canonical identity too: the URL may carry the static slug
   // (google_sheets / vercel) while the live catalogue row is googlesheets /
   // vercel_mcp — exact match dropped the user back to the list mid-open.
-  const detail = appId ? catalog.find((item) => item.app === appId || item.id === appId || sameApp(item.app, appId)) : undefined;
+  const detailIndex = useMemo(() => {
+    const map = new Map<string, Integration>();
+    for (const item of catalog) { map.set(item.app, item); map.set(item.id, item); if (!map.has(canonicalAppSlug(item.app))) map.set(canonicalAppSlug(item.app), item); }
+    return map;
+  }, [catalog]);
+  const detail = appId ? detailIndex.get(appId) || detailIndex.get(canonicalAppSlug(appId)) : undefined;
   // Only a real ACTIVE Composio account counts as connected. INITIATED /
   // EXPIRED leftovers from abandoned connect attempts must never render as
   // a connected account (owner bug Dec 12 02:31).
@@ -205,7 +210,8 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
 
   const deferredQuery = useDeferredValue(query);
   const openApp = useCallback((app: string) => nav(`/settings/apps/${encodeURIComponent(app)}`), [nav]);
-  const searchText = useMemo(() => new Map<string, Integration>(catalog.map((i) => [i.id, i])), [catalog]);
+  const searchText = useMemo(() => new Map<string, string>(catalog.map((i) => [i.id,
+    [i.name, i.description, i.app, i.id, i.category, ...(i.categories || []), i.domain || ""].join(" ").toLowerCase().replace(/[\s_-]+/g, "")])), [catalog]);
   const sectionSlugOf = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of catalog) map.set(item.id, sectionOf(item).slug);
@@ -218,8 +224,9 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const sortedCatalog = useMemo(() => sortConnectors(catalog, (item) => !!(connected[item.app] || connected[canonicalAppSlug(item.app)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [catalog, connectedKey]);
+  const qWords = q.split(/[\s_-]+/).filter(Boolean);
   const pool = useMemo(() => sortedCatalog.filter((item) =>
-    (!q || integrationMatchesQuery(item, q)) && (tab === "available" || isConnected(item))),
+    (!q || qWords.every((w) => (searchText.get(item.id) || "").includes(w))) && (tab === "available" || isConnected(item))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sortedCatalog, q, tab, connectedKey, searchText]);
   useEffect(() => {
@@ -264,7 +271,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     const addBtn = <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer" }} disabled={busy === detail.app} onClick={() => needsOAuthForm ? focusOAuthForm() : void toggle(detail)}>Add</button>;
     const permControl = (kind: keyof AppPermissions, label: string) => hasAccount ? selector(kind, label) : addBtn;
     return <div className="cn-page">
-      {head("", () => backToPrevious(() => nav("/settings/apps")))}
+      {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
         <div className="cn-detail-hero">
           <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p>
@@ -349,7 +356,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   if (categorySlug) {
     const items = category ? pool.filter((item) => sectionSlugOf.get(item.id) === category.slug) : [];
     return <div className="cn-page">
-      {head(category?.name || "Category", () => nav("/settings/apps"))}
+      {head(category?.name || "Category", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
         {searchBox}
         {error && <p className="cn-note" role="alert">{error}</p>}
@@ -360,7 +367,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
 
   const searching = !!q || tab === "connected";
   return <div className="cn-page">
-    {head("Connectors", () => backToPrevious(() => nav("/settings")))}
+    {head("Connectors", () => backToPrevious(() => nav("/settings", { replace: true })))}
     <div className="cn-scroll" ref={scrollRef} onScroll={(e) => { homeScrollRef.current = e.currentTarget.scrollTop; }}>
       {searchBox}
       <div className="cn-segment" role="tablist" aria-label="Connector filter">
@@ -393,7 +400,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
 export default function CeyoAppsSettings() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const nav = useCallback((to: string) => navigate(to), [navigate]);
+  const nav = useCallback((to: string, opts?: { replace?: boolean }) => navigate(to, opts), [navigate]);
   const parts = pathname.split("/");
   if (parts[3] === "category") return <Apps nav={nav} categorySlug={parts[4] ? decodeURIComponent(parts[4]) : ""} />;
   const appId = parts[3] ? decodeURIComponent(parts[3]) : undefined;

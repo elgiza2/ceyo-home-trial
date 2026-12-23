@@ -9,11 +9,10 @@ const item = (over: Partial<Integration> = {}): Integration => ({
 } as Integration);
 
 describe("IntegrationLogo", () => {
-  it("shows the first letter while loading and the brand image", () => {
-    render(<IntegrationLogo item={item()} />);
-    expect(screen.getByText("G")).toBeInTheDocument();
-    const img = screen.getByAltText("Gmail");
-    expect(img).toHaveAttribute("src", "https://www.google.com/s2/favicons?domain=gmail.com&sz=128");
+  it("renders the bundled local glyph, no remote image", () => {
+    const { container } = render(<IntegrationLogo item={item()} />);
+    expect(container.querySelector("[data-brand-icon]")).toBeTruthy();
+    expect(container.querySelector("img")).toBeNull();
   });
   it("sizes the logo", () => {
     const { container } = render(<IntegrationLogo item={item()} size={24} />);
@@ -21,28 +20,27 @@ describe("IntegrationLogo", () => {
     expect(span.style.width).toBe("24px");
     expect(span.style.height).toBe("24px");
   });
-  it("falls back to the next source on image error", () => {
-    render(<IntegrationLogo item={item()} />);
-    const img = screen.getByAltText("Gmail");
-    fireEvent.error(img);
-    expect(img.getAttribute("src")).toContain("unavatar.io/gmail.com");
+  it("favicon error falls back to the letter tile (no chain)", () => {
+    const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app" });
+    render(<IntegrationLogo item={app} />);
+    fireEvent.error(screen.getByAltText("Some New App"));
+    expect(screen.queryByAltText("Some New App")).toBeNull();
+    expect(screen.getByText("S")).toBeInTheDocument();
   });
 });
 
-describe("full-bleed brand icons", () => {
-  it("facebook uses its official app icon full-bleed", () => {
+describe("favicon fallback icons", () => {
+  it("facebook renders its local glyph", () => {
     const fb = item({ id: "facebook", app: "facebook", name: "Facebook", domain: "facebook.com", pipedreamSlug: "facebook" });
     const { container } = render(<IntegrationLogo item={fb} size={40} />);
-    const tile = container.firstChild as HTMLElement;
-    const img = screen.getByAltText("Facebook");
-    expect(tile.dataset.fullBleed).toBe("true");
-    expect(img.style.objectFit).toBe("cover");
-    expect(img.getAttribute("src")).toContain("sz=128");
+    expect(container.querySelector("[data-brand-icon]")).toBeTruthy();
+    expect(container.querySelector("img")).toBeNull();
   });
   it("favicon sources fill the tile (square app icon)", () => {
-    const { container } = render(<IntegrationLogo item={item()} size={40} />);
+    const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app" });
+    const { container } = render(<IntegrationLogo item={app} size={40} />);
     const tile = container.firstChild as HTMLElement;
-    const img = screen.getByAltText("Gmail");
+    const img = screen.getByAltText("Some New App");
     expect(tile.dataset.fullBleed).toBe("true");
     expect(img.style.objectFit).toBe("cover");
   });
@@ -74,29 +72,15 @@ describe("IntegrationRow", () => {
   });
 });
 
-describe("wrong-icon fixes (visual audit Dec 12 2026)", () => {
-  it("jira skips the Atlassian parent logo and uses the Jira glyph", () => {
-    const jira = item({ id: "jira", app: "jira", name: "Jira", domain: "atlassian.com", pipedreamSlug: "jira", logoUrl: "https://logos.composio.dev/api/jira" });
-    render(<IntegrationLogo item={jira} />);
-    const src = screen.getByAltText("Jira").getAttribute("src") || "";
-    expect(src).not.toContain("logos.composio.dev");
-    expect(src).not.toContain("domain=atlassian.com");
-  });
-  it("google_analytics uses its own catalogue logo, not the generic Google G favicon", () => {
-    const ga = item({ id: "google_analytics", app: "google_analytics", name: "Google Analytics", domain: "analytics.google.com", pipedreamSlug: "google_analytics", logoUrl: "https://logos.composio.dev/api/google_analytics" });
-    render(<IntegrationLogo item={ga} />);
-    expect(screen.getByAltText("Google Analytics").getAttribute("src")).toContain("domain=analytics.google.com");
-  });
-  it("lambdatest skips the Composio placeholder grid", () => {
-    const lt = item({ id: "lambdatest", app: "lambdatest", name: "LambdaTest", pipedreamSlug: "lambdatest", logoUrl: "https://logos.composio.dev/api/lambdatest" });
-    render(<IntegrationLogo item={lt} />);
-    expect(screen.getByAltText("LambdaTest").getAttribute("src") || "").not.toContain("logos.composio.dev");
-  });
-  it("whatsapp uses official domain icon, composio last", () => {
-    const wa = item({ id: "whatsapp", app: "whatsapp", name: "WhatsApp", domain: "whatsapp.com", pipedreamSlug: "whatsapp", logoUrl: "https://logos.composio.dev/api/whatsapp" });
-    render(<IntegrationLogo item={wa} />);
-    const img = screen.getByAltText("WhatsApp") as HTMLImageElement;
-    expect(img.getAttribute("src")).toContain("domain=whatsapp.com&sz=128");
+describe("wrong-icon fixes (local glyphs, Dec 23 2026)", () => {
+  it("jira/google_analytics/whatsapp render local glyphs, never composio", () => {
+    for (const slug of ["jira", "google_analytics", "whatsapp"]) {
+      const app = item({ id: slug, app: slug, name: slug, logoUrl: `https://logos.composio.dev/api/${slug}` });
+      const { container, unmount } = render(<IntegrationLogo item={app} />);
+      expect(container.querySelector("[data-brand-icon]")).toBeTruthy();
+      expect(container.querySelector("img")).toBeNull();
+      unmount();
+    }
   });
 });
 
@@ -106,8 +90,7 @@ describe("favicon from official website domain (owner Dec 12 03:38)", () => {
     expect(integrationDomain(app)).toBe("somenewapp.example.com");
     const sources = logoSources(app);
     expect(sources).toContain("https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128");
-    expect(sources).toContain("https://icons.duckduckgo.com/ip3/somenewapp.example.com.ico");
-    expect(sources).toContain("https://somenewapp.example.com/favicon.ico");
+    expect(sources).toHaveLength(1);
   });
   it("curated domain beats parent-company catalogue domain (jira)", () => {
     const jira = item({ id: "jira", app: "jira", name: "Jira", domain: "atlassian.com", pipedreamSlug: "jira" });
@@ -122,7 +105,8 @@ describe("favicon from official website domain (owner Dec 12 03:38)", () => {
     for (const [slug, domain] of [["stripe", "stripe.com"], ["productboard", "productboard.com"], ["open_table", "opentable.com"]] as const) {
       const app = item({ id: slug, app: slug, name: slug, domain: undefined, pipedreamSlug: slug, logoUrl: `https://logos.composio.dev/api/${slug}` });
       expect(integrationDomain(app)).toBe(domain);
-      expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+      // stripe has a local glyph; the rest resolve one favicon from the domain
+      if (slug !== "stripe") expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
     }
   });
 });
