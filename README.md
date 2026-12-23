@@ -2,6 +2,21 @@
 
 ## Current work (Dec 23, 2026)
 
+- Intro ladder replaces the free trial (owner Dec 23, 2026; local, not
+  live): the 7-day free Plus trial is removed everywhere (settings card,
+  start_trial rejects, trial emails/notifications deleted; cancel_trial
+  remains only for already-active legacy trials). Monthly subscriptions
+  now cost $1 (month 1), $2 (month 2), $6 (month 3), then the regular
+  price ($20/$60/$120; Egypt EGP 350/1,050/2,100) from month four, on
+  every tier; yearly/gifts are never discounted. The step is atomic in
+  `subscription_intro_step`/`create_kashier_ladder_order`
+  (docs/sql/20261223-intro-ladder-1-2-6.sql — apply SQL first, checkout
+  fails closed until it exists); Google Play mirrors it as offer
+  `intro-ladder-1-2-6usd` (three P1M phases; operator must create/
+  activate it and deactivate `first-month-1usd`). Copy in pricing,
+  settings, checkout, landing, countries, compare, guides, terms,
+  llms.txt and all bundled locales shows the full ladder before payment.
+
 - Chat failure note fixed (local, not live): the generic Arabic
   "حصلت مشكلة عندي ومقدرتش أكمل الرد ده" no longer covers every
   failure. `chatReplyFailure.ts` classifies daily-limit / provider

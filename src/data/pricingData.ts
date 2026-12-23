@@ -7,7 +7,7 @@
  * src/lib/payments/plans.ts — import from there. This module only re-exports
  * the live catalogue so stale import paths resolve to truthful numbers.
  */
-import { EGYPT_PLAN_PRICES_EGP, PLAN_PRICES, TRIAL_DAYS, type Tier } from "@/lib/payments/plans";
+import { EGYPT_PLAN_PRICES_EGP, PLAN_PRICES, type Tier } from "@/lib/payments/plans";
 
 export type PlanTier = Tier;
 export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({
@@ -18,5 +18,4 @@ export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({
   egyptMonthlyPrice: EGYPT_PLAN_PRICES_EGP[tier].monthly ?? 0,
   egyptYearlyPrice: EGYPT_PLAN_PRICES_EGP[tier].yearly ?? 0,
 }));
-export const TRIAL = { days: TRIAL_DAYS, tier: "plus" as const, cardRequired: false };
 export const getPlan = (tier: PlanTier) => PLANS.find((p) => p.tier === tier);

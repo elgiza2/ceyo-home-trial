@@ -16,9 +16,10 @@ describe("comparePage", () => {
     const html = comparePage(tool, "https://ceyo.si");
     expect(html.length).toBeGreaterThan(1000);
   });
-  it("pricing copy is honest: trial, cancel, tier limits, no unproven claims", () => {
+  it("pricing copy is honest: intro ladder, cancel, tier limits, no unproven claims", () => {
     const html = comparePage(toolBySlug("chatgpt")!, "https://ceyo.si");
-    expect(html).toContain("try Plus free for 7 days, no card");
+    expect(html).toContain("Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four");
+    expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");
     expect(html).toContain("no fixed bot cap");
     expect(html).toContain("120");

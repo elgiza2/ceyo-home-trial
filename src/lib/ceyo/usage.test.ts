@@ -150,7 +150,7 @@ describe("Free-plan bot limit", () => {
   });
 });
 
-describe("7-day free Plus trial usage state", () => {
+describe("legacy free Plus trial usage state", () => {
   it("counts whole days left, ceil, never negative", () => {
     const now = Date.parse("2026-12-11T12:00:00Z");
     expect(trialDaysLeft("2026-12-18T00:00:00Z", now)).toBe(7);
@@ -162,7 +162,7 @@ describe("7-day free Plus trial usage state", () => {
   it("shows the trial-ended message only after the trial actually ended", () => {
     expect(blockedMessage({ ...balance, hasAccess: false, trialEnded: true })).toBe(TRIAL_ENDED_MESSAGE);
     expect(blockedMessage({ ...balance, hasAccess: false, trialEnded: true, trialActive: true })).toBe(NO_ACCESS_MESSAGE);
-    expect(usageMessageText(TRIAL_ENDED_MESSAGE, true)).toContain("7 أيام");
+    expect(usageMessageText(TRIAL_ENDED_MESSAGE, true)).toContain("أول شهر بـ1 دولار");
     expect(isUsageExhausted(TRIAL_ENDED_MESSAGE)).toBe(true);
   });
 });

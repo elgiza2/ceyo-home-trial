@@ -57,11 +57,11 @@ export const DAILY_LIMIT_MESSAGE = "You've used today's usage. Your limit renews
 /** An account with no access at all (fail-closed; the free plan normally always has access). */
 export const NO_ACCESS_MESSAGE = "You're on the free plan, no card needed.";
 /** The 7-day Plus trial ended without subscribing; the account is back on free. */
-export const TRIAL_ENDED_MESSAGE = "Your 7-day free Plus trial has ended. Subscribe to keep Plus, or continue on the free plan.";
+export const TRIAL_ENDED_MESSAGE = "Your free Plus trial has ended. Subscribe to keep Plus — first month $1, second $2, third $6, then the regular price — or continue on the free plan.";
 const USAGE_MESSAGES: Record<string, string> = {
   [DAILY_LIMIT_MESSAGE]: "استخدمت حد النهارده كله. الحد بيتجدد بكرة — وباقة Ultra بترفع الحد اليومي.",
   [NO_ACCESS_MESSAGE]: "انت على الباقة المجانية، من غير كارت.",
-  [TRIAL_ENDED_MESSAGE]: "تجربة Plus المجانية لمدة 7 أيام خلصت. اشترك عشان تكمل على Plus، أو كمّل على الباقة المجانية.",
+  [TRIAL_ENDED_MESSAGE]: "تجربة Plus المجانية خلصت. اشترك عشان تكمل على Plus — أول شهر بـ1 دولار، التاني بـ2، التالت بـ6، وبعدها السعر العادي — أو كمّل على الباقة المجانية.",
 };
 /** Trial-era messages the database may still return until its usage RPCs are updated;
  * they still count as usage exhaustion, but the app never shows them to users anymore. */

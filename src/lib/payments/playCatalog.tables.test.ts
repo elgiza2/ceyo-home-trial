@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   PLAY_CATALOG,
-  PLAY_FIRST_MONTH_OFFER,
+  PLAY_INTRO_LADDER_OFFER,
   PLAY_GIFT_CATALOG,
-  playFirstMonthRelativeDiscount,
+  playIntroRelativeDiscount,
   playOfferPayload,
 } from "./playCatalog";
 
@@ -44,14 +44,18 @@ describe("PLAY_CATALOG", () => {
   });
 });
 
-describe("PLAY_FIRST_MONTH_OFFER", () => {
-  it("is a $1 first-month offer on the monthly base plan", () => {
-    expect(PLAY_FIRST_MONTH_OFFER.offerId).toBe("first-month-1usd");
-    expect(PLAY_FIRST_MONTH_OFFER.basePlanId).toBe("monthly");
-    expect(PLAY_FIRST_MONTH_OFFER.duration).toBe("P1M");
-    expect(PLAY_FIRST_MONTH_OFFER.recurrenceCount).toBe(1);
-    expect(PLAY_FIRST_MONTH_OFFER.introductoryUsd).toBe(1);
-    expect(playFirstMonthRelativeDiscount(20)).toBe(0.95);
+describe("PLAY_INTRO_LADDER_OFFER", () => {
+  it("is a $1/$2/$6 three-phase offer on the monthly base plan", () => {
+    expect(PLAY_INTRO_LADDER_OFFER.offerId).toBe("intro-ladder-1-2-6usd");
+    expect(PLAY_INTRO_LADDER_OFFER.basePlanId).toBe("monthly");
+    expect(PLAY_INTRO_LADDER_OFFER.phases).toEqual([
+      { duration: "P1M", recurrenceCount: 1, introductoryUsd: 1 },
+      { duration: "P1M", recurrenceCount: 1, introductoryUsd: 2 },
+      { duration: "P1M", recurrenceCount: 1, introductoryUsd: 6 },
+    ]);
+    expect(playIntroRelativeDiscount(20, 1)).toBe(0.95);
+    expect(playIntroRelativeDiscount(20, 2)).toBe(0.9);
+    expect(playIntroRelativeDiscount(20, 6)).toBe(0.7);
   });
 });
 
@@ -61,22 +65,20 @@ describe("playOfferPayload", () => {
     expect(payload.packageName).toBe("si.ceyo.app");
     expect(payload.productId).toBe("ceyo_plus_monthly");
     expect(payload.basePlanId).toBe("monthly");
-    expect(payload.offerId).toBe("first-month-1usd");
+    expect(payload.offerId).toBe("intro-ladder-1-2-6usd");
     expect(payload.targeting.acquisitionRule.scope.anySubscriptionInApp).toEqual({});
     expect(payload.regionalConfigs).toEqual([
       { regionCode: "US", newSubscriberAvailability: true },
       { regionCode: "EG", newSubscriberAvailability: true },
     ]);
-    expect(payload.phases).toEqual([
-      {
-        duration: "P1M",
-        recurrenceCount: 1,
-        regionalConfigs: [
-          { regionCode: "US", relativeDiscount: 0.95 },
-          { regionCode: "EG", relativeDiscount: 0.95 },
-        ],
-      },
-    ]);
+    expect(payload.phases).toEqual([0.95, 0.9, 0.7].map((relativeDiscount) => ({
+      duration: "P1M",
+      recurrenceCount: 1,
+      regionalConfigs: [
+        { regionCode: "US", relativeDiscount },
+        { regionCode: "EG", relativeDiscount },
+      ],
+    })));
   });
   it.each(["ceyo_pro_monthly", "ceyo_ultra_monthly"])("accepts monthly product %s", (productId) => {
     expect(playOfferPayload(productId, ["GB"]).productId).toBe(productId);

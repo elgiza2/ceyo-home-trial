@@ -21,12 +21,15 @@ describe("checkout disclosure guards", () => {
     expect(page).toContain("Charged in Egyptian pounds (EGP) through Kashier");
   });
 
-  it("$1 first-month copy states the EGP equivalent and regular price, no 50% remnants", () => {
+  it("intro-ladder copy states all three steps, the EGP equivalent and the regular price, no 50% remnants", () => {
     const settings = read("../../pages/ceyo/CeyoSettings.tsx");
     const sheet = read("../../components/billing/CheckoutSheet.tsx");
-    expect(settings).toContain("Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two");
-    expect(settings).toContain("أول شهر مدفوع بـ1 دولار بس");
-    expect(sheet).toContain("Your first month is $1 (charged as its EGP equivalent:");
+    expect(settings).toContain("Monthly intro pricing: month one $");
+    expect(settings).toContain("then the regular price");
+    expect(settings).toContain("from month four");
+    expect(settings).toContain("الشهر الأول بـ");
+    expect(sheet).toContain("Intro pricing, applied automatically: month one $");
+    expect(sheet).toContain("charged as its EGP equivalent:");
     expect(sheet).toContain("regular price");
     expect(settings).not.toContain("175");
     expect(settings).not.toContain("50% off");

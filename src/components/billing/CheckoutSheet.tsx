@@ -31,7 +31,7 @@ import { OBS_EVENTS } from "@/lib/observability/events";
 type PlayApi = { purchase?: (json: string) => void };
 declare global { interface Window { ceyoPlayPurchase?: (token: string) => void } }
 const playApi = () => (typeof window !== "undefined" ? ((window as unknown as { MegsyAndroid?: PlayApi }).MegsyAndroid ?? null) : null);
-type Quote = { country: string; provider: "kashier" | "dodo"; methods: string[]; amount: number; currency: string; fullAmount?: number; discountPercent?: number; introEligible?: boolean; firstMonthUsd?: number | null };
+type Quote = { country: string; provider: "kashier" | "dodo"; methods: string[]; amount: number; currency: string; fullAmount?: number; discountPercent?: number; introEligible?: boolean; firstMonthUsd?: number | null; introStep?: number | null; introUsd?: number | null; ladderUsd?: number[] | null };
 
 async function billing<T = Record<string, unknown>>(body: unknown): Promise<T> {
   const { data } = await supabase.auth.getSession();
@@ -47,8 +47,8 @@ const money = (amount: number, currency: string) => {
 };
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 
-/** `gift`: paid orders create a code, never a purchaser subscription. `trialEndsAt`: the user is converting from the 7-day free Plus trial (started with no card); the $1 first paid month applies on Kashier when the server quote says introEligible. */
-export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid, trialEndsAt = null }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void; trialEndsAt?: string | null }) {
+/** `gift`: paid orders create a code, never a purchaser subscription. Monthly subscriptions use the intro ladder ($1 month one, $2 month two, $6 month three, then the regular price from month four) when the server quote says introEligible; the full ladder is disclosed below before payment. Yearly plans and gift cards are not discounted. */
+export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void }) {
   const usd = priceOf(tier, interval) ?? 0;
   const ar = useUserLang().startsWith("ar");
   const native = playApi();
@@ -182,7 +182,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         if (!gift && (await recoverPlayPurchases(playProductId(tier, interval))) > 0) { done(); return; }
         const token = gift
           ? await purchasePlayGift(playGiftProductId(tier, interval), data.user.id)
-          : await purchasePlay(playProductId(tier, interval), data.user.id, interval === "monthly" ? "first-month-1usd" : "");
+          : await purchasePlay(playProductId(tier, interval), data.user.id, interval === "monthly" ? "intro-ladder-1-2-6usd" : "");
         await billing({ action: gift ? "play_gift" : "play", tier, interval, purchaseToken: token });
         done();
       } catch (e) { fail(e); }
@@ -255,13 +255,22 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const kashier = quote?.provider === "kashier";
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
-  const discountNote = quote?.introEligible ? <p className="cbox-note" role="note">{ar
-    ? <>أول شهر بـ1 دولار بس (ما يعادله بالجنيه المصري: {total})، وبيتضاف تلقائيًا. العرض لشهر واحد؛ السعر المعتاد {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} في الشهر من الشهر الثاني.</>
-    : <>Your first month is $1 (charged as its EGP equivalent: {total}), applied automatically. One month only; regular price {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month two.</>}</p> : null;
+  // Full intro-ladder disclosure before payment (monthly subscriptions
+  // only): every step, the current step being charged now, and the regular
+  // price from month four. Quote fields come from the server; the fallback
+  // ladder text is the published $1/$2/$6 ladder.
+  const ladderUsd = quote?.ladderUsd?.length === 3 ? quote.ladderUsd : [1, 2, 6];
+  const introStep = !gift && interval === "monthly" && (quote?.introEligible || quote?.introStep) ? Math.min(3, Math.max(1, quote?.introStep ?? 1)) : null;
+  const introUsd = quote?.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
+  const regularPrice = money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP");
+  const discountNote = introStep ? <p className="cbox-note" role="note">{ar
+    ? <>أسعار البداية بتتضاف تلقائيًا: الشهر الأول بـ{ladderUsd[0]} دولار، والشهر الثاني بـ{ladderUsd[1]} دولار، والشهر الثالث بـ{ladderUsd[2]} دولار، وبعدها السعر المعتاد {regularPrice} في الشهر من الشهر الرابع. انت بتدفع دلوقتي الشهر {introStep} بـ{introUsd} دولار{quote?.currency === "EGP" ? <> (ما يعادله بالجنيه المصري: {total})</> : <> ({total})</>}، والمبلغ ظاهر قبل الدفع.</>
+    : <>Intro pricing, applied automatically: month one ${ladderUsd[0]}, month two ${ladderUsd[1]}, month three ${ladderUsd[2]}, then the regular price {regularPrice} per month from month four. You are paying month {introStep} now: ${introUsd}{quote?.currency === "EGP" ? <> charged as its EGP equivalent: {total}</> : <> ({total})</>}, shown before you pay.</>}</p> : null;
+  const noDiscountNote = gift || interval === "yearly" ? <p className="cbox-note" role="note">{ar ? "الباقات السنوية وبطاقات الهدايا من غير خصم أسعار البداية." : "Yearly plans and gift cards are not discounted by the monthly intro pricing."}</p> : null;
   // Non-Egypt web buyers are charged in EGP through Kashier while the
   // international (Dodo/USD) checkout is paused — say it before card entry,
   // never let the USD catalogue price imply a USD charge.
-  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note">Charged in Egyptian pounds (EGP) through Kashier: {total}. Your bank converts this to your currency; the plan price is ${usd}.</p> : null;
+  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note">Charged in Egyptian pounds (EGP) through Kashier: {total}. Your bank converts this to your currency; {introStep ? <>this month's intro price is ${introUsd}, then the regular plan price is ${usd} per month from month four</> : <>the plan price is ${usd}</>}.</p> : null;
   const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
@@ -274,7 +283,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   ) : androidBilling ? (
     <><p className="cbox-note" role="note">Subscribe with Google Play. Google Play confirms your exact price and charge date before you subscribe, and renews automatically at {total} per {interval === "yearly" ? "year" : "month"} until cancelled.</p>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payPlay()}>{busy ? <Loader2 className="cbox-spin" /> : "Subscribe with Google Play"}</Button></>
   ) : !kashier ? (
-    <>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button></>
+    <>{discountNote}{noDiscountNote}{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button></>
   ) : method === "card" ? (
     <form onSubmit={(e) => { e.preventDefault(); void payCard(); }} className="cbox-form">
       <Field label={ar ? "رقم البطاقة" : "Card number"}><input required inputMode="numeric" autoComplete="cc-number" dir="ltr" value={card.number.replace(/(.{4})/g, "$1 ").trim()} onChange={(e) => setCard({ ...card, number: digits(e.target.value, 19) })} placeholder="1234 5678 9012 3456" /></Field>
@@ -285,13 +294,14 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       </div>
       {egpChargeNote}
       {discountNote}
+      {noDiscountNote}
       {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
       <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
       <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 13))} placeholder="01x xxxx xxxx" /></Field>
-      {discountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
+      {discountNote}{noDiscountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
       <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
     </form>
   );

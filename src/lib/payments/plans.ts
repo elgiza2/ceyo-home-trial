@@ -24,39 +24,58 @@ export function egyptPriceOf(tier: string, interval: string): number | null {
   return typeof value === "number" ? value : null;
 }
 
-/** 7-day free Plus trial, web-only in v1, with no card linking at any point during
- * the trial. Full Plus limits apply; converting uses the first-month offer
- * below, never a second discount. */
-export const TRIAL_DAYS = 7;
-export const TRIAL_TIER: Tier = "plus";
+/** Intro ladder (owner, Dec 23, 2026 — replaces both the 7-day trial and
+ * the $1-first-month-only offer): a monthly subscription's first three
+ * paid months cost $1, then $2, then $6 on every tier; the regular
+ * monthly price ($20/$60/$120; Egypt EGP 350/1,050/2,100) applies from
+ * month four. The step is decided atomically in the database from the
+ * count of prior paid monthly subscription orders (gifts and the legacy
+ * trial card check do not consume a step; any prior paid yearly order
+ * ends the ladder). Yearly plans and gift cards are never discounted.
+ * Web checkout charges the EGP equivalent of the step price through
+ * Kashier, shown before payment; the regular price is always shown
+ * next to it. This array is the single source for the step prices. */
+export const INTRO_LADDER_USD = [1, 2, 6] as const;
+export type IntroStep = 1 | 2 | 3;
 
-/** First paid month offer (owner, Dec 23 2026): the first monthly paid
- * subscription month costs $1 on every tier, then the regular monthly price
- * ($20/$60/$120; Egypt EGP 350/1,050/2,100) from month two. One per account:
- * eligibility is decided atomically in the database (no prior paid
- * subscription order; gifts and the legacy trial card check do not consume
- * it). Yearly plans, gift cards and renewals are never discounted. Web
- * checkout charges the EGP equivalent of $1 through Kashier, shown before
- * payment; the regular price is always shown next to it. */
-export const FIRST_MONTH_USD = 1;
-
-/** USD price of a monthly plan's first paid month for an eligible account. */
-export function firstMonthPriceUsd(fullUsd: number, eligible: boolean): number {
-  if (!Number.isFinite(fullUsd) || fullUsd <= 0) throw new Error("Invalid subscription promotion");
-  return eligible ? Math.min(FIRST_MONTH_USD, fullUsd) : fullUsd;
+/** USD price of ladder step 1/2/3, or null for no step (0/null/invalid). */
+export function introStepUsd(step: number | null | undefined): number | null {
+  return step === 1 || step === 2 || step === 3 ? INTRO_LADDER_USD[step - 1] : null;
 }
 
-/** Approximate percent saved by the $1 first month (95/98/99), for the
- * discount_percent column and display only — the charged amount is always
- * the fixed $1 equivalent, never derived from this percent. */
+/** USD price charged for a monthly plan at the given ladder step
+ * (the full price when the ladder is exhausted / not applicable). */
+export function introLadderPriceUsd(fullUsd: number, step: number | null | undefined): number {
+  if (!Number.isFinite(fullUsd) || fullUsd <= 0) throw new Error("Invalid subscription promotion");
+  const stepUsd = introStepUsd(step);
+  return stepUsd === null ? fullUsd : Math.min(stepUsd, fullUsd);
+}
+
+/** Approximate percent saved at a ladder step, for the discount_percent
+ * column and display only — the charged amount is always the fixed step
+ * equivalent, never derived from this percent. Clamped to 0..99. */
+export function introStepDiscountPercent(fullUsd: number, step: number | null | undefined): number {
+  const stepUsd = introStepUsd(step);
+  if (stepUsd === null || !Number.isFinite(fullUsd) || fullUsd <= stepUsd) return 0;
+  return Math.min(99, Math.max(0, Math.round((1 - stepUsd / fullUsd) * 100)));
+}
+
+/** @deprecated Step 1 of the ladder; kept for copy/UI files not yet
+ * migrated to INTRO_LADDER_USD. */
+export const FIRST_MONTH_USD = INTRO_LADDER_USD[0];
+
+/** @deprecated Use introLadderPriceUsd(fullUsd, step). */
+export function firstMonthPriceUsd(fullUsd: number, eligible: boolean): number {
+  return introLadderPriceUsd(fullUsd, eligible ? 1 : null);
+}
+
+/** @deprecated Use introStepDiscountPercent(fullUsd, step). */
 export function firstMonthDiscountPercent(fullUsd: number): number {
-  if (!Number.isFinite(fullUsd) || fullUsd <= FIRST_MONTH_USD) return 0;
-  return Math.round((1 - FIRST_MONTH_USD / fullUsd) * 100);
+  return introStepDiscountPercent(fullUsd, 1);
 }
 
 /** Daily token allowance per plan, renewing every UTC day. The free tier is
- * permanent (500,000 tokens/day, one bot, no card); eligible new users may also
- * start the 7-day Plus trial above. The database RPCs enforce the caps and must
+ * permanent (500,000 tokens/day, one bot, no card). The database RPCs enforce the caps and must
  * be updated by the operator (Lovable) with the confirmed limits; this map is the
  * app-side source of truth for gating fallbacks and display. */
 export const PLAN_DAILY_TOKEN_LIMITS: Record<"free" | Tier, number> = {

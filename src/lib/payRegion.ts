@@ -73,9 +73,9 @@ const ARAB_COUNTRY_CODES = new Set([
 ]);
 
 /**
- * True when the visitor should see the Arabic-region offers (the $7 / 7-day
- * trial is sold through Kashier only). Uses the stored billing region first,
- * then the country resolved from the connection, then the browser guess.
+ * True when the visitor should see the Arabic-region offers (monthly
+ * intro pricing is charged through Kashier in EGP). Uses the stored
+ * billing region first, then the country resolved from the connection, then the browser guess.
  */
 export function isArabRegion(): boolean {
   const stored = getPayRegion();

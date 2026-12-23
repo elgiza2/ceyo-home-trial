@@ -2709,6 +2709,50 @@ export type Database = {
         Args: { p_interval: string; p_user: string }
         Returns: boolean
       }
+      create_kashier_ladder_order: {
+        Args: {
+          p_country: string
+          p_full_egp: number
+          p_full_usd: number
+          p_interval: string
+          p_method: string
+          p_order: string
+          p_step1_egp: number
+          p_step2_egp: number
+          p_step3_egp: number
+          p_tier: string
+          p_user: string
+        }
+        Returns: {
+          amount: number
+          billing_country: string | null
+          checkout_ref: string | null
+          created_at: string
+          currency: string
+          discount_percent: number
+          id: string
+          interval: string
+          method: string | null
+          provider: string
+          provider_ref: string | null
+          purpose: string
+          status: string
+          tier: string
+          updated_at: string
+          usd_amount: number | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payment_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      subscription_intro_step: {
+        Args: { p_interval: string; p_user: string }
+        Returns: number
+      }
       create_people_group: {
         Args: { p_bot_ids: string[]; p_name: string; p_usernames: string[] }
         Returns: string

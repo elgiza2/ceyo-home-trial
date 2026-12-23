@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dailyTokenLimitForPlan, FIRST_MONTH_USD, firstMonthDiscountPercent, firstMonthPriceUsd,
-  PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES, TRIAL_DAYS, TRIAL_TIER,
+  INTRO_LADDER_USD, introLadderPriceUsd, PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES,
   playGiftProductId, playProductId, priceOf,
 } from "./plans";
 
@@ -135,13 +135,11 @@ describe("firstMonthPriceUsd", () => {
   });
 });
 
-describe("7-day free Plus trial constants", () => {
-  it("is 7 days on Plus; converting pays the $1 first month, then $20", () => {
-    expect(TRIAL_DAYS).toBe(7);
-    expect(TRIAL_TIER).toBe("plus");
+describe("intro ladder constants (7-day trial cancelled Dec 23, 2026)", () => {
+  it("Plus pays $1/$2/$6 for three months, then $20", () => {
+    expect([...INTRO_LADDER_USD]).toEqual([1, 2, 6]);
     expect(FIRST_MONTH_USD).toBe(1);
-    expect(firstMonthPriceUsd(priceOf(TRIAL_TIER, "monthly")!, true)).toBe(1);
-    expect(firstMonthPriceUsd(priceOf(TRIAL_TIER, "monthly")!, false)).toBe(20);
-    expect(PLAN_DAILY_TOKEN_LIMITS[TRIAL_TIER]).toBe(250_000);
+    expect([1, 2, 3, null].map((step) => introLadderPriceUsd(priceOf("plus", "monthly")!, step))).toEqual([1, 2, 6, 20]);
+    expect(PLAN_DAILY_TOKEN_LIMITS.plus).toBe(250_000);
   });
 });

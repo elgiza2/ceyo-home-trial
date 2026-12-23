@@ -43,15 +43,15 @@ describe("compare pages", () => {
     expect(compareIndex("https://ceyo.si")).toContain("How to choose");
   });
 
-  it("no stale 3-day trial or token copy, canonical + OG alt on ceyo.si", () => {
+  it("no stale trial or token copy, canonical + OG alt on ceyo.si", () => {
     for (const t of TOOLS) {
       const html = comparePage(t, "https://ceyo.si");
-      expect(html).not.toMatch(/3-day|three-day|\btokens?\b|1,000,000/i);
+      expect(html).not.toMatch(/3-day|three-day|7-day|free trial|\btokens?\b|1,000,000/i);
       expect(html).toContain(`rel="canonical" href="https://ceyo.si/compare/${t.slug}"`);
       expect(html).toContain('property="og:image" content="https://ceyo.si/og-image.jpg"');
       expect(html).toContain('property="og:image:alt"');
       expect(html).toContain('name="twitter:image:alt"');
     }
-    expect(compareIndex("https://ceyo.si")).not.toMatch(/3-day|three-day|\btokens?\b/i);
+    expect(compareIndex("https://ceyo.si")).not.toMatch(/3-day|three-day|7-day|free trial|\btokens?\b/i);
   });
 });

@@ -60,9 +60,6 @@ export const EGYPTIAN_PAGES_4: Record<string, string> = {
   // -------------------------------------------------------------------- الأسئلة
   FAQS: "أسئلة شائعة",
   "Refund Policy": "سياسة الاسترجاع",
-  "How does the $7 first month work?": "أول شهر بـ 7 دولار بيشتغل إزاي؟",
-  "Your first month of Pro is $7 instead of $20 (Max is $17 instead of $40). Right after your payment clears we offer you a second month at the same intro price — one tap on Pay now and you are covered for two full months. After that, the plan renews at its standard monthly price and you can cancel anytime.":
-    "أول شهر في Pro بـ 7 دولار بدل 20 (وMax بـ 17 بدل 40). وأول ما الدفع يتم بنعرض عليك الشهر التاني بنفس سعر العرض — دوسة واحدة على «ادفع دلوقتي» وتبقى مغطّي شهرين كاملين. بعد كده الباقة بتتجدد بسعرها الشهري العادي وتقدر تلغي في أي وقت.",
   "Can I change or cancel my plan anytime?": "أقدر أغيّر أو ألغي باقتي في أي وقت؟",
   "Yes. From Billing settings you can upgrade, downgrade or cancel anytime. Upgrades are prorated and take effect immediately; downgrades and cancellations take effect at the end of the current cycle, and you keep full access until then.":
     "أيوه. من إعدادات الفوترة تقدر ترفّع أو تنزّل أو تلغي في أي وقت. الترقية بتتحسب بالتناسب وبتشتغل فورًا، والتخفيض والإلغاء بيشتغلوا آخر الدورة الحالية وتفضل معاك كل المميزات لحد وقتها.",

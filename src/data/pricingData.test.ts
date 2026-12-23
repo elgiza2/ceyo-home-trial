@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PLANS, TRIAL, getPlan } from "./pricingData";
+import * as pricingData from "./pricingData";
+import { PLANS, getPlan } from "./pricingData";
 
 describe("pricingData shim", () => {
   it("exposes only the current Plus/Pro/Ultra catalogue", () => {
@@ -10,7 +11,7 @@ describe("pricingData shim", () => {
     ]);
     expect(getPlan("plus")?.egyptMonthlyPrice).toBe(350);
   });
-  it("trial is 7 days Plus with no card", () => {
-    expect(TRIAL).toEqual({ days: 7, tier: "plus", cardRequired: false });
+  it("exports no free-trial offer (monthly intro ladder is $1/$2/$6, then regular)", () => {
+    expect(pricingData).not.toHaveProperty("TRIAL");
   });
 });

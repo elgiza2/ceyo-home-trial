@@ -3,19 +3,20 @@ import { describe, expect, it } from "vitest";
 import { buildLandingHtml } from "./buildLanding";
 import { compareIndex } from "@/components/compare/buildCompare";
 import { GUIDE_PAGES, guidePage } from "@/components/guides/buildGuide";
-import { cleanCountryData, pricingText, TRIAL_TEXT, type CountryData } from "@/components/countries/shared";
+import { cleanCountryData, pricingText, INTRO_LADDER_TEXT, type CountryData } from "@/components/countries/shared";
 import { footerPanels } from "@/components/countries/footerPanels";
 
 const appLink = (p: string) => `https://web.ceyo.si${p}`;
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("llms.txt / llms-full.txt (AI-facing public copy)", () => {
-  it.each(["public/llms.txt", "public/llms-full.txt"])("%s keeps prices, trial and honest claims", (f) => {
+  it.each(["public/llms.txt", "public/llms-full.txt"])("%s keeps prices, intro ladder and honest claims", (f) => {
     const t = read(f);
     expect(t.startsWith("# Ceyo")).toBe(true);
     expect(t).toContain("ceyo.si");
     for (const price of ["$20", "$60", "$120", "EGP 350"]) expect(t).toContain(price);
-    expect(t).toMatch(/7-day free Plus trial with no card/);
+    expect(t).toContain("Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four");
+    expect(t).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(t).toContain("https://ceyo.si/guides");
     expect(t).toContain("https://ceyo.si/pricing");
     // Country numbers must match the code: 195 country pages
@@ -72,7 +73,7 @@ describe("compare and guides heads / touch targets", () => {
   });
 });
 
-describe("country pages: no dead brand links, trial visible at pricing", () => {
+describe("country pages: no dead brand links, intro ladder visible at pricing", () => {
   it.each(["evolve", "halden", "nectarline", "orvante", "petalyx", "tidewell", "velia"])(
     "%s design has no href=\"#\" placeholder link",
     (name) => {
@@ -82,15 +83,15 @@ describe("country pages: no dead brand links, trial visible at pricing", () => {
   it("footer country links are 44px tall", () => {
     expect(footerPanels({})).toContain(".fp-c{display:flex;align-items:center;gap:10px;min-height:44px");
   });
-  it("pricingText carries the 7-day trial in every translated language", () => {
-    for (const lang of Object.keys(TRIAL_TEXT)) expect(pricingText(lang)).toContain(TRIAL_TEXT[lang]);
+  it("pricingText carries the intro ladder in every translated language", () => {
+    for (const lang of Object.keys(INTRO_LADDER_TEXT)) expect(pricingText(lang)).toContain(INTRO_LADDER_TEXT[lang]);
   });
-  it("cleanCountryData appends the trial to the local pricing body", () => {
+  it("cleanCountryData appends the intro ladder to the local pricing body", () => {
     const base = JSON.parse(read("src/components/countries/data/fr.json")) as CountryData;
     const cleaned = cleanCountryData(base);
-    expect(cleaned.ui.pricingBody).toContain(TRIAL_TEXT.fr);
+    expect(cleaned.ui.pricingBody).toContain(INTRO_LADDER_TEXT.fr);
     expect(cleaned.ui.pricingBody).toContain(base.ui.pricingBody);
     // Idempotent: cleaning twice never duplicates the sentence.
-    expect(cleanCountryData(cleaned).ui.pricingBody.split(TRIAL_TEXT.fr).length - 1).toBe(1);
+    expect(cleanCountryData(cleaned).ui.pricingBody.split(INTRO_LADDER_TEXT.fr).length - 1).toBe(1);
   });
 });

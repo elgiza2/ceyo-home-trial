@@ -41,7 +41,7 @@ afterEach(() => {
 describe("sendTemplateEmail", () => {
   it("rejects an unknown template", async () => {
     await expect(sendTemplateEmail("nope", "a@b.com")).rejects.toThrow(
-      "Template 'nope' not found. Available: welcome, trial_day2, trial_expiry_24h, task_completed, account_notice",
+      "Template 'nope' not found. Available: welcome, task_completed, account_notice",
     );
   });
 

@@ -1,25 +1,30 @@
-import { FIRST_MONTH_USD, priceOf, playProductId, playGiftProductId, type Tier, type BillingInterval } from "./plans";
+import { INTRO_LADDER_USD, priceOf, playProductId, playGiftProductId, type Tier, type BillingInterval } from "./plans";
 
-/** $1 first month on Google Play (monthly plans, new subscribers only),
- * then the regular monthly price. Play prices are regional: the offer is a
- * relative discount off each region's base price sized so the USD reference
- * price lands on $1 (Plus 95%, Pro 98.33…%, Ultra 99.16…%); Google Play's
- * own sheet shows the exact local first-month and regular prices before
- * purchase. This is a NEW offer id — existing subscribers keep the terms
- * they accepted, and the old first-month-half / first-two-months offers
- * must be deactivated in Play Console by the operator so the app can never
- * sell them again. Creating/activating this offer is an operator step
- * (scripts/configure-play-products.ts); this file alone changes nothing in
- * Play Console. */
-export const PLAY_FIRST_MONTH_OFFER = {
-  offerId: "first-month-1usd", basePlanId: "monthly", duration: "P1M",
-  recurrenceCount: 1, introductoryUsd: FIRST_MONTH_USD,
+/** Intro ladder on Google Play (owner, Dec 23, 2026): new monthly
+ * subscribers pay $1, then $2, then $6 for their first three months,
+ * then the regular monthly price from month four. Play prices are
+ * regional: each phase is a relative discount off the region's base
+ * price sized so the USD reference price lands on that step's price;
+ * Google Play's own sheet shows the exact local prices before purchase.
+ * This is a NEW offer id — existing subscribers keep the terms they
+ * accepted, and the old first-month-1usd / first-month-half /
+ * first-two-months offers must be deactivated in Play Console by the
+ * operator so the app can never sell them again. Creating/activating
+ * this offer (and deactivating the old ones) is an operator step
+ * (scripts/configure-play-products.ts); this file alone changes nothing
+ * in Play Console. */
+export const PLAY_INTRO_LADDER_OFFER = {
+  offerId: "intro-ladder-1-2-6usd", basePlanId: "monthly",
+  phases: INTRO_LADDER_USD.map((introductoryUsd) => ({
+    duration: "P1M", recurrenceCount: 1, introductoryUsd,
+  })),
 } as const;
 
-/** Relative discount that takes a monthly USD reference price to $1. */
-export function playFirstMonthRelativeDiscount(recurringUsd: number): number {
-  if (!Number.isFinite(recurringUsd) || recurringUsd <= FIRST_MONTH_USD) throw new Error("No monthly introductory offer for this product");
-  return 1 - FIRST_MONTH_USD / recurringUsd;
+/** Relative discount that takes a monthly USD reference price to one
+ * ladder step's USD price ($1, $2 or $6). */
+export function playIntroRelativeDiscount(recurringUsd: number, stepUsd: number): number {
+  if (!Number.isFinite(recurringUsd) || !Number.isFinite(stepUsd) || stepUsd <= 0 || recurringUsd <= stepUsd) throw new Error("No monthly introductory offer for this product");
+  return 1 - stepUsd / recurringUsd;
 }
 
 export const PLAY_CATALOG = ([
@@ -31,22 +36,28 @@ export const PLAY_CATALOG = ([
   productId: playProductId(tier, interval), basePlanId: interval,
   billingPeriodDuration: interval === "monthly" ? "P1M" : "P1Y",
   recurringUsd: priceOf(tier, interval) ?? 0,
-  introductoryUsd: interval === "monthly" ? FIRST_MONTH_USD : null,
+  ladderUsd: interval === "monthly" ? [...INTRO_LADDER_USD] : null,
+  introductoryUsd: interval === "monthly" ? INTRO_LADDER_USD[0] : null,
 }));
 
 export function playOfferPayload(productId: string, regions: string[]) {
   const product = PLAY_CATALOG.find(p => p.productId === productId && p.interval === "monthly");
   if (!product) throw new Error("No monthly introductory offer for this product");
   if (!regions.length) throw new Error("Offer regions required");
-  const relativeDiscount = playFirstMonthRelativeDiscount(product.recurringUsd);
   return {
-    packageName: "si.ceyo.app", productId, basePlanId: PLAY_FIRST_MONTH_OFFER.basePlanId,
-    offerId: PLAY_FIRST_MONTH_OFFER.offerId,
+    packageName: "si.ceyo.app", productId, basePlanId: PLAY_INTRO_LADDER_OFFER.basePlanId,
+    offerId: PLAY_INTRO_LADDER_OFFER.offerId,
     targeting: { acquisitionRule: { scope: { anySubscriptionInApp: {} } } },
     regionalConfigs: regions.map(regionCode => ({ regionCode, newSubscriberAvailability: true })),
-    phases: [{ duration: "P1M", recurrenceCount: 1,
-      regionalConfigs: regions.map(regionCode => ({ regionCode, relativeDiscount })),
-    }],
+    // Three one-month phases ($1, $2, $6 at the USD reference price),
+    // then Play falls back to the base plan's regular price on its own.
+    phases: PLAY_INTRO_LADDER_OFFER.phases.map((phase) => ({
+      duration: phase.duration, recurrenceCount: phase.recurrenceCount,
+      regionalConfigs: regions.map(regionCode => ({
+        regionCode,
+        relativeDiscount: playIntroRelativeDiscount(product.recurringUsd, phase.introductoryUsd),
+      })),
+    })),
   };
 }
 /** One-time gift card products for Play Console: one per plan and length, at the plan's own price. */

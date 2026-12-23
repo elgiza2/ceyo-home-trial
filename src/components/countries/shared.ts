@@ -77,10 +77,10 @@ const START_FREE: Record<string, string> = {
   az: "Pulsuz başla", bs: "Započni besplatno",
 };
 
-/** Correct public pricing copy (no token numbers, no cancelled 3-day trial). */
+/** Correct public pricing copy (no token numbers, no free trial). */
 const PRICING_TEXT: Record<string, string> = {
-  en: "Free to start, no card. Eligible new users can try Plus free for 7 days, no card. Paid plans let you add more bots: Plus $20, Pro $60 and Ultra $120 a month; only Ultra raises the daily usage allowance.",
-  ar: "ابدأ مجانًا من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر؛ وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
+  en: "Free to start, no card. Paid plans let you add more bots: Plus $20, Pro $60 and Ultra $120 a month; only Ultra raises the daily usage allowance.",
+  ar: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر؛ وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
   fr: "Commencez gratuitement, sans carte. Les formules payantes permettent d'ajouter plus de bots : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois.",
   es: "Empieza gratis, sin tarjeta. Los planes de pago permiten añadir más bots: Plus 20 $, Pro 60 $ y Ultra 120 $ al mes.",
   pt: "Comece grátis, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
@@ -97,56 +97,36 @@ const PRICING_TEXT: Record<string, string> = {
 };
 /** Egypt's fixed local prices in words (Plus 350 / Pro 1,050 / Ultra 2,100 EGP). */
 const EGYPT_PRICING_TEXT: Record<string, string> = {
-  en: `Free to start, no card. Eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
-  ar: `ابدأ مجانًا من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
+  en: `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
+  ar: `ابدأ مجانًا من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
 };
-/** The 7-day free Plus trial (no card) must be visible wherever pricing is
- *  shown. Languages without an entry keep their local pricing body as-is
- *  rather than mixing in an English sentence. */
-export const TRIAL_TEXT: Record<string, string> = {
-  en: "Eligible new users can try Plus free for 7 days, no card.",
-  ar: "المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة.",
-  fr: "Les nouveaux utilisateurs éligibles peuvent essayer Plus gratuitement pendant 7 jours, sans carte.",
-  es: "Los nuevos usuarios elegibles pueden probar Plus gratis durante 7 días, sin tarjeta.",
-  pt: "Novos usuários elegíveis podem testar o Plus grátis por 7 dias, sem cartão.",
-  ru: "Новые пользователи могут попробовать Plus бесплатно в течение 7 дней, без карты.",
-  de: "Neue Nutzer können Plus 7 Tage kostenlos testen, ohne Karte.",
-  nl: "Nieuwe gebruikers kunnen Plus 7 dagen gratis proberen, zonder kaart.",
-  it: "I nuovi utenti idonei possono provare Plus gratis per 7 giorni, senza carta.",
-  fa: "کاربران جدید واجد شرایط می‌توانند Plus را ۷ روز رایگان و بدون کارت امتحان کنند.",
-  zh: "符合条件的新用户可以免费试用 Plus 7 天，无需银行卡。",
-  hi: "योग्य नए उपयोगकर्ता Plus को 7 दिनों तक मुफ़्त आज़मा सकते हैं, कार्ड की ज़रूरत नहीं।",
-  tr: "Uygun yeni kullanıcılar Plus'ı 7 gün ücretsiz deneyebilir, kart gerekmez.",
-  sw: "Watumiaji wapya wanaostahili wanaweza kujaribu Plus bure kwa siku 7, bila kadi.",
-  so: "Isticmaalayaasha cusub ee u qalma waxay Plus ku tijaabin karaan bilaash 7 maalmood, kaar la'aan.",
-};
-/** $1 first paid month (monthly plans, accounts that never paid for a
- * subscription; regular price from month two) wherever pricing is shown.
- * Languages without an entry keep their local pricing body as-is. */
-export const FIRST_MONTH_TEXT: Record<string, string> = {
-  en: "Your first paid month is $1 on any monthly plan, then the regular price from month two.",
-  ar: "أول شهر مدفوع بـ1 دولار بس على أي باقة شهرية، وبعدها السعر المعتاد من الشهر الثاني.",
-  fr: "Votre premier mois payant est à 1 $ sur tout forfait mensuel, puis le prix régulier dès le deuxième mois.",
-  es: "Tu primer mes pagado cuesta $1 en cualquier plan mensual, luego el precio regular desde el segundo mes.",
-  pt: "Seu primeiro mês pago custa US$ 1 em qualquer plano mensal, depois o preço regular a partir do segundo mês.",
-  ru: "Первый платный месяц — $1 на любом месячном тарифе, далее обычная цена со второго месяца.",
-  de: "Dein erster bezahlter Monat kostet bei jedem Monatstarif $1, danach gilt ab dem zweiten Monat der reguläre Preis.",
-  nl: "Je eerste betaalde maand is $1 op elk maandabonnement, daarna de reguliere prijs vanaf de tweede maand.",
-  it: "Il primo mese a pagamento costa 1 $ su qualsiasi piano mensile, poi il prezzo regolare dal secondo mese.",
-  fa: "اولین ماه پرداختی در هر طرح ماهانه ۱ دلار است و از ماه دوم قیمت معمول اعمال می‌شود.",
-  zh: "任何月度套餐的首个付费月均为 1 美元，之后从第二个月起按常规价格收费。",
-  hi: "किसी भी मासिक प्लान का पहला पेड महीना $1 है, फिर दूसरे महीने से नियमित कीमत।",
-  tr: "Herhangi bir aylık planda ilk ücretli ay $1, ikinci aydan itibaren normal fiyat.",
-  sw: "Mwezi wako wa kwanza wa kulipia ni $1 kwa mpango wowote wa kila mwezi, kisha bei ya kawaida kuanzia mwezi wa pili.",
-  so: "Bishaada ugu horreysa ee lacagta waa $1 qorshe kasta oo bille ah, ka dibna qiimaha caadiga ah laga bilaabo bisha labaad.",
+/** Monthly intro ladder ($1 month one, $2 month two, $6 month three, then
+ *  the regular price from month four) wherever pricing is shown. Web
+ *  checkout charges the EGP equivalent of the current step, shown before
+ *  you pay; yearly plans and gift cards are not discounted. Languages
+ *  without an entry keep their local pricing body as-is rather than mixing
+ *  in an English sentence. */
+export const INTRO_LADDER_TEXT: Record<string, string> = {
+  en: "Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four; web checkout charges the EGP equivalent of the current step, shown before you pay. Yearly plans and gift cards are not discounted.",
+  ar: "الباقات الشهرية بـ1 دولار في الشهر الأول، و2 دولار في الشهر الثاني، و6 دولار في الشهر الثالث، وبعدها السعر المعتاد من الشهر الرابع؛ والدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم.",
+  fr: "Les forfaits mensuels coûtent 1 $ le premier mois, 2 $ le deuxième et 6 $ le troisième, puis le prix régulier dès le quatrième mois ; le paiement web facture l'équivalent en EGP de l'étape en cours, affiché avant de payer. Les forfaits annuels et les cartes cadeaux ne sont pas remisés.",
+  es: "Los planes mensuales cuestan $1 el primer mes, $2 el segundo y $6 el tercero, luego el precio regular desde el cuarto mes; el pago web cobra el equivalente en EGP del paso actual, mostrado antes de pagar. Los planes anuales y las tarjetas de regalo no tienen descuento.",
+  pt: "Os planos mensais custam US$ 1 no primeiro mês, US$ 2 no segundo e US$ 6 no terceiro, depois o preço regular a partir do quarto mês; o pagamento web cobra o equivalente em EGP da etapa atual, mostrado antes de pagar. Planos anuais e cartões-presente não têm desconto.",
+  ru: "Месячные тарифы: $1 за первый месяц, $2 за второй и $6 за третий, далее обычная цена с четвёртого месяца; веб-оплата списывает эквивалент текущего шага в EGP, сумма показана до оплаты. Годовые тарифы и подарочные карты без скидки.",
+  de: "Monatstarife kosten $1 im ersten Monat, $2 im zweiten und $6 im dritten, danach gilt ab dem vierten Monat der reguläre Preis; der Web-Checkout berechnet das EGP-Äquivalent der aktuellen Stufe, angezeigt vor der Zahlung. Jahrestarife und Geschenkkarten sind nicht rabattiert.",
+  nl: "Maandplannen kosten $1 in maand één, $2 in maand twee en $6 in maand drie, daarna de reguliere prijs vanaf maand vier; webcheckout rekent het EGP-equivalent van de huidige stap, getoond vóór je betaalt. Jaarplannen en cadeaukaarten krijgen geen korting.",
+  it: "I piani mensili costano 1 $ il primo mese, 2 $ il secondo e 6 $ il terzo, poi il prezzo regolare dal quarto mese; il checkout web addebita l'equivalente in EGP della fase attuale, mostrato prima di pagare. Piani annuali e carte regalo non sono scontati.",
+  fa: "طرح‌های ماهانه در ماه اول ۱ دلار، ماه دوم ۲ دلار و ماه سوم ۶ دلار هستند و از ماه چهارم قیمت معمول اعمال می‌شود؛ پرداخت وب معادل مرحله فعلی به EGP را دریافت می‌کند که پیش از پرداخت نشان داده می‌شود. طرح‌های سالانه و کارت‌های هدیه تخفیف ندارند.",
+  zh: "月度套餐第一个月 1 美元、第二个月 2 美元、第三个月 6 美元，之后从第四个月起按常规价格收费；网页结账按当前阶段的 EGP 等值金额收费，付款前会显示。年付套餐和礼品卡不打折。",
+  hi: "मासिक प्लान पहले महीने $1, दूसरे महीने $2 और तीसरे महीने $6 के हैं, फिर चौथे महीने से नियमित कीमत; वेब चेकआउट वर्तमान चरण के EGP समकक्ष को चार्ज करता है, जो भुगतान से पहले दिखाया जाता है। वार्षिक प्लान और गिफ्ट कार्ड पर छूट नहीं है।",
+  tr: "Aylık planlar birinci ay $1, ikinci ay $2 ve üçüncü ay $6, ardından dördüncü aydan itibaren normal fiyat; web ödemesi mevcut adımın EGP karşılığını alır ve ödeme öncesi gösterilir. Yıllık planlar ve hediye kartları indirimli değildir.",
+  sw: "Mipango ya kila mwezi ni $1 mwezi wa kwanza, $2 mwezi wa pili na $6 mwezi wa tatu, kisha bei ya kawaida kuanzia mwezi wa nne; malipo ya wavuti hutoza sawa na EGP ya hatua ya sasa, inayoonyeshwa kabla ya kulipa. Mipango ya mwaka na kadi za zawadi hazina punguzo.",
+  so: "Qorshayaasha bille waa $1 bisha koowaad, $2 bisha labaad iyo $6 bisha saddexaad, ka dibna qiimaha caadiga ah laga bilaabo bisha afraad; lacag-bixinta webku waxay qaadaa u dhigma EGP ee tallaabada hadda, oo la muujiyo ka hor intaadan bixin. Qorshayaasha sannadlaha ah iyo kaararka hadiyadda ma laha qiimo-dhimis.",
 };
 export const pricingText = (lang: string, code = "") => {
   const base = code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
-  const trial = TRIAL_TEXT[lang];
-  const firstMonth = FIRST_MONTH_TEXT[lang];
-  let out = trial && !base.includes(trial) ? `${base} ${trial}` : base;
-  if (firstMonth && !out.includes(firstMonth)) out = `${out} ${firstMonth}`;
-  return out;
+  const ladder = INTRO_LADDER_TEXT[lang];
+  return ladder && !base.includes(ladder) ? `${base} ${ladder}` : base;
 };
 
 /** Stale generated copy: cancelled 3-day trial and/or token wording/numbers,
@@ -159,6 +139,13 @@ export const pricingText = (lang: string, code = "") => {
 export const STALE_PRICING = new RegExp([
   "3\\s*[-–]?\\s*(?:day|dies|ditë|ditore|ditës|dias|días|jours|tage|tägig|giorni|дн|dni|zile|dage|dagar|dagen|gün|hari|araw|ngày|วัน|दिन|天|日間|일|أيام|ايام|روز|ימים|dana|denní|dny|dní|päeva|dienas|dienų|ημ[έε]ρ|päiv|daags|dnevn|денн|дзён|dager|napos|nap|diena|maalmood|օրյա|օր|დღე|kun|kunun|dita|ditësh)",
   "three[- ]day|٣\\s*(?:أيام|ايام)",
+  // Cancelled 7-day free Plus trial, in the languages the data ships in.
+  // "7 days a week" is not stale — the trial/free wording must be present.
+  "7[- ]day free|try Plus free for 7|free trial|start (?:your )?free trial",
+  "7 أيام مجانًا|يجربوا Plus مجانًا|تجربة Plus المجانية|ابدأ التجربة المجانية",
+  "7 jours gratuits|essayer Plus gratuitement pendant 7|7 días gratis|probar Plus gratis durante 7|7 dias grátis|testar o Plus grátis por 7",
+  "7 дней бесплатно|попробовать Plus бесплатно|7 Tage kostenlos|Plus 7 Tage kostenlos testen|7 dagen gratis|Plus 7 dagen gratis proberen|7 giorni gratuit|provare Plus gratis per 7",
+  "۷ روز رایگان|免费试用 Plus|7 दिनों तक मुफ़्त|7 gün ücretsiz|kujaribu Plus bure kwa siku 7|ku tijaabin karaan bilaash 7 maalmood",
   "tokens?|jetons?|jetoan|токен|توكن|توکن|词元|トークン|토큰|टोकन|টোকেন|ٹوکن|โทเคน|թոքեն|ტოკენ|žeton|tocyn|tákn|tokenë|tokeni|tokenu|tokena|tokenov|tokenů|tokenit|tokenų|tokenia|tokenów|tokenuri",
   "\\b1[.,\\s]000[.,\\s]000\\b",
   // Remnant of the old number-stripper ("Free to start, no card. 000."):
@@ -168,7 +155,7 @@ export const STALE_PRICING = new RegExp([
   "Plus\\s*,\\s*Pro\\s*,?\\s*(?:and|e|y|et|und|i|și|و)?\\s*Ultra\\s*,?\\s*$",
 ].join("|"), "i");
 
-/** Returns a copy with every stale pricing/trial field replaced by correct public copy.
+/** Returns a copy with every stale pricing field replaced by correct public copy.
  *  Applied at serve time so all country pages (visible text, meta description and
  *  FAQ JSON-LD) stay truthful even though the generated data files still contain
  *  the old wording. Every copy field is walked — description/sub/manifesto/uses/
@@ -233,8 +220,7 @@ export function cleanCountryData(d: CountryData): CountryData {
   if (code.toLowerCase() === "eg") cleaned.ui = { ...cleaned.ui, pricingBody: pricingText(lang, code) };
   else if (cleaned.ui?.pricingBody) {
     let body = cleaned.ui.pricingBody;
-    if (TRIAL_TEXT[lang] && !body.includes(TRIAL_TEXT[lang])) body = `${body} ${TRIAL_TEXT[lang]}`;
-    if (FIRST_MONTH_TEXT[lang] && !body.includes(FIRST_MONTH_TEXT[lang])) body = `${body} ${FIRST_MONTH_TEXT[lang]}`;
+    if (INTRO_LADDER_TEXT[lang] && !body.includes(INTRO_LADDER_TEXT[lang])) body = `${body} ${INTRO_LADDER_TEXT[lang]}`;
     if (body !== cleaned.ui.pricingBody) cleaned.ui = { ...cleaned.ui, pricingBody: body };
   }
   return cleaned;

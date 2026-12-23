@@ -1,6 +1,6 @@
 /** Operator-only. Dry run by default; --apply creates drafts, --activate makes them purchasable. */
 import { SignJWT, importPKCS8 } from "jose";
-import { PLAY_CATALOG, playOfferPayload, playFirstMonthRelativeDiscount, PLAY_FIRST_MONTH_OFFER } from "../src/lib/payments/playCatalog";
+import { PLAY_CATALOG, playOfferPayload, playIntroRelativeDiscount, PLAY_INTRO_LADDER_OFFER } from "../src/lib/payments/playCatalog";
 
 const apply = process.argv.includes("--apply");
 const activate = process.argv.includes("--activate");
@@ -32,7 +32,7 @@ if (!apply) {
       const regionalConfigs = Object.entries(prices.convertedRegionPrices).map(([regionCode, row]: [string, any]) => ({ regionCode, price: row.price, newSubscriberAvailability: true }));
       subscription = await request(`/subscriptions?${new URLSearchParams({ productId: p.productId, "regionsVersion.version": prices.regionVersion.version })}`, "POST", {
         packageName: "si.ceyo.app", productId: p.productId,
-        listings: [{ languageCode: "en-US", title: p.title, description: p.interval === "monthly" ? "Auto-renewing monthly subscription. Eligible new subscribers pay $1 for the first month (local equivalent shown by Google Play), then regular pricing." : "Auto-renewing annual subscription. Billed yearly at the regular price." }],
+        listings: [{ languageCode: "en-US", title: p.title, description: p.interval === "monthly" ? "Auto-renewing monthly subscription. Eligible new subscribers pay $1, then $2, then $6 for their first three months (local equivalents shown by Google Play), then regular pricing." : "Auto-renewing annual subscription. Billed yearly at the regular price." }],
         basePlans: [{ basePlanId: p.basePlanId, autoRenewingBasePlanType: { billingPeriodDuration: p.billingPeriodDuration, resubscribeState: "RESUBSCRIBE_STATE_ACTIVE" }, regionalConfigs }],
       });
     }
@@ -40,14 +40,22 @@ if (!apply) {
     if (!base || base.autoRenewingBasePlanType?.billingPeriodDuration !== p.billingPeriodDuration) throw new Error(`Existing product ${p.productId} does not match the expected recurring plan; not overwritten.`);
     if (activate && base.state !== "ACTIVE") await request(`${path}/basePlans/${p.basePlanId}:activate`, "POST", {});
     if (p.interval === "monthly") {
-      const offerPath = `${path}/basePlans/monthly/offers/${PLAY_FIRST_MONTH_OFFER.offerId}`;
+      const offerPath = `${path}/basePlans/monthly/offers/${PLAY_INTRO_LADDER_OFFER.offerId}`;
       let offer = await request(offerPath);
       const regions = base.regionalConfigs.filter((r: any) => r.newSubscriberAvailability).map((r: any) => r.regionCode);
       if (!offer) {
         const prices = await request("/pricing:convertRegionPrices", "POST", { price: { currencyCode: "USD", units: String(p.recurringUsd), nanos: 0 } });
-        offer = await request(`${path}/basePlans/monthly/offers?${new URLSearchParams({ offerId: PLAY_FIRST_MONTH_OFFER.offerId, "regionsVersion.version": prices.regionVersion.version })}`, "POST", playOfferPayload(p.productId, regions));
+        offer = await request(`${path}/basePlans/monthly/offers?${new URLSearchParams({ offerId: PLAY_INTRO_LADDER_OFFER.offerId, "regionsVersion.version": prices.regionVersion.version })}`, "POST", playOfferPayload(p.productId, regions));
       }
-      if (offer.phases?.length !== 1 || offer.phases[0].duration !== "P1M" || offer.phases[0].recurrenceCount !== 1 || !offer.phases[0].regionalConfigs.every((r: any) => Math.abs(r.relativeDiscount - playFirstMonthRelativeDiscount(p.recurringUsd)) < 1e-9) || !offer.targeting?.acquisitionRule?.scope?.anySubscriptionInApp) throw new Error(`Existing offer ${p.productId} differs from the first-month rule; not activated.`);
+      const ladderPhasesOk = offer.phases?.length === PLAY_INTRO_LADDER_OFFER.phases.length
+        && PLAY_INTRO_LADDER_OFFER.phases.every((phase, i) => offer.phases[i].duration === phase.duration
+          && offer.phases[i].recurrenceCount === phase.recurrenceCount
+          && offer.phases[i].regionalConfigs.every((r: any) => Math.abs(r.relativeDiscount - playIntroRelativeDiscount(p.recurringUsd, phase.introductoryUsd)) < 1e-9));
+      if (!ladderPhasesOk || !offer.targeting?.acquisitionRule?.scope?.anySubscriptionInApp) throw new Error(`Existing offer ${p.productId} differs from the intro-ladder rule; not activated.`);
+      // Operator note: creating/activating intro-ladder-1-2-6usd here
+      // does not retire the old first-month-1usd offer — deactivate it
+      // (and first-month-half / first-two-months) in Play Console so
+      // the app can never sell the old terms again.
       if (activate && offer.state !== "ACTIVE") await request(`${offerPath}:activate`, "POST", {});
     }
     console.log(`${p.productId}: ${activate ? "active configuration verified" : "draft configuration prepared"}`);

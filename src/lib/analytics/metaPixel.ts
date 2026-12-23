@@ -10,7 +10,9 @@
  */
 import { hasTrackingConsent } from "./consent";
 
-export type MetaFunnelEvent = "CompleteRegistration" | "StartTrial" | "Subscribe" | "Purchase" | "InitiateCheckout";
+// No "StartTrial": the free Plus trial was removed (owner, Dec 23 2026);
+// pricing is now month 1 $1, month 2 $2, month 3 $6, then regular price.
+export type MetaFunnelEvent = "CompleteRegistration" | "Subscribe" | "Purchase" | "InitiateCheckout";
 
 type Fbq = (
   command: string,
@@ -29,7 +31,7 @@ export function trackMetaEvent(
     value?: number;
     currency?: string;
     contentName?: string;
-    /** Fire at most once per browser for this dedupeKey (registration, trial). */
+    /** Fire at most once per browser for this dedupeKey (registration). */
     once?: boolean;
     /** Stable idempotency id (order/checkout id), sent as Meta's eventID so
      * a future Conversions API copy of the same event deduplicates. */

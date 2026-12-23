@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_MONTH_USD, firstMonthDiscountPercent, firstMonthPriceUsd, priceOf } from "./plans";
+import { FIRST_MONTH_USD, INTRO_LADDER_USD, firstMonthDiscountPercent, firstMonthPriceUsd, introLadderPriceUsd, introStepDiscountPercent, introStepUsd, priceOf } from "./plans";
 
 describe("plan prices", () => {
   it("Plus costs $20 monthly", () => expect(priceOf("plus", "monthly")).toBe(20));
@@ -14,4 +14,20 @@ describe("plan prices", () => {
   it("later months retain the full price", () => expect([20,60,120].map(p => firstMonthPriceUsd(p,false))).toEqual([20,60,120]));
   it("discount percent records 95/98/99 for display only", () => expect([20,60,120].map(firstMonthDiscountPercent)).toEqual([95,98,99]));
   it("invalid prices are rejected", () => expect(() => firstMonthPriceUsd(NaN,true)).toThrow("Invalid subscription promotion"));
+  it("intro ladder is $1/$2/$6 then the regular price", () => {
+    expect([...INTRO_LADDER_USD]).toEqual([1, 2, 6]);
+    expect([1, 2, 3].map(introStepUsd)).toEqual([1, 2, 6]);
+    expect([0, null, undefined, 4].map(introStepUsd)).toEqual([null, null, null, null]);
+    for (const full of [20, 60, 120]) {
+      expect([1, 2, 3, null].map((step) => introLadderPriceUsd(full, step))).toEqual([1, 2, 6, full]);
+    }
+  });
+  it("ladder discount percent is clamped to 0..99 per step", () => {
+    expect([1, 2, 3].map((step) => introStepDiscountPercent(20, step))).toEqual([95, 90, 70]);
+    expect([1, 2, 3].map((step) => introStepDiscountPercent(60, step))).toEqual([98, 97, 90]);
+    expect([1, 2, 3].map((step) => introStepDiscountPercent(120, step))).toEqual([99, 98, 95]);
+    expect(introStepDiscountPercent(20, null)).toBe(0);
+    expect(introStepDiscountPercent(6, 3)).toBe(0);
+  });
+  it("invalid ladder prices are rejected", () => expect(() => introLadderPriceUsd(NaN, 1)).toThrow("Invalid subscription promotion"));
 });

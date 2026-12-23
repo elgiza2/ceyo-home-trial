@@ -34,7 +34,7 @@ describe("country pages are complete, genuine pages (no thin stubs)", () => {
     }
   });
 
-  it("no cleaned page still carries the cancelled 3-day trial or token copy", () => {
+  it("no cleaned page still carries cancelled trial or token copy", () => {
     for (const f of files) {
       const d = JSON.parse(readFileSync("src/components/countries/data/" + f, "utf8")) as CountryData;
       const { flag, images, landmarks, ...copy } = cleanCountryData(d);

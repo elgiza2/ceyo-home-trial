@@ -27,19 +27,19 @@ type Extra = Record<string, string>;
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: "Free to start with one bot, no card. Eligible new users can try Plus free for 7 days, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month — only Ultra raises the daily usage allowance. Your first paid month is $1 on any monthly plan, then the regular price from month two. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.",
+    plansBody: "Free to start with one bot, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month — only Ultra raises the daily usage allowance. Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.",
     featPlus: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featPro: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featUltra: "More bots and teams, no fixed bot limit · {m} browser minutes a month · Higher daily usage allowance",
     shodiIncluded: "Shodi Plus included free",
     tblTitle: "Compare plans", tblPrice: "Price", tblBots: "Bots", tblOneBot: "1 bot", tblNoBotLimit: "No fixed bot limit",
     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
-    tblTrial: "Free trial", tblTrialPlus: "7 days free, no card*", tblShodi: "Shodi Plus included", tblFree: "Free",
-    tblNote: "*7-day free Plus trial for eligible new users, no card required. First paid month $1 on any monthly plan for accounts that have never paid for a subscription, then the regular price from month two; web checkout charges the EGP equivalent of $1, shown before you pay. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.",
-    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash; the $1 first month is charged as its EGP equivalent, shown before you pay. Every plan is also available yearly. Cancel anytime.",
+    tblIntro: "Intro pricing", tblIntroPlus: "$1 → $2 → $6*", tblShodi: "Shodi Plus included", tblFree: "Free",
+    tblNote: "*Monthly intro pricing on any monthly plan: $1 for month one, $2 for month two and $6 for month three, then the regular price from month four; web checkout charges the EGP equivalent of the current step, shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.",
+    note: "Prices in USD. In Egypt, plans start at EGP 350/month, paid locally by card or Vodafone Cash; monthly intro pricing is $1 for month one, $2 for month two and $6 for month three, then the regular price from month four, charged as the EGP equivalent of the current step and shown before you pay. Every plan is also available yearly, without the intro discount. Cancel anytime.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free",
-    pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card — eligible new users can try Plus free for 7 days, no card. Cancel anytime.",
+    pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Free to start, no card. Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four. Cancel anytime.",
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. They browse the web, write code in a cloud workspace and keep working while your phone is off.",
     title: "Ceyo — Personal AI Agents That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
@@ -49,19 +49,19 @@ export const LANDING_EXTRA: Record<string, Extra> = {
   },
   ar: {
     plansTitle: "باقات لمشروعك الجاي",
-    plansBody: "ابدأ مجانًا بروبوت واحد من غير بطاقة. المستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الباقات المدفوعة بتشيل حد الروبوت الواحد: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. أول شهر مدفوع بـ1 دولار بس على أي باقة شهرية، وبعدها السعر المعتاد من الشهر الثاني. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
+    plansBody: "ابدأ مجانًا بروبوت واحد من غير بطاقة. الباقات المدفوعة بتشيل حد الروبوت الواحد: Plus بـ 20 دولار، وPro بـ 60 دولار، وUltra بـ 120 دولار في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. الباقات الشهرية بـ1 دولار في الشهر الأول، و2 دولار في الشهر الثاني، و6 دولار في الشهر الثالث، وبعدها السعر المعتاد من الشهر الرابع. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.",
     featPlus: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
     featPro: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر",
     featUltra: "بوتات وفرق أكتر، من غير حد ثابت لعدد البوتات · {m} دقيقة تصفح في الشهر · حد استخدام يومي أعلى",
     shodiIncluded: "يشمل شودى Plus مجانًا",
     tblTitle: "قارن الباقات", tblPrice: "السعر", tblBots: "البوتات", tblOneBot: "بوت واحد", tblNoBotLimit: "من غير حد ثابت لعدد البوتات",
     tblBrowser: "دقائق التصفح / شهر", tblDaily: "حد الاستخدام اليومي", tblStandard: "الأساسي", tblHigher: "أعلى",
-    tblTrial: "تجربة مجانية", tblTrialPlus: "7 أيام مجانًا، من غير كارت*", tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
-    tblNote: "*تجربة Plus مجانية 7 أيام للمستخدمين الجدد المؤهلين، من غير كارت. أول شهر مدفوع بـ1 دولار على أي باقة شهرية للحسابات اللي عمرها ما دفعت اشتراك، وبعدها السعر المعتاد من الشهر الثاني؛ الدفع على الويب بما يعادل 1 دولار بالجنيه المصري وبيظهر قبل الدفع. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
-    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش؛ وأول شهر بـ1 دولار بيتدفع بما يعادله بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي. الغِ في أي وقت.",
+    tblIntro: "أسعار البداية", tblIntroPlus: "1 ← 2 ← 6 دولار*", tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
+    tblNote: "*أسعار البداية على أي باقة شهرية: 1 دولار في الشهر الأول، و2 دولار في الشهر الثاني، و6 دولار في الشهر الثالث، وبعدها السعر المعتاد من الشهر الرابع؛ الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
+    note: "الأسعار بالدولار، وفي مصر الباقات تبدأ من 350 جنيه في الشهر وتدفع محليًا بالبطاقة أو فودافون كاش؛ وأسعار البداية الشهرية 1 دولار في الشهر الأول، و2 دولار في الثاني، و6 دولار في الثالث، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادل خطوة الشهر الحالي بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي من غير خصم البداية. الغِ في أي وقت.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
     choose: "ابدأ مجانًا",
-    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة — والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. الغِ في أي وقت.",
+    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة. الباقات الشهرية بـ1 دولار في الشهر الأول، و2 دولار في الثاني، و6 دولار في الثالث، وبعدها السعر المعتاد من الشهر الرابع. الغِ في أي وقت.",
     inCountry: "Ceyo في {c}",
     countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. بتتصفح النت وتكتب كود في مساحة شغل سحابية وتكمل شغلها حتى وموبايلك مقفول.",
     title: "Ceyo — روبوتاتك الشخصية ومجموعاتك", pricingTitle: "أسعار Ceyo — الباقات والباقة المجانية",
@@ -132,7 +132,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     + tableRow(L("tblBots"), tiers.map((tier) => esc(tier === "free" ? L("tblOneBot") : L("tblNoBotLimit"))))
     + tableRow(L("tblBrowser"), tiers.map((tier) => String(BROWSER_MINUTE_LIMITS[tier])))
     + tableRow(L("tblDaily"), tiers.map((tier) => esc(tier === "ultra" ? L("tblHigher") : L("tblStandard"))))
-    + tableRow(L("tblTrial"), tiers.map((tier) => tier === "plus" ? esc(L("tblTrialPlus")) : "—"))
+    + tableRow(L("tblIntro"), tiers.map((tier) => tier === "free" ? "—" : esc(L("tblIntroPlus"))))
     + tableRow(L("tblShodi"), tiers.map((tier) => tier === "free" ? "—" : "✓"))
     + `</tbody></table><p class="pricing-table-note">${esc(L("tblNote"))}</p></div>`;
   const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
@@ -140,9 +140,9 @@ export function buildLandingHtml(o: LandingOptions): string {
   // Egypt's page states the fixed local prices everywhere — cards, intro and
   // FAQ (visible + JSON-LD) — never the USD catalogue prices.
   const egyptPlansBody = ar
-    ? `ابدأ مجانًا بروبوت واحد من غير بطاقة، والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر — وUltra بس هي اللي بترفع حد الاستخدام اليومي. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
-    : `Free to start with one bot, no card, and eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month — only Ultra raises the daily usage allowance. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.`;
-  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة، والمستخدمين الجدد المؤهلين يقدروا يجربوا Plus مجانًا 7 أيام من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed, and eligible new users can try Plus free for 7 days, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
+    ? `ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع — وUltra بس هي اللي بترفع حد الاستخدام اليومي. أسعار البداية الشهرية: 1 دولار في الشهر الأول، و2 دولار في الثاني، و6 دولار في الثالث، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
+    : `Free to start with one bot, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four — only Ultra raises the daily usage allowance. Monthly intro pricing is $1 for month one, $2 for month two and $6 for month three, charged as its EGP equivalent and shown before you pay. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.`;
+  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع. أسعار البداية الشهرية: 1 دولار في الشهر الأول، و2 دولار في الثاني، و6 دولار في الثالث، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four. Monthly intro pricing is $1 for month one, $2 for month two and $6 for month three, charged as its EGP equivalent and shown before you pay. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
   const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
 
   let html = template

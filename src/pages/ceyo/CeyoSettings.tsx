@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { useUsage } from "@/hooks/useUsage";
-import { trackMetaEvent } from "@/lib/analytics/metaPixel";
 import { clearPageStates, PAGE_STATE_PREFIX } from "@/lib/pageStateCache";
 import { getStoredTheme, setTheme, type ThemeMode } from "@/lib/theme";
 import { backToPrevious } from "@/hooks/useSmartBack";
@@ -38,9 +37,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf, TRIAL_DAYS } from "@/lib/payments/plans";
-import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
-import { invalidateEffectivePlan } from "@/lib/effectivePlan";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -451,7 +448,7 @@ const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
 ];
 
 type CardBilling = { tier: string; interval: string; status: string; nextChargeAt: string | null; cardLast4: string | null } | null;
-/** Legacy automatic charge for card trials started before the trial was removed: when it happens, which card, and a cancel button. */
+/** Legacy automatic charge for card billing started earlier: when it happens, which card, and a cancel button. */
 function useCardBilling() {
   const owner = getAuthState().userId;
   return useQuery({ queryKey: ["card-billing", owner], enabled: Boolean(owner), staleTime: 0, queryFn: async () => {
@@ -469,29 +466,12 @@ function Plans({ nav }: { nav: Nav }) {
   // Card billing display is web-only; the Android app uses Google Play.
   const web = !isPlayApp() && !(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid);
   const cardBilling = useCardBilling();
-  const autoCharge = web && !usage.trialActive && cardBilling.data && (cardBilling.data.status === "active" || cardBilling.data.status === "charging") ? cardBilling.data : null;
+  const autoCharge = web && cardBilling.data && (cardBilling.data.status === "active" || cardBilling.data.status === "charging") ? cardBilling.data : null;
   const cancelAutoCharge = async () => {
     const { error } = await supabase.rpc("cancel_my_card_billing");
     if (error) { toast.error("Could not cancel. Please try again."); return; }
     toast.success("Automatic charge cancelled");
     void queryClient.invalidateQueries({ queryKey: ["card-billing"] });
-  };
-  const [trialBusy, setTrialBusy] = useState(false);
-  const trialAction = async (action: "start_trial" | "cancel_trial") => {
-    setTrialBusy(true);
-    try {
-      const { data } = await supabase.auth.getSession();
-      const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action, platform: "web" }) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "The free trial could not be updated");
-      invalidateEffectivePlan();
-      window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
-      void queryClient.invalidateQueries({ queryKey: ["agent-usage"] });
-      void queryClient.invalidateQueries({ queryKey: ["card-billing"] });
-      if (action === "start_trial") trackMetaEvent("StartTrial", { dedupeKey: data.session?.user?.id || "trial", contentName: "Plus 7-day free trial", once: true });
-      toast.success(action === "start_trial" ? "Your 7-day free Plus trial has started" : "Free trial cancelled");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "The free trial could not be updated"); }
-    finally { setTrialBusy(false); }
   };
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
@@ -520,8 +500,13 @@ function Plans({ nav }: { nav: Nav }) {
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
   const shownPrice = fmt(yearly ? localPrices.yearly : localPrices.monthly);
-  const discount = web && !yearly && localPrices.introEligible ? localPrices.discountPercent : 0;
   const regularMonthly = fmt(localPrices.fullMonthly);
+  // Monthly intro ladder ($1/$2/$6, then the regular price from month
+  // four). The current step and its USD price come from the server quote
+  // when available; otherwise the published ladder text is the fallback.
+  const ladderUsd = localPrices.ladderUsd?.length === 3 ? localPrices.ladderUsd : [1, 2, 6];
+  const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
+  const introUsd = localPrices.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
   const tagline = PLAN_TAGLINES[p.id][ar ? "ar" : "en"];
   // The paywall's display face loads only when this page opens.
@@ -541,22 +526,6 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-tabs-pill" aria-hidden />
           {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" tabIndex={i === tab ? 0 : -1} onClick={() => chooseTab(i)} onKeyDown={(e) => { const next = e.key === "ArrowRight" ? (i + (ar ? -1 : 1) + PLANS.length) % PLANS.length : e.key === "ArrowLeft" ? (i + (ar ? 1 : -1) + PLANS.length) % PLANS.length : e.key === "Home" ? 0 : e.key === "End" ? PLANS.length - 1 : null; if (next !== null) { e.preventDefault(); chooseTab(next); requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()); } }}>{x.name}</button>)}
         </div>
-        {web && (usage.trialActive || usage.trialEligible) && (
-          <section className="paywall-card" role="status" aria-label={ar ? "التجربة المجانية" : "Free trial"}>
-            <div className="paywall-card-body">
-              {usage.trialActive ? <>
-                <p className="paywall-tagline">{ar ? `تجربة Plus المجانية شغالة — فاضل ${usage.trialDaysLeft ?? 0} يوم` : `Your free Plus trial is active — ${usage.trialDaysLeft ?? 0} days left`}</p>
-                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. أول شهر مدفوع بـ1 دولار بس (ما يعادله بالجنيه المصري بيظهر وقت الدفع)، وبعدها السعر المعتاد من الشهر الثاني — أو ارجع للباقة المجانية من غير أي خصم، مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two — or return to the free plan with no charge; no card is linked.`}</p>
-                <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => { chooseTab(0); setWantYearly(false); setPaying(true); }}><span>{ar ? "اشترك دلوقتي — أول شهر بـ1 دولار" : "Subscribe now — first month $1"}</span></button>
-                <p className="paywall-fine"><button type="button" className="paywall-link" disabled={trialBusy} onClick={() => void trialAction("cancel_trial")}>{ar ? "إلغاء التجربة" : "Cancel trial"}</button></p>
-              </> : <>
-                <p className="paywall-tagline">{ar ? `جرّب Plus مجانًا ${TRIAL_DAYS} أيام — من غير كارت` : `Try Plus free for ${TRIAL_DAYS} days — no card required`}</p>
-                <p className="paywall-fine">{ar ? `حدود Plus كاملة أثناء التجربة. أول شهر مدفوع بـ1 دولار بس (ما يعادله بالجنيه المصري بيظهر وقت الدفع)، وبعدها السعر المعتاد من الشهر الثاني، ولو ما اشتركتش هترجع للباقة المجانية من غير أي خصم.` : `Full Plus limits during the trial. Your first paid month is $1 (charged as its EGP equivalent, shown at checkout), then the regular price from month two; if you do not subscribe you return to the free plan with no charge.`}</p>
-                <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => void trialAction("start_trial")}><span>{ar ? "ابدأ التجربة المجانية" : "Start free trial"}</span></button>
-              </>}
-            </div>
-          </section>
-        )}
         <section
           id="subscription-details" className="paywall-card" role="tabpanel" aria-label={p.name}
           onPointerDown={(e) => { if (e.pointerType !== "mouse" && !swipeX.current) swipeX.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: null, dx: 0 }; }}
@@ -591,7 +560,9 @@ function Plans({ nav }: { nav: Nav }) {
               <span>{ar ? "استخدام" : "usage"}</span>
             </span>
           </div>
-          {discount > 0 && <p className="paywall-fine" role="status">{ar ? "أول شهر بـ1 دولار — بيتضاف تلقائيًا" : "First month $1 — applied automatically"}</p>}
+          {!yearly && <p className="paywall-fine" role="status">{ar
+            ? <>أسعار البداية للباقة الشهرية: الشهر الأول بـ{ladderUsd[0]} دولار، والشهر الثاني بـ{ladderUsd[1]} دولار، والشهر الثالث بـ{ladderUsd[2]} دولار، وبعدها السعر المعتاد {regularMonthly}/شهر من الشهر الرابع{introStep ? <> — انت في الشهر {introStep} بـ{introUsd} دولار</> : null}.{web ? " الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري، وبيظهر قبل الدفع." : ""}</>
+            : <>Monthly intro pricing: month one ${ladderUsd[0]}, month two ${ladderUsd[1]}, month three ${ladderUsd[2]}, then the regular price {regularMonthly}/mo from month four{introStep ? <> — you are on month {introStep} at ${introUsd}</> : null}.{web ? " Web checkout charges the EGP equivalent of the current step, shown before you pay." : ""}</>}</p>}
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
           <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
@@ -608,7 +579,9 @@ function Plans({ nav }: { nav: Nav }) {
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
-            {discount > 0 && (ar ? ` السعر للشهر ده بس؛ السعر المعتاد ${regularMonthly}/شهر من الشهر الثاني.` : ` This price is for one month only; regular pricing is ${regularMonthly}/mo from month two.`)}
+            {yearly
+              ? (ar ? " الباقات السنوية وبطاقات الهدايا من غير خصم أسعار البداية." : " Yearly plans and gift cards are not discounted by the monthly intro pricing.")
+              : (ar ? ` أسعار البداية: الشهر الأول بـ${ladderUsd[0]} دولار، والثاني بـ${ladderUsd[1]} دولار، والثالث بـ${ladderUsd[2]} دولار، وبعدها السعر المعتاد ${regularMonthly}/شهر من الشهر الرابع.` : ` Intro pricing: month one $${ladderUsd[0]}, month two $${ladderUsd[1]}, month three $${ladderUsd[2]}, then regular pricing ${regularMonthly}/mo from month four.`)}
           </p>
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
@@ -620,7 +593,7 @@ function Plans({ nav }: { nav: Nav }) {
           </nav>
         </footer>
       </div>
-      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} trialEndsAt={usage.trialActive ? usage.trialEndsAt : null} onClose={() => setPaying(false)} /></Suspense>}
+      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} onClose={() => setPaying(false)} /></Suspense>}
     </div>
   );
 }

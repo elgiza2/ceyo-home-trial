@@ -9,7 +9,7 @@ const { mockAuth, mockProviderFor, mockMethodsFor, mockCountryFromTz, mockPriceO
   mockPriceOf: vi.fn(),
   mockEgyptPriceOf: vi.fn(),
   mockKashier: {
-    subscriptionIntroEligible: vi.fn(),
+    subscriptionIntroStep: vi.fn(),
     usdToEgpCached: vi.fn(),
     createKashierOrder: vi.fn(),
     requestKashierWallet: vi.fn(),
@@ -31,9 +31,12 @@ vi.mock("@/lib/payments/regions", () => ({
   get DODO_ENABLED() { return mockRegions.DODO_ENABLED; },
 }));
 vi.mock("@/lib/payments/plans", () => ({
-  priceOf: mockPriceOf, egyptPriceOf: mockEgyptPriceOf, FIRST_MONTH_USD: 1,
-  firstMonthPriceUsd: (full: number, eligible: boolean) => (eligible ? Math.min(1, full) : full),
-  firstMonthDiscountPercent: (full: number) => (full > 1 ? Math.round((1 - 1 / full) * 100) : 0),
+  priceOf: mockPriceOf, egyptPriceOf: mockEgyptPriceOf,
+  INTRO_LADDER_USD: [1, 2, 6],
+  introStepUsd: (step: number | null) => (step === 1 || step === 2 || step === 3 ? [1, 2, 6][step - 1] : null),
+  introLadderPriceUsd: (full: number, step: number | null) => (step ? Math.min([1, 2, 6][step - 1], full) : full),
+  introStepDiscountPercent: (full: number, step: number | null) =>
+    (step && full > [1, 2, 6][step - 1] ? Math.min(99, Math.round((1 - [1, 2, 6][step - 1] / full) * 100)) : 0),
 }));
 vi.mock("@/lib/payments/kashier.server", () => mockKashier);
 vi.mock("@/lib/payments/dodo.server", () => mockDodo);
@@ -53,7 +56,7 @@ describe("POST /api/billing — auth and validation", () => {
     mockMethodsFor.mockReturnValue(["Card"]);
     mockCountryFromTz.mockReturnValue("EG");
     mockPriceOf.mockReturnValue(15);
-    mockKashier.subscriptionIntroEligible.mockResolvedValue(false);
+    mockKashier.subscriptionIntroStep.mockResolvedValue(0);
     mockKashier.usdToEgpCached.mockImplementation(async (usd: number) => Math.ceil(usd * 48));
     mockEgyptPriceOf.mockImplementation((tier: string, interval: string) => ({ plus: 350, pro: 1050, ultra: 2100 }[tier] ?? null) * (interval === "yearly" ? 10 : 1));
     mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "u@example.com" } } });
@@ -108,7 +111,7 @@ describe("POST /api/billing — quote", () => {
     mockMethodsFor.mockReturnValue(["Card"]);
     mockCountryFromTz.mockReturnValue("EG");
     mockPriceOf.mockImplementation((tier: string, interval: string) => (interval === "yearly" ? 120 : 15));
-    mockKashier.subscriptionIntroEligible.mockResolvedValue(false);
+    mockKashier.subscriptionIntroStep.mockResolvedValue(0);
     mockKashier.usdToEgpCached.mockImplementation(async (usd: number) => Math.ceil(usd * 48));
     mockEgyptPriceOf.mockImplementation((tier: string, interval: string) => ({ plus: 350, pro: 1050, ultra: 2100 }[tier] ?? null) * (interval === "yearly" ? 10 : 1));
   });
@@ -160,29 +163,48 @@ describe("POST /api/billing — quote", () => {
     });
   });
 
-  it("returns the $1 first-month EGP quote with the regular Egypt price beside it", async () => {
+  it("returns the step-1 ($1) EGP quote with the regular Egypt price beside it", async () => {
     mockProviderFor.mockReturnValue("kashier");
-    mockKashier.subscriptionIntroEligible.mockResolvedValue(true);
+    mockKashier.subscriptionIntroStep.mockResolvedValue(1);
     const res = await quote({}, { "cf-ipcountry": "EG" });
     const body = await res.json();
     expect(body.provider).toBe("kashier");
     expect(body.currency).toBe("EGP");
+    expect(body.introStep).toBe(1);
+    expect(body.introUsd).toBe(1);
+    expect(body.ladderUsd).toEqual([1, 2, 6]);
     expect(body.introEligible).toBe(true);
     expect(body.firstMonthUsd).toBe(1);
     expect(body.usd).toBe(1);
-    // Regular price from month two is Egypt's fixed Pro EGP 1,050.
+    // Regular price from month four is Egypt's fixed Pro EGP 1,050.
     expect(body.fullAmount).toBe(1050);
-    // First month charges the EGP equivalent of $1 (fixture rate 48).
+    // Step 1 charges the EGP equivalent of $1 (fixture rate 48).
     expect(body.amount).toBe(48);
     expect(mockKashier.usdToEgpCached).toHaveBeenCalledWith(1);
     expect(mockKashier.usdToEgpCached).not.toHaveBeenCalledWith(15);
   });
 
-  it("quotes the regular price when the $1 month is already used", async () => {
+  it.each([[2, 2, 96], [3, 6, 288]])("quotes ladder step %s at $%s", async (step, stepUsd, egp) => {
     mockProviderFor.mockReturnValue("kashier");
-    mockKashier.subscriptionIntroEligible.mockResolvedValue(false);
+    mockKashier.subscriptionIntroStep.mockResolvedValue(step);
     const res = await quote({}, { "cf-ipcountry": "EG" });
     const body = await res.json();
+    expect(body.introStep).toBe(step);
+    expect(body.introUsd).toBe(stepUsd);
+    expect(body.usd).toBe(stepUsd);
+    expect(body.amount).toBe(egp);
+    expect(body.fullAmount).toBe(1050);
+    expect(body.introEligible).toBe(true);
+  });
+
+  it("quotes the regular price when the ladder is exhausted", async () => {
+    mockProviderFor.mockReturnValue("kashier");
+    mockKashier.subscriptionIntroStep.mockResolvedValue(0);
+    const res = await quote({}, { "cf-ipcountry": "EG" });
+    const body = await res.json();
+    expect(body.introStep).toBeNull();
+    expect(body.introUsd).toBeNull();
+    expect(body.ladderUsd).toEqual([1, 2, 6]);
     expect(body.introEligible).toBe(false);
     expect(body.firstMonthUsd).toBeNull();
     expect(body.discountPercent).toBe(0);
@@ -214,13 +236,14 @@ describe("POST /api/billing — quote", () => {
     expect((await res.json()).approximate).toBe(true);
   });
 
-  it("skips the $1 web offer on google_play even for Kashier countries", async () => {
+  it("skips the web ladder on google_play even for Kashier countries", async () => {
     mockProviderFor.mockReturnValue("kashier");
     const res = await quote({ platform: "google_play" }, { "cf-ipcountry": "EG" });
     const body = await res.json();
     expect(body.discountPercent).toBe(0);
+    expect(body.introStep).toBeNull();
     expect(body.introEligible).toBe(false);
-    expect(mockKashier.subscriptionIntroEligible).not.toHaveBeenCalled();
+    expect(mockKashier.subscriptionIntroStep).not.toHaveBeenCalled();
   });
 });
 
@@ -315,20 +338,12 @@ describe("POST /api/billing — actions", () => {
     expect(mockPlay.restorePlayPurchase).toHaveBeenCalledWith("user-1", "token-1234567890");
   });
 
-  it("start_trial starts the free Plus trial with no payment order", async () => {
-    mockKashier.startTrial.mockResolvedValue({ ok: true, plan: "plus", trialEndsAt: "2026-12-18T00:00:00.000Z" });
-    const res = await call({ action: "start_trial", platform: "web" });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, plan: "plus", trialEndsAt: "2026-12-18T00:00:00.000Z" });
-    expect(mockKashier.startTrial).toHaveBeenCalledWith("user-1");
-    expect(mockKashier.createKashierOrder).not.toHaveBeenCalled();
-  });
-
-  it("start_trial is web-only in v1", async () => {
-    const res = await call({ action: "start_trial", platform: "google_play" });
+  it.each(["web", "google_play"])("start_trial always rejects on %s without any RPC (trial cancelled)", async (platform) => {
+    const res = await call({ action: "start_trial", platform });
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toContain("available on the web");
+    expect((await res.json()).error).toContain("free trial is no longer available");
     expect(mockKashier.startTrial).not.toHaveBeenCalled();
+    expect(mockKashier.createKashierOrder).not.toHaveBeenCalled();
   });
 
   it("cancel_trial cancels back to free", async () => {
@@ -336,13 +351,6 @@ describe("POST /api/billing — actions", () => {
     const res = await call({ action: "cancel_trial", platform: "web" });
     expect(await res.json()).toEqual({ ok: true, plan: "free" });
     expect(mockKashier.cancelTrial).toHaveBeenCalledWith("user-1");
-  });
-
-  it("start_trial surfaces ineligibility as 400", async () => {
-    mockKashier.startTrial.mockRejectedValue(new Error("Free trial already used"));
-    const res = await call({ action: "start_trial", platform: "web" });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toContain("already used");
   });
 
   it("maps PaymentsUnavailable to 503 with a generic message", async () => {

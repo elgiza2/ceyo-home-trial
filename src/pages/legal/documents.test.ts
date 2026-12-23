@@ -64,9 +64,11 @@ describe("LEGAL_DOCS", () => {
     }
   });
 
-  it("every document carries the same last-updated date", () => {
+  it("every document carries its last-updated date", () => {
     for (const [slug, doc] of Object.entries(LEGAL_DOCS)) {
-      expect(doc.source, slug).toContain("_Last updated: December 22, 2026_");
+      // Subscription terms changed Dec 23, 2026 (intro ladder, no free trial).
+      const date = slug === "subscription-terms" ? "December 23, 2026" : "December 22, 2026";
+      expect(doc.source, slug).toContain(`_Last updated: ${date}_`);
     }
   });
 
@@ -91,6 +93,11 @@ describe("LEGAL_DOCS", () => {
     expect(terms).toContain("receipt or transaction reference");
     expect(terms).toContain("does **not** cancel a renewing subscription");
     expect(terms).toContain("not on Google Play");
+    // Monthly intro ladder, no free trial, yearly/gift not discounted.
+    expect(terms).toContain("$1 for month one, $2 for month two and $6 for month three");
+    expect(terms).toContain("regular monthly price from month four");
+    expect(terms).toContain("Yearly plans and gift cards are not discounted");
+    expect(terms).not.toMatch(/7-day|free trial/i);
   });
 
   it("terms set honest Android APK / iOS expectations", () => {

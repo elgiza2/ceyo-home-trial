@@ -37,5 +37,5 @@ a routine so it runs on schedule and reports back by itself.
 ## Plans
 
 Plus is $20/month, Pro $60/month and Ultra $120/month; in Egypt plans
-start at EGP 350/month. Eligible new users can try Plus free for 7 days
-with no card linked.
+start at EGP 350/month from month four. Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four; web checkout charges
+the EGP equivalent of the current step, shown before you pay.

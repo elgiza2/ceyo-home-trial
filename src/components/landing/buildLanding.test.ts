@@ -118,9 +118,10 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain("$20");
     expect(html).toContain("EGP 350/month");
   });
-  it("pricing shows the 7-day Plus trial, cancel anytime and honest tier limits", () => {
+  it("pricing shows the $1/$2/$6 intro ladder, cancel anytime and honest tier limits", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
-    expect(html).toContain("try Plus free for 7 days, no card");
+    expect(html).toContain("Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four");
+    expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");
     expect(html).toContain("no fixed bot limit");
     expect(html).toContain("120 browser minutes a month");
@@ -138,7 +139,8 @@ describe("Egypt landing pricing (EGP 350)", () => {
     const ar = buildLandingHtml({ lang: "ar", appLink });
     expect(ar).not.toContain("مكالمات");
     expect(ar).toContain("كلام بالصوت");
-    expect(ar).toContain("7 أيام");
+    expect(ar).toContain("الشهر الرابع");
+    expect(ar).not.toContain("7 أيام");
   });
 });
 
@@ -150,7 +152,7 @@ describe("pricing difference table", () => {
     expect(html).toContain("No fixed bot limit");
     // Browser minutes free/plus/pro/ultra from BROWSER_MINUTE_LIMITS.
     for (const m of ["30", "120", "300", "600"]) expect(html).toContain(`<td>${m}</td>`);
-    expect(html).toContain("7 days free, no card");
+    expect(html).toContain("$1 → $2 → $6");
     expect(html).toContain("only Ultra raises the daily usage allowance");
     // No token numbers, no unproven claims on the pricing surface.
     expect(html).not.toMatch(/\d{2,3},000 tokens|1,000\+|crypto wallet|phone calls/i);

@@ -18,7 +18,9 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("play"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
   z.object({ action: z.literal("play_gift"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
   z.object({ action: z.literal("play_restore"), purchaseToken: z.string().min(10).max(4096) }),
-  // 7-day free Plus trial: web-only in v1, no card and no payment order.
+  // The 7-day free trial was cancelled Dec 23, 2026: start_trial stays
+  // in the schema only so stale clients get a clear rejection (it never
+  // calls an RPC); cancel_trial remains for legacy active trials.
   z.object({ action: z.literal("start_trial"), platform: z.enum(["web", "google_play"]) }),
   z.object({ action: z.literal("cancel_trial"), platform: z.enum(["web", "google_play"]) }),
   // Self-serve cancellation of a paid web subscription (see
@@ -75,27 +77,33 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, firstMonthPriceUsd, firstMonthDiscountPercent, FIRST_MONTH_USD } = await import("@/lib/payments/plans");
+          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, introStepDiscountPercent, INTRO_LADDER_USD } = await import("@/lib/payments/plans");
           const country = countryOf(request);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
-          // $1 first month (monthly, one per account, web/Kashier only;
-          // Play has its own offer, gifts/yearly never). Eligibility is
-          // verified in the database and fails closed until the intro SQL
-          // is applied — never quote $1 that checkout cannot charge.
-          const introEligible = !i.gift && provider === "kashier" && i.platform !== "google_play"
-            ? await k.subscriptionIntroEligible(auth.userId, i.interval) : false;
-          const discountPercent = introEligible ? firstMonthDiscountPercent(fullUsd) : 0;
-          const usd = firstMonthPriceUsd(fullUsd, introEligible);
-          const { egyptPriceOf } = await import("@/lib/payments/plans");
+          // Intro ladder $1/$2/$6 for the first three paid monthly
+          // months (web/Kashier only; Play has its own offer,
+          // gifts/yearly never). The current step is verified in the
+          // database and fails closed until the ladder SQL is applied —
+          // never quote a step price that checkout cannot charge.
+          const step = !i.gift && provider === "kashier" && i.platform !== "google_play"
+            ? await k.subscriptionIntroStep(auth.userId, i.interval) : 0;
+          const introStep = step === 0 ? null : step;
+          const introUsd = introStepUsd(introStep);
+          const introEligible = introStep !== null;
+          const discountPercent = introStepDiscountPercent(fullUsd, introStep);
+          const usd = introLadderPriceUsd(fullUsd, introStep);
           const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
           const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const local = { amount: provider === "kashier" ? (introEligible ? await k.usdToEgpCached(FIRST_MONTH_USD) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          const local = { amount: provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
           // Egypt-only in both cases.
           const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
-          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introEligible, firstMonthUsd: introEligible ? FIRST_MONTH_USD : null, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          // introStep/introUsd/ladderUsd are the ladder contract;
+          // introEligible + firstMonthUsd (= current step price) stay
+          // for copy/UI files not yet migrated.
+          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...INTRO_LADDER_USD], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
           const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request));
@@ -138,8 +146,10 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           return Response.json(await restorePlayPurchase(auth.userId, i.purchaseToken));
         }
         case "start_trial": {
-          if (i.platform !== "web") throw new Error("The free trial is available on the web");
-          return Response.json(await k.startTrial(auth.userId), { headers: { "cache-control": "no-store" } });
+          // Cancelled Dec 23, 2026 — always reject, on every platform,
+          // without touching any RPC. The intro ladder ($1/$2/$6)
+          // replaces the trial.
+          throw new Error("The free trial is no longer available. Your first three paid months are $1, $2 and $6.");
         }
         case "cancel_trial": {
           if (i.platform !== "web") throw new Error("The free trial is available on the web");
