@@ -143,6 +143,28 @@ describe("withRobotsTag", () => {
     const res = withRobotsTag(new Request("https://ceyo.si/"), html());
     expect(res.headers.get("x-robots-tag")).toBeNull();
   });
+  it("does not tag public pages proxied through the deployment alias", () => {
+    for (const p of ["/", "/pricing", "/terms"]) {
+      const res = withRobotsTag(new Request(`https://ceyo.vercel.app${p}`), html());
+      expect(res.headers.get("x-robots-tag")).toBeNull();
+    }
+    const fwd = withRobotsTag(
+      new Request("https://ceyo.vercel.app/pricing", { headers: { "x-forwarded-host": "ceyo.si" } }),
+      html(),
+    );
+    expect(fwd.headers.get("x-robots-tag")).toBeNull();
+  });
+  it("still tags private screens proxied through the deployment alias", () => {
+    for (const p of ["/chat", "/settings", "/auth"]) {
+      const res = withRobotsTag(new Request(`https://ceyo.vercel.app${p}`), html());
+      expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    }
+    const web = withRobotsTag(
+      new Request("https://ceyo.vercel.app/terms", { headers: { "x-forwarded-host": "web.ceyo.si" } }),
+      html(),
+    );
+    expect(web.headers.get("x-robots-tag")).toBe("noindex");
+  });
   it("does not tag non-HTML responses", () => {
     const res = withRobotsTag(new Request("https://app.ceyo.si/api/x"), json());
     expect(res.headers.get("x-robots-tag")).toBeNull();

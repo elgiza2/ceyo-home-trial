@@ -228,6 +228,14 @@ describe("robotsTagFor", () => {
     expect(robotsTagFor("preview.vercel.app", "/")).toBe("noindex, nofollow");
     expect(robotsTagFor("ceyo.lovable.app", "/")).toBe("noindex, nofollow");
   });
+  it("deployment alias behind the Cloudflare proxy: public pages indexable, private noindex", () => {
+    for (const p of ["/", "/pricing", "/terms", "/guides/x", "/countries/egypt", "/en", "/compare/y"]) {
+      expect(robotsTagFor("ceyo.vercel.app", p)).toBeNull();
+    }
+    for (const p of ["/chat", "/settings", "/auth", "/onboarding", "/link"]) {
+      expect(robotsTagFor("ceyo.vercel.app", p)).toBe("noindex, nofollow");
+    }
+  });
 });
 
 describe("requestHostOrigin", () => {
@@ -253,6 +261,17 @@ describe("requestHostOrigin", () => {
     const out = requestHostOrigin(req("https://ceyo.si/chat", { "x-forwarded-host": "evil.com" }));
     expect(out.host).toBe("ceyo.si");
     expect(out.origin).toBe("https://ceyo.si");
+  });
+  it("trusts an allowlisted production x-forwarded-host behind the proxy", () => {
+    const out = requestHostOrigin(req("https://ceyo.vercel.app/pricing", { "x-forwarded-host": "ceyo.si" }));
+    expect(out.host).toBe("ceyo.si");
+    expect(out.origin).toBe("https://ceyo.si");
+    const web = requestHostOrigin(req("https://ceyo.vercel.app/chat", { "x-forwarded-host": "web.ceyo.si, ceyo.vercel.app" }));
+    expect(web.host).toBe("web.ceyo.si");
+  });
+  it("ignores a spoofed non-production x-forwarded-host behind the proxy", () => {
+    const out = requestHostOrigin(req("https://ceyo.vercel.app/pricing", { "x-forwarded-host": "evil.com" }));
+    expect(out.host).toBe("ceyo.vercel.app");
   });
   it("ignores x-forwarded-host on localhost without the header", () => {
     const out = requestHostOrigin(req("http://localhost:3000/"));

@@ -134,26 +134,45 @@ export function isPublicPath(path: string): boolean {
   return path === "/" || PUBLIC_PATHS.test(path);
 }
 
+/** Canonical Vercel production alias. The Cloudflare Worker proxy in front of
+ *  ceyo.si/web/app/telegram forwards to this host, so the origin server sees
+ *  it instead of the visitor's domain (Dec 23, 2026: every public page was
+ *  served "x-robots-tag: noindex, nofollow" because this host read as an
+ *  unknown preview duplicate). */
+export const DEPLOYMENT_HOSTS = ["ceyo.vercel.app"] as const;
+
 /** X-Robots-Tag for a page. SEO lives on ceyo.si only: the Android shell, the
  *  Telegram version and the computer surface are never indexed, and neither
  *  is any duplicate copy of the site — every page on web.ceyo.si (public
  *  pages included; their canonical already points at ceyo.si) and every
  *  Lovable/Vercel/unknown preview host is noindex, so duplicates never
  *  compete with the canonical host. Landing hosts and localhost stay
- *  indexable; api/startups are separate surfaces and keep their own rules. */
+ *  indexable; api/startups are separate surfaces and keep their own rules.
+ *  Behind the Cloudflare proxy the origin only sees the deployment alias and
+ *  cannot tell ceyo.si from web/app/telegram, so there the path decides:
+ *  public pages stay indexable (their canonical points at ceyo.si) and every
+ *  private/app screen stays noindex. Once the domains are verified on Vercel
+ *  and served directly, the per-host rules above apply again on their own. */
 export function robotsTagFor(host: string, path: string): string | null {
-  void path;
   const h = bare(host);
   if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return null;
+  if ((DEPLOYMENT_HOSTS as readonly string[]).includes(h)) {
+    return isPublicPath(path) ? null : "noindex, nofollow";
+  }
   const surface = surfaceFor(host);
   if (surface === "landing" || surface === "api" || surface === "startups") return null;
   if (surface === "web" && isProductionHost(host)) return "noindex";
   return "noindex, nofollow";
 }
 
-/** Host and origin of a request, trusting x-forwarded-host only behind the local dev proxy. */
+/** Host and origin of a request. x-forwarded-host is trusted only when it
+ *  names one of our own production hosts (the Cloudflare Worker proxy sets it
+ *  to the visitor's ceyo.si/web/app/telegram domain) or behind the local dev
+ *  proxy; an arbitrary forwarded host is ignored, so nobody can spoof a
+ *  surface or origin we do not own. */
 export function requestHostOrigin(request: Request): { url: URL; host: string; origin: string } {
   const url = new URL(request.url);
-  const fwd = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
+  const raw = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const fwd = raw && (url.hostname === "localhost" || isProductionHost(raw)) ? raw : null;
   return { url, host: fwd || url.host, origin: fwd ? `https://${fwd}` : url.origin };
 }
