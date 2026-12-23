@@ -1,0 +1,36 @@
+name: Extract ceyo-username-settings-only-dec23
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ceyo-username-settings-only-dec23.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract zip onto main
+        run: |
+          set -e
+          ZIP="ceyo-username-settings-only-dec23.zip"
+          if [ ! -f "$ZIP" ]; then echo "zip missing"; exit 1; fi
+          unzip -o "$ZIP" -d .
+          if [ -d "ceyo-username-settings-only-dec23" ]; then
+            cp -a "ceyo-username-settings-only-dec23"/. ./
+            rm -rf "ceyo-username-settings-only-dec23"
+          fi
+          rm -f "$ZIP"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Extract ceyo-username-settings-only-dec23 onto main"
+          git push origin main
