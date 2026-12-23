@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { disabledTools } from "@/lib/ceyo/botSkills";
 import { chatFailure } from "@/lib/ceyo/chatFailure";
+import { chatReplyFailureNote, shouldAutoRetryChatReply } from "@/lib/ceyo/chatReplyFailure";
 import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
 import { hasInteractiveHandoff, needsBrowserLogin } from "@/lib/ceyo/taskOutcome";
 import { promiseTimeout } from "@/lib/ceyo/promiseTimeout";
@@ -269,7 +270,24 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
           turnProvider = group.turnProvider;
           memberProviders = group.memberProviders;
         } else {
-          text = await runWithTimeout(runAgentLoop(turnSystem, turnHistory, emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 40 * 60_000, chatModel: true, extras: tools, maxSteps: 80, planDb: db, contextCheckpoint, onProvider: (info) => { turnProvider = info; } }));
+          // One silent auto-retry for a transient failure (connection,
+          // overload, empty answer) that happened before any tool call
+          // or visible text — the user should not see a failure note
+          // for a hiccup a second attempt fixes, and with nothing
+          // effectful emitted the retry cannot duplicate an action.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              text = await runWithTimeout(runAgentLoop(turnSystem, turnHistory, emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 40 * 60_000, chatModel: true, extras: tools, maxSteps: 80, planDb: db, contextCheckpoint, onProvider: (info) => { turnProvider = info; } }));
+              if (!text.trim() && !hasInteractiveHandoff(events)) throw new Error("No answer was completed. Please try again.");
+              break;
+            } catch (error) {
+              const detail = error instanceof Error ? error.message : String(error);
+              if (attempt >= 1 || timedOut || !shouldAutoRetryChatReply(detail, events, runSignal.aborted)) throw error;
+              console.warn("[ceyo-chat] transient reply failure; one silent auto-retry:", detail.slice(0, 200));
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+              if (runSignal.aborted) throw error;
+            }
+          }
         }
         if (!text.trim() && !hasInteractiveHandoff(events)) throw new Error("No answer was completed. Please try again.");
         await endProgress();
@@ -291,17 +309,16 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         // Arabic users get an Arabic, specific note — not a generic English one.
         const arabicUser = /[؀-ۿ]/.test(turnTriggerText || latestUser?.content || "");
         const detail = error instanceof Error ? error.message : "";
-        const arReason = timedOut ? "المهمة خدت وقت طويل أوي ووقفت قبل ما تخلص."
-          : /quota|insufficient|provider 402|AI is not configured/i.test(detail) ? "رصيد مزود الذكاء الاصطناعي خلص أو المفاتيح مش متاحة دلوقتي، جرّب تاني بعد شوية."
-          : /overloaded|429/.test(detail) ? "الخدمة مضغوطة دلوقتي، استنى دقيقة وابعت تاني."
-          : /connection dropped|fetch failed|network/i.test(detail) ? "الاتصال وقع لحظة، ابعت تاني وهكمل من حيث وقفت."
-          : /provider (400|413|422)/.test(detail) ? "المحادثة دي بقت طويلة أوي على النموذج، جرّب تبعت تاني أو ابدأ محادثة جديدة."
-          : "حصلت مشكلة عندي ومقدرتش أكمل الرد ده.";
+        // Named, honest failure (daily limit / provider quota / overload /
+        // connection / context / empty) instead of the old generic
+        // "حصلت مشكلة عندي ومقدرتش أكمل الرد ده" for everything, and no
+        // false "say continue" when continuing cannot fix it.
+        const failure = chatReplyFailureNote(detail, { arabic: arabicUser, timedOut });
         // The diagnostic stays in server logs + message metadata ONLY —
         // live Dec 15 users saw raw "[diag: unknown — Error: …]" in chat.
         const diag = chatDiag(error);
-        console.error("[ceyo-chat] reply diag:", diag);
-        const note = arabicUser ? `${arReason} تقدمك محفوظ — قول «كمل» وهكمل من حيث وقفت.` : `${reason} Progress is saved — say "continue" and I'll pick up where I stopped.`;
+        console.error("[ceyo-chat] reply diag:", diag, "kind:", failure.kind);
+        const note = failure.note;
         if (userStopped && !events.some(e => e.type === "agent.message" || e.type === "agent.tool_result")) await db.from("messages").delete().eq("id", rid).eq("user_id", userId);
         else {
           const final = { id: `${rid}-incomplete`, type: "agent.message", parts: [{ type: "text", text: (events.some((e) => e.type === "agent.message") ? "\n\n" : "") + note, stream_id: `${rid}-incomplete` }] };

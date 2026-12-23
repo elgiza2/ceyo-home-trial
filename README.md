@@ -1,5 +1,21 @@
 # Ceyo
 
+## Current work (Dec 23, 2026)
+
+- Chat failure note fixed (local, not live): the generic Arabic
+  "حصلت مشكلة عندي ومقدرتش أكمل الرد ده" no longer covers every
+  failure. `chatReplyFailure.ts` classifies daily-limit / provider
+  quota / overload / connection / context-too-long / empty-answer /
+  task-too-big / refusal / usage-check with a named Arabic/English
+  note, and "say continue" is only promised when continuing can
+  resume. `/api/ceyo-chat` also silently auto-retries once on a
+  transient failure (connection/overload/empty/usage-check) that
+  happened before any tool call or visible text, so a hiccup never
+  reaches the user and no external action can duplicate. Verified:
+  chatReplyFailure + chatFailure + usage tests 38/38, full
+  `tsc --noEmit --skipLibCheck` clean. NOT live until published and
+  a real chat on the domains is proven.
+
 ## Current work (Dec 22, 2026)
 
 - Four parallel review rounds (Dec 22 night, local only, NOT published;
