@@ -74,11 +74,11 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getByText("Waiting for approval")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Browser tasks" }));
     expect(screen.getByText("example.com")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "New browser task" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "New browser task" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Scheduled" }));
     expect(screen.getByText("Morning brief")).toBeTruthy();
-    // Morning record is a real opt-in card now, not a "soon" placeholder.
-    expect(screen.getByRole("switch", { name: "Morning record" }).getAttribute("aria-checked")).toBe("false");
+    // No manual-add form in Scheduled (owner Dec 23): list only.
+    expect(screen.queryByRole("switch", { name: "Morning record" })).toBeNull();
     expect(screen.queryByText("Soon")).toBeNull();
   });
 
@@ -133,20 +133,6 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getByText("النهارده")).toBeTruthy();
   });
 
-  it("morning record: opt-in form, disconnected email disabled, save carries settings", async () => {
-    const onSaveMorning = vi.fn(async () => true);
-    renderPage({ initialTab: "scheduled", onSaveMorning, onTestMorning: vi.fn(async () => "sent") });
-    expect(screen.getByText(/Off until you turn it on and save/)).toBeTruthy();
-    const email = screen.getByRole("button", { name: /Important email/ }) as HTMLButtonElement;
-    expect(email.disabled).toBe(true); // not connected: cannot be selected
-    fireEvent.click(screen.getByRole("switch", { name: "Morning record" }));
-    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
-    expect(onSaveMorning).toHaveBeenCalledTimes(1);
-    const saved = (onSaveMorning.mock.calls[0] as any[])[0];
-    expect(saved.enabled).toBe(true);
-    expect(saved.localTime).toBe("08:00");
-    expect(saved.sources.tasks).toBe(true);
-  });
 
   it("scheduled row expands and pause calls the toggle", async () => {
     const onToggleRoutine = vi.fn(async () => true);

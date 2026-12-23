@@ -317,3 +317,6 @@ html[data-theme="light"] .bp-danger { color: #c81e1e !important; }
 /* Tabs must scroll, never shrink into overlap; skeletons stay slim. */
 .bp-tabs button{flex:0 0 auto}
 .bp-skeleton{height:56px;border-radius:16px}
+
+/* Nav tabs stay visible while long panels (Scheduled/Identity) scroll. */
+.bp-tabs{position:sticky;top:calc(max(14px, env(safe-area-inset-top)) + 48px);z-index:19;background:var(--bp-bg);padding-top:8px;padding-bottom:8px}

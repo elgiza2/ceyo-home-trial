@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Copy,
-  Pause, Pencil, Play, Plus, Share2, X,
+  Pause, Pencil, Play, Share2, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentInfo } from "@/lib/agentsky/client";
@@ -24,8 +24,7 @@ import {
   isActiveStatus, recurrenceLabel, shareCardText, statusLabel,
   type BotProfileData, type ProfileTab, type ScheduledItem,
 } from "./botProfileData";
-import { loadBotProfileData, saveMorningRecord, setAutoExtract, testMorningRecord, toggleRoutine } from "./botProfileLoader";
-import { MorningRecordCard } from "./MorningRecordCard";
+import { loadBotProfileData, setAutoExtract, toggleRoutine } from "./botProfileLoader";
 import type { MorningSettings } from "@/lib/ceyo/morningRecord";
 import "@/styles/bot-profile.css";
 
@@ -219,22 +218,11 @@ export function BotProfilePage(props: BotProfilePageProps) {
             ))}
           </div>
         )}
-      {props.onOpenChat && (
-        <>
-          <button type="button" className="bp-plus" aria-label={L("New browser task", "مهمة متصفح جديدة")} onClick={props.onOpenChat}>
-            <Plus size={24} />
-          </button>
-          <p className="bp-plus-label">{L("New task", "مهمة جديدة")}</p>
-        </>
-      )}
     </>
   );
 
   const scheduledPanel = <ScheduledPanel
     ar={ar} loading={loading} items={data?.scheduled ?? []}
-    morning={data?.morning ?? { settings: null, lastDelivery: null, availability: { calendar: false, email: false } }}
-    onSaveMorning={props.onSaveMorning ?? ((settings) => saveMorningRecord(agent.id, settings))}
-    onTestMorning={props.onTestMorning ?? (() => testMorningRecord(agent.id))}
     onToggle={props.onToggleRoutine ?? (async (item) => {
       const ok = await toggleRoutine(item.id, item.active);
       if (ok) setReloadKey((k) => k + 1);
@@ -493,15 +481,12 @@ function AutoExtractToggle({ ar, value, onChange }: {
   );
 }
 
-function ScheduledPanel({ ar, loading, items, onToggle, empty, morning, onSaveMorning, onTestMorning }: {
+function ScheduledPanel({ ar, loading, items, onToggle, empty }: {
   ar: boolean;
   loading: boolean;
   items: ScheduledItem[];
   onToggle: (item: ScheduledItem) => Promise<boolean>;
   empty: (title: string, body: string) => React.ReactNode;
-  morning: BotProfileData["morning"];
-  onSaveMorning: (settings: MorningSettings) => Promise<boolean>;
-  onTestMorning: () => Promise<string>;
 }) {
   const L = (en: string, a: string) => (ar ? a : en);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -567,7 +552,6 @@ function ScheduledPanel({ ar, loading, items, onToggle, empty, morning, onSaveMo
               })}
             </div>
           )}
-      <MorningRecordCard ar={ar} state={morning} onSave={onSaveMorning} onTest={onTestMorning} />
     </>
   );
 }
