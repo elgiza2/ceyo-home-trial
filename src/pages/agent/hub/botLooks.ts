@@ -128,3 +128,57 @@ export function agentColorFor(hex: string): AgentColor {
 export function shapeImage(id: string): string | undefined {
   return BOT_SHAPES.find((s) => s.id === normalizeBotShape(id))?.image;
 }
+
+/** Colour picker tinting (owner report Dec 23, 2026: «الوان البوتات مش
+ *  بتتغير» — the landing robots ignored the chosen colour entirely).
+ *  White is the character's own colours; every other palette colour
+ *  recolors the robot: drawn SVG robots get gradient shades of the hex,
+ *  image robots get a colorize filter (works even on the black robot,
+ *  where a plain hue-rotate does nothing). */
+function rgbOf(hex: string): [number, number, number] | null {
+  const wanted = (hex || "").trim().toLowerCase();
+  if (!HEX.test(wanted)) return null;
+  const n = parseInt(wanted.slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+}
+
+function mixHex(hex: string, target: [number, number, number], amount: number): string {
+  const rgb = rgbOf(hex) || [255, 255, 255];
+  const mixed = rgb.map((v, i) => Math.round(v + (target[i] - v) * amount));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export type BotTintShades = { light: string; soft: string; base: string; dark: string; deep: string };
+
+export function tintShades(hex: string): BotTintShades | null {
+  const wanted = (hex || "").trim().toLowerCase();
+  if (!rgbOf(wanted) || wanted === "#ffffff") return null;
+  return {
+    light: mixHex(wanted, [255, 255, 255], 0.78),
+    soft: mixHex(wanted, [255, 255, 255], 0.42),
+    base: wanted,
+    dark: mixHex(wanted, [0, 0, 0], 0.28),
+    deep: mixHex(wanted, [0, 0, 0], 0.52),
+  };
+}
+
+export function botTintFilter(hex: string): string | undefined {
+  const wanted = (hex || "").trim().toLowerCase();
+  const rgb = rgbOf(wanted);
+  if (!rgb || wanted === "#ffffff") return undefined;
+  if (wanted === "#151515") return "grayscale(1) brightness(0.42) contrast(1.08)";
+  const [r, g, b] = rgb.map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let hue = 0;
+  if (d) {
+    if (max === r) hue = ((g - b) / d) % 6;
+    else if (max === g) hue = (b - r) / d + 2;
+    else hue = (r - g) / d + 4;
+    hue *= 60;
+    if (hue < 0) hue += 360;
+  }
+  // sepia() colorizes at ~35deg hue; rotate from there to the target hue.
+  const rotate = Math.round(hue - 35);
+  const brightness = wanted === "#ffd60a" ? 1.55 : 1.25;
+  return `brightness(${brightness}) grayscale(1) sepia(1) hue-rotate(${rotate}deg) saturate(2.6)`;
+}

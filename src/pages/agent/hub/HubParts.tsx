@@ -1,5 +1,5 @@
-import { lookFor, normalizeBotShape, shapeImage, shapeStyle, type BotLook } from "./botLooks";
-import { memo, useEffect, useState, type ReactNode } from "react";
+import { botTintFilter, lookFor, normalizeBotShape, shapeImage, shapeStyle, tintShades, type BotLook } from "./botLooks";
+import { memo, useEffect, useId, useState, type ReactNode } from "react";
 import { readGroupAvatar } from "./chatPrefs";
 import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Mic, Plus, Search, Users, X } from "lucide-react";
 import { AgentOrb, type OrbState } from "@/components/agent/AgentOrb";
@@ -22,23 +22,27 @@ export function useGroupAvatar(id: string) {
 /** Landing-page robots drawn as SVG (lavender + aurora), replicating the
  *  landing CSS characters in ceyo-landing.html (.cc-lav-body/.cc-aurora-body);
  *  the Ceyo red/black robots render from their brand images instead. */
-export function BotShapeSvg({ shape, size }: { shape: string; hex: string; size: number }) {
+export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; size: number }) {
+  // Unique gradient ids per instance: shared static ids made every avatar
+  // reuse the first one's gradient, so colour changes never showed.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const tint = tintShades(hex);
   if (shape === "landing-aurora") {
     return (
       <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
         <defs>
-          <linearGradient id="cc-aurora" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor="#f6f0ff" />
-            <stop offset="52%" stopColor="#e3c8ff" /><stop offset="74%" stopColor="#9a6bff" />
-            <stop offset="92%" stopColor="#4f7cff" /><stop offset="100%" stopColor="#3b6bff" />
+          <linearGradient id={`cc-aurora-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            {tint
+              ? <><stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor={tint.light} /><stop offset="52%" stopColor={tint.soft} /><stop offset="74%" stopColor={tint.base} /><stop offset="92%" stopColor={tint.dark} /><stop offset="100%" stopColor={tint.deep} /></>
+              : <><stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor="#f6f0ff" /><stop offset="52%" stopColor="#e3c8ff" /><stop offset="74%" stopColor="#9a6bff" /><stop offset="92%" stopColor="#4f7cff" /><stop offset="100%" stopColor="#3b6bff" /></>}
           </linearGradient>
-          <clipPath id="cc-aurora-clip"><circle cx="32" cy="32" r="30" /></clipPath>
+          <clipPath id={`cc-aurora-clip-${uid}`}><circle cx="32" cy="32" r="30" /></clipPath>
         </defs>
-        <g clipPath="url(#cc-aurora-clip)">
-          <circle cx="32" cy="32" r="30" fill="url(#cc-aurora)" />
-          <ellipse cx="14" cy="50" rx="22" ry="16" fill="#8a3fff" opacity="0.55" />
-          <ellipse cx="36" cy="56" rx="28" ry="15" fill="#265cff" opacity="0.6" />
-          <ellipse cx="52" cy="14" rx="15" ry="12" fill="#ffa67a" opacity="0.55" />
+        <g clipPath={`url(#cc-aurora-clip-${uid})`}>
+          <circle cx="32" cy="32" r="30" fill={`url(#cc-aurora-${uid})`} />
+          <ellipse cx="14" cy="50" rx="22" ry="16" fill={tint ? tint.dark : "#8a3fff"} opacity="0.55" />
+          <ellipse cx="36" cy="56" rx="28" ry="15" fill={tint ? tint.deep : "#265cff"} opacity="0.6" />
+          <ellipse cx="52" cy="14" rx="15" ry="12" fill={tint ? tint.soft : "#ffa67a"} opacity="0.55" />
         </g>
         <ellipse cx="26.4" cy="29.4" rx="2.7" ry="5" fill="#17142b" />
         <ellipse cx="37.6" cy="29.4" rx="2.7" ry="5" fill="#17142b" />
@@ -49,12 +53,13 @@ export function BotShapeSvg({ shape, size }: { shape: string; hex: string; size:
   return (
     <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <defs>
-        <radialGradient id="cc-lav" cx="35%" cy="28%" r="80%">
-          <stop offset="0%" stopColor="#f3e8ff" /><stop offset="45%" stopColor="#d9bfff" />
-          <stop offset="78%" stopColor="#b388ff" /><stop offset="100%" stopColor="#9668e8" />
+        <radialGradient id={`cc-lav-${uid}`} cx="35%" cy="28%" r="80%">
+          {tint
+            ? <><stop offset="0%" stopColor={tint.light} /><stop offset="45%" stopColor={tint.soft} /><stop offset="78%" stopColor={tint.base} /><stop offset="100%" stopColor={tint.dark} /></>
+            : <><stop offset="0%" stopColor="#f3e8ff" /><stop offset="45%" stopColor="#d9bfff" /><stop offset="78%" stopColor="#b388ff" /><stop offset="100%" stopColor="#9668e8" /></>}
         </radialGradient>
       </defs>
-      <circle cx="32" cy="32" r="30" fill="url(#cc-lav)" />
+      <circle cx="32" cy="32" r="30" fill={`url(#cc-lav-${uid})`} />
       <ellipse cx="20" cy="31" rx="5" ry="3.8" fill="#ff9696" opacity="0.7" />
       <ellipse cx="44" cy="28.6" rx="5" ry="3.8" fill="#ff9696" opacity="0.7" />
       <ellipse cx="27.8" cy="25.3" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 27.8 25.3)" />
@@ -93,7 +98,7 @@ export const BotAvatar = memo(function BotAvatar({
       aria-label={agent.name}
     >
       {img
-        ? <img className="hub-bot-img" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} />
+        ? <img className="hub-bot-img" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} data-tint={resolved.hex} style={{ filter: botTintFilter(resolved.hex) }} />
         : agent.isDefault && !look
           ? <AgentOrb color={agent.color} size={size} state={state} />
           : <BotShapeSvg shape={resolved.shape} hex={resolved.hex} size={size} />}
