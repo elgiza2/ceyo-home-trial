@@ -68,18 +68,28 @@ describe("telegram host routing", () => {
   });
 });
 
-describe("soft 404 (QA 3/4)", () => {
-  it("unknown landing path is a real 404", async () => {
-    const res = await landingHostResponse(new Request("https://ceyo.si/this-page-should-404-xyz"));
+describe("refund + real 404 (Dec 24 13:55 check)", () => {
+  it("serves /refund as static policy HTML, not the SPA error page", async () => {
+    for (const host of ["ceyo.si", "ceyo.vercel.app"]) {
+      const res = await landingHostResponse(new Request(`https://${host}/refund`));
+      expect(res?.status, host).toBe(200);
+      const html = await res!.text();
+      expect(html).toContain("Refund Policy");
+      expect(html).toContain("hello@ceyo.si");
+      expect(html).toContain('rel="canonical" href="https://ceyo.si/refund"');
+      expect(html).not.toContain("Something went wrong");
+    }
+  });
+  it("301s /refund-policy to /refund", async () => {
+    const res = await landingHostResponse(new Request("https://ceyo.si/refund-policy?x=1"));
+    expect(res?.status).toBe(301);
+    expect(res?.headers.get("location")).toBe("https://ceyo.si/refund?x=1");
+  });
+  it("404s invented URLs on the deployment alias too, app screens fall through", async () => {
+    const res = await landingHostResponse(new Request("https://ceyo.vercel.app/this-page-does-not-exist-xyz123"));
     expect(res?.status).toBe(404);
-  });
-  it("known app path still redirects to web app", async () => {
-    const res = await landingHostResponse(new Request("https://ceyo.si/signup"));
-    expect(res?.status).toBe(302);
-    expect(res?.headers.get("location")).toContain("web.ceyo.si/signup");
-  });
-  it("public page is not 404ed", async () => {
-    const res = await landingHostResponse(new Request("https://ceyo.si/refund"));
-    expect(res).toBeNull(); // falls through to the refund file route
+    expect(await res!.text()).toContain("Page not found");
+    expect(await landingHostResponse(new Request("https://ceyo.vercel.app/settings/plans"))).toBeNull();
+    expect(await landingHostResponse(new Request("https://ceyo.vercel.app/pricing"))).toBeNull();
   });
 });

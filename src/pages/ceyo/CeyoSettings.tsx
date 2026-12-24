@@ -562,7 +562,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && localPrices.discountPercent > 0 && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s><em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em></span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
@@ -581,7 +581,6 @@ function Plans({ nav }: { nav: Nav }) {
           </button>
         </section>
         <footer className="paywall-foot">
-          {!localPrices.ready && !localPrices.error && <p className="paywall-fine" role="status">{ar ? "بنحمّل السعر…" : "Loading price…"}</p>}
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
@@ -590,6 +589,7 @@ function Plans({ nav }: { nav: Nav }) {
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           {localPrices.methods?.length > 0 && <p className="paywall-fine">{ar ? `طرق الدفع عندك: ${localPrices.methods.map((m) => m === "Card" ? "بطاقة" : m === "Vodafone Cash" ? "فودافون كاش" : m).join(" · ")}` : `Your payment methods: ${localPrices.methods.join(" · ")}`}</p>}
+          {localPrices.currency === "EGP" && <p className="paywall-fine" dir="auto">{ar ? "مصر: Plus بـ350 جنيه، وPro بـ1,050 جنيه، وUltra بـ2,100 جنيه في الشهر من الشهر الرابع، بعد شهور البداية بما يعادل 1/2/6 دولار بالجنيه." : "Egypt: Plus EGP 350, Pro EGP 1,050 and Ultra EGP 2,100 a month from month four, after the intro months at the EGP equivalent of $1/$2/$6."}</p>}
           {web && localPrices.provider === "kashier" && localPrices.country && localPrices.country !== "EG" && <p className="paywall-fine">{ar ? "الدفع بالبطاقة وبيتخصم بالجنيه المصري (EGP) عن طريق Kashier؛ المبلغ النهائي بيظهر وقت الدفع." : "Card payment is charged in Egyptian pounds (EGP) through Kashier; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
@@ -1337,11 +1337,7 @@ function Subscription({ nav }: { nav: Nav }) {
       if (data?.cancel_at_period_end === true) setCancelState("cancelled_at_period_end");
     })().catch(() => {});
   }, []);
-  // Google Play copy only inside the Play app itself. On the web the
-  // site is not sold through Google Play, so a stale/legacy
-  // provider="google_play" row must not send web users to Play to
-  // manage/cancel — they get the web billing/cancel path below.
-  const play = sub.provider === "google_play" && isPlayApp();
+  const play = sub.provider === "google_play";
   const openBilling = () => window.open(PLAY_BILLING, "_blank", "noopener");
   const periodEnd = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString(ar ? "ar" : undefined) : null;
   const cancelGuardRef = useRef(false);
