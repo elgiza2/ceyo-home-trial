@@ -1,4 +1,4 @@
-import { botTintFilter, lookFor, normalizeBotShape, shapeImage, shapeStyle, tintShades, type BotLook } from "./botLooks";
+import { botTintTable, lookFor, normalizeBotShape, shapeImage, shapeLuminance, shapeStyle, tintShades, type BotLook } from "./botLooks";
 import { memo, useEffect, useId, useState, type ReactNode } from "react";
 import { readGroupAvatar } from "./chatPrefs";
 import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Mic, Plus, Search, Users, X } from "lucide-react";
@@ -33,7 +33,7 @@ export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; 
         <defs>
           <linearGradient id={`cc-aurora-${uid}`} x1="0" y1="0" x2="0" y2="1">
             {tint
-              ? <><stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor={tint.light} /><stop offset="52%" stopColor={tint.soft} /><stop offset="74%" stopColor={tint.base} /><stop offset="92%" stopColor={tint.dark} /><stop offset="100%" stopColor={tint.deep} /></>
+              ? <><stop offset="0%" stopColor="#ffffff" /><stop offset="25%" stopColor={tint.light} /><stop offset="50%" stopColor={tint.base} /><stop offset="74%" stopColor={tint.dark} /><stop offset="92%" stopColor={tint.dark} /><stop offset="100%" stopColor={tint.deep} /></>
               : <><stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor="#f6f0ff" /><stop offset="52%" stopColor="#e3c8ff" /><stop offset="74%" stopColor="#9a6bff" /><stop offset="92%" stopColor="#4f7cff" /><stop offset="100%" stopColor="#3b6bff" /></>}
           </linearGradient>
           <clipPath id={`cc-aurora-clip-${uid}`}><circle cx="32" cy="32" r="30" /></clipPath>
@@ -60,8 +60,8 @@ export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; 
         </radialGradient>
       </defs>
       <circle cx="32" cy="32" r="30" fill={`url(#cc-lav-${uid})`} />
-      <ellipse cx="20" cy="31" rx="5" ry="3.8" fill="#ff9696" opacity="0.7" />
-      <ellipse cx="44" cy="28.6" rx="5" ry="3.8" fill="#ff9696" opacity="0.7" />
+      <ellipse cx="20" cy="31" rx="5" ry="3.8" fill={tint ? tint.dark : "#ff9696"} opacity="0.55" />
+      <ellipse cx="44" cy="28.6" rx="5" ry="3.8" fill={tint ? tint.dark : "#ff9696"} opacity="0.55" />
       <ellipse cx="27.8" cy="25.3" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 27.8 25.3)" />
       <ellipse cx="38.4" cy="23.1" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 38.4 23.1)" />
     </svg>
@@ -89,6 +89,8 @@ export const BotAvatar = memo(function BotAvatar({
   const raw = look || lookFor(agent);
   const resolved = { ...raw, shape: normalizeBotShape(raw.shape) };
   const img = shapeImage(resolved.shape);
+  const tintTable = img ? botTintTable(resolved.hex, shapeLuminance(resolved.shape)) : null;
+  const tintId = `cc-tint-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <span
       className={`hub-bot-avatar ${agent.isDefault && !look ? "hub-primary-orb" : ""} ${className}`}
@@ -98,7 +100,23 @@ export const BotAvatar = memo(function BotAvatar({
       aria-label={agent.name}
     >
       {img
-        ? <img className="hub-bot-img" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} data-tint={resolved.hex} style={{ filter: botTintFilter(resolved.hex) }} />
+        ? <>
+            {tintTable && (
+              <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+                <defs>
+                  <filter id={tintId} colorInterpolationFilters="sRGB">
+                    <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" />
+                    <feComponentTransfer>
+                      <feFuncR type="table" tableValues={tintTable.r} />
+                      <feFuncG type="table" tableValues={tintTable.g} />
+                      <feFuncB type="table" tableValues={tintTable.b} />
+                    </feComponentTransfer>
+                  </filter>
+                </defs>
+              </svg>
+            )}
+            <img className="hub-bot-img" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} data-tint={resolved.hex} style={tintTable ? { filter: `url(#${tintId})` } : undefined} />
+          </>
         : agent.isDefault && !look
           ? <AgentOrb color={agent.color} size={size} state={state} />
           : <BotShapeSvg shape={resolved.shape} hex={resolved.hex} size={size} />}

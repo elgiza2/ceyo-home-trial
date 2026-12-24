@@ -43,7 +43,7 @@ const ChangeEmailPage = () => {
       const { error } = await withTimeout(supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/auth?oauth=1&redirect=%2Fsettings%2Fsecurity` }), 30_000, "Updating your email timed out. Check your connection and try again.");
       if (error) throw error;
       toast.success("Confirmation email sent to both addresses");
-      navigate("/settings/security");
+      navigate("/settings/security", { replace: true });
     } catch (error: any) {
       toast.error(sanitizeErrorMessage(error, "Failed to update email"));
     } finally {

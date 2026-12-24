@@ -48,7 +48,7 @@ const OAuthCallbackPage = () => {
             window.opener.postMessage({ type: "pipedream-oauth", ok: true }, window.location.origin);
             setTimeout(() => window.close(), 500);
           } else {
-            setTimeout(() => navigate("/integrations"), 1500);
+            setTimeout(() => navigate("/integrations", { replace: true }), 1500);
           }
           return;
         }
@@ -101,7 +101,7 @@ const OAuthCallbackPage = () => {
           );
           setTimeout(() => window.close(), 500);
         } else {
-          setTimeout(() => navigate("/integrations"), 1500);
+          setTimeout(() => navigate("/integrations", { replace: true }), 1500);
         }
       } catch (e: any) {
         setStatus("error");
@@ -129,7 +129,7 @@ const OAuthCallbackPage = () => {
         <p className="text-sm text-foreground">{message}</p>
         {status === "error" && (
           <button
-            onClick={() => navigate("/integrations")}
+            onClick={() => navigate("/integrations", { replace: true })}
             className="text-xs text-muted-foreground underline"
           >
             Back to Programming

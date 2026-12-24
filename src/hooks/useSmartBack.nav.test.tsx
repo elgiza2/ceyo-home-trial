@@ -14,9 +14,11 @@ function Harness() {
   const location = useLocation();
   return (
     <div>
-      <span data-testid="path">{location.pathname}</span>
+      <span data-testid="path">{location.pathname + location.search}</span>
       <button onClick={() => navigate("/settings")}>to-settings</button>
       <button onClick={() => navigate("/settings/apps")}>to-apps</button>
+      <button onClick={() => navigate("/?chat=bot%3Aa")}>to-chat-a</button>
+      <button onClick={() => navigate("/?profile=bot%3Aa")}>to-profile-a</button>
       <button onClick={() => navigate("/settings/apps/gmail", { replace: true })}>replace-gmail</button>
       <button onClick={() => navigate(-1)}>hardware-back</button>
       <button onClick={() => backToPrevious(() => navigate("/settings", { replace: true }))}>app-back</button>
@@ -78,6 +80,33 @@ describe("shared navigation stack", () => {
     expect(path()).toBe("/settings/apps/gmail");
     tap("app-back");
     expect(path()).toBe("/");
+  });
+
+  it("back skips duplicate entries of the same screen (integrations loop)", () => {
+    renderApp("/");
+    tap("to-settings");
+    tap("to-apps");
+    tap("to-apps"); // menu/sidebar tap pushes /settings/apps again
+    tap("to-apps");
+    expect(path()).toBe("/settings/apps");
+    tap("app-back");
+    expect(path()).toBe("/settings");
+  });
+
+  it("only duplicates behind: back uses the fallback, not the same screen", () => {
+    renderApp("/settings/apps");
+    tap("to-apps");
+    expect(canGoBackInApp()).toBe(false);
+    tap("app-back");
+    expect(path()).toBe("/settings");
+  });
+
+  it("same pathname, different query = different screen, never skipped", () => {
+    renderApp("/");
+    tap("to-chat-a");
+    tap("to-profile-a");
+    tap("app-back");
+    expect(path()).toBe("/?chat=bot%3Aa");
   });
 
   it("double-tap back navigates only once", () => {

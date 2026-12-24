@@ -21,16 +21,14 @@ describe("checkout disclosure guards", () => {
     expect(page).toContain("Charged in Egyptian pounds (EGP) through Kashier");
   });
 
-  it("intro-ladder copy states all three steps, the EGP equivalent and the regular price, no 50% remnants", () => {
+  it("discount shows as strikethrough regular price plus percent, no offer text (Dec 23)", () => {
     const settings = read("../../pages/ceyo/CeyoSettings.tsx");
     const sheet = read("../../components/billing/CheckoutSheet.tsx");
-    expect(settings).toContain("Monthly intro pricing: month one $");
-    expect(settings).toContain("then the regular price");
-    expect(settings).toContain("from month four");
-    expect(settings).toContain("الشهر الأول بـ");
-    expect(sheet).toContain("Intro pricing, applied automatically: month one $");
-    expect(sheet).toContain("charged as its EGP equivalent:");
-    expect(sheet).toContain("regular price");
+    expect(settings).toContain("paywall-discount");
+    expect(settings).toContain("<s aria-label=");
+    expect(settings).not.toContain("Monthly intro pricing");
+    expect(sheet).toContain("cbox-discount");
+    expect(sheet).not.toContain("Intro pricing, applied automatically");
     expect(settings).not.toContain("175");
     expect(settings).not.toContain("50% off");
     expect(sheet).not.toContain("50% off");

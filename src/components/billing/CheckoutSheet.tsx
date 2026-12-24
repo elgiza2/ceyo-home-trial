@@ -263,14 +263,12 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const introStep = !gift && interval === "monthly" && (quote?.introEligible || quote?.introStep) ? Math.min(3, Math.max(1, quote?.introStep ?? 1)) : null;
   const introUsd = quote?.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
   const regularPrice = money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP");
-  const discountNote = introStep ? <p className="cbox-note" role="note">{ar
-    ? <>أسعار البداية بتتضاف تلقائيًا: الشهر الأول بـ{ladderUsd[0]} دولار، والشهر الثاني بـ{ladderUsd[1]} دولار، والشهر الثالث بـ{ladderUsd[2]} دولار، وبعدها السعر المعتاد {regularPrice} في الشهر من الشهر الرابع. انت بتدفع دلوقتي الشهر {introStep} بـ{introUsd} دولار{quote?.currency === "EGP" ? <> (ما يعادله بالجنيه المصري: {total})</> : <> ({total})</>}، والمبلغ ظاهر قبل الدفع.</>
-    : <>Intro pricing, applied automatically: month one ${ladderUsd[0]}, month two ${ladderUsd[1]}, month three ${ladderUsd[2]}, then the regular price {regularPrice} per month from month four. You are paying month {introStep} now: ${introUsd}{quote?.currency === "EGP" ? <> charged as its EGP equivalent: {total}</> : <> ({total})</>}, shown before you pay.</>}</p> : null;
-  const noDiscountNote = gift || interval === "yearly" ? <p className="cbox-note" role="note">{ar ? "الباقات السنوية وبطاقات الهدايا من غير خصم أسعار البداية." : "Yearly plans and gift cards are not discounted by the monthly intro pricing."}</p> : null;
+  const discountNote = introStep && (quote?.discountPercent ?? 0) > 0 ? <p className="cbox-note cbox-discount" role="note" dir="auto"><s>{regularPrice}</s> <strong dir="ltr">-{quote?.discountPercent}%</strong> <strong>{total}</strong></p> : null;
+  const noDiscountNote = null;
   // Non-Egypt web buyers are charged in EGP through Kashier while the
   // international (Dodo/USD) checkout is paused — say it before card entry,
   // never let the USD catalogue price imply a USD charge.
-  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note">Charged in Egyptian pounds (EGP) through Kashier: {total}. Your bank converts this to your currency; {introStep ? <>this month's intro price is ${introUsd}, then the regular plan price is ${usd} per month from month four</> : <>the plan price is ${usd}</>}.</p> : null;
+  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note">Charged in Egyptian pounds (EGP) through Kashier: {total}. Your bank converts this to your currency.</p> : null;
   const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>

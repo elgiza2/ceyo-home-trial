@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_MONTH_USD, INTRO_LADDER_USD, firstMonthDiscountPercent, firstMonthPriceUsd, introLadderPriceUsd, introStepDiscountPercent, introStepUsd, priceOf } from "./plans";
+import { EGYPT_PLAN_PRICES_EGP, FIRST_MONTH_USD, INTRO_LADDER_USD, PLAN_PRICES, egyptPriceOf, firstMonthDiscountPercent, firstMonthPriceUsd, introLadderPriceUsd, introStepDiscountPercent, introStepUsd, priceOf } from "./plans";
 
 describe("plan prices", () => {
   it("Plus costs $20 monthly", () => expect(priceOf("plus", "monthly")).toBe(20));
@@ -30,4 +30,14 @@ describe("plan prices", () => {
     expect(introStepDiscountPercent(6, 3)).toBe(0);
   });
   it("invalid ladder prices are rejected", () => expect(() => introLadderPriceUsd(NaN, 1)).toThrow("Invalid subscription promotion"));
+  it("unified ladder: Egypt is on the same $1/$2/$6 ladder, then EGP 350/1050/2100", () => {
+    // Egypt pays the EGP equivalent of each ladder step (kashier.server
+    // ladderStepEgp), then the fixed local regular price from month four.
+    expect([egyptPriceOf("plus", "monthly"), egyptPriceOf("pro", "monthly"), egyptPriceOf("ultra", "monthly")]).toEqual([350, 1050, 2100]);
+    expect([EGYPT_PLAN_PRICES_EGP.plus.yearly, EGYPT_PLAN_PRICES_EGP.pro.yearly, EGYPT_PLAN_PRICES_EGP.ultra.yearly]).toEqual([3500, 10500, 21000]);
+    expect([PLAN_PRICES.plus.monthly, PLAN_PRICES.pro.monthly, PLAN_PRICES.ultra.monthly]).toEqual([20, 60, 120]);
+    // No rogue prices anywhere in the catalogue.
+    const all = [...Object.values(PLAN_PRICES), ...Object.values(EGYPT_PLAN_PRICES_EGP)].flatMap((r) => Object.values(r));
+    for (const rogue of [0, 10, 29, 99, 75, 499, 699, 1499, 4999]) expect(all).not.toContain(rogue);
+  });
 });

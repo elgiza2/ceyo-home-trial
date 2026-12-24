@@ -41,6 +41,19 @@ export const WelcomeEmail = ({ name }: WelcomeProps) => {
         </Row>
       </Section>
 
+      <Section style={{ backgroundColor: soft, borderRadius: 24, padding: '32px 24px', margin: '48px 0 0', textAlign: 'center' }}>
+        <Text style={{ fontSize: 14, color: muted, margin: '0 0 8px' }}>Ceyo Plus</Text>
+        <Text style={{ fontSize: 20, margin: '0 0 8px', color: ink }}>
+          <span style={{ textDecoration: 'line-through', color: muted }}>$20/mo</span>{' '}
+          <strong>−95%</strong>{' '}
+          <strong style={{ fontSize: 28 }}>$1</strong> first month
+        </Text>
+        <Text style={{ fontSize: 15, lineHeight: '1.65', color: muted, margin: '0 0 18px' }}>
+          Then $2 the second month and $6 the third, then $20/mo. In Egypt: 350 EGP/mo regular, paid by card or Vodafone Cash.
+        </Text>
+        <Pill href={`${APP_URL}/settings/plans`}>See your price</Pill>
+      </Section>
+
       <Text style={{ fontSize: 14, color: muted, margin: '64px 0 4px' }}>What Ceyo bots do</Text>
       {cols.map((c) => (
         <Section key={c.n} style={{ borderTop: `1px solid ${ink}`, padding: '18px 0 6px', marginTop: 18 }}>

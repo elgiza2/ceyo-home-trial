@@ -74,7 +74,7 @@ const ChangePasswordPage = () => {
       const { error } = await withTimeout(supabase.auth.updateUser({ password: newPassword }), 30_000, "Updating your password timed out. Check your connection and try again.");
       if (error) throw error;
       toast.success("Password changed successfully");
-      navigate("/settings/security");
+      navigate("/settings/security", { replace: true });
     } catch (error: any) {
       toast.error(sanitizeErrorMessage(error, "Failed to change password"));
     } finally {
@@ -167,7 +167,7 @@ const ChangePasswordPage = () => {
           </div>
           <div className="mt-5 flex items-center justify-end gap-2">
             <button
-              onClick={() => navigate("/settings/security")}
+              onClick={() => navigate("/settings/security", { replace: true })}
               className="px-4 py-2 rounded-lg text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel

@@ -174,6 +174,80 @@ export function buildLandingHtml(o: LandingOptions): string {
     html = html.replace("</div>\n</footer>", `</div>\n${block}</footer>`).replace("</style>", ".f-links{position:relative;z-index:2;display:grid;gap:22px;padding:0 clamp(20px,5vw,64px) 40px}.f-links h3{font-size:13px;font-weight:500;opacity:.7;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em}.f-links div{display:flex;flex-wrap:wrap;gap:6px 18px}.f-links a{font-size:13px;opacity:.85;display:inline-flex;align-items:center;min-height:44px;padding:6px 0}.f-links a:hover{opacity:1;text-decoration:underline}.local-grid{display:grid;gap:32px;align-items:center}@media(min-width:860px){.local-grid{grid-template-columns:1.1fr 1fr}}.local-photo{margin:0;border-radius:24px;overflow:hidden;background:var(--soft)}.local-photo img{width:100%;height:auto;display:block}.local-photo figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}.local-uses{list-style:none;padding:0;margin:20px 0 24px;display:grid;gap:12px}.local-uses li{display:flex;gap:12px;align-items:center;font-size:17px}</style>");
   }
 
+
+  // Marketing sections inside the site (Hamza, Dec 23): the $1/$2/$6 ladder
+  // as the headline offer, before/after vs a plain chatbot, a real-execution
+  // walkthrough, and the Comment CEYO / start-for-$1 call. Large, complete
+  // sections in the existing design language; en/ar copy, English fallback
+  // for other page languages. Illustrative example, no invented customers.
+  const mkt = ar ? {
+    ladderEyebrow: "عرض البداية", ladderTitle: "أول شهر بدولار. التاني باتنين. التالت بستة.",
+    ladderBody: "كل الباقات الشهرية تبدأ بسلم أسعار واضح: 1 دولار في الشهر الأول، و2 دولار في الشهر الثاني، و6 دولار في الشهر الثالث، وبعدها السعر المعتاد من الشهر الرابع. في مصر بتدفع بما يعادلها بالجنيه، وبيظهر قبل الدفع. الغِ في أي وقت.",
+    m1: "الشهر الأول", m2: "الشهر الثاني", m3: "الشهر الثالث", m4: "من الشهر الرابع", regular: "السعر المعتاد",
+    startDollar: "ابدأ بدولار", freeStart: "أو ابدأ مجانًا من غير بطاقة",
+    baTitle: "قبل وبعد: شات بيرد كلام، وفريق بيخلّص الشغل",
+    baBody: "الشات بوت العادي بيرد عليك وانت بتكلمه وبعدين يقف. روبوتات Ceyo بتاخد المشروع كامل: بتخطط، وبتقسم الشغل، وبتشتغل في مساحة سحابية، وبترجعلك بالنتيجة.",
+    before: "شات بوت عادي", after: "فريق Ceyo",
+    beforeItems: ["بيرد بنص وانت واقف تستنى", "بيقف أول ما تقفل المحادثة", "انت اللي بتنفذ كل خطوة بنفسك", "مش بيفتكر مشروعك من مرة للتانية"],
+    afterItems: ["بيقسم المشروع على متخصصين بيشتغلوا بالتوازي", "بيكمل شغله وانت نايم وموبايلك مقفول", "بيتصفح وبيشغّل كود وبيعمل ملفات حقيقية", "بيرجعلك بالنتيجة في الشات، وبيسألك بس عند القرار"],
+    execTitle: "تنفيذ حقيقي، مش وعود",
+    execBody: "مثال للي بيحصل لما تدي فريقك مشروع إطلاق منتج: النتيجة الأول، وبعدين الخطوات اللي وصلت لها.",
+    execSteps: [
+      ["النتيجة", "بوست إطلاق جاهز بنسختين، وصور مصاحبة، وجدول نشر — في شاتك."],
+      ["البحث", "روبوت باحث بيبص على إطلاقات شبيهة وبيطلع اللي نجح فعلًا."],
+      ["الكتابة والتصميم", "روبوت كاتب بيكتب، وروبوت تاني بيعمل الصور ويعدّلها."],
+      ["المراجعة والتسليم", "الفريق بيراجع شغله وبيبعتلك النتيجة، وانت بتختار وتوافق."],
+    ],
+    commentTitle: "اكتب CEYO وابدأ",
+    commentBody: "شفتنا على السوشيال؟ اكتب CEYO في التعليقات وهنبعتلك رابط البداية. أو ابدأ هنا دلوقتي: أول شهر بدولار واحد، وقبلها تقدر تبدأ مجانًا من غير بطاقة.",
+    commentCta: "ابدأ بدولار واحد",
+  } : {
+    ladderEyebrow: "Intro pricing", ladderTitle: "Month one: $1. Month two: $2. Month three: $6.",
+    ladderBody: "Every monthly plan starts on a clear price ladder: $1 for month one, $2 for month two and $6 for month three, then the regular price from month four. In Egypt you pay the EGP equivalent, shown before you pay. Cancel anytime.",
+    m1: "Month one", m2: "Month two", m3: "Month three", m4: "From month four", regular: "Regular price",
+    startDollar: "Start for $1", freeStart: "or start free, no card",
+    baTitle: "Before and after: a chatbot that talks, a crew that finishes",
+    baBody: "A plain chatbot answers while you talk to it, then stops. Ceyo bots take the whole project: they plan it, split the work, run it in a cloud workspace and bring you the result.",
+    before: "A plain chatbot", after: "Your Ceyo crew",
+    beforeItems: ["Replies with text while you wait", "Stops the moment you close the chat", "You execute every step yourself", "Forgets your project between chats"],
+    afterItems: ["Splits the project across specialists working in parallel", "Keeps working while you sleep and your phone is off", "Browses, runs code and produces real files", "Reports back with the result, asking only at decision points"],
+    execTitle: "Real execution, not promises",
+    execBody: "What happens when you hand your crew a product-launch project: the result first, then the steps that got there.",
+    execSteps: [
+      ["The result", "A launch post in two versions, matching images and a posting schedule — in your chat."],
+      ["Research", "A researcher bot studies similar launches and pulls out what actually worked."],
+      ["Writing and design", "A writer bot drafts the copy while another bot makes and edits the images."],
+      ["Review and delivery", "The crew checks its own work and sends you the result to pick and approve."],
+    ],
+    commentTitle: "Comment CEYO and start",
+    commentBody: "Saw us on social? Comment CEYO and we will send you the start link. Or start right here: your first month is one dollar, and before that you can start free with no card.",
+    commentCta: "Start for one dollar",
+  };
+  const ladderSteps = [[mkt.m1, "$1"], [mkt.m2, "$2"], [mkt.m3, "$6"], [mkt.m4, mkt.regular]]
+    .map(([label, price]) => `<div class="mkt-step"><small>${esc(label)}</small><strong>${esc(price)}</strong></div>`).join('<span class="mkt-arrow" aria-hidden="true">→</span>');
+  const baCol = (title: string, items: string[], cls: string) =>
+    `<article class="mkt-ba ${cls}"><h3>${esc(title)}</h3><ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></article>`;
+  const marketing = `<section class="section mkt" id="offer"><div class="wrap">
+    <div class="story-heading reveal"><p class="label">${esc(mkt.ladderEyebrow)}</p><h2>${esc(mkt.ladderTitle)}</h2><p>${esc(mkt.ladderBody)}</p></div>
+    <div class="mkt-ladder reveal">${ladderSteps}</div>
+    <div class="actions mkt-actions"><a class="btn" href="${esc(o.appLink("/welcome?plan=plus&interval=monthly"))}">${esc(mkt.startDollar)}</a><a class="btn ghost" href="${esc(o.appLink("/welcome"))}">${esc(mkt.freeStart)}</a></div>
+  </div></section>
+  <section class="section band mkt" id="before-after"><div class="wrap">
+    <div class="story-heading reveal"><h2>${esc(mkt.baTitle)}</h2><p>${esc(mkt.baBody)}</p></div>
+    <div class="mkt-grid reveal">${baCol(mkt.before, mkt.beforeItems, "is-before")}${baCol(mkt.after, mkt.afterItems, "is-after")}</div>
+  </div></section>
+  <section class="section mkt" id="execution"><div class="wrap">
+    <div class="story-heading reveal"><h2>${esc(mkt.execTitle)}</h2><p>${esc(mkt.execBody)}</p></div>
+    <div class="mkt-steps reveal">${mkt.execSteps.map(([t2, b], i) => `<article class="mkt-exec"><span>${i + 1}</span><h3>${esc(t2)}</h3><p>${esc(b)}</p></article>`).join("")}</div>
+  </div></section>
+  <section class="section band mkt" id="comment-ceyo"><div class="wrap"><div class="center reveal">
+    <h2>${esc(mkt.commentTitle)}</h2><p>${esc(mkt.commentBody)}</p>
+    <div class="actions"><a class="btn" href="${esc(o.appLink("/welcome?plan=plus&interval=monthly"))}">${esc(mkt.commentCta)}</a></div>
+  </div></div></section>`;
+  const mktCss = ".mkt-ladder{display:flex;align-items:stretch;gap:14px;flex-wrap:wrap;margin-top:8px}.mkt-step{flex:1;min-width:150px;border:1px solid var(--line);border-radius:20px;padding:28px;background:var(--paper)}.mkt-step small{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}.mkt-step strong{font-size:44px;font-weight:500}.mkt-arrow{align-self:center;font-size:24px;color:var(--muted)}[dir=rtl] .mkt-arrow{transform:scaleX(-1)}.mkt-actions{justify-content:flex-start}.mkt-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.mkt-ba{border:1px solid var(--line);border-radius:24px;padding:34px;background:var(--paper)}.mkt-ba h3{font-size:25px;font-weight:500;margin-bottom:20px}.mkt-ba ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}.mkt-ba li{font-size:17px;line-height:1.6;color:var(--muted);padding-inline-start:26px;position:relative}.mkt-ba li:before{content:'—';position:absolute;inset-inline-start:0}.mkt-ba.is-after{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}.mkt-ba.is-after li{color:inherit;opacity:.85}.mkt-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.mkt-exec{border-top:1px solid var(--ink);padding-top:24px}.mkt-exec span{font-size:14px;color:var(--muted)}.mkt-exec h3{font-size:22px;font-weight:500;margin:18px 0 12px}.mkt-exec p{font-size:16px;line-height:1.65;color:var(--muted)}@media(max-width:900px){.mkt-grid,.mkt-steps{grid-template-columns:1fr}.mkt-step strong{font-size:34px}}";
+  html = html.replace("</style>", `${mktCss}</style>`)
+    .replace('<section class="section" id="faq">', `${marketing}<section class="section" id="faq">`);
+
   html = html
     .replace("{{orbCss}}", `<style>${orbCss}</style>`)
     .replace("{{heroEyebrowTag}}", values.heroEyebrowTag)

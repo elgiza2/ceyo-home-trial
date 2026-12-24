@@ -63,10 +63,13 @@ describe("countryFromTimeZone", () => {
     ["Europe/London", "GB"],
     ["Asia/Riyadh", "SA"],
     ["Asia/Dubai", "AE"],
+    ["America/New_York", "US"],
+    ["Europe/Paris", "FR"],
+    ["Asia/Tokyo", "JP"],
   ])("countryFromTimeZone(%s) = %s", (tz, expected) => {
     expect(countryFromTimeZone(tz as string)).toBe(expected);
   });
-  it.each(["", "UTC", "America/New_York", "Europe/Paris", "Asia/Tokyo", "africa/cairo", "Africa/Cairo "] )(
+  it.each(["", "UTC", "africa/cairo", "Africa/Cairo "] )(
     "countryFromTimeZone(%s) = null (unknown)",
     (tz) => {
       expect(countryFromTimeZone(tz as string)).toBeNull();

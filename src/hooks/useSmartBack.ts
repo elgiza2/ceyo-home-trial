@@ -11,7 +11,11 @@
  *  - replace/redirects don't leave a dead entry to bounce back into,
  *  - a reload or deep link starts a fresh stack (depth 1), so back falls
  *    back to the logical parent instead of leaving the app,
- *  - double-taps can't navigate twice.
+ *  - double-taps can't navigate twice,
+ *  - consecutive duplicate entries for the SAME screen (a menu/sidebar
+ *    tap that pushes /settings/apps while already on /settings/apps)
+ *    are skipped in one back, so back never "returns" to the page the
+ *    user is already on — the integrations loop the owner reported.
  * sessionStorage depth is kept in sync only for legacy readers.
  */
 import { useCallback, useEffect, useRef } from "react";
@@ -37,7 +41,8 @@ function setDepth(v: number) {
 
 // Location keys of the in-app history stack + pointer to the current entry.
 // null until the tracker mounts (unit tests / screens rendered standalone).
-let stack: string[] | null = null;
+type NavEntry = { key: string; path: string };
+let stack: NavEntry[] | null = null;
 let index = 0;
 let lastBack: { key: string; at: number } | null = null;
 let registeredNavigate: ((to: number) => void) | null = null;
@@ -46,9 +51,23 @@ function syncDepth() {
   setDepth(index + 1);
 }
 
+/**
+ * How many history entries one back must pop to reach a DIFFERENT screen.
+ * 0 when there is no previous in-app screen (deep link / reload, or only
+ * duplicates of the current screen behind us).
+ */
+export function backDelta(): number {
+  if (!stack) return getDepth() > 1 ? 1 : 0;
+  const current = stack[index]?.path;
+  for (let i = index - 1; i >= 0; i--) {
+    if (stack[i].path !== current) return index - i;
+  }
+  return 0;
+}
+
 /** True when there is a previous in-app screen to return to. */
 export function canGoBackInApp(): boolean {
-  return stack ? index > 0 : getDepth() > 1;
+  return backDelta() > 0;
 }
 
 /** Test-only reset of the module stack. */
@@ -80,8 +99,9 @@ export function useTrackInAppNavigation() {
         const { App } = await import("@capacitor/app");
         const handle = await App.addListener("backButton", () => {
           const { pathname, navigate: nav } = stateRef.current;
-          if (canGoBackInApp()) {
-            nav(-1);
+          const delta = backDelta();
+          if (delta > 0) {
+            nav(-delta);
           } else if (pathname !== "/" && pathname !== "/index") {
             const parts = pathname.split("/").filter(Boolean);
             nav(parts.length > 1 ? "/" + parts.slice(0, -1).join("/") : "/", { replace: true });
@@ -101,36 +121,44 @@ export function useTrackInAppNavigation() {
     };
   }, []);
   useEffect(() => {
-    const key = location.key;
+    const entry: NavEntry = {
+      key: location.key,
+      path: location.pathname + location.search + location.hash,
+    };
     if (!stack) {
-      stack = [key];
+      stack = [entry];
       index = 0;
-    } else if (stack[index] === key) {
-      // Re-render / same entry: nothing moved.
+    } else if (stack[index]?.key === entry.key) {
+      // Re-render / same entry: nothing moved (path may have been
+      // rewritten in place by a replaceState helper — keep it fresh).
+      stack[index] = entry;
     } else if (navType === "POP") {
-      const at = stack.indexOf(key);
+      const at = stack.findIndex((e) => e.key === entry.key);
       if (at >= 0) {
         index = at;
+        stack[index] = entry;
       } else {
         // Popped to an entry from before this session (or unknown):
         // treat it as a fresh root so back can't leave the app.
-        stack = [key];
+        stack = [entry];
         index = 0;
       }
     } else if (navType === "REPLACE") {
-      stack[index] = key;
+      stack[index] = entry;
     } else {
-      // PUSH: drop any forward entries, then append.
+      // PUSH: drop any forward entries, then append. Duplicates of the
+      // current screen are kept (they are real history entries the
+      // browser will pop through) — backDelta() skips them in one go.
       stack = stack.slice(0, index + 1);
-      stack.push(key);
+      stack.push(entry);
       index = stack.length - 1;
     }
     syncDepth();
-  }, [location.key, navType]);
+  }, [location.key, location.pathname, location.search, location.hash, navType]);
 }
 
 function claimBack(): boolean {
-  const key = stack ? stack[index] : "no-stack";
+  const key = stack ? stack[index]?.key ?? "no-stack" : "no-stack";
   const now = Date.now();
   if (lastBack && lastBack.key === key && now - lastBack.at < 700) return false;
   lastBack = { key, at: now };
@@ -144,10 +172,11 @@ function claimBack(): boolean {
  */
 export function backToPrevious(fallback: () => void) {
   if (!claimBack()) return;
-  if (canGoBackInApp()) {
-    if (!stack) setDepth(getDepth() - 1);
-    if (registeredNavigate) registeredNavigate(-1);
-    else window.history.back();
+  const delta = backDelta();
+  if (delta > 0) {
+    if (!stack) setDepth(getDepth() - delta);
+    if (registeredNavigate) registeredNavigate(-delta);
+    else window.history.go(-delta);
   } else {
     fallback();
   }
@@ -157,9 +186,10 @@ export function useSmartBack(fallback: string = "/") {
   const navigate = useNavigate();
   return useCallback(() => {
     if (!claimBack()) return;
-    if (canGoBackInApp()) {
-      if (!stack) setDepth(getDepth() - 1);
-      navigate(-1);
+    const delta = backDelta();
+    if (delta > 0) {
+      if (!stack) setDepth(getDepth() - delta);
+      navigate(-delta);
     } else {
       navigate(fallback, { replace: true });
     }

@@ -962,7 +962,7 @@ const AuthPage = () => {
           authMode={creatingPassword ? "signup" : "signin"}
           onGoogle={handleGoogleLogin}
           onGithub={handleGithubLogin}
-          onClose={() => navigate("/auth?mode=signup")}
+          onClose={() => navigate("/auth?mode=signup", { replace: true })}
           onBack={() => { if (!isSubmitting && !providerSubmitting) setStep(step === "password" || creatingPassword ? "email" : "intro1"); }}
           onEmail={() => setStep("email")}
           onTelegram={undefined}

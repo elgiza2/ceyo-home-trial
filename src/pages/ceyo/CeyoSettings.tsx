@@ -223,7 +223,10 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Storage" sub="Files, memories and cache" onClick={() => nav("/settings/storage")} />
         <Row label="Vault" sub="Saved labels and contact info on this device" onClick={() => nav("/settings/vault")} />
       </Group>
-      <Group><Row label={ar ? "الإحالة" : "Referrals"} sub={ar ? "اكسب 50٪ من اشتراكات أصحابك" : "Earn 50% of friends' subscriptions"} onClick={() => nav("/settings/referrals")} /></Group>
+      <Group>
+        <Row label={ar ? "اربح" : "Earn"} sub={ar ? "اكسب 50٪ من اشتراكات أصحابك" : "Earn 50% of friends' subscriptions"} onClick={() => nav("/settings/referrals")} />
+        <Row label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"} sub={ar ? "5 إحالات = شهر Plus مجانًا" : "5 referrals = a free Plus month"} onClick={() => nav("/settings/free-subscription")} />
+      </Group>
       <Group><Row label="Connect apps" sub="Search plugins" onClick={() => nav("/settings/apps")} /></Group>
       <Group title="Agent">
         <Row label={ar ? "صلاحيات الذكاء الاصطناعي" : "AI Permissions"} sub={ar ? "الإشعارات، جهات الاتصال، الموقع وصلاحيات الهاتف" : "Notifications, contacts, location & device access"} onClick={() => nav("/settings/permissions")} />
@@ -553,16 +556,13 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price" dir="auto"><strong>{shownPrice}</strong><span>{per}</span></p>
+            <p className="paywall-price" dir="auto">{introStep && localPrices.discountPercent > 0 && <><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s><em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em></>}<strong>{shownPrice}</strong><span>{per}</span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
               <span>{ar ? "استخدام" : "usage"}</span>
             </span>
           </div>
-          {!yearly && <p className="paywall-fine" role="status">{ar
-            ? <>أسعار البداية للباقة الشهرية: الشهر الأول بـ{ladderUsd[0]} دولار، والشهر الثاني بـ{ladderUsd[1]} دولار، والشهر الثالث بـ{ladderUsd[2]} دولار، وبعدها السعر المعتاد {regularMonthly}/شهر من الشهر الرابع{introStep ? <> — انت في الشهر {introStep} بـ{introUsd} دولار</> : null}.{web ? " الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري، وبيظهر قبل الدفع." : ""}</>
-            : <>Monthly intro pricing: month one ${ladderUsd[0]}, month two ${ladderUsd[1]}, month three ${ladderUsd[2]}, then the regular price {regularMonthly}/mo from month four{introStep ? <> — you are on month {introStep} at ${introUsd}</> : null}.{web ? " Web checkout charges the EGP equivalent of the current step, shown before you pay." : ""}</>}</p>}
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
           <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
@@ -579,12 +579,10 @@ function Plans({ nav }: { nav: Nav }) {
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
-            {yearly
-              ? (ar ? " الباقات السنوية وبطاقات الهدايا من غير خصم أسعار البداية." : " Yearly plans and gift cards are not discounted by the monthly intro pricing.")
-              : (ar ? ` أسعار البداية: الشهر الأول بـ${ladderUsd[0]} دولار، والثاني بـ${ladderUsd[1]} دولار، والثالث بـ${ladderUsd[2]} دولار، وبعدها السعر المعتاد ${regularMonthly}/شهر من الشهر الرابع.` : ` Intro pricing: month one $${ladderUsd[0]}, month two $${ladderUsd[1]}, month three $${ladderUsd[2]}, then regular pricing ${regularMonthly}/mo from month four.`)}
           </p>
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
+          {localPrices.methods?.length > 0 && <p className="paywall-fine">{ar ? `طرق الدفع عندك: ${localPrices.methods.map((m) => m === "Card" ? "بطاقة" : m === "Vodafone Cash" ? "فودافون كاش" : m).join(" · ")}` : `Your payment methods: ${localPrices.methods.join(" · ")}`}</p>}
           {web && localPrices.provider === "kashier" && localPrices.country && localPrices.country !== "EG" && <p className="paywall-fine">{ar ? "الدفع بالبطاقة وبيتخصم بالجنيه المصري (EGP) عن طريق Kashier؛ المبلغ النهائي بيظهر وقت الدفع." : "Card payment is charged in Egyptian pounds (EGP) through Kashier; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
@@ -1461,7 +1459,7 @@ function Referrals({ nav }: { nav: Nav }) {
           <span className="paywall-row paywall-row-tier" aria-hidden>{`${pct}%`.split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
         </h1>
         <p className="paywall-tagline">{ar ? `شارك رابطك واكسب ${pct}٪ من اشتراكات أصحابك` : `Share your link and earn ${pct}% of your friends' subscriptions`}</p>
-        <section className="paywall-card" aria-label={ar ? "الإحالة" : "Referrals"}>
+        <section className="paywall-card" aria-label={ar ? "اربح" : "Earn"}>
           {q.isPending ? <p className="pw-card-text" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
             : q.isError ? <><p className="pw-card-text" role="alert">{ar ? "تعذّر تحميل الإحالة" : "Could not load referrals"}</p><button type="button" className="paywall-cta" onClick={() => void q.refetch()}><span>{ar ? "حاول تاني" : "Try again"}</span></button></>
             : <>
@@ -1482,6 +1480,73 @@ function Referrals({ nav }: { nav: Nav }) {
   );
 }
 
+type FreeProgress = { code: string; signups: number; per_month: number; earned_months: number; claimed_months: number; claimable_months: number };
+
+function FreeSubscription({ nav }: { nav: Nav }) {
+  const ar = useUserLang().startsWith("ar");
+  const q = useQuery({
+    queryKey: ["free-referral-progress", getAuthState().userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_free_referral_progress");
+      if (error) throw error;
+      return data as FreeProgress;
+    },
+  });
+  const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); toast.success(ar ? "تم نسخ الرابط" : "Link copied"); }
+    catch { toast.error(ar ? "تعذّر النسخ" : "Could not copy"); }
+  };
+  const share = async () => {
+    const text = ar ? "جرّب Ceyo من الرابط ده" : "Try Ceyo with my link";
+    if (navigator.share) { try { await navigator.share({ title: "Ceyo", text, url: link }); } catch { /* dismissed */ } }
+    else void copy();
+  };
+  const claim = async () => {
+    const { data, error } = await supabase.rpc("claim_free_referral_month");
+    if (error) { toast.error(ar ? "تعذّر التفعيل، حاول تاني" : "Could not claim, try again"); return; }
+    if ((data as { ok?: boolean })?.ok) toast.success(ar ? "اتفعّل شهر Plus مجانًا" : "Free Plus month activated");
+    void q.refetch();
+  };
+  const per = q.data?.per_month ?? 5;
+  const inStep = q.data ? q.data.signups % per : 0;
+  const remaining = per - inStep;
+  useEffect(() => { loadPaywallFont(); }, []);
+  return (
+    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier="plus" dir={ar ? "rtl" : "ltr"}>
+      <div className="paywall-scroll">
+        <header className="paywall-top">
+          <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}><PhCaretLeft weight="bold" /></button>
+        </header>
+        <h1 className="paywall-mark" aria-label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"} dir="ltr">
+          <span className="paywall-row paywall-row-brand" aria-hidden>{"FREE".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
+          <span className="paywall-row paywall-row-tier" aria-hidden>{"PLUS".split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
+        </h1>
+        <p className="paywall-tagline">{ar ? "كل 5 أصحاب يسجلوا من رابطك ويكملوا التسجيل = شهر Plus مجانًا" : "Every 5 friends who sign up with your link and finish onboarding = a free Plus month"}</p>
+        <section className="paywall-card" aria-label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"}>
+          {q.isPending ? <p className="pw-card-text" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
+            : q.isError ? <><p className="pw-card-text" role="alert">{ar ? "تعذّر تحميل تقدمك" : "Could not load your progress"}</p><button type="button" className="paywall-cta" onClick={() => void q.refetch()}><span>{ar ? "حاول تاني" : "Try again"}</span></button></>
+            : <>
+              <div className="pw-stats"><div><strong>{inStep}/{per}</strong><span>{ar ? "في السلم الحالي" : "In this ladder"}</span></div><div><strong>{q.data.claimed_months}</strong><span>{ar ? "شهور مجانية أخدتها" : "Free months claimed"}</span></div></div>
+              <div aria-hidden style={{ display: "flex", gap: 8, justifyContent: "center", margin: "14px 0" }}>
+                {Array.from({ length: per }, (_, i) => (
+                  <span key={i} style={{ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center", fontWeight: 700, background: i < inStep ? "var(--brand-action, #ff5a1f)" : "transparent", color: i < inStep ? "#fff" : "inherit", border: "2px solid var(--brand-action, #ff5a1f)", transform: `translateY(${i * -4}px)` }}>{i + 1}</span>
+                ))}
+              </div>
+              <p className="pw-card-text">{q.data.claimable_months > 0
+                ? (ar ? "مبروك! شهرك المجاني جاهز" : "Your free month is ready")
+                : (ar ? `فاضل ${remaining} ${remaining === 1 ? "صاحب" : "أصحاب"} على شهرك المجاني` : `${remaining} more ${remaining === 1 ? "friend" : "friends"} to your free month`)}</p>
+              <div className="pw-link-row" aria-label={ar ? "رابط المشاركة" : "Share link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
+              {q.data.claimable_months > 0
+                ? <button type="button" className="paywall-cta" onClick={() => void claim()}><span>{ar ? "فعّل الشهر المجاني" : "Claim free month"}</span></button>
+                : <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "شارك الرابط" : "Share link"}</span></button>}
+            </>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export default function CeyoSettings() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -1497,6 +1562,7 @@ export default function CeyoSettings() {
     case "feedback": return <Feedback nav={nav} />;
     case "report-content": return <ReportContentInfo nav={nav} />;
     case "referrals": return <Referrals nav={nav} />;
+    case "free-subscription": return <FreeSubscription nav={nav} />;
     case "vault": return <Vault_ nav={nav} />;
 
     case "devices": return <Devices nav={nav} />;

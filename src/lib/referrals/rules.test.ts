@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanRefCode, marketerCodeForHost, marketerShare, parseTelegramReferralStart, resolveOperator, telegramReferralLink } from "./rules";
+import { cleanRefCode, marketerCodeForHost, marketerShare, resolveOperator } from "./rules";
 
 const rows = [
   { username: "eigiza", role: "admin", marketer_code: null },
@@ -21,14 +21,19 @@ describe("referral rules", () => {
     expect(resolveOperator("someone", rows)).toBeNull();
     expect(resolveOperator(undefined, rows)).toBeNull();
   });
-  it("telegram referral link opens the bot, not the website", () => {
-    expect(telegramReferralLink("Hamza123")).toBe("https://t.me/Ceyoai?start=ref_hamza123");
-    expect(parseTelegramReferralStart("ref_hamza123")).toBe("hamza123");
-    expect(parseTelegramReferralStart("ref_x';drop")).toBeNull();
-    expect(parseTelegramReferralStart("")).toBeNull();
-  });
   it("rejects malformed referral codes", () => {
     expect(cleanRefCode("MATRA")).toBe("matra");
     expect(cleanRefCode("x';drop")).toBeNull();
+  });
+});
+
+import { freeLadder } from "./rules";
+describe("free subscription ladder", () => {
+  it("5 referrals earn one Plus month, repeatable", () => {
+    expect(freeLadder(0, 0)).toMatchObject({ earnedMonths: 0, remaining: 5 });
+    expect(freeLadder(4, 0)).toMatchObject({ earnedMonths: 0, inCurrentStep: 4, remaining: 1 });
+    expect(freeLadder(5, 0)).toMatchObject({ earnedMonths: 1, claimableMonths: 1 });
+    expect(freeLadder(12, 1)).toMatchObject({ earnedMonths: 2, claimableMonths: 1, inCurrentStep: 2, remaining: 3 });
+    expect(freeLadder(10, 2).claimableMonths).toBe(0);
   });
 });

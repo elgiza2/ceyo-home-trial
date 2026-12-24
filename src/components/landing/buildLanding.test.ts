@@ -171,3 +171,20 @@ describe("pricing difference table", () => {
     expect(buildLandingHtml({ lang: "de", appLink, mode: "pricing" })).toContain("Pläne vergleichen");
   });
 });
+
+describe("marketing sections inside the site", () => {
+  it("shows the ladder, before/after, execution and Comment CEYO in English", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain("Month one: $1. Month two: $2. Month three: $6.");
+    expect(html).toContain("Before and after");
+    expect(html).toContain("Real execution, not promises");
+    expect(html).toContain("Comment CEYO and start");
+    expect(html).toContain("Start for $1");
+  });
+  it("shows them in Arabic", () => {
+    const html = buildLandingHtml({ lang: "ar", appLink });
+    expect(html).toContain("أول شهر بدولار");
+    expect(html).toContain("قبل وبعد");
+    expect(html).toContain("اكتب CEYO وابدأ");
+  });
+});

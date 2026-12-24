@@ -36,13 +36,18 @@ export function marketerShare(amount: number, percent: number): number {
   return Math.round(amount * percent) / 100;
 }
 
-/** Telegram referral deep link: opens the @Ceyoai bot (Mini App), never the website. */
-export function telegramReferralLink(code: string): string {
-  return `https://t.me/Ceyoai?start=ref_${encodeURIComponent(code.trim().toLowerCase())}`;
-}
-
-/** "/start ref_<code>" payload -> referral code, else null. */
-export function parseTelegramReferralStart(arg: string | null | undefined): string | null {
-  const m = (arg ?? "").trim().match(/^ref_([a-z0-9]{2,32})$/i);
-  return m ? cleanRefCode(m[1]) : null;
+/** Free-subscription ladder: every 5 completed referrals = 1 free Plus month. */
+export const FREE_REFERRALS_PER_MONTH = 5;
+export function freeLadder(signups: number, claimedMonths: number) {
+  const count = Math.max(0, Math.floor(signups) || 0);
+  const claimed = Math.max(0, Math.floor(claimedMonths) || 0);
+  const earnedMonths = Math.floor(count / FREE_REFERRALS_PER_MONTH);
+  return {
+    count,
+    earnedMonths,
+    claimedMonths: claimed,
+    claimableMonths: Math.max(0, earnedMonths - claimed),
+    inCurrentStep: count % FREE_REFERRALS_PER_MONTH,
+    remaining: FREE_REFERRALS_PER_MONTH - (count % FREE_REFERRALS_PER_MONTH),
+  };
 }
