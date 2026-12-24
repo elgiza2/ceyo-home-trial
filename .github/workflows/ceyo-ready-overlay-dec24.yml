@@ -14,10 +14,11 @@ jobs:
       - name: Overlay CAPI and SQL packages onto repo root
         run: |
           set -e
+          find ceyo-ready-capi-dec24 -maxdepth 2 | head -100
           for d in src docs supabase; do if [ -d "ceyo-ready-capi-dec24/$d" ]; then mkdir -p "$d"; cp -a "ceyo-ready-capi-dec24/$d/." "$d/"; fi; done
           mkdir -p docs/sql-runbook && cp -a ceyo-ready-sql-rls-dec24/sql/. docs/sql-runbook/
-          grep -q META_CAPI_ACCESS_TOKEN .env.example || cat ceyo-ready-capi-dec24/.env.example >> .env.example
-          ls src/lib/analytics/ docs/sql-runbook/ | head -100
+          for f in ceyo-ready-capi-dec24/.env.example ceyo-ready-capi-dec24/.env.capi.example; do if [ -f "$f" ]; then grep -q META_CAPI_ACCESS_TOKEN .env.example || cat "$f" >> .env.example; fi; done
+          ls docs/sql-runbook/
       - name: Commit overlay
         run: |
           git config user.name "github-actions[bot]"
