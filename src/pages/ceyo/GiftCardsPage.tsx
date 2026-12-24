@@ -9,6 +9,7 @@ import { loadPaywallFont } from "@/lib/paywallFont";
 import { isPlayApp, playGiftUnsupported, purchasePlayGift } from "@/lib/native/playBilling";
 import { egyptPriceOf, playGiftProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
+import { countryFromTimeZone } from "@/lib/payments/regions";
 import { isGiftCode, listGiftCards, normalizeGiftCode, redeemGiftCard, type GiftCard } from "@/lib/payments/giftCards";
 import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import "@/styles/agent-hub.css";
@@ -52,32 +53,51 @@ export default function GiftCardsPage() {
   // Web gift checkout is Kashier/EGP: an Egyptian buyer pays the fixed local
   // price (Plus EGP 350), so show the server quote instead of the USD
   // catalogue price. Android stays on Google Play's USD catalogue display.
-  const [quote, setQuote] = useState<{ amount: number; currency: string; country: string } | null>(null);
+  // Quote every tier, not just the selected one: headline, plan buttons
+  // and CTA must all show one currency. Quoting only the selected tier
+  // mixed an EGP headline (e.g. EGP 1,078) with USD plan buttons.
+  const [quotes, setQuotes] = useState<Partial<Record<Tier, { amount: number; currency: string; country: string }>>>({});
+  const [quoteFailed, setQuoteFailed] = useState(false);
   useEffect(() => {
     if (android) return;
     let live = true;
+    setQuoteFailed(false);
+    setQuotes({}); // never show the other interval's amounts while re-quoting
     void (async () => {
       try {
         const { data } = await supabase.auth.getSession();
-        const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier, interval, gift: true }) });
-        const q = await res.json().catch(() => null);
-        if (live && res.ok && q && Number.isFinite(q.amount) && typeof q.currency === "string") setQuote({ amount: q.amount, currency: q.currency, country: String(q.country || "") });
-      } catch { /* keep the catalogue display; checkout re-quotes on the server */ }
+        const entries = await Promise.all(GIFT_PLANS.map(async (plan) => {
+          const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier: plan.id, interval, gift: true, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) });
+          const q = await res.json().catch(() => null);
+          if (!res.ok || !q || !Number.isFinite(q.amount) || typeof q.currency !== "string") throw new Error("quote unavailable");
+          return [plan.id, { amount: q.amount, currency: q.currency, country: String(q.country || "") }] as const;
+        }));
+        if (live) setQuotes(Object.fromEntries(entries));
+      } catch { if (live) setQuoteFailed(true); }
     })();
     return () => { live = false; };
-  }, [android, tier, interval]);
-  const egypt = !android && quote?.country === "EG" && quote.currency === "EGP";
+  }, [android, interval]);
+  const quote = quotes[tier] ?? null;
+  // Egypt lock (v2, Dec 24): an Egyptian display (browser timezone,
+  // display-only — never the charge) shows the fixed EGP catalogue
+  // (350/1,050/2,100; yearly x10) before the quote loads, on quote error,
+  // and when the server cannot confirm Egypt — never EGP 1,078, never a
+  // USD/EGP mix. Buying stays disabled until the server confirms Egypt;
+  // the server likewise fails closed (503) without an IP-country header.
+  const tzEgypt = !android && countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "") === "EG";
+  const quoteMismatch = tzEgypt && !!quote && quote.country !== "EG";
+  const egypt = !android && (tzEgypt || (quote?.country === "EG" && quote.currency === "EGP"));
+  const countryBlocked = !android && tzEgypt && (quoteMismatch || quoteFailed);
   // Web gifts always settle in EGP through Kashier (fixed price in Egypt,
   // converted USD price elsewhere): headline/CTA show the EGP amount the
-  // card will actually be charged, never a USD figure implying a USD charge.
-  // Web price is the server quote only: no USD catalogue placeholder
-  // while it loads or after it fails (checkout re-quotes and errors
-  // there instead of implying a USD charge). Android keeps the USD
-  // catalogue figure; Google Play confirms the exact price in its sheet.
-  const shown = android ? `$${price}` : quote?.currency === "EGP" ? formatLocalPrice(quote.amount, "EGP", "en") : "…";
-  const planShown = (id: Tier) => android ? `$${priceOf(id, interval)}`
-    : egypt ? formatLocalPrice(egyptPriceOf(id, interval) ?? 0, "EGP", "en")
-    : id === tier ? shown : "…";
+  // card will actually be charged, never a USD figure implying a USD
+  // charge. Non-Egypt EGP amounts show only once every tier is quoted,
+  // so the page never mixes currencies while quotes are in flight.
+  const egpQuotes = !android && !egypt && GIFT_PLANS.every((plan) => quotes[plan.id]?.currency === "EGP");
+  const shown = egypt ? formatLocalPrice(egyptPriceOf(tier, interval) ?? price, "EGP", "en")
+    : egpQuotes && quote ? formatLocalPrice(quote.amount, "EGP", "en") : `$${price}`;
+  const planShown = (id: Tier) => egypt ? formatLocalPrice(egyptPriceOf(id, interval) ?? priceOf(id, interval) ?? 0, "EGP", "en")
+    : egpQuotes && quotes[id] ? formatLocalPrice(quotes[id].amount, "EGP", "en") : `$${priceOf(id, interval)}`;
   const length = interval === "yearly" ? "year" : "month";
 
   useEffect(() => { loadPaywallFont(); }, []);
@@ -106,7 +126,7 @@ export default function GiftCardsPage() {
       if (!/cancel/i.test(message)) setError(playGiftUnsupported(reason) ? UPDATE_APP : message);
     } finally { setBuying(false); }
   };
-  const buy = () => { setError(""); if (android) void buyWithPlay(); else setCheckout(true); };
+  const buy = () => { setError(""); if (android) void buyWithPlay(); else if (!countryBlocked) setCheckout(true); };
 
   const redeem = async () => {
     setError(""); setSuccess("");
@@ -167,7 +187,7 @@ export default function GiftCardsPage() {
               <span>Gift a full year</span>
               <i aria-hidden />
             </button>
-            <button type="button" className="paywall-cta" disabled={buying || (!android && !quote)} onClick={buy}>
+            <button type="button" className="paywall-cta" disabled={buying || countryBlocked} onClick={buy}>
               <span>{buying ? "Opening Google Play…" : android ? `Buy with Google Play · $${price}` : `Buy gift card · ${shown}`}</span>
             </button>
           </> : tab === "redeem" ? <>
@@ -188,7 +208,7 @@ export default function GiftCardsPage() {
           {error && <p className="pw-message" data-tone="error" role="alert">{error}</p>}
           {success && <p className="pw-message" role="status">{success}</p>}
           <p className="paywall-fine">
-            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${!android && quote && quote.country !== "EG" ? " Charged in Egyptian pounds (EGP) through Kashier; final amount at checkout." : ""}`
+            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${countryBlocked ? " We couldn't confirm your country, so checkout is paused. Please check your connection and try again." : !android && !tzEgypt && quote && quote.country !== "EG" ? " Charged in Egyptian pounds (EGP) through Kashier; final amount at checkout." : ""}`
               : tab === "redeem" ? "Each code can be redeemed once. An existing paid period is extended."
               : "Share a code with whoever you choose; it works once."}
           </p>

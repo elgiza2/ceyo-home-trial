@@ -21,9 +21,16 @@ function queryState(over: Record<string, unknown> = {}) {
   return { data: undefined, isFetching: false, isError: false, isSuccess: false, refetch: vi.fn(), ...over };
 }
 
+/** Pin the browser timezone: display country comes from it, so an unpinned
+ * suite passes in Cairo and fails elsewhere (and vice versa). */
+function pinTimeZone(timeZone: string) {
+  return vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({ resolvedOptions: () => ({ timeZone }) } as never);
+}
+
 describe("useLocalPlanPrices", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    pinTimeZone("Africa/Cairo");
     mockAuthState.mockReturnValue({ userId: "user-1" });
     mockPlay.mockReturnValue(false);
     mockSession.mockResolvedValue({ data: { session: null } });
@@ -33,7 +40,7 @@ describe("useLocalPlanPrices", () => {
       return queryState({ data: { EGP: 48 } });
     });
   });
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
   it("returns the local monthly and yearly prices in EGP", () => {
     const { result } = renderHook(() => useLocalPlanPrices("pro", true));
@@ -48,7 +55,7 @@ describe("useLocalPlanPrices", () => {
   });
 
   it("Egypt display is locked to fixed 350/1050/2100, never FX-derived (Dec 24 flip)", () => {
-    const spy = vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({ resolvedOptions: () => ({ timeZone: "Africa/Cairo" }) } as never);
+    // Timezone pinned to Africa/Cairo in beforeEach.
     mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       if (queryKey[0] === "plan-price") {
         // Server missed the IP country and quoted a wrong FX amount.
@@ -62,7 +69,6 @@ describe("useLocalPlanPrices", () => {
     expect(result.current.fullMonthly).toBe(1050);
     expect(result.current.yearly).toBe(10500);
     expect(result.current.currency).toBe("EGP");
-    spy.mockRestore();
   });
 
   it("returns yearly null when the yearly toggle is off", () => {
@@ -71,7 +77,8 @@ describe("useLocalPlanPrices", () => {
     expect(result.current.ready).toBe(true);
   });
 
-  it("shows the catalogue USD price while the quote is loading", () => {
+  it("shows the catalogue USD price while the quote is loading (non-Egypt)", () => {
+    pinTimeZone("America/New_York");
     mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       if (queryKey[0] === "plan-price") return queryState({ isFetching: true });
       return queryState({});
@@ -85,7 +92,8 @@ describe("useLocalPlanPrices", () => {
     expect(typeof result.current.yearly).toBe("number");
   });
 
-  it("falls back to the catalogue USD price when the quote errors", () => {
+  it("falls back to the catalogue USD price when the quote errors (non-Egypt)", () => {
+    pinTimeZone("America/New_York");
     mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       if (queryKey[0] === "plan-price") return queryState({ isError: true });
       return queryState({});
@@ -98,6 +106,9 @@ describe("useLocalPlanPrices", () => {
   });
 
   it("converts from USD when the local currency differs", () => {
+    // Pinned: with a Cairo timezone the Egypt lock (correctly) wins and
+    // this USD-conversion path is never taken.
+    pinTimeZone("America/New_York");
     mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       const key = String(queryKey[0]);
       if (key === "plan-price") {
@@ -138,5 +149,56 @@ describe("useLocalPlanPrices", () => {
     result.current.retry();
     expect(refetchMonthly).toHaveBeenCalled();
     expect(refetchYearly).toHaveBeenCalled();
+  });
+
+  // Egypt lock v2 (Dec 24): loading/error states for an Egyptian display
+  // (Africa/Cairo pinned in beforeEach) show the fixed EGP catalogue —
+  // never USD, never "EGP 199" (Plus yearly USD) — and never enable
+  // checkout before the server quote confirms.
+  it.each([["plus", 350, 3500], ["pro", 1050, 10500], ["ultra", 2100, 21000]] as const)(
+    "Egypt %s shows fixed EGP %s/%s while the quote loads, ready:false",
+    (tier, monthly, yearly) => {
+      mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) =>
+        queryKey[0] === "plan-price" ? queryState({ isFetching: true }) : queryState({}));
+      const { result } = renderHook(() => useLocalPlanPrices(tier, true));
+      expect(result.current.monthly).toBe(monthly);
+      expect(result.current.fullMonthly).toBe(monthly);
+      expect(result.current.yearly).toBe(yearly);
+      expect(result.current.currency).toBe("EGP");
+      expect(result.current.country).toBe("EG");
+      expect(result.current.error).toBe(false);
+      expect(result.current.ready).toBe(false);
+    },
+  );
+
+  it.each([["plus", 350, 3500], ["pro", 1050, 10500], ["ultra", 2100, 21000]] as const)(
+    "Egypt %s shows fixed EGP %s/%s on quote error, ready:false, no USD fallback",
+    (tier, monthly, yearly) => {
+      mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) =>
+        queryKey[0] === "plan-price" ? queryState({ isError: true }) : queryState({}));
+      const { result } = renderHook(() => useLocalPlanPrices(tier, true));
+      expect(result.current.monthly).toBe(monthly);
+      expect(result.current.yearly).toBe(yearly);
+      expect(result.current.currency).toBe("EGP");
+      expect(result.current.error).toBe(true);
+      expect(result.current.ready).toBe(false);
+    },
+  );
+
+  it("Egypt yearly placeholder while yearly loads is fixed EGP, not USD 199/599/999", () => {
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      if (queryKey[0] !== "plan-price") return queryState({ data: { EGP: 53.9 }, isSuccess: true });
+      // Monthly ladder quote resolved (server EGP equivalent of $1);
+      // yearly still in flight.
+      return queryKey[3] === "monthly"
+        ? queryState({ data: { country: "EG", amount: 54, currency: "EGP", usd: 1, fullAmount: 350, fullUsd: 20, discountPercent: 95, introEligible: true, introStep: 1, introUsd: 1 }, isSuccess: true })
+        : queryState({ isFetching: true });
+    });
+    const { result } = renderHook(() => useLocalPlanPrices("plus", true));
+    expect(result.current.monthly).toBe(54);
+    expect(result.current.fullMonthly).toBe(350);
+    expect(result.current.yearly).toBe(3500);
+    expect(result.current.currency).toBe("EGP");
+    expect(result.current.ready).toBe(false);
   });
 });

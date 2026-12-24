@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,18 +17,26 @@ vi.mock("@/integrations/supabase/legacyClient", () => ({
   supabase: { auth: {
     getUser: async () => ({ data: { user: { id: "11111111-2222-3333-4444-555555555555" } } }),
     getSession: async () => ({ data: { session: { access_token: "t" } } }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
   } },
 }));
 vi.mock("@/hooks/useCredits", () => ({ CREDITS_CHANGED_EVENT: "credits-changed" }));
+// effectivePlan subscribes to supabase auth at import; stub it out.
+vi.mock("@/lib/effectivePlan", () => ({ invalidateEffectivePlan: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import GiftCardsPage from "./GiftCardsPage";
 
 const renderPage = () => render(<MemoryRouter><GiftCardsPage /></MemoryRouter>);
 
+/** Pin the browser timezone: Egypt display lock keys off it, so an
+ * unpinned suite depends on the runner's timezone. */
+function pinTimeZone(timeZone: string) {
+  return vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({ resolvedOptions: () => ({ timeZone }) } as never);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  pinTimeZone("America/New_York");
   play.app = false;
   api.list.mockResolvedValue([]);
   api.redeem.mockResolvedValue({ ok: true, plan: "pro", interval: "yearly", current_period_end: "2027-11-30T00:00:00Z" });
@@ -35,15 +44,10 @@ beforeEach(() => {
 
 describe("gift-card page", () => {
   it("opens gift checkout for the selected plan without starting a purchaser subscription", async () => {
-    // Web price comes from the server quote (Egypt Pro yearly, fixed EGP);
-    // there is no USD catalogue placeholder before it resolves.
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ amount: 10500, currency: "EGP", country: "EG" })));
     renderPage();
-    expect(screen.queryByRole("button", { name: /\$599/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Ceyo Pro/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Gift a full year" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Buy gift card · EGP\s*10,500/ }));
-    vi.unstubAllGlobals();
+    fireEvent.click(screen.getByRole("button", { name: "Buy gift card · $599" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("true-pro-yearly");
     expect(api.redeem).not.toHaveBeenCalled();
   });
@@ -87,5 +91,66 @@ describe("gift-card page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Buy with Google Play · $20" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Google Play checkout isn't available right now");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe("gift-card Egypt price lock (v2, Dec 24)", () => {
+  const quoteFetch = (byTier: Record<string, unknown>, status = 200) =>
+    vi.fn(async (_url: string, init: { body: string }) => {
+      const tier = JSON.parse(init.body).tier as string;
+      return Response.json(byTier[tier] ?? {}, { status });
+    });
+
+  it("Egyptian display never shows EGP\s1,078: fixed 350/1,050/2,100 and buy blocked on a US quote", async () => {
+    pinTimeZone("Africa/Cairo");
+    vi.stubGlobal("fetch", quoteFetch({
+      plus: { amount: 1078, currency: "EGP", country: "US" },
+      pro: { amount: 3234, currency: "EGP", country: "US" },
+      ultra: { amount: 6468, currency: "EGP", country: "US" },
+    }));
+    renderPage();
+    expect(await screen.findByRole("button", { name: /Ceyo Plus EGP\s350/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Ceyo Pro EGP\s1,050/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Ceyo Ultra EGP\s2,100/ })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("1,078");
+    expect(document.body.textContent).not.toContain("$20");
+    await waitFor(() => expect(screen.getByRole("button", { name: /Buy gift card/ })).toBeDisabled());
+    expect(screen.getByText(/couldn't confirm your country/)).toBeTruthy();
+  });
+
+  it("Egyptian display shows fixed EGP and blocks buy when the quote fails (503)", async () => {
+    pinTimeZone("Africa/Cairo");
+    vi.stubGlobal("fetch", quoteFetch({}, 503));
+    renderPage();
+    expect(screen.getByRole("button", { name: /Ceyo Plus EGP\s350/ })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Buy gift card · EGP\s350/ })).toBeDisabled());
+  });
+
+  it("confirmed Egypt quote shows fixed EGP yearly prices with no currency mix", async () => {
+    pinTimeZone("Africa/Cairo");
+    vi.stubGlobal("fetch", quoteFetch({
+      plus: { amount: 350, currency: "EGP", country: "EG" },
+      pro: { amount: 1050, currency: "EGP", country: "EG" },
+      ultra: { amount: 2100, currency: "EGP", country: "EG" },
+    }));
+    renderPage();
+    fireEvent.click(screen.getByRole("switch", { name: "Gift a full year" }));
+    expect(await screen.findByRole("button", { name: /Buy gift card · EGP\s3,500/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Ceyo Pro EGP\s10,500/ })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("$");
+  });
+
+  it("non-Egypt EGP quotes price every tier in EGP, never mixed with USD buttons", async () => {
+    vi.stubGlobal("fetch", quoteFetch({
+      plus: { amount: 1078, currency: "EGP", country: "US" },
+      pro: { amount: 3234, currency: "EGP", country: "US" },
+      ultra: { amount: 6468, currency: "EGP", country: "US" },
+    }));
+    renderPage();
+    expect(await screen.findByRole("button", { name: /Buy gift card · EGP\s1,078/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Ceyo Pro EGP\s3,234/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Ceyo Ultra EGP\s6,468/ })).toBeTruthy();
   });
 });
