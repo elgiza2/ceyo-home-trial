@@ -41,6 +41,10 @@ const DICT: Record<string, Entry> = {
   couldNotCheckEmail: { en: "Could not check email", "ar-eg": "معرفناش نتأكد من الإيميل" },
   otpSent: { en: "Verification code sent to your email", "ar-eg": "بعتنالك كود التحقق على الإيميل" },
   couldNotSendCode: { en: "Could not send code", "ar-eg": "معرفناش نبعت الكود" },
+  otpRateLimited: { en: "Too many code requests right now. Wait a minute, then try again.", "ar-eg": "طلبات أكواد كتير دلوقتي. استنى دقيقة وجرّب تاني." },
+  otpExpired: { en: "That code expired or was already used. Request a new code.", "ar-eg": "الكود ده انتهى أو اتستخدم قبل كده. اطلب كود جديد." },
+  otpInvalid: { en: "That code did not work. Check it and try again.", "ar-eg": "الكود ده مش صح. اتأكد منه وجرّب تاني." },
+  captchaFailed: { en: "Security check did not complete. Please try again.", "ar-eg": "فحص الأمان مكمّلش. جرّب تاني." },
   welcomeBack: { en: "Welcome back!", "ar-eg": "نورت تاني!" },
   wrongPassword: { en: "Wrong password. Please try again or reset it.", "ar-eg": "كلمة السر غلط. جرب تاني أو غيّرها." },
   noAccountFound: { en: "No account found — let's create one", "ar-eg": "مفيش حساب — يلا نعمل واحد" },
@@ -451,6 +455,17 @@ export function translateAuthError(
 
   if (isEmailNotConfirmedError(err)) {
     return t("emailNotConfirmed");
+  }
+  // OTP/SMTP scale errors (Dec 24 2026): never leak raw English
+  // rate-limit/expired/captcha strings to the user.
+  if (/over_email_send_rate_limit|email rate limit|rate limit|too many requests|only request this after/.test(msg)) {
+    return t("otpRateLimited");
+  }
+  if (/captcha/.test(msg)) {
+    return t("captchaFailed");
+  }
+  if (/token.*expired|otp.*expired|expired.*token|invalid.*token|token.*invalid/.test(msg)) {
+    return t("otpExpired");
   }
   if (/invalid login|invalid credentials|wrong password|incorrect.*password/.test(msg)) {
     return t("wrongPassword");

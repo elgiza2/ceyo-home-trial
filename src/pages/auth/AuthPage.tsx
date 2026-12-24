@@ -24,6 +24,7 @@ import { absoluteAuthRedirect, navigateAfterAuth } from "@/lib/authNavigation";
 import { subscribeAuthEvents } from "@/lib/authStore";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { withTimeout } from "@/lib/chat/chatStability";
+import { captchaOptions } from "@/lib/auth/turnstile";
 
 /** Email/password/OTP requests: a hung request must surface an error and
  *  re-enable the form instead of spinning forever. */
@@ -99,6 +100,16 @@ const AuthPage = () => {
     "intro1",
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Synchronous twin of isSubmitting: two clicks in the same tick both see
+  // the stale state value, so state alone cannot stop a double submit.
+  const submitGuardRef = useRef(false);
+  const beginSubmit = () => {
+    if (submitGuardRef.current) return false;
+    submitGuardRef.current = true;
+    return true;
+  };
+  const endSubmit = () => { submitGuardRef.current = false; };
+  const otpSendGuardRef = useRef(false);
   // Provider (Google/GitHub/…) sign-in has its OWN submitting state: it must
   // never make the email form look busy, and an email submit must never make
   // the Google button spin. Each side only disables the other.
@@ -279,6 +290,7 @@ const AuthPage = () => {
   // the same action — accidentally or otherwise.
   const checkEmailLimit = useRateLimit(5, 30_000);
   const passwordLoginLimit = useRateLimit(8, 60_000);
+  const otpVerifyLimit = useRateLimit(5, 60_000);
 
   const handleCheckEmail = async () => {
     if (isSubmitting || providerSubmitting) return;
@@ -295,6 +307,7 @@ const AuthPage = () => {
       notifyMobileIntroError(`Too many attempts. Try again in ${Math.ceil(gate.resetMs / 1000)}s.`);
       return;
     }
+    if (!beginSubmit()) return;
     setIsSubmitting(true);
 
     try {
@@ -310,15 +323,18 @@ const AuthPage = () => {
     } catch (e: any) {
       notifyMobileIntroError(translateAuthError(e, "couldNotSendCode"));
     } finally {
+      endSubmit();
       setIsSubmitting(false);
     }
   };
 
   const sendOTP = async (targetEmail?: string, _allowCreate = false) => {
+    if (otpSendGuardRef.current) return;
+    otpSendGuardRef.current = true;
     const normalizedEmail = (targetEmail || email).trim().toLowerCase();
     setIsSubmitting(true);
     try {
-      const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false, emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
+      const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false, emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search), ...(await captchaOptions()) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
       if (error) throw new Error(error.message);
       toast.success(authT("otpSent"));
       startCountdown();
@@ -327,6 +343,7 @@ const AuthPage = () => {
       notifyMobileIntroError(translateAuthError(e, "couldNotSendCode"));
       throw e;
     } finally {
+      otpSendGuardRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -337,10 +354,12 @@ const AuthPage = () => {
   // template includes {{ .Token }}; the link in the same email still works
   // via emailRedirectTo either way.
   const resendConfirmation = async (targetEmail?: string) => {
+    if (otpSendGuardRef.current) return;
+    otpSendGuardRef.current = true;
     const normalizedEmail = (targetEmail || email).trim().toLowerCase();
     setIsSubmitting(true);
     try {
-      const { error } = await withTimeout(supabase.auth.resend({ type: "signup", email: normalizedEmail, options: { emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
+      const { error } = await withTimeout(supabase.auth.resend({ type: "signup", email: normalizedEmail, options: { emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search), ...(await captchaOptions()) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
       if (error) throw error;
       toast.success(authT("otpSent"));
       startCountdown();
@@ -349,6 +368,7 @@ const AuthPage = () => {
       notifyMobileIntroError(translateAuthError(e, "couldNotSendCode"));
       throw e;
     } finally {
+      otpSendGuardRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -369,6 +389,7 @@ const AuthPage = () => {
   };
 
   const handleResendOtp = () => {
+    if (countdown > 0) return; // gate in the function, not only the button
     if (step === "otp-signup" && pendingEmailConfirmation) void resendConfirmation().catch(() => {});
     else void sendOTP(undefined, false).catch(() => {});
   };
@@ -387,11 +408,13 @@ const AuthPage = () => {
       notifyMobileIntroError(`Too many sign-in attempts. Wait ${Math.ceil(gate.resetMs / 1000)}s.`);
       return;
     }
+    if (!beginSubmit()) return;
     setIsSubmitting(true);
     try {
       const { error } = await withTimeout(supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        options: await captchaOptions(),
       }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
 
       if (error) throw error;
@@ -426,6 +449,7 @@ const AuthPage = () => {
         notifyMobileIntroError(translateAuthError(e, "loginFailed"));
       }
     } finally {
+      endSubmit();
       setIsSubmitting(false);
     }
   };
@@ -591,6 +615,11 @@ const AuthPage = () => {
   const otpVerifying = useRef(false);
   const handleVerifyOTP = async (code: string) => {
     if (otpVerifying.current) return;
+    const gate = otpVerifyLimit();
+    if (!gate.allow) {
+      notifyMobileIntroError(`Too many attempts. Try again in ${Math.ceil(gate.resetMs / 1000)}s.`);
+      return;
+    }
     otpVerifying.current = true;
     setIsSubmitting(true);
     try {
@@ -627,10 +656,13 @@ const AuthPage = () => {
       if (step === "otp-signup" && /already (been )?(registered|exists)/i.test(msg)) {
         const normalizedEmail = email.trim().toLowerCase();
         if (newPassword) {
+          // A timeout/network throw here must fall through to the password
+          // step below, not escape as an unhandled rejection.
           const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({
             email: normalizedEmail,
             password: newPassword,
-          }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
+            options: await captchaOptions(),
+          }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out").catch((err) => ({ error: err }));
           if (!signInErr) {
             const target = redirectUrl || "/";
             const mfa = await getMfaRedirect(target);
@@ -663,14 +695,15 @@ const AuthPage = () => {
       notifyMobileIntroError(pwErr ?? authT("passwordMinLength"));
       return;
     }
+    if (!beginSubmit()) return;
     setIsSubmitting(true);
 
     try {
       const normalizedEmail = email.trim().toLowerCase();
       setPayRegion(region);
-      const { data, error } = await withTimeout(supabase.auth.signUp({ email: normalizedEmail, password: newPassword, options: { emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search) } }), AUTH_REQUEST_TIMEOUT_MS, "Creating the account timed out");
+      const { data, error } = await withTimeout(supabase.auth.signUp({ email: normalizedEmail, password: newPassword, options: { emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search), ...(await captchaOptions()) } }), AUTH_REQUEST_TIMEOUT_MS, "Creating the account timed out");
       if (error && /already (been )?(registered|exists)/i.test(error.message)) {
-        const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
+        const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({ email: normalizedEmail, password: newPassword, options: await captchaOptions() }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
         if (!signInErr) { await finishSignIn(); return; }
         if (isEmailNotConfirmedError(signInErr)) { await goToEmailConfirmation(false); return; }
         setUserExists(true);
@@ -703,6 +736,7 @@ const AuthPage = () => {
       if (isEmailNotConfirmedError(e)) await goToEmailConfirmation(false);
       else notifyMobileIntroError(translateAuthError(e, "couldNotCreate"));
     } finally {
+      endSubmit();
       setIsSubmitting(false);
     }
   };
@@ -715,6 +749,7 @@ const AuthPage = () => {
       notifyMobileIntroError(pwErr ?? authT("passwordMinLength"));
       return;
     }
+    if (!beginSubmit()) return;
     setIsSubmitting(true);
 
     try {
@@ -726,13 +761,17 @@ const AuthPage = () => {
       const { error: signInErr } = await withTimeout(supabase.auth.signInWithPassword({
         email: normalizedEmail,
         password: newPassword,
+        options: await captchaOptions(),
       }), AUTH_REQUEST_TIMEOUT_MS, "Sign-in timed out");
       if (signInErr) throw signInErr;
+      // A password reset must evict other sessions (a hijacker's included).
+      await supabase.auth.signOut({ scope: "others" }).catch(() => {});
       toast.success(authT("passwordUpdated"));
       await finishSignIn();
     } catch (e: any) {
       notifyMobileIntroError(translateAuthError(e, "passwordUpdateFailed"));
     } finally {
+      endSubmit();
       setIsSubmitting(false);
     }
   };

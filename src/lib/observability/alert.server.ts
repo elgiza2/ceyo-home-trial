@@ -14,6 +14,10 @@
  * must never pass user content, emails, tokens or payment payloads.
  */
 const THROTTLE_MS = 5 * 60 * 1000;
+// A FAILED delivery only throttles for 60s: the old code stamped the
+// 5-minute throttle before sending, so one network blip silenced the
+// alert channel for the whole outage window that mattered.
+const FAILURE_THROTTLE_MS = 60 * 1000;
 const lastSent = new Map<string, number>();
 
 export function alertConfigured(env: Record<string, string | undefined> = process.env): boolean {
@@ -32,7 +36,6 @@ export async function sendOpsAlert(
   const last = lastSent.get(source) ?? 0;
   if (now - last < THROTTLE_MS) return { sent: false, reason: "throttled" };
   if (!alertConfigured(env)) return { sent: false, reason: "not_configured" };
-  lastSent.set(source, now);
   const text = `[Ceyo alert] ${source}: ${message}`.slice(0, 1000);
   const jobs: Promise<unknown>[] = [];
   if (env.ALERT_TELEGRAM_BOT_TOKEN && env.ALERT_TELEGRAM_CHAT_ID) {
@@ -57,6 +60,9 @@ export async function sendOpsAlert(
   }
   const results = await Promise.allSettled(jobs);
   const sent = results.some((r) => r.status === "fulfilled" && (r.value as Response).ok !== false);
+  // Stamp the throttle only now: full 5 minutes on success, 60s on
+  // failure so the next failure event retries delivery soon.
+  lastSent.set(source, sent ? now : now - THROTTLE_MS + FAILURE_THROTTLE_MS);
   return { sent, reason: sent ? undefined : "delivery_failed" };
 }
 

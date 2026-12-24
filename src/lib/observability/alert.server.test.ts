@@ -31,4 +31,15 @@ describe("ops alerting", () => {
     const r = await sendOpsAlert("test-fail", "x", { ALERT_WEBHOOK_URL: "https://example.invalid" }, f as never, 3_000_000);
     expect(r.sent).toBe(false);
   });
+
+  it("a failed delivery retries after 60s, not 5 minutes", async () => {
+    const env = { ALERT_WEBHOOK_URL: "https://example.invalid/hook" };
+    const bad = vi.fn(async () => { throw new Error("network"); });
+    const first = await sendOpsAlert("test-retry", "x", env, bad as never, 4_000_000);
+    expect(first.sent).toBe(false);
+    const tooSoon = await sendOpsAlert("test-retry", "x", env, okFetch() as never, 4_030_000);
+    expect(tooSoon).toEqual({ sent: false, reason: "throttled" });
+    const retried = await sendOpsAlert("test-retry", "x", env, okFetch() as never, 4_061_000);
+    expect(retried.sent).toBe(true);
+  });
 });

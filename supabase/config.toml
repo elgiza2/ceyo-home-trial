@@ -8,13 +8,45 @@ project_id = "kcrssdgsefhpzoidlhhm"
 [auth]
 site_url = "https://web.ceyo.si"
 additional_redirect_urls = [
-  "https://ceyo.si/**",
-  "https://web.ceyo.si/**",
-  "https://app.ceyo.si/**",
-  "https://computer.ceyo.si/**",
-  "https://telegram.ceyo.si/**",
-  "https://api.ceyo.si/**",
-  "https://startups.ceyo.si/**",
-  "http://localhost:3000/**",
-  "http://localhost:5173/**",
+  "https://ceyo.si/auth",
+  "https://web.ceyo.si/auth",
+  "https://app.ceyo.si/auth",
+  "https://computer.ceyo.si/auth",
+  "https://telegram.ceyo.si/auth",
+  "https://api.ceyo.si/auth",
+  "https://startups.ceyo.si/auth",
+  "https://web.ceyo.si/auth/native-return",
+  "https://app.ceyo.si/auth/native-return",
+  "https://web.ceyo.si/auth/shodi",
+  "https://app.ceyo.si/auth/shodi",
 ]
+# No localhost here: this file is the intended PRODUCTION config. Local
+# dev redirect URLs belong in a local-only config, never pushed.
+# OTP expiry / auth rate limits pinned Dec 24, 2026 (OTP/scale lane).
+# These record the INTENDED hosted values; the authoritative apply path
+# is scripts/resend-auth-config.mjs (Management API + read-back), which
+# also sets Custom SMTP. Editing this file alone changes nothing hosted.
+# Captcha/Turnstile is deliberately NOT pinned here: enabling it hosted
+# before VITE_TURNSTILE_SITE_KEY is deployed and native auth is proven
+# locks out every email sign-in.
+[auth.rate_limit]
+# Auth emails/hour, project-wide. Requires custom SMTP (Resend); the
+# built-in mailer is 2/hour. Operator must confirm Resend plan quota
+# covers this before a campaign (free plan is ~100/day).
+email_sent = 2000
+# Signup/OTP/resend per 5 min per IP (hosted default 30 breaks Egyptian
+# mobile CGNAT under ad traffic).
+sign_in_sign_ups = 300
+# OTP verifications per 5 min per IP (6-digit code, 600s expiry).
+token_verifications = 150
+# Password sign-in + token refresh per 5 min per IP (default 150).
+token_refresh = 450
+
+[auth.email]
+# Fixed six-box UI input; do not change without changing the UI.
+otp_length = 6
+# 10 minutes (hosted default can be up to 24h).
+otp_expiry = 600
+# Minimum interval between auth emails to the same user; matches the
+# 60s resend countdown in the UI.
+max_frequency = "1m"
