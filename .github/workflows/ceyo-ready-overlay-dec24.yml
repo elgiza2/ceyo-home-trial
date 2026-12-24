@@ -1,0 +1,29 @@
+name: Ceyo ready overlay dec24
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ceyo-ready-overlay-dec24.yml']
+permissions:
+  contents: write
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {token: "${{ secrets.GITHUB_TOKEN }}", fetch-depth: 0}
+      - name: Overlay CAPI and SQL packages onto repo root
+        run: |
+          set -e
+          cp -a ceyo-ready-capi-dec24/src/. src/
+          cp -a ceyo-ready-capi-dec24/docs/. docs/
+          mkdir -p supabase && cp -a ceyo-ready-capi-dec24/supabase/. supabase/
+          cp -a ceyo-ready-sql-rls-dec24/docs/. docs/
+          cp -a ceyo-ready-sql-rls-dec24/supabase/. supabase/
+          grep -q META_CAPI_ACCESS_TOKEN .env.example || cat ceyo-ready-capi-dec24/.env.example >> .env.example
+          ls src/lib/analytics/ docs/ supabase/migrations/ | head -100
+      - name: Commit overlay
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no changes" || (git commit -m "Overlay Ceyo ready CAPI and SQL packages onto root" && git push)
