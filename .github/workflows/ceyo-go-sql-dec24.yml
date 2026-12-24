@@ -24,6 +24,7 @@ jobs:
               except urllib.error.HTTPError as e:
                   body=e.read().decode(); print(label, 'HTTP', e.code, body[:8000], flush=True); return False, body
           def split_sql(sql):
+              sql=re.sub(r'(?m)^[ \t]*--.*$', '', sql)
               parts=[]; buf=''; i=0; dollar=False
               while i < len(sql):
                   if sql.startswith('$$', i): dollar=not dollar; buf+='$$'; i+=2; continue
@@ -32,6 +33,7 @@ jobs:
               if buf.strip(): parts.append(buf)
               return parts
           def run_fixed(label, sql):
+              sql=re.sub(r'(?m)^[ \t]*--.*$', '', sql)
               for attempt in range(20):
                   ok, body = run_sql(f'{label} attempt{attempt}', sql)
                   if ok: return True
@@ -51,7 +53,7 @@ jobs:
               sql=open(files[0]).read()
               if prefix=='09-':
                   for i,s in enumerate(split_sql(sql)):
-                      if not s.strip() or all(l.strip().startswith('--') or not l.strip() for l in s.splitlines()): continue
+                      if not s.strip(): continue
                       ok,_=run_sql(f'09[{i}]', s)
                       if not ok:
                           ok2,_=run_sql(f'09-fixed[{i}]', re.sub(r'CONCURRENTLY','',s,flags=re.I))
