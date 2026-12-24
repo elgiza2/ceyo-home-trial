@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EGYPT_PLAN_PRICES_EGP, FIRST_MONTH_USD, INTRO_LADDER_USD, PLAN_PRICES, egyptPriceOf, firstMonthDiscountPercent, firstMonthPriceUsd, introLadderPriceUsd, introStepDiscountPercent, introStepUsd, kashierOrderAmounts, priceOf, resolveServerPrice } from "./plans";
+import { EGYPT_PLAN_PRICES_EGP, FIRST_MONTH_USD, INTRO_LADDER_USD, PLAN_PRICES, discountPercentForPrices, egyptPriceOf, firstMonthDiscountPercent, firstMonthPriceUsd, introLadderPriceUsd, introStepDiscountPercent, introStepUsd, kashierOrderAmounts, priceOf, resolveServerPrice } from "./plans";
 
-describe("plan prices", () => {
+describe("plan prices", () => { it("badge percent pair-derived", () => { expect(discountPercentForPrices(350,54)).toBe(85); expect(discountPercentForPrices(350,350)).toBe(0); });
   it("Plus costs $20 monthly", () => expect(priceOf("plus", "monthly")).toBe(20));
   it("Plus costs $199 yearly", () => expect(priceOf("plus", "yearly")).toBe(199));
   it("Pro costs $60 monthly", () => expect(priceOf("pro", "monthly")).toBe(60));

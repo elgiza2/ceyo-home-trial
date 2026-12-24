@@ -11,9 +11,9 @@ describe("domain split", () => {
   it("the landing page never shows in the Android app", () => expect(showsLanding("app.ceyo.si", "?landing=1")).toBe(false));
   it("the landing page never shows in the web app", () => expect(showsLanding("web.ceyo.si", "?landing=1")).toBe(false));
   it("the landing page never shows on a phone", () => {
-    expect(showsLanding("ceyo.si", "", true)).toBe(false);
-    expect(showsLanding("ceyo.app", "?landing=1", true)).toBe(false);
-    expect(landingRedirect("ceyo.si", "/", "", true)).toBe("https://web.ceyo.si/");
+    expect(showsLanding("ceyo.si", "", true)).toBe(true);
+    expect(showsLanding("ceyo.app", "?landing=1", true)).toBe(true);
+    expect(landingRedirect("ceyo.si", "/", "", true)).toBeNull();
     expect(landingRedirect("ceyo.si", "/privacy", "", true)).toBeNull();
   });
   it("previews can open the landing page", () => expect(showsLanding("localhost:8080", "?landing=1")).toBe(true));

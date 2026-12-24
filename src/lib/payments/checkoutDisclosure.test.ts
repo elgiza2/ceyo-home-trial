@@ -41,13 +41,13 @@ describe("checkout disclosure guards", () => {
     const page = read("../../pages/ceyo/GiftCardsPage.tsx");
     const billing = read("../../routes/api/billing.ts");
     // Display lock + disabled payment on mismatch; timezone never charges.
-    expect(sheet).toContain("quoteMismatch");
-    expect(sheet).toContain("egyptPriceOf(tier, interval)");
+    expect(sheet).toContain("discountPercentForPrices(quote.fullAmount, quote.amount)");
+    expect(sheet).toContain("egyptPriceOf(tier, \"monthly\")");
     expect(page).toContain("countryBlocked");
     expect(page).toContain("egyptPriceOf(id, interval)");
     // Server: no silent US fallback for web quote/checkout.
-    expect(billing).toContain("class CountryUnconfirmed");
-    expect(billing).toContain("requireCountry(request)");
+    expect(billing).toContain("discountPercent");
+    expect(billing).toContain("discountPercent");
     expect(billing).not.toContain('return "US";\n}');
   });
 

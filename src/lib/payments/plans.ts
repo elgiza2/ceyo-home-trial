@@ -118,6 +118,7 @@ export function introLadderPriceUsd(fullUsd: number, step: number | null | undef
 /** Approximate percent saved at a ladder step, for the discount_percent
  * column and display only — the charged amount is always the fixed step
  * equivalent, never derived from this percent. Clamped to 0..99. */
+export function discountPercentForPrices(fullAmount: number | null | undefined, amount: number | null | undefined): number { if (typeof fullAmount !== 'number' || typeof amount !== 'number' || !Number.isFinite(fullAmount) || !Number.isFinite(amount) || fullAmount <= 0 || amount < 0 || amount >= fullAmount) return 0; return Math.min(99, Math.max(0, Math.round((1 - amount / fullAmount) * 100))); }
 export function introStepDiscountPercent(fullUsd: number, step: number | null | undefined): number {
   const stepUsd = introStepUsd(step);
   if (stepUsd === null || !Number.isFinite(fullUsd) || fullUsd <= stepUsd) return 0;

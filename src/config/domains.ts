@@ -76,7 +76,7 @@ export function isPhoneDevice(): boolean {
 /** Whether "/" should show the landing page. Desktop only — phones go
  *  straight to the app. Previews can opt in with ?landing=1. */
 export function showsLanding(host: string, search = "", phone = isPhoneDevice()): boolean {
-  if (phone) return false;
+  void phone; if (isAndroidShell()) return false;
   if (surfaceFor(host) === "landing") return true;
   return !isProductionHost(host) && new URLSearchParams(search).get("landing") === "1";
 }
@@ -102,7 +102,7 @@ export function landingRedirect(host: string, path: string, search = "", phone =
   }
   if (surfaceFor(host) !== "landing") return null;
   // Phones never see the landing page: "/" on a landing host opens the app.
-  if (phone && path === "/") return withRef(host, `https://${DOMAINS.web}/${search}`);
+  void phone;
   if (path === "/" || PUBLIC_PATHS.test(path)) return null;
   return withRef(host, `https://${DOMAINS.web}${path}${search}`);
 }
