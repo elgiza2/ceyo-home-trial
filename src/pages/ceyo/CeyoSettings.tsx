@@ -37,7 +37,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, INTRO_LADDER_USD, priceOf } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -513,7 +513,7 @@ function Plans({ nav }: { nav: Nav }) {
   // Monthly intro ladder ($1/$2/$6, then the regular price from month
   // four). The current step and its USD price come from the server quote
   // when available; otherwise the published ladder text is the fallback.
-  const ladderUsd = localPrices.ladderUsd?.length === 3 ? localPrices.ladderUsd : [1, 2, 6];
+  const ladderUsd = localPrices.ladderUsd?.length === 3 ? localPrices.ladderUsd : [...INTRO_LADDER_USD];
   const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
   const introUsd = localPrices.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
@@ -562,7 +562,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && localPrices.discountPercent > 0 && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s><em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em></span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
@@ -582,6 +582,9 @@ function Plans({ nav }: { nav: Nav }) {
         </section>
         <footer className="paywall-foot">
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
+          {!yearly && <p className="paywall-fine" dir="auto">{ar
+            ? `الباقات الشهرية تبدأ بـ${ladderUsd[0]} دولار في الشهر الأول، و${ladderUsd[1]} دولار في الثاني، و${ladderUsd[2]} دولار في الثالث، وبعدها السعر المعتاد من الشهر الرابع${localPrices.currency === "EGP" ? "؛ والدفع بما يعادل خطوة الشهر الحالي بالجنيه وبيظهر قبل الدفع" : ""}.`
+            : `Monthly plans start at $${ladderUsd[0]} for month one, $${ladderUsd[1]} for month two and $${ladderUsd[2]} for month three, then the regular price from month four${localPrices.currency === "EGP" ? "; web checkout charges the EGP equivalent of the current step, shown before you pay" : ""}.`}{introStep && introUsd !== null ? (ar ? ` شهرك الحالي بـ${introUsd} دولار.` : ` Your current month is $${introUsd}.`) : ""}</p>}
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
@@ -589,7 +592,6 @@ function Plans({ nav }: { nav: Nav }) {
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           {localPrices.methods?.length > 0 && <p className="paywall-fine">{ar ? `طرق الدفع عندك: ${localPrices.methods.map((m) => m === "Card" ? "بطاقة" : m === "Vodafone Cash" ? "فودافون كاش" : m).join(" · ")}` : `Your payment methods: ${localPrices.methods.join(" · ")}`}</p>}
-          {localPrices.currency === "EGP" && <p className="paywall-fine" dir="auto">{ar ? "مصر: Plus بـ350 جنيه، وPro بـ1,050 جنيه، وUltra بـ2,100 جنيه في الشهر من الشهر الرابع، بعد شهور البداية بما يعادل 1/2/6 دولار بالجنيه." : "Egypt: Plus EGP 350, Pro EGP 1,050 and Ultra EGP 2,100 a month from month four, after the intro months at the EGP equivalent of $1/$2/$6."}</p>}
           {web && localPrices.provider === "kashier" && localPrices.country && localPrices.country !== "EG" && <p className="paywall-fine">{ar ? "الدفع بالبطاقة وبيتخصم بالجنيه المصري (EGP) عن طريق Kashier؛ المبلغ النهائي بيظهر وقت الدفع." : "Card payment is charged in Egyptian pounds (EGP) through Kashier; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>

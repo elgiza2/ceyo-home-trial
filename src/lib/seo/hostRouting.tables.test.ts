@@ -109,13 +109,13 @@ describe("landingHostResponse — landing pages and redirects", () => {
     expect(await landingHostResponse(new Request(`https://ceyo.si${path}`))).toBeNull();
     expect(await landingHostResponse(new Request(`https://ceyo.app${path}`))).toBeNull();
   });
-  it("a scoped path like /@scope/pkg is NOT treated as non-page, and unknown paths 404 (soft-404 fix)", async () => {
+  it("a scoped path like /@scope/pkg is NOT non-page (the @ branch needs / or end after it) and 404s as unknown", async () => {
     const res = await landingHostResponse(new Request("https://ceyo.si/@scope/pkg"));
     expect(res?.status).toBe(404);
   });
-  it("404s an unknown path with a dot in a middle segment (soft-404 fix)", async () => {
-    // /v1.2/chat has no trailing extension, so NON_PAGE does not match it,
-    // and it is not a known app screen, so it must not redirect to a shell.
+  it("404s a path with a dot in a middle segment but no file extension", async () => {
+    // /v1.2/chat is not /v1 (the app segment needs / or end after it) and
+    // has no asset extension, so it is an invented URL, not an app screen.
     const res = await landingHostResponse(new Request("https://ceyo.si/v1.2/chat"));
     expect(res?.status).toBe(404);
   });

@@ -37,7 +37,8 @@ describe("LANDING_I18N", () => {
     const all = JSON.stringify({ copy, extra });
     expect(all).not.toContain("1,000");
     expect(extra.plansBody).toContain("20");
-    expect(extra.plansBody).toContain("7");
+    expect(extra.plansBody).toContain("6");
+    expect(extra.plansBody).not.toMatch(/7[- ]day|free trial/i);
     expect(extra.featPlus).toContain("{m}");
     expect(extra.featUltra).toContain("{m}");
   });
