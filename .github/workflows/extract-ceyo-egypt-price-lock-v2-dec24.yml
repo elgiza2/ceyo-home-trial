@@ -1,0 +1,53 @@
+name: Extract ceyo-egypt-price-lock-v2-dec24-src
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'incoming/ceyo-egypt-price-lock-v2-dec24-src.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract src only and diff against main
+        run: |
+          set -e
+          ZIP=incoming/ceyo-egypt-price-lock-v2-dec24-src.zip
+          unzip -l "$ZIP"
+          python3 - <<'PY'
+          import zipfile, pathlib
+          z=zipfile.ZipFile('incoming/ceyo-egypt-price-lock-v2-dec24-src.zip')
+          names=[n for n in z.namelist() if not n.endswith('/')]
+          print('entries:', names)
+          has_src=any(n.startswith('src/') for n in names)
+          for n in names:
+              if '..' in pathlib.PurePosixPath(n).parts: raise SystemExit('unsafe path '+n)
+              if has_src:
+                  if not n.startswith('src/'): print('skip non-src',n); continue
+                  dest=pathlib.Path(n)
+              else:
+                  dest=pathlib.Path('src')/n
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(z.read(n))
+              print('wrote',dest)
+          PY
+          rm -f "$ZIP"
+          git add -A -- src incoming
+          echo '=== DIFF VS MAIN (staged) ==='
+          git diff --cached --name-status
+          git diff --cached --stat
+          if git diff --cached --name-status | grep -E '^D' | grep -v 'incoming/ceyo-egypt-price-lock-v2-dec24-src.zip'; then echo 'Refusing deletions'; exit 1; fi
+          if git diff --cached --name-only | grep -v '^src/' | grep -v '^incoming/ceyo-egypt-price-lock-v2-dec24-src.zip$'; then echo 'Refusing non-src changes'; exit 1; fi
+          if [ -f src/lib/payments/regions.ts ]; then grep -q countryFromTimeZone src/lib/payments/regions.ts || { echo 'regions.ts missing countryFromTimeZone'; exit 1; }; fi
+      - name: Commit src changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m "Extract ceyo-egypt-price-lock-v2-dec24-src.zip (src only)"
+          git push
