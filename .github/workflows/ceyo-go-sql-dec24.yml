@@ -32,16 +32,27 @@ jobs:
                   if c==';' and not dollar: parts.append(buf); buf=''
               if buf.strip(): parts.append(buf)
               return parts
-          def run_fixed(label, sql):
+          def missing_name(body):
+              try: msg=json.loads(body).get('message','')
+              except Exception: msg=body
+              m=re.search(r'(?:relation|column|function|type) "(?:public\.)?([A-Za-z0-9_.]+)" does not exist', msg) or re.search(r'column ([A-Za-z0-9_.]+) does not exist', msg)
+              return m.group(1).split('.')[-1] if m else None
+          def run_fixed(label, sql, depth=0):
               sql=re.sub(r'(?m)^[ \t]*--.*$', '', sql)
               for attempt in range(20):
                   ok, body = run_sql(f'{label} attempt{attempt}', sql)
                   if ok: return True
-                  try: msg=json.loads(body).get('message','')
-                  except Exception: msg=body
-                  m=re.search(r'(?:relation|column|function|type) "(?:public\.)?([A-Za-z0-9_.]+)" does not exist', msg) or re.search(r'column ([A-Za-z0-9_.]+) does not exist', msg)
-                  if not m: return False
-                  missing=m.group(1).split('.')[-1]; print('FIXED drop statements referencing missing', missing, flush=True)
+                  missing=missing_name(body)
+                  if not missing:
+                      if depth==0:
+                          print(label,'statement-by-statement fixed fallback',flush=True)
+                          allok=True
+                          for i,s in enumerate(split_sql(sql)):
+                              if not s.strip() or s.strip().lower().rstrip(';') in ('begin','commit'): continue
+                              if not run_fixed(f'{label}[{i}]', s, depth=1): allok=False; print(label,i,'FAILED statement',s[:300])
+                          return allok
+                      return False
+                  print('FIXED drop statements referencing missing', missing, flush=True)
                   stmts=split_sql(sql); kept=[s for s in stmts if missing not in s]
                   if len(kept)==len(stmts): return False
                   sql='\n'.join(kept)
