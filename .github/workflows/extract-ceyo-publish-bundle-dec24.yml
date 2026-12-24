@@ -37,6 +37,11 @@ jobs:
               print('extracted', target)
           PY
           rm ceyo-publish-bundle-dec24.zip
+          echo "===BUNDLE_WORKFLOW_FILES_BEGIN==="
+          for f in $(git status --porcelain -- .github/workflows | awk '{print $2}'); do echo "---FILE:$f---"; cat "$f" 2>/dev/null || true; echo "---END:$f---"; done
+          echo "===BUNDLE_WORKFLOW_FILES_END==="
+          git checkout HEAD -- .github/workflows || true
+          git clean -fd .github/workflows
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
