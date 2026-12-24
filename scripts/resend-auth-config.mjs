@@ -4,7 +4,8 @@
 // Supabase Auth OTP must NOT run on the default mailer (2 emails/hour,
 // project-wide, team addresses only). ceyo.si is verified in Resend with
 // DKIM published (resend._domainkey), so Resend SMTP is the fastest safe
-// path: smtp.resend.com:465, user "resend", password = Resend API key.
+// path: smtp.resend.com:587 (live-proven Dec 24, magic-link Delivered),
+// user "resend", password = Resend API key, sender support@ceyo.si.
 //
 // Modes:
 //   node scripts/resend-auth-config.mjs --check    read-only: prints the
@@ -17,10 +18,11 @@
 // Env (names only; values live in the operator secret store):
 //   RESEND_API_KEY                     (required to apply)
 //   CEYO_SUPABASE_MANAGEMENT_TOKEN     (required, all modes)
-//   CEYO_AUTH_FROM                     default hello@ceyo.si
+//   CEYO_AUTH_FROM                     default support@ceyo.si (live sender)
+//   CEYO_AUTH_SMTP_PORT                default 587 (465/587/2465/2587)
 //   CEYO_AUTH_SENDER_NAME              default Ceyo
-//   CEYO_AUTH_EMAILS_PER_HOUR          default 2000, integer 30..5000
-//   CEYO_AUTH_EMAIL_QUOTA_CONFIRMED=1  required when emails/hour > 100:
+//   CEYO_AUTH_EMAILS_PER_HOUR          default 30, integer 5..5000 (free-plan brake)
+//   CEYO_AUTH_EMAIL_QUOTA_CONFIRMED=1  required when emails/hour > 30:
 //     operator has checked the Resend plan quota covers the campaign
 //     (a free Resend plan is ~100 emails/day; 2000/hour against it dies
 //     silently mid-campaign).
@@ -64,24 +66,28 @@ export function buildResendAuthConfig(env) {
   if (!apiKey.startsWith("re_")) {
     throw new Error("RESEND_API_KEY does not look like a Resend key (expected re_ prefix).");
   }
-  const from = (env.CEYO_AUTH_FROM || "hello@ceyo.si").trim().toLowerCase();
+  const from = (env.CEYO_AUTH_FROM || "support@ceyo.si").trim().toLowerCase();
   if (!/^[a-z0-9._%+-]+@ceyo\.si$/.test(from)) {
     throw new Error("Sender must be a single mailbox on the verified ceyo.si domain.");
   }
   const senderName = (env.CEYO_AUTH_SENDER_NAME || "Ceyo").trim();
   if (!senderName || senderName.length > 60) throw new Error("CEYO_AUTH_SENDER_NAME is invalid.");
 
-  const emailsPerHour = intEnv(env, "CEYO_AUTH_EMAILS_PER_HOUR", 2000, 30, 5000);
-  if (emailsPerHour > 100 && env.CEYO_AUTH_EMAIL_QUOTA_CONFIRMED !== "1") {
+  const smtpPort = (env.CEYO_AUTH_SMTP_PORT || "587").trim();
+  if (!["465", "587", "2465", "2587"].includes(smtpPort)) {
+    throw new Error("CEYO_AUTH_SMTP_PORT must be one of 465, 587, 2465, 2587.");
+  }
+  const emailsPerHour = intEnv(env, "CEYO_AUTH_EMAILS_PER_HOUR", 30, 5, 5000);
+  if (emailsPerHour > 30 && env.CEYO_AUTH_EMAIL_QUOTA_CONFIRMED !== "1") {
     throw new Error(
-      "CEYO_AUTH_EMAILS_PER_HOUR > 100 requires CEYO_AUTH_EMAIL_QUOTA_CONFIRMED=1 " +
+      "CEYO_AUTH_EMAILS_PER_HOUR > 30 requires CEYO_AUTH_EMAIL_QUOTA_CONFIRMED=1 " +
       "after checking the Resend plan quota covers the expected signup volume.",
     );
   }
 
   const config = {
     smtp_host: "smtp.resend.com",
-    smtp_port: "465",
+    smtp_port: smtpPort,
     smtp_user: "resend",
     smtp_pass: apiKey,
     smtp_admin_email: from,
@@ -92,6 +98,9 @@ export function buildResendAuthConfig(env) {
     // 6-digit code (the UI is a fixed six-box input), 10-minute expiry.
     // Hosted defaults can be far longer (up to 24h), which widens the
     // guessing/forwarding window for no user benefit.
+    // Confirm-email ON: signUp returns no session until the code/link is
+    // verified. (mailer_autoconfirm=true was the straight-to-onboarding bug.)
+    mailer_autoconfirm: false,
     mailer_otp_length: 6,
     mailer_otp_exp: 600,
     rate_limit_email_sent: emailsPerHour,
@@ -135,6 +144,24 @@ export function summarizeAuthConfig(current) {
     rate_limit_otp: pick("rate_limit_otp"),
     rate_limit_verify: pick("rate_limit_verify"),
     rate_limit_token_refresh: pick("rate_limit_token_refresh"),
+    // Confirm-email proof + template proof, booleans only (never content):
+    // a magic-link delivery does NOT prove the confirmation template
+    // carries a typed code, so --check must show both separately.
+    mailer_autoconfirm: pick("mailer_autoconfirm"),
+    confirm_email_enabled: current.mailer_autoconfirm === false,
+    confirmation_template_has_token:
+      typeof current.mailer_templates_confirmation_content === "string"
+        ? /\{\{\s*\.Token\s*\}\}/.test(current.mailer_templates_confirmation_content)
+        : null,
+    magic_link_template_has_token:
+      typeof current.mailer_templates_magic_link_content === "string"
+        ? /\{\{\s*\.Token\s*\}\}/.test(current.mailer_templates_magic_link_content)
+        : null,
+    recovery_template_has_token:
+      typeof current.mailer_templates_recovery_content === "string"
+        ? /\{\{\s*\.Token\s*\}\}/.test(current.mailer_templates_recovery_content)
+        : null,
+    external_email_enabled: pick("external_email_enabled"),
     security_captcha_enabled: pick("security_captcha_enabled"),
     security_captcha_provider: pick("security_captcha_provider"),
     site_url: pick("site_url"),
@@ -168,7 +195,7 @@ export async function checkAuthConfig(env, request = fetch) {
 
 const VERIFY_FIELDS = [
   "smtp_host", "smtp_user", "smtp_admin_email", "smtp_sender_name",
-  "smtp_max_frequency", "mailer_otp_length", "mailer_otp_exp",
+  "smtp_max_frequency", "mailer_autoconfirm", "mailer_otp_length", "mailer_otp_exp",
   "rate_limit_email_sent", "rate_limit_otp", "rate_limit_verify",
   "rate_limit_token_refresh",
 ];

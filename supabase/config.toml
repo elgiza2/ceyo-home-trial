@@ -31,9 +31,9 @@ additional_redirect_urls = [
 # locks out every email sign-in.
 [auth.rate_limit]
 # Auth emails/hour, project-wide. Requires custom SMTP (Resend); the
-# built-in mailer is 2/hour. Operator must confirm Resend plan quota
-# covers this before a campaign (free plan is ~100/day).
-email_sent = 2000
+# built-in mailer is 2/hour. 30 = free-Resend brake (~100/day): raising
+# it requires confirmed provider quota (script quota gate).
+email_sent = 30
 # Signup/OTP/resend per 5 min per IP (hosted default 30 breaks Egyptian
 # mobile CGNAT under ad traffic).
 sign_in_sign_ups = 300
@@ -43,6 +43,8 @@ token_verifications = 150
 token_refresh = 450
 
 [auth.email]
+# Confirm email ON (mailer_autoconfirm=false hosted): no session before OTP.
+enable_confirmations = true
 # Fixed six-box UI input; do not change without changing the UI.
 otp_length = 6
 # 10 minutes (hosted default can be up to 24h).

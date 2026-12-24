@@ -32,7 +32,13 @@ async function healthResponse(): Promise<Response> {
   }
   const { alertConfigured } = await import("@/lib/observability/alert.server");
   return Response.json(
-    { ok: db, db, alerting: alertConfigured(), ms: Date.now() - started },
+    {
+      ok: db, db, alerting: alertConfigured(),
+      // Brake state, booleans only: operator/monitor can see a pause is on.
+      freeChatPaused: process.env.CEYO_FREE_CHAT_PAUSED === "1",
+      chatPausedAll: process.env.CEYO_CHAT_PAUSED_ALL === "1",
+      ms: Date.now() - started,
+    },
     { status: db ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/legacyClient";
 import { isGiftCode, normalizeGiftCode, redeemGiftCard } from "@/lib/payments/giftCards";
 import { trackOnce } from "@/lib/observability/client";
 import { OBS_EVENTS } from "@/lib/observability/events";
+import { captchaOptions } from "@/lib/auth/turnstile";
 
 /**
  * Public AppSumo redemption page (AppSumo codes flow).
@@ -91,15 +92,7 @@ export default function AppSumoRedeemPage() {
     redeeming.current = true;
     try {
       const result = await redeemGiftCard(value);
-      // Once per account+plan, not per plan: the old key (plan only)
-      // suppressed a second buyer/redeem on the same browser forever.
-      // No code/value is sent: AppSumo paid off-platform, so GA4 gets a
-      // valueless appsumo_redeem with a stable transaction_id instead of
-      // a fake purchase. Server copy: Mixpanel only (no Meta event —
-      // AppSumo buyers are not Meta-attributed unless a campaign says so).
-      const { data: sessionData } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
-      const redeemerId = sessionData.session?.user?.id ?? "anon";
-      trackOnce(OBS_EVENTS.appsumoRedeem, `${redeemerId}:${result.plan}`, { plan: result.plan, order_id: `appsumo:${redeemerId}:${result.plan}` });
+      trackOnce(OBS_EVENTS.appsumoRedeem, result.plan, { plan: result.plan });
       clearPending();
       setPendingMismatch(false);
       setStatus(
@@ -167,6 +160,7 @@ export default function AppSumoRedeemPage() {
             options: {
               data: { full_name: name.trim() },
               emailRedirectTo: `${window.location.origin}/appsumo`,
+              ...(await captchaOptions()),
             },
           });
           if (signUpError) throw signUpError;
@@ -178,6 +172,7 @@ export default function AppSumoRedeemPage() {
           const { error: signInError } = await supabase.auth.signInWithPassword({
             email: email.trim(),
             password,
+            options: await captchaOptions(),
           });
           if (signInError) throw signInError;
         }

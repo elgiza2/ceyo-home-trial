@@ -42,7 +42,7 @@ const DICT: Record<string, Entry> = {
   otpSent: { en: "Verification code sent to your email", "ar-eg": "بعتنالك كود التحقق على الإيميل" },
   couldNotSendCode: { en: "Could not send code", "ar-eg": "معرفناش نبعت الكود" },
   otpRateLimited: { en: "Too many code requests right now. Wait a minute, then try again.", "ar-eg": "طلبات أكواد كتير دلوقتي. استنى دقيقة وجرّب تاني." },
-  otpExpired: { en: "That code expired or was already used. Request a new code.", "ar-eg": "الكود ده انتهى أو اتستخدم قبل كده. اطلب كود جديد." },
+  otpExpired: { en: "That code is wrong, expired, or already used. Check it, or request a new code.", "ar-eg": "الكود ده غلط أو انتهى أو اتستخدم قبل كده. اتأكد منه أو اطلب كود جديد." },
   otpInvalid: { en: "That code did not work. Check it and try again.", "ar-eg": "الكود ده مش صح. اتأكد منه وجرّب تاني." },
   captchaFailed: { en: "Security check did not complete. Please try again.", "ar-eg": "فحص الأمان مكمّلش. جرّب تاني." },
   welcomeBack: { en: "Welcome back!", "ar-eg": "نورت تاني!" },
@@ -451,14 +451,18 @@ export function translateAuthError(
   fallbackKey: string = "loginFailed",
 ): string {
   const raw = sanitizeErrorMessage(err, "");
-  const msg = (raw || "").toLowerCase();
+  // Supabase puts the machine code in err.code (message may be generic):
+  // match both, or rate-limit/expired/captcha leak as raw English.
+  const code = err && typeof err === "object" && "code" in err
+    ? String((err as { code?: unknown }).code || "") : "";
+  const msg = `${code} ${raw || ""}`.toLowerCase();
 
   if (isEmailNotConfirmedError(err)) {
     return t("emailNotConfirmed");
   }
   // OTP/SMTP scale errors (Dec 24 2026): never leak raw English
   // rate-limit/expired/captcha strings to the user.
-  if (/over_email_send_rate_limit|email rate limit|rate limit|too many requests|only request this after/.test(msg)) {
+  if (/over_email_send_rate_limit|over_request_rate_limit|email rate limit|rate limit|too many requests|only request this after/.test(msg)) {
     return t("otpRateLimited");
   }
   if (/captcha/.test(msg)) {

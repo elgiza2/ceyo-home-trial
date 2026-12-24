@@ -7,6 +7,9 @@
  *
  * Channels (either or both, all optional, fail-soft, never throws):
  *  - Telegram: ALERT_TELEGRAM_BOT_TOKEN + ALERT_TELEGRAM_CHAT_ID
+ *    (comma-separated ids allowed; TELEGRAM_ADMIN_IDS is accepted as an
+ *    alias for the chat ids, with TELEGRAM_BOT_TOKEN as token fallback
+ *    only when TELEGRAM_ADMIN_IDS is set)
  *  - Generic webhook: ALERT_WEBHOOK_URL (POST JSON {text, source, at})
  *
  * Same-source alerts are throttled to one per 5 minutes per instance so an
@@ -20,10 +23,23 @@ const THROTTLE_MS = 5 * 60 * 1000;
 const FAILURE_THROTTLE_MS = 60 * 1000;
 const lastSent = new Map<string, number>();
 
+export function alertTelegramTargets(
+  env: Record<string, string | undefined> = process.env,
+): { token: string; chatIds: string[] } | null {
+  const chatIds = [
+    ...new Set(
+      `${env.ALERT_TELEGRAM_CHAT_ID ?? ""},${env.TELEGRAM_ADMIN_IDS ?? ""}`
+        .split(",").map((s) => s.trim()).filter(Boolean),
+    ),
+  ];
+  const token =
+    env.ALERT_TELEGRAM_BOT_TOKEN ||
+    (env.TELEGRAM_ADMIN_IDS ? env.TELEGRAM_BOT_TOKEN : undefined);
+  return token && chatIds.length > 0 ? { token, chatIds } : null;
+}
+
 export function alertConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(
-    (env.ALERT_TELEGRAM_BOT_TOKEN && env.ALERT_TELEGRAM_CHAT_ID) || env.ALERT_WEBHOOK_URL,
-  );
+  return Boolean(alertTelegramTargets(env) || env.ALERT_WEBHOOK_URL);
 }
 
 export async function sendOpsAlert(
@@ -38,15 +54,18 @@ export async function sendOpsAlert(
   if (!alertConfigured(env)) return { sent: false, reason: "not_configured" };
   const text = `[Ceyo alert] ${source}: ${message}`.slice(0, 1000);
   const jobs: Promise<unknown>[] = [];
-  if (env.ALERT_TELEGRAM_BOT_TOKEN && env.ALERT_TELEGRAM_CHAT_ID) {
-    jobs.push(
-      request(`https://api.telegram.org/bot${env.ALERT_TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: env.ALERT_TELEGRAM_CHAT_ID, text }),
-        signal: AbortSignal.timeout(5000),
-      }),
-    );
+  const telegram = alertTelegramTargets(env);
+  if (telegram) {
+    for (const chatId of telegram.chatIds) {
+      jobs.push(
+        request(`https://api.telegram.org/bot${telegram.token}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text }),
+          signal: AbortSignal.timeout(5000),
+        }),
+      );
+    }
   }
   if (env.ALERT_WEBHOOK_URL) {
     jobs.push(

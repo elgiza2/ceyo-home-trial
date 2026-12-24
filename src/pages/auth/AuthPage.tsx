@@ -335,7 +335,7 @@ const AuthPage = () => {
     setIsSubmitting(true);
     try {
       const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: normalizedEmail, options: { shouldCreateUser: false, emailRedirectTo: absoluteAuthRedirect(redirectUrl || "/", window.location.search), ...(await captchaOptions()) } }), AUTH_REQUEST_TIMEOUT_MS, "Sending the code timed out");
-      if (error) throw new Error(error.message);
+      if (error) throw error; // keep err.code for translateAuthError
       toast.success(authT("otpSent"));
       startCountdown();
       setTimeout(() => inputRefs.current[0]?.focus(), 100);
@@ -462,7 +462,8 @@ const AuthPage = () => {
       notifyMobileIntroError(firstError(parsed) ?? authT("passwordMinLength"));
       return;
     }
-    // Testing phase: no email code — create the account and sign in directly.
+    // Confirm-email ON (hosted): signUp returns no session and
+    // handleCreateAccount routes to the OTP step. No session = no onboarding.
     await handleCreateAccount();
   };
 

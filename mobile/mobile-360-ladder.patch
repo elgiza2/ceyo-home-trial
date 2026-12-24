@@ -1,0 +1,5 @@
+--- a/src/components/landing/buildLanding.ts
++++ b/src/components/landing/buildLanding.ts
+@@ mktCss (append before closing quote) @@
+-@media(max-width:900px){.mkt-grid,.mkt-steps{grid-template-columns:1fr}.mkt-step strong{font-size:34px}}";
++@media(max-width:900px){.mkt-grid,.mkt-steps{grid-template-columns:1fr}.mkt-step strong{font-size:34px}}@media(max-width:430px){.mkt-arrow{display:none}.mkt-step{min-width:calc(50% - 7px);padding:20px}.mkt-step strong{font-size:30px}}";

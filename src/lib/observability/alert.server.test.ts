@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { alertConfigured, sendOpsAlert } from "./alert.server";
+import { alertConfigured, alertTelegramTargets, sendOpsAlert } from "./alert.server";
 
 const okFetch = () => vi.fn(async () => new Response("{}", { status: 200 }));
 
@@ -41,5 +41,13 @@ describe("ops alerting", () => {
     expect(tooSoon).toEqual({ sent: false, reason: "throttled" });
     const retried = await sendOpsAlert("test-retry", "x", env, okFetch() as never, 4_061_000);
     expect(retried.sent).toBe(true);
+  });
+});
+
+describe("telegram admin alias", () => {
+  it("accepts TELEGRAM_ADMIN_IDS list with token fallback", () => {
+    expect(alertTelegramTargets({ TELEGRAM_BOT_TOKEN: "t", TELEGRAM_ADMIN_IDS: "1, 2,1" }))
+      .toEqual({ token: "t", chatIds: ["1", "2"] });
+    expect(alertConfigured({ TELEGRAM_BOT_TOKEN: "t" })).toBe(false);
   });
 });

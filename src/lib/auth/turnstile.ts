@@ -57,10 +57,11 @@ function loadTurnstile(): Promise<TurnstileApi> {
       "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.defer = true;
-    const timer = window.setTimeout(
-      () => reject(new Error("captcha_load_timeout")),
-      15_000,
-    );
+    const timer = window.setTimeout(() => {
+      scriptPromise = null; // a hung load must not poison every later attempt
+      script.remove();
+      reject(new Error("captcha_load_timeout"));
+    }, 15_000);
     script.onload = () => {
       window.clearTimeout(timer);
       if (window.turnstile) resolve(window.turnstile);

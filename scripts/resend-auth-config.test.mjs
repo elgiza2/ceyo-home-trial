@@ -17,13 +17,14 @@ const baseEnv = {
 test("builds Resend SMTP + OTP/limit config with safe defaults", () => {
   const c = buildResendAuthConfig(baseEnv);
   assert.equal(c.smtp_host, "smtp.resend.com");
-  assert.equal(c.smtp_port, "465");
+  assert.equal(c.smtp_port, "587");
   assert.equal(c.smtp_user, "resend");
-  assert.equal(c.smtp_admin_email, "hello@ceyo.si");
+  assert.equal(c.smtp_admin_email, "support@ceyo.si");
+  assert.equal(c.mailer_autoconfirm, false);
   assert.equal(c.smtp_max_frequency, 60);
   assert.equal(c.mailer_otp_length, 6);
   assert.equal(c.mailer_otp_exp, 600);
-  assert.equal(c.rate_limit_email_sent, 2000);
+  assert.equal(c.rate_limit_email_sent, 30);
   assert.equal(c.rate_limit_otp, 300);
   assert.equal(c.rate_limit_verify, 150);
   assert.equal(c.rate_limit_token_refresh, 450);
@@ -62,12 +63,16 @@ test("rejects bad keys, senders and out-of-range limits", () => {
   );
 });
 
-test("emails/hour above 100 requires explicit provider-quota confirmation", () => {
+test("emails/hour above 30 requires explicit provider-quota confirmation", () => {
   const env = { ...baseEnv };
   delete env.CEYO_AUTH_EMAIL_QUOTA_CONFIRMED;
-  assert.throws(() => buildResendAuthConfig(env), /QUOTA_CONFIRMED/);
-  const ok = buildResendAuthConfig({ ...env, CEYO_AUTH_EMAILS_PER_HOUR: "100" });
-  assert.equal(ok.rate_limit_email_sent, 100);
+  assert.throws(() => buildResendAuthConfig({ ...env, CEYO_AUTH_EMAILS_PER_HOUR: "31" }), /QUOTA_CONFIRMED/);
+  const ok = buildResendAuthConfig({ ...env, CEYO_AUTH_EMAILS_PER_HOUR: "30" });
+  assert.equal(ok.rate_limit_email_sent, 30);
+  assert.throws(
+    () => buildResendAuthConfig({ ...env, CEYO_AUTH_SMTP_PORT: "25" }),
+    /SMTP_PORT/,
+  );
 });
 
 test("captcha enable needs secret + native-tested guard", () => {
@@ -99,6 +104,14 @@ test("summary never leaks secrets", () => {
   assert.equal(JSON.stringify(s).includes("re_secret"), false);
   assert.equal(JSON.stringify(s).includes("shh"), false);
   assert.equal(s.rate_limit_email_sent, 2000);
+  const proof = summarizeAuthConfig({
+    mailer_autoconfirm: false,
+    mailer_templates_confirmation_content: "code {{ .Token }}",
+    mailer_templates_magic_link_content: "link only {{ .ConfirmationURL }}",
+  });
+  assert.equal(proof.confirm_email_enabled, true);
+  assert.equal(proof.confirmation_template_has_token, true);
+  assert.equal(proof.magic_link_template_has_token, false);
 });
 
 test("apply PATCHes then read-back verifies every field", async () => {
@@ -120,7 +133,7 @@ test("apply PATCHes then read-back verifies every field", async () => {
   const r = await configureResendAuth(baseEnv, wrapped);
   assert.equal(r.configured, true);
   assert.deepEqual(calls, ["PATCH", "GET"]);
-  assert.equal(r.summary.rate_limit_email_sent, 2000);
+  assert.equal(r.summary.rate_limit_email_sent, 30);
 });
 
 test("apply fails loudly when read-back mismatches (e.g. limit stayed 2)", async () => {
@@ -129,9 +142,10 @@ test("apply fails loudly when read-back mismatches (e.g. limit stayed 2)", async
     return {
       ok: true, status: 200,
       json: async () => ({
-        smtp_host: "smtp.resend.com", smtp_port: "465", smtp_user: "resend",
-        smtp_admin_email: "hello@ceyo.si", smtp_sender_name: "Ceyo",
-        smtp_max_frequency: 60, mailer_otp_length: 6, mailer_otp_exp: 600,
+        smtp_host: "smtp.resend.com", smtp_port: "587", smtp_user: "resend",
+        smtp_admin_email: "support@ceyo.si", smtp_sender_name: "Ceyo",
+        smtp_max_frequency: 60, mailer_autoconfirm: false,
+        mailer_otp_length: 6, mailer_otp_exp: 600,
         rate_limit_email_sent: 2, rate_limit_otp: 300,
         rate_limit_verify: 150, rate_limit_token_refresh: 450,
       }),

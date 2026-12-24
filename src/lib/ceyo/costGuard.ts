@@ -18,6 +18,7 @@ export type ChatCostGuard = {
 };
 
 function clampInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+  if (raw === undefined || raw.trim() === "") return fallback; // Number("")===0 bug
   const value = Number(raw);
   if (!Number.isInteger(value)) return fallback;
   return Math.min(max, Math.max(min, value));

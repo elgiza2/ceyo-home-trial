@@ -20,5 +20,6 @@ describe("chat cost guard", () => {
     expect(chatCostGuard(false, { CEYO_FREE_CHAT_BURST_PER_5MIN: "9999" }).burstPer5Min).toBe(120);
     expect(chatCostGuard(false, { CEYO_FREE_CHAT_BURST_PER_5MIN: "abc" }).burstPer5Min).toBe(30);
     expect(chatCostGuard(true, { CEYO_PAID_CHAT_BURST_PER_5MIN: "1" }).burstPer5Min).toBe(10);
+    expect(chatCostGuard(false, { CEYO_FREE_CHAT_BURST_PER_5MIN: "" }).burstPer5Min).toBe(30);
   });
 });

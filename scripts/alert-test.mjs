@@ -6,12 +6,17 @@ const text = "[Ceyo alert] alert-test: wiring check (ignore)";
 
 async function main() {
   const jobs = [];
-  const { ALERT_TELEGRAM_BOT_TOKEN, ALERT_TELEGRAM_CHAT_ID, ALERT_WEBHOOK_URL } = process.env;
-  if (ALERT_TELEGRAM_BOT_TOKEN && ALERT_TELEGRAM_CHAT_ID) {
-    jobs.push(fetch(`https://api.telegram.org/bot${ALERT_TELEGRAM_BOT_TOKEN}/sendMessage`, {
+  const { ALERT_WEBHOOK_URL } = process.env;
+  const chatIds = [...new Set(
+    `${process.env.ALERT_TELEGRAM_CHAT_ID ?? ""},${process.env.TELEGRAM_ADMIN_IDS ?? ""}`
+      .split(",").map((s) => s.trim()).filter(Boolean))];
+  const token = process.env.ALERT_TELEGRAM_BOT_TOKEN ||
+    (process.env.TELEGRAM_ADMIN_IDS ? process.env.TELEGRAM_BOT_TOKEN : undefined);
+  if (token) for (const chatId of chatIds) {
+    jobs.push(fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: ALERT_TELEGRAM_CHAT_ID, text }),
+      body: JSON.stringify({ chat_id: chatId, text }),
       signal: AbortSignal.timeout(10_000),
     }));
   }
@@ -24,7 +29,7 @@ async function main() {
     }));
   }
   if (jobs.length === 0) {
-    console.error("No alert channel configured: set ALERT_TELEGRAM_BOT_TOKEN+ALERT_TELEGRAM_CHAT_ID or ALERT_WEBHOOK_URL.");
+    console.error("No alert channel configured: set ALERT_TELEGRAM_BOT_TOKEN+ALERT_TELEGRAM_CHAT_ID (or TELEGRAM_BOT_TOKEN+TELEGRAM_ADMIN_IDS) or ALERT_WEBHOOK_URL.");
     process.exit(1);
   }
   const results = await Promise.allSettled(jobs);
