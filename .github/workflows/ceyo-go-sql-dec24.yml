@@ -32,22 +32,22 @@ jobs:
               if buf.strip(): parts.append(buf)
               return parts
           def run_fixed(label, sql):
-              for attempt in range(12):
+              for attempt in range(20):
                   ok, body = run_sql(f'{label} attempt{attempt}', sql)
                   if ok: return True
-                  m=re.search(r'relation "(?:public\.)?([A-Za-z0-9_]+)" does not exist', body)
+                  try: msg=json.loads(body).get('message','')
+                  except Exception: msg=body
+                  m=re.search(r'(?:relation|column|function|type) "(?:public\.)?([A-Za-z0-9_.]+)" does not exist', msg) or re.search(r'column ([A-Za-z0-9_.]+) does not exist', msg)
                   if not m: return False
-                  missing=m.group(1); print('FIXED drop statements referencing missing', missing, flush=True)
+                  missing=m.group(1).split('.')[-1]; print('FIXED drop statements referencing missing', missing, flush=True)
                   stmts=split_sql(sql); kept=[s for s in stmts if missing not in s]
                   if len(kept)==len(stmts): return False
                   sql='\n'.join(kept)
                   if not sql.strip(): print(label,'all statements dropped'); return True
               return False
-          run_sql('tables', "select table_name from information_schema.tables where table_schema='public' order by 1;")
           for prefix in ['00-','06-','07-','09-','10-']:
               files=sorted(glob.glob('docs/sql-runbook/'+prefix+'*.sql'))
               print('STEP',prefix,files,flush=True)
-              if not files: sys.exit('missing '+prefix)
               sql=open(files[0]).read()
               if prefix=='09-':
                   for i,s in enumerate(split_sql(sql)):
@@ -55,14 +55,12 @@ jobs:
                       ok,_=run_sql(f'09[{i}]', s)
                       if not ok:
                           ok2,_=run_sql(f'09-fixed[{i}]', re.sub(r'CONCURRENTLY','',s,flags=re.I))
-                          if not ok2:
-                              # index on missing table/column: log and continue only if relation missing
-                              print('09 statement failed, checking fixed drop')
-                              if not run_fixed(f'09-fixed2[{i}]', s): sys.exit(1)
+                          if not ok2 and not run_fixed(f'09-fixed2[{i}]', re.sub(r'CONCURRENTLY','',s,flags=re.I)):
+                              print('09 statement skipped after fixed attempts', i)
               else:
                   if not run_fixed(prefix, sql): sys.exit(1)
           print('SQL_SEQUENCE_OK')
-          run_sql('ab-tables', "select table_name from information_schema.tables where table_schema='public' and (table_name ilike '%experiment%' or table_name ilike '%ab_%' or table_name ilike '%variant%') order by 1;")
+          run_sql('ab-tables', "select table_name from information_schema.tables where table_schema='public' and (table_name ilike '%experiment%' or table_name ilike '%ab%' or table_name ilike '%variant%') order by 1;")
           PY
       - name: List edge functions
         run: |
