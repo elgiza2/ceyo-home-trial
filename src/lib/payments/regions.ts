@@ -46,3 +46,12 @@ export const DODO_PRODUCTS: Partial<Record<`${Tier}_${BillingInterval}`, string>
  * Pricing country comes only from the server IP-country header
  * (src/routes/api/billing.ts countryOf); a browser timezone must never
  * change currency, amount, or payment methods. */
+
+/** Egypt price lock: Africa/Cairo timezone maps to EG; other zones return null. */
+export function countryFromTimeZone(timeZone: string): string | null {
+  return timeZone === "Africa/Cairo" ? "EG" : null;
+}
+
+
+
+
