@@ -6,6 +6,8 @@ type Listener = (event: { data?: string }) => void;
 
 class FakeSocket {
   static instances: FakeSocket[] = [];
+  /** DOM target the inspection evaluate reports (benign by default). */
+  static domTarget: Record<string, unknown> | null = { tag: "BUTTON", type: "button", text: "Go", inForm: false };
   url: string;
   sent: string[] = [];
   closed = false;
@@ -45,7 +47,10 @@ class FakeSocket {
         break;
       case "Runtime.evaluate": {
         const expr: string = msg.params?.expression ?? "";
-        if (expr.includes("location.href !== 'about:blank'")) result = { result: { value: true } };
+        if (expr.includes("const describe")) {
+          result = { result: { value: { url: "https://example.com/login", target: FakeSocket.domTarget } } };
+        } else if (expr === "location.href") result = { result: { value: "https://example.com/login" } };
+        else if (expr.includes("location.href !== 'about:blank'")) result = { result: { value: true } };
         else if (expr.includes("url:location.href")) {
           result = { result: { value: { url: "https://example.com", text: "page text", controls: [{ tag: "BUTTON", id: "go", text: "Go" }] } } };
         } else result = { result: { value: undefined } };
@@ -67,6 +72,7 @@ class FakeSocket {
 afterEach(() => {
   vi.unstubAllGlobals();
   FakeSocket.instances = [];
+  FakeSocket.domTarget = { tag: "BUTTON", type: "button", text: "Go", inForm: false };
 });
 
 function installSocket() {
@@ -125,6 +131,8 @@ describe("directBrowser over a Node WebSocket", () => {
 
   it("sends key down/up events for supported keys", async () => {
     installSocket();
+    // Enter in a real search field is ungated; anywhere else it submits.
+    FakeSocket.domTarget = { tag: "INPUT", type: "search", name: "q" };
     const out = await directBrowser("wss://cdp.example.com/session", { action: "press", selector: "input", value: "Enter" });
     expect(out.url).toBe("https://example.com");
     const socket = FakeSocket.instances[0];
@@ -155,5 +163,55 @@ describe("directBrowser over a Node WebSocket", () => {
     installSocket();
     await expect(directBrowser("http://cdp.example.com/session", { action: "read" })).rejects.toThrow("Invalid browser endpoint");
     await expect(directBrowser("ftp://cdp.example.com/session", { action: "read" })).rejects.toThrow("Invalid browser endpoint");
+  });
+});
+
+describe("directBrowser DOM gate + vault origin binding", () => {
+  const evaluates = (socket: FakeSocket) =>
+    socket.sent.map((s) => JSON.parse(s)).filter((m) => m.method === "Runtime.evaluate").map((m) => String(m.params.expression));
+
+  it("a Send button behind an innocent selector is blocked, nothing clicked", async () => {
+    installSocket();
+    FakeSocket.domTarget = { tag: "BUTTON", type: "button", text: "Send message", inForm: false };
+    const out = await directBrowser("wss://cdp.example.com/session", { action: "click", selector: "#btn1", question: "open the menu" });
+    expect(out.blocked?.kind).toBe("approval");
+    expect(out.url).toBe("https://example.com/login");
+    expect(evaluates(FakeSocket.instances[0]).some((e) => e.includes(".click()"))).toBe(false);
+  });
+
+  it("the same click runs when the user approved it", async () => {
+    installSocket();
+    FakeSocket.domTarget = { tag: "BUTTON", type: "button", text: "Send message", inForm: false };
+    const out = await directBrowser("wss://cdp.example.com/session", { action: "click", selector: "#btn1" }, { approved: true });
+    expect(out.blocked).toBeUndefined();
+    expect(evaluates(FakeSocket.instances[0]).some((e) => e.includes(".click()"))).toBe(true);
+  });
+
+  it("typing into a real password field is blocked as secret, even approved", async () => {
+    installSocket();
+    FakeSocket.domTarget = { tag: "INPUT", type: "password", id: "f2" };
+    const out = await directBrowser("wss://cdp.example.com/session", { action: "fill", selector: "#f2", value: "hunter2" }, { approved: true });
+    expect(out.blocked?.kind).toBe("secret");
+    expect(evaluates(FakeSocket.instances[0]).some((e) => e.includes("hunter2"))).toBe(false);
+  });
+
+  it("a server vault fill may type the password, guarded by expected_host in the same evaluation", async () => {
+    installSocket();
+    FakeSocket.domTarget = { tag: "INPUT", type: "password", id: "pw" };
+    const out = await directBrowser(
+      "wss://cdp.example.com/session",
+      { action: "fill", selector: "#pw", value: "s3cret", expected_host: "login.example.com" },
+      { vaultFill: true },
+    );
+    expect(out.blocked).toBeUndefined();
+    const fillExpr = evaluates(FakeSocket.instances[0]).find((e) => e.includes("s3cret")) ?? "";
+    expect(fillExpr).toContain("Vault origin mismatch");
+    expect(fillExpr).toContain('host.endsWith(".example.com")');
+  });
+
+  it("inspect_url returns only the actual page URL", async () => {
+    installSocket();
+    const out = await directBrowser("wss://cdp.example.com/session", { action: "inspect_url" });
+    expect(out).toEqual({ url: "https://example.com/login", text: "", controls: [] });
   });
 });

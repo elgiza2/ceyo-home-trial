@@ -1,5 +1,57 @@
 # Ceyo
 
+## Current work (Dec 24, 2026)
+
+- P0/P1-1/P1-2 security integration completed (local, not published):
+  fill_vault in the agent loop now goes through vaultFill.server (strict
+  registrable-domain match against the browser page's actual host,
+  expected_host re-checked in the fill evaluation; the permanent
+  password needs an exact-host confirmation card every fill, no Always
+  allow, secret never in the stored payload). DOM-blocked browser
+  actions (real element classified in directBrowser) are handled in the
+  loop: secret fields refused, consequential elements carded for the
+  page's actual host and re-run approved only on an Always-allow grant.
+  Egress taint: after a sensitive read (vault/memory/documents/
+  Telegram/wallet/connected accounts/signed-in page) run_code and
+  http_request need an approval card (egressPolicy.egressGateFor, wired
+  into execOne; resumed slices inherit taint from the tool ledger), and
+  a data-carrying GET (query/headers/long token-like path) is carded in
+  extraTools too — a plain public GET stays ungated. One canonical
+  httpApprovalSummary (egressPolicy, names/shape only, never values);
+  approval cards from any tool pause the turn and reach the model as a
+  bare wait instruction. Verified: focused vitest 301/301 (17 files:
+  egress/vault/strict-domain/DOM/extraTools-egress + approval, browser
+  rules, directBrowser, agentLoop x5), `npx tsc --noEmit` clean.
+  NOT live until published; real sign-in/approval flows still need a
+  live check after publish.
+- Chat-entry loop fixed (local, not published): a guest at web.ceyo.si "/"
+  was bounced to /pricing by ProtectedRoute, pricing Start led back to
+  /welcome, and WelcomeGate treated a stale cached session
+  (megsy_last_user_id / stored token) as signed-in and bounced to "/"
+  again — / -> /pricing -> /welcome -> / forever, never signup/chat.
+  Guests now go to the guest entry (signup; first visits still rewrite to
+  /welcome in spaBoot), WelcomeGate waits for the real auth answer when a
+  cached session exists (8s guest fallback on a hung read), pricing/
+  landing Start links use requestHostOrigin so behind the Cloudflare
+  proxy they point at web.ceyo.si/welcome instead of the deployment
+  host, and in-app Upgrade buttons go to /settings/plans instead of the
+  server-only /pricing (react-router bounced it home). Verified: focused
+  vitest 91/91 + related suites (2 pre-existing hostRouting.tables
+  soft-404 failures untouched), tsc clean. NOT live until published.
+- SEO pass (local, not published): "/" now server-renders h1/copy/links +
+  canonical https://ceyo.si/ (ClientOnly fallback, same pattern as legal
+  pages) instead of an empty app shell; /docs and /docs/<slug> are real
+  TanStack routes with unique title/description/canonical and full text in
+  server HTML (catalogue in src/pages/docs/catalogue.ts); /pricing
+  canonicalises to itself and /en/pricing left the sitemap; new /refund
+  page (same refund text as subscription-terms §5, /refund-policy 301s to
+  it) added to sitemap/llms.txt; JSON-LD lowPrice is the visible $1 intro
+  month one (Egypt EGP 350 regular Plus unchanged); vercel.json sends
+  X-Robots-Tag noindex for web/app/telegram/computer hosts. Live root/docs
+  shells also need the Cloudflare worker to set x-forwarded-host
+  (worker-v2) so host routing/robots see the real host. Verified: targeted
+  vitest suites + production build; NOT live until published and re-curled.
+
 ## Current work (Dec 23, 2026)
 
 - Intro ladder replaces the free trial (owner Dec 23, 2026; local, not

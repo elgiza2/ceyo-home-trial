@@ -99,31 +99,49 @@ export const integrationApproval = createServerFn({ method: "POST" })
     }
     if (pending.status !== "pending") return { status: pending.status };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { approvalExpired } = await import("./actionApproval.server");
+    if (approvalExpired(pending.created_at, pending.arguments)) {
+      // A stale card never executes: close it and scrub its stored payload
+      // (headers/tokens/page HTML) so nothing sensitive lingers at rest.
+      const a = (pending.arguments ?? {}) as Record<string, unknown>;
+      await supabaseAdmin.from("agent_action_requests")
+        .update({ status: "expired", arguments: { kind: a.kind ?? null, host: a.host ?? pending.account_id, summary: a.summary ?? pending.tool_slug, scrubbed: true } as never })
+        .eq("id", pending.id).eq("user_id", userId).eq("status", "pending");
+      return { status: "expired" };
+    }
     const { data: claimed, error: claimError } = await supabaseAdmin.from("agent_action_requests").update({ status: data.approved ? "running" : "rejected", ...(data.approved ? { result: { claimed_at: new Date().toISOString() } } : {}) }).eq("id", pending.id).eq("user_id", userId).eq("status", "pending").select("id");
     if (claimError) throw new Error(claimError.message);
     if (!claimed?.length) return { status: "running" };
-    if (!data.approved) return { status: "rejected" };
+    if (!data.approved) {
+      const a = (pending.arguments ?? {}) as Record<string, unknown>;
+      await supabaseAdmin.from("agent_action_requests")
+        .update({ arguments: { kind: a.kind ?? null, host: a.host ?? pending.account_id, summary: a.summary ?? pending.tool_slug, scrubbed: true } as never })
+        .eq("id", pending.id).eq("user_id", userId);
+      return { status: "rejected" };
+    }
     const { isSiteActionSlug, executeApprovedSiteAction } = await import("./actionApproval.server");
     if (isSiteActionSlug(pending.tool_slug)) {
       // Browser/http/webhook gate (actionApproval.server): "Always allow" is
       // per site host, stored server-side like auto_approve_apps.
-      const host = String((pending.arguments as { host?: string } | null)?.host || pending.account_id || "");
-      if (data.always && host.includes(".")) {
+      const alwaysKey = (pending.arguments as { alwaysKey?: unknown } | null)?.alwaysKey;
+      if (data.always && typeof alwaysKey === "string" && alwaysKey) {
         const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
         if (u.user) {
           const list = new Set<string>(Array.isArray(u.user.app_metadata?.auto_approve_sites) ? u.user.app_metadata.auto_approve_sites : []);
-          list.add(host);
+          list.add(alwaysKey);
           await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user.app_metadata || {}), auto_approve_sites: [...list] } });
         }
       }
       let siteResult;
       try {
-        siteResult = await executeApprovedSiteAction(userId, pending);
+        siteResult = await executeApprovedSiteAction(userId, pending, db as never);
       } catch (error) {
-        await supabaseAdmin.from("agent_action_requests").update({ status: "failed" }).eq("id", pending.id).eq("user_id", userId);
+        const failArgs = (pending.arguments ?? {}) as Record<string, unknown>;
+        await supabaseAdmin.from("agent_action_requests").update({ status: "failed", arguments: { kind: failArgs.kind ?? null, host: failArgs.host ?? pending.account_id, summary: failArgs.summary ?? pending.tool_slug, scrubbed: true } as never }).eq("id", pending.id).eq("user_id", userId);
         throw error;
       }
-      const { error: siteWriteError } = await supabaseAdmin.from("agent_action_requests").update({ status: "completed", result: siteResult as never }).eq("id", pending.id).eq("user_id", userId);
+      const doneArgs = (pending.arguments ?? {}) as Record<string, unknown>;
+      const { error: siteWriteError } = await supabaseAdmin.from("agent_action_requests").update({ status: "completed", result: siteResult as never, arguments: { kind: doneArgs.kind ?? null, host: doneArgs.host ?? pending.account_id, summary: doneArgs.summary ?? pending.tool_slug, scrubbed: true } as never }).eq("id", pending.id).eq("user_id", userId);
       if (siteWriteError) throw new Error("The action ran, but its receipt could not be saved. Do not repeat the action.");
       const summary = String((pending.arguments as { summary?: string } | null)?.summary || pending.tool_slug);
       const { error: siteDeliveryError } = await db.from("messages").upsert({ id: pending.id, user_id: userId, conversation_id: pending.conversation_id, role: "assistant", content: `✓ ${summary}`, metadata: { internal: true, action_id: pending.id, action_result: JSON.stringify(siteResult).slice(0, 4000) } }, { onConflict: "id", ignoreDuplicates: true });
@@ -160,8 +178,19 @@ export const integrationApprovalStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { authenticate } = await import("./auth.server");
     const { db, userId } = await authenticate(getRequest());
-    const { data: request, error } = await db.from("agent_action_requests").select("status,result").eq("id", data.id).eq("user_id", userId).single();
+    const { data: request, error } = await db.from("agent_action_requests").select("status,result,created_at,arguments").eq("id", data.id).eq("user_id", userId).single();
     if (error) throw new Error(error.message);
+    if (request.status === "pending") {
+      const { approvalExpired } = await import("./actionApproval.server");
+      if (approvalExpired(request.created_at, request.arguments)) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const a = (request.arguments ?? {}) as Record<string, unknown>;
+        await supabaseAdmin.from("agent_action_requests")
+          .update({ status: "expired", arguments: { kind: a.kind ?? null, host: a.host ?? null, summary: a.summary ?? null, scrubbed: true } as never })
+          .eq("id", data.id).eq("user_id", userId).eq("status", "pending");
+        return { status: "expired" };
+      }
+    }
     if (request.status === "running") {
       const claimedAt = Date.parse(String((request.result as { claimed_at?: string } | null)?.claimed_at ?? ""));
       if (Number.isFinite(claimedAt) && Date.now() - claimedAt > 5 * 60_000) {

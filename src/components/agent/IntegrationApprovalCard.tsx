@@ -44,12 +44,12 @@ export function IntegrationApprovalCard({ data, onDone, onApproved, ar = false }
   };
   // Style only: the shared in-chat card shell (ag-card). Approval logic below is untouched.
   const statusKey = status === "completed" ? "done" : status === "rejected" ? "declined" : status;
-  if (status === "completed" || status === "rejected") return (
+  if (status === "completed" || status === "rejected" || status === "expired") return (
     <div className="ag-card ag-fade-in max-w-[560px]" dir="auto" aria-label={status === "completed" ? (ar ? "تمت الموافقة" : "Approved") : (ar ? "مرفوض" : "Declined")}>
       <div className="flex items-center gap-3 p-4">
         <span className="cx-app-logo">{site ? <Globe size={24} /> : <IntegrationLogo item={item} size={24} />}</span>
         <b className="min-w-0 flex-1 truncate">{name}</b>
-        <span className="ag-status !mt-0" data-status={statusKey}>{status === "completed" ? <><Check size={14} />{ar ? "تمت الموافقة" : "Approved"}</> : (ar ? "مرفوض" : "Declined")}</span>
+        <span className="ag-status !mt-0" data-status={statusKey}>{status === "completed" ? <><Check size={14} />{ar ? "تمت الموافقة" : "Approved"}</> : status === "expired" ? (ar ? "انتهت صلاحيتها" : "Expired") : (ar ? "مرفوض" : "Declined")}</span>
       </div>
     </div>
   );
@@ -67,7 +67,7 @@ export function IntegrationApprovalCard({ data, onDone, onApproved, ar = false }
         {status === "pending" ? (
           <div className="ag-card__actions">
             <button type="button" className="ag-btn ag-btn--primary" onClick={() => void decide(true)}><Check size={15} />{ar ? "موافق" : "Allow"}</button>
-            <button type="button" className="ag-btn ag-btn--ghost" onClick={() => void decide(true, true)}>{ar ? `موافق دايماً لـ ${name}` : `Always allow ${name}`}</button>
+            {data.allow_always !== false && <button type="button" className="ag-btn ag-btn--ghost" onClick={() => void decide(true, true)}>{ar ? `موافق دايماً لـ ${name}` : `Always allow ${name}`}</button>}
             <button type="button" className="ag-btn ag-btn--ghost" onClick={() => void decide(false)}><X size={15} />{ar ? "لأ" : "Decline"}</button>
           </div>
         ) : (

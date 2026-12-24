@@ -11,7 +11,9 @@ const str = { type: "string" };
 const terminal = new Set(["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"]);
 
 /** Direct API transport is intentional: owner chose their private DB key instead of a connector. */
-export function apifyTools(ctx: { db: SupabaseClient; userId: string; signal: AbortSignal }, deps: { key?: () => Promise<string | null>; fetch?: typeof fetch } = {}): AgentTool[] {
+/** Runs at or below this cap proceed; above it the user approves the spend first. */
+export const APIFY_APPROVAL_THRESHOLD_USD = 1;
+export function apifyTools(ctx: { db: SupabaseClient; userId: string; signal: AbortSignal; conversationId?: string; botId?: string | null; background?: boolean; preApproved?: boolean }, deps: { key?: () => Promise<string | null>; fetch?: typeof fetch } = {}): AgentTool[] {
   const request = deps.fetch || fetch;
   const cached = new Map<string, unknown[]>();
   const call = async (path: string, method = "GET", body?: object) => {
@@ -55,8 +57,21 @@ export function apifyTools(ctx: { db: SupabaseClient; userId: string; signal: Ab
     const build = buildId && /^[a-zA-Z0-9]+$/.test(buildId) ? await call(`/actor-builds/${buildId}`) : null;
     return JSON.stringify({ actor, title: data.title, description: data.description, pricing: data.pricingInfos, inputSchema: build?.data?.inputSchema, exampleInput: data.exampleRunInput });
   });
-  add("apify_run", "Start a bounded asynchronous run of ANY discovered Actor. Only for the user's requested task, with input matching the inspected schema and a stated spending cap. Never retry a start whose outcome is unknown. Then use status/results with the returned reference; never claim completed until SUCCEEDED.", { actor: str, input: { type: "object" }, max_charge_usd: { type: "number" }, timeout_secs: { type: "integer" } }, ["actor", "input"], async (args) => {
+  add("apify_run", "Start a bounded asynchronous run of ANY discovered Actor. Only for the user's requested task, with input matching the inspected schema and a stated spending cap (above $1 the user must approve the spend on an approval card first). Never retry a start whose outcome is unknown. Then use status/results with the returned reference; never claim completed until SUCCEEDED.", { actor: str, input: { type: "object" }, max_charge_usd: { type: "number" }, timeout_secs: { type: "integer" } }, ["actor", "input"], async (args) => {
     const p = z.object({ actor: actorId, input: z.record(z.unknown()).refine((v) => JSON.stringify(v).length <= 24000), max_charge_usd: z.number().positive().max(100).default(1), timeout_secs: z.number().int().min(30).max(3600).default(180) }).parse(args);
+    if (p.max_charge_usd > APIFY_APPROVAL_THRESHOLD_USD && !ctx.preApproved) {
+      // The model does not set its own budget: spend above the free cap is
+      // the user's decision, shown with actor, cap and input preview.
+      const { gateSiteAction, approvalPreview } = await import("./actionApproval.server");
+      const gated = await gateSiteAction({
+        userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "apify",
+        host: "api.apify.com",
+        summary: `Run Apify actor ${p.actor} — up to $${p.max_charge_usd} charge, timeout ${p.timeout_secs}s — input: ${approvalPreview(p.input, 240)}`,
+        payload: { actor: p.actor, input: p.input, max_charge_usd: p.max_charge_usd, timeout_secs: p.timeout_secs },
+        alwaysKey: null,
+      });
+      if (gated) return gated;
+    }
     // Check signing availability before spending money.
     await sign(p.actor, "preflight", "preflight");
     const { data } = await call(`/acts/${p.actor}/runs?timeout=${p.timeout_secs}&maxTotalChargeUsd=${p.max_charge_usd}`, "POST", p.input);

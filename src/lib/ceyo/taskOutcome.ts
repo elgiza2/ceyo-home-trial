@@ -13,11 +13,14 @@ export function isInteractiveHandoff(toolName: string, status: string, result: s
   if (status !== "ok") return false;
   if (toolName === "browser") return browserHandoff(result) || approvalCard(result);
   if (toolName === "ask_user" || toolName === "connect_app") return true;
-  if (toolName === "http_request" || toolName === "dispatch_webhook") return approvalCard(result);
+  // Any tool's approval card pauses the turn (browser/http/webhook, and
+  // the egress gates on run_code, telegram_bot, publish_website, …):
+  // the gated action has not run, so continuing would fake progress.
+  if (approvalCard(result)) return true;
   return toolName === "request_integration_action" && !/"executed"\s*:\s*true/.test(result);
 }
 
-/** A site-action approval card (browser/http/webhook gate) pauses the turn. */
+/** A site-action approval card pauses the turn, whatever tool asked. */
 function approvalCard(result: string): boolean {
   try {
     const parsed: unknown = JSON.parse(result);

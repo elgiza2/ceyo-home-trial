@@ -122,39 +122,35 @@ describe("ProtectedRoute", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("sends a web guest to pricing instead of the guest entry", () => {
+  // Regression (Dec 24, 2026): a web guest at "/" was bounced to /pricing,
+  // whose Start buttons lead back to /welcome and "/" — an entry loop that
+  // never reached signup or chat. Guests go to the guest entry instead.
+  it("sends a web guest to the guest entry, never to pricing", () => {
     mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    renderAt("/settings", "/auth?mode=signup");
-    expect(replace).toHaveBeenCalledWith("/pricing");
+    renderAt("/", "/auth?mode=signup");
+    expect(screen.getByText("Auth page")).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
     expect(screen.queryByText("Secret page")).toBeNull();
+    expect(screen.queryByText("Pricing page")).toBeNull();
   });
 
-  it("keeps the query string when sending a guest to pricing", () => {
+  it("sends a guest with a query string to the guest entry, never to pricing", () => {
     mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    renderAt("/settings?tab=bots", "/auth?mode=signup");
-    expect(replace).toHaveBeenCalledWith("/pricing?tab=bots");
-  });
-
-  it("does not send a Play app guest to pricing", () => {
-    mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    mockPlay.isPlayApp.mockReturnValue(true);
-    renderAt("/settings", "/auth?mode=signup");
+    renderAt("/?plan=plus&interval=monthly", "/auth?mode=signup");
+    expect(screen.getByText("Auth page")).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("does not send an Android-surface guest to pricing", () => {
+  it.each([
+    ["Play app", () => mockPlay.isPlayApp.mockReturnValue(true)],
+    ["Android surface", () => mockSurface.surfaceFor.mockReturnValue("android")],
+    ["Android shell", () => mockSurface.isAndroidShell.mockReturnValue(true)],
+    ["Telegram surface", () => mockSurface.surfaceFor.mockReturnValue("telegram")],
+  ])("sends a %s guest to the guest entry too", (_label, arrange) => {
     mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    mockSurface.surfaceFor.mockReturnValue("android");
-    renderAt("/settings", "/auth?mode=signup");
-    expect(replace).not.toHaveBeenCalled();
-  });
-
-  // The Android shell loads a web-surface host, so host alone would send
-  // app guests to web pricing; the shell check must also block it.
-  it("does not send an Android-shell guest to pricing", () => {
-    mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    mockSurface.isAndroidShell.mockReturnValue(true);
-    renderAt("/settings", "/auth?mode=signup");
+    arrange();
+    renderAt("/", "/auth?mode=signup");
+    expect(screen.getByText("Auth page")).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
   });
 

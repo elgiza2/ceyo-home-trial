@@ -122,13 +122,13 @@ describe("telegram_bot", () => {
   });
   it("returns send proof with a t.me link when the chat has a username", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ok({ message_id: 42, chat: { id: 7, username: "someone", type: "private" } })));
-    const out = JSON.parse(await byName("telegram_bot").run({ token, method: "sendMessage", params: { chat_id: 7, text: "hi" } }));
+    const out = JSON.parse(await byName("telegram_bot", { db: {} as never, userId: "u1", preApproved: true }).run({ token, method: "sendMessage", params: { chat_id: 7, text: "hi" } }));
     expect(out).toMatchObject({ sent: true, method: "sendMessage", message_id: 42, chat_id: 7, message_link: "https://t.me/someone/42" });
     expect(out.note).toContain("message id");
   });
   it("returns a null link when the chat has no username", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ok({ message_id: 9, chat: { id: 7, type: "group", title: "Team" } })));
-    const out = JSON.parse(await byName("telegram_bot").run({ token, method: "sendMessage", params: { chat_id: 7, text: "hi" } }));
+    const out = JSON.parse(await byName("telegram_bot", { db: {} as never, userId: "u1", preApproved: true }).run({ token, method: "sendMessage", params: { chat_id: 7, text: "hi" } }));
     expect(out.message_link).toBeNull();
     expect(out.chat).toBe("Team");
   });
@@ -141,7 +141,7 @@ describe("telegram_bot", () => {
   });
   it("reply_start reports an already-hosted bot without polling", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ok({ url: "https://web.ceyo.si/api/public/tg-bot/doc-1" })));
-    const out = JSON.parse(await byName("telegram_bot").run({ token, method: "reply_start", reply_text: "Hi!" }));
+    const out = JSON.parse(await byName("telegram_bot", { db: {} as never, userId: "u1", preApproved: true }).run({ token, method: "reply_start", reply_text: "Hi!" }));
     expect(out).toEqual({ hosted: true, note: "This bot is already hosted 24/7 and answers by itself; nothing to poll." });
   });
   it("reply_start answers only /start messages unless reply_all is set", async () => {
@@ -161,7 +161,7 @@ describe("telegram_bot", () => {
       if (method === "sendMessage") return ok({ message_id: 100 + (params as { chat_id: number }).chat_id });
       return ok({});
     }));
-    const out = JSON.parse(await byName("telegram_bot").run({ token, method: "reply_start", reply_text: "Welcome!" }));
+    const out = JSON.parse(await byName("telegram_bot", { db: {} as never, userId: "u1", preApproved: true }).run({ token, method: "reply_start", reply_text: "Welcome!" }));
     expect(out.processed).toBe(3);
     expect(out.replied).toBe(2);
     expect(out.sent).toEqual([
@@ -181,7 +181,7 @@ describe("telegram_bot", () => {
       if (method === "sendMessage") return ok({ message_id: 1 });
       return ok({});
     }));
-    const out = JSON.parse(await byName("telegram_bot").run({ token, method: "reply_start", reply_text: "Hi", reply_all: true }));
+    const out = JSON.parse(await byName("telegram_bot", { db: {} as never, userId: "u1", preApproved: true }).run({ token, method: "reply_start", reply_text: "Hi", reply_all: true }));
     expect(out.replied).toBe(1);
   });
 });

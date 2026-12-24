@@ -3,7 +3,10 @@ import { WelcomeTour } from "./WelcomeTour";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { hasSeenWelcome, signupPathFromSearch, welcomeRedirect } from "@/lib/welcomeGate";
 
-/** A cached Supabase session means signed-in even before auth resolves. */
+/** A cached session hint (last user id / stored token), not proof of sign-in:
+ *  an expired or revoked session leaves both behind, and treating the hint
+ *  as signed-in bounced /welcome -> "/" -> guest entry in a loop with the
+ *  pricing page's Start buttons (Dec 24, 2026). */
 const hasCachedSession = () => {
   try {
     if (localStorage.getItem("megsy_last_user_id")) return true;
@@ -14,6 +17,10 @@ const hasCachedSession = () => {
   } catch { /* storage unavailable */ }
   return false;
 };
+
+/** How long a cached-session visit waits for auth to resolve before it is
+ *  treated as a guest, so a hung session read cannot blank /welcome. */
+export const WELCOME_AUTH_WAIT_MS = 8_000;
 
 /**
  * /welcome entry gate, shared by both routers. First-visit guests see the
@@ -26,19 +33,34 @@ export function WelcomeGate() {
 
   useEffect(() => {
     const search = window.location.search;
+    let decided = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const decide = (signedIn: boolean) => {
+      if (decided) return;
+      decided = true;
+      if (timer) clearTimeout(timer);
       const to = welcomeRedirect({ signedIn, seen: hasSeenWelcome(), search });
-      if (to) { window.location.replace(to); return true; }
+      if (to) { window.location.replace(to); return; }
       setShow(true);
-      return false;
     };
-    if (hasCachedSession() || getAuthState().userId) { decide(true); return; }
-    if (getAuthState().resolved) { decide(false); return; }
-    // No cached session: guest entry must not wait on a slow session read.
-    // If a real session still lands, send them home instead of the tour.
-    decide(false);
-    const unsub = subscribeAuthState((s) => { if (s.userId) window.location.replace("/"); });
-    return () => { unsub(); };
+    const auth = getAuthState();
+    if (auth.resolved) { decide(!!auth.userId); return; }
+    // Unresolved: subscribe (this also bootstraps auth on the standalone
+    // /welcome route). A real session that lands late still goes home —
+    // or to the chosen plan — instead of staying on the tour.
+    const unsub = subscribeAuthState((s) => {
+      if (!s.resolved) return;
+      if (!decided) decide(!!s.userId);
+      else if (s.userId) window.location.replace(welcomeRedirect({ signedIn: true, seen: true, search }) ?? "/");
+    });
+    if (hasCachedSession()) {
+      // Possibly signed in: wait for the real answer, but only so long.
+      timer = setTimeout(() => decide(false), WELCOME_AUTH_WAIT_MS);
+    } else {
+      // No cached session: guest entry must not wait on a slow session read.
+      decide(false);
+    }
+    return () => { unsub(); if (timer) clearTimeout(timer); };
   }, []);
 
   if (!show) return null;

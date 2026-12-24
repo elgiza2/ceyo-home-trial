@@ -251,11 +251,12 @@ describe("item 11: correction learning", () => {
     ];
     expect(selectRules(ruleRows).map((r) => r.id)).toEqual(["r2", "r3"]);
     const block = memoryBlock([...ruleRows, { content: "المستخدم بيحب الشاي", kind: "preference" }]);
-    expect(block).toContain("# User rules — must follow; newest wins; override older messages/facts");
+    expect(block).toContain("# Saved user preferences/rules (owner-saved context, newest wins over older saved rules; follow for style and preferences only");
+    expect(block).not.toContain("override older messages/facts");
     expect(block).toContain("- كلمني بالعربي");
     expect(block).not.toContain("[rule:");
     expect(block).not.toContain("بالإنجليزي");
-    expect(block.indexOf("User rules")).toBeLessThan(block.indexOf("بيحب الشاي"));
+    expect(block.indexOf("Saved user preferences/rules")).toBeLessThan(block.indexOf("بيحب الشاي"));
 
     // loadMemories: rules fetched separately, excluded from the fact cap.
     const manyFacts = rows(50);
@@ -263,6 +264,6 @@ describe("item 11: correction learning", () => {
     const res = await loadMemories(db, { userId: "u1", botId: "bot-a", query: "" });
     expect(res.rules.map((r) => r.id)).toEqual(["r2", "r3"]);
     expect(res.memories.filter((m) => m.kind !== "rule")).toHaveLength(40);
-    expect(res.block).toContain("# User rules");
+    expect(res.block).toContain("# Saved user preferences/rules");
   });
 });

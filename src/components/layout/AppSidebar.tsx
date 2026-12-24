@@ -996,7 +996,7 @@ const AppSidebar = ({
                 </button>
 
                 <button
-                  onClick={() => navigateSmoothly("/pricing")}
+                  onClick={() => navigateSmoothly("/settings/plans")}
                   style={{
                     background:
                       "linear-gradient(180deg, rgba(120, 231, 178, 0.90), rgba(74, 222, 128, 0.86))",
@@ -1244,7 +1244,7 @@ const AppSidebar = ({
             {/* Upgrade button with icon */}
             <button
               type="button"
-              onClick={() => navigateSmoothly("/pricing")}
+              onClick={() => navigateSmoothly("/settings/plans")}
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground text-background px-3 text-[12.5px] font-semibold transition-opacity hover:opacity-90 active:scale-[0.97]"
               aria-label={language === "ar-eg" ? "ترقية الخطة" : "Upgrade plan"}
             >

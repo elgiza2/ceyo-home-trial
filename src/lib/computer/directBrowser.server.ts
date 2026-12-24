@@ -1,8 +1,22 @@
 import type { z } from "zod";
-import { browserAction } from "./browserRules";
+import { browserAction, domApprovalReason, domSecretRefusal, type DomTarget } from "./browserRules";
+import { registrableDomain } from "@/lib/ceyo/secureLogin";
+
+export type BrowserBlocked = { kind: "approval" | "secret"; reason: string };
+export type DirectBrowserResult = {
+  url: string; shot?: string; shotError?: string; text: string; controls: unknown[];
+  blocked?: BrowserBlocked;
+};
+/** Internal execution options — never model-supplied (not in the action
+ *  schema): `approved` = the user approved this exact action on a card;
+ *  `vaultFill` = server-side saved-credential fill (secret field expected,
+ *  origin binding via expected_host still enforced); `exactHost` = the
+ *  page hostname must equal expected_host exactly, not just share its
+ *  registrable domain (standing-password confirmation). */
+export type DirectBrowserOpts = { approved?: boolean; vaultFill?: boolean; exactHost?: boolean };
 
 /** Browser-level CDP connection, supported by Workers without Node or a sandbox. */
-export async function directBrowser(connectUrl: string, input: z.infer<typeof browserAction>) {
+export async function directBrowser(connectUrl: string, input: z.infer<typeof browserAction>, opts: DirectBrowserOpts = {}): Promise<DirectBrowserResult> {
   const socket = await connectSocket(connectUrl);
   let sequence = 0;
   const pending = new Map<number, { resolve(value: any): void; reject(error: Error): void; timer: ReturnType<typeof setTimeout> }>();
@@ -58,8 +72,66 @@ export async function directBrowser(connectUrl: string, input: z.infer<typeof br
       }
       if (!ready) throw new Error("Navigation timed out; observe before repeating");
     }
+    if (input.action === "inspect_url") {
+      // Server-side origin read for vault binding: actual page URL only,
+      // no page text, no screenshot, nothing for the model to steer.
+      const url = await evaluate(`location.href`);
+      return { url: String(url || ""), text: "", controls: [] };
+    }
+    // Classify from the real DOM target before executing anything: the
+    // model's selector/question labels are untrusted (a neutral selector
+    // on a Send button, a password field named "#f2"). A blocked action
+    // executes nothing; the caller gates it (approval) or refuses (secret).
+    if (["click", "fill", "press", "click_at", "type_text"].includes(input.action)) {
+      const inspected = await evaluate(`(() => {
+        const describe = (e) => {
+          if (!e || e === document.body || e === document.documentElement) return null;
+          const form = e.form || (e.closest ? e.closest('form') : null);
+          return {
+            tag: e.tagName || '', type: e.type || '',
+            role: (e.getAttribute && e.getAttribute('role')) || '',
+            text: String(e.innerText || (['submit','button','reset'].includes(e.type) ? e.value || '' : '')).slice(0, 120),
+            ariaLabel: (e.getAttribute && e.getAttribute('aria-label')) || '',
+            name: e.name || '', id: e.id || '',
+            autocomplete: (e.getAttribute && e.getAttribute('autocomplete')) || '',
+            href: e.href || '',
+            formAction: form ? form.action || '' : '', formMethod: form ? form.method || '' : '',
+            inForm: !!form, contentEditable: !!e.isContentEditable,
+          };
+        };
+        let el = null;
+        ${input.action === "click_at"
+          ? `const at = document.elementFromPoint(${Number(input.x) || 0}, ${Number(input.y) || 0});
+             el = at && at.closest ? (at.closest('a,button,input,select,textarea,label,[role="button"],[role="link"]') || at) : at;`
+          : input.action === "type_text"
+            ? `el = document.activeElement;`
+            : `el = document.querySelector(${JSON.stringify(input.selector ?? "")});`}
+        return { url: location.href, target: describe(el) };
+      })()`) as { url: string; target: DomTarget | null };
+      const vaultFill = opts.vaultFill && input.action === "fill";
+      if (!vaultFill) {
+        const actionInput = { action: String(input.action), selector: input.selector, value: input.value, question: input.question, url: input.url };
+        const secret = domSecretRefusal(actionInput, inspected.target);
+        if (secret) return { url: inspected.url, text: "", controls: [], blocked: { kind: "secret", reason: secret } };
+        if (!opts.approved) {
+          const reason = domApprovalReason(actionInput, inspected.target);
+          if (reason) return { url: inspected.url, text: "", controls: [], blocked: { kind: "approval", reason } };
+        }
+      }
+    }
     if (["click", "fill", "press"].includes(input.action)) {
-      await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(input.selector)}); if (!e) throw Error('Control not found'); e.scrollIntoView({block:'center'}); e.focus(); ${input.action === "click" ? "e.click();" : input.action === "fill" ? `const setter = Object.getOwnPropertyDescriptor(e instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')?.set; if (!setter) throw Error('Not an input'); setter.call(e, ${JSON.stringify(input.value || "")}); e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true}));` : ""} })()`);
+      // Origin binding, checked in the same evaluation as the fill so a
+      // redirect between check and fill cannot move the secret: the page
+      // hostname must share expected_host's registrable domain (or equal
+      // it exactly for a confirmed standing-password fill).
+      const expectedHost = input.action === "fill" ? String(input.expected_host || "").toLowerCase() : "";
+      const expectedDomain = expectedHost ? registrableDomain(expectedHost) : null;
+      const originGuard = expectedHost
+        ? `const host = location.hostname.toLowerCase();
+           const ok = ${opts.exactHost ? `host === ${JSON.stringify(expectedHost)}` : expectedDomain ? `host === ${JSON.stringify(expectedDomain)} || host.endsWith(${JSON.stringify(`.${expectedDomain}`)})` : "false"};
+           if (!ok) throw Error('Vault origin mismatch: this page is not the site the saved login belongs to, so nothing was filled');`
+        : "";
+      await evaluate(`(() => { ${originGuard} const e = document.querySelector(${JSON.stringify(input.selector)}); if (!e) throw Error('Control not found'); e.scrollIntoView({block:'center'}); e.focus(); ${input.action === "click" ? "e.click();" : input.action === "fill" ? `const setter = Object.getOwnPropertyDescriptor(e instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')?.set; if (!setter) throw Error('Not an input'); setter.call(e, ${JSON.stringify(input.value || "")}); e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true}));` : ""} })()`);
       if (input.action === "press") {
         const key = input.value || "Enter";
         const codes: Record<string, number> = { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
@@ -86,7 +158,7 @@ export async function directBrowser(connectUrl: string, input: z.infer<typeof br
         observation.shotError = "Screenshot capture returned no image";
       } catch (error) { observation.shotError = String(error).slice(0, 200); }
     }
-    return observation as { url: string; shot?: string; shotError?: string; text: string; controls: unknown[] };
+    return observation as DirectBrowserResult;
   } finally { fail(); socket.close(); }
 }
 

@@ -1,6 +1,6 @@
 import { getProviderKey, getProviderKeyChoice, getProviderKeyById, isKeyFailure, markProviderKeyFailed, markProviderKeyOk } from "@/lib/keys/providerKey.server";
 import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected, browserMinuteLimit } from "./browserRules";
-import { directBrowser } from "./directBrowser.server";
+import { directBrowser, type DirectBrowserOpts } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
 import { hyperbrowser, hyperbrowserCanFallback, hyperbrowserConnectUrl } from "./hyperbrowser.server";
 import { userErrorText } from "@/lib/errors";
@@ -232,7 +232,7 @@ export function createBotBrowser(userId: string, botId: string) {
     return session;
   }
   return {
-    async run(raw: unknown) {
+    async run(raw: unknown, opts: DirectBrowserOpts = {}) {
       const input = browserAction.parse(raw);
       if (handoff) throw new Error("Wait for the user to finish signing in");
       if (input.url) input.url = publicBrowserUrl(input.url);
@@ -245,7 +245,7 @@ export function createBotBrowser(userId: string, botId: string) {
       let result;
       const tried: string[] = [];
       for (let attempt = 1; ; attempt++) {
-        try { result = await withBrowserTimeout(directBrowser(current.connectUrl, input)); break; }
+        try { result = await withBrowserTimeout(directBrowser(current.connectUrl, input, opts)); break; }
         catch (error) {
           const cause = String(error).split(current.key).join("***").replace(/(?:wss?|https?):\/\/\S+/g, "<browser>").slice(0, 400);
           tried.push(`attempt ${attempt}: ${cause}`);
@@ -265,6 +265,11 @@ export function createBotBrowser(userId: string, botId: string) {
         }
       }
       lastActionAt = Date.now();
+      // Blocked by DOM classification (approval/secret) or a server-side
+      // origin read: nothing executed, no screenshot card — the caller
+      // gates/refuses using the actual page URL in the result.
+      if (result.blocked) return JSON.stringify({ browser_blocked: result.blocked, url: result.url });
+      if (input.action === "inspect_url") return JSON.stringify({ url: result.url });
       // Save + attach a screenshot after every step. Capture/save failure
       // never fails the action: the card says so and the text result stands.
       const { shot: shotB64, shotError, ...safeResult } = result as any;

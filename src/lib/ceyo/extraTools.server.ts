@@ -5,6 +5,7 @@ import { publicBrowserUrl } from "@/lib/computer/browserRules";
 import type { AgentTool } from "./toolSchemas";
 import { tool } from "./toolSchemas";
 import { polishGeneratedPage } from "./pageQuality";
+import { httpEgressReason } from "./egressPolicy";
 
 /** Extra general-purpose agent tools: public HTTP/APIs, Telegram Bot API and keyless data sources. */
 const str = { type: "string" };
@@ -15,21 +16,53 @@ async function getJson(url: string) {
   return r.json();
 }
 
-export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: string; conversationId?: string; botId?: string | null }): AgentTool[] {
+/** Telegram Bot API methods that only read (getUpdates excluded: it acks/consumes updates). */
+const READ_ONLY_TELEGRAM = new Set([
+  "getMe", "getChat", "getChatMember", "getChatMembers", "getChatAdministrators",
+  "getChatMemberCount", "getWebhookInfo", "getMyCommands", "getMyDescription",
+  "getMyShortDescription", "getMyName", "getFile", "getUserProfilePhotos",
+  "getBusinessConnection", "getChatMenuButton", "getMyDefaultAdministratorRights",
+  "getStarTransactions", "getAvailableGifts", "getForumTopicIconStickers",
+]);
+/** Fail closed: every non-read Telegram method (send/set/delete/edit/…) needs approval. */
+export const telegramMethodNeedsApproval = (method: string) => !READ_ONLY_TELEGRAM.has(method);
+
+export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: string; conversationId?: string; botId?: string | null; background?: boolean; preApproved?: boolean }): AgentTool[] {
   const list: AgentTool[] = [];
   const add = (name: string, description: string, props: object, required: string[], run: AgentTool["run"]) => list.push({ name, def: tool(name, description, props, required), run });
+  // Consequential Telegram actions (send/set/delete/host/stop) run only after
+  // the user's approval card. The bot token is stored vault-encrypted in the
+  // pending row — never plain text, never in the card summary.
+  const gateTelegram = async (toolName: string, token: string, summary: string, rest: Record<string, unknown>, alwaysKey: string | null): Promise<string | null> => {
+    if (ctx?.preApproved) return null;
+    if (!ctx) throw new Error("Approval is unavailable here; Telegram write actions must run from the app chat.");
+    const { encryptVaultSecret } = await import("./vaultCrypto.server");
+    const token_ciphertext = await encryptVaultSecret(token);
+    if (!token_ciphertext) throw new Error("Secure approval storage is not configured on this server, so this Telegram action was not performed.");
+    const { gateSiteAction } = await import("./actionApproval.server");
+    return gateSiteAction({
+      userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "telegram",
+      host: "api.telegram.org", summary, alwaysKey,
+      payload: { tool: toolName, token_ciphertext, ...rest },
+    });
+  };
 
-  add("http_request", "Call ANY public HTTP API or URL (GET/POST/PUT/PATCH/DELETE) with headers and JSON/text body; returns status, headers and body. Use it to act through external services' APIs yourself instead of telling the user to do it. Non-GET requests need the user's approval card first (per site; they can set Always allow).", { url: str, method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"] }, headers: { type: "object" }, body: { type: "string", description: "Request body; JSON text for APIs" } }, ["url"], async (args) => {
+  add("http_request", "Call ANY public HTTP API or URL (GET/POST/PUT/PATCH/DELETE) with headers and JSON/text body; returns status, headers and body. Use it to act through external services' APIs yourself instead of telling the user to do it. Non-GET requests — and GET requests that carry data (query string, custom headers, long data-like path) — need the user's approval card first (per site; they can set Always allow). A plain public GET runs at once.", { url: str, method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"] }, headers: { type: "object" }, body: { type: "string", description: "Request body; JSON text for APIs" } }, ["url"], async (args) => {
     const input = z.object({ url: z.string().url(), method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).default("GET"), headers: z.record(z.string()).optional(), body: z.unknown().optional() }).parse(args);
     const url = publicBrowserUrl(input.url);
-    const { executeHttpRequest, gateSiteAction, hostOf } = await import("./actionApproval.server");
+    const { executeHttpRequest, gateSiteAction, hostOf, httpApprovalSummary } = await import("./actionApproval.server");
     const payload = { url, method: input.method, headers: input.headers, body: input.body };
-    if (input.method !== "GET") {
-      if (!ctx) throw new Error("Approval is unavailable here; non-GET requests must run from the app chat.");
+    // Egress gate: a data-carrying GET is an exfiltration channel exactly
+    // like a POST (payload in the query/headers/path), so it is carded the
+    // same way; only a plain public GET stays ungated. The agent loop
+    // additionally gates any http_request after a sensitive read (taint).
+    const egressReason = httpEgressReason(payload);
+    if (egressReason && !ctx?.preApproved) {
+      if (!ctx) throw new Error("Approval is unavailable here; requests that carry data must run from the app chat.");
       const gated = await gateSiteAction({
         userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "http",
         host: hostOf(url) ?? "unknown site",
-        summary: `${input.method} request to ${hostOf(url) ?? url}`,
+        summary: `${httpApprovalSummary(payload)} — ${egressReason}`,
         payload,
       });
       if (gated) return gated;
@@ -37,8 +70,23 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
     return executeHttpRequest(payload);
   });
 
-  add("telegram_bot", "Operate a Telegram bot directly with its BotFather token (Bot API). method examples: getMe, sendMessage, sendPhoto, setMyCommands, setMyDescription, getUpdates, deleteWebhook, setWebhook, getChat. Special method 'reply_start' answers pending /start messages once. To keep a bot answering 24/7 use host_telegram_bot instead. A bot can never message a person first: never ask the user for chat_id — give them https://t.me/<username> and ask them to press Start.", { token: str, method: str, params: { type: "object" }, reply_text: str, reply_all: { type: "boolean" } }, ["token", "method"], async (args) => {
+  add("telegram_bot", "Operate a Telegram bot directly with its BotFather token (Bot API). method examples: getMe, sendMessage, sendPhoto, setMyCommands, setMyDescription, getUpdates, deleteWebhook, setWebhook, getChat. Read-only get* methods run at once; every write method (send/set/delete/edit/reply_start) needs the user's approval card first. Special method 'reply_start' answers pending /start messages once. To keep a bot answering 24/7 use host_telegram_bot instead. A bot can never message a person first: never ask the user for chat_id — give them https://t.me/<username> and ask them to press Start.", { token: str, method: str, params: { type: "object" }, reply_text: str, reply_all: { type: "boolean" } }, ["token", "method"], async (args) => {
     const input = z.object({ token: z.string().regex(/^\d+:[A-Za-z0-9_-]{20,}$/, "Invalid bot token"), method: z.string().regex(/^[A-Za-z_]{2,40}$/), params: z.record(z.unknown()).optional(), reply_text: z.string().max(4000).optional(), reply_all: z.boolean().optional() }).parse(args);
+    if (input.method === "reply_start" && !input.reply_text) throw new Error("reply_text required");
+    if (telegramMethodNeedsApproval(input.method)) {
+      const { approvalPreview } = await import("./actionApproval.server");
+      const botId = input.token.split(":")[0];
+      const detail = input.method === "reply_start"
+        ? `reply to pending /start messages${input.reply_all ? " (all pending)" : ""}: "${approvalPreview(input.reply_text ?? "", 200)}"`
+        : approvalPreview(input.params ?? {}, 300);
+      const gated = await gateTelegram(
+        "telegram_bot", input.token,
+        `Telegram bot ${botId}: ${input.method} — ${detail}`,
+        { method: input.method, params: input.params, reply_text: input.reply_text, reply_all: input.reply_all },
+        `telegram:${botId}:${input.method}`,
+      );
+      if (gated) return gated;
+    }
     const call = async (method: string, params: unknown = {}) => {
       const r = await fetch(`https://api.telegram.org/bot${input.token}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
       const j = (await r.json().catch(() => ({ ok: false, description: `HTTP ${r.status}` }))) as { ok: boolean; result?: any; description?: string };
@@ -89,6 +137,16 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
     const tokenSchema = z.string().regex(/^\d+:[A-Za-z0-9_-]{20,}$/, "Invalid bot token");
     add("host_telegram_bot", "Run the user's Telegram bot 24/7 on Ceyo's server (no routine, no user server). mode 'ai_chat' answers every message with AI using persona; 'auto_reply' sends fixed replies. Always set start_text (the /start welcome). Re-run to change texts. Everything the bot receives (its own chats, groups/channels where it is admin, and the user's personal chats once they link it to their account via Telegram Business) is saved for read_telegram_messages. business_reply=true lets it answer people in the user's personal chats — only when the user asked for that. It self-tests and returns the bot link: give the user https://t.me/<username> and tell them to press Start — never ask for chat_id.", { business_reply: { type: "boolean", description: "Answer people in the user's personal chats (Telegram Business). Default false = only read them." }, token: str, mode: { type: "string", enum: ["ai_chat", "auto_reply"] }, start_text: str, persona: { type: "string", description: "Who the bot is and how it answers (ai_chat)" }, default_reply: { type: "string", description: "Reply for other messages (auto_reply) or when AI is unavailable" }, commands: { type: "array", items: { type: "object", properties: { command: str, description: str, reply: str }, required: ["command", "description"] } } }, ["token", "start_text"], async (args) => {
       const input = z.object({ token: tokenSchema, mode: z.enum(["ai_chat", "auto_reply"]).default("ai_chat"), start_text: z.string().min(1).max(4000), persona: z.string().max(4000).optional(), default_reply: z.string().max(4000).optional(), commands: z.array(z.object({ command: z.string().transform((c) => c.replace(/^\//, "").toLowerCase()), description: z.string().min(1).max(256), reply: z.string().max(4000).optional() })).max(30).optional(), business_reply: z.boolean().default(false) }).parse(args);
+      {
+        const { approvalPreview } = await import("./actionApproval.server");
+        const gated = await gateTelegram(
+          "host_telegram_bot", input.token,
+          `Host Telegram bot ${input.token.split(":")[0]} 24/7 (${input.mode}${input.business_reply ? ", answers personal chats" : ""}) — welcome: "${approvalPreview(input.start_text, 160)}"`,
+          { mode: input.mode, start_text: input.start_text, persona: input.persona, default_reply: input.default_reply, commands: input.commands, business_reply: input.business_reply },
+          null,
+        );
+        if (gated) return gated;
+      }
       const { schedulerSecret } = await import("./runtimeCredentials.server");
       const secret = await schedulerSecret();
       if (!secret) throw new Error("Bot hosting is not configured on this server");
@@ -139,13 +197,27 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
       const linked = (data || []).some((m) => m.kind === "business_connection" || m.kind === "business");
       return JSON.stringify({ messages: (data || []).reverse().map((m) => ({ bot: names.get(m.doc_id as string), where: m.kind, chat: m.chat_title, from: m.outgoing ? "the user (you)" : m.from_name, text: m.text, at: m.created_at })), note: data?.length ? undefined : linked ? "No new messages yet." : "Nothing received yet. If the user wants their personal chats read, tell them in simple words: open Telegram → Settings → Telegram Business → Chatbots → type the bot's username → allow it (needs Telegram Premium). Groups/channels: add the bot as admin. Only new messages from then on can be read." });
     });
-    add("publish_website", "Publish a web page (store, landing page, menu, portfolio, form, mini app) and get a live public link to give the user — never tell them to upload or host files themselves. html = one complete self-contained HTML document (inline CSS/JS; max ~95k characters), modern and mobile-first. Landing/product pages must be complete and polished, never basic: hero (headline, benefit, primary CTA, image), features/benefits (3+), pricing/offers when selling, testimonials or FAQ, final CTA, footer with contact; CSS variables, generous spacing, hover states, responsive stacking, dir=rtl for Arabic. CTA must match intent: product = Buy/Buy now (اشتري الآن), NEVER Book/احجز for a product — Book is only hotels/rooms/tables/flights/appointments. Email links: properly encoded mailto:hello@example.com?subject=Hello%20there or plain text — never a raw address as href, never href=\"emails\", no spaces in any URL; WhatsApp = https://wa.me/<digits only>. Never invent image URLs: use image URLs a tool returned, or keyword photos like https://loremflickr.com/800/800/tshirt,white?lock=1 (change keywords and lock number per image). Mark sample prices/texts you made up and tell the user to send the real ones. Pass site_id to update a page you published before.", { title: str, html: str, site_id: str }, ["title", "html"], async (args) => {
+    add("publish_website", "Publish a web page (store, landing page, menu, portfolio, form, mini app) and get a live public link — the user approves an approval card before anything goes public; to give the user — never tell them to upload or host files themselves. html = one complete self-contained HTML document (inline CSS/JS; max ~95k characters), modern and mobile-first. Landing/product pages must be complete and polished, never basic: hero (headline, benefit, primary CTA, image), features/benefits (3+), pricing/offers when selling, testimonials or FAQ, final CTA, footer with contact; CSS variables, generous spacing, hover states, responsive stacking, dir=rtl for Arabic. CTA must match intent: product = Buy/Buy now (اشتري الآن), NEVER Book/احجز for a product — Book is only hotels/rooms/tables/flights/appointments. Email links: properly encoded mailto:hello@example.com?subject=Hello%20there or plain text — never a raw address as href, never href=\"emails\", no spaces in any URL; WhatsApp = https://wa.me/<digits only>. Never invent image URLs: use image URLs a tool returned, or keyword photos like https://loremflickr.com/800/800/tshirt,white?lock=1 (change keywords and lock number per image). Mark sample prices/texts you made up and tell the user to send the real ones. Pass site_id to update a page you published before.", { title: str, html: str, site_id: str }, ["title", "html"], async (args) => {
       const parsed = z.object({ title: z.string().min(1).max(120), html: z.string().min(20).max(95_000), site_id: z.string().uuid().optional() }).parse(args);
       // Deterministic repairs before anything goes live: CTA intent
       // (Buy for products, Book only for bookings), raw/broken email and
       // other links, responsive shell + polished base CSS + footer.
       const polished = polishGeneratedPage(parsed.html, parsed.title);
       const input = { ...parsed, html: polished.html.slice(0, 95_000) };
+      if (!ctx.preApproved) {
+        // Instant-public is consequential: the exact page goes live only
+        // after the user approves this card (title + visible-text preview).
+        const { gateSiteAction, approvalPreview } = await import("./actionApproval.server");
+        const visible = input.html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+        const gated = await gateSiteAction({
+          userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "publish",
+          host: "public website",
+          summary: `${input.site_id ? "Update published page" : "Publish a public web page"} "${input.title}" (${Math.round(input.html.length / 100) / 10}k chars) — ${approvalPreview(visible, 240)}`,
+          payload: { tool: "publish_website", title: input.title, html: input.html, site_id: input.site_id },
+          alwaysKey: input.site_id ? `publish:${input.site_id}` : null,
+        });
+        if (gated) return gated;
+      }
       const SITE = "text/html; ceyo-site";
       const name = `site:${input.title}`.slice(0, 200);
       let id = input.site_id;
@@ -167,8 +239,10 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
         : "";
       return JSON.stringify({ published: check === 200, url, site_id: id, fixes_applied: polished.fixes, missing_sections: polished.missing, note: (check === 200 ? "Live now. Give the user this link." : `Saved, but the link answered HTTP ${check}; it may need a moment.`) + qualityNote });
     });
-    add("stop_telegram_bot", "Stop hosting a Telegram bot that host_telegram_bot started.", { token: str }, ["token"], async (args) => {
+    add("stop_telegram_bot", "Stop hosting a Telegram bot that host_telegram_bot started. Needs the user's approval card first.", { token: str }, ["token"], async (args) => {
       const { token } = z.object({ token: tokenSchema }).parse(args);
+      const gated = await gateTelegram("stop_telegram_bot", token, `Stop hosting Telegram bot ${token.split(":")[0]} (removes its webhook)`, {}, null);
+      if (gated) return gated;
       const me = (await tg(token, "getMe")) as { id: number; username: string };
       await tg(token, "deleteWebhook", { drop_pending_updates: false });
       const { error } = await ctx.db.from("agent_documents").delete().eq("user_id", ctx.userId).eq("name", `telegram-bot:${me.id}`).eq("mime", HOSTED_BOT_MIME);

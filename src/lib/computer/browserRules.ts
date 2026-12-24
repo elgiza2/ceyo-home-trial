@@ -44,13 +44,18 @@ export function withBrowserTimeout<T>(work: Promise<T>, ms = BROWSER_STEP_TIMEOU
 }
 
 export const browserAction = z.object({
-  action: z.enum(["navigate", "read", "click", "fill", "press", "login", "look", "show_user", "click_at", "type_text", "fill_vault"]),
+  action: z.enum(["navigate", "read", "click", "fill", "press", "login", "look", "show_user", "click_at", "type_text", "fill_vault", "inspect_url"]),
   x: z.number().int().min(0).max(4000).optional(),
   y: z.number().int().min(0).max(4000).optional(),
   question: z.string().max(1000).optional(),
   url: z.string().url().optional(),
   selector: z.string().min(1).max(500).optional(),
   value: z.string().max(10000).optional(),
+  /** Server-set origin binding for vault fills: the fill only happens if
+   *  the page's actual hostname strictly matches this host, checked in the
+   *  same page evaluation as the fill. A model-supplied value can only
+   *  restrict its own fill, never widen it. */
+  expected_host: z.string().max(253).optional(),
 });
 export function publicBrowserUrl(raw: string) {
   const url = new URL(raw);
@@ -150,9 +155,11 @@ export async function fetchPublic(rawUrl: string, init: RequestInit = {}, maxRed
  * Approval gate classification for browser actions. A click/fill/press that
  * sends, buys, pays, deletes or otherwise commits something on the user's
  * account needs the user's approval card first; ordinary navigation and
- * typing do not. The signal is the control the model named (selector +
- * its own question/label), never the typed value — a message that merely
- * contains the word "send" is not a send button.
+ * typing do not. The label-based reason below (selector + the model's own
+ * question) is only one signal, unioned in domApprovalReason with the real
+ * DOM target read from the page — an innocent label must never ungate a
+ * consequential element. The typed value is not a signal, except a
+ * trailing newline in type_text, which is Enter in message boxes.
  */
 const CONSEQUENTIAL = /\b(send|submit|buy|purchase|checkout|pay|payment|delete|remove|place order|confirm order|confirm|book|publish|post|transfer|withdraw|subscribe|sign up|register|create account|save changes|apply|approve|accept|invite|share|upload|download invoice)\b|إرسال|ارسل|أرسل|شراء|اشتري|اشترِ|ادفع|دفع|حذف|احذف|تأكيد|انشر|نشر|حجز|احجز|تحويل|اشترك|تسجيل|موافق|قبول|دعوة|مشاركة|رفع/;
 const SUBMIT_CONTROL = /type\s*=\s*["']?submit|button\[type|form[^>]*\b(submit|send|checkout|pay|order)\b|\b(btn|button|cta)[-_ ]?(send|submit|buy|pay|checkout|confirm|delete|order|book|publish|post)\b/i;
@@ -192,7 +199,9 @@ export function browserApprovalReason(input: BrowserActionInput): string | null 
       // control does. Secret fields are refused separately, never gated.
       return SUBMIT_CONTROL.test(input.selector ?? "") ? "This submits a form on your account." : null;
     case "type_text":
-      return /\n\s*$/.test(input.value ?? "") && consequential
+      // A trailing newline is Enter in chat/message boxes whatever the
+      // model called the field: gate it on the value shape alone.
+      return /\r?\n\s*$/.test(input.value ?? "")
         ? "This sends or submits something on your account."
         : null;
     default:
@@ -206,11 +215,134 @@ export function browserApprovalReason(input: BrowserActionInput): string | null 
  * window, so the secret never passes through the model or the chat log.
  */
 const SECRET_FIELD = /password|passwd|one[-_ ]?time|otp|verification[-_ ]?code|authenticator|2fa|cvv|cvc|card[-_ ]?(number|num)|cc[-_ ]?number|كلمة المرور|كود التحقق|رقم البطاقة/i;
+const SECRET_REFUSAL = "Do not type passwords, one-time codes or card details yourself, and never ask the user to send them in chat. For a password: if a saved vault login exists use browser fill_vault (server-side); else call request_secure_login to open the secure account box in chat. One-time codes/cards: call login/show_user for the live window.";
 export function secretFieldRefusal(input: BrowserActionInput): string | null {
   if (!["fill", "type_text"].includes(input.action)) return null;
   const label = `${input.selector ?? ""} ${input.question ?? ""}`;
   if (!SECRET_FIELD.test(label)) return null;
-  return "Do not type passwords, one-time codes or card details yourself, and never ask the user to send them in chat. For a password: if a saved vault login exists use browser fill_vault (server-side); else call request_secure_login to open the secure account box in chat. One-time codes/cards: call login/show_user for the live window.";
+  return SECRET_REFUSAL;
+}
+
+/**
+ * The actual DOM target of a browser action, read from the page itself
+ * (directBrowser inspects before executing). Classification must come from
+ * this — the real element's type/text/form — never from the selector or
+ * question the model supplied: a neutral selector ("#btn1") plus an
+ * innocent question ("open the menu") used to walk a Send/Pay/Delete click
+ * straight past the approval gate, and a password field named "#f2" past
+ * the secret-field refusal.
+ */
+export type DomTarget = {
+  tag: string;
+  type?: string;
+  role?: string;
+  text?: string;
+  ariaLabel?: string;
+  name?: string;
+  id?: string;
+  autocomplete?: string;
+  href?: string;
+  formAction?: string;
+  formMethod?: string;
+  inForm?: boolean;
+  contentEditable?: boolean;
+};
+
+const domLabel = (t: DomTarget) =>
+  `${t.text ?? ""} ${t.ariaLabel ?? ""} ${t.name ?? ""} ${t.id ?? ""}`.toLowerCase().replace(/[_-]+/g, " ");
+
+/** Secret field by DOM facts: password type, credential/card autocomplete,
+ *  or a secret-looking name/id/label on the real element. */
+export function domSecretRefusal(input: BrowserActionInput, target: DomTarget | null): string | null {
+  if (!["fill", "type_text"].includes(input.action) || !target) return null;
+  const type = (target.type ?? "").toLowerCase();
+  const auto = (target.autocomplete ?? "").toLowerCase();
+  if (type === "password") return SECRET_REFUSAL;
+  if (/^(current-password|new-password|one-time-code|cc-number|cc-csc|cc-exp|cc-exp-month|cc-exp-year)$/.test(auto)) return SECRET_REFUSAL;
+  if (SECRET_FIELD.test(domLabel(target))) return SECRET_REFUSAL;
+  return null;
+}
+
+/**
+ * Approval reason from the real DOM target, unioned with the label-based
+ * reason (a consequential label still gates; an innocent label can no
+ * longer ungate a consequential element). A missing target (selector found
+ * nothing, no focused field) fails safe for click/type: the action cannot
+ * be classified, so it is gated rather than waved through — execution
+ * would fail on a missing control anyway, and approval keeps that honest.
+ */
+export function domApprovalReason(input: BrowserActionInput, target: DomTarget | null): string | null {
+  const type = (target?.type ?? "").toLowerCase();
+  const tag = (target?.tag ?? "").toLowerCase();
+  const label = target ? domLabel(target) : "";
+  const consequential = CONSEQUENTIAL.test(label);
+  // Enter in a real search field (DOM type/role) only submits a search:
+  // ungated even when the model's label never said "search". A
+  // consequential real label (e.g. a pay form's search) still gates.
+  if (input.action === "press" && /^(enter|return)$/.test((input.value ?? "").toLowerCase())
+    && (type === "search" || (target?.role ?? "").toLowerCase() === "searchbox") && !consequential) return null;
+  // click_at is label-gated only because coordinates carry no label; with
+  // the real element under the point identified, the DOM decides instead.
+  const labelReason = input.action === "click_at" && target ? null : browserApprovalReason(input);
+  if (labelReason) return labelReason;
+  switch (input.action) {
+    case "click":
+    case "click_at": {
+      if (!target) return "This click could not be identified on the page, so it needs your approval first.";
+      if (type === "submit" || type === "image") return "This submits a form on your account.";
+      if (consequential) return "This click sends, buys, pays, deletes or confirms something on your account.";
+      if (target.href) {
+        try {
+          const path = new URL(target.href).pathname.toLowerCase();
+          if (/\/(delete|remove|logout|signout|unsubscribe|confirm|approve|checkout|pay)(\/|$)/.test(path)) {
+            return "This link deletes, confirms, pays or signs out on your account.";
+          }
+        } catch { /* relative/opaque href: text/type already checked */ }
+      }
+      // A plain button inside a form defaults to type=submit in HTML.
+      if (tag === "button" && target.inForm && !type) return "This submits a form on your account.";
+      return null;
+    }
+    case "fill":
+      // Filling commits nothing by itself; a submit control is not a field.
+      return type === "submit" ? "This submits a form on your account." : null;
+    case "press": {
+      const key = (input.value ?? "").toLowerCase();
+      if (!/^(enter|return)$/.test(key)) return null;
+      // Only a real search field (DOM type/role, not the model's word)
+      // stays ungated; Enter anywhere else sends/submits.
+      const isSearch = type === "search" || (target?.role ?? "").toLowerCase() === "searchbox";
+      return isSearch && !consequential ? null : "Pressing Enter here sends or submits something on your account.";
+    }
+    case "type_text": {
+      if (/\r?\n\s*$/.test(input.value ?? "")) return "This sends or submits something on your account.";
+      if (!target) return "This typing could not be identified on the page, so it needs your approval first.";
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Parse the DOM-blocked result browser.server returns when directBrowser
+ * classified the real element and executed nothing: `secret` = refuse the
+ * typing outright, `approval` = gate the exact action on a card for the
+ * page's actual host (in `url`), then re-run it approved. Anything else
+ * (a normal observation, a widget card, plain text) returns null.
+ */
+export function browserBlockedResult(result: string): { kind: "approval" | "secret"; reason: string; url: string } | null {
+  if (!result.includes("browser_blocked")) return null;
+  try {
+    const parsed = JSON.parse(result) as { browser_blocked?: { kind?: unknown; reason?: unknown }; url?: unknown };
+    const blocked = parsed?.browser_blocked;
+    if (!blocked || (blocked.kind !== "approval" && blocked.kind !== "secret")) return null;
+    return {
+      kind: blocked.kind,
+      reason: typeof blocked.reason === "string" && blocked.reason ? blocked.reason : "This browser action needs the user's approval first.",
+      url: typeof parsed.url === "string" ? parsed.url : "",
+    };
+  } catch { return null; }
 }
 
 /**

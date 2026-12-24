@@ -1,5 +1,5 @@
 import { buildLandingHtml, type LandingOptions } from "./buildLanding";
-import { canonicalOrigin, webAppUrl } from "@/config/domains";
+import { canonicalOrigin, requestHostOrigin, webAppUrl } from "@/config/domains";
 import { cleanRefCode, marketerCodeForHost } from "@/lib/referrals/rules";
 import { COUNTRIES, PAGE_LANGS } from "./localePages";
 import type { PageLang as LandingLang } from "./localePages";
@@ -16,9 +16,13 @@ const refVisitScript = (code: string) => `<script>(function(){try{if(sessionStor
  *  lives at /pricing, so /pricing canonicalises to itself, not /en/pricing). */
 export function landingResponse(request: Request, opts: { lang: LandingLang; mode?: "home" | "pricing"; countryCode?: string; root?: boolean; canonicalPath?: string }): Response {
   const url = new URL(request.url);
-  const fwd = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
-  const host = fwd || url.host;
-  const origin = fwd ? `https://${fwd}` : url.origin;
+  // Behind the Cloudflare proxy the origin host is the deployment alias and
+  // the visitor's real host arrives as x-forwarded-host. Reading only the
+  // request URL here made pricing/landing Start buttons point at the
+  // deployment host's /welcome — a different origin from web.ceyo.si, with
+  // none of its session or seen-welcome state. requestHostOrigin trusts a
+  // forwarded host only when it is one of our production hosts (or local).
+  const { host, origin } = requestHostOrigin(request);
   const ref = url.searchParams.get("ref");
   // Campaign parameters (UTM/gclid/fbclid/ttclid) are echoed through the
   // app links so they survive ceyo.si → web.ceyo.si; nothing is stored on
@@ -55,8 +59,8 @@ export function localePageResponse(request: Request, lang: LandingLang, segment:
   const page = COUNTRY_PAGES.find((c) => c.code === segment.toLowerCase());
   if (!page) return new Response("Not found", { status: 404 });
   const url = new URL(request.url);
-  const fwd = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
-  return Response.redirect(`${fwd ? `https://${fwd}` : url.origin}/countries/${page.slug}${url.search}`, 301);
+  const { origin } = requestHostOrigin(request);
+  return Response.redirect(`${origin}/countries/${page.slug}${url.search}`, 301);
 }
 
 /** The site defaults to English. The browser's Accept-Language header no

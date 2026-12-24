@@ -145,12 +145,12 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
   add("dispatch_webhook", "automation", ["webhook", "discord", "slack", "n8n", "make", "zapier", "notify", "automation", "إشعار"], "Send a JSON payload to a public webhook URL the user gave (Discord, Slack, n8n, Make, Zapier). Needs the user's approval card first (per site; they can set Always allow).", { url: str, payload: { type: "object" } }, ["url", "payload"], async (args) => {
     const i = z.object({ url: z.string().url(), payload: z.record(z.unknown()) }).parse(args);
     const url = publicBrowserUrl(i.url);
-    const { executeWebhook, gateSiteAction, hostOf } = await import("./actionApproval.server");
+    const { executeWebhook, gateSiteAction, hostOf, httpApprovalSummary } = await import("./actionApproval.server");
     if (!ctx?.userId) throw new Error("Approval is unavailable here; webhooks must run from the app chat.");
     const gated = await gateSiteAction({
       userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "webhook",
       host: hostOf(url) ?? "unknown site",
-      summary: `Send a webhook to ${hostOf(url) ?? url}`,
+      summary: `Send a webhook — ${httpApprovalSummary({ url, method: "POST", body: i.payload })}`,
       payload: { url, payload: i.payload },
     });
     if (gated) return gated;

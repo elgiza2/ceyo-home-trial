@@ -1,5 +1,3 @@
-import { isPlayApp } from "@/lib/native/playBilling";
-import { isAndroidShell, surfaceFor } from "@/config/domains";
 import { cachedOwner } from "@/lib/offlineCache";
 import { useEffect, useRef, useState, useTransition, useDeferredValue } from "react";
 import { Routes, Navigate, useLocation, useNavigate, useNavigationType } from "react-router-dom";
@@ -243,13 +241,12 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
   }
   if (!state.authenticated) {
     if (guestEntry) {
-      // Web visitors see features and prices first; the Android app keeps its own sign-in.
-      // Visitors already heading to sign-in or sign-up are never sent to pricing.
-      const toAuth = /^\/(auth|login|signup)(\/|$)/.test(location.pathname);
-      if (!toAuth && typeof window !== "undefined" && !isPlayApp() && !isAndroidShell() && surfaceFor(window.location.host) !== "android") {
-        window.location.replace(`/pricing${location.search}`);
-        return null;
-      }
+      // Guests go to the guest entry (signup; first visits already rewrote
+      // "/" to /welcome in spaBoot). Never bounce them to /pricing: that
+      // page's Start buttons lead back to /welcome and "/", so a guest —
+      // above all one with a stale cached session — looped
+      // / -> /pricing -> /welcome -> / -> /pricing without ever reaching
+      // signup or chat (Dec 24, 2026).
       return <Navigate to={guestEntry} replace />;
     }
     const returnTo = `${location.pathname}${location.search}${location.hash}`;

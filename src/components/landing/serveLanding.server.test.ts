@@ -47,3 +47,37 @@ describe("campaign attribution through app links", () => {
     expect(html).toContain('navigator.doNotTrack==="1"');
   });
 });
+
+describe("Start links behind the Cloudflare proxy", () => {
+  // Regression (Dec 24, 2026): the origin only sees the deployment alias,
+  // so Start buttons pointed at ceyo.vercel.app/welcome — a different
+  // origin from web.ceyo.si, without its session/seen-welcome state.
+  it("pricing Start buttons go to web.ceyo.si/welcome, not the deployment host", async () => {
+    const res = landingResponse(
+      new Request("https://ceyo.vercel.app/pricing", { headers: { "x-forwarded-host": "ceyo.si" } }),
+      { lang: "en", mode: "pricing", canonicalPath: "/pricing" },
+    );
+    const html = await res.text();
+    expect(html).toContain("https://web.ceyo.si/welcome");
+    expect(html).not.toContain("ceyo.vercel.app/welcome");
+  });
+
+  it("landing Start buttons go to web.ceyo.si/welcome behind the proxy too", async () => {
+    const res = landingResponse(
+      new Request("https://ceyo.vercel.app/", { headers: { "x-forwarded-host": "web.ceyo.si" } }),
+      { lang: "en", root: true },
+    );
+    const html = await res.text();
+    expect(html).toContain("https://web.ceyo.si/welcome");
+    expect(html).not.toContain("ceyo.vercel.app/welcome");
+  });
+
+  it("ignores a spoofed non-production forwarded host", async () => {
+    const res = landingResponse(
+      new Request("https://ceyo.vercel.app/pricing", { headers: { "x-forwarded-host": "evil.example" } }),
+      { lang: "en", mode: "pricing", canonicalPath: "/pricing" },
+    );
+    const html = await res.text();
+    expect(html).not.toContain("evil.example");
+  });
+});
