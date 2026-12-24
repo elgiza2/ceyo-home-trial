@@ -4,7 +4,7 @@ if(!token){console.log('no SUPABASE_ACCESS_TOKEN, skipping');process.exit(0)}
 const ref='kcrssdgsefhpzoidlhhm';
 async function run(label,sql){const r=await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query:sql})});const t=await r.text();console.log('SQLRUN',label,r.status,t.slice(0,1500));if(!r.ok)process.exit(1)}
 let files=[];
-for(const n of ['00','01','02','03','04','05','06','07','09','10'])files.push(...fs.globSync(`docs/sql-runbook/step${n}_*.sql`).sort());
+for(const n of ['00','01','02','03','04','05','06','07','09','10'])files.push(...fs.globSync(`docs/sql-runbook/${n}-*.sql`).sort());
 files.push(...fs.globSync('ceyo-ready-capi-dec24/**/*.sql').sort());
 files.push(...fs.globSync('supabase/**/*.sql').filter(f=>f.toLowerCase().includes('otp')).sort());
 console.log('SQLFILES',files);
