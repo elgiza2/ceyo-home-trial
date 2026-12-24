@@ -36,6 +36,7 @@ import { isChunkLoadError, recoverFromChunkLoadError } from "@/lib/chunkRecovery
 import { reportError } from "@/lib/errors";
 import { loadTikTokPixel, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
 import { trackMetaEvent } from "@/lib/analytics/metaPixel";
+import { readAttribution, readMetaBrowserIds } from "@/lib/analytics/attribution";
 import { trackOnce } from "@/lib/observability/client";
 import { OBS_EVENTS } from "@/lib/observability/events";
 
@@ -241,11 +242,28 @@ const useAuthSession = () => {
             contentName: "Account created",
             once: true,
           });
-          trackMetaEvent("CompleteRegistration", { dedupeKey: userId, contentName: "Account created", once: true });
+          // eventId matches the server CAPI copy (signup-<userId>) so
+          // Meta deduplicates browser+server; without it both counted.
+          trackMetaEvent("CompleteRegistration", { eventId: `signup-${userId}`, dedupeKey: userId, contentName: "Account created", once: true });
           trackOnce(OBS_EVENTS.signupCompleted, userId);
         }
       }
 
+
+      if (userId && event === "SIGNED_IN" && session?.access_token) {
+        try {
+          const meta = readMetaBrowserIds();
+          const guard = `ceyo_attribution_recorded:${userId}`;
+          if (meta.consent && sessionStorage.getItem(guard) !== "1") {
+            sessionStorage.setItem(guard, "1");
+            void fetch("/api/billing", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ action: "record_attribution", attribution: readAttribution() ?? undefined, meta }),
+            }).catch(() => undefined);
+          }
+        } catch { /* attribution must never break sign-in */ }
+      }
 
       setCurrentUserId(userId);
     });

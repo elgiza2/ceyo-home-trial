@@ -3,7 +3,7 @@ import { poolSecret } from "@/lib/keys/secrets.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { priceOf, type BillingInterval, type Tier } from "./plans";
 import { DODO_PRODUCTS } from "./regions";
-import { PaymentsUnavailable } from "./kashier.server";
+import { PaymentsUnavailable, trackPaymentCompleted } from "./kashier.server";
 import { runtimeCredential } from "@/lib/ceyo/runtimeCredentials.server";
 
 const db = () => supabaseAdmin as any;
@@ -49,7 +49,7 @@ export async function createDodoCheckout(userId: string, email: string, tier: st
 
 /** Poll Dodo for the session's payment; only a succeeded payment from Dodo itself settles the order. */
 export async function confirmDodo(userId: string, orderId: string) {
-  const { data: o } = await db().from("payment_orders").select("id,status,user_id,checkout_ref,amount,currency").eq("id", orderId).maybeSingle();
+  const { data: o } = await db().from("payment_orders").select("id,status,user_id,checkout_ref,amount,currency,tier,interval,purpose").eq("id", orderId).maybeSingle();
   if (!o || o.user_id !== userId) throw new Error("Order not found");
   if (o.status !== "pending" || !o.checkout_ref) return { status: o.status };
   const s = await dodo(`/checkouts/${encodeURIComponent(o.checkout_ref)}`);
@@ -70,6 +70,11 @@ export async function confirmDodo(userId: string, orderId: string) {
     }
     const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: String(s.payment_id) });
     if (settled.error) throw new Error("Payment received but could not be activated yet. Please retry in a moment.");
+    // Same settle-transition measurement as Kashier/Play (Mixpanel +
+    // consent-gated Meta CAPI Purchase, event_id = order id, value from
+    // the order row). Dodo previously settled with NO server event, so
+    // re-enabling it would have made every Purchase browser-only again.
+    if (settled.data === true) trackPaymentCompleted({ id: o.id, user_id: o.user_id, tier: o.tier, interval: o.interval, amount: o.amount, currency: o.currency, purpose: o.purpose }, "dodo");
     return { status: "paid" };
   }
   if (st === "failed" || st === "cancelled") {

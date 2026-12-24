@@ -251,3 +251,31 @@ var h=location.hostname.toLowerCase(),dom=(h==="ceyo.si"||h.slice(-8)===".ceyo.s
 document.cookie="${ATTRIBUTION_COOKIE}="+encodeURIComponent(JSON.stringify(out))+"; Path=/; Max-Age=${COOKIE_MAX_AGE_S}; SameSite=Lax"+dom+(location.protocol==="https:"?"; Secure":"");
 }catch(e){}})()</script>`;
 }
+
+/**
+ * Meta browser ids (_fbp/_fbc cookies the pixel sets after consent) for
+ * the server Conversions API copy of Purchase/InitiateCheckout/
+ * CompleteRegistration. Consent-gated like everything here: without
+ * consent (or under DNT) this returns nulls and the caller must not
+ * claim consent to the server. Format validation happens again
+ * server-side (sanitizeMetaBrowserIds); this is only a shape filter so
+ * junk cookies never leave the browser.
+ */
+export function readMetaBrowserIds(): { consent: boolean; fbp: string | null; fbc: string | null } {
+  if (typeof window === "undefined" || !hasTrackingConsent()) {
+    return { consent: false, fbp: null, fbc: null };
+  }
+  const cookie = (name: string) => {
+    try {
+      const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch { return null; }
+  };
+  const fbp = cookie("_fbp");
+  const fbc = cookie("_fbc");
+  return {
+    consent: true,
+    fbp: fbp && /^fb\.1\.\d{10,16}\.\d{1,32}$/.test(fbp) ? fbp : null,
+    fbc: fbc && /^fb\.1\.\d{10,16}\.[A-Za-z0-9._~%+-]{1,512}$/.test(fbc) ? fbc : null,
+  };
+}
