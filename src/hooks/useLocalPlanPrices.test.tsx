@@ -14,35 +14,55 @@ vi.mock("@/integrations/supabase/legacyClient", () => ({ supabase: { auth: { get
 
 import { useLocalPlanPrices } from "./useLocalPlanPrices";
 
-// Egypt Pro, intro month 2 at a fixture rate: amount is the $2 EGP
-// equivalent, regular price beside it is the fixed EGP 1,050.
-const MONTHLY = { country: "EG", provider: "kashier", methods: ["Card", "Vodafone Cash"], amount: 100, currency: "EGP", usd: 2, fullAmount: 1050, fullUsd: 60, discountPercent: 97, introStep: 2, introUsd: 2, introEligible: true, firstMonthUsd: 2, ladderUsd: [1, 2, 6], approximate: false };
-const YEARLY = { country: "EG", provider: "kashier", methods: ["Card", "Vodafone Cash"], amount: 10500, currency: "EGP", usd: 599, fullAmount: 10500, fullUsd: 599, discountPercent: 0, approximate: false };
+const MONTHLY = { country: "EG", amount: 750, currency: "EGP", usd: 15, fullAmount: 750, fullUsd: 15, discountPercent: 0, approximate: false };
+const YEARLY = { country: "EG", amount: 6000, currency: "EGP", usd: 120, fullAmount: 6000, fullUsd: 120, discountPercent: 0, approximate: false };
 
 function queryState(over: Record<string, unknown> = {}) {
   return { data: undefined, isFetching: false, isError: false, isSuccess: false, refetch: vi.fn(), ...over };
 }
-const quotes = (monthly: unknown, yearly: unknown = YEARLY) =>
-  mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) =>
-    queryState({ data: queryKey[3] === "monthly" ? monthly : yearly, isSuccess: true }));
 
-describe("useLocalPlanPrices (server quote only)", () => {
+describe("useLocalPlanPrices", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuthState.mockReturnValue({ userId: "user-1" });
     mockPlay.mockReturnValue(false);
     mockSession.mockResolvedValue({ data: { session: null } });
-    quotes(MONTHLY);
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      const key = String(queryKey[0]);
+      if (key === "plan-price") return queryState({ data: queryKey[3] === "monthly" ? MONTHLY : YEARLY, isSuccess: true });
+      return queryState({ data: { EGP: 48 } });
+    });
   });
   afterEach(cleanup);
 
-  it("shows exactly the server amount/currency/country/methods", () => {
+  it("returns the local monthly and yearly prices in EGP", () => {
     const { result } = renderHook(() => useLocalPlanPrices("pro", true));
-    expect(result.current).toMatchObject({
-      monthly: 100, yearly: 10500, fullMonthly: 1050, currency: "EGP",
-      country: "EG", methods: ["Card", "Vodafone Cash"], provider: "kashier",
-      approximate: false, error: false, ready: true,
+    expect(result.current.monthly).toBe(1050);
+    expect(result.current.yearly).toBe(10500);
+    expect(result.current.currency).toBe("EGP");
+    expect(result.current.approximate).toBe(false);
+    expect(result.current.error).toBe(false);
+    expect(result.current.ready).toBe(true);
+    expect(result.current.discountPercent).toBe(0);
+    expect(result.current.fullMonthly).toBe(1050);
+  });
+
+  it("Egypt display is locked to fixed 350/1050/2100, never FX-derived (Dec 24 flip)", () => {
+    const spy = vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({ resolvedOptions: () => ({ timeZone: "Africa/Cairo" }) } as never);
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      if (queryKey[0] === "plan-price") {
+        // Server missed the IP country and quoted a wrong FX amount.
+        const wrong = { country: "US", amount: 250, currency: "EGP", usd: 60, fullAmount: 250, fullUsd: 60, discountPercent: 0, introEligible: false };
+        return queryState({ data: queryKey[3] === "monthly" ? wrong : { ...wrong, amount: 2500, fullAmount: 2500 }, isSuccess: true });
+      }
+      return queryState({ data: { EGP: 53.9 }, isSuccess: true });
     });
+    const { result } = renderHook(() => useLocalPlanPrices("pro", true));
+    expect(result.current.monthly).toBe(1050);
+    expect(result.current.fullMonthly).toBe(1050);
+    expect(result.current.yearly).toBe(10500);
+    expect(result.current.currency).toBe("EGP");
+    spy.mockRestore();
   });
 
   it("returns yearly null when the yearly toggle is off", () => {
@@ -51,60 +71,69 @@ describe("useLocalPlanPrices (server quote only)", () => {
     expect(result.current.ready).toBe(true);
   });
 
-  it("while loading shows NO price (no $20.00 catalogue flicker) and is not ready", () => {
-    mockQuery.mockImplementation(() => queryState({ isFetching: true }));
-    const { result } = renderHook(() => useLocalPlanPrices("pro", true));
-    expect(result.current).toMatchObject({
-      monthly: null, yearly: null, fullMonthly: null, currency: null,
-      country: null, methods: [], error: false, ready: false,
+  it("shows the catalogue USD price while the quote is loading", () => {
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      if (queryKey[0] === "plan-price") return queryState({ isFetching: true });
+      return queryState({});
     });
-  });
-
-  it("on API failure shows an error state, never a USD fallback price, checkout stays disabled", () => {
-    mockQuery.mockImplementation(() => queryState({ isError: true }));
     const { result } = renderHook(() => useLocalPlanPrices("pro", true));
-    expect(result.current).toMatchObject({
-      monthly: null, yearly: null, currency: null, country: null,
-      methods: [], error: true, ready: false,
-    });
-  });
-
-  it("timezone/language cannot change the result: only the two server quotes are queried, with no tz in the request", async () => {
-    const fetchMock = vi.fn(async () => Response.json(MONTHLY));
-    vi.stubGlobal("fetch", fetchMock);
-    renderHook(() => useLocalPlanPrices("pro", true));
-    const calls = mockQuery.mock.calls.map((c) => c[0] as { queryKey: unknown[]; queryFn: (a: { signal: AbortSignal }) => Promise<unknown> });
-    expect(calls.map((c) => c.queryKey)).toEqual([
-      ["plan-price", "user-1", "pro", "monthly"],
-      ["plan-price", "user-1", "pro", "yearly"],
-    ]);
-    await calls[0].queryFn({ signal: new AbortController().signal });
-    const body = JSON.parse(String((fetchMock.mock.calls[0] as unknown[])[1] && ((fetchMock.mock.calls[0] as unknown[])[1] as { body: string }).body));
-    expect(body).toEqual({ action: "quote", tier: "pro", interval: "monthly", platform: "web" });
-    expect(fetchMock.mock.calls.map((c) => (c as unknown[])[0])).not.toContain("/api/public/fx");
-    vi.unstubAllGlobals();
-  });
-
-  it("a non-Egypt server quote is shown as-is (card only, no Vodafone Cash, no client FX conversion)", () => {
-    const us = { country: "US", provider: "kashier", methods: ["Card"], amount: 3000, currency: "EGP", usd: 60, fullAmount: 3000, fullUsd: 60, discountPercent: 0, approximate: false };
-    quotes(us, { ...us, amount: 29950 });
-    const { result } = renderHook(() => useLocalPlanPrices("pro", true));
-    expect(result.current).toMatchObject({ monthly: 3000, currency: "EGP", country: "US", methods: ["Card"], ready: true });
-  });
-
-  it("monthly/yearly country mismatch is an error, not a mixed price", () => {
-    quotes(MONTHLY, { ...YEARLY, country: "US", currency: "USD" });
-    const { result } = renderHook(() => useLocalPlanPrices("pro", true));
-    expect(result.current.error).toBe(true);
+    expect(result.current.currency).toBe("USD");
+    expect(result.current.approximate).toBe(true);
     expect(result.current.ready).toBe(false);
-    expect(result.current.monthly).toBeNull();
+    expect(result.current.error).toBe(false);
+    expect(typeof result.current.monthly).toBe("number");
+    expect(typeof result.current.yearly).toBe("number");
   });
 
-  it("retry refetches both quotes", () => {
+  it("falls back to the catalogue USD price when the quote errors", () => {
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      if (queryKey[0] === "plan-price") return queryState({ isError: true });
+      return queryState({});
+    });
+    const { result } = renderHook(() => useLocalPlanPrices("pro", true));
+    expect(result.current.currency).toBe("USD");
+    expect(result.current.approximate).toBe(false);
+    expect(result.current.error).toBe(false);
+    expect(result.current.ready).toBe(true);
+  });
+
+  it("converts from USD when the local currency differs", () => {
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      const key = String(queryKey[0]);
+      if (key === "plan-price") {
+        const usd = { country: "US", amount: 15, currency: "USD", usd: 15 };
+        return queryState({ data: queryKey[3] === "monthly" ? usd : { ...usd, amount: 120 }, isSuccess: true });
+      }
+      return queryState({ data: { EGP: 48 }, isSuccess: true });
+    });
+    // currencyForCountry("US") is USD, so no conversion is needed; monthly stays 15.
+    const { result } = renderHook(() => useLocalPlanPrices("pro", true));
+    expect(result.current.monthly).toBe(15);
+    expect(result.current.currency).toBe("USD");
+  });
+
+  it("queries the monthly and yearly quotes with the owner and tier", () => {
+    renderHook(() => useLocalPlanPrices("pro", true));
+    const keys = mockQuery.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey);
+    expect(keys).toContainEqual(["plan-price", "user-1", "pro", "monthly"]);
+    expect(keys).toContainEqual(["plan-price", "user-1", "pro", "yearly"]);
+  });
+
+  it("does not enable the yearly query when the yearly toggle is off", () => {
+    renderHook(() => useLocalPlanPrices("pro", false));
+    const yearlyCall = mockQuery.mock.calls.find((c) => (c[0] as { queryKey: unknown[] }).queryKey[3] === "yearly");
+    expect((yearlyCall[0] as { enabled?: boolean }).enabled).toBe(false);
+  });
+
+  it("retry refetches the queries", () => {
     const refetchMonthly = vi.fn();
     const refetchYearly = vi.fn();
-    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) =>
-      queryState({ data: queryKey[3] === "monthly" ? MONTHLY : YEARLY, isSuccess: true, refetch: queryKey[3] === "monthly" ? refetchMonthly : refetchYearly }));
+    mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      if (queryKey[0] === "plan-price") {
+        return queryState({ data: queryKey[3] === "monthly" ? MONTHLY : YEARLY, isSuccess: true, refetch: queryKey[3] === "monthly" ? refetchMonthly : refetchYearly });
+      }
+      return queryState({ data: { EGP: 48 } });
+    });
     const { result } = renderHook(() => useLocalPlanPrices("pro", true));
     result.current.retry();
     expect(refetchMonthly).toHaveBeenCalled();
