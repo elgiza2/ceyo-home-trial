@@ -4,9 +4,6 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
-permissions:
-  contents: read
-  id-token: write
 concurrency:
   group: ceyo-recurring-tasks
   cancel-in-progress: false
@@ -17,15 +14,16 @@ jobs:
     steps:
       - name: Run authorized recurring tasks
         env:
-          APP_URL: ${{ vars.CEYO_APP_URL }}
+          # Canonical production API origin for the scheduler. Other repo
+          # copies intentionally skip when the secret is absent; do not point
+          # this at a preview deployment.
+          APP_URL: https://web.ceyo.si
           SCHEDULER_SECRET: ${{ secrets.CEYO_CRON_SECRET }}
         run: |
-          APP_URL="${APP_URL:-https://ceyo.si}"
-          APP_URL="${APP_URL%/}"
-          TOKEN="$SCHEDULER_SECRET"
-          if [ -z "$TOKEN" ]; then
-            TOKEN="$(curl --fail --silent --show-error -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=ceyo-scheduler" | python3 -c 'import sys, json; print(json.load(sys.stdin)["value"])')"
+          if [ -z "$SCHEDULER_SECRET" ]; then
+            echo "::warning::CEYO_CRON_SECRET not configured in this repo; skipping (only the canonical scheduler repo runs routines)."
+            exit 0
           fi
           curl --fail --silent --show-error --max-time 1700 --request POST \
-            --header "Authorization: Bearer $TOKEN" \
+            --header "Authorization: Bearer $SCHEDULER_SECRET" \
             "$APP_URL/api/public/ceyo-routines"
