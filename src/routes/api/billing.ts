@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 const plan = { tier: z.enum(["plus", "pro", "ultra"]), interval: z.enum(["monthly", "yearly"]) };
+// One key per checkout attempt (client-generated, 32 hex): retries of
+// the same attempt reuse the same pending order server-side.
+const idempotencyKey = z.string().regex(/^[0-9a-f]{32}$/).optional();
 // Campaign attribution captured client-side after consent; re-sanitized on
 // the server before it is stored with the order (never trusted as-is).
 const attribution = z.object({
@@ -9,11 +12,16 @@ const attribution = z.object({
   last: z.record(z.string(), z.unknown()),
 }).optional();
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
-  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution }),
-  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution }),
+  z.object({ action: z.literal("quote"), ...plan, platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
+  // expectedAmount/expectedCurrency are the total the checkout sheet
+  // displayed from the server quote. They never price the order (the
+  // server resolver does); they only let the server refuse to charge a
+  // different total than the one shown (FX/step moved between quote
+  // and order) instead of silently charging the new amount.
+  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), idempotencyKey, expectedAmount: z.number().positive().max(10_000_000).optional(), expectedCurrency: z.enum(["EGP", "USD"]).optional(), attribution }),
+  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), idempotencyKey, expectedAmount: z.number().positive().max(10_000_000).optional(), expectedCurrency: z.enum(["EGP", "USD"]).optional(), attribution }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
-  z.object({ action: z.literal("dodo"), ...plan, country: z.string().max(2).default(""), attribution }),
+  z.object({ action: z.literal("dodo"), ...plan, idempotencyKey, attribution }),
   z.object({ action: z.literal("dodo_check"), orderId: z.string().min(5).max(80) }),
   z.object({ action: z.literal("play"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
   z.object({ action: z.literal("play_gift"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
@@ -41,17 +49,21 @@ async function persistOrderAttribution(orderId: string, raw: unknown) {
   } catch { /* attribution must never break payment */ }
 }
 
-function countryOf(request: Request) {
-  // Pricing country must come from a header the platform overwrites, never
-  // from the client: cf-ipcountry is only trustworthy on our Cloudflare zone
-  // (a direct *.vercel.app hit can spoof it and buy Egypt pricing), and the
-  // browser timezone is client-chosen, so it no longer decides price.
+/** IP country from a header the platform overwrites, or null.
+ * Pricing country must never come from the client (timezone, language,
+ * Accept-Language, or a body field are all client-chosen): cf-ipcountry
+ * is only trustworthy on our Cloudflare zone (a direct *.vercel.app hit
+ * can spoof it and buy Egypt pricing). Unknown country is null, NOT a
+ * "US" fallback — the old fallback priced an Egyptian buyer at the
+ * FX-converted USD catalogue (EGP 1,078/3,234/6,468) while their browser
+ * timezone made the UI claim Egypt + Vodafone Cash. Callers fail with a
+ * payments-unavailable error state instead of quoting a wrong price. */
+function countryOf(request: Request): string | null {
   const host = new URL(request.url).hostname.toLowerCase();
   const onCloudflareZone = host === "ceyo.si" || host.endsWith(".ceyo.si");
-  const h = (onCloudflareZone ? request.headers.get("cf-ipcountry") : null)
-    || request.headers.get("x-vercel-ip-country") || "";
-  if (/^[A-Z]{2}$/.test(h) && h !== "XX") return h;
-  return "US";
+  const h = ((onCloudflareZone ? request.headers.get("cf-ipcountry") : null)
+    || request.headers.get("x-vercel-ip-country") || "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(h) && h !== "XX" ? h : null;
 }
 
 /** Signed-in billing: Kashier Direct API (Egypt card/Vodafone Cash in fixed EGP;
@@ -77,9 +89,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, introStepDiscountPercent, INTRO_LADDER_USD } = await import("@/lib/payments/plans");
+          const { resolveServerPrice, INTRO_LADDER_USD } = await import("@/lib/payments/plans");
           const country = countryOf(request);
-          const fullUsd = priceOf(i.tier, i.interval) ?? 0;
+          if (!country) throw new k.PaymentsUnavailable("Pricing country could not be determined");
           const provider = i.gift ? "kashier" : providerFor(country);
           // Intro ladder $1/$2/$6 for the first three paid monthly
           // months (web/Kashier only; Play has its own offer,
@@ -88,25 +100,39 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // never quote a step price that checkout cannot charge.
           const step = !i.gift && provider === "kashier" && i.platform !== "google_play"
             ? await k.subscriptionIntroStep(auth.userId, i.interval) : 0;
-          const introStep = step === 0 ? null : step;
-          const introUsd = introStepUsd(introStep);
-          const introEligible = introStep !== null;
-          const discountPercent = introStepDiscountPercent(fullUsd, introStep);
-          const usd = introLadderPriceUsd(fullUsd, introStep);
-          const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
-          const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const local = { amount: provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          // One resolver for quote and checkout (kashier.server uses the
+          // same plans.ts functions): Egypt regular = fixed EGP table,
+          // intro step = EGP equivalent of $1/$2/$6 at the server rate,
+          // non-Egypt Kashier = USD catalogue converted to EGP (Dodo
+          // paused, disclosed). Client-sent amount/currency/country/tz
+          // are not in the schema and cannot influence this.
+          const needsRate = provider === "kashier" && (step !== 0 || country !== "EG");
+          const price = resolveServerPrice({
+            country, tier: i.tier, interval: i.interval,
+            introStep: step === 0 ? null : step, provider,
+            egpPerUsd: needsRate ? await k.egpRateCached() : null,
+          });
+          if (!price) throw new k.PaymentsUnavailable("Price could not be determined");
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
-          // Egypt-only in both cases.
+          // Egypt-only in both cases. Methods come from the same server
+          // country as the price, so plans copy and the gateway agree.
           const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
-          // introStep/introUsd/ladderUsd are the ladder contract;
-          // introEligible + firstMonthUsd (= current step price) stay
-          // for copy/UI files not yet migrated.
-          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...INTRO_LADDER_USD], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          return Response.json({
+            country, provider, methods,
+            amount: price.amount, currency: price.currency,
+            fullAmount: price.fullAmount, usd: price.usd, fullUsd: price.fullUsd,
+            discountPercent: price.discountPercent,
+            introStep: price.introStep, introUsd: price.introUsd,
+            ladderUsd: [...INTRO_LADDER_USD],
+            introEligible: price.introStep !== null, firstMonthUsd: price.introUsd,
+            approximate: i.platform === "google_play",
+          }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
-          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request));
+          const country = countryOf(request);
+          if (!country) throw new k.PaymentsUnavailable("Pricing country could not be determined");
+          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, country, i.idempotencyKey ?? "", i.expectedAmount !== undefined ? { amount: i.expectedAmount, currency: i.expectedCurrency ?? "EGP" } : undefined);
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -115,8 +141,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // outside Egypt, and the server must not accept it there either
           // (a direct API call bypassed the UI and sent an R2P abroad).
           const country = countryOf(request);
+          if (!country) throw new k.PaymentsUnavailable("Pricing country could not be determined");
           if (country !== "EG") throw new Error("Vodafone Cash is available in Egypt only. Please pay by card.");
-          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country);
+          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country, i.idempotencyKey ?? "", i.expectedAmount !== undefined ? { amount: i.expectedAmount, currency: i.expectedCurrency ?? "EGP" } : undefined);
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -125,7 +152,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const { DODO_ENABLED } = await import("@/lib/payments/regions");
           if (!DODO_ENABLED) throw new k.PaymentsUnavailable("Dodo is paused");
           const { createDodoCheckout } = await import("@/lib/payments/dodo.server");
-          const checkout = await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, i.country.toUpperCase(), origin);
+          const country = countryOf(request);
+          if (!country) throw new k.PaymentsUnavailable("Pricing country could not be determined");
+          const checkout = await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, country, origin);
           await persistOrderAttribution(checkout.orderId, i.attribution);
           return Response.json(checkout);
         }

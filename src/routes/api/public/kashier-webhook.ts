@@ -8,9 +8,15 @@ export const Route = createFileRoute("/api/public/kashier-webhook")({ server: { 
     const { handleKashierWebhook } = await import("@/lib/payments/kashier.server");
     try {
       const result = await handleKashierWebhook(raw, request.headers.get("x-kashier-signature")?.trim() ?? "");
+      if (!result.ok && result.status >= 500) {
+        const { opsAlert } = await import("@/lib/observability/alert.server");
+        opsAlert("kashier-webhook", `settlement failed with HTTP ${result.status}`);
+      }
       return new Response(result.ok ? "ok" : "invalid signature", { status: result.status });
-    } catch {
-      return new Response("error", { status: 400 });
+    } catch (e) {
+      const { opsAlert } = await import("@/lib/observability/alert.server");
+      opsAlert("kashier-webhook", e instanceof SyntaxError ? "malformed webhook body" : "webhook handler crashed");
+      return new Response("error", { status: e instanceof SyntaxError ? 400 : 500 });
     }
   },
 } } });

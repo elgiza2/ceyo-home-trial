@@ -98,6 +98,14 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>,
     // GTM mirror (GTM-NBZ77LRT already loaded in __root.tsx).
     const w = window as unknown as { dataLayer?: Record<string, unknown>[]; clarity?: (...a: unknown[]) => void };
     w.dataLayer?.push({ event: `ceyo_${event}`, ...clean, path });
+    // GA4 canonical names alongside ceyo_* so GA4/Ads conversions configured
+    // on sign_up / begin_checkout / purchase / appsumo_redeem actually fire.
+    const GA4: Record<string, string> = { signup_completed: "sign_up", checkout_started: "begin_checkout", payment_completed: "purchase", appsumo_redeem: "appsumo_redeem" };
+    const ga4 = GA4[String(event)];
+    if (ga4) {
+      const amount = typeof clean.amount === "number" ? clean.amount : typeof clean.value === "number" ? clean.value : undefined;
+      w.dataLayer?.push({ event: ga4, ...(amount !== undefined ? { value: amount } : {}), ...(clean.currency ? { currency: String(clean.currency).toUpperCase() } : {}), ...(clean.plan ? { items: [{ item_id: String(clean.plan), item_name: `Ceyo ${clean.plan}` }] } : {}), ...(ga4 === "purchase" && (clean.payment_id || clean.order_id || insertId) ? { transaction_id: String(clean.payment_id || clean.order_id || insertId) } : {}), path });
+    }
     // Clarity custom tag so heatmaps/recordings can be filtered by funnel step.
     try {
       w.clarity?.("set", "ceyo_event", String(event));
@@ -132,7 +140,9 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>,
 export function trackOnce(event: ObsEvent | string, key: string, props?: Record<string, unknown>) {
   // Do not consume the once-guard while opted out or before the sink is
   // configured, or the funnel event is lost forever.
-  if (typeof window === "undefined" || optedOut() || !token()) return;
+  // GTM/dataLayer needs no Mixpanel token: do not gate the whole event on it
+  // (signup was invisible to GTM when VITE_MIXPANEL_TOKEN was unset).
+  if (typeof window === "undefined" || optedOut()) return;
   try {
     const guard = `ceyo_obs_once_${event}:${key}`;
     if (localStorage.getItem(guard) === "1") return;

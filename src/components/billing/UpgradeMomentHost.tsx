@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { PLAN_PRICES } from "@/lib/payments/plans";
+import { EGYPT_PLAN_PRICES_EGP, INTRO_LADDER_USD, PLAN_PRICES } from "@/lib/payments/plans";
 import { UPGRADE_MOMENT_EVENT, type UpgradeMomentPayload } from "@/lib/upgradeMoment";
 
 export default function UpgradeMomentHost() {
@@ -99,9 +99,11 @@ export default function UpgradeMomentHost() {
             </ul>
 
             <p className="mt-4 text-[13px] text-muted-foreground">
-              Plus is{" "}
-              <span className="font-semibold text-foreground">${price}/month</span>
-              {" "}— free to start, no card.
+              Plus starts at{" "}
+              <span className="font-semibold text-foreground">${INTRO_LADDER_USD[0]} for month one</span>,
+              then ${INTRO_LADDER_USD[1]}, then ${INTRO_LADDER_USD[2]}, then ${price}/month
+              {EGYPT_PLAN_PRICES_EGP.plus.monthly ? <> (in Egypt: the EGP equivalent for the intro months, then EGP {EGYPT_PLAN_PRICES_EGP.plus.monthly}/month)</> : null}
+              {" "}— free to start, no card. Your exact local total is shown before you pay.
             </p>
 
             <div className="mt-5 flex gap-2">

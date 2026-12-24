@@ -29,6 +29,14 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
     try { status = await (await import("@/lib/ceyo/usage.server")).getUsageStatus(db, userId); }
     catch (error) { console.error("[ceyo-chat] usage check failed:", chatDiag(error)); return chatFailure("Something went wrong on my side. Your message is saved; please try again in a moment.", "usage_unavailable"); }
     if (!status.hasAccess) return (await import("@/lib/ceyo/subscribeGate.server")).subscribeGateReply(db, userId, conv, status, input.data.messageId);
+    // Audit 6/8: the daily token quota alone does not stop a bot farm from
+    // burning provider cost in bursts (free = 500k tokens/day). Per-user
+    // burst limit before any provider call; paid plans get more headroom.
+    {
+      const { checkUserRateLimit } = await import("@/lib/api/apiGuard");
+      const rl = await checkUserRateLimit(db, userId, "ceyo-chat", status.isPaid ? 120 : 30, 5 * 60);
+      if (!rl.ok) return new Response(JSON.stringify({ error: "Too many messages. Please slow down and try again shortly." }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(rl.retryAfter) } });
+    }
     const { loadChatTurnContext, buildChatTools, registerChatTurnTask, runGroupChatTurn, finalizeChatTurn, MemoryUnavailableError } = await import("@/lib/ceyo/chatTurn.server");
     let ctx: Awaited<ReturnType<typeof loadChatTurnContext>>;
     try {

@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from "vitest";
+import { alertConfigured, sendOpsAlert } from "./alert.server";
+
+const okFetch = () => vi.fn(async () => new Response("{}", { status: 200 }));
+
+describe("ops alerting", () => {
+  it("is unconfigured without env", async () => {
+    expect(alertConfigured({})).toBe(false);
+    const r = await sendOpsAlert("test-none", "x", {}, okFetch() as never, 1_000_000);
+    expect(r).toEqual({ sent: false, reason: "not_configured" });
+  });
+
+  it("sends to telegram and webhook, then throttles same source", async () => {
+    const f = okFetch();
+    const env = {
+      ALERT_TELEGRAM_BOT_TOKEN: "t",
+      ALERT_TELEGRAM_CHAT_ID: "1",
+      ALERT_WEBHOOK_URL: "https://example.invalid/hook",
+    };
+    const first = await sendOpsAlert("test-both", "down", env, f as never, 2_000_000);
+    expect(first.sent).toBe(true);
+    expect(f).toHaveBeenCalledTimes(2);
+    const second = await sendOpsAlert("test-both", "down again", env, f as never, 2_060_000);
+    expect(second).toEqual({ sent: false, reason: "throttled" });
+    const later = await sendOpsAlert("test-both", "still down", env, f as never, 2_000_000 + 5 * 60 * 1000);
+    expect(later.sent).toBe(true);
+  });
+
+  it("never throws when delivery fails", async () => {
+    const f = vi.fn(async () => { throw new Error("network"); });
+    const r = await sendOpsAlert("test-fail", "x", { ALERT_WEBHOOK_URL: "https://example.invalid" }, f as never, 3_000_000);
+    expect(r.sent).toBe(false);
+  });
+});

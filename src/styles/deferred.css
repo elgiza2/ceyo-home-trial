@@ -3543,22 +3543,24 @@ html[dir="rtl"] .keep-ltr {
    any visual layout. */
 @media (pointer: coarse) {
   :is(button, [role="button"]):is(
-      [class*="h-8"],
-      [class*="h-9"],
-      [class*="size-8"],
-      [class*="size-9"]
+      [class*="h-6"], [class*="h-7"], [class*="h-8"], [class*="h-9"],
+      [class*="size-6"], [class*="size-7"], [class*="size-8"], [class*="size-9"],
+      .cx-msg-more, .cx-circle, .cx-send, .cx-mic, .cx-plus,
+      .cx-choice-input button, .cx-thumb button, .gx-colors button,
+      .ceyo-vault-row > button, .ceyo-rule > button, .cx-wa-trash
     ) {
     position: relative;
   }
   :is(button, [role="button"]):is(
-      [class*="h-8"],
-      [class*="h-9"],
-      [class*="size-8"],
-      [class*="size-9"]
+      [class*="h-6"], [class*="h-7"], [class*="h-8"], [class*="h-9"],
+      [class*="size-6"], [class*="size-7"], [class*="size-8"], [class*="size-9"],
+      .cx-msg-more, .cx-circle, .cx-send, .cx-mic, .cx-plus,
+      .cx-choice-input button, .cx-thumb button, .gx-colors button,
+      .ceyo-vault-row > button, .ceyo-rule > button, .cx-wa-trash
     )::after {
     content: "";
     position: absolute;
-    inset: -6px;
+    inset: -8px;
     border-radius: inherit;
   }
 }

@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { httpsCanonicalUrl } from "./lib/security/httpsRedirect";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -51,12 +52,15 @@ function withSecurityHeaders(response: Response): Response {
   if (!headers.has("strict-transport-security"))
     headers.set("strict-transport-security", "max-age=63072000; includeSubDomains; preload");
   if (!headers.has("x-content-type-options")) headers.set("x-content-type-options", "nosniff");
-  // Clickjacking: frame-ancestors (not X-Frame-Options, which would break
-  // the Lovable editor preview that legitimately frames the app).
+  // Full CSP (security audit 1/4 Part A #3): the previous frame-ancestors-only
+  // policy left script-src unrestricted on the live SSR path, and the fuller
+  // vercel.json policy never reaches browsers on Lovable/Cloudflare hosting.
+  // Keep this string identical to vercel.json. 'unsafe-inline' script/style
+  // stays until inline boot/tracking scripts move to nonces/hashes.
   if (!headers.has("content-security-policy"))
     headers.set(
       "content-security-policy",
-      "frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'",
+      "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://telegram.org https://s.adroll.com https://analytics.tiktok.com https://d8j0ntlcm91z4.cloudfront.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://res.cloudinary.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com https://d8j0ntlcm91z4.cloudfront.net; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.googletagmanager.com https://connect.facebook.net https://graph.facebook.com https://*.clarity.ms https://s.adroll.com https://d.adroll.com https://api.telegram.org https://api.coingecko.com https://api.coinpaprika.com https://api.coinlore.net https://api.binance.com https://analytics.tiktok.com https://open.er-api.com https://*.sentry.io https://*.ingest.sentry.io https://d8j0ntlcm91z4.cloudfront.net https://*.livekit.cloud wss://*.livekit.cloud https://api.mixpanel.com https://api.anam.ai wss://*.anam.ai https://*.dodopayments.com; frame-src 'self' blob: https://checkout.kashier.io https://*.kashier.io https://checkout.dodopayments.com https://*.dodopayments.com https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.kashier.io https://checkout.dodopayments.com",
     );
   if (!headers.has("referrer-policy"))
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
@@ -71,6 +75,11 @@ function withSecurityHeaders(response: Response): Response {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // http -> https / www -> apex in one 308 hop (Part A #4); 308 keeps
+      // method+body. Cloudflare "Always Use HTTPS" is still required for
+      // requests that never reach this entry (cache/origin).
+      const canonical = httpsCanonicalUrl(request);
+      if (canonical) return withSecurityHeaders(Response.redirect(canonical, 308));
       const seo = await import("./lib/seo/hostRouting.server");
       const landing = await seo.landingHostResponse(request);
       if (landing) return withSecurityHeaders(landing);

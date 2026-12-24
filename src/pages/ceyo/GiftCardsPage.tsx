@@ -59,7 +59,7 @@ export default function GiftCardsPage() {
     void (async () => {
       try {
         const { data } = await supabase.auth.getSession();
-        const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier, interval, gift: true, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) });
+        const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier, interval, gift: true }) });
         const q = await res.json().catch(() => null);
         if (live && res.ok && q && Number.isFinite(q.amount) && typeof q.currency === "string") setQuote({ amount: q.amount, currency: q.currency, country: String(q.country || "") });
       } catch { /* keep the catalogue display; checkout re-quotes on the server */ }
@@ -70,8 +70,14 @@ export default function GiftCardsPage() {
   // Web gifts always settle in EGP through Kashier (fixed price in Egypt,
   // converted USD price elsewhere): headline/CTA show the EGP amount the
   // card will actually be charged, never a USD figure implying a USD charge.
-  const shown = !android && quote?.currency === "EGP" ? formatLocalPrice(quote.amount, "EGP", "en") : `$${price}`;
-  const planShown = (id: Tier) => egypt ? formatLocalPrice(egyptPriceOf(id, interval) ?? priceOf(id, interval) ?? 0, "EGP", "en") : `$${priceOf(id, interval)}`;
+  // Web price is the server quote only: no USD catalogue placeholder
+  // while it loads or after it fails (checkout re-quotes and errors
+  // there instead of implying a USD charge). Android keeps the USD
+  // catalogue figure; Google Play confirms the exact price in its sheet.
+  const shown = android ? `$${price}` : quote?.currency === "EGP" ? formatLocalPrice(quote.amount, "EGP", "en") : "…";
+  const planShown = (id: Tier) => android ? `$${priceOf(id, interval)}`
+    : egypt ? formatLocalPrice(egyptPriceOf(id, interval) ?? 0, "EGP", "en")
+    : id === tier ? shown : "…";
   const length = interval === "yearly" ? "year" : "month";
 
   useEffect(() => { loadPaywallFont(); }, []);
@@ -161,7 +167,7 @@ export default function GiftCardsPage() {
               <span>Gift a full year</span>
               <i aria-hidden />
             </button>
-            <button type="button" className="paywall-cta" disabled={buying} onClick={buy}>
+            <button type="button" className="paywall-cta" disabled={buying || (!android && !quote)} onClick={buy}>
               <span>{buying ? "Opening Google Play…" : android ? `Buy with Google Play · $${price}` : `Buy gift card · ${shown}`}</span>
             </button>
           </> : tab === "redeem" ? <>

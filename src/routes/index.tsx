@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { showsLanding, surfaceFor } from "@/config/domains";
-import { DevelopersPage } from "./developers";
-import { StartupsPage } from "./startups";
+const DevelopersPage = lazy(() => import("./developers").then((m) => ({ default: m.DevelopersPage })));
+const StartupsPage = lazy(() => import("./startups").then((m) => ({ default: m.StartupsPage })));
 
 // Landing domains (ceyo.si, ceyo.app) show the landing page; every other host
 // is the Ceyo app. Both are lazy so the landing never downloads the app boot.
@@ -18,9 +18,49 @@ const CeyoLanding = lazy(() => landingModule ?? import("@/components/landing/Cey
 
 function Home() {
   const landing = isLanding;
-  if (isApi) return <DevelopersPage />;
-  if (isStartups) return <StartupsPage />;
+  if (isApi) return <Suspense fallback={<BootSkeleton />}><DevelopersPage /></Suspense>;
+  if (isStartups) return <Suspense fallback={<BootSkeleton />}><StartupsPage /></Suspense>;
   return <Suspense fallback={<BootSkeleton />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
+}
+
+/**
+ * Server-rendered home content (h1 + copy + links) so "/" is never an empty
+ * app shell for crawlers or first paint, whichever host the proxy presents.
+ * The landing host normally gets the full landing HTML from
+ * hostRouting.server.ts; this is the belt-and-braces copy for every other
+ * path to "/" (web/app duplicates canonicalise to https://ceyo.si/).
+ * ClientOnly swaps it for the real landing/app after mount, same pattern as
+ * the legal/company pages — no hydration mismatch, no design change.
+ */
+function StaticHomeSeo() {
+  return (
+    <main style={{ minHeight: "100dvh", background: "#000000", color: "#fff", padding: "48px 24px", fontFamily: "system-ui, sans-serif" }}>
+      <h1>Ceyo — Personal AI Bots That Do Whole Projects</h1>
+      <p>
+        Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
+        browse and finish whole projects, with app connections you approve and voice in the app.
+        Free to start, no card.
+      </p>
+      <p>
+        Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the
+        regular price from month four: Plus $20, Pro $60, Ultra $120 a month. In Egypt, plans
+        are EGP 350/1,050/2,100 a month for Plus/Pro/Ultra from month four, with the intro months charged at the EGP equivalent. Cancel anytime.
+      </p>
+      <nav aria-label="Ceyo">
+        <a href="/pricing">Pricing</a>{" · "}
+        <a href="/docs">Docs</a>{" · "}
+        <a href="/en">English</a>{" · "}
+        <a href="/ar">العربية</a>{" · "}
+        <a href="/about">About</a>{" · "}
+        <a href="/refund">Refund policy</a>
+      </nav>
+    </main>
+  );
+}
+
+function HomeRoute() {
+  const page = <StaticHomeSeo />;
+  return <ClientOnly fallback={page}><Home /></ClientOnly>;
 }
 
 /** B5: a branded skeleton instead of a black screen while the app or landing chunk loads. */
@@ -40,15 +80,14 @@ function BootSkeleton() {
 }
 
 export const Route = createFileRoute("/")({
-  ssr: false,
-  component: Home,
+  component: HomeRoute,
   head: () => ({
     meta: [
       { title: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
         name: "description",
         content:
-          "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams, app connections you approve and voice in the app. Free to start, no card; plans start at $20/month.",
+          "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams, app connections you approve and voice in the app. Free to start, no card; monthly plans are $1 for month one, then $2, $6 and the regular price from month four.",
       },
       { property: "og:title", content: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
@@ -57,6 +96,7 @@ export const Route = createFileRoute("/")({
           "Build a specialist team for complete projects with Ceyo. Explore its cloud workspace, app connections you approve, voice in the app and paid plans.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://ceyo.si/" },
       { property: "og:image", content: "https://ceyo.si/og-image.jpg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -68,6 +108,12 @@ export const Route = createFileRoute("/")({
         content:
           "Build a specialist team for complete projects with Ceyo. Explore its cloud workspace, app connections you approve, voice in the app and paid plans.",
       },
+    ],
+    links: [
+      { rel: "canonical", href: "https://ceyo.si/" },
+      { rel: "alternate", hrefLang: "en", href: "https://ceyo.si/en" },
+      { rel: "alternate", hrefLang: "ar", href: "https://ceyo.si/ar" },
+      { rel: "alternate", hrefLang: "x-default", href: "https://ceyo.si/" },
     ],
   }),
 });

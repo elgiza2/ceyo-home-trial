@@ -18,7 +18,7 @@ const withRef = (host: string, url: string) => {
   return code ? `${url}${url.includes("?") ? "&" : "?"}ref=${code}` : url;
 };
 
-const PUBLIC_PATHS = /^\/(contest|terms|privacy|subscription-terms|about|research|advisors|news|contact|cookies|security|delete-account|docs|pricing|compare|countries|guides|sitemap\.xml|llms\.txt|llms-full\.txt|robots\.txt|en|ar|es|fr|de|pt|ru|tr|hi|zh)(\/|$)/;
+const PUBLIC_PATHS = /^\/(contest|terms|privacy|subscription-terms|refund|refund-policy|about|research|advisors|news|contact|cookies|security|delete-account|docs|pricing|compare|countries|guides|sitemap\.xml|llms\.txt|llms-full\.txt|robots\.txt|en|ar|es|fr|de|pt|ru|tr|hi|zh)(\/|$)/;
 
 export const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 
@@ -132,6 +132,23 @@ export function canonicalOrigin(host: string, requestOrigin: string): string {
 /** True for paths that belong to the public website (crawlable on every host). */
 export function isPublicPath(path: string): boolean {
   return path === "/" || PUBLIC_PATHS.test(path);
+}
+
+/** App screens that legitimately exist behind the SPA catch-all
+ *  (src/routes-app/AppRoutes.tsx). Anything else on a landing host is a
+ *  real 404 — without this, /this-page-should-404-xyz returned HTTP 200
+ *  with an empty app shell (soft 404, Dec 24 2026 audit). Keep in sync
+ *  with AppRoutes.tsx when adding a top-level app route. Union of the
+ *  QA fixes-main list and the SEO hostRouting inline list (merge Dec 24). */
+const APP_PATHS = /^\/(index|computer|welcome|landing|onboarding|auth|login|signin|sign-in|signup|sign-up|register|oauth|reset-password|invite|settings|agents|agent|bots|groups|people|wallet|referrals|referral|appsumo|redeem|link|chat|library|g|preview|document|documents|slides|research\/preview|billing|contest|v1|profile|search|notifications|routines|tasks|voice|call|gift-cards|developers|startups|api)(\/|$)/;
+
+export function isKnownAppPath(path: string): boolean {
+  return APP_PATHS.test(path);
+}
+
+/** Public page or known app screen. Unknown paths must 404, not shell. */
+export function isKnownPath(path: string): boolean {
+  return isPublicPath(path) || isKnownAppPath(path);
 }
 
 /** Canonical Vercel production alias. The Cloudflare Worker proxy in front of

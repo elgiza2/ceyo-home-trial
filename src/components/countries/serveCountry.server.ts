@@ -5,6 +5,7 @@ import { LANG_NAMES, PAGE_LANGS } from "@/components/landing/localePages";
 import { COUNTRY_PAGES } from "./list";
 import { isIndexableCountry } from "./indexable";
 import { type CountryData, type Ctx, cleanCountryData, esc, pageHead, scriptFont } from "./shared";
+import { withMarketingTags } from "@/lib/analytics/marketingTags";
 import { halden } from "./designs/halden";
 import { orvante } from "./designs/orvante";
 import { evolve } from "./designs/evolve";
@@ -54,7 +55,7 @@ export async function countryPageResponse(request: Request, slug: string): Promi
     script: font.stack,
     links: footerLinks(d.code, (k, f) => d.ui?.[k] || f),
   };
-  const html = DESIGNS[designIndex(d.code)](ctx);
+  const html = withMarketingTags(DESIGNS[designIndex(d.code)](ctx));
   // Non-market country pages: noindex in the head (pageHead) and in the
   // header, so the signal holds even if a crawler skips the meta tag.
   const headers: Record<string, string> = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" };
@@ -72,5 +73,5 @@ export function countriesIndexResponse(request: Request): Response {
   const t = "Ceyo around the world — personal AI agents in every country";
   const desc = `Ceyo pages for ${markets.length} countries, each written in the local language: personal AI agents with a cloud workspace for each conversation and task, a browser and a Telegram bot.`;
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${origin}/countries"><meta property="og:type" content="website"><meta property="og:site_name" content="Ceyo"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${origin}/countries"><meta property="og:image" content="${origin}/og-image.jpg"><meta property="og:image:alt" content="Ceyo — your personal AI bots"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${origin}/og-image.jpg"><meta name="twitter:image:alt" content="Ceyo — your personal AI bots"><link rel="icon" href="/favicon.ico?v=ceyo-official-2" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/png" sizes="192x192" href="/app-icon-192.png?v=ceyo-official-2"><link rel="apple-touch-icon" sizes="180x180" href="/app-icon-180.png?v=ceyo-official-2"><style>body{margin:0;font-family:system-ui,"Noto Sans",sans-serif;background:#0d0e10;color:#eee}main{max-width:1180px;margin:0 auto;padding:80px 24px}h1{font-size:clamp(32px,5vw,64px);letter-spacing:-.04em;margin:0 0 12px;font-weight:600}p{color:#9a9ca3;max-width:60ch;line-height:1.6}ul{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;background:#17181c;color:inherit;text-decoration:none;transition:background .2s}a:hover{background:#22242a}span{font-size:12px;color:#8a8c93}</style></head><body><main><a href="/" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 0;background:none">← Ceyo</a><h1>Ceyo around the world</h1><p>${esc(desc)}</p><p>Ceyo works the same way in every country: personal bots with a cloud workspace for each conversation and task, a browser, Telegram and voice in the app, and routines that repeat tasks while you sleep. Pick your country to read the page in your own language, with local examples of what the bots can do for you there.</p><ul>${items}</ul></main></body></html>`;
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+  return new Response(withMarketingTags(html), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
 }

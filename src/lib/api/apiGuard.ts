@@ -30,6 +30,8 @@ const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
   "dev-agent": { limit: 20, windowMs: 15 * 60 * 1000 },
   mcp: { limit: 240, windowMs: 5 * 60 * 1000 },
   transcribe: { limit: 60, windowMs: 5 * 60 * 1000 },
+  // Chat burst ceiling (audit 6/8); the route passes a tighter free limit.
+  "ceyo-chat": { limit: 120, windowMs: 5 * 60 * 1000 },
   "render-pdf": { limit: 30, windowMs: 5 * 60 * 1000 },
   default: { limit: 180, windowMs: 5 * 60 * 1000 },
 };
@@ -37,8 +39,8 @@ const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
-function localRateLimit(endpoint: string, key: string): { ok: boolean; retryAfter: number } {
-  const rule = RATE_LIMITS[endpoint] ?? RATE_LIMITS.default;
+function localRateLimit(endpoint: string, key: string, override?: { limit: number; windowMs: number }): { ok: boolean; retryAfter: number } {
+  const rule = override ?? RATE_LIMITS[endpoint] ?? RATE_LIMITS.default;
   const now = Date.now();
   const id = `${endpoint}:${key}`;
   const bucket = buckets.get(id);
@@ -177,4 +179,30 @@ export async function guardNodeRequest(
     else if (Array.isArray(value)) headers.set(key, value.join(","));
   }
   return guardApiRequest(new Request("http://localhost/api", { headers }), endpoint);
+}
+
+/**
+ * Per-user burst limit for routes that authenticate themselves (ceyo-chat).
+ * Uses the durable check_api_rate_limit RPC on the caller's user-scoped
+ * client; falls back to the in-memory bucket if the RPC is missing/down so
+ * protection never fully disappears. Never throws.
+ */
+export async function checkUserRateLimit(
+  db: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> },
+  userId: string,
+  endpoint: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<{ ok: boolean; retryAfter: number }> {
+  try {
+    const { data, error } = await db.rpc("check_api_rate_limit", {
+      _endpoint: endpoint,
+      _request_limit: limit,
+      _window_seconds: windowSeconds,
+    });
+    if (!error && Array.isArray(data) && data[0]) {
+      return { ok: data[0].allowed === true, retryAfter: Number(data[0].retry_after ?? 0) };
+    }
+  } catch { /* fall through to local bucket */ }
+  return localRateLimit(endpoint, userId, { limit, windowMs: windowSeconds * 1000 });
 }

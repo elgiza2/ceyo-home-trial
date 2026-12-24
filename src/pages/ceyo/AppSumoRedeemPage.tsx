@@ -1,18 +1,71 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { isGiftCode, normalizeGiftCode, redeemGiftCard } from "@/lib/payments/giftCards";
+import { trackOnce } from "@/lib/observability/client";
+import { OBS_EVENTS } from "@/lib/observability/events";
 
 /**
  * Public AppSumo redemption page (AppSumo codes flow).
  * AppSumo requires a page on our site where a buyer creates an account
  * (name, email, password) and enters their unique code — no card, no
- * phone. Before this page existed the only redeem UI sat behind sign-in
- * at /settings/gift-cards, so AppSumo's review hit
- * "can't connect to our partner's site".
- * Codes are the existing CEYO-XXXXX-XXXXX gift codes; redeem_gift_card
- * grants/extends the plan atomically and once.
+ * phone. Codes are the existing CEYO-XXXXX-XXXXX gift codes;
+ * redeem_gift_card grants/extends the plan atomically and once.
+ *
+ * Session handling (audit Dec 24, 2026): an already signed-in buyer is
+ * never asked for email/password again — the page shows the signed-in
+ * account and redeems to it after one explicit click, so a code link
+ * opened on a shared browser cannot silently land on someone else's
+ * account. The pending code kept across email confirmation lives in
+ * localStorage (sessionStorage does not survive the new tab an email
+ * link opens), is bound to the email that signed up, expires after
+ * 7 days, auto-redeems only when the returning session's email matches,
+ * and is cleared on success. A pending code for a different email is
+ * never auto-redeemed; it is offered for discard instead.
  */
 const PENDING_KEY = "ceyo:appsumo-pending-code";
+const PENDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+type Pending = { code: string; email: string; expiresAt: number };
+
+function readPending(): Pending | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<Pending>;
+      if (typeof parsed.code === "string" && isGiftCode(parsed.code)
+        && typeof parsed.email === "string" && parsed.email
+        && typeof parsed.expiresAt === "number" && parsed.expiresAt > Date.now()) {
+        return { code: normalizeGiftCode(parsed.code), email: parsed.email.toLowerCase(), expiresAt: parsed.expiresAt };
+      }
+      localStorage.removeItem(PENDING_KEY); // expired or malformed
+    }
+    // Legacy builds kept a bare code in sessionStorage with no account
+    // binding: never auto-redeem it (shared-browser leak), just drop it.
+    sessionStorage.removeItem(PENDING_KEY);
+  } catch { /* private mode */ }
+  return null;
+}
+
+function savePending(code: string, email: string) {
+  try {
+    const pending: Pending = { code: normalizeGiftCode(code), email: email.trim().toLowerCase(), expiresAt: Date.now() + PENDING_TTL_MS };
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+  } catch { /* private mode: the buyer can re-enter the code */ }
+}
+
+function clearPending() {
+  try { localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
+  try { sessionStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
+}
+
+function friendlyError(e: unknown): string {
+  const message = e instanceof Error ? e.message : "";
+  if (/already redeemed by this account/i.test(message)) return "This code was already redeemed on this account — your plan already includes it.";
+  if (/invalid, unpaid, or already redeemed/i.test(message)) return "This code is not valid, or it was already redeemed. Check the code from your AppSumo purchase and try again.";
+  if (/expired|revoked/i.test(message)) return "This code has expired or was revoked. Contact hello@ceyo.si with your AppSumo receipt.";
+  if (/too many|rate|limit reached for this month/i.test(message)) return "Too many redemption attempts. Wait a few minutes and try again, or contact hello@ceyo.si.";
+  return message || "This code could not be redeemed";
+}
 
 export default function AppSumoRedeemPage() {
   const [mode, setMode] = useState<"signup" | "signin">("signup");
@@ -24,46 +77,81 @@ export default function AppSumoRedeemPage() {
       ? normalizeGiftCode(new URLSearchParams(window.location.search).get("code") || "")
       : "",
   );
+  // undefined = still checking, null = signed out, string = signed-in email.
+  const [sessionEmail, setSessionEmail] = useState<string | null | undefined>(undefined);
+  const [pendingMismatch, setPendingMismatch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const redeeming = useRef(false);
+  const autoTried = useRef(false);
 
   const redeem = async (value: string) => {
-    const result = await redeemGiftCard(value);
-    try { sessionStorage.removeItem(PENDING_KEY); } catch { /* private mode */ }
-    setStatus(
-      `Your Ceyo ${result.plan} plan is active until ${new Date(result.current_period_end).toLocaleDateString()}. Open Ceyo and start your first bot.`,
-    );
+    if (redeeming.current) return; // double effect / double click guard
+    redeeming.current = true;
+    try {
+      const result = await redeemGiftCard(value);
+      trackOnce(OBS_EVENTS.appsumoRedeem, result.plan, { plan: result.plan });
+      clearPending();
+      setPendingMismatch(false);
+      setStatus(
+        `Your Ceyo ${result.plan} plan is active until ${new Date(result.current_period_end).toLocaleDateString()}. Open Ceyo and start your first bot.`,
+      );
+    } finally {
+      redeeming.current = false;
+    }
   };
 
-  // Returning from the email-confirmation link with a pending code:
-  // finish the redemption automatically once a session exists.
+  // Resolve the existing session first: a signed-in buyer redeems to
+  // that account without re-entering credentials. A pending code from
+  // email confirmation auto-redeems only for the same email.
   useEffect(() => {
     let alive = true;
     (async () => {
-      let pending = "";
-      try { pending = sessionStorage.getItem(PENDING_KEY) || ""; } catch { /* ignore */ }
-      if (!pending || !isGiftCode(pending)) return;
       const { data } = await supabase.auth.getSession();
-      if (!alive || !data.session) return;
+      if (!alive) return;
+      const signedInEmail = data.session?.user?.email?.toLowerCase() ?? null;
+      setSessionEmail(signedInEmail);
+      const pending = readPending();
+      if (!pending) return;
+      if (!signedInEmail) {
+        setCode((current) => current || pending.code);
+        setEmail((current) => current || pending.email);
+        return;
+      }
+      if (pending.email !== signedInEmail) {
+        setPendingMismatch(true);
+        return;
+      }
+      if (autoTried.current) return;
+      autoTried.current = true;
+      setCode(pending.code);
       setBusy(true);
-      try { await redeem(pending); }
-      catch (e) { if (alive) setError(e instanceof Error ? e.message : "This code could not be redeemed"); }
+      try { await redeem(pending.code); }
+      catch (e) { if (alive) setError(friendlyError(e)); }
       finally { if (alive) setBusy(false); }
     })();
-    return () => { alive = false; };
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (alive) setSessionEmail(session?.user?.email?.toLowerCase() ?? null);
+    });
+    return () => { alive = false; listener?.subscription?.unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || redeeming.current) return;
     setError(""); setStatus("");
     if (!isGiftCode(code)) { setError("Enter a valid AppSumo code like CEYO-ABCDE-23456"); return; }
+    if (!sessionEmail && mode === "signup" && !name.trim()) { setError("Enter your name"); return; }
     setBusy(true);
     try {
       const { data: existing } = await supabase.auth.getSession();
       if (!existing.session) {
+        // Bind the pending code to this email before auth starts, so it
+        // survives email confirmation in a new tab — and only ever
+        // auto-redeems to this same account.
+        savePending(code, email);
         if (mode === "signup") {
           const { data, error: signUpError } = await supabase.auth.signUp({
             email: email.trim(),
@@ -75,8 +163,6 @@ export default function AppSumoRedeemPage() {
           });
           if (signUpError) throw signUpError;
           if (!data.session) {
-            // Email confirmation required: keep the code and finish on return.
-            try { sessionStorage.setItem(PENDING_KEY, normalizeGiftCode(code)); } catch { /* ignore */ }
             setStatus("Account created. Confirm your email from the message we sent, then this page will activate your code automatically.");
             return;
           }
@@ -90,10 +176,17 @@ export default function AppSumoRedeemPage() {
       }
       await redeem(code);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "This code could not be redeemed");
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
+  };
+
+  const signOut = async () => {
+    setError(""); setStatus("");
+    await supabase.auth.signOut().catch(() => {});
+    setSessionEmail(null);
+    setPendingMismatch(false);
   };
 
   const field = {
@@ -101,6 +194,7 @@ export default function AppSumoRedeemPage() {
     padding: "0 16px", fontSize: 16, fontFamily: "inherit", boxSizing: "border-box" as const,
     background: "#fff", color: "#14202E",
   };
+  const signedIn = typeof sessionEmail === "string";
 
   return (
     <main style={{
@@ -113,36 +207,64 @@ export default function AppSumoRedeemPage() {
         Redeem your AppSumo code for Ceyo
       </h1>
       <p style={{ color: "rgba(20,32,46,.66)", fontSize: 15, lineHeight: 1.55, textAlign: "center", margin: "10px 0 0", maxWidth: 440 }}>
-        Create your Ceyo account and enter the code from your AppSumo purchase.
-        No card and no phone number needed.
+        {signedIn
+          ? "You are already signed in. Enter the code from your AppSumo purchase and it activates on this account."
+          : "Create your Ceyo account and enter the code from your AppSumo purchase. No card and no phone number needed."}
       </p>
 
       <form onSubmit={submit} style={{ width: "100%", maxWidth: 420, marginTop: 28, display: "grid", gap: 12 }}>
-        {mode === "signup" && (
-          <input aria-label="Name" placeholder="Name" autoComplete="name" required
-            value={name} onChange={(e) => setName(e.target.value)} style={field} />
+        {signedIn ? (
+          <p role="status" style={{ margin: 0, fontSize: 15, textAlign: "center" }}>
+            Signed in as <strong>{sessionEmail}</strong>
+          </p>
+        ) : (
+          <>
+            {mode === "signup" && (
+              <input aria-label="Name" placeholder="Name" autoComplete="name" required maxLength={80} disabled={busy}
+                value={name} onChange={(e) => setName(e.target.value)} style={field} />
+            )}
+            <input aria-label="Email" placeholder="Email" type="email" autoComplete="email" required maxLength={254} disabled={busy}
+              value={email} onChange={(e) => setEmail(e.target.value)} style={field} />
+            <input aria-label="Password" placeholder="Password" type="password" required maxLength={128} disabled={busy}
+              minLength={mode === "signup" ? 8 : undefined}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              value={password} onChange={(e) => setPassword(e.target.value)} style={field} />
+          </>
         )}
-        <input aria-label="Email" placeholder="Email" type="email" autoComplete="email" required
-          value={email} onChange={(e) => setEmail(e.target.value)} style={field} />
-        <input aria-label="Password" placeholder="Password" type="password" required minLength={8}
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          value={password} onChange={(e) => setPassword(e.target.value)} style={field} />
-        <input aria-label="AppSumo code" placeholder="AppSumo code (CEYO-XXXXX-XXXXX)" required
+        <input aria-label="AppSumo code" placeholder="AppSumo code (CEYO-XXXXX-XXXXX)" required maxLength={32} disabled={busy}
           autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} style={field} />
+        {pendingMismatch && (
+          <p role="alert" style={{ color: "#8C1D18", fontWeight: 600, margin: 0 }}>
+            A code is waiting for a different account on this browser, so it was not redeemed here.{" "}
+            <button type="button" onClick={() => { clearPending(); setPendingMismatch(false); }}
+              style={{ border: 0, background: "none", color: "#8C1D18", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: 15, padding: 0 }}>
+              Discard it
+            </button>
+          </p>
+        )}
         {error && <p role="alert" style={{ color: "#8C1D18", fontWeight: 600, margin: 0 }}>{error}</p>}
         {status && <p role="status" style={{ color: "#14632F", fontWeight: 600, margin: 0 }}>{status}</p>}
-        <button type="submit" disabled={busy} style={{
+        <button type="submit" disabled={busy || sessionEmail === undefined} style={{
           width: "100%", height: 56, border: 0, borderRadius: 999, cursor: "pointer",
           background: "#14202E", color: "#fff", fontSize: 16, fontWeight: 600, fontFamily: "inherit",
         }}>
-          {busy ? "Activating…" : mode === "signup" ? "Create account and redeem" : "Sign in and redeem"}
+          {busy ? "Activating…" : signedIn ? "Redeem code" : mode === "signup" ? "Create account and redeem" : "Sign in and redeem"}
         </button>
-        <button type="button" onClick={() => setMode(mode === "signup" ? "signin" : "signup")} style={{
-          width: "100%", height: 44, border: 0, background: "none", color: "#14202E",
-          fontSize: 15, fontWeight: 500, cursor: "pointer", fontFamily: "inherit",
-        }}>
-          {mode === "signup" ? "Already have a Ceyo account? Sign in" : "New to Ceyo? Create an account"}
-        </button>
+        {signedIn ? (
+          <button type="button" onClick={() => void signOut()} disabled={busy} style={{
+            width: "100%", height: 44, border: 0, background: "none", color: "#14202E",
+            fontSize: 15, fontWeight: 500, cursor: "pointer", fontFamily: "inherit",
+          }}>
+            Use a different account
+          </button>
+        ) : (
+          <button type="button" onClick={() => setMode(mode === "signup" ? "signin" : "signup")} disabled={busy} style={{
+            width: "100%", height: 44, border: 0, background: "none", color: "#14202E",
+            fontSize: 15, fontWeight: 500, cursor: "pointer", fontFamily: "inherit",
+          }}>
+            {mode === "signup" ? "Already have a Ceyo account? Sign in" : "New to Ceyo? Create an account"}
+          </button>
+        )}
       </form>
       <p style={{ color: "rgba(20,32,46,.58)", fontSize: 12.5, textAlign: "center", marginTop: 18, maxWidth: 440 }}>
         Each code works once and activates the plan from your AppSumo deal.

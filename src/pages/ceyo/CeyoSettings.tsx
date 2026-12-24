@@ -251,6 +251,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Privacy Policy" onClick={() => nav("/privacy")} right={<Ext />} />
         <Row label="Terms of Service" onClick={() => nav("/terms")} right={<Ext />} />
         <Row label="Subscription Terms" onClick={() => nav("/subscription-terms")} right={<Ext />} />
+        <Row label={ar ? "سياسة الاسترجاع" : "Refund Policy"} onClick={() => nav("/refund")} right={<Ext />} />
         <Row label="Cookies & Local Storage" onClick={() => nav("/cookies")} right={<Ext />} />
         {!(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid) && <Row label={ar ? "إعدادات الكوكيز" : "Cookie Settings"} sub={ar ? "قبول أو رفض كوكيز التحليلات والإعلانات" : "Accept or reject analytics and advertising cookies"} onClick={() => window.dispatchEvent(new Event("ceyo:open-cookie-settings"))} />}
         <Row label="Security" onClick={() => nav("/security")} right={<Ext />} />
@@ -470,11 +471,16 @@ function Plans({ nav }: { nav: Nav }) {
   const web = !isPlayApp() && !(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid);
   const cardBilling = useCardBilling();
   const autoCharge = web && cardBilling.data && (cardBilling.data.status === "active" || cardBilling.data.status === "charging") ? cardBilling.data : null;
+  const [cancellingAutoCharge, setCancellingAutoCharge] = useState(false);
   const cancelAutoCharge = async () => {
-    const { error } = await supabase.rpc("cancel_my_card_billing");
-    if (error) { toast.error("Could not cancel. Please try again."); return; }
-    toast.success("Automatic charge cancelled");
-    void queryClient.invalidateQueries({ queryKey: ["card-billing"] });
+    if (cancellingAutoCharge) return;
+    setCancellingAutoCharge(true);
+    try {
+      const { error } = await supabase.rpc("cancel_my_card_billing");
+      if (error) { toast.error("Could not cancel. Please try again."); return; }
+      toast.success("Automatic charge cancelled");
+      void queryClient.invalidateQueries({ queryKey: ["card-billing"] });
+    } finally { setCancellingAutoCharge(false); }
   };
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
@@ -564,30 +570,38 @@ function Plans({ nav }: { nav: Nav }) {
             </span>
           </div>
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
+          {introStep && <p className="paywall-fine" role="note" dir="auto">{ar
+            ? `سلّم تعريفي: أول شهر $${ladderUsd[0]}، تاني شهر $${ladderUsd[1]}، تالت شهر $${ladderUsd[2]}، وبعدها ${regularMonthly}/شهر من الشهر الرابع. انت دلوقتي في الشهر ${introStep} وبتدفع ${shownPrice} النهارده${localPrices.country === "EG" ? ` (معادل $${introUsd} بالجنيه)` : ""}.`
+            : `Intro ladder: month one $${ladderUsd[0]}, month two $${ladderUsd[1]}, month three $${ladderUsd[2]}, then ${regularMonthly}/month from month four. You are on month ${introStep} and pay ${shownPrice} today${localPrices.country === "EG" ? ` (the EGP equivalent of $${introUsd})` : ""}.`}</p>}
           <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
           <button type="button" role="switch" aria-checked={wantYearly} className="paywall-yearly" onClick={() => setWantYearly((v) => !v)}>
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" disabled={current || !localPrices.ready} onClick={() => setPaying(true)}>
+          <button type="button" className="paywall-cta" disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
             <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
         <footer className="paywall-foot">
+          {!localPrices.ready && !localPrices.error && <p className="paywall-fine" role="status">{ar ? "بنحمّل السعر…" : "Loading price…"}</p>}
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           <p className="paywall-fine" dir="auto">
-            {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
+            {introStep
+              ? (ar ? `${shownPrice} النهارده (الشهر ${introStep} من السلّم)، وبعدها ${regularMonthly}/شهر من الشهر الرابع. الغِ في أي وقت.` : `${shownPrice} today (month ${introStep} of the ladder), then ${regularMonthly}/month from month four. Cancel anytime.`)
+              : (ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`)}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
           </p>
-          {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
+          {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           {localPrices.methods?.length > 0 && <p className="paywall-fine">{ar ? `طرق الدفع عندك: ${localPrices.methods.map((m) => m === "Card" ? "بطاقة" : m === "Vodafone Cash" ? "فودافون كاش" : m).join(" · ")}` : `Your payment methods: ${localPrices.methods.join(" · ")}`}</p>}
           {web && localPrices.provider === "kashier" && localPrices.country && localPrices.country !== "EG" && <p className="paywall-fine">{ar ? "الدفع بالبطاقة وبيتخصم بالجنيه المصري (EGP) عن طريق Kashier؛ المبلغ النهائي بيظهر وقت الدفع." : "Card payment is charged in Egyptian pounds (EGP) through Kashier; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
             <a href="/terms">{ar ? "الشروط" : "Terms"}</a><span aria-hidden>·</span>
-            <a href="/subscription-terms">{ar ? "شروط الاشتراك" : "Subscription terms"}</a>
+            <a href="/subscription-terms">{ar ? "شروط الاشتراك" : "Subscription terms"}</a><span aria-hidden>·</span>
+            <a href="/refund">{ar ? "الاسترجاع" : "Refunds"}</a><span aria-hidden>·</span>
+            <a href="/contact">{ar ? "تواصل معانا" : "Contact"}</a>
           </nav>
         </footer>
       </div>
@@ -1312,16 +1326,26 @@ function Subscription({ nav }: { nav: Nav }) {
   const [sub, setSub] = useState<{ provider: string | null; currentPeriodEnd: string | null }>({ provider: null, currentPeriodEnd: null });
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelState, setCancelState] = useState<string | null>(null);
-  useEffect(() => { void supabase.from("subscriptions").select("provider,current_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setSub({ provider: data?.provider || null, currentPeriodEnd: data?.current_period_end || null })); }, []);
+  useEffect(() => { void supabase.from("subscriptions").select("provider,current_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setSub({ provider: data?.provider || null, currentPeriodEnd: data?.current_period_end || null })).catch(() => {}); }, []);
   // A recorded cancel-at-period-end must survive reload (it used to live
   // only in component state, so the page offered Cancel again). The
   // column ships in docs/sql/20261222-attribution-and-cancel.sql; until
   // applied this read errors and is ignored.
   useEffect(() => { void (supabase as any).from("subscriptions").select("cancel_at_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data, error }: any) => { if (!error && data?.cancel_at_period_end === true) setCancelState("cancelled_at_period_end"); }).catch(() => {}); }, []);
-  const play = sub.provider === "google_play";
+  // Google Play copy only inside the Play app itself. On the web the
+  // site is not sold through Google Play, so a stale/legacy
+  // provider="google_play" row must not send web users to Play to
+  // manage/cancel — they get the web billing/cancel path below.
+  const play = sub.provider === "google_play" && isPlayApp();
   const openBilling = () => window.open(PLAY_BILLING, "_blank", "noopener");
   const periodEnd = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString(ar ? "ar" : undefined) : null;
+  const cancelGuardRef = useRef(false);
   const cancelSubscription = async () => {
+    // Guard before the confirm dialog: a double tap otherwise opens a
+    // second dialog (orphaning the first promise) and can double-submit.
+    if (cancelGuardRef.current) return;
+    cancelGuardRef.current = true;
+    try {
     const ok = await askConfirm({
       title: ar ? "إلغاء الاشتراك؟" : "Cancel your subscription?",
       body: ar
@@ -1345,6 +1369,7 @@ function Subscription({ nav }: { nav: Nav }) {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not cancel. Please try again.");
     } finally { setCancelBusy(false); }
+    } finally { cancelGuardRef.current = false; }
   };
   const cancelled = cancelState === "cancelled_at_period_end" || cancelState === "auto_charge_cancelled_unrecorded";
   return (
@@ -1502,11 +1527,20 @@ function FreeSubscription({ nav }: { nav: Nav }) {
     if (navigator.share) { try { await navigator.share({ title: "Ceyo", text, url: link }); } catch { /* dismissed */ } }
     else void copy();
   };
+  const [claiming, setClaiming] = useState(false);
+  // Synchronous twin: state alone lets a same-tick double tap claim twice.
+  const claimGuardRef = useRef(false);
   const claim = async () => {
-    const { data, error } = await supabase.rpc("claim_free_referral_month");
-    if (error) { toast.error(ar ? "تعذّر التفعيل، حاول تاني" : "Could not claim, try again"); return; }
-    if ((data as { ok?: boolean })?.ok) toast.success(ar ? "اتفعّل شهر Plus مجانًا" : "Free Plus month activated");
-    void q.refetch();
+    if (claimGuardRef.current) return;
+    claimGuardRef.current = true;
+    setClaiming(true);
+    try {
+      const { data, error } = await supabase.rpc("claim_free_referral_month");
+      if (error) { toast.error(ar ? "تعذّر التفعيل، حاول تاني" : "Could not claim, try again"); return; }
+      if ((data as { ok?: boolean })?.ok) toast.success(ar ? "اتفعّل شهر Plus مجانًا" : "Free Plus month activated");
+      else toast.error(ar ? "الشهر المجاني مش جاهز لسه — كمّل الإحالات وحاول تاني" : "Your free month is not ready yet — finish the referrals and try again");
+      void q.refetch();
+    } finally { claimGuardRef.current = false; setClaiming(false); }
   };
   const per = q.data?.per_month ?? 5;
   const inStep = q.data ? q.data.signups % per : 0;
@@ -1538,7 +1572,7 @@ function FreeSubscription({ nav }: { nav: Nav }) {
                 : (ar ? `فاضل ${remaining} ${remaining === 1 ? "صاحب" : "أصحاب"} على شهرك المجاني` : `${remaining} more ${remaining === 1 ? "friend" : "friends"} to your free month`)}</p>
               <div className="pw-link-row" aria-label={ar ? "رابط المشاركة" : "Share link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
               {q.data.claimable_months > 0
-                ? <button type="button" className="paywall-cta" onClick={() => void claim()}><span>{ar ? "فعّل الشهر المجاني" : "Claim free month"}</span></button>
+                ? <button type="button" className="paywall-cta" disabled={claiming} onClick={() => void claim()}><span>{ar ? "فعّل الشهر المجاني" : "Claim free month"}</span></button>
                 : <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "شارك الرابط" : "Share link"}</span></button>}
             </>}
         </section>

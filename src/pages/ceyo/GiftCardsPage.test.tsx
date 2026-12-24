@@ -16,6 +16,7 @@ vi.mock("@/integrations/supabase/legacyClient", () => ({
   supabase: { auth: {
     getUser: async () => ({ data: { user: { id: "11111111-2222-3333-4444-555555555555" } } }),
     getSession: async () => ({ data: { session: { access_token: "t" } } }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
   } },
 }));
 vi.mock("@/hooks/useCredits", () => ({ CREDITS_CHANGED_EVENT: "credits-changed" }));
@@ -34,10 +35,15 @@ beforeEach(() => {
 
 describe("gift-card page", () => {
   it("opens gift checkout for the selected plan without starting a purchaser subscription", async () => {
+    // Web price comes from the server quote (Egypt Pro yearly, fixed EGP);
+    // there is no USD catalogue placeholder before it resolves.
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ amount: 10500, currency: "EGP", country: "EG" })));
     renderPage();
+    expect(screen.queryByRole("button", { name: /\$599/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Ceyo Pro/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Gift a full year" }));
-    fireEvent.click(screen.getByRole("button", { name: "Buy gift card · $599" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Buy gift card · EGP\s*10,500/ }));
+    vi.unstubAllGlobals();
     expect(await screen.findByRole("dialog")).toHaveTextContent("true-pro-yearly");
     expect(api.redeem).not.toHaveBeenCalled();
   });

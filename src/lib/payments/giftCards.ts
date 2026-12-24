@@ -35,5 +35,10 @@ export async function redeemGiftCard(value: string) {
   if (!GIFT_CODE_RE.test(code)) throw new Error("Enter a valid code like CEYO-ABCDE-23456");
   const { data, error } = await supabase.rpc("redeem_gift_card", { p_code: code });
   if (error) throw new Error(error.message);
-  return data as { ok: boolean; plan: Tier; interval: BillingInterval; current_period_end: string };
+  // The hardened RPC returns {ok:false,error} instead of raising, so
+  // the failed attempt it records for rate limiting is not rolled
+  // back (docs/sql/20261224-partc-appsumo-redeem-hardening.sql).
+  const result = data as { ok: boolean; error?: string; plan: Tier; interval: BillingInterval; current_period_end: string };
+  if (!result?.ok) throw new Error(result?.error || "This code could not be redeemed");
+  return result;
 }

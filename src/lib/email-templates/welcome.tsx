@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Column, Heading, Row, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { EGYPT_PLAN_PRICES_EGP, INTRO_LADDER_USD, PLAN_PRICES, introStepDiscountPercent } from '../payments/plans'
 import { APP_URL, CeyoShell, Eyebrow, Lead, Pill, SITE_URL, Stage, Title, ink, line, muted, soft } from './ceyo-shell'
 
 interface WelcomeProps { name?: string }
@@ -43,13 +44,15 @@ export const WelcomeEmail = ({ name }: WelcomeProps) => {
 
       <Section style={{ backgroundColor: soft, borderRadius: 24, padding: '32px 24px', margin: '48px 0 0', textAlign: 'center' }}>
         <Text style={{ fontSize: 14, color: muted, margin: '0 0 8px' }}>Ceyo Plus</Text>
+        {/* Prices read from the shared catalogue (plans.ts), never literals:
+            the emailed offer must match landing/plans/checkout exactly. */}
         <Text style={{ fontSize: 20, margin: '0 0 8px', color: ink }}>
-          <span style={{ textDecoration: 'line-through', color: muted }}>$20/mo</span>{' '}
-          <strong>−95%</strong>{' '}
-          <strong style={{ fontSize: 28 }}>$1</strong> first month
+          <span style={{ textDecoration: 'line-through', color: muted }}>${PLAN_PRICES.plus.monthly}/mo</span>{' '}
+          <strong>−{introStepDiscountPercent(PLAN_PRICES.plus.monthly ?? 0, 1)}%</strong>{' '}
+          <strong style={{ fontSize: 28 }}>${INTRO_LADDER_USD[0]}</strong> first month
         </Text>
         <Text style={{ fontSize: 15, lineHeight: '1.65', color: muted, margin: '0 0 18px' }}>
-          Then $2 the second month and $6 the third, then $20/mo. In Egypt: 350 EGP/mo regular, paid by card or Vodafone Cash.
+          Then ${INTRO_LADDER_USD[1]} the second month and ${INTRO_LADDER_USD[2]} the third, then the regular price from month four: Plus ${PLAN_PRICES.plus.monthly}/mo, Pro ${PLAN_PRICES.pro.monthly}/mo, Ultra ${PLAN_PRICES.ultra.monthly}/mo. In Egypt the intro months are charged at the EGP equivalent of ${INTRO_LADDER_USD[0]}/${INTRO_LADDER_USD[1]}/${INTRO_LADDER_USD[2]}, then EGP {EGYPT_PLAN_PRICES_EGP.plus.monthly?.toLocaleString('en-US')}/{EGYPT_PLAN_PRICES_EGP.pro.monthly?.toLocaleString('en-US')}/{EGYPT_PLAN_PRICES_EGP.ultra.monthly?.toLocaleString('en-US')} a month, paid by card or Vodafone Cash. Your exact total is always shown before you pay.
         </Text>
         <Pill href={`${APP_URL}/settings/plans`}>See your price</Pill>
       </Section>

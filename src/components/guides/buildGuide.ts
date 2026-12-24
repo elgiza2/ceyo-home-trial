@@ -2,6 +2,7 @@
 import pages from "./pages.json";
 import { canonicalOrigin, requestHostOrigin } from "@/config/domains";
 import { BOT_DATA_URI } from "./botImage";
+import { withMarketingTags } from "@/lib/analytics/marketingTags";
 export type GuidePage = (typeof pages)[number];
 export const GUIDE_PAGES = pages as GuidePage[];
 const esc=(v:string)=>v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -259,10 +260,10 @@ export function guideResponse(request:Request,slug?:string):Response{
     too, otherwise every hero/og:image 404s. */
  if(slug?.endsWith(".svg")) return guideImageResponse(request,slug.slice(0,-4));
  const {host,origin}=requestHostOrigin(request); const base=canonicalOrigin(host,origin);
- if(!slug) return new Response(guidesIndex(base),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+ if(!slug) return new Response(withMarketingTags(guidesIndex(base)),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
  const p=GUIDE_PAGES.find(x=>x.slug===slug);
  if(!p) return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Not found — Ceyo</title></head><body><h1>Page not found</h1><p><a href=\"/guides\">All guides</a> · <a href=\"/\">Ceyo home</a></p></body></html>",{status:404,headers:{"Content-Type":"text/html; charset=utf-8","X-Robots-Tag":"noindex, nofollow"}});
- return new Response(guidePage(p,base),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+ return new Response(withMarketingTags(guidePage(p,base)),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"}});
 }
 export function guideImageResponse(request:Request,slug:string):Response{
  const {host,origin}=requestHostOrigin(request); const base=canonicalOrigin(host,origin);

@@ -10,17 +10,17 @@ import { hasSeenWelcome, markWelcomeSeen, signupPathFromSearch } from "@/lib/wel
 
 const TASKS = [
   { c: "#dcfc7c", en: "Run my whole project launch, start to finish", ar: "امسك إطلاق مشروعي كله من الأول للآخر" },
-  { c: "#86ece8", en: "Watch my wallet and trade on liquidity moves", ar: "راقب محفظتي واتداول مع حركة السيولة" },
+  { c: "#86ece8", en: "Watch my wallet and flag liquidity moves", ar: "راقب محفظتي ونبّهني بحركة السيولة" },
   { c: "#f3e3cf", en: "Handle my emails, contracts and calendar", ar: "أدر إيميلاتي وعقودي ومواعيدي" },
   { c: "#fcd27e", en: "Find the gaps my competitors missed", ar: "طلّع الثغرات اللي المنافسين سابوها" },
   { c: "#fca27a", en: "Track my team's work around the clock", ar: "تابع شغل فريقي طول اليوم" },
 ];
 
 const GROUP_MSGS: { color: AgentColor; state: OrbState; accent: string; en: string; ar: string; msg: { en: string; ar: string } }[] = [
-  { color: "mint", state: "tool", accent: "#dcfc7c", en: "Browser", ar: "المتصفح", msg: { en: "Opened the site, filled the form and booked it.", ar: "فتحت الموقع وملأت الفورم وحجزت الموعد." } },
-  { color: "ocean", state: "talking", accent: "#86ece8", en: "Phone", ar: "الهاتف", msg: { en: "Called the client — confirmed for 3:00 PM.", ar: "كلمت العميل وأكدنا الميعاد الساعة 3 العصر." } },
-  { color: "ember", state: "thinking", accent: "#fca27a", en: "Apps", ar: "التطبيقات", msg: { en: "Sent the recap on Gmail and updated Notion.", ar: "بعتّ الملخص على Gmail وحدّثت Notion." } },
-  { color: "aurora", state: "hello", accent: "#c4a8ff", en: "Markets", ar: "الأسواق", msg: { en: "Watching liquidity 24/7. Ready when you are.", ar: "براقب السيولة 24/7 وجاهز لأمرك." } },
+  { color: "mint", state: "tool", accent: "#dcfc7c", en: "Browser", ar: "المتصفح", msg: { en: "I can open sites, fill forms and book for you.", ar: "أقدر أفتح مواقع وأملأ فورمات وأحجزلك." } },
+  { color: "ocean", state: "talking", accent: "#86ece8", en: "Phone", ar: "الهاتف", msg: { en: "Ask me to call and confirm appointments.", ar: "اطلب مني أكلم وأكد المواعيد." } },
+  { color: "ember", state: "thinking", accent: "#fca27a", en: "Apps", ar: "التطبيقات", msg: { en: "Connect Gmail or Notion and I'll work in them.", ar: "وصّل Gmail أو Notion وأشتغل فيهم." } },
+  { color: "aurora", state: "hello", accent: "#c4a8ff", en: "Markets", ar: "الأسواق", msg: { en: "I can watch markets around the clock.", ar: "أقدر أراقب الأسواق طول اليوم." } },
 ];
 
 
@@ -125,7 +125,7 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
                 </div>
                 <div>
                   <b>{t("فريق Ceyo", "Ceyo Team")}</b>
-                  <span>{t("4 بوتات شغّالين دلوقتي", "4 bots active now")}</span>
+                  <span>{t("مثال لفريقك", "An example of your team")}</span>
                 </div>
               </div>
               <div className="wt-group-feed">

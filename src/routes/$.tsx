@@ -16,6 +16,8 @@ export const Route = createFileRoute("/$")({
       meta: [
         { title },
         { name: "description", content: description },
+        // App screens / unknown SPA paths are never indexable (soft-404 guard).
+        { name: "robots", content: "noindex, nofollow" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },

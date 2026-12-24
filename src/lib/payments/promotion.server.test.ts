@@ -47,7 +47,7 @@ it("creates a full-price one-time gift order without a ladder subscription order
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
     ? creds
     : { id: "gift-card" } }));
-  const order = await createKashierOrder("owner", "plus", "monthly", "card", "https://example.org", true);
+  const order = await createKashierOrder("owner", "plus", "monthly", "card", "https://example.org", true, "US");
   expect(order).toMatchObject({ amount: 1000, discountPercent: 0, redirect: expect.stringMatching(/\/settings\/gift-cards\?order=ceyo_gift_/) });
   expect(rpc).toHaveBeenCalledWith("create_gift_card_order", expect.objectContaining({ p_user: "owner", p_amount: 1000, p_usd: 20, p_provider: "kashier", p_code: expect.stringMatching(/^CEYO-[A-Z0-9]{5}-[A-Z0-9]{5}$/) }));
   expect(rpc).not.toHaveBeenCalledWith("create_kashier_ladder_order", expect.anything());
@@ -91,4 +91,24 @@ it("saved-card renewals go through the ladder RPC so the next step is charged", 
     p_user: "owner", p_method: "card_renewal", p_full_usd: 20, p_full_egp: 350, ...ladderArgs, p_country: "EG",
   }));
   expect(rpc).toHaveBeenCalledWith("finish_card_charge", expect.objectContaining({ p_user: "owner", p_ok: true }));
+});
+
+it("unknown pricing country fails closed: no order, no FX-converted USD fallback", async () => {
+  rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials" ? creds : [{ id: "x", amount: 1 }] }));
+  for (const country of ["", "XX", "EGY"]) {
+    await expect(createKashierOrder("owner", "pro", "monthly", "card", "https://example.org", false, country))
+      .rejects.toThrow("Pricing country could not be determined");
+  }
+  expect(rpc).not.toHaveBeenCalledWith("create_kashier_ladder_order", expect.anything());
+  expect(rpc).not.toHaveBeenCalledWith("create_gift_card_order", expect.anything());
+});
+it("Egypt yearly/gift amounts come from the fixed EGP table without any FX fetch", async () => {
+  const fetchMock = vi.fn(async () => { throw new Error("FX must not be fetched"); });
+  vi.stubGlobal("fetch", fetchMock);
+  rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
+    ? creds : [{ id: "eg-yearly", amount: 10500, discount_percent: 0 }] }));
+  const order = await createKashierOrder("owner", "pro", "yearly", "card", "https://example.org", false, "EG");
+  expect(order).toMatchObject({ amount: 10500, currency: "EGP" });
+  expect(rpc).toHaveBeenCalledWith("create_kashier_ladder_order", expect.objectContaining({ p_full_egp: 10500, p_step1_egp: 10500, p_country: "EG" }));
+  expect(fetchMock).not.toHaveBeenCalled();
 });

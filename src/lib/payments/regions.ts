@@ -42,8 +42,7 @@ export const DODO_PRODUCTS: Partial<Record<`${Tier}_${BillingInterval}`, string>
   ultra_monthly: "pdt_0NrRdUSlRFO4r1gHi28Fn",
 };
 
-/** Guess the country from the browser's timezone when no edge country header exists. */
-export function countryFromTimeZone(tz: string): string | null {
-  const map: Record<string, string> = { "Africa/Cairo": "EG", "Asia/Kolkata": "IN", "Asia/Calcutta": "IN", "America/Sao_Paulo": "BR", "Europe/Amsterdam": "NL", "Europe/London": "GB", "Asia/Riyadh": "SA", "Asia/Dubai": "AE", "Asia/Qatar": "QA", "Asia/Kuwait": "KW", "Asia/Bahrain": "BH", "Asia/Muscat": "OM", "Asia/Amman": "JO", "Asia/Beirut": "LB", "Asia/Baghdad": "IQ", "Africa/Casablanca": "MA", "Africa/Algiers": "DZ", "Africa/Tunis": "TN", "Europe/Berlin": "DE", "Europe/Paris": "FR", "Europe/Madrid": "ES", "Europe/Rome": "IT", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Toronto": "CA", "Australia/Sydney": "AU", "Asia/Tokyo": "JP", "Asia/Seoul": "KR", "Asia/Singapore": "SG", "Asia/Jakarta": "ID", "Asia/Manila": "PH", "Asia/Bangkok": "TH", "Asia/Karachi": "PK", "Asia/Dhaka": "BD", "Africa/Lagos": "NG", "Africa/Nairobi": "KE", "Africa/Johannesburg": "ZA", "Europe/Istanbul": "TR", "Asia/Jerusalem": "IL", "America/Mexico_City": "MX", "America/Argentina/Buenos_Aires": "AR" };
-  return map[tz] ?? null;
-}
+/** NOTE: there is deliberately no timezone/language -> country helper.
+ * Pricing country comes only from the server IP-country header
+ * (src/routes/api/billing.ts countryOf); a browser timezone must never
+ * change currency, amount, or payment methods. */

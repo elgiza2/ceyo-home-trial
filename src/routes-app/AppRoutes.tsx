@@ -97,8 +97,12 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/terms" element={<LegalDocPage slug="terms" />} />
     <Route path="/privacy" element={<LegalDocPage slug="privacy" />} />
     <Route path="/subscription-terms" element={<LegalDocPage slug="subscription-terms" />} />
+    <Route path="/refund" element={<LegalDocPage slug="refund" />} />
     <Route path="/about" element={<CompanyPage slug="about" />} />
     <Route path="/contact" element={<CompanyPage slug="contact" />} />
+    {/* Guessed support URLs land on real help, not the home redirect. */}
+    <Route path="/support" element={<Navigate to="/contact" replace />} />
+    <Route path="/help" element={<Navigate to="/docs" replace />} />
     <Route path="/research" element={<CompanyPage slug="research" />} />
     <Route path="/advisors" element={<CompanyPage slug="advisors" />} />
     <Route path="/news" element={<CompanyPage slug="news" />} />

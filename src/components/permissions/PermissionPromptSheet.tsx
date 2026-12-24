@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BellRinging, MapPin, UsersThree } from "@phosphor-icons/react";
 import { loadPaywallFont } from "@/lib/paywallFont";
 import { toast } from "sonner";
@@ -159,7 +159,15 @@ export function PermissionPromptSheet({
   onDone: (allowed: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const laterRef = useRef<HTMLButtonElement>(null);
   const copy = copyFor(kind, ar);
+  // aria-modal must behave like one: move focus in, Esc dismisses like "Not now".
+  useEffect(() => { laterRef.current?.focus(); }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onDone(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onDone]);
   const Icon = kind === "contacts" ? UsersThree : kind === "location" ? MapPin : BellRinging;
   useEffect(() => { loadPaywallFont(); }, []);
 
@@ -174,7 +182,7 @@ export function PermissionPromptSheet({
   };
 
   return (
-    <div className="perm-overlay" data-kind={kind} role="dialog" aria-modal="true" dir={ar ? "rtl" : "ltr"}>
+    <div className="perm-overlay" data-kind={kind} role="dialog" aria-modal="true" aria-label={copy.heading} dir={ar ? "rtl" : "ltr"}>
       <div className="perm-scene" aria-hidden="true">
         <div className="perm-glow" />
         <div className="perm-clock">
@@ -203,7 +211,7 @@ export function PermissionPromptSheet({
         <button type="button" className="perm-primary" disabled={busy} onClick={() => void allow()}>
           {copy.cta}
         </button>
-        <button type="button" className="perm-secondary" disabled={busy} onClick={() => onDone(false)}>
+        <button ref={laterRef} type="button" className="perm-secondary" disabled={busy} onClick={() => onDone(false)}>
           {copy.later}
         </button>
       </div>

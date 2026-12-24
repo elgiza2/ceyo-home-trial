@@ -29,6 +29,7 @@ export const OBS_EVENTS = {
   checkoutStarted: "checkout_started",
   checkoutOrderCreated: "checkout_order_created",
   paymentCompleted: "payment_completed",
+  appsumoRedeem: "appsumo_redeem",
   planViewed: "plan_viewed",
   downloadClicked: "download_clicked",
   botCreated: "bot_created",

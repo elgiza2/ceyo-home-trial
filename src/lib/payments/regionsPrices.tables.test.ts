@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  countryFromTimeZone,
   DODO_ENABLED,
   DODO_PRODUCTS,
   methodsFor,
@@ -51,30 +50,6 @@ describe("DODO_PRODUCTS", () => {
   it("every product id starts with pdt_", () => {
     for (const id of Object.values(DODO_PRODUCTS)) expect(id).toMatch(/^pdt_/);
   });
-});
-
-describe("countryFromTimeZone", () => {
-  it.each([
-    ["Africa/Cairo", "EG"],
-    ["Asia/Kolkata", "IN"],
-    ["Asia/Calcutta", "IN"],
-    ["America/Sao_Paulo", "BR"],
-    ["Europe/Amsterdam", "NL"],
-    ["Europe/London", "GB"],
-    ["Asia/Riyadh", "SA"],
-    ["Asia/Dubai", "AE"],
-    ["America/New_York", "US"],
-    ["Europe/Paris", "FR"],
-    ["Asia/Tokyo", "JP"],
-  ])("countryFromTimeZone(%s) = %s", (tz, expected) => {
-    expect(countryFromTimeZone(tz as string)).toBe(expected);
-  });
-  it.each(["", "UTC", "africa/cairo", "Africa/Cairo "] )(
-    "countryFromTimeZone(%s) = null (unknown)",
-    (tz) => {
-      expect(countryFromTimeZone(tz as string)).toBeNull();
-    },
-  );
 });
 
 describe("currencyForCountry", () => {

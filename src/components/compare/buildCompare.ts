@@ -1,4 +1,5 @@
 import { canonicalOrigin } from "@/config/domains";
+import { withMarketingTags } from "@/lib/analytics/marketingTags";
 /** Full server-rendered HTML for /compare and /compare/<tool>, in the main landing page's look. */
 import { TOOLS, FEATURE_LABELS, CEYO_FEATURES, type Tool } from "./tools";
 import { BROWSER_MINUTE_LIMITS, EGYPT_PLAN_PRICES_EGP, PLAN_PRICES } from "@/lib/payments/plans";
@@ -58,5 +59,5 @@ export function compareResponse(request: Request, slug?: string): Response {
   let html: string;
   if (slug) { const t = TOOLS.find((x) => x.slug === slug); if (!t) return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Not found — Ceyo</title></head><body><h1>Page not found</h1><p><a href=\"/compare\">All comparisons</a> · <a href=\"/\">Ceyo home</a></p></body></html>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } }); html = comparePage(t, origin); }
   else html = compareIndex(origin);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+  return new Response(withMarketingTags(html), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
 }

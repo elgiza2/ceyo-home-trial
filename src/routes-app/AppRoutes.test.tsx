@@ -36,15 +36,15 @@ describe("AppRoutes — route tree", () => {
       "*", "/",
       "/about", "/agents", "/auth", "/auth/callback/:provider", "/auth/mfa",
       "/advisors", "/chat", "/computer", "/contact", "/cookies", "/docs", "/docs/:slug",
-      "/g/:username", "/index", "/invite/:token", "/landing", "/library",
-      "/library/preview/:id", "/link/whatsapp", "/login", "/oauth/authorize", "/onboarding", "/privacy",
+      "/g/:username", "/help", "/index", "/invite/:token", "/landing", "/library", "/appsumo", "/redeem",
+      "/library/preview/:id", "/link/whatsapp", "/login", "/oauth/authorize", "/onboarding", "/privacy", "/refund",
       "/news", "/referral", "/referrals", "/register", "/research", "/reset-password",
       "/security", "/settings", "/settings/:section", "/settings/:section/:sub",
       "/settings/apps", "/settings/apps/:appId", "/settings/apps/:appId/permissions",
       "/settings/apps/category/:slug", "/settings/change-email",
       "/settings/change-password", "/settings/delete-account", "/settings/gift-cards",
       "/settings/two-factor", "/signin", "/signup",
-      "/subscription-terms", "/terms", "/wallet", "/welcome",
+      "/subscription-terms", "/support", "/terms", "/wallet", "/welcome",
     ].sort());
   });
 
@@ -67,7 +67,7 @@ describe("AppRoutes — route tree", () => {
   });
 
   it("sends every legal path to LegalDocPage with its slug", () => {
-    for (const slug of ["terms", "privacy", "subscription-terms", "about", "contact", "cookies", "security"]) {
+    for (const slug of ["terms", "privacy", "subscription-terms", "refund", "about", "contact", "cookies", "security"]) {
       const route = routes.find((r) => r.path === `/${slug}`);
       expect(route).toBeDefined();
       const el = (AppRoutes({ currentUserId: null }) as El).props;

@@ -10,6 +10,7 @@ import "@/styles/onboarding.css";
 import { toAvatar } from "@/lib/profile/avatar";
 import { markOnboarded } from "@/lib/onboarded";
 import { withTimeout } from "@/lib/chat/chatStability";
+import { useUserLang } from "@/lib/authI18n";
 
 /** Every setup request is bounded: a hung RPC/profile write must surface
  *  the inline error and re-enable Get Started, never spin forever. */
@@ -26,17 +27,21 @@ const parseAge = (v: string): number | null => {
   const n = Number(v.trim());
   return n >= 1 && n <= 120 ? n : null;
 };
-const INVITES = [["everyone", "Everyone"], ["contacts", "Contacts"], ["nobody", "Nobody"]] as const;
+const INVITES = [["everyone", "Everyone", "الكل"], ["contacts", "Contacts", "جهات الاتصال"], ["nobody", "Nobody", "محدش"]] as const;
 
 export default function OnboardingPage() {
   const nav = useNavigate();
+  // First-run setup speaks the user's language (Arabic is the primary
+  // market); it used to be English-only with a hard-coded LTR layout.
+  const ar = useUserLang().startsWith("ar");
+  const L = (en: string, arText: string) => (ar ? arText : en);
   const [uid, setUid] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
-  const [invites, setInvites] = useState<"everyone" | "contacts" | "nobody">("everyone");
+  const [invites, setInvites] = useState<"everyone" | "contacts" | "nobody">("contacts");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
@@ -69,7 +74,7 @@ export default function OnboardingPage() {
         if (p?.display_name) setName(p.display_name);
         if (p?.avatar_url) setAvatar(p.avatar_url);
         if (typeof p?.age === "number" && parseAge(String(p.age)) !== null) setAge(String(p.age));
-      } catch { if (alive) setLoadError("Couldn't load your account. Try again."); }
+      } catch { if (alive) setLoadError(L("Couldn't load your account. Try again.", "معرفناش نحمّل حسابك. جرّب تاني.")); }
       finally { if (alive) setLoading(false); }
     })();
     return () => { alive = false; };
@@ -78,7 +83,7 @@ export default function OnboardingPage() {
   const finish = async () => {
     if (!uid || busy) return;
     const ageYears = parseAge(age);
-    if (ageYears === null) { setErr("Enter your real age to continue."); goStep(0); return; }
+    if (ageYears === null) { setErr(L("Enter your real age to continue.", "اكتب سنك الحقيقي عشان نكمّل.")); goStep(0); return; }
     setBusy(true); setErr("");
     try {
       {
@@ -99,23 +104,23 @@ export default function OnboardingPage() {
       nav("/", { replace: true });
     } catch (e) {
       const timedOut = e instanceof Error && /timed out|timeout/i.test(e.message);
-      setErr(timedOut ? "Setup took too long. Check your connection and try again." : "Couldn't finish setup. Try again.");
+      setErr(timedOut ? L("Setup took too long. Check your connection and try again.", "الإعداد خد وقت طويل. اتأكد من النت وجرّب تاني.") : L("Couldn't finish setup. Try again.", "معرفناش نخلّص الإعداد. جرّب تاني."));
     }
     finally { setBusy(false); }
   };
 
   if (loading || loadError) return <div className="ob"><main className="ob-main ob-recovery">
     <h1>Ceyo</h1>{loadError ? <p role="alert" className="ob-sub">{loadError}</p> : <div role="status" aria-label="Preparing setup" className="my-6 h-8 w-8 animate-pulse rounded-full bg-muted" />}
-    {loadError && <Button variant="neutral" className="ob-btn" onClick={() => setRetry((v) => v + 1)}>Retry</Button>}
+    {loadError && <Button variant="neutral" className="ob-btn" onClick={() => setRetry((v) => v + 1)}>{L("Retry", "جرّب تاني")}</Button>}
   </main></div>;
 
   const invIdx = Math.max(0, INVITES.findIndex(([v]) => v === invites));
   const canFinish = !busy;
 
   return (
-    <div className="ob" dir="ltr">
+    <div className="ob" dir={ar ? "rtl" : "ltr"}>
       <header className="ob-top">
-        {step > 0 ? <Button variant="ghost" size="icon" className="ob-back" disabled={busy} onClick={() => goStep(step - 1)} aria-label="Back"><CaretLeft size={20} weight="bold" /></Button> : <span className="ob-spacer" />}
+        {step > 0 ? <Button variant="ghost" size="icon" className="ob-back" disabled={busy} onClick={() => goStep(step - 1)} aria-label={L("Back", "رجوع")}><CaretLeft size={20} weight="bold" /></Button> : <span className="ob-spacer" />}
         <div className="ob-bars" aria-hidden="true">{Array.from({ length: TOTAL_STEPS }, (_, d) => <span key={d} className={d < step ? "done" : d === step ? "on" : ""}><i /></span>)}</div>
         <span className="ob-step-num">{step + 1}/{TOTAL_STEPS}</span>
       </header>
@@ -123,41 +128,41 @@ export default function OnboardingPage() {
         {step === 0 && (
           <>
             <div className="ob-head">
-              <h1>What should we call you?</h1>
-              <p className="ob-sub">Add your name and a photo so your bots recognize you.</p>
+              <h1>{L("What should we call you?", "نناديك بإيه؟")}</h1>
+              <p className="ob-sub">{L("Add your name and a photo so your bots recognize you.", "اكتب اسمك وحط صورة عشان بوتاتك تعرفك.")}</p>
             </div>
             <div className="ob-body">
-              <Button variant="ghost" type="button" className="ob-photo" disabled={busy} onClick={() => file.current?.click()} aria-label="Your photo">
+              <Button variant="ghost" type="button" className="ob-photo" disabled={busy} onClick={() => file.current?.click()} aria-label={L("Your photo", "صورتك")}>
                 {avatar ? <img src={avatar} alt="" /> : <span className="ob-initial">{name.trim()[0]?.toUpperCase() || <User size={38} weight="duotone" />}</span>}
                 <span className="ob-photo-badge"><Camera size={15} weight="bold" /></span>
               </Button>
-              <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { try { setAvatar(await toAvatar(f)); setErr(""); } catch { setErr("Couldn't open this photo. Choose another image."); } } }} />
+              <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { try { setAvatar(await toAvatar(f)); setErr(""); } catch { setErr(L("Couldn't open this photo. Choose another image.", "معرفناش نفتح الصورة دي. اختار صورة تانية.")); } } }} />
               {err && <p role="alert" className="ob-err">{err}</p>}
-              <input className="ob-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={40} autoFocus disabled={busy} aria-describedby="ob-name-hint" />
-              <p id="ob-name-hint" className="ob-hint">{name.trim().length < 2 ? "Enter at least 2 characters to continue" : ""}</p>
-              <input className="ob-input" value={age} onChange={(e) => { setErr(""); setAge(e.target.value.replace(/\D/g, "").slice(0, 3)); }} placeholder="Your age" inputMode="numeric" autoComplete="off" disabled={busy} aria-label="Your age" aria-describedby="ob-age-hint" />
-              <p id="ob-age-hint" className="ob-hint">{parseAge(age) === null ? "Enter your real age" : ""}</p>
+              <input className="ob-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={L("Your name", "اسمك")} maxLength={40} autoFocus disabled={busy} aria-describedby="ob-name-hint" />
+              <p id="ob-name-hint" className="ob-hint">{name.trim().length < 2 ? L("Enter at least 2 characters to continue", "اكتب حرفين على الأقل عشان نكمّل") : ""}</p>
+              <input className="ob-input" value={age} onChange={(e) => { setErr(""); setAge(e.target.value.replace(/\D/g, "").slice(0, 3)); }} placeholder={L("Your age", "سنك")} inputMode="numeric" autoComplete="off" disabled={busy} aria-label={L("Your age", "سنك")} aria-describedby="ob-age-hint" />
+              <p id="ob-age-hint" className="ob-hint">{parseAge(age) === null ? L("Enter your real age — it sets age-appropriate defaults", "اكتب سنك الحقيقي — بيظبط إعدادات مناسبة لسنك") : ""}</p>
             </div>
-            <Button variant="neutral" className="ob-btn" disabled={name.trim().length < 2 || parseAge(age) === null} onClick={() => { setErr(""); goStep(1); }}>Continue</Button>
+            <Button variant="neutral" className="ob-btn" disabled={name.trim().length < 2 || parseAge(age) === null} onClick={() => { setErr(""); goStep(1); }}>{L("Continue", "كمّل")}</Button>
           </>
         )}
         {step === 1 && (
           <>
             <div className="ob-head">
-              <h1>Group privacy</h1>
-              <p className="ob-sub">Choose who can add you to groups. You can change this anytime.</p>
+              <h1>{L("Group privacy", "خصوصية المجموعات")}</h1>
+              <p className="ob-sub">{L("Choose who can add you to groups. You can change this anytime.", "اختار مين يقدر يضيفك لمجموعات. تقدر تغيّر ده في أي وقت.")}</p>
             </div>
             <div className="ob-body">
               {err && <p role="alert" className="ob-err">{err}</p>}
               <div className="ob-card">
-                <p className="ob-label"><Users size={15} weight="duotone" /> Who can add you to groups?</p>
-                <div className="ob-seg" role="radiogroup" aria-label="Who can add you to groups">
+                <p className="ob-label"><Users size={15} weight="duotone" /> {L("Who can add you to groups?", "مين يقدر يضيفك لمجموعات؟")}</p>
+                <div className="ob-seg" role="radiogroup" aria-label={L("Who can add you to groups", "مين يقدر يضيفك لمجموعات")}>
                   <span className="ob-seg-thumb" style={{ transform: `translateX(${invIdx * 100}%)` }} aria-hidden="true" />
-                  {INVITES.map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={invites === v} disabled={busy} className={invites === v ? "on" : ""} onClick={() => setInvites(v)}>{t}</button>)}
+                  {INVITES.map(([v, en, arText]) => <button type="button" key={v} role="radio" aria-checked={invites === v} disabled={busy} className={invites === v ? "on" : ""} onClick={() => setInvites(v)}>{ar ? arText : en}</button>)}
                 </div>
               </div>
             </div>
-            <Button variant="neutral" className="ob-btn" disabled={!canFinish} aria-busy={busy || undefined} onClick={() => void finish()}>{busy ? <><CircleNotch size={18} weight="bold" className="animate-spin" aria-hidden="true" /> Starting…</> : "Get Started"}</Button>
+            <Button variant="neutral" className="ob-btn" disabled={!canFinish} aria-busy={busy || undefined} onClick={() => void finish()}>{busy ? <><CircleNotch size={18} weight="bold" className="animate-spin" aria-hidden="true" /> {L("Starting…", "بنبدأ…")}</> : L("Get Started", "يلا نبدأ")}</Button>
           </>
         )}
       </main>

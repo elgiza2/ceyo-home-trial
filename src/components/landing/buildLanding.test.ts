@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LANDING_EXTRA, buildLandingHtml } from "./buildLanding";
-import { country } from "./localePages";
+import { PAGE_LANGS, country } from "./localePages";
 
 const appLink = (p: string) => `https://app.ceyo.si${p}`;
 
@@ -114,9 +114,13 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain('"priceCurrency":"EGP"');
   });
   it("main pricing page still shows USD with the Egypt 350 note", () => {
-    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing", seo: { origin: "https://ceyo.si", path: "/pricing" } });
     expect(html).toContain("$20");
-    expect(html).toContain("EGP 350/month");
+    expect(html).toContain("EGP 350/1,050/2,100");
+    // JSON-LD lowPrice matches the visible $1 intro month one, not regular $20.
+    expect(html).toContain('"lowPrice":1');
+    expect(html).toContain('"highPrice":120');
+    expect(html).not.toContain('"lowPrice":20');
   });
   it("pricing shows the $1/$2/$6 intro ladder, cancel anytime and honest tier limits", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
@@ -186,5 +190,65 @@ describe("marketing sections inside the site", () => {
     expect(html).toContain("أول شهر بدولار");
     expect(html).toContain("قبل وبعد");
     expect(html).toContain("اكتب CEYO وابدأ");
+  });
+});
+
+describe("mobile first-screen funnel (partA)", () => {
+  it("hero paints without reveal JS and states free/no-card above the fold", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain('<section class="hero"><div class="wrap">');
+    expect(html).toContain("Free to start · No card");
+    expect(html).not.toContain("family=Inter");
+  });
+  it("Arabic hero has a real headline and note, one combined font stylesheet", () => {
+    const html = buildLandingHtml({ lang: "ar", appLink });
+    expect(html).toContain("مش شات بوت.");
+    expect(html).toContain("ابدأ مجانًا · من غير بطاقة");
+    expect(html.match(/fonts\.googleapis\.com\/css2/g)).toHaveLength(3); // Geist+Arabic combined, Instrument async + noscript
+    expect(html).toContain("family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Geist");
+  });
+  it("pricing plans come before the stage image", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html.indexOf('id="pricing"')).toBeLessThan(html.indexOf('class="stage"'));
+    expect(html).toContain('class="hero-stage"');
+  });
+  it("orb boxes are reserved pre-JS and the sky image is responsive", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain('data-s="64" data-st="talking" style="width:64px;height:57px"');
+    expect(html).toContain("768w");
+    expect(html).toContain('fetchpriority="low"');
+  });
+});
+
+describe("buildLandingHtml pricing anchor (partB, merged)", () => {
+  // Every language shows the intro ladder ($1/$2/$6, then $20/$60/$120)
+  // on the pricing cards themselves and the fixed Egypt regular prices
+  // (EGP 350/1,050/2,100) in the pricing note — never a bare regular-price
+  // anchor that makes the Egypt EGP 54/108 intro total at checkout look
+  // like a wrong price. (PartB's standalone test file, appended here so
+  // the worktree + partA tests above are preserved.)
+  for (const lang of PAGE_LANGS) {
+    it(`${lang}: ladder on cards, Egypt trio in note, no wrong anchors`, () => {
+      const html = buildLandingHtml({ lang, mode: "pricing", appLink, seo: { origin: "https://ceyo.si", path: `/${lang}/pricing` } });
+      for (const regular of ["$20", "$60", "$120"]) expect(html).toContain(regular);
+      expect(html.match(/(?:US\$|\$)? ?1[^<]{0,6}→[^<]{0,6}2[^<]{0,6}→[^<]{0,6}6|1 ← 2 ← 6/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+      expect(html).toContain("350/1,050/2,100");
+      expect(html).not.toContain("1,078");
+      expect(html).toContain("plan=plus");
+      expect(html).toContain("plan=ultra");
+    });
+  }
+  it("Egypt country page: EGP cards with intro line, no USD catalogue headline", () => {
+    const html = buildLandingHtml({ lang: "en", mode: "pricing", country: country("eg")!, appLink });
+    expect(html).toContain("EGP 350");
+    expect(html).toContain("EGP 1050");
+    expect(html).toContain("EGP 2100");
+    expect(html.match(/\$1 → \$2 → \$6/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+  });
+  it("ar: Egypt anchor in Arabic with EGP amounts and ladder line", () => {
+    const html = buildLandingHtml({ lang: "ar", mode: "pricing", appLink });
+    expect(html).toContain("350/1,050/2,100");
+    expect(html).toContain("جنيه");
+    expect(html).toContain("1 ← 2 ← 6 دولار");
   });
 });

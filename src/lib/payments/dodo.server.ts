@@ -49,12 +49,25 @@ export async function createDodoCheckout(userId: string, email: string, tier: st
 
 /** Poll Dodo for the session's payment; only a succeeded payment from Dodo itself settles the order. */
 export async function confirmDodo(userId: string, orderId: string) {
-  const { data: o } = await db().from("payment_orders").select("id,status,user_id,checkout_ref").eq("id", orderId).maybeSingle();
+  const { data: o } = await db().from("payment_orders").select("id,status,user_id,checkout_ref,amount,currency").eq("id", orderId).maybeSingle();
   if (!o || o.user_id !== userId) throw new Error("Order not found");
   if (o.status !== "pending" || !o.checkout_ref) return { status: o.status };
   const s = await dodo(`/checkouts/${encodeURIComponent(o.checkout_ref)}`);
   const st = String(s.payment_status ?? "");
   if (st === "succeeded" && s.payment_id) {
+    // Amount/currency pin (Part B audit): a succeeded session for a
+    // different amount (stale/cheaper Dodo product, coupon, catalogue
+    // drift) must not settle the server-priced order. Fields are checked
+    // when Dodo returns them; a mismatch keeps the order pending for
+    // review instead of marking it failed (money may have moved).
+    const paidCents = s.total_amount === undefined || s.total_amount === null ? null : Number(s.total_amount);
+    const paidCurrency = typeof s.currency === "string" && s.currency ? s.currency.toUpperCase() : null;
+    if (
+      (paidCents !== null && (!Number.isFinite(paidCents) || Math.round(paidCents) !== Math.round(Number(o.amount) * 100))) ||
+      (paidCurrency !== null && paidCurrency !== String(o.currency ?? "USD").toUpperCase())
+    ) {
+      return { status: "pending" };
+    }
     const settled = await db().rpc("settle_payment_order", { p_order: orderId, p_ref: String(s.payment_id) });
     if (settled.error) throw new Error("Payment received but could not be activated yet. Please retry in a moment.");
     return { status: "paid" };

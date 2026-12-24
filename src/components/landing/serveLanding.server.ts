@@ -5,13 +5,16 @@ import { COUNTRIES, PAGE_LANGS } from "./localePages";
 import type { PageLang as LandingLang } from "./localePages";
 import { COUNTRY_PAGES } from "@/components/countries/list";
 import { attributionCaptureScript, attributionQueryString } from "@/lib/analytics/attribution";
+import { withMarketingTags } from "@/lib/analytics/marketingTags";
 
 /** Counts one marketer-page visit per browser session (same rule the in-app landing used). */
 const refVisitScript = (code: string) => `<script>(function(){try{if(sessionStorage.getItem("ceyo_ref_visit"))return;sessionStorage.setItem("ceyo_ref_visit","1");fetch("/api/public/ref-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:${JSON.stringify(code).replace(/</g, "\\u003c")}}),keepalive:true}).catch(function(){})}catch(e){}})()</script>`;
 
 /** Full HTML response for a public marketing page, rendered on the server so search engines read it.
- *  `root` serves the site's home "/" itself (canonical "/"), not a /<lang> copy. */
-export function landingResponse(request: Request, opts: { lang: LandingLang; mode?: "home" | "pricing"; countryCode?: string; root?: boolean }): Response {
+ *  `root` serves the site's home "/" itself (canonical "/"), not a /<lang> copy.
+ *  `canonicalPath` overrides the canonical/hreflang-self path (English pricing
+ *  lives at /pricing, so /pricing canonicalises to itself, not /en/pricing). */
+export function landingResponse(request: Request, opts: { lang: LandingLang; mode?: "home" | "pricing"; countryCode?: string; root?: boolean; canonicalPath?: string }): Response {
   const url = new URL(request.url);
   const fwd = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
   const host = fwd || url.host;
@@ -24,9 +27,9 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   const attributionQs = attributionQueryString(url.searchParams);
   const country = opts.countryCode ? COUNTRIES.find((c) => c.code === opts.countryCode) : undefined;
   const suffix = country ? `/${country.code}` : opts.mode === "pricing" ? "/pricing" : "";
-  const path = opts.root ? "/" : `/${opts.lang}${suffix}`;
-  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: `/${l}${suffix}` }));
-  alternates.push({ hreflang: "x-default", path: opts.root || !suffix ? "/" : `/en${suffix}` });
+  const path = opts.canonicalPath ?? (opts.root ? "/" : `/${opts.lang}${suffix}`);
+  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: opts.canonicalPath && l === opts.lang ? opts.canonicalPath : `/${l}${suffix}` }));
+  alternates.push({ hreflang: "x-default", path: opts.canonicalPath ?? (opts.root || !suffix ? "/" : `/en${suffix}`) });
   const o: LandingOptions = {
     lang: opts.lang, mode: opts.mode, country,
     appLink: (p) => {
@@ -41,7 +44,7 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   // Consent-gated first/last-touch capture for returning visitors who
   // already accepted tracking; first-time visitors store nothing here and
   // the parameters ride the app links until they choose in the web app.
-  html = html.replace("</body>", `${attributionCaptureScript()}</body>`);
+  html = withMarketingTags(html.replace("</body>", `${attributionCaptureScript()}</body>`));
   if (visitCode) html = html.replace("</body>", `${refVisitScript(visitCode)}</body>`);
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300" } });
 }

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { kashierNextStatus, kashierTransitionFrom } from "../_shared/billingWebhookLogic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -113,17 +114,15 @@ Deno.serve(async (request) => {
   if (!orderId) return json({ error: "missing order id" }, 400);
 
   const status = String(data.status ?? "").toUpperCase();
-  const nextStatus =
-    status === "SUCCESS" || status === "PAID"
-      ? "paid"
-      : status === "FAILURE" || status === "FAILED" || status === "DECLINED" || status === "REJECT"
-        ? "failed"
-        : "pending";
+  // Refund/chargeback spellings are terminal (Part B audit): previously
+  // they fell through to "pending", rewriting a paid order and leaving
+  // the plan granted after the money went back.
+  const nextStatus = kashierNextStatus(status);
 
   // Keep checkout metadata (interval, sku, trial) that fulfilment reads from raw.
   const { data: existing } = await admin
     .from("kashier_orders")
-    .select("raw, amount, currency, status")
+    .select("raw, amount, currency, status, created_at")
     .eq("order_id", orderId)
     .maybeSingle();
   // A SUCCESS for the wrong amount/currency never settles: keep the
@@ -149,7 +148,10 @@ Deno.serve(async (request) => {
       updated_at: new Date().toISOString(),
     })
     .eq("order_id", orderId)
-    .neq("status", "paid")
+    // Terminal-state guard: refunded is never resurrected by a replayed
+    // SUCCESS, paid is never rewritten by FAILURE/unknown, and a late
+    // genuine SUCCESS may still settle a failed (superseded) order.
+    .in("status", kashierTransitionFrom(nextStatus))
     .select("id, status, amount, currency, credits, plan, user_id")
     .maybeSingle();
 
@@ -158,6 +160,29 @@ Deno.serve(async (request) => {
     return json({ error: error.message }, 500);
   }
   console.log("kashier order", orderId, status, "->", updated?.status ?? "unchanged");
+
+  if (updated && nextStatus === "refunded" && updated.user_id) {
+    // Money went back: end the entitlement unless a newer paid order
+    // (re-subscription) still covers the account.
+    const { data: newer } = await admin
+      .from("kashier_orders")
+      .select("order_id")
+      .eq("user_id", updated.user_id as string)
+      .eq("status", "paid")
+      .neq("order_id", orderId)
+      .gt("created_at", String((existing as any)?.created_at ?? "1970-01-01"))
+      .limit(1);
+    if (!newer?.length) {
+      await admin
+        .from("subscriptions")
+        .update({ status: "cancelled", auto_renew: false, updated_at: new Date().toISOString() })
+        .eq("user_id", updated.user_id as string);
+      await admin
+        .from("profiles")
+        .update({ plan: "free", trial_ends_at: null })
+        .eq("id", updated.user_id as string);
+    }
+  }
 
   // The saved card (returned with the payment when card.save was sent) is what
   // the renewal engine charges every month, so keep it on the subscription.

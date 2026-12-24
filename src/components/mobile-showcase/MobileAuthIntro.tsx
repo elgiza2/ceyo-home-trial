@@ -40,6 +40,7 @@ export default function MobileAuthIntro(p: Props) {
         <Button variant="ghost" type="submit" className="megsy-auth-pill megsy-auth-primary" disabled={p.isSubmitting || p.googleSubmitting || !(p.showPasswordField ? p.password?.trim() : p.email?.trim())}>{p.isSubmitting ? (ar ? "لحظة…" : "Please wait…") : p.showPasswordField ? (creating ? (ar ? "أكمل" : "Continue") : (ar ? "تسجيل الدخول" : "Sign in")) : (ar ? "أكمل" : "Continue")}</Button>
       </form>}
       </motion.div></AnimatePresence>
+      <p className="megsy-auth-legal"><span>{ar ? "بالمتابعة أنت موافق على" : "By continuing you agree to our"} <a href="/terms">{ar ? "الشروط" : "Terms"}</a> {ar ? "و" : "and"} <a href="/privacy">{ar ? "سياسة الخصوصية" : "Privacy Policy"}</a>.</span></p>
     </section>
   </main>;
 }

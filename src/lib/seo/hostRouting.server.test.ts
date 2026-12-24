@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { landingHostResponse, withRobotsTag } from "./hostRouting.server";
+import { landingHostResponse, notFoundResponse, withRobotsTag } from "./hostRouting.server";
 
 describe("landing host routing", () => {
   it("serves the home page as full HTML with its own canonical link", async () => {
@@ -29,7 +29,28 @@ describe("landing host routing", () => {
   it("keeps marketer subdomains (matra) instead of redirecting them", async () => {
     expect(await landingHostResponse(new Request("https://matra.ceyo.app/privacy"))).toBeNull();
   });
+  it("404s invented URLs on the landing host instead of a soft-404 shell", async () => {
+    const res = await landingHostResponse(new Request("https://ceyo.si/this-page-should-404-xyz"));
+    expect(res?.status).toBe(404);
+    expect(res?.headers.get("x-robots-tag")).toContain("noindex");
+    const app = await landingHostResponse(new Request("https://ceyo.si/chat"));
+    expect(app?.headers.get("location")).toBe("https://web.ceyo.si/chat");
+  });
+  it("serves disallow-all robots and no sitemap on app hosts", async () => {
+    const robots = await landingHostResponse(new Request("https://web.ceyo.si/robots.txt"));
+    expect(await robots!.text()).toContain("Disallow: /");
+    const sitemap = await landingHostResponse(new Request("https://web.ceyo.si/sitemap.xml"));
+    expect(sitemap?.status).toBe(404);
+  });
   it("does nothing on the web app host", async () => expect(await landingHostResponse(new Request("https://web.ceyo.si/"))).toBeNull());
+  it("tags every web.ceyo.si page noindex (canonical lives on ceyo.si)", () => {
+    for (const path of ["/", "/pricing", "/docs", "/chat"]) {
+      const res = withRobotsTag(new Request(`https://web.ceyo.si${path}`), new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
+      expect(res.headers.get("x-robots-tag"), path).toBe("noindex");
+    }
+    const landing = withRobotsTag(new Request("https://ceyo.si/"), new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
+    expect(landing.headers.get("x-robots-tag")).toBeNull();
+  });
   it("tags Android app pages as not indexable", () => {
     const res = withRobotsTag(new Request("https://app.ceyo.si/"), new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
@@ -44,5 +65,22 @@ describe("telegram host routing", () => {
   it("tags telegram pages as not indexable", () => {
     const res = withRobotsTag(new Request("https://telegram.ceyo.si/"), new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+});
+
+describe("soft 404 (QA fixes-main snippet, adapted)", () => {
+  it("unknown landing path is a real 404", async () => {
+    const res = await landingHostResponse(new Request("https://ceyo.si/this-page-should-404-xyz"));
+    expect(res?.status).toBe(404);
+    expect(notFoundResponse().status).toBe(404);
+  });
+  it("known app path still redirects to web app", async () => {
+    const res = await landingHostResponse(new Request("https://ceyo.si/signup"));
+    expect(res?.status).toBe(302);
+    expect(res?.headers.get("location")).toContain("web.ceyo.si/signup");
+  });
+  it("public page is not 404ed", async () => {
+    const res = await landingHostResponse(new Request("https://ceyo.si/refund"));
+    expect(res).toBeNull(); // falls through to the refund file route
   });
 });

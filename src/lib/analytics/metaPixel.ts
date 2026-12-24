@@ -42,6 +42,9 @@ export function trackMetaEvent(
 
   const guardKey = `megsy_fbq_${event}:${opts.eventId || opts.dedupeKey || "session"}`;
   if (firedEvents.has(guardKey)) return;
+  // Do not consume the guard before the pixel script exists, or the event
+  // is lost for the session and can never retry.
+  if (typeof (window as unknown as { fbq?: unknown }).fbq !== "function") return;
   try {
     const store = opts.once ? window.localStorage : window.sessionStorage;
     if (store.getItem(guardKey) === "1") return;

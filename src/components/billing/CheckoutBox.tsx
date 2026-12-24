@@ -15,10 +15,14 @@ const Mark = ({ k }: { k: "visa" | "mastercard" | "googlepay" | "vodafone" }) =>
 };
 const Tile = ({ k }: { k: Parameters<typeof Mark>[0]["k"] }) => <span className="cbox-tile"><Mark k={k} /></span>;
 
-export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, busy, error, onPay, children, heading, onBack }: {
+export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, note, busy, error, onPay, children, heading, onBack }: {
   name: string; subtitle: string; total: string; kashier: boolean | null;
   /** Vodafone Cash option: Egypt quotes only. Non-Egypt Kashier buyers see card only. */
   wallet?: boolean;
+  /** Price disclosure (intro ladder / regular price) shown with the total
+   * on every stage, including payment-methods where the total itself is
+   * not rendered yet. */
+  note?: ReactNode;
   busy: boolean; error: string;
   onPay: (m: BoxMethod) => void;
   children?: ReactNode; heading?: string; onBack?: () => void;
@@ -31,6 +35,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, bu
   if (!children && view === "methods") return (
     <div className="cbox" role="group" aria-label="Payment methods">
       <div className="cbox-head"><h2>Payment methods</h2></div>
+      {note}
       {kashier && wallet ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("wallet")}><Tile k="vodafone" /><span><b>Vodafone Cash</b><small>Approve the payment on your phone</small></span>{method === "wallet" && <Check className="cbox-check" />}</Button>
       ) : !kashier && kashier !== null ? (
@@ -48,6 +53,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, bu
         <div className="cbox-plan"><b>{name}</b><small>{subtitle}</small></div>
         <strong className="cbox-price">{total}</strong>
       </div>
+      {note}
       {children ? <><div className="cbox-head">{onBack && <Button variant="ghost" type="button" className="cbox-back" aria-label="Back to payment methods" disabled={busy} onClick={() => { setView("methods"); onBack(); }}><ArrowLeft /></Button>}<h2>{heading}</h2></div><div className="cbox-body">{children}</div></> : <><Button variant="ghost" type="button" className="cbox-pay-row" onClick={() => setView("methods")} disabled={kashier === null || busy}>
         <span className="cbox-row-icon">{method && method !== "card" ? <Mark k={method === "wallet" ? "vodafone" : "googlepay"} /> : <CreditCard />}</span>
         <span><b>{label}</b><small>{method ? "Tap to change" : "Tap to choose how to pay"}</small></span>
