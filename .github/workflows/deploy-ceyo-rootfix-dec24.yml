@@ -1,0 +1,22 @@
+name: Deploy ceyo-rootfix-dec24
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish guard then bot deploy commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/publish-guard.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --allow-empty -m 'Deploy ceyo-rootfix-dec24 + refund route'
+          git push origin HEAD:main
