@@ -570,9 +570,6 @@ function Plans({ nav }: { nav: Nav }) {
             </span>
           </div>
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
-          {introStep && <p className="paywall-fine" role="note" dir="auto">{ar
-            ? `سلّم تعريفي: أول شهر $${ladderUsd[0]}، تاني شهر $${ladderUsd[1]}، تالت شهر $${ladderUsd[2]}، وبعدها ${regularMonthly}/شهر من الشهر الرابع. انت دلوقتي في الشهر ${introStep} وبتدفع ${shownPrice} النهارده${localPrices.country === "EG" ? ` (معادل $${introUsd} بالجنيه)` : ""}.`
-            : `Intro ladder: month one $${ladderUsd[0]}, month two $${ladderUsd[1]}, month three $${ladderUsd[2]}, then ${regularMonthly}/month from month four. You are on month ${introStep} and pay ${shownPrice} today${localPrices.country === "EG" ? ` (the EGP equivalent of $${introUsd})` : ""}.`}</p>}
           <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
           <button type="button" role="switch" aria-checked={wantYearly} className="paywall-yearly" onClick={() => setWantYearly((v) => !v)}>
@@ -587,9 +584,7 @@ function Plans({ nav }: { nav: Nav }) {
           {!localPrices.ready && !localPrices.error && <p className="paywall-fine" role="status">{ar ? "بنحمّل السعر…" : "Loading price…"}</p>}
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           <p className="paywall-fine" dir="auto">
-            {introStep
-              ? (ar ? `${shownPrice} النهارده (الشهر ${introStep} من السلّم)، وبعدها ${regularMonthly}/شهر من الشهر الرابع. الغِ في أي وقت.` : `${shownPrice} today (month ${introStep} of the ladder), then ${regularMonthly}/month from month four. Cancel anytime.`)
-              : (ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`)}
+            {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
           </p>
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
@@ -1326,12 +1321,22 @@ function Subscription({ nav }: { nav: Nav }) {
   const [sub, setSub] = useState<{ provider: string | null; currentPeriodEnd: string | null }>({ provider: null, currentPeriodEnd: null });
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelState, setCancelState] = useState<string | null>(null);
-  useEffect(() => { void supabase.from("subscriptions").select("provider,current_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setSub({ provider: data?.provider || null, currentPeriodEnd: data?.current_period_end || null })).catch(() => {}); }, []);
+  useEffect(() => { void Promise.resolve(supabase.from("subscriptions").select("provider,current_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setSub({ provider: data?.provider || null, currentPeriodEnd: data?.current_period_end || null }))).catch(() => {}); }, []);
   // A recorded cancel-at-period-end must survive reload (it used to live
   // only in component state, so the page offered Cancel again). The
   // column ships in docs/sql/20261222-attribution-and-cancel.sql; until
   // applied this read errors and is ignored.
-  useEffect(() => { void (supabase as any).from("subscriptions").select("cancel_at_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle().then(({ data, error }: any) => { if (!error && data?.cancel_at_period_end === true) setCancelState("cancelled_at_period_end"); }).catch(() => {}); }, []);
+  useEffect(() => {
+    // Until docs/sql/20261223-referral-free-plus.sql (cancel columns) is
+    // applied live this select 400s (42703) on every visit; remember the
+    // missing column for the tab session instead of repeating the error.
+    try { if (sessionStorage.getItem("ceyo.cancelColumnMissing") === "1") return; } catch { /* storage unavailable */ }
+    void (async () => {
+      const { data, error } = await (supabase as any).from("subscriptions").select("cancel_at_period_end").gt("current_period_end", new Date().toISOString()).order("current_period_end", { ascending: false }).limit(1).maybeSingle();
+      if (error) { try { sessionStorage.setItem("ceyo.cancelColumnMissing", "1"); } catch { /* ignore */ } return; }
+      if (data?.cancel_at_period_end === true) setCancelState("cancelled_at_period_end");
+    })().catch(() => {});
+  }, []);
   // Google Play copy only inside the Play app itself. On the web the
   // site is not sold through Google Play, so a stale/legacy
   // provider="google_play" row must not send web users to Play to
@@ -1454,10 +1459,15 @@ function Referrals({ nav }: { nav: Nav }) {
   const ar = useUserLang().startsWith("ar");
   const q = useQuery({
     queryKey: ["my-referral-summary", getAuthState().userId],
+    // No retry: a missing RPC (PGRST202) will not appear on a second
+    // attempt; the error state below is the graceful fallback.
+    retry: false,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("my_referral_summary");
       if (error) throw error;
-      return data as ReferralSummary;
+      const d = data as ReferralSummary | null;
+      if (!d || typeof d.code !== "string" || !Array.isArray(d.earnings)) throw new Error("Malformed referral summary");
+      return d;
     },
   });
   const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
@@ -1511,10 +1521,25 @@ function FreeSubscription({ nav }: { nav: Nav }) {
   const ar = useUserLang().startsWith("ar");
   const q = useQuery({
     queryKey: ["free-referral-progress", getAuthState().userId],
-    queryFn: async () => {
+    retry: false,
+    queryFn: async (): Promise<FreeProgress> => {
       const { data, error } = await supabase.rpc("my_free_referral_progress");
-      if (error) throw error;
-      return data as FreeProgress;
+      if (!error) {
+        const d = data as FreeProgress | null;
+        // Validate shape: a null/malformed payload must land in the
+        // error state, not crash the success branch below.
+        if (!d || typeof d.code !== "string" || typeof d.signups !== "number" || typeof d.claimable_months !== "number") throw new Error("Malformed referral progress");
+        return { ...d, per_month: d.per_month > 0 ? d.per_month : 5, claimed_months: d.claimed_months ?? 0, earned_months: d.earned_months ?? 0 };
+      }
+      // RPC ships in docs/sql/20261223-referral-free-plus.sql; until it is
+      // applied live PostgREST 404s (PGRST202) and the page died with
+      // "Could not load your progress". Fall back to the referral summary
+      // that already exists live: ladder + share link work, claiming
+      // stays unavailable (claimable 0) until the SQL lands.
+      const { data: summary, error: summaryError } = await supabase.rpc("my_referral_summary");
+      const s = summary as { code: string; signups: number } | null;
+      if (summaryError || !s || typeof s.code !== "string") throw error;
+      return { code: s.code, signups: s.signups ?? 0, per_month: 5, earned_months: Math.floor((s.signups ?? 0) / 5), claimed_months: 0, claimable_months: 0 };
     },
   });
   const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
@@ -1540,7 +1565,8 @@ function FreeSubscription({ nav }: { nav: Nav }) {
       if ((data as { ok?: boolean })?.ok) toast.success(ar ? "اتفعّل شهر Plus مجانًا" : "Free Plus month activated");
       else toast.error(ar ? "الشهر المجاني مش جاهز لسه — كمّل الإحالات وحاول تاني" : "Your free month is not ready yet — finish the referrals and try again");
       void q.refetch();
-    } finally { claimGuardRef.current = false; setClaiming(false); }
+    } catch { toast.error(ar ? "تعذّر التفعيل، حاول تاني" : "Could not claim, try again"); }
+    finally { claimGuardRef.current = false; setClaiming(false); }
   };
   const per = q.data?.per_month ?? 5;
   const inStep = q.data ? q.data.signups % per : 0;

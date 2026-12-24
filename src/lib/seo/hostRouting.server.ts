@@ -5,7 +5,7 @@
  * - every HTML response gets the host's X-Robots-Tag (the Android shell and private
  *   web-app screens stay out of search results).
  */
-import { bare, isKnownAppPath, isProductionHost, isPublicPath, landingRedirect, requestHostOrigin, robotsTagFor, surfaceFor } from "@/config/domains";
+import { bare, isProductionHost, isPublicPath, landingRedirect, requestHostOrigin, robotsTagFor, surfaceFor } from "@/config/domains";
 
 const NON_PAGE = /^\/(api|_|lovable|@|src|node_modules|assets)(\/|$)|\/[^/]+\.[a-z0-9]+$/i;
 
@@ -43,12 +43,15 @@ export async function landingHostResponse(request: Request): Promise<Response | 
   if (NON_PAGE.test(url.pathname)) return null;
   const to = landingRedirect(host, url.pathname, url.search);
   // Only known app screens move to the web app; invented URLs must 404
-  // here instead of redirecting to a 200 SPA shell (soft 404, QA
-  // fixes-main + SEO merge Dec 24, 2026). Known-app list lives in
-  // src/config/domains.ts (isKnownAppPath) so it stays in one place.
-  if (to && (url.pathname === "/" || isKnownAppPath(url.pathname))) return Response.redirect(to, 302);
-  // Public paths fall through to their routes; everything else 404s.
-  if (!isPublicPath(url.pathname)) return notFoundResponse();
+  // here instead of redirecting to a 200 SPA shell (soft 404).
+  const APP_PATH = /^\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password|chat|settings|welcome|onboarding|library|agent|agents|bots|groups|people|oauth|invite|preview|document|documents|slides|research\/preview|appsumo|redeem|link|computer|developers|startups|v1|billing|wallet|referral|referrals|contest|g|index|landing|profile|search|notifications|routines|tasks|voice|call|gift-cards|api)(\/|$)/;
+  if (to && (url.pathname === "/" || APP_PATH.test(url.pathname))) return Response.redirect(to, 302);
+  // Soft-404 fix: unknown paths on the landing host get a real 404
+  // (previously the SPA shell returned 200 for any invented URL).
+  // Known app screens were already redirected to web.ceyo.si above;
+  // public paths fall through to their routes.
+  if (!isPublicPath(url.pathname))
+    return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Page not found — Ceyo</title></head><body style=\"margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;padding:64px 24px\"><h1>Page not found</h1><p>That page does not exist. <a style=\"color:#ffb59d\" href=\"/\">Ceyo home</a> · <a style=\"color:#ffb59d\" href=\"/pricing\">Pricing</a> · <a style=\"color:#ffb59d\" href=\"/docs\">Docs</a></p></body></html>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
   return null;
 }
 
@@ -61,9 +64,4 @@ export function withRobotsTag(request: Request, response: Response): Response {
   const out = new Response(response.body, response);
   out.headers.set("X-Robots-Tag", tag);
   return out;
-}
-
-/** Minimal, honest 404 page for unknown landing-host URLs. */
-export function notFoundResponse(): Response {
-  return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Page not found — Ceyo</title></head><body style=\"margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;padding:64px 24px\"><h1>Page not found</h1><p>That page does not exist. <a style=\"color:#ffb59d\" href=\"/\">Ceyo home</a> · <a style=\"color:#ffb59d\" href=\"/pricing\">Pricing</a> · <a style=\"color:#ffb59d\" href=\"/docs\">Docs</a></p></body></html>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex,nofollow" } });
 }

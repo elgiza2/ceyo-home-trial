@@ -15,38 +15,7 @@ export function trackPaymentCompleted(order: { id: string; user_id?: string; tie
     amount: Number(order.amount) || undefined, currency: order.currency,
     gift: order.purpose === "gift",
   }, fetch, `payment:${order.id}`);
-
-  // Meta CAPI copy of Purchase (audit 5/8): same event_id as the browser
-  // pixel (the order id), real settled amount/currency, fired only on the
-  // settle transition above — webhook replays/refresh cannot duplicate.
-  // No-op until META_CAPI_ACCESS_TOKEN is set in server env.
-  void (async () => {
-    try {
-      const { sendMetaCapiEvent } = await import("@/lib/analytics/metaCapi.server");
-      let fbclid: string | null = null;
-      let email: string | null = null;
-      try {
-        const { data } = await (supabaseAdmin as any).from("payment_orders").select("attribution").eq("id", order.id).maybeSingle();
-        fbclid = data?.attribution?.last?.fbclid ?? data?.attribution?.first?.fbclid ?? null;
-      } catch { /* attribution column may not be applied yet */ }
-      if (order.user_id) {
-        try {
-          const { data } = await (supabaseAdmin as any).auth.admin.getUserById(order.user_id);
-          email = data?.user?.email ?? null;
-        } catch { /* hashed-email match is best-effort */ }
-      }
-      await sendMetaCapiEvent({
-        eventName: "Purchase",
-        eventId: order.id,
-        value: Number(order.amount) || undefined,
-        currency: order.currency,
-        contentName: order.tier ? `Ceyo ${order.tier}` : undefined,
-        email,
-        fbclid,
-        eventSourceUrl: "https://web.ceyo.si/settings/plans",
-      });
-    } catch { /* CAPI must never break settlement */ }
-  })();}
+}
 
 /** Current intro-ladder step (1=$1, 2=$2, 3=$6; 0 = regular price),
  * decided in the database from prior paid monthly subscription orders.
@@ -166,13 +135,7 @@ async function idempotentOrderId(userId: string, gift: boolean, idempotencyKey: 
 }
 
 /** Create a pending EGP order priced on the server and sign it for Kashier's Direct API. */
-/** The total the checkout sheet displayed (from the server quote). Guard
- * only: it never prices the order, it makes the server refuse a charge
- * whose resolved amount differs from the displayed total. */
-export type ExpectedTotal = { amount: number; currency: string };
-export class PriceChanged extends Error {}
-
-export async function createKashierOrder(userId: string, tier: string, interval: string, method: "card" | "wallet", origin: string, gift = false, country = "", idempotencyKey = "", expected?: ExpectedTotal) {
+export async function createKashierOrder(userId: string, tier: string, interval: string, method: "card" | "wallet", origin: string, gift = false, country = "", idempotencyKey = "") {
   const usd = priceOf(tier, interval);
   if (usd === null) throw new Error("This plan is not available");
   // Country is the server IP country from /api/billing, never client
@@ -226,22 +189,13 @@ export async function createKashierOrder(userId: string, tier: string, interval:
       };
     }
     if (existing && existing.user_id === userId && existing.status === "failed") {
-      return createKashierOrder(userId, tier, interval, method, origin, gift, country, "", expected);
+      return createKashierOrder(userId, tier, interval, method, origin, gift, country, "");
     }
     throw new Error(error.message);
   }
   const order = Array.isArray(orderData) ? orderData[0] : orderData;
   if (!order) throw new Error("Order could not be created");
   const orderId = String(order.id), amount = Number(order.amount);
-  // Displayed-total guard (fresh orders only; an idempotent retry returns
-  // the existing order above, whose amount the wallet sheet re-checks
-  // before telling the user to approve). The FX rate or the ladder step
-  // can move between quote and order — never charge the new total
-  // silently: fail this unpaid order and let the sheet re-quote.
-  if (expected && (amount !== expected.amount || currency !== expected.currency)) {
-    await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
-    throw new PriceChanged("Price changed since this total was shown. This attempt was not charged.");
-  }
   // Server-truth checkout start: a real pending order now exists. The
   // deterministic insert id dedupes a reused pending order.
   void trackServerEvent(OBS_EVENTS.checkoutOrderCreated, userId, {
@@ -283,10 +237,10 @@ export function normalizeWalletPhone(phone: string): string {
 }
 
 /** Send a Vodafone Cash (or any Egyptian wallet) request-to-pay to the user's phone. */
-export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false, country = "", idempotencyKey = "", expected?: ExpectedTotal) {
+export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false, country = "", idempotencyKey = "") {
   const mobile = normalizeWalletPhone(phone);
   if (!/^01[0125]\d{8}$/.test(mobile)) throw new Error("Enter your 11-digit wallet number starting with 01.");
-  const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift, country, idempotencyKey, expected);
+  const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift, country, idempotencyKey);
   // Retried attempt: the request-to-pay may already be on the phone.
   // Poll the existing order; never send a second request the user
   // could approve twice.

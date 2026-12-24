@@ -42,11 +42,8 @@ async function billing<T = Record<string, unknown>>(body: unknown): Promise<T> {
   return json as T;
 }
 
-// Same locale rule as the plans page (formatLocalPrice ar/en) so the same
-// total renders identically on /settings/plans and in this sheet — the old
-// undefined locale followed the browser, not the app language.
-const money = (amount: number, currency: string, ar = false) => {
-  try { return new Intl.NumberFormat(ar ? "ar" : "en", { style: "currency", currency, maximumFractionDigits: currency === "EGP" ? 0 : 2 }).format(amount); }
+const money = (amount: number, currency: string) => {
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: currency === "EGP" ? 0 : 2 }).format(amount); }
   catch { return `${amount} ${currency}`; }
 };
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
@@ -82,15 +79,23 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const checkoutEventId = useRef(`checkout-${tier}-${interval}-${gift ? "gift" : "sub"}-${Math.random().toString(36).slice(2, 10)}`);
   useEffect(() => {
     if (checkoutTracked.current) return;
+    // GA4 begin_checkout / InitiateCheckout must carry the real value +
+    // currency: firing on sheet open read quote before it loaded, so the
+    // events were valueless (Dec 24, 2026 audit). Wait for the server
+    // quote on web (it resolves in well under a second; on quote error
+    // still fire once, valueless, rather than lose the funnel step).
+    // Android/Play has no quote: catalogue USD price.
+    if (!androidBilling && !quote && !error) return;
     checkoutTracked.current = "1";
-    track(OBS_EVENTS.checkoutStarted, { tier, interval, gift });
+    const amount = quote?.amount ?? (androidBilling ? usd : undefined);
+    const currency = quote?.currency ?? (androidBilling ? "USD" : undefined);
+    track(OBS_EVENTS.checkoutStarted, { tier, plan: tier, interval, gift, amount, currency });
     if (!androidBilling) {
-      trackMetaEvent("InitiateCheckout", { eventId: checkoutEventId.current, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
-      trackTikTokFunnelEvent("InitiateCheckout", { eventId: checkoutEventId.current, contentId: `${tier}-${interval}`, contentName: `Ceyo ${name}`, value: quote?.amount, currency: quote?.currency });
+      trackMetaEvent("InitiateCheckout", { eventId: checkoutEventId.current, value: amount, currency, contentName: `Ceyo ${name}` });
+      trackTikTokFunnelEvent("InitiateCheckout", { eventId: checkoutEventId.current, contentId: `${tier}-${interval}`, contentName: `Ceyo ${name}`, value: amount, currency });
     }
-    // quote is read for value only; firing waits for the sheet, not the quote.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tier, interval, gift]);
+  }, [tier, interval, gift, quote, error, androidBilling]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -132,7 +137,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       paidTracked.current = true;
       // Same $insert_id as the server settle event (payment:<orderId>):
       // client+server copies dedupe instead of double-counting revenue.
-      track(OBS_EVENTS.paymentCompleted, { tier, interval, gift, amount: quote?.amount, currency: quote?.currency }, orderId ? `payment:${orderId}` : `payment:${paymentId}`);
+      // plan + payment_id feed GA4 purchase items[]/transaction_id
+      // (client.ts dedupes purchase by transaction_id).
+      track(OBS_EVENTS.paymentCompleted, { tier, plan: tier, interval, gift, amount: quote?.amount ?? (androidBilling ? usd : undefined), currency: quote?.currency ?? (androidBilling ? "USD" : undefined), payment_id: paymentId }, orderId ? `payment:${orderId}` : `payment:${paymentId}`);
       if (!androidBilling) {
         trackMetaEvent("Purchase", { eventId: paymentId, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
         trackTikTokCompletePayment({ paymentId, value: quote?.amount, currency: quote?.currency, productName: `Ceyo ${name}` });
@@ -207,15 +214,6 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       : null;
   };
   const fail = (e: unknown) => {
-    if (/price changed/i.test(String((e as Error)?.message ?? e))) {
-      // Server refused to charge a total different from the displayed
-      // quote: show the new price before any retry, fresh attempt key.
-      idempotencyKey.current = newIdempotencyKey();
-      setQuote(null); setQuoteAttempt((v) => v + 1);
-      setState("error");
-      setError(ar ? "السعر اتغيّر من وقت ما شفت الإجمالي ده، فما اتخصمش منك حاجة. بنحدّث السعر — راجعه وحاول تاني." : "The price changed since this total was shown, so nothing was charged. Refreshing the price — check it and try again.");
-      return;
-    }
     // Android: closing Google Play's own sheet just returns to the plans, with no extra card.
     if (androidBilling) {
       if (!/cancel/i.test(String((e as Error)?.message ?? e))) toast.error(userErrorText(e));
@@ -263,10 +261,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     try {
       const customerReference = getAuthState().userId;
       if (!customerReference) throw new Error("Please sign in first");
-      const o = await billing<{ orderId: string; merchantId: string; amount: number; currency: string; hash: string; endpoint: string; webhookUrl: string; redirect: string; saveCard?: boolean }>({ action: "kashier_card", tier, interval, gift, idempotencyKey: idempotencyKey.current, expectedAmount: quote?.amount, expectedCurrency: quote?.currency, attribution: readAttribution() ?? undefined });
-      // Never send the card to Kashier for a total different from the one
-      // this sheet displayed (FX/step moved between quote and order).
-      if (quote && (o.amount !== quote.amount || o.currency !== quote.currency)) throw new Error("Price changed since this total was shown. This attempt was not charged.");
+      // No tz/country: server prices from IP country only (part A);
+      // idempotencyKey makes retries reuse this attempt's order (part C).
+      const o = await billing<{ orderId: string; merchantId: string; amount: number; currency: string; hash: string; endpoint: string; webhookUrl: string; redirect: string; saveCard?: boolean }>({ action: "kashier_card", tier, interval, gift, idempotencyKey: idempotencyKey.current, attribution: readAttribution() ?? undefined });
       createdOrderId = o.orderId;
       // Card details go straight from this device to Kashier; Ceyo's servers never see them.
       const res = await fetch(o.endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Kashier-Hash": o.hash }, body: JSON.stringify(kashierCardPayload(o, card, customerReference, `Ceyo ${name} ${interval}`)) });
@@ -291,12 +288,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     if (paying.current) return; paying.current = true;
     setState("loading"); setError("");
     try {
-      const o = await billing<{ orderId: string; amount?: number; currency?: string }>({ action: "kashier_wallet", tier, interval, phone, gift, idempotencyKey: idempotencyKey.current, expectedAmount: quote?.amount, expectedCurrency: quote?.currency, attribution: readAttribution() ?? undefined });
-      if (quote && typeof o.amount === "number" && (o.amount !== quote.amount || o.currency !== quote.currency)) {
-        setState("error");
-        setError(ar ? `طلب الدفع اللي وصل موبايلك بمبلغ مختلف عن ${total} اللي شفته هنا — ما توافقش عليه. حدّث السعر وحاول تاني.` : `The payment request sent to your phone is for a different amount than the ${total} shown here — do not approve it. Refresh the price and try again.`);
-        idempotencyKey.current = newIdempotencyKey(); setQuoteAttempt((v) => v + 1); return;
-      }
+      const o = await billing<{ orderId: string }>({ action: "kashier_wallet", tier, interval, phone, gift, idempotencyKey: idempotencyKey.current, attribution: readAttribution() ?? undefined });
       setOrderId(o.orderId); setCheck("wallet"); setState("waiting");
     } catch (e) { fail(e); }
   };
@@ -305,6 +297,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     if (paying.current) return; paying.current = true;
     setState("loading"); setError("");
     try {
+      // Country is server IP-derived, never client-sent (part A). The
+      // idempotency key is sent for forward-compat; Dodo checkout does
+      // not dedupe on it yet (part C risk, Dodo paused).
       const o = await billing<{ orderId: string; url: string }>({ action: "dodo", tier, interval, idempotencyKey: idempotencyKey.current, attribution: readAttribution() ?? undefined });
       setOrderId(o.orderId); setCheck("dodo"); setState("waiting");
       setFrame(o.url);
@@ -315,7 +310,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // while the quote loads (that was the $20.00 -> EGP flicker, and for
   // Egypt it implied a USD charge). Android keeps the catalogue figure;
   // Google Play's own sheet confirms the exact local price there.
-  const total = androidBilling ? `$${usd}` : quote ? money(quote.amount, quote.currency, ar) : "…";
+  const total = androidBilling ? `$${usd}` : quote ? money(quote.amount, quote.currency) : "…";
   const busy = state === "loading";
   const kashier = quote?.provider === "kashier";
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); idempotencyKey.current = newIdempotencyKey(); clearPendingCheckout(); };
@@ -327,24 +322,13 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const ladderUsd = quote?.ladderUsd?.length === 3 ? quote.ladderUsd : [1, 2, 6];
   const introStep = !gift && interval === "monthly" && (quote?.introEligible || quote?.introStep) ? Math.min(3, Math.max(1, quote?.introStep ?? 1)) : null;
   const introUsd = quote?.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
-  const regularPrice = quote?.fullAmount ? money(quote.fullAmount, quote.currency, ar) : null;
-  // The old note was a bare strikethrough + percent + total: an Egypt
-  // buyer saw "~~EGP 350~~ -69% EGP 108" with no idea 108 was month two
-  // of the $1/$2/$6 ladder or that EGP 350 starts in month four. State
-  // the whole ladder, the current step, and today's total, in the app
-  // language, on every checkout stage (passed to CheckoutBox as `note`).
-  const ladderNote = introStep && regularPrice ? (
-    <p className="cbox-note cbox-discount" role="note" dir="auto">
-      <s>{regularPrice}</s>{(quote?.discountPercent ?? 0) > 0 && <> <strong dir="ltr">-{quote?.discountPercent}%</strong></>} <strong>{total}</strong>
-      <br />{ar
-        ? `سلّم تعريفي: أول شهر $${ladderUsd[0]}، تاني شهر $${ladderUsd[1]}، تالت شهر $${ladderUsd[2]}، وبعدها ${regularPrice}/شهر من الشهر الرابع. انت دلوقتي في الشهر ${introStep} وبتدفع ${total} النهارده${quote?.country === "EG" ? ` (معادل $${introUsd} بالجنيه)` : ""}.`
-        : `Intro ladder: month one $${ladderUsd[0]}, month two $${ladderUsd[1]}, month three $${ladderUsd[2]}, then ${regularPrice}/month from month four. You are on month ${introStep} and pay ${total} today${quote?.country === "EG" ? ` (the EGP equivalent of $${introUsd})` : ""}.`}
-    </p>
-  ) : null;
+  const regularPrice = money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP");
+  const discountNote = introStep && (quote?.discountPercent ?? 0) > 0 ? <p className="cbox-note cbox-discount" role="note" dir="auto"><s>{regularPrice}</s> <strong dir="ltr">-{quote?.discountPercent}%</strong> <strong>{total}</strong></p> : null;
+  const noDiscountNote = null;
   // Non-Egypt web buyers are charged in EGP through Kashier while the
   // international (Dodo/USD) checkout is paused — say it before card entry,
   // never let the USD catalogue price imply a USD charge.
-  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note" dir="auto">{ar ? `الدفع بالجنيه المصري (EGP) عن طريق Kashier: ${total}. البنك بتاعك هيحوّلها لعملتك.` : `Charged in Egyptian pounds (EGP) through Kashier: ${total}. Your bank converts this to your currency.`}</p> : null;
+  const egpChargeNote = kashier && quote && quote.country !== "EG" ? <p className="cbox-note" role="note">Charged in Egyptian pounds (EGP) through Kashier: {total}. Your bank converts this to your currency.</p> : null;
   const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
@@ -359,7 +343,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   ) : !quote ? (
     <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>Loading your price…</h3></div>
   ) : !kashier ? (
-    <>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button></>
+    <>{discountNote}{noDiscountNote}{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button></>
   ) : method === "card" ? (
     <form onSubmit={(e) => { e.preventDefault(); void payCard(); }} className="cbox-form">
       <Field label={ar ? "رقم البطاقة" : "Card number"}><input required inputMode="numeric" autoComplete="cc-number" dir="ltr" value={card.number.replace(/(.{4})/g, "$1 ").trim()} onChange={(e) => setCard({ ...card, number: digits(e.target.value, 19) })} placeholder="1234 5678 9012 3456" /></Field>
@@ -369,13 +353,15 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         <Field label="CVV"><input required type="password" inputMode="numeric" autoComplete="cc-csc" value={card.cvv} onChange={(e) => setCard({ ...card, cvv: digits(e.target.value, 4) })} placeholder="•••" /></Field>
       </div>
       {egpChargeNote}
+      {discountNote}
+      {noDiscountNote}
       {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
       <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
       <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 13))} placeholder="01x xxxx xxxx" /></Field>
-      <p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
+      {discountNote}{noDiscountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
       <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
     </form>
   );
@@ -394,7 +380,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" disabled={state === "loading"} onClick={onClose}><X /></Button>
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
         <CheckoutBox name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
-          kashier={androidBilling ? false : quote ? kashier : null} wallet={quote?.methods?.includes("Vodafone Cash") === true} note={ladderNote} busy={busy} error={error} heading={heading}
+          kashier={androidBilling ? false : quote ? kashier : null} wallet={quote?.methods?.includes("Vodafone Cash") === true} busy={busy} error={error} heading={heading}
           onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>
           {chosen || androidBilling || state === "paid" ? content : undefined}

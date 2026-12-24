@@ -20,6 +20,7 @@ const ATTRIBUTED_EVENTS: ReadonlySet<string> = new Set([
   OBS_EVENTS.firstTask,
   OBS_EVENTS.checkoutStarted,
   OBS_EVENTS.paymentCompleted,
+  OBS_EVENTS.appsumoRedeem,
   OBS_EVENTS.planViewed,
 ]);
 
@@ -95,16 +96,37 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>,
       if (lastPageView?.path === path && now - lastPageView.at < 2000) return;
       lastPageView = { path, at: now };
     }
-    // GTM mirror (GTM-NBZ77LRT already loaded in __root.tsx).
+    // Purchase exactly once per transaction (Dec 24, 2026 audit): dedupe
+    // by transaction_id here, not only via the caller's ref, so a second
+    // sheet/recovery path cannot double-count revenue. Consent was checked
+    // above, so the guard is never consumed pre-consent.
+    const txnRaw = clean.payment_id || clean.order_id || (insertId?.startsWith("payment:") ? insertId.slice("payment:".length) : insertId);
+    const transactionId = event === OBS_EVENTS.paymentCompleted && txnRaw ? String(txnRaw) : "";
+    if (transactionId) {
+      try {
+        const guard = `ceyo_ga4_purchase:${transactionId}`;
+        if (sessionStorage.getItem(guard) === "1") return;
+        sessionStorage.setItem(guard, "1");
+      } catch { /* storage unavailable: caller refs still dedupe */ }
+    }
+    // GTM mirror (GTM-NBZ77LRT loaded consent-gated in __root.tsx). Create
+    // dataLayer if GTM has not injected yet: pushes queue in the array and
+    // GTM processes them on load, so a purchase/sign_up fired in the gap
+    // between consent and GTM load is not lost. track() only runs with
+    // consent, so this never creates tracking state pre-consent.
     const w = window as unknown as { dataLayer?: Record<string, unknown>[]; clarity?: (...a: unknown[]) => void };
-    w.dataLayer?.push({ event: `ceyo_${event}`, ...clean, path });
+    w.dataLayer = w.dataLayer || [];
+    w.dataLayer.push({ event: `ceyo_${event}`, ...clean, path });
     // GA4 canonical names alongside ceyo_* so GA4/Ads conversions configured
     // on sign_up / begin_checkout / purchase / appsumo_redeem actually fire.
+    // (If the GTM container also maps ceyo_* -> GA4, remove that mapping or
+    // conversions double-count; verify in GTM Preview after publish.)
     const GA4: Record<string, string> = { signup_completed: "sign_up", checkout_started: "begin_checkout", payment_completed: "purchase", appsumo_redeem: "appsumo_redeem" };
     const ga4 = GA4[String(event)];
     if (ga4) {
       const amount = typeof clean.amount === "number" ? clean.amount : typeof clean.value === "number" ? clean.value : undefined;
-      w.dataLayer?.push({ event: ga4, ...(amount !== undefined ? { value: amount } : {}), ...(clean.currency ? { currency: String(clean.currency).toUpperCase() } : {}), ...(clean.plan ? { items: [{ item_id: String(clean.plan), item_name: `Ceyo ${clean.plan}` }] } : {}), ...(ga4 === "purchase" && (clean.payment_id || clean.order_id || insertId) ? { transaction_id: String(clean.payment_id || clean.order_id || insertId) } : {}), path });
+      const plan = clean.plan || clean.tier;
+      w.dataLayer.push({ event: ga4, ...(amount !== undefined ? { value: amount } : {}), ...(clean.currency ? { currency: String(clean.currency).toUpperCase() } : {}), ...(plan ? { items: [{ item_id: String(plan), item_name: `Ceyo ${plan}` }] } : {}), ...(ga4 === "purchase" && transactionId ? { transaction_id: transactionId } : {}), path });
     }
     // Clarity custom tag so heatmaps/recordings can be filtered by funnel step.
     try {

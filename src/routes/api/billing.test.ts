@@ -282,27 +282,18 @@ describe("POST /api/billing — actions", () => {
     const res = await call({ action: "kashier_card", tier: "pro", interval: "yearly", gift: true, amount: 1, currency: "USD", country: "EG", tz: "Africa/Cairo" }, { "cf-ipcountry": "US" });
     expect(await res.json()).toEqual({ url: "https://kashier/checkout" });
     // Server IP country only; client amount/currency/country/tz ignored.
-    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://web.ceyo.si", true, "US", "", undefined);
+    // No idempotency key sent -> "" (part C arg).
+    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://web.ceyo.si", true, "US", "");
   });
 
   it("kashier_card forwards the attempt idempotency key", async () => {
     mockKashier.createKashierOrder.mockResolvedValue({ orderId: "ceyo_x" });
     const key = "a".repeat(32);
+    // IP country header required since part A removed the US fallback.
     const res = await call({ action: "kashier_card", tier: "plus", interval: "monthly", idempotencyKey: key }, { "cf-ipcountry": "US" });
     expect(res.status).toBe(200);
     expect(mockKashier.createKashierOrder).toHaveBeenCalledWith(
-      "user-1", "plus", "monthly", "card", "https://web.ceyo.si", false, "US", key, undefined);
-  });
-
-  it("kashier_card forwards the displayed total as a guard, never as the price", async () => {
-    mockKashier.createKashierOrder.mockResolvedValue({ orderId: "ceyo_x", amount: 108, currency: "EGP" });
-    const res = await call(
-      { action: "kashier_card", tier: "plus", interval: "monthly", expectedAmount: 108, expectedCurrency: "EGP" },
-      { "cf-ipcountry": "EG" });
-    expect(res.status).toBe(200);
-    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith(
-      "user-1", "plus", "monthly", "card", "https://web.ceyo.si", false, "EG", "",
-      { amount: 108, currency: "EGP" });
+      "user-1", "plus", "monthly", "card", "https://web.ceyo.si", false, "US", key);
   });
 
   it("kashier_card rejects a malformed idempotency key", async () => {
@@ -316,7 +307,7 @@ describe("POST /api/billing — actions", () => {
     const res = await call({ action: "kashier_wallet", tier: "pro", interval: "monthly", phone: "01012345678" }, { "cf-ipcountry": "EG" });
     expect(await res.json()).toEqual({ status: "pending" });
     expect(mockKashier.requestKashierWallet).toHaveBeenCalledWith(
-      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://web.ceyo.si", false, "EG", "", undefined,
+      "user-1", "u@example.com", "pro", "monthly", "01012345678", "https://web.ceyo.si", false, "EG", "",
     );
   });
 

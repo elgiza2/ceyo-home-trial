@@ -99,4 +99,42 @@ describe("observability client", () => {
     expect(localStorage.getItem("ceyo_anon_id")).toBeNull();
     expect(localStorage.getItem(`ceyo_obs_once_signup_completed:${USER}`)).toBeNull();
   });
+
+  it("GA4 canonical events: sign_up/begin_checkout/purchase/appsumo_redeem, purchase once per transaction", async () => {
+    localStorage.setItem("ceyo_analytics_consent", "granted");
+    sessionStorage.clear();
+    delete (window as unknown as { dataLayer?: unknown }).dataLayer;
+    const { track, trackOnce } = await loadClient();
+    trackOnce("signup_completed", USER);
+    track("checkout_started", { tier: "plus", plan: "plus", amount: 350, currency: "egp" });
+    track("payment_completed", { tier: "plus", plan: "plus", amount: 350, currency: "egp", payment_id: "order-9" }, "payment:order-9");
+    // Same transaction again (second sheet/recovery): must not double-fire.
+    track("payment_completed", { tier: "plus", plan: "plus", amount: 350, currency: "EGP", payment_id: "order-9" }, "payment:order-9");
+    trackOnce("appsumo_redeem", "plus:2027-01-01", { plan: "plus" });
+    // dataLayer was created by track() even though GTM had not loaded yet,
+    // so the events queue for GTM instead of being lost.
+    const dl = (window as unknown as { dataLayer: Record<string, unknown>[] }).dataLayer;
+    const byEvent = (name: string) => dl.filter((e) => e.event === name);
+    expect(byEvent("sign_up")).toHaveLength(1);
+    expect(byEvent("ceyo_signup_completed")).toHaveLength(1);
+    expect(byEvent("begin_checkout")).toEqual([
+      expect.objectContaining({ value: 350, currency: "EGP", items: [{ item_id: "plus", item_name: "Ceyo plus" }] }),
+    ]);
+    expect(byEvent("purchase")).toEqual([
+      expect.objectContaining({ transaction_id: "order-9", value: 350, currency: "EGP", items: [{ item_id: "plus", item_name: "Ceyo plus" }] }),
+    ]);
+    expect(byEvent("appsumo_redeem")).toHaveLength(1);
+  });
+
+  it("sign_up reaches dataLayer even with no Mixpanel token", async () => {
+    vi.stubEnv("VITE_MIXPANEL_TOKEN", "");
+    localStorage.setItem("ceyo_analytics_consent", "granted");
+    delete (window as unknown as { dataLayer?: unknown }).dataLayer;
+    const { trackOnce } = await loadClient();
+    trackOnce("signup_completed", USER2);
+    const dl = (window as unknown as { dataLayer: Record<string, unknown>[] }).dataLayer;
+    expect(dl.filter((e) => e.event === "sign_up")).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });

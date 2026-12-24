@@ -91,7 +91,10 @@ export default function AppSumoRedeemPage() {
     redeeming.current = true;
     try {
       const result = await redeemGiftCard(value);
-      trackOnce(OBS_EVENTS.appsumoRedeem, result.plan, { plan: result.plan });
+      // GA4 appsumo_redeem, once per redemption: key by plan + new period
+      // end (never the code), so a stacked/second code still counts while
+      // a re-render of the same success does not double-fire.
+      trackOnce(OBS_EVENTS.appsumoRedeem, `${result.plan}:${result.current_period_end}`, { plan: result.plan });
       clearPending();
       setPendingMismatch(false);
       setStatus(
@@ -143,7 +146,6 @@ export default function AppSumoRedeemPage() {
     if (busy || redeeming.current) return;
     setError(""); setStatus("");
     if (!isGiftCode(code)) { setError("Enter a valid AppSumo code like CEYO-ABCDE-23456"); return; }
-    if (!sessionEmail && mode === "signup" && !name.trim()) { setError("Enter your name"); return; }
     setBusy(true);
     try {
       const { data: existing } = await supabase.auth.getSession();
@@ -220,18 +222,18 @@ export default function AppSumoRedeemPage() {
         ) : (
           <>
             {mode === "signup" && (
-              <input aria-label="Name" placeholder="Name" autoComplete="name" required maxLength={80} disabled={busy}
+              <input aria-label="Name" placeholder="Name" autoComplete="name" required disabled={busy}
                 value={name} onChange={(e) => setName(e.target.value)} style={field} />
             )}
-            <input aria-label="Email" placeholder="Email" type="email" autoComplete="email" required maxLength={254} disabled={busy}
+            <input aria-label="Email" placeholder="Email" type="email" autoComplete="email" required disabled={busy}
               value={email} onChange={(e) => setEmail(e.target.value)} style={field} />
-            <input aria-label="Password" placeholder="Password" type="password" required maxLength={128} disabled={busy}
+            <input aria-label="Password" placeholder="Password" type="password" required disabled={busy}
               minLength={mode === "signup" ? 8 : undefined}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               value={password} onChange={(e) => setPassword(e.target.value)} style={field} />
           </>
         )}
-        <input aria-label="AppSumo code" placeholder="AppSumo code (CEYO-XXXXX-XXXXX)" required maxLength={32} disabled={busy}
+        <input aria-label="AppSumo code" placeholder="AppSumo code (CEYO-XXXXX-XXXXX)" required disabled={busy}
           autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} style={field} />
         {pendingMismatch && (
           <p role="alert" style={{ color: "#8C1D18", fontWeight: 600, margin: 0 }}>

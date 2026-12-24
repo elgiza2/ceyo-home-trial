@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { landingHostResponse, notFoundResponse, withRobotsTag } from "./hostRouting.server";
+import { landingHostResponse, withRobotsTag } from "./hostRouting.server";
 
 describe("landing host routing", () => {
   it("serves the home page as full HTML with its own canonical link", async () => {
@@ -68,11 +68,10 @@ describe("telegram host routing", () => {
   });
 });
 
-describe("soft 404 (QA fixes-main snippet, adapted)", () => {
+describe("soft 404 (QA 3/4)", () => {
   it("unknown landing path is a real 404", async () => {
     const res = await landingHostResponse(new Request("https://ceyo.si/this-page-should-404-xyz"));
     expect(res?.status).toBe(404);
-    expect(notFoundResponse().status).toBe(404);
   });
   it("known app path still redirects to web app", async () => {
     const res = await landingHostResponse(new Request("https://ceyo.si/signup"));

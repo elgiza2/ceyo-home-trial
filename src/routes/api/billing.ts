@@ -12,14 +12,11 @@ const attribution = z.object({
   last: z.record(z.string(), z.unknown()),
 }).optional();
 const Body = z.discriminatedUnion("action", [
+  // No tz/country fields: pricing country is IP-only (part A). Unknown
+  // client fields are stripped by zod and cannot influence price.
   z.object({ action: z.literal("quote"), ...plan, platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
-  // expectedAmount/expectedCurrency are the total the checkout sheet
-  // displayed from the server quote. They never price the order (the
-  // server resolver does); they only let the server refuse to charge a
-  // different total than the one shown (FX/step moved between quote
-  // and order) instead of silently charging the new amount.
-  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), idempotencyKey, expectedAmount: z.number().positive().max(10_000_000).optional(), expectedCurrency: z.enum(["EGP", "USD"]).optional(), attribution }),
-  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), idempotencyKey, expectedAmount: z.number().positive().max(10_000_000).optional(), expectedCurrency: z.enum(["EGP", "USD"]).optional(), attribution }),
+  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), idempotencyKey, attribution }),
+  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), idempotencyKey, attribution }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
   z.object({ action: z.literal("dodo"), ...plan, idempotencyKey, attribution }),
   z.object({ action: z.literal("dodo_check"), orderId: z.string().min(5).max(80) }),
@@ -132,7 +129,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
         case "kashier_card": {
           const country = countryOf(request);
           if (!country) throw new k.PaymentsUnavailable("Pricing country could not be determined");
-          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, country, i.idempotencyKey ?? "", i.expectedAmount !== undefined ? { amount: i.expectedAmount, currency: i.expectedCurrency ?? "EGP" } : undefined);
+          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, country, i.idempotencyKey ?? "");
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -143,7 +140,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const country = countryOf(request);
           if (!country) throw new k.PaymentsUnavailable("Pricing country could not be determined");
           if (country !== "EG") throw new Error("Vodafone Cash is available in Egypt only. Please pay by card.");
-          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country, i.idempotencyKey ?? "", i.expectedAmount !== undefined ? { amount: i.expectedAmount, currency: i.expectedCurrency ?? "EGP" } : undefined);
+          const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country, i.idempotencyKey ?? "");
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }

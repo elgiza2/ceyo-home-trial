@@ -140,22 +140,4 @@ describe("AppSumo redemption page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Redeem code" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/already redeemed/);
   });
-  it("rejects a whitespace-only name before creating an account", async () => {
-    render(<AppSumoRedeemPage />);
-    await screen.findByLabelText("Name");
-    fill("CEYO-AB12C-DEF34");
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "   " } });
-    fireEvent.click(screen.getByRole("button", { name: "Create account and redeem" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Enter your name/);
-    expect(auth.signUp).not.toHaveBeenCalled();
-  });
-
-  it("caps field lengths so a 10k paste cannot reach the network", async () => {
-    render(<AppSumoRedeemPage />);
-    expect(await screen.findByLabelText("Name")).toHaveAttribute("maxLength", "80");
-    expect(screen.getByLabelText("Email")).toHaveAttribute("maxLength", "254");
-    expect(screen.getByLabelText("Password")).toHaveAttribute("maxLength", "128");
-    expect(screen.getByLabelText("AppSumo code")).toHaveAttribute("maxLength", "32");
-  });
-
 });
