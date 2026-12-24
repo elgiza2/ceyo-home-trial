@@ -1,0 +1,49 @@
+name: Extract ceyo publish bundle Dec24
+on:
+  push:
+    branches: [main]
+    paths: [ceyo-publish-bundle-dec24.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: extract-ceyo-publish-bundle-dec24
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract bundle and commit
+        run: |
+          set -e
+          if [ ! -f ceyo-publish-bundle-dec24.zip ]; then echo "zip not found"; exit 1; fi
+          unzip -l ceyo-publish-bundle-dec24.zip
+          python3 - <<'PY'
+          import zipfile, os
+          z = zipfile.ZipFile('ceyo-publish-bundle-dec24.zip')
+          names = [n for n in z.namelist() if n and not n.endswith('/')]
+          prefix = 'ceyo-publish-bundle-dec24/'
+          strip = bool(names) and all(n.startswith(prefix) for n in names)
+          for n in names:
+              target = n[len(prefix):] if strip else n
+              if not target or target.startswith('/') or '..' in target.split('/'):
+                  raise SystemExit(f'unsafe path: {n}')
+              os.makedirs(os.path.dirname(target) or '.', exist_ok=True)
+              with z.open(n) as src, open(target, 'wb') as dst:
+                  dst.write(src.read())
+              print('extracted', target)
+          PY
+          rm ceyo-publish-bundle-dec24.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Apply ceyo publish bundle Dec24"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          git push origin HEAD:main
