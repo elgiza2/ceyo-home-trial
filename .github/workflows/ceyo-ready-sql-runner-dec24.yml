@@ -1,0 +1,35 @@
+name: Ceyo ready SQL runner dec24
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ceyo-ready-sql-runner-dec24.yml']
+jobs:
+  run-sql:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: kcrssdgsefhpzoidlhhm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run SQL runbook in order (skip step08 operator decision)
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, glob, sys
+          token=os.environ['SUPABASE_ACCESS_TOKEN']; ref=os.environ['PROJECT_REF']
+          def run(label, sql):
+              req=urllib.request.Request(f'https://api.supabase.com/v1/projects/{ref}/database/query', data=json.dumps({'query':sql}).encode(), headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'}, method='POST')
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as r:
+                      body=r.read().decode()[:2000]; print(label, r.status, body, flush=True)
+              except urllib.error.HTTPError as e:
+                  print(label, 'HTTP', e.code, e.read().decode()[:4000], flush=True); sys.exit(1)
+          files=[]
+          for n in ['00','01','02','03','04','05','06','07','09','10']:
+              files += sorted(glob.glob(f'docs/sql-runbook/step{n}_*.sql'))
+          files += sorted(glob.glob('ceyo-ready-capi-dec24/**/*.sql', recursive=True))
+          files += [f for f in sorted(glob.glob('supabase/**/*.sql', recursive=True)) if 'otp' in f.lower()]
+          print('FILES', files, flush=True)
+          for f in files:
+              run(f, open(f).read())
+          run('verify', "select to_regclass('public.meta_capi_events') capi, to_regclass('public.auth_otp_attempts') otp, (select count(*) from pg_tables where schemaname='public' and not rowsecurity) rls_off;")
+          PY
