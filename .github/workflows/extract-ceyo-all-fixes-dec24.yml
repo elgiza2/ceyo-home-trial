@@ -1,0 +1,40 @@
+name: Extract ceyo-all-fixes-dec24
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract zip onto main
+        run: |
+          set -e
+          ls -la
+          test -f ceyo-all-fixes-dec24.zip
+          rm -rf /tmp/_extract
+          mkdir -p /tmp/_extract
+          unzip -o ceyo-all-fixes-dec24.zip -d /tmp/_extract
+          rm -f ceyo-all-fixes-dec24.zip
+          find /tmp/_extract -maxdepth 2 | head -n 100
+          if [ -d /tmp/_extract/src ] || [ -f /tmp/_extract/package.json ]; then
+            cp -a /tmp/_extract/. .
+          else
+            COUNT=$(find /tmp/_extract -mindepth 1 -maxdepth 1 -type d | wc -l)
+            INNER=$(find /tmp/_extract -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ "$COUNT" = "1" ] && { [ -d "$INNER/src" ] || [ -f "$INNER/package.json" ]; }; then
+              cp -a "$INNER/." .
+            else
+              cp -a /tmp/_extract/. .
+            fi
+          fi
+          rm -rf /tmp/_extract
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Extract ceyo-all-fixes-dec24 onto main" || echo "No changes to commit"
+          git push origin main
