@@ -20,6 +20,7 @@ jobs:
           unzip -o ceyo-final-publish-dec24.zip -d /tmp/extracted
           ls -la /tmp/extracted
           if [ -f /tmp/extracted/package.json ]; then SRC=/tmp/extracted; else SRC=$(find /tmp/extracted -maxdepth 2 -name package.json -printf '%h\n' | head -1); fi
+          if [ -z "$SRC" ]; then SRC=/tmp/extracted; fi
           echo "SRC=$SRC"
           rsync -a --exclude='.git/' --exclude='node_modules/' --exclude='ceyo-final-publish-dec24.zip' "$SRC"/ ./
           rm -f ceyo-final-publish-dec24.zip
