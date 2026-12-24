@@ -16,10 +16,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - name: Extract bundle and commit
         run: |
           set -e
-          if [ ! -f ceyo-publish-bundle-dec24.zip ]; then echo "zip not found"; exit 1; fi
+          if [ ! -f ceyo-publish-bundle-dec24.zip ]; then git show 4550b9d:ceyo-publish-bundle-dec24.zip > ceyo-publish-bundle-dec24.zip; fi
           unzip -l ceyo-publish-bundle-dec24.zip
           python3 - <<'PY'
           import zipfile, os
