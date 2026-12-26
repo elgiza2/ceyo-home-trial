@@ -1,0 +1,37 @@
+name: Publish speed fix Dec 27
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-speed-dec27.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Overlay speed fix including icons
+        run: |
+          set -e
+          find files -type f | sort
+          test -f files/src/App.tsx
+          test -f files/src/components/PreviewShellPage.tsx
+          test -f files/src/pages/NotFound.tsx
+          grep -q "IdlePrefetch" files/src/App.tsx
+          grep -q "createStaticRow" files/src/components/PreviewShellPage.tsx
+          cp -a files/. .
+          rm -rf files MANIFEST-AR.md ceyo-speed-dec27.zip ceyo-icons-flicker-rootfix-dec27.zip .github/workflows/publish-speed-dec27.yml .github/workflows/publish-icons-rootfix-dec27.yml
+          grep -q "IdlePrefetch" src/App.tsx
+          grep -q "createStaticRow" src/components/PreviewShellPage.tsx
+          git status --short
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Publish speed fix Dec 27 including icons"
+          git push origin main
