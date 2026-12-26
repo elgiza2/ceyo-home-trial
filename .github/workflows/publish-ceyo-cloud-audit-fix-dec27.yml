@@ -19,9 +19,10 @@ jobs:
           ref: main
       - name: Overlay extracted fix
         run: |
-          set -e
-          test -f files/src/pages/preview-shell/PreviewShellPage.tsx
-          cp -a files/. .
+          set -ex
+          ls -la
+          find files -type f
+          rsync -a files/ ./
           rm -rf files
           rm -f MANIFEST-AR.md .github/workflows/publish-ceyo-cloud-audit-fix-dec27.yml
       - uses: actions/setup-node@v4
