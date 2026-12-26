@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 // loads real bots/groups/threads/routines and performs real actions
 // (send, create/edit/delete bot, group, primary, sign out) through the
 // same agentApi/Supabase paths the previous UI used.
-import fullPreviewHtml from "@/pages/welcome/ceyo-full-preview.html?raw";
+import { usePreviewHtml } from "@/pages/welcome/previewHtml";
 import { agentApi } from "@/lib/agentsky/client";
 import { registerBackInterceptor } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
@@ -1265,6 +1265,7 @@ export function initialParamsFromLocation(pathname: string, search: string): { s
 }
 
 export default function PreviewShellPage({ initialScreen = "home" }: { initialScreen?: string }) {
+  const fullPreviewHtml = usePreviewHtml();
   const frameRef = useRef<HTMLIFrameElement>(null);
   // Hidden until real data is applied inside the frame: the file seeds
   // demo bots/identity and paints them before the bridge wires real data.
@@ -2240,7 +2241,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
     ? initialParamsFromLocation(window.location.pathname, window.location.search)
     : { params: {} as Record<string, string> };
   const bridge = previewBridge(deep.screen || initialScreen, insets.top, insets.bottom, deep.params, insets.left, insets.right);
-  const html = injectPreviewBridge(fullPreviewHtml, bridge);
+  const html = fullPreviewHtml ? injectPreviewBridge(fullPreviewHtml, bridge) : "";
   return (
     <>
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
