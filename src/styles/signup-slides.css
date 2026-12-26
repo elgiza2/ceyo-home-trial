@@ -6,7 +6,7 @@
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased;overflow-x:hidden}
 .su *{box-sizing:border-box}
-.su-phone{position:relative;width:min(430px,100vw);height:100dvh;margin:auto;display:flex;flex-direction:column;
+.su-phone{position:relative;width:min(430px,100vw);height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));margin:auto;display:flex;flex-direction:column;
   padding:calc(16px + env(safe-area-inset-top,0px)) 22px calc(20px + env(safe-area-inset-bottom,0px))}
 .su-top{height:48px;flex:none;display:flex;align-items:center}
 .su-circle{width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.07);
@@ -60,7 +60,7 @@
 .su-shape-btn .su-blob{width:38px;height:33px;pointer-events:none}
 .su-shape-btn.sel{border-color:var(--su-ink);background:#f4f4f4}
 .su-colors{display:flex;gap:12px;margin-top:18px}
-.su-color-btn{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;padding:0;transition:transform .16s,box-shadow .2s}
+.su-color-btn{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;border:0;cursor:pointer;padding:0;transition:transform .16s,box-shadow .2s}
 .su-color-btn:active{transform:scale(.88)}
 .su-color-btn.sel{box-shadow:0 0 0 2.5px var(--su-bg),0 0 0 4.5px var(--su-ink)}
 

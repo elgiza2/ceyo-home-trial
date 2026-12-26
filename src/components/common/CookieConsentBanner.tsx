@@ -128,7 +128,7 @@ export default function CookieConsentBanner() {
     >
       <p style={{ margin: 0, flex: "1 1 260px" }}>
         {copy.text}{" "}
-        <a href="/cookies" style={{ color: "inherit", textDecoration: "underline" }}>
+        <a href="/cookies" style={{ color: "inherit", textDecoration: "underline", display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 4px" }}>
           {copy.learn}
         </a>
       </p>

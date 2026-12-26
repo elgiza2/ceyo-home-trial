@@ -276,3 +276,17 @@ describe("vault + dataSharing + cookie reserve dec26", () => {
     expect(src).toContain("height:calc(100dvh - var(--ceyo-cookie-banner-h,0px))");
   });
 });
+
+describe("real-fix dec26: dead button / 0% usage card / honest copy", () => {
+  it("group instructions Save onclick is well-formed", () => {
+    const b = previewBridge("home");
+    expect(b).toContain('onclick="saveGroupInstructions26()">Save');
+    expect(b).not.toContain('saveGroupInstructions26()\\">');
+  });
+  it("usage pinned card hidden below 80%, auto-topup copy honest", () => {
+    const b = previewBridge("home");
+    expect(b).toContain("if(__pct<80||app.__usageUnavailable)");
+    expect(b).toContain(".usagePinned");
+    expect(b).toContain("nothing is charged yet");
+  });
+});
