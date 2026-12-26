@@ -17,21 +17,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Extract uploaded fix
+      - name: Overlay extracted fix
         run: |
           set -e
-          rm -rf _publish
-          mkdir _publish
-          unzip -q ceyo-cloud-audit-fix-dec27.zip -d _publish
-          find _publish -maxdepth 2 -type f | sort | head -100
-          if [ -d "_publish/ceyo-cloud-audit-fix-dec27" ]; then
-            SRC="_publish/ceyo-cloud-audit-fix-dec27"
-          else
-            SRC="_publish"
-          fi
-          cp -a "$SRC/." .
-          rm -rf _publish
-          rm -f ceyo-cloud-audit-fix-dec27.zip .github/workflows/publish-ceyo-cloud-audit-fix-dec27.yml
+          test -f files/src/pages/preview-shell/PreviewShellPage.tsx
+          cp -a files/. .
+          rm -rf files
+          rm -f MANIFEST-AR.md .github/workflows/publish-ceyo-cloud-audit-fix-dec27.yml
       - uses: actions/setup-node@v4
         with:
           node-version: 22
