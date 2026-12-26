@@ -2,20 +2,26 @@ name: Extract ceyo-live-bugs-fix-dec26
 on:
   push:
     branches: [publish/ceyo-live-bugs-fix-dec26]
-    paths: [ceyo-live-bugs-fix-dec26.zip]
+    paths: [ceyo-live-bugs-fix-dec26.zip, .github/workflows/extract-ceyo-live-bugs-fix-dec26.yml]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   extract:
     runs-on: ubuntu-latest
+    env:
+      CEYO_SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.CEYO_SUPABASE_MANAGEMENT_TOKEN }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CEYO_SUPABASE_PROJECT_REF: ${{ secrets.CEYO_SUPABASE_PROJECT_REF }}
+      CEYO_RESEND_API_KEY: ${{ secrets.CEYO_RESEND_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: publish/ceyo-live-bugs-fix-dec26
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
       - name: Overlay zip files/src, build, commit
         run: |
           set -euxo pipefail
@@ -24,16 +30,15 @@ jobs:
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -o ceyo-live-bugs-fix-dec26.zip -d /tmp/pkg
           find /tmp/pkg -type f | sort
+          cat /tmp/pkg/files/MANIFEST.md || true
           if [ -d /tmp/pkg/files/src ]; then cp -a /tmp/pkg/files/. .; fi
-          if [ ! -d /tmp/pkg/files/src ] && [ -d /tmp/pkg/src ]; then cp -a /tmp/pkg/src ./; fi
-          for d in api public supabase; do if [ -e /tmp/pkg/$d ]; then cp -a /tmp/pkg/$d ./; fi; done
-          test -d src
-          rm -f ceyo-live-bugs-fix-dec26.zip
-          npm install --legacy-peer-deps
-          npm run build
+          rm -f MANIFEST.md ceyo-live-bugs-fix-dec26.zip
+          bun install
+          bun run build
+          if [ -n "${CEYO_SUPABASE_MANAGEMENT_TOKEN:-}" ] || [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then node scripts/hostinger-auth-config.mjs --check || echo "OTP script check exited non-zero"; else echo "OTP vault credentials not available in GitHub secrets; skipped hostinger-auth-config --check"; fi
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add -A -- src api public supabase package.json package-lock.json index.html vite.config.ts vercel.json tailwind.config.ts tsconfig.json
+          git add -A -- src scripts supabase api public package.json bun.lock index.html vite.config.ts vercel.json tailwind.config.ts tsconfig.json
           git rm --cached -f ceyo-live-bugs-fix-dec26.zip 2>/dev/null || true
           git status --short
           git diff --cached --stat
