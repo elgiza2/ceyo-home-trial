@@ -1,0 +1,41 @@
+name: Extract ceyo-live-bugs-fix-dec26
+on:
+  push:
+    branches: [publish/ceyo-live-bugs-fix-dec26]
+    paths: [ceyo-live-bugs-fix-dec26.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-live-bugs-fix-dec26
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Overlay zip files/src, build, commit
+        run: |
+          set -euxo pipefail
+          test -f ceyo-live-bugs-fix-dec26.zip
+          unzip -l ceyo-live-bugs-fix-dec26.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o ceyo-live-bugs-fix-dec26.zip -d /tmp/pkg
+          find /tmp/pkg -type f | sort
+          if [ -d /tmp/pkg/files/src ]; then cp -a /tmp/pkg/files/. .; fi
+          if [ ! -d /tmp/pkg/files/src ] && [ -d /tmp/pkg/src ]; then cp -a /tmp/pkg/src ./; fi
+          for d in api public supabase; do if [ -e /tmp/pkg/$d ]; then cp -a /tmp/pkg/$d ./; fi; done
+          test -d src
+          rm -f ceyo-live-bugs-fix-dec26.zip
+          npm install --legacy-peer-deps
+          npm run build
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A -- src api public supabase package.json package-lock.json index.html vite.config.ts vercel.json tailwind.config.ts tsconfig.json
+          git rm --cached -f ceyo-live-bugs-fix-dec26.zip 2>/dev/null || true
+          git status --short
+          git diff --cached --stat
+          git commit -m "fix: live bugs dec26" || echo "nothing to commit"
+          git push origin HEAD:publish/ceyo-live-bugs-fix-dec26
