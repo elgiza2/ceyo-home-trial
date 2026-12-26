@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 // signup/app screens, preserving plan/ref/UTM/fbclid.
 import fullPreviewHtml from "./ceyo-full-preview.html?raw";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
-import { plansPathFromSearch, signupPathFromSearch } from "@/lib/welcomeGate";
+import { homePathFromSearch, plansPathFromSearch, signupPathFromSearch } from "@/lib/welcomeGate";
+import { captureAttribution } from "@/lib/analytics/attribution";
 
 /** Seen flag for the approved 2026-12-25 first-open screen. spaBoot bumps
  *  first visits to /welcome until this is set; visitors who only saw the
@@ -66,7 +67,7 @@ export function FirstOpenGate() {
       if (decided) return;
       decided = true;
       if (timer) clearTimeout(timer);
-      if (signedIn) { window.location.replace(plansPathFromSearch(search) ?? "/"); return; }
+      if (signedIn) { captureAttribution(); window.location.replace(plansPathFromSearch(search) ?? homePathFromSearch(search)); return; }
       if (hasSeenFirstOpen()) { window.location.replace(signupPathFromSearch(search)); return; }
       setShow(true);
     };
@@ -78,7 +79,7 @@ export function FirstOpenGate() {
     const unsub = subscribeAuthState((s) => {
       if (!s.resolved) return;
       if (!decided) decide(!!s.userId);
-      else if (s.userId) window.location.replace(plansPathFromSearch(search) ?? "/");
+      else if (s.userId) { captureAttribution(); window.location.replace(plansPathFromSearch(search) ?? homePathFromSearch(search)); }
     });
     if (hasCachedSession()) {
       // Possibly signed in: wait for the real answer, but only so long.
