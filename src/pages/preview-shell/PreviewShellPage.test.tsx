@@ -114,7 +114,8 @@ describe("QA dec26: canned replies / mock data / fake computer / timestamps", ()
     expect(b).toContain("el.style.visibility='hidden'");
     // Demo flash: reveal waits for real data, never wire().
     expect(b).toContain("action:'dataApplied'");
-    expect(b).not.toContain("su.style.visibility='visible'");
+    expect(b).toContain("__su.style.visibility='visible'"); // unhide inner app on dataApplied
+    expect(b).toContain("su.style.visibility='visible'"); // 10s backstop unhide
     expect(b).not.toContain("pressStart=0;");
     expect(b).not.toContain("ev('page26')");
     expect(b).toContain("ts:Date.now()");

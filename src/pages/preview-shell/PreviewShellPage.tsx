@@ -239,7 +239,7 @@ function applyData(d){
     fixId();if(!app.__ceyoIdObserver){app.__ceyoIdObserver=new MutationObserver(fixId);app.__ceyoIdObserver.observe(doc.body,{childList:true,subtree:true,characterData:true})}
   }catch(e){}
   if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var initScreen=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(initScreen&&initScreen!=='home'){var pid=INITIAL_PARAMS.id||(S0primary());ev('stack=[{screen:"home",params:{}},{screen:'+JSON.stringify(initScreen)+',params:Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid)+'})}];render()');pushDepth()}}
-ev('save();render()');fixReal();postNav();post({action:'dataApplied'});
+ev('save();render()');fixReal();postNav();try{var __su=document.getElementById('signup');if(__su)__su.style.visibility='visible'}catch(e){}post({action:'dataApplied'});
 }
 function S0primary(){try{var bs=ev('S.bots')||[];var pr=bs.filter(function(b){return b.primary})[0]||bs[0];return pr?pr.id:undefined}catch(e){return undefined}}
 // DOM repairs the file's own late patches need: its v25 pass tags every
@@ -1011,6 +1011,10 @@ function openApp(){
   }catch(e){}
 }
 var iv=setInterval(function(){openApp();if(ready)clearInterval(iv)},250);
+// Backstop matching the parent's 10s reveal: if real data never lands,
+// the inner frame must still become visible (honest empty shell + toast),
+// not stay visibility:hidden inside a revealed parent iframe — blank root.
+setTimeout(function(){try{var su=document.getElementById('signup');if(su)su.style.visibility='visible'}catch(e){}},10000);
 addEventListener('message',function(e){
   if(e.source!==parent)return;
   if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;
