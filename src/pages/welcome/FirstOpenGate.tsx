@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 // sends its "Log in or sign up" step to our real signup page
 // (/auth?mode=signup, AuthPage untouched) instead of the preview's mock
 // signup/app screens, preserving plan/ref/UTM/fbclid.
-import fullPreviewHtml from "./ceyo-full-preview.html?raw";
+import { usePreviewHtml } from "./previewHtml";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { homePathFromSearch, plansPathFromSearch, signupPathFromSearch } from "@/lib/welcomeGate";
 import { captureAttribution } from "@/lib/analytics/attribution";
@@ -57,6 +57,7 @@ export const FIRST_OPEN_AUTH_WAIT_MS = 2_000;
  * plan/interval/ref params.
  */
 export function FirstOpenGate() {
+  const fullPreviewHtml = usePreviewHtml();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -91,7 +92,7 @@ export function FirstOpenGate() {
     return () => { unsub(); if (timer) clearTimeout(timer); };
   }, []);
 
-  if (!show) return <div aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
+  if (!show || !fullPreviewHtml) return <div aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
   const signupPath = signupPathFromSearch(window.location.search);
   // Bridge runs INSIDE the srcDoc frame, where location.origin is "null"
   // while the nested onboarding frame's message carries the real origin —

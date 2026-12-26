@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 // loads real bots/groups/threads/routines and performs real actions
 // (send, create/edit/delete bot, group, primary, sign out) through the
 // same agentApi/Supabase paths the previous UI used.
-import fullPreviewHtml from "@/pages/welcome/ceyo-full-preview.html?raw";
+import { usePreviewHtml } from "@/pages/welcome/previewHtml";
 import { agentApi } from "@/lib/agentsky/client";
 import { registerBackInterceptor } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
@@ -649,11 +649,17 @@ function wire(){
       +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Settings</div><span class="v25spacer"></span></div>'
       +body+'</div>';
   }}catch(e){}
-  // Settings icons must not flicker (Hamza Dec 26): the file adds row
-  // icons during render, then two debounced observers restyle/hide them
-  // ~40ms later, so they appeared then vanished on every settings page.
-  // Apply the final state synchronously inside render, before paint:
-  // settings rows text-only, gift/delete keep their one icon.
+  // Settings icons must not flicker (Hamza Dec 26, still Dec 27): the
+  // file adds row icons in render AND from a 60ms-debounced observer
+  // after any DOM change, then two 40ms-debounced observers restyle/
+  // hide them — so icons added outside render painted gray, turned
+  // into colored tiles, then vanished, repeatedly. Wrapping render
+  // alone missed the observer path. Root fix: apply the final state
+  // synchronously in render AND from our own MutationObserver, whose
+  // callback runs as a microtask before the next paint, so no
+  // intermediate icon state ever paints. Settings rows text-only,
+  // gift/delete keep their one icon; idempotent, so our own writes
+  // do not loop the observer.
   try{ev('if(!window.__ceyoIconFix){window.__ceyoIconFix=1;'
     +'var SET29={Usage:1,"Upgrade to Plus":1,"Manage subscription":1,"Earn 50%":1,"Get a free subscription":1,"Gift cards":1,Notifications:1,Appearance:1,Language:1,Haptics:1,"Data sharing":1,"Connect apps":1,Texting:1,Permissions:1,"Time zone":1,"Manage devices":1,"Import memory":1,Vault:1,Passkeys:"1","Bot\\u0027s computer":1,"What\\u0027s new":1,"Help Center":1,"Send feedback":1,Legal:1,"Change plan":1,"Manage in Google Play":1,"Cancel subscription":1,"Sign out":1,Balance:1,"Buy credits":1,"Set up auto top-up":1,"App permissions":1};'
     +'function glyph29(ic,path){ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+path+"\\"/></svg>"}'
@@ -661,7 +667,9 @@ function wire(){
     +'if(label==="Gift 2 weeks of Ceyo Plus"){if(!ic.classList.contains("v29gift")){ic.classList.add("v28ic","v29gift");glyph29(ic,"M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z")}return}'
     +'if(label==="Delete account"){if(!ic.classList.contains("v29trash")){ic.classList.add("v28ic","v29bare","v29trash");glyph29(ic,"M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6")}return}'
     +'if(SET29[label])ic.classList.add("v29hide")})};'
-    +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};window.__ceyoFixIcons()}')}catch(e){}
+    +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};'
+    +'var _ph29=document.querySelector("#phone");if(_ph29)new MutationObserver(function(){window.__ceyoFixIcons()}).observe(_ph29,{childList:true,subtree:true});'
+    +'window.__ceyoFixIcons()}')}catch(e){}
   // Create/edit Bot are FULL pages too (Hamza: not all pages were
   // complete/full) — reuse sheetCreate's exact body under a page head.
   try{var screensC=ev('SCREENS');if(screensC){
@@ -1257,6 +1265,7 @@ export function initialParamsFromLocation(pathname: string, search: string): { s
 }
 
 export default function PreviewShellPage({ initialScreen = "home" }: { initialScreen?: string }) {
+  const fullPreviewHtml = usePreviewHtml();
   const frameRef = useRef<HTMLIFrameElement>(null);
   // Hidden until real data is applied inside the frame: the file seeds
   // demo bots/identity and paints them before the bridge wires real data.
@@ -2232,7 +2241,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
     ? initialParamsFromLocation(window.location.pathname, window.location.search)
     : { params: {} as Record<string, string> };
   const bridge = previewBridge(deep.screen || initialScreen, insets.top, insets.bottom, deep.params, insets.left, insets.right);
-  const html = injectPreviewBridge(fullPreviewHtml, bridge);
+  const html = fullPreviewHtml ? injectPreviewBridge(fullPreviewHtml, bridge) : "";
   return (
     <>
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
