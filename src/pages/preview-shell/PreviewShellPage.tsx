@@ -87,6 +87,28 @@ export function shellMessagesFromEvents(events: Array<Record<string, unknown>>):
   });
 }
 const SHAPES = ["circle", "cloud", "square", "spark", "flower", "heart", "puff", "drop", "pill", "triangle", "pebble", "star", "hex", "snow"];
+/** Hamza: a Bot/group name is at most 3 words, everywhere. Legacy longer
+ *  names display as first 3 words + ellipsis (applied to the data sent
+ *  into the shell, so home/chat/drawer/profile/menus all agree); creating
+ *  or editing to more than 3 words is rejected in the bridge AND here in
+ *  the parent, so a forged postMessage cannot save one either. The
+ *  ellipsis itself is rejected on save: an edit seeded from a truncated
+ *  legacy name must be shortened for real, never silently renamed to the
+ *  truncated text. */
+export const BOT_NAME_MAX_WORDS = 3;
+export function botNameWords(name: unknown): string[] {
+  return String(name ?? "").trim().split(/\s+/u).filter(Boolean);
+}
+export function isValidBotName(name: unknown): boolean {
+  const words = botNameWords(name);
+  return words.length >= 1 && words.length <= BOT_NAME_MAX_WORDS && !String(name ?? "").includes("…");
+}
+export function displayBotName(name: unknown): string {
+  const words = botNameWords(name);
+  return words.length > BOT_NAME_MAX_WORDS ? `${words.slice(0, BOT_NAME_MAX_WORDS).join(" ")}…` : words.join(" ");
+}
+export const BOT_NAME_TOO_LONG = "Bot name must be 3 words or fewer";
+export const GROUP_NAME_TOO_LONG = "Group name must be 3 words or fewer";
 const relTime = (iso?: string) => {
   if (!iso) return "";
   const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
@@ -125,7 +147,7 @@ function ev(code){try{return app.eval(code)}catch(e){return undefined}}
 var navPush=null,navReplace=null,lastStack=[],forwardStack=[],lastOverlay='',lastSheet=null;
 var ceyoGen=1,histIdx=0,guardIdx=0,backBusyUntil=0,collapsingHome=false;
 function stackNow(){try{return ev('stack')||[]}catch(e){return[]}}
-function snapshotStack(){return stackNow().map(function(x){return{screen:x.screen,params:Object.assign({},x.params||{}),__fromSettings:!!x.__fromSettings}})}
+function snapshotStack(){return stackNow().map(function(x){return{screen:x.screen,params:Object.assign({},x.params||{})}})}
 function sheetNow(){try{var sh=ev('sheetState');return sh?{name:sh.name||'',params:Object.assign({},sh.params||{})}:null}catch(e){return null}}
 // Every overlay the file can show, topmost first (z-order): selection
 // toolbar, dialog, emoji sheet, long-press sheet, menu, drawer, sheet.
@@ -256,12 +278,43 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
   doc.querySelectorAll('.approveBtns button,#fbSend,.fbSend').forEach(function(b){
     b.classList.remove('v25back');var label=(b.textContent||'').trim();
     if(label)b.setAttribute('aria-label',label)});
-  ['createGroupBtn','fbSend','importBtn'].forEach(function(id){
-    var b=doc.getElementById(id);if(b&&b.disabled){b.disabled=false;b.setAttribute('aria-disabled','true')}});
+  // Every validation-gated button (create bot/skill/group, feedback,
+  // import, auth continue, group-picker Done): a disabled button fires
+  // no click, so the tap was silent. Un-disable; each handler already
+  // toasts what is missing. In-flight buttons (Connecting…) and done
+  // Connected buttons are NOT in this list and stay disabled.
+  ['createGroupBtn','fbSend','importBtn','csSave','authContinue26'].forEach(function(id){
+    var b=doc.getElementById(id);if(!b)return;
+    if(b.disabled){b.disabled=false;b.setAttribute('aria-disabled','true')}
+    else b.removeAttribute('aria-disabled')});
+  doc.querySelectorAll('button.createBtn[disabled],button.ngDone[disabled]').forEach(function(b){
+    b.disabled=false;b.setAttribute('aria-disabled','true')});
   doc.querySelectorAll('button.blackBtn[disabled]').forEach(function(b){
     if(/Request payout/.test(b.textContent||'')){b.disabled=false;b.setAttribute('aria-disabled','true')}});
   try{var __pct=ev('S.usagePct')||0;if(__pct<80||app.__usageUnavailable)doc.querySelectorAll('.usagePinned').forEach(function(el){el.style.display='none'})}catch(e){}
-  try{if(!doc.getElementById('ceyo-touch44')){var __st=doc.createElement('style');__st.id='ceyo-touch44';__st.textContent='button,[role=button]{min-height:44px}.sendBtn,.micSend,.intBtn,.connectBtn,.seg button,.editPill,.quoteChip button,.mentionChip,.colorBtn,.paywall-tabs button,.textBtn{min-height:44px;min-width:44px}.msg :is(h1,h2,h3,pre,code,table){font-size:15px;max-width:100%;overflow-x:auto}.msg{overflow-wrap:anywhere}';doc.head.appendChild(__st)}}catch(e){}
+  try{if(!doc.getElementById('ceyo-touch44')){var __st=doc.createElement('style');__st.id='ceyo-touch44';__st.textContent='button,[role=button]{min-height:44px}.sendBtn,.micSend,.intBtn,.connectBtn,.seg button,.editPill,.quoteChip button,.mentionChip,.colorBtn,.paywall-tabs button,.textBtn{min-height:44px;min-width:44px}.msg :is(h1,h2,h3,pre,code,table){font-size:14.5px;max-width:100%;overflow-x:auto}.msg{overflow-wrap:anywhere}';doc.head.appendChild(__st)}}catch(e){}
+  // Our live animated Bots only: a static <img> avatar in a Bot context
+  // is replaced by the Bot's own animated blob (matched by the row's
+  // displayed name), or hidden when no Bot/blob renderer is available.
+  // User/app imagery outside Bot contexts is untouched.
+  try{doc.querySelectorAll('.botRow img,.drawerRow img,.searchRow img,.chatHead img,.profileTop img,.groupStack img,.botPill img').forEach(function(img){
+    var bots=ev('S.bots')||[];
+    var row=img.closest('.botRow,.drawerRow,.searchRow,.chatHead,.profileTop,.botPill');
+    var nameEl=row?row.querySelector('.name,.botName,.profileName'):null;
+    var nm=nameEl?nameEl.textContent.trim():'';
+    var b=bots.filter(function(x){return x.name===nm})[0]||bots.filter(function(x){return x.primary})[0]||bots[0];
+    if(b&&typeof app.blob==='function'){var wrap=doc.createElement('span');wrap.className='ceyoLiveBot';wrap.innerHTML=app.blob(b.shape||'circle',b.color||'#15100e',34);img.replaceWith(wrap)}
+    else img.style.display='none';
+  })}catch(e){}
+  // Touch targets the declutter sheet misses: switch hit area (visual
+  // track stays small, ::before expands it to >=44px tall), icon-only
+  // and small pill buttons get 44px in both dimensions.
+  try{if(!doc.getElementById('ceyo-touch44-switches')){var __sw=doc.createElement('style');__sw.id='ceyo-touch44-switches';
+    __sw.textContent='.toggle{position:relative!important;overflow:visible!important;min-width:52px}'
+    +'.toggle::before{content:"";position:absolute;inset:-10px -2px}'
+    +'.allowBtn,.compRetry,.ngDone,.paywall-yearly,.tool,.shapeBtn,.darkCircle{min-height:44px;min-width:44px}'
+    +'[role=switch]{min-height:44px}button[aria-label]:empty{min-width:44px;min-height:44px}';
+    doc.head.appendChild(__sw)}}catch(e){}
   if(app.__toolPermUnavailable)doc.querySelectorAll('.val').forEach(function(el){
     if(el.textContent.trim()==='Always allow')el.textContent='—'});
 }catch(e){}}
@@ -350,7 +403,7 @@ function wire(){
     if(pp)pp.textContent=(x.type||'')+' · '+(x.sub||x.detail||'')};
   try{var scr0=ev('SCREENS');if(scr0){
     scr0.approvalDetail=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Permission request</div></div><div class="note">No approval is waiting. When your Bot needs permission, the request appears in its chat with Allow once, Always allow and Deny.</div></div>'};
-    scr0.notif=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Notifications</div></div><div class="note">Notification settings live in your account sheet. Your Bots notify you when work is ready or an approval is waiting.</div></div>'};
+    scr0.notif=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Notifications</div></div><div class="note">Notification settings live on the Settings page. Your Bots notify you when work is ready or an approval is waiting.</div></div>'};
     scr0.pages=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Not available</div></div><div class="note">This page is not available.</div></div>'};
     scr0.welcome=scr0.pages;
   }}catch(e){}
@@ -426,11 +479,31 @@ function wire(){
   +'*{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}'
   +'input,textarea,select,[contenteditable],[contenteditable] *{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}'
   +'img{-webkit-user-drag:none!important}'
-  +'.msg,.bubble,.botMsg{font-size:15px!important;line-height:1.45!important;max-width:82%!important;padding:9px 12px!important}'
-  +'.msg p,.bubble p{font-size:15px!important;margin:0!important}'
-  +'svg,.blob,[class*=blob],[class*=avatar]{animation:ceyoAlive 2.6s ease-in-out infinite;transform-origin:center}'
+  // Chat messages stay small (Hamza): 14.5px, at most 78% wide, tight
+  // padding — approval/chat cards are not messages and keep their size.
+  +'.msg,.bubble,.botMsg,.msgBubble{font-size:14.5px!important;line-height:1.4!important;max-width:78%!important;padding:8px 11px!important;margin-bottom:8px!important}'
+  +'.msg p,.bubble p,.msgBubble p{font-size:14.5px!important;margin:0!important}'
+  +'.bubble.typing{padding:11px 13px!important}'
+  // Our live animated Bots only: the blob bob + eye blink always run
+  // (overriding the file's noBob/noBlink), plain icons never animate,
+  // and no static img avatar shows for a Bot (fixDom swaps in the blob).
+  +'.blob,.homeAvatar,.ceyoLiveBot .blob{animation:ceyoAlive 2.8s ease-in-out infinite!important;transform-origin:center}'
+  +'.blob .eyesSvg{animation:blink 4.6s infinite!important;transform-box:fill-box;transform-origin:center}'
+  +'.botRow .av img,.drawerRow img,.searchRow img,.chatHead img,.profileTop img,.groupStack img,.botPill img{display:none!important}'
   +'@keyframes ceyoAlive{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.03)}}'
-  +'@media (prefers-reduced-motion:reduce){svg,.blob,[class*=blob],[class*=avatar]{animation:none!important}}';
+  // Declutter: duplicate usage/promo clutter in chat is hidden (usage
+  // lives in Settings/Manage usage; the cards-hide toggle is dead), and
+  // crowded rows/cards get real whitespace between them.
+  +'.usagePinned,.cardsHide{display:none!important}'
+  +'.botRow{padding:13px 16px!important;gap:14px!important}'
+  +'.drawerRow{padding:10px 12px!important;gap:13px!important}'
+  +'.row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}'
+  +'.card{margin-bottom:18px!important}'
+  +'.secLabel{margin-top:26px!important;margin-bottom:8px!important}'
+  +'.chatScroll{padding-left:16px!important;padding-right:16px!important}'
+  +'.chatCard{margin-bottom:14px!important;padding:12px 14px!important}'
+  +'.caption{margin-top:18px!important}'
+  +'@media (prefers-reduced-motion:reduce){.blob,.homeAvatar,.blob .eyesSvg{animation:none!important}}';
   app.document.head.appendChild(st);applyInsets();
   // Outer docs (this bridge doc + signup doc): same 100vh fallback so
   // the nested frames cannot collapse on old WebViews.
@@ -480,14 +553,22 @@ function wire(){
   };
   var origOpen=app.openBot;
   app.openBot=function(id){var c=null;try{c=ev('cur()')}catch(e){}if(c&&c.screen==='chat'&&c.params&&c.params.id===id){ev('closeDrawer&&closeDrawer()');post({action:'openThread',botId:id});postNav();return}origOpen(id);post({action:'openThread',botId:id})};
+  // Bot/group names: max 3 words (Hamza). Reject here so the sheet/dialog
+  // stays open for a fix; the parent re-checks before any save. A name
+  // carrying the display ellipsis (legacy long name) is also rejected.
+  function botNameOk(name){var w=String(name||'').trim().split(/\s+/).filter(Boolean);
+    return w.length>=1&&w.length<=3&&String(name||'').indexOf('…')<0}
+  app.__botNameOk=botNameOk;
   app.createGroup=function(){
     var draft=ev('S.groupDraft')||{};var members=draft.members||[];
     if(members.length<2){ev('toast("Pick at least two Bots")');return}
-    post({action:'createGroup',name:draft.name||'',memberIds:members});
+    if(String(draft.name||'').trim()&&!botNameOk(draft.name)){ev('toast("Group name must be 3 words or fewer")');return}
+    post({action:'createGroup',name:String(draft.name||'').trim(),memberIds:members});
   };
   app.submitBot=function(editId){
     var cs=ev('createState')||{};
     if(!String(cs.name||'').trim()){ev('toast("Name your Bot first")');return}
+    if(!botNameOk(cs.name)){ev('toast("Bot name must be 3 words or fewer")');return}
     post({action:editId?'editBot':'createBot',botId:editId||null,name:String(cs.name).trim(),shape:cs.shape,color:cs.color,persona:cs.persona||''});
     ev('sheetState=null;render()');
   };
@@ -522,23 +603,46 @@ function wire(){
     if(!replace&&top&&top.screen===screen&&JSON.stringify(top.params||{})===JSON.stringify(params)){
       ev('closeMenu&&closeMenu()');postNav();return;
     }
-    var fromSettings=false;
-    try{var sh=ev('sheetState');fromSettings=!!(sh&&sh.name==='account'&&SETTINGS_SUBS[screen])}catch(e){}
-    if(app.__connectFromSettings&&screen==='connect'){fromSettings=true;app.__connectFromSettings=false}
+    // Settings is a real stack screen (below), so a sub opened from it
+    // already has settings under it: back pops to settings, then home.
+    // No return flag / sheet reopening is needed or wanted.
     origVoiceNav(screen,params,replace);
-    if(fromSettings&&!replace){var st2=stackNow();if(st2.length)st2[st2.length-1].__fromSettings=true}
     if(replace)replaceDepth();else{forwardStack=[];pushDepth()}
     if(screen==='voice'&&params.id)post({action:'voice',botId:params.id});
     if(screen==='search')post({action:'searchReady'});
     if(screen==='library'&&params.id)post({action:'library',botId:params.id});
     if(screen==='skills'&&params.id)post({action:'skills',botId:params.id});
     if(screen==='computer'&&params.id){app.__realComputer={status:'checking',botId:params.id};post({action:'computer',botId:params.id})}
-    if(['routines','earn','usage','vault','devices','deviceDetail','permissions','connect','search','passkeys','texting','autoTopup','manageUsage'].indexOf(screen)>=0)post({action:'refresh'});
+    if(['settings','routines','earn','usage','vault','devices','deviceDetail','permissions','connect','search','passkeys','texting','autoTopup','manageUsage'].indexOf(screen)>=0)post({action:'refresh'});
     postNav();
   };
-  var origOpenConnect=app.openConnect;
-  if(typeof origOpenConnect==='function')app.openConnect=function(fromAccount){
-    if(fromAccount)app.__connectFromSettings=true;return origOpenConnect(fromAccount)};
+  // Settings opens as a FULL PAGE, never a popup sheet
+  // (Hamza Dec 26). The file only has sheetAccount() for the settings
+  // list and SCREENS.appearance/language (plus every other sub) as
+  // full screens, so register SCREENS.settings reusing sheetAccount's
+  // exact rows under a page head with Back, and intercept
+  // the account popup / any settings-sub sheet call into nav().
+  // Stack then reads home -> settings -> appearance/language/sub:
+  // back returns to settings, back again returns home. Create/edit
+  // Bot sheets are not settings and keep the sheet. The generic
+  // overlay wrapper below still wraps this openSheet for postNav.
+  try{var screensS=ev('SCREENS');if(screensS)screensS.settings=function(){
+    var body='';
+    try{body=String(ev('sheetAccount()')||'')}catch(e){}
+    // Drop the sheet's close-X head and its closeSheet(); prefixes:
+    // on a full page there is no sheet to close, rows just nav().
+    body=body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,'').split('closeSheet();').join('');
+    if(!body)body='<div class="note">Settings are not available right now.</div>';
+    return '<div style="background:var(--sheet);min-height:100%;padding-bottom:38px">'
+      +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Settings</div><span class="v25spacer"></span></div>'
+      +body+'</div>';
+  }}catch(e){}
+  var origOpenSheet=app.openSheet;
+  if(typeof origOpenSheet==='function')app.openSheet=function(name,params){
+    if(name==='account'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('settings',params||{});return}
+    if(SETTINGS_SUBS[name]){app.nav(name,params||{});return}
+    return origOpenSheet(name,params);
+  };
   // Back: close the topmost overlay first; otherwise traverse history
   // (popstate below pops/reconciles). At the root it is a no-op here —
   // Android hardware back is intercepted by the parent only while
@@ -560,7 +664,10 @@ function wire(){
     }
     postNav();
   };
-  app.backToSettings17=function(){app.__openSettingsAfterBack=true;app.back()};
+  // Appearance/language Back: settings is already under them in the
+  // stack when they were opened from it, so a plain back lands there;
+  // opened directly, the same back lands home. Never reopen a sheet.
+  app.backToSettings17=function(){app.back()};
   app.addEventListener('popstate',function(e){
     backBusyUntil=0;
     var st=e.state||{};
@@ -580,7 +687,6 @@ function wire(){
       if(gov||lastStack.length>1){
         if(gov)closeOverlay(gov);
         ev('stack='+JSON.stringify(lastStack.length?lastStack:[{screen:'home',params:{}}])+';render()');
-        if(gov==='sheet:appearance'||gov==='sheet:language')ev('openSheet("account")');
         pushDepth();postNav();setTimeout(postNav,280);
       }else{
         try{app.history.back()}catch(err){}
@@ -604,11 +710,11 @@ function wire(){
       // closed menu/sheet (consuming the entry) or popped the screen
       // under a dialog/drawer/cx/emoji/sel. Restore stack + entry;
       // closing the overlay is the whole back step. A sheet under a
-      // menu/dialog is restored, appearance/language return to account.
+      // menu/dialog is restored; settings/appearance/language are
+      // full pages in the stack, never sheets to reopen.
       var keepSheet=(ov!=='sheet:appearance'&&ov!=='sheet:language'&&ov.indexOf('sheet:')!==0)?lastSheet:null;
       ev('stack='+JSON.stringify(lastStack)+';sheetState='+(keepSheet?JSON.stringify(keepSheet):'null')+';render()');
       closeOverlay(ov);
-      if(ov==='sheet:appearance'||ov==='sheet:language')ev('openSheet("account")');
       pushDepth();postNav();setTimeout(postNav,280);return;
     }
     if(target==null){
@@ -617,7 +723,6 @@ function wire(){
       if(lastStack.length>1){
         var popped0=lastStack.slice(-1);forwardStack=popped0.concat(forwardStack);
         ev('stack='+JSON.stringify(lastStack.slice(0,-1))+';sheetState=null;render("enterBack")');
-        if(popped0[0]&&popped0[0].__fromSettings)ev('openSheet("account")');
         pushDepth();
       }
       postNav();return;
@@ -625,8 +730,8 @@ function wire(){
     if(target<lastStack.length){
       var popped=lastStack.slice(target);forwardStack=popped.concat(forwardStack);
       if(stackNow().length!==target)ev('stack='+JSON.stringify(lastStack.slice(0,target))+';sheetState=null;render("enterBack")');
-      if(popped.length===1&&popped[0].__fromSettings)ev('openSheet("account")');
-      if(app.__openSettingsAfterBack){app.__openSettingsAfterBack=false;ev('openSheet("account")')}
+      // Popping a settings sub lands on the settings page under it
+      // (or home when it was opened directly) — nothing to reopen.
     }else if(target>lastStack.length){
       var add=forwardStack.splice(0,target-lastStack.length);
       if(add.length)ev('stack='+JSON.stringify(lastStack.concat(add))+';sheetState=null;render("enter")');
@@ -785,18 +890,18 @@ function wire(){
   }}catch(e){}
   app.toggleMsgPin19=function(id,i){var m=ev('thread('+JSON.stringify(id)+')['+i+']');if(m&&m.id)post({action:'pin',messageId:m.id,pinned:!ev('!!(S.msgPins&&S.msgPins['+JSON.stringify(id+':')+'+'+JSON.stringify(String(m.id))+'])')});else ev('toast("That message is not available")');ev('closeCxSheet19&&closeCxSheet19()')};
   app.createRoutine26=function(botId){var name=(app.document.querySelector('#routineName26')||{}).value||'';var when=(app.document.querySelector('#routineWhen26')||{}).value||'';if(!name.trim()){ev('toast("Name the routine first")');return}post({action:'routineCreate',botId:botId,name:name.trim(),when:when})};
-  app.runRoutineNow=function(i){var r=ev('S.routines['+i+']');if(r)post({action:'routineRun',id:r.id,botId:r.botId,name:r.name})};
-  app.deleteRoutine=function(i){var r=ev('S.routines['+i+']');if(r)post({action:'routineDelete',id:r.id})};
+  app.runRoutineNow=function(i){var r=ev('S.routines['+i+']');if(r&&r.id)post({action:'routineRun',id:r.id,botId:r.botId,name:r.name});else ev('toast("That routine is not available")')};
+  app.deleteRoutine=function(i){var r=ev('S.routines['+i+']');if(r&&r.id)post({action:'routineDelete',id:r.id});else ev('toast("That routine is not available")')};
   app.confirmDeleteRoutine=app.deleteRoutine;
-  app.saveGroupEdit26=function(){var d=ev('groupEditDraft26');if(!d||!d.members||d.members.length<2){ev('toast("Pick at least two Bots")');return}post({action:'groupEdit',id:d.id,name:d.name,memberIds:d.members});ev('groupEditDraft26=null;back()')};
+  app.saveGroupEdit26=function(){var d=ev('groupEditDraft26');if(!d||!d.members||d.members.length<2){ev('toast("Pick at least two Bots")');return}if(!botNameOk(d.name)){ev('toast("Group name must be 3 words or fewer")');return}post({action:'groupEdit',id:d.id,name:String(d.name).trim(),memberIds:d.members});ev('groupEditDraft26=null;back()')};
   app.deleteGroup26=function(id){post({action:'groupDelete',id:id});resetHome()};
   app.confirmDeleteGroup26=function(id){app.deleteGroup26(id)};
   app.groupInstructions26=function(id){var cur='';try{cur=(ev('S.bots')||[]).filter(function(b){return b.id===id})[0].instructions||''}catch(e){}app.__groupInstrId=id;if(app.dialog){app.dialog('<h3>Instructions</h3><div class="field"><label>How this group should work</label><textarea id="groupInstr" rows="4" maxlength="1000"></textarea></div><div class="btns"><button class="cancel" onclick="closeDialog()">Cancel</button><button class="cont" onclick="saveGroupInstructions26()">Save</button></div>');var el=app.document.querySelector('#groupInstr');if(el)el.value=cur}else{var v=app.prompt('Group instructions',cur);if(v!=null)post({action:'groupInstructions',id:id,text:v})}};
   app.saveGroupInstructions26=function(id){id=id||app.__groupInstrId;var el=app.document.querySelector('#groupInstr');if(!el)return;post({action:'groupInstructions',id:id,text:el.value.trim()});ev('closeDialog()')};
   app.saveCustomSkill=function(id){var n=(app.document.querySelector('#csName')||{}).value||'',b=(app.document.querySelector('#csBody')||{}).value||'',w=(app.document.querySelector('#csWhen')||{}).value||'';if(!n.trim()||!b.trim()){ev('toast("Name and instructions are required")');return}var ed=ev('skillEditor');var prev=ed&&ed.index>=0?(ev('S.customSkills['+JSON.stringify(id)+']')||[])[ed.index]:null;if(prev&&prev.id)post({action:'skillEdit',id:prev.id,name:n,body:b,when:w});else post({action:'skillSave',botId:id,name:n,body:b,when:w});ev('skillEditor=null;render()')};
-  app.toggleSkill18=function(id,i){var c=ev('(S.customSkills['+JSON.stringify(id)+']||[])['+i+']');if(c)post({action:'skillToggle',id:c.id})};
-  app.deleteSkill18=function(id,i){var c=ev('(S.customSkills['+JSON.stringify(id)+']||[])['+i+']');if(c)post({action:'skillDelete',id:c.id})};
-  app.saveSkillDesc18=function(id,i){var c=ev('(S.customSkills['+JSON.stringify(id)+']||[])['+i+']');var el=app.document.querySelector('#skillDescInput');if(c&&el)post({action:'skillDesc',id:c.id,text:el.value});ev('closeDialog();render()')};
+  app.toggleSkill18=function(id,i){var c=ev('(S.customSkills['+JSON.stringify(id)+']||[])['+i+']');if(c&&c.id){ev('S.customSkills['+JSON.stringify(id)+']['+i+'].on=S.customSkills['+JSON.stringify(id)+']['+i+'].on===false;save();render()');post({action:'skillToggle',id:c.id})}else ev('toast("That skill is not available")')};
+  app.deleteSkill18=function(id,i){var c=ev('(S.customSkills['+JSON.stringify(id)+']||[])['+i+']');if(c&&c.id)post({action:'skillDelete',id:c.id});else ev('toast("That skill is not available")')};
+  app.saveSkillDesc18=function(id,i){var c=ev('(S.customSkills['+JSON.stringify(id)+']||[])['+i+']');var el=app.document.querySelector('#skillDescInput');if(c&&c.id&&el)post({action:'skillDesc',id:c.id,text:el.value});else ev('toast("That skill is not available")');ev('closeDialog();render()')};
   app.deleteFile26=function(botId,name){var f=(ev('S.library['+JSON.stringify(botId)+']')||[]).filter(function(x){return x[0]===name})[0];if(!f||!f[2]){ev('toast("This file cannot be deleted here")');return}if(app.showMenu)ev('showMenu(null,[{label:"Delete this file?",danger:true,fn:"closeMenu();finishDeleteFile26('+JSON.stringify(botId)+','+JSON.stringify(name)+')"} ,{label:"Cancel",fn:"closeMenu()"}],true)');else app.finishDeleteFile26(botId,name)};
   app.finishDeleteFile26=function(botId,name){var f=(ev('S.library['+JSON.stringify(botId)+']')||[]).filter(function(x){return x[0]===name})[0];if(!f||!f[2]){ev('toast("This file cannot be deleted here")');return}post({action:'fileDelete',id:f[2],botId:botId});ev('back()')};
   app.deleteVault26=function(id){if(!id){ev('toast("This vault item cannot be deleted here")');return}if(app.confirm('Delete this vault item?')){post({action:'vaultDelete',id:id});ev('back()')}};
@@ -809,9 +914,9 @@ function wire(){
   app.signOutDevice=function(i){var d=ev('S.devices['+i+']');post({action:'deviceSignOut',index:i,id:d&&d.id||null,current:!!(d&&d.this)});};
   app.signOutOthers=function(){post({action:'deviceSignOutOthers'})};
   app.signOutDevice26=function(i){var d=ev('S.devices['+i+']');if(!d){ev('toast("That device is not available")');return}post({action:'deviceSignOut',index:i,id:d.id||null,current:!!d.this})};
-  app.saveEditBot=function(id){var d=ev('editDraft')||{};var pe=app.document.querySelector('#persona26');var name=String(d.name||'').trim();if(!name){ev('toast("Give your Bot a name")');return}post({action:'editBotFull',botId:id,name:name,persona:pe?pe.value.trim():null,voice:d.voice||null,speed:d.speed||null,language:d.language||null});ev('editDraft=null;back()')};
+  app.saveEditBot=function(id){var d=ev('editDraft')||{};var pe=app.document.querySelector('#persona26');var name=String(d.name||'').trim();if(!name){ev('toast("Give your Bot a name")');return}if(!botNameOk(name)){ev('toast("Bot name must be 3 words or fewer")');return}post({action:'editBotFull',botId:id,name:name,persona:pe?pe.value.trim():null,voice:d.voice||null,speed:d.speed||null,language:d.language||null});ev('editDraft=null;back()')};
   app.finishPermRule=function(kind){var el=app.document.querySelector('#permRuleText');var v=el?el.value.trim():'';if(!v){ev('toast("Describe the rule first")');return}post({action:'permRuleAdd',kind:kind,text:v});ev('closeDialog()')};
-  app.removePermRule=function(kind,i){var r=ev('S.permRules['+JSON.stringify(kind)+']['+i+']');post({action:'permRuleRemove',kind:kind,text:r})};
+  app.removePermRule=function(kind,i){var r=ev('S.permRules['+JSON.stringify(kind)+']['+i+']');if(r)post({action:'permRuleRemove',kind:kind,text:r});else ev('toast("That rule is not available")')};
   app.toolPermMenu=function(e,key){var cur=ev('S.toolPerm['+JSON.stringify(key)+']')||'Ask first';if(app.showMenu)ev('showMenu(null,'+JSON.stringify(['Always allow','Ask first','Never'].map(function(v){return{label:(v===cur?'✓  ':'    ')+v,fn:'closeMenu();toolPermSet26('+JSON.stringify(key)+','+JSON.stringify(v)+')'}}))+',true)');};
   app.toolPermSet26=function(key,v){ev('S.toolPerm['+JSON.stringify(key)+']='+JSON.stringify(v)+';render()');post({action:'toolPermSet',app:key,mode:v})};
   app.resetComputerConfirm=function(){if(app.confirm('Reset computer? Files and sign-ins stay.'))post({action:'computerReset'})};
@@ -820,7 +925,7 @@ function wire(){
   // Passkeys: real WebAuthn in the parent frame, record stored server-side.
   app.addPasskeyDialog=function(){post({action:'passkeyAdd'})};
   app.finishAddPasskey=app.addPasskeyDialog;app.addPasskey26=app.addPasskeyDialog;
-  app.deletePasskey=function(i){var k=ev('S.passkeys['+i+']');post({action:'passkeyDelete',id:k&&k.id})};
+  app.deletePasskey=function(i){var k=ev('S.passkeys['+i+']');if(k&&k.id)post({action:'passkeyDelete',id:k.id});else ev('toast("That passkey is not available")')};
   // Texting: phone number is real (profiles.phone_e164, used for agent
   // calls); SMS/RCS and bot email have no provider — say so, never fake.
   app.linkPhoneDialog=function(){app.dialog('<h3>Link your phone</h3><p>Save your number so your Bots can call you. No text message is sent.</p><div class="field"><label>Phone number</label><input id="linkPhone" inputmode="tel" placeholder="+20 1xx xxx xxxx"></div><div class="btns"><button class="cancel" onclick="closeDialog()">Cancel</button><button class="cont" onclick="finishLinkPhone()">Save number</button></div>')};
@@ -863,10 +968,17 @@ function wire(){
   // flips that reset on reload and changed nothing real.
   var origFlip=app.flipToggle;
   app.flipToggle=function(btn,path){
-    if(path&&path.indexOf('routine:')===0){var r=ev('S.routines['+(+path.slice(8))+']');if(origFlip)origFlip(btn,path);if(r)post({action:'routineToggle',id:r.id,on:!!r.on});return}
-    if(path&&path.indexOf('skill:')===0){if(origFlip)origFlip(btn,path);var rest=path.slice(6);var cut=rest.indexOf(':');var bid=rest.slice(0,cut),k=rest.slice(cut+1);post({action:'coreSkillToggle',botId:bid,key:k,on:!!ev('S.skillsByBot['+JSON.stringify(bid)+']['+JSON.stringify(k)+']')});return}
+    if(path&&path.indexOf('routine:')===0){var r=ev('S.routines['+(+path.slice(8))+']');if(!r||!r.id){ev('toast("That routine is not available")');return}if(origFlip)origFlip(btn,path);post({action:'routineToggle',id:r.id,on:!!r.on});return}
+    if(path&&path.indexOf('skill:')===0){var rest=path.slice(6);var cut=rest.indexOf(':');var bid=rest.slice(0,cut),k=rest.slice(cut+1);if(!bid||!k){ev('toast("That skill is not available")');return}if(origFlip)origFlip(btn,path);post({action:'coreSkillToggle',botId:bid,key:k,on:!!ev('S.skillsByBot['+JSON.stringify(bid)+']['+JSON.stringify(k)+']')});return}
     if(path==='notif'){var on=!ev('S.notif');ev('S.notif='+JSON.stringify(on)+';save();render()');post({action:'notifToggle',on:on});return}
-    if(origFlip)origFlip(btn,path);
+    // Per-Bot/group notifications + haptics: flip for real, persist via
+    // the prefs snapshot save() posts (profileNotif/haptics are in it),
+    // and say so — these used to flip silently with no confirmation.
+    if(path&&path.indexOf('profileNotif:')===0){if(origFlip)origFlip(btn,path);var pnId=path.slice(13);var pnOn=ev('S.profileNotif['+JSON.stringify(pnId)+']')!==false;ev('toast('+JSON.stringify(pnOn?'Notifications on for this Bot':'Notifications off for this Bot')+')');return}
+    if(path==='haptics'){if(origFlip)origFlip(btn,path);var hOn=!!ev('S.haptics');if(hOn&&app.navigator&&app.navigator.vibrate)try{app.navigator.vibrate(12)}catch(e){}ev('toast('+JSON.stringify(hOn?'Haptics on':'Haptics off')+')');return}
+    // Unknown switch path: the file's flipToggle would clear the visual
+    // state and save nothing real. Refuse honestly, leave it untouched.
+    ev('toast("This setting is not available here")');
   };
   // Fake links (ceyo.si/b/<id>, /files/<name>, demo email) must not copy.
   var origCopy=app.copyText;
@@ -881,9 +993,9 @@ function wire(){
   app.shareLink=function(link){link=String(link||'');if(!link||/ceyo\\.si\\/(b|files|r)\\//.test(link)){post({action:'referralLink'});return}
     post({action:'share',url:link,title:'Ceyo'})};
   // Dead share button (file's final shareBotTemplate is an empty fn).
-  app.shareBotTemplate=function(id){if(app.dialog){app.__templateBot=id;app.dialog('<h3>Share as template?</h3><p>Your Bot will build the template in chat from its instructions, memories, skills, and routines.</p><div class="btns"><button class="cancel" onclick="closeDialog()">Cancel</button><button class="cont" onclick="closeDialog();buildTemplateInChat()">Continue</button></div>')}};
+  app.shareBotTemplate=function(id){if(app.dialog){app.__templateBot=id;app.dialog('<h3>Share as template?</h3><p>Your Bot will build the template in chat from its instructions, memories, skills, and routines.</p><div class="btns"><button class="cancel" onclick="closeDialog()">Cancel</button><button class="cont" onclick="closeDialog();buildTemplateInChat()">Continue</button></div>')}else ev('toast("Sharing is not available here")')};
   app.buildTemplateInChat=function(){var id=app.__templateBot||ev('cur().params.id');post({action:'templateShare',botId:id});if(id)ev('nav("chat",{id:'+JSON.stringify(id)+'})')};
-  app.finishRename=function(id){var el=app.document.querySelector('#renameInput');var v=el?el.value.trim():'';if(!v){ev('toast("Give your Bot a name")');return}post({action:'editBot',botId:id,name:v});ev('closeDialog();closeDrawer&&closeDrawer()')};
+  app.finishRename=function(id){var el=app.document.querySelector('#renameInput');var v=el?el.value.trim():'';if(!v){ev('toast("Give your Bot a name")');return}if(!botNameOk(v)){ev('toast("Bot name must be 3 words or fewer")');return}post({action:'editBot',botId:id,name:v});ev('closeDialog();closeDrawer&&closeDrawer()')};
   app.addAppAccount=function(key){post({action:'connectApp',app:key})};
   app.removeAppAccount=function(key){post({action:'disconnectApp',app:key})};
   app.finishAuthorize=function(key){ev('closeDialog&&closeDialog()');post({action:'connectApp',app:key})};
@@ -893,8 +1005,8 @@ function wire(){
   app.signOut26=app.signOutPreview;
   app.sendCode=function(){post({action:'openReal',path:'/auth'})};
   app.verifyCode=function(){ev('toast("Sign-in codes are handled on the sign-in page")');post({action:'openReal',path:'/auth'})};app.sendAuthCode26=app.sendCode;app.finishAuth26=app.sendCode;
-  app.copySkillTo=function(id,i){var o=(app._pickSkills||[])[i];if(!o)return;post({action:'skillSave',botId:id,name:o.skill.name,body:o.skill.body||'',when:o.skill.when||''});ev('closeDialog()')};
-  app.saveRoutineInstr=function(i){var r=ev('S.routines['+i+']');var el=app.document.querySelector('#routineInstr');if(r&&el)post({action:'routineInstr',id:r.id,text:el.value.trim()})};
+  app.copySkillTo=function(id,i){var o=(app._pickSkills||[])[i];if(!o||!o.skill){ev('toast("That skill is not available")');return}post({action:'skillSave',botId:id,name:o.skill.name,body:o.skill.body||'',when:o.skill.when||''});ev('closeDialog()')};
+  app.saveRoutineInstr=function(i){var r=ev('S.routines['+i+']');var el=app.document.querySelector('#routineInstr');if(!r||!r.id){ev('toast("That routine is not available")');return}if(!el||!el.value.trim()){ev('toast("Write the instructions first")');return}post({action:'routineInstr',id:r.id,text:el.value.trim()})};
   app.removeAttachIdx=function(id,i){if(app.__realAttach)app.__realAttach.splice(i,1);ev('S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).filter(function(a,j){return j!=='+i+'});save();render()')};
   app.removeAttach=function(id,x){if(app.__realAttach)app.__realAttach=app.__realAttach.filter(function(a){return a.name!==x});ev('S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).filter(function(a){return (typeof a==="string"?a:a.name)!=='+JSON.stringify(x)+'});save();render()')};
   app.finishRule26=function(){var el=app.document.querySelector('#ruleText26');var text=el?el.value.trim():'';if(!text){ev('toast("Name the action first")');return}var kindEl=app.document.querySelector('#ruleKind26');var kv=kindEl?kindEl.value:'Always ask';post({action:'permRuleAdd',kind:kv==='Allow without asking'?'allow':kv==='Never allow'?'never':'alwaysAsk',text:text});ev('closeDialog()')};
@@ -943,6 +1055,7 @@ function wire(){
     var m;
     if(m=oc.match(/S\\.customSkills\\['([^']+)'\\]\\[(\\d+)\\]\\.splice/)){stop();var cs=(ev('S.customSkills['+JSON.stringify(m[1])+']')||[])[+m[2]];if(cs&&cs.id)post({action:'skillDelete',id:cs.id});else ev('toast("That skill is not available")');return}
     if(m=oc.match(/libFiles\\('([^']+)'\\)\\.unshift/)){stop();app.uploadLibrary26(m[1]);return}
+    if(m=oc.match(/S\\.profileNotif\\['([^']+)'\\]=S\\.profileNotif\\['[^']+'\\]===false/)){stop();var pnOn2=ev('S.profileNotif['+JSON.stringify(m[1])+']')===false;ev('S.profileNotif=S.profileNotif||{};S.profileNotif['+JSON.stringify(m[1])+']='+JSON.stringify(pnOn2)+';save();render()');ev('toast('+JSON.stringify(pnOn2?'Notifications on for this Bot':'Notifications off for this Bot')+')');return}
     if(m=oc.match(/S\\.notif=(true|false)/)){post({action:'notifToggle',on:m[1]==='true'});return}
     if(m=oc.match(/S\\.lang='([^']+)'/)){post({action:'langSave',lang:m[1]});return}
     if(m=oc.match(/S\\.payoutMethod='([^']+)'/)){post({action:'payoutMethod',method:m[1]});return}
@@ -956,18 +1069,18 @@ function wire(){
     if(oc.indexOf('erase simulated')>=0){stop();ev('closeMenu&&closeMenu()');post({action:'computerErase'});return}
     if(oc.indexOf('routine run simulated')>=0){stop();ev('closeDialog&&closeDialog()');var ri=ev('cur().params.i');var rr=ri==null?null:ev('S.routines['+ri+']');if(rr)post({action:'routineRun',id:rr.id,botId:rr.botId,name:rr.name});else ev('toast("That routine is not available")');return}
     if(oc.indexOf('switching accounts is simulated')>=0){stop();post({action:'openReal',path:'/auth'});return}
-    if(m=oc.match(/S\\.routines\\[(\\d+)\\]\\.on=!S\\.routines/)){stop();var r=ev('S.routines['+m[1]+']');if(r){ev('S.routines['+m[1]+'].on=!S.routines['+m[1]+'].on;save();render()');post({action:'routineToggle',id:r.id,on:!r.on})}return}
+    if(m=oc.match(/S\\.routines\\[(\\d+)\\]\\.on=!S\\.routines/)){stop();var r=ev('S.routines['+m[1]+']');if(r&&r.id){var rOn=!r.on;ev('S.routines['+m[1]+'].on='+JSON.stringify(rOn)+';save();render()');post({action:'routineToggle',id:r.id,on:rOn})}else ev('toast("That routine is not available")');return}
     if(m=oc.match(/S\\.routines\\[(\\d+)\\]\\.when='([^']+)'/)){stop();var r2=ev('S.routines['+m[1]+']');if(r2)post({action:'routineWhen',id:r2.id,when:m[2]});return}
-    if(m=oc.match(/S\\.customSkills\\['([^']+)'\\]\\[(\\d+)\\]\\.on=/)){stop();var c=(ev('S.customSkills['+JSON.stringify(m[1])+']')||[])[+m[2]];if(c&&c.id)post({action:'skillToggle',id:c.id});return}
+    if(m=oc.match(/S\\.customSkills\\['([^']+)'\\]\\[(\\d+)\\]\\.on=/)){stop();var c=(ev('S.customSkills['+JSON.stringify(m[1])+']')||[])[+m[2]];if(c&&c.id){ev('S.customSkills['+JSON.stringify(m[1])+']['+m[2]+'].on=S.customSkills['+JSON.stringify(m[1])+']['+m[2]+'].on===false;save();render()');post({action:'skillToggle',id:c.id})}else ev('toast("That skill is not available")');return}
     if(m=oc.match(/S\\.memories\\.splice\\((\\d+),1\\)/)){stop();var mid=(app.__memoryIds||[])[+m[1]];if(mid)post({action:'memoryDelete',id:mid});else ev('toast("That memory is not available")');return}
     if(m=oc.match(/S\\.passkeys\\.splice\\((\\d+),1\\)/)){stop();var k=ev('S.passkeys['+m[1]+']');post({action:'passkeyDelete',id:k&&k.id});return}
     if(m=oc.match(/S\.permissionRules\.splice\((\d+),1\)/)){stop();var pr=ev('S.permissionRules['+m[1]+']');if(pr&&pr.text)post({action:'permRuleRemove',kind:pr.kind||'never',text:pr.text});else ev('toast("That rule is not available")');return}
     if(oc.indexOf('S.dataSharing=')>=0){stop();var on=ev('S.dataSharing')===false;ev('S.dataSharing='+JSON.stringify(on)+';save();render()');post({action:'dataSharing',on:on});return}
-    if(scr==='autoTopup'&&(m=oc.match(/S\\.autoTopupAmt='\\$(\\d+)'/))){stop();ev('S.autoTopupAmount='+m[1]+';S.autoTopupAmt="$'+m[1]+'";save();render()');post({action:'autoTopup',on:!!ev('S.autoTopup'),amt:'$'+m[1],below:ev('S.autoTopupBelow')});return}
-    if(scr==='autoTopup'&&(m=oc.match(/S\\.autoTopupAmount=(\\d+)/))){stop();ev('S.autoTopupAmount='+m[1]+';S.autoTopupAmt="$'+m[1]+'";save();render()');post({action:'autoTopup',on:!!ev('S.autoTopup'),amt:'$'+m[1],below:ev('S.autoTopupBelow')});return}
-    if(scr==='autoTopup'&&(m=oc.match(/S\\.autoTopupBelow=(\\d+)/))){stop();ev('S.autoTopupBelow='+m[1]+';save();render()');post({action:'autoTopup',on:!!ev('S.autoTopup'),amt:ev('S.autoTopupAmt'),below:+m[1]});return}
-    if(scr==='autoTopup'&&oc.indexOf('S.autoTopup=!S.autoTopup')>=0){stop();var on2=!ev('S.autoTopup');ev('S.autoTopup='+JSON.stringify(on2)+';save();render()');post({action:'autoTopup',on:on2,amt:ev('S.autoTopupAmt'),below:ev('S.autoTopupBelow')});return}
-    if(oc.indexOf('S.androidPerms')>=0||/permission requested/.test(oc)){stop();var perm=t.getAttribute('aria-label')||label.replace(/\\s*Allow$/,'');post({action:'phonePerm',perm:perm});return}
+    if((m=oc.match(/S\\.autoTopupAmt='\\$(\\d+)'/))){stop();ev('S.autoTopupAmount='+m[1]+';S.autoTopupAmt="$'+m[1]+'";save();render()');post({action:'autoTopup',on:!!ev('S.autoTopup'),amt:'$'+m[1],below:ev('S.autoTopupBelow')});return}
+    if((m=oc.match(/S\\.autoTopupAmount=(\\d+)/))){stop();ev('S.autoTopupAmount='+m[1]+';S.autoTopupAmt="$'+m[1]+'";save();render()');post({action:'autoTopup',on:!!ev('S.autoTopup'),amt:'$'+m[1],below:ev('S.autoTopupBelow')});return}
+    if((m=oc.match(/S\\.autoTopupBelow=(\\d+)/))){stop();ev('S.autoTopupBelow='+m[1]+';save();render()');post({action:'autoTopup',on:!!ev('S.autoTopup'),amt:ev('S.autoTopupAmt'),below:+m[1]});return}
+    if(oc.indexOf('S.autoTopup=!S.autoTopup')>=0){stop();var on2=!ev('S.autoTopup');ev('S.autoTopup='+JSON.stringify(on2)+';save();render()');post({action:'autoTopup',on:on2,amt:ev('S.autoTopupAmt'),below:ev('S.autoTopupBelow')});return}
+    if(oc.indexOf('S.androidPerms')>=0||/permission requested/.test(oc)){stop();var pm=oc.match(/S\\.androidPerms\\['([^']+)'\\]/);var perm=(pm&&pm[1])||t.getAttribute('aria-label')||label.replace(/\\s*(Allow|Allowed)$/,'');post({action:'phonePerm',perm:perm});return}
     if(oc.indexOf("toast('Preview: opening")>=0){stop();var botId=ev('cur().params.id');var nameEl=t.querySelector?t.querySelector('.t'):null;var nm=nameEl?nameEl.textContent.trim():(ev('cur().params.name')||label);app.openFile26(botId,nm);return}
     if(label==='Open'&&scr==='fileDetail'){stop();app.openFile26(ev('cur().params.id'),ev('cur().params.name')||'');return}
     if(label==='Report'){stop();var tap=app.__tappedMsg;post({action:'report',messageId:tap&&tap.id,botId:tap&&tap.botId||ev('cur().params.id'),excerpt:tap&&tap.text||''});ev('closeMsgMenu&&closeMsgMenu();closeCxSheet19&&closeCxSheet19()');return}
@@ -981,6 +1094,7 @@ function wire(){
     if(label==='Mark as unread'||label==='Mark unread'){stop();var bid=ev('cur().params.id');ev('closeMsgMenu&&closeMsgMenu();closeMenu&&closeMenu()');if(bid)ev('(function(){var b=bot('+JSON.stringify(bid)+');if(b){b.unread=(b.unread||0)+1}save();render()})()');ev('toast("Marked as unread")');return}
     if(t.getAttribute&&t.getAttribute('aria-label')==='More emoji'){stop();var tap2=app.__tappedMsg;if(tap2&&app.showEmojiPicker)app.showEmojiPicker(tap2.botId,tap2.index);ev('closeMsgMenu&&closeMsgMenu()');return}
     if(label==='Upload'&&(scr==='library'||scr==='profile')){stop();app.uploadLibrary26(ev('cur().params.id'));return}
+    if(t.classList.contains('toggle')&&oc==="this.classList.toggle('on')"){stop();ev('toast("This setting is not available here")');return}
     if(scr==='content'&&t.classList.contains('toggle')){stop();ev('toast("This setting is not available here")');return}
     if(scr==='content'&&oc.indexOf("toast('Preview:")>=0){stop();
       var routes={'Usage':'usage','Appearance':'appearance','Language':'language','Notifications':'notif','Connect apps':'connect','Permissions':'permissions','Manage devices':'devices','Devices':'devices','Passkeys':'passkeys','Vault':'vault','Texting':'texting','Time zone':'timezone','Data sharing':'dataSharing','Gift cards':'gift','Earn':'earn','Manage subscription':'subscription','Subscription':'subscription','Help':'helpCenter','Feedback':'feedback','Send feedback':'feedback','Routines':'routines','Library':'library','Skills':'skills','Account':'accountSettings','Auto top-up':'autoTopup','Manage usage':'manageUsage','Import memory':'importMemory','Bot computer':'botComputer','Computer':'botComputer'};
@@ -1024,6 +1138,7 @@ addEventListener('message',function(e){
   if(m.kind==='approvals'&&app){var na=(m.data&&m.data.approvals)||[];var ne=!!(m.data&&m.data.error);var wasBusy=Object.keys(app.__approvalBusy||{}).length>0;app.__approvalBusy={};var curA=[];try{curA=ev('S.approvals')||[]}catch(e){}if(wasBusy||JSON.stringify(curA)!==JSON.stringify(na)||ev('S.approvalsError')!==ne)ev('S.approvals='+JSON.stringify(na)+';S.approvalsError='+JSON.stringify(ne)+';save();render()')}
   if(m.kind==='library'&&app)ev('S.library=Object.assign({},S.library,'+JSON.stringify(m.data||{})+');save();render()');
   if(m.kind==='toast'&&app)ev('toast('+JSON.stringify(String(m.data||''))+')');
+  if(m.kind==='phonePerm'&&app&&m.data)ev('S.androidPerms=S.androidPerms||{};S.androidPerms['+JSON.stringify(String(m.data.perm||''))+']='+JSON.stringify(!!m.data.granted)+';render()');
   if(m.kind==='computer'&&app){app.__realComputer=m.data||{status:'unavailable'};ev('if(cur().screen==="computer")render()')}
   if(m.kind==='file'&&app&&m.data){try{var fd=m.data;var content=String(fd.content||'');
     if(content.indexOf('data:')===0){var a=app.document.createElement('a');a.href=content;a.download=fd.name||'file';a.target='_blank';app.document.body.appendChild(a);a.click();a.remove()}
@@ -1166,7 +1281,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       const latest = new Map<string, { title: string; at?: string; status?: string }>();
       for (const s of sessions) { const k = (s as { groupId?: string }).groupId || s.agentId; if (k && !latest.has(k)) latest.set(k, { title: s.title, at: s.updatedAt, status: s.status }); }
       const bots: ShellBot[] = agents.map((a, i) => ({
-        id: a.id, name: a.name, description: a.description, prompt: a.prompt, persona: a.prompt || "",
+        id: a.id, name: displayBotName(a.name), description: a.description, prompt: a.prompt, persona: a.prompt || "",
         shape: a.look?.shape && SHAPES.includes(a.look.shape) ? a.look.shape : SHAPES[i % SHAPES.length], agentColor: a.color,
         color: a.look?.hex || (a.isDefault ? "#000000" : "#9159fe"),
         primary: a.isDefault, time: relTime(latest.get(a.id)?.at),
@@ -1177,7 +1292,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       }));
       if (bots.length && !bots.some((b) => b.primary)) bots[0].primary = true;
       for (const g of groups as Array<{ id: string; name: string; memberIds: string[]; description?: string }>) {
-        bots.push({ id: g.id, name: g.name, shape: "puff", color: "#1084fe", time: relTime(latest.get(g.id)?.at), preview: latest.get(g.id)?.title || "Group chat",
+        bots.push({ id: g.id, name: displayBotName(g.name), shape: "puff", color: "#1084fe", time: relTime(latest.get(g.id)?.at), preview: latest.get(g.id)?.title || "Group chat",
           unread: 0, state: latest.get(g.id)?.status === "running" ? "working" : "idle", group: true, members: g.memberIds, instructions: g.description || "" });
       }
       // agentApi.groups() does not return description; read it owner-scoped.
@@ -1413,8 +1528,9 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             break;
           }
           case "createBot": {
+            if (!isValidBotName(m.name)) { toast(BOT_NAME_TOO_LONG); break; }
             const { agent } = await agentApi.createAgent({
-              name: String(m.name), description: String(m.persona || ""), prompt: String(m.persona || ""),
+              name: String(m.name).trim(), description: String(m.persona || ""), prompt: String(m.persona || ""),
               color: agentColorForPreviewHex(String(m.color || "")) as never, look: { shape: String(m.shape || "circle"), hex: String(m.color || "#ff309b") },
             });
             await loadData(); toast("Bot created");
@@ -1423,9 +1539,10 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "editBot": case "editBotFull": {
             const cur = botsRef.current.find((b) => b.id === m.botId);
             if (!cur || cur.group) { toast("That Bot is not available"); break; }
+            if (!isValidBotName(typeof m.name === "string" && m.name.trim() ? m.name : cur.name)) { toast(BOT_NAME_TOO_LONG); break; }
             const persona = typeof m.persona === "string" && m.persona.trim() ? m.persona.trim() : null;
             await agentApi.updateAgent(String(m.botId), {
-              name: String(m.name || cur.name), description: cur.description || "",
+              name: String(m.name || cur.name).trim(), description: cur.description || "",
               // Empty persona in the avatar sheet means "unchanged", never wipe the prompt.
               prompt: persona ?? cur.prompt ?? "",
               color: (m.color ? agentColorForPreviewHex(String(m.color)) : cur.agentColor || "aurora") as never,
@@ -1461,7 +1578,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "createGroup": {
             const members = ((m.memberIds as string[]) || []).filter((id) => botsRef.current.some((b) => b.id === id && !b.group));
             if (members.length < 2) { toast("Pick at least two Bots"); break; }
-            await agentApi.saveGroup({ name: String(m.name || "Group"), coordinatorId: members[0], memberIds: members, category: "" });
+            if (String(m.name || "").trim() && !isValidBotName(m.name)) { toast(GROUP_NAME_TOO_LONG); break; }
+            await agentApi.saveGroup({ name: String(m.name || "Group").trim(), coordinatorId: members[0], memberIds: members, category: "" });
             await loadData(); toast("Group created"); break;
           }
           case "voice": {
@@ -1573,9 +1691,9 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             break;
           }
           case "pin": await agentApi.setMessagePinned(String(m.messageId), m.pinned !== false); toast(m.pinned === false ? "Unpinned" : "Pinned"); break;
-          case "msgEdit": await agentApi.editMessage(String(m.messageId), String(m.text)); await loadThread(String(m.botId)); break;
-          case "msgDelete": await agentApi.deleteMessage(String(m.messageId)); await loadThread(String(m.botId)); break;
-          case "groupEdit": { const g=botsRef.current.find(b=>b.id===m.id); const members=(m.memberIds as string[])||[]; if(members.length<2){toast("Pick at least two Bots");break;} await agentApi.saveGroup({id:String(m.id),name:String(m.name||g?.name||"Group"),coordinatorId:members[0],memberIds:members,category:""});
+          case "msgEdit": await agentApi.editMessage(String(m.messageId), String(m.text)); await loadThread(String(m.botId)); toast("Message edited"); break;
+          case "msgDelete": await agentApi.deleteMessage(String(m.messageId)); await loadThread(String(m.botId)); toast("Message deleted"); break;
+          case "groupEdit": { const g=botsRef.current.find(b=>b.id===m.id); const members=(m.memberIds as string[])||[]; if(members.length<2){toast("Pick at least two Bots");break;} if(!isValidBotName(typeof m.name==="string"&&m.name.trim()?m.name:g?.name||"Group")){toast(GROUP_NAME_TOO_LONG);break;} await agentApi.saveGroup({id:String(m.id),name:String(m.name||g?.name||"Group").trim(),coordinatorId:members[0],memberIds:members,category:""});
             if (g?.instructions) { const u=await requireUser(); await checked((supabase as any).from("bot_groups").update({description:g.instructions}).eq("id",String(m.id)).eq("owner_id",u.id).select("id"), "saved"); }
             await loadData(); toast("Group saved"); break; }
           case "groupDelete": await agentApi.deleteGroup(String(m.id)); await loadData(); toast("Group deleted"); break;
@@ -1603,7 +1721,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "routineRun": { const botId=String(m.botId||botsRef.current.find(b=>b.primary)?.id||""); let started=false; if(botId){ if(!sessionByBot.current.has(botId)) await loadThread(botId).catch(()=>{}); const sid=sessionByBot.current.get(botId); if(sid){ await agentApi.send(sid,`Run this routine now: ${String(m.name||"")}`); started=true; } } toast(started?"Routine started":"Could not start the routine — open the Bot chat and try again"); break; }
           case "routineDelete": { const u=await requireUser(); await checked(supabase.from("agent_routines").delete().eq("id",String(m.id)).eq("user_id",u.id).select("id"), "deleted"); await loadData(); toast("Routine deleted"); break; }
           case "skillSave": { const u=await requireUser(); if(!String(m.name||"").trim()){toast("Name the skill first");break;} const {error}=await supabase.from("bot_skills").insert({user_id:u.id,bot_id:String(m.botId),name:String(m.name).trim(),description:String(m.when||""),instructions:String(m.body||""),enabled:true}); if(error) throw error; await loadData(); toast("Skill saved"); break; }
-          case "skillToggle": { const u=await requireUser(); const {data,error}=await supabase.from("bot_skills").select("enabled").eq("id",String(m.id)).eq("user_id",u.id).maybeSingle(); if(error) throw error; if(!data) throw new Error("Skill not found"); await checked(supabase.from("bot_skills").update({enabled:!(data as any).enabled}).eq("id",String(m.id)).eq("user_id",u.id).select("id"), "updated"); await loadData(); break; }
+          case "skillToggle": { const u=await requireUser(); const {data,error}=await supabase.from("bot_skills").select("enabled").eq("id",String(m.id)).eq("user_id",u.id).maybeSingle(); if(error) throw error; if(!data) throw new Error("Skill not found"); await checked(supabase.from("bot_skills").update({enabled:!(data as any).enabled}).eq("id",String(m.id)).eq("user_id",u.id).select("id"), "updated"); await loadData(); toast((data as any).enabled ? "Skill off" : "Skill on"); break; }
           case "skillDelete": { const u=await requireUser(); await checked(supabase.from("bot_skills").delete().eq("id",String(m.id)).eq("user_id",u.id).select("id"), "deleted"); await loadData(); toast("Skill deleted"); break; }
           case "skillDesc": { const u=await requireUser(); await checked(supabase.from("bot_skills").update({description:String(m.text||"")}).eq("id",String(m.id)).eq("user_id",u.id).select("id"), "saved"); await loadData(); toast("Saved"); break; }
           case "fileDelete": { const u=await requireUser(); await checked(supabase.from("agent_documents").delete().eq("id",String(m.id)).eq("user_id",u.id).select("id"), "deleted");
@@ -1612,7 +1730,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             toast("File deleted"); break; }
           case "vaultDelete": { const u=await requireUser(); await checked(supabase.from("vault_items").delete().eq("id",String(m.id)).eq("user_id",u.id).select("id"), "deleted"); await loadData(); toast("Vault item deleted"); break; }
           case "voiceEnd": window.dispatchEvent(new CustomEvent("ceyo-voice-end")); break;
-          case "voiceMute": window.dispatchEvent(new CustomEvent("ceyo-voice-mute", { detail: { muted: !!m.muted } })); break;
+          case "voiceMute": window.dispatchEvent(new CustomEvent("ceyo-voice-mute", { detail: { muted: !!m.muted } })); toast(m.muted ? "Muted" : "Unmuted"); break;
           case "connectApp": {
             if (m.hasSetup) { toast("API-key setup for this app is not available yet — your keys were not stored"); break; }
             const { integrationConnect } = await import("@/lib/ceyo/integrations.functions");
@@ -1807,7 +1925,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "prefsSave": {
             const u = await requireUser();
             const prefs = (m.prefs && typeof m.prefs === "object") ? m.prefs as Record<string, unknown> : {};
-            if (JSON.stringify(prefs).length > 60000) break;
+            if (JSON.stringify(prefs).length > 60000) { toast("Could not save that setting"); break; }
             await savePreviewSettings(u.id, { prefs });
             break;
           }
@@ -1908,6 +2026,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "payoutMethod": {
             const u = await requireUser();
             await savePreviewSettings(u.id, { payoutMethod: String(m.method || "").slice(0, 60) });
+            toast("Payout method saved");
             break;
           }
           case "payoutRequest": {
@@ -1982,9 +2101,10 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "phonePerm": {
             const perm = String(m.perm || "");
             const kind = /contact/i.test(perm) ? "contacts" : /location/i.test(perm) ? "location" : /notif/i.test(perm) ? "notifications" : null;
-            if (!kind) { toast(`${perm} access is managed in your phone settings`); break; }
+            if (!kind) { send("phonePerm", { perm, granted: false }); toast(`${perm} access is managed in your phone settings`); break; }
             const { phoneRequestPermission } = await import("@/lib/native/assistantBridge");
             const granted = await phoneRequestPermission(kind as never).catch(() => false);
+            send("phonePerm", { perm, granted });
             toast(granted ? `${perm} allowed` : `${perm} permission was not granted`);
             break;
           }
@@ -2033,7 +2153,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           }
           case "openReal": if (isAllowedRealPath(m.path)) navigateRef.current(m.path); else toast("That page is not available here"); break;
           case "signOut": { const { signOutEverywhere } = await import("@/lib/signOutEverywhere"); await signOutEverywhere("/auth?mode=signup"); break; }
-          default: break;
+          default: toast("That action is not available here"); break;
         }
       } catch (err) {
         toast(err instanceof Error ? err.message : "Something went wrong");
