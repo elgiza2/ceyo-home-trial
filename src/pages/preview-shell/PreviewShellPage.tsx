@@ -312,6 +312,10 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
   try{if(!doc.getElementById('ceyo-touch44-switches')){var __sw=doc.createElement('style');__sw.id='ceyo-touch44-switches';
     __sw.textContent='.toggle{position:relative!important;overflow:visible!important;width:49.5px!important;height:30px!important;min-width:49.5px!important;min-height:30px!important;max-height:30px!important;flex:none!important;padding:0!important}'
     +'.toggle::before{content:"";position:absolute;inset:-7px -2px}'
+  +'.toggle::after{content:""!important;position:absolute!important;width:25px!important;height:25px!important;top:2.5px!important;left:3px!important;border-radius:50%!important;transition:left .2s,background .2s!important}'
+  +'.toggle.on::after{left:21px!important;width:25px!important;height:25px!important;top:2.5px!important}'
+    +'.toggle::after{content:""!important;position:absolute!important;width:25px!important;height:25px!important;top:2.5px!important;left:3px!important;border-radius:50%!important;transition:left .2s,background .2s!important}'
+    +'.toggle.on::after{left:21px!important;width:25px!important;height:25px!important;top:2.5px!important}'
     +'.allowBtn,.compRetry,.ngDone,.paywall-yearly,.tool,.shapeBtn,.darkCircle{min-height:44px;min-width:44px}'
     +'button[aria-label]:empty:not(.toggle){min-width:44px;min-height:44px}';
     doc.head.appendChild(__sw)}}catch(e){}
@@ -468,6 +472,10 @@ function wire(){
   +'.composer{gap:2px!important}'
   +'.toggle{position:relative!important;width:49.5px!important;height:30px!important;min-width:49.5px!important;min-height:30px!important;max-height:30px!important;flex:none!important;padding:0!important}'
   +'.toggle::before{content:"";position:absolute;inset:-7px -2px}'
+  +'.toggle::after{content:""!important;position:absolute!important;width:25px!important;height:25px!important;top:2.5px!important;left:3px!important;border-radius:50%!important;transition:left .2s,background .2s!important}'
+  +'.toggle.on::after{left:21px!important;width:25px!important;height:25px!important;top:2.5px!important}'
+    +'.toggle::after{content:""!important;position:absolute!important;width:25px!important;height:25px!important;top:2.5px!important;left:3px!important;border-radius:50%!important;transition:left .2s,background .2s!important}'
+    +'.toggle.on::after{left:21px!important;width:25px!important;height:25px!important;top:2.5px!important}'
   +'button[aria-label*="star" i],button[aria-label*="Star"]{min-width:44px!important;min-height:44px!important}'
   +'a{min-height:44px;display:inline-flex;align-items:center}'
   +'input,textarea,select{min-height:44px}'
@@ -497,6 +505,8 @@ function wire(){
   // lives in Settings/Manage usage; the cards-hide toggle is dead), and
   // crowded rows/cards get real whitespace between them.
   +'.usagePinned,.cardsHide{display:none!important}'
+  // Settings row icons: final state from first paint, never appear-then-hide
+  +'.rowIcon.v29hide{display:none!important}'
   +'.botRow{padding:13px 16px!important;gap:14px!important}'
   +'.drawerRow{padding:10px 12px!important;gap:13px!important}'
   +'.row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}'
@@ -572,7 +582,7 @@ function wire(){
     if(!String(cs.name||'').trim()){ev('toast("Name your Bot first")');return}
     if(!botNameOk(cs.name)){ev('toast("Bot name must be 3 words or fewer")');return}
     post({action:editId?'editBot':'createBot',botId:editId||null,name:String(cs.name).trim(),shape:cs.shape,color:cs.color,persona:cs.persona||''});
-    ev('sheetState=null;render()');
+    ev('sheetState=null');try{var c=ev('cur()');if(c&&(c.screen==='createBot'||c.screen==='editBot'))app.back();else ev('render()')}catch(e){ev('render()')}
   };
   app.deleteBot=function(id){post({action:'deleteBot',botId:id});resetHome()};
   app.makePrimary=function(id){post({action:'makePrimary',botId:id})};
@@ -639,9 +649,37 @@ function wire(){
       +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Settings</div><span class="v25spacer"></span></div>'
       +body+'</div>';
   }}catch(e){}
+  // Settings icons must not flicker (Hamza Dec 26): the file adds row
+  // icons during render, then two debounced observers restyle/hide them
+  // ~40ms later, so they appeared then vanished on every settings page.
+  // Apply the final state synchronously inside render, before paint:
+  // settings rows text-only, gift/delete keep their one icon.
+  try{ev('if(!window.__ceyoIconFix){window.__ceyoIconFix=1;'
+    +'var SET29={Usage:1,"Upgrade to Plus":1,"Manage subscription":1,"Earn 50%":1,"Get a free subscription":1,"Gift cards":1,Notifications:1,Appearance:1,Language:1,Haptics:1,"Data sharing":1,"Connect apps":1,Texting:1,Permissions:1,"Time zone":1,"Manage devices":1,"Import memory":1,Vault:1,Passkeys:"1","Bot\\u0027s computer":1,"What\\u0027s new":1,"Help Center":1,"Send feedback":1,Legal:1,"Change plan":1,"Manage in Google Play":1,"Cancel subscription":1,"Sign out":1,Balance:1,"Buy credits":1,"Set up auto top-up":1,"App permissions":1};'
+    +'function glyph29(ic,path){ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+path+"\\"/></svg>"}'
+    +'window.__ceyoFixIcons=function(){document.querySelectorAll("#phone .row").forEach(function(row){var ic=row.querySelector(".rowIcon");if(!ic)return;var grow=row.querySelector(".grow");var label=grow?((grow.childNodes[0]&&grow.childNodes[0].textContent)||"").trim():"";'
+    +'if(label==="Gift 2 weeks of Ceyo Plus"){if(!ic.classList.contains("v29gift")){ic.classList.add("v28ic","v29gift");glyph29(ic,"M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z")}return}'
+    +'if(label==="Delete account"){if(!ic.classList.contains("v29trash")){ic.classList.add("v28ic","v29bare","v29trash");glyph29(ic,"M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6")}return}'
+    +'if(SET29[label])ic.classList.add("v29hide")})};'
+    +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};window.__ceyoFixIcons()}')}catch(e){}
+  // Create/edit Bot are FULL pages too (Hamza: not all pages were
+  // complete/full) — reuse sheetCreate's exact body under a page head.
+  try{var screensC=ev('SCREENS');if(screensC){
+    var botFormPage=function(title,editId){var body='';
+      try{body=String(ev('sheetCreate('+JSON.stringify(editId||null)+')')||'')}catch(e){}
+      body=body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,'').split('closeSheet();').join('back();');
+      if(!body)body='<div class="note">Not available right now.</div>';
+      return '<div style="background:var(--sheet);min-height:100%;padding-bottom:38px">'
+        +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">'+title+'</div><span class="v25spacer"></span></div>'
+        +body+'</div>'};
+    screensC.createBot=function(){return botFormPage('New Bot',null)};
+    screensC.editBot=function(p){return botFormPage('Edit Bot',(p&&p.id)||null)};
+  }}catch(e){}
   var origOpenSheet=app.openSheet;
   if(typeof origOpenSheet==='function')app.openSheet=function(name,params){
     if(name==='account'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('settings',params||{});return}
+    if(name==='create'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('createBot',{});return}
+    if(name==='edit'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('editBot',params||{});return}
     if(SETTINGS_SUBS[name]){app.nav(name,params||{});return}
     return origOpenSheet(name,params);
   };
