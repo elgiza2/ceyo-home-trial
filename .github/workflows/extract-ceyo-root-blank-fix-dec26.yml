@@ -1,0 +1,40 @@
+name: Extract ceyo-root-blank-fix-dec26
+on:
+  push:
+    branches: [publish/ceyo-root-blank-fix-dec26]
+    paths: [ceyo-root-blank-fix-dec26.zip, .github/workflows/extract-ceyo-root-blank-fix-dec26.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-root-blank-fix-dec26
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - name: Overlay zip, build, commit
+        run: |
+          set -euxo pipefail
+          test -f ceyo-root-blank-fix-dec26.zip
+          unzip -l ceyo-root-blank-fix-dec26.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o ceyo-root-blank-fix-dec26.zip -d /tmp/pkg
+          find /tmp/pkg -type f | sort
+          cat /tmp/pkg/files/MANIFEST.md || cat /tmp/pkg/MANIFEST.md || true
+          if [ -d /tmp/pkg/files ]; then cp -a /tmp/pkg/files/. .; elif [ -d /tmp/pkg/src ]; then cp -a /tmp/pkg/. .; fi
+          rm -f MANIFEST.md ceyo-root-blank-fix-dec26.zip
+          bun install
+          bun run build
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A -- src scripts supabase package.json bun.lock vercel.json index.html
+          git rm --cached -f ceyo-root-blank-fix-dec26.zip 2>/dev/null || true
+          git status --short
+          git diff --cached --stat
+          git commit -m "fix: root blank dec26" || echo "nothing to commit"
+          git push origin HEAD:publish/ceyo-root-blank-fix-dec26
