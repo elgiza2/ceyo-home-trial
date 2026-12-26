@@ -1,0 +1,47 @@
+name: Extract ceyo-live-bugs-fix-dec26
+on:
+  push:
+    branches: [publish/ceyo-live-bugs-fix-dec26]
+    paths: [ceyo-live-bugs-fix-dec26.zip, .github/workflows/extract-ceyo-live-bugs-fix-dec26.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    env:
+      CEYO_SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.CEYO_SUPABASE_MANAGEMENT_TOKEN }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CEYO_SUPABASE_PROJECT_REF: ${{ secrets.CEYO_SUPABASE_PROJECT_REF }}
+      CEYO_RESEND_API_KEY: ${{ secrets.CEYO_RESEND_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-live-bugs-fix-dec26
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - name: Overlay zip files/src, build, commit
+        run: |
+          set -euxo pipefail
+          test -f ceyo-live-bugs-fix-dec26.zip
+          unzip -l ceyo-live-bugs-fix-dec26.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o ceyo-live-bugs-fix-dec26.zip -d /tmp/pkg
+          find /tmp/pkg -type f | sort
+          cat /tmp/pkg/files/MANIFEST.md || true
+          if [ -d /tmp/pkg/files/src ]; then cp -a /tmp/pkg/files/. .; fi
+          rm -f MANIFEST.md ceyo-live-bugs-fix-dec26.zip
+          bun install
+          bun run build
+          grep -oE "process\\.env\\.[A-Z0-9_]+" scripts/hostinger-auth-config.mjs | sort -u || true
+          if [ -n "${CEYO_SUPABASE_MANAGEMENT_TOKEN:-}" ] || [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then node scripts/hostinger-auth-config.mjs --check || echo "OTP script check exited non-zero"; else echo "OTP vault credentials not available"; fi
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A -- src scripts supabase package.json bun.lock
+          git rm --cached -f ceyo-live-bugs-fix-dec26.zip 2>/dev/null || true
+          git status --short
+          git diff --cached --stat
+          git commit -m "fix: live bugs dec26" || echo "nothing to commit"
+          git push origin HEAD:publish/ceyo-live-bugs-fix-dec26

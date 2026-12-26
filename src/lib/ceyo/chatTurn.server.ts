@@ -33,7 +33,7 @@ export type ChatTurnContext = {
   rows: MessageRow[];
   cursor: string;
   history: ReturnType<typeof normalizeChatHistory>;
-  contextCheckpoint: { summary?: string; onSave: (summary: string) => Promise<void> };
+  contextCheckpoint: { summary?: string; onSave: (summary: string, coveredThroughCreatedAt?: string) => Promise<void> };
   primary: boolean;
   latestUser: MessageRow | undefined;
   /** The user message this turn actually answers (queued trigger or newest). */
@@ -66,7 +66,7 @@ export async function loadChatTurnContext(
   const flagsModule = import("./featureFlags.server");
   const [{ data: bot }, { data: profile }, { data: rows }, checkpoint, { data: customSkills }] = await Promise.all([
     conv.bot_id ? db.from("bots").select("id,name,instructions,look").eq("id", conv.bot_id).eq("owner_id", userId).maybeSingle() : Promise.resolve({ data: null }),
-    db.from("profiles").select("primary_bot_id,display_name,username").eq("id", userId).maybeSingle(),
+    db.from("profiles").select("primary_bot_id,display_name,username,language").eq("id", userId).maybeSingle(),
     db.from("messages").select("id,role,content,created_at,metadata").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(80),
     // Persisted context checkpoint (Phase 1): reused instead of regenerating
     // a summary every turn. Fail-soft when the columns are not applied yet.
@@ -98,8 +98,10 @@ export async function loadChatTurnContext(
   const history = normalizeChatHistory(selected.rows, { speakerLabels: Boolean(conv.group_id) });
   const contextCheckpoint = {
     summary: contextSummary || undefined,
-    onSave: async (summary: string) => {
-      const { error } = await db.from("conversations").update({ context_summary: summary, context_summary_at: new Date().toISOString() } as never).eq("id", conv.id).eq("user_id", userId);
+    onSave: async (summary: string, coveredThroughCreatedAt?: string) => {
+      // context_summary_at = last row the summary covers. "Now" deleted
+      // the verbatim turns after the cut from the next reply's context.
+      const { error } = await db.from("conversations").update({ context_summary: summary, context_summary_at: coveredThroughCreatedAt || new Date(0).toISOString() } as never).eq("id", conv.id).eq("user_id", userId);
       if (error) throw new Error(error.message);
     },
   };
@@ -119,7 +121,10 @@ export async function loadChatTurnContext(
   const userName = profile?.display_name || profile?.username || "";
   const cardsOff = featureEnabled("cards") ? "" : "\nInteractive cards are paused right now: answer in plain text only — do not emit ```ui or ```widget blocks and do not call card tools.";
   const { SAFETY_REANCHOR_PROMPT } = await import("./adversarialGuard");
-  const system = agentPrompt(bot?.name || "Sam", bot?.instructions || "", primary, input.timeZone, userName ? { displayName: userName } : undefined)
+  // Language consumer: Settings > Language writes profiles.language
+  // (shell langSave) but nothing passed it to the prompt before.
+  const profileLanguage = (profile as { language?: string | null } | null)?.language || undefined;
+  const system = agentPrompt(bot?.name || "Sam", bot?.instructions || "", primary, input.timeZone, (userName || profileLanguage) ? { displayName: userName || undefined, language: profileLanguage } : undefined)
     + skillGuidance + voiceGuidance + (input.extraGuidance || "") + cardsOff + memory.block
     + `\n${SAFETY_REANCHOR_PROMPT}`;
   const alreadyRunning = (rows || []).some((m: MessageRow) => {
@@ -267,14 +272,18 @@ export async function runGroupChatTurn(input: {
   ]);
   const { loadMemories } = await import("./memoryRecall");
   const team = await import("./teamWork");
-  const { data: grp } = await db.from("bot_groups").select("name,coordinator_id,bot_group_members(bot_id,position)").eq("id", conv.group_id).eq("owner_id", userId).maybeSingle();
+  const { data: grp } = await db.from("bot_groups").select("name,description,coordinator_id,bot_group_members(bot_id,position)").eq("id", conv.group_id).eq("owner_id", userId).maybeSingle();
   const ids = ((grp?.bot_group_members || []) as { bot_id: string; position: number }[]).sort((a, b) => a.position - b.position).map((m) => m.bot_id);
   const { data: bots } = ids.length ? await db.from("bots").select("id,name,instructions,look").in("id", ids).eq("owner_id", userId) : { data: [] as { id: string; name: string; instructions: string | null; look: unknown }[] };
   const members = ids.map((id) => (bots || []).find((b: { id: string }) => b.id === id)).filter(Boolean) as { id: string; name: string; instructions: string | null; look: unknown }[];
   if (!members.length) throw new Error("This group has no members yet.");
   const lastUser = [...input.turnHistory].reverse().find((m) => m.role === "user")?.content || "";
   const arabic = /[؀-ۿ]/.test(lastUser);
-  const { groupMemberPrompt, coordinatorSynthesisPrompt, cleanMemberAnswer, orderedStreams } = await import("./groupChat");
+  const { groupMemberPrompt, groupInstructionsBlock, coordinatorSynthesisPrompt, cleanMemberAnswer, orderedStreams } = await import("./groupChat");
+  // Owner-set group instructions live in bot_groups.description (group
+  // profile Instructions card). Group turns only, as a separate labelled
+  // block after the group prompt — member personas stay untouched.
+  const groupInstructions = groupInstructionsBlock(grp?.description);
   // Rotation seed: how many user turns so far, so chat joiners rotate.
   const turnSeed = input.turnHistory.filter((m) => m.role === "user").length;
   const plan = team.planGroupTurn(members, grp?.coordinator_id || conv.bot_id, lastUser, { turnSeed });
@@ -308,6 +317,7 @@ export async function runGroupChatTurn(input: {
     const memberSystem = agentPrompt(member.name, member.instructions || "", false, input.timeZone)
       + input.ctx.voiceGuidance + "\n"
       + groupMemberPrompt(grp?.name || "Team", member, members, { coordinatorId: coordinator.id, slice: opts.slice, parallel: opts.parallel })
+      + groupInstructions
       + memberSkillGuidance + memberMemory.block + groupMemory
       + (input.controlNote ? `\n${input.controlNote}` : "") + nameLine
       + `\n${(await import("./adversarialGuard")).SAFETY_REANCHOR_PROMPT}`;
@@ -368,7 +378,7 @@ export async function runGroupChatTurn(input: {
       try {
         const synthEmit = (e: LoopEvent) => { if (e.type.startsWith("agent.tool")) emit(e); };
         synthesis = team.stripPass(cleanMemberAnswer((await input.runWithTimeout(runAgentLoop(
-          agentPrompt(coordinator.name, coordinator.instructions || "", false, input.timeZone) + input.ctx.voiceGuidance + "\n" + coordinatorSynthesisPrompt(grp?.name || "Team", coordinator) + nameLine,
+          agentPrompt(coordinator.name, coordinator.instructions || "", false, input.timeZone) + input.ctx.voiceGuidance + "\n" + coordinatorSynthesisPrompt(grp?.name || "Team", coordinator) + groupInstructions + nameLine,
           [...input.turnHistory, { role: "user" as const, content: `Team results for the goal above:\n${report}` }] as typeof input.turnHistory,
           synthEmit, runSignal, async () => [],
           { usageOwner: userId, botId: coordinator.id, conversationId: conv.id, deadlineMs: input.deadlineMs ?? 15 * 60_000, chatModel: true, extras: [], maxSteps: 4, disabledTools: new Set(["browser", "run_code", "find_tools", "web_search", "read_url"]), onProvider: (info) => { budget.settle(0, 1); turnProvider = info; memberProviders.push({ bot_id: coordinator.id, ...info }); } },

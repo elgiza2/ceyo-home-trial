@@ -7,6 +7,8 @@
  * Welcome go straight to signup; signed-in users go home untouched.
  */
 
+import { parseAttributionParams } from "@/lib/analytics/attribution";
+
 export const WELCOME_SEEN_KEY = "ceyo.welcome.v1";
 export const WELCOME_SEEN_LEGACY_KEY = "megsy_seen_welcome_v2";
 
@@ -53,9 +55,23 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
   if (interval && INTERVALS.has(interval)) out.set("interval", interval);
   const ref = q.get("ref");
   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
+  // Campaign attribution survives the Welcome hop too (UTM/fbclid/…),
+  // sanitized allowlist only — Start → /welcome → signup must not drop it.
+  for (const [k, v] of Object.entries(parseAttributionParams(q))) if (v) out.set(k, v);
   // Land on the chosen plan after auth instead of dropping it at signup.
   const plans = plansPathFromSearch(q);
   if (plans) out.set("redirect", plans);
+  else {
+    // A guest deep link (/settings/plans?order=…, /library, /g/<user>)
+    // arrives here as ?redirect=… from ProtectedRoute; keep it through
+    // Welcome → signup. Same-origin relative paths only, never back to
+    // an auth/welcome path (that would loop). AuthPage re-validates it.
+    const redirect = q.get("redirect");
+    if (
+      redirect && redirect.startsWith("/") && !redirect.startsWith("//") &&
+      !/^\/(auth|login|signin|signup|register|welcome)(\?|#|\/|$)/.test(redirect)
+    ) out.set("redirect", redirect);
+  }
   return `/auth?${out.toString()}`;
 }
 

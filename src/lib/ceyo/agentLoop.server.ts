@@ -65,7 +65,7 @@ export function isLastStepHandoffCall(name: string, args: unknown): boolean {
 }
 
 export type LoopEvent = Record<string, unknown> & { id: string; type: string };
-type Msg = { role: string; content?: string | null; tool_calls?: any[]; tool_call_id?: string; name?: string; metadata?: unknown };
+type Msg = { role: string; content?: string | null; tool_calls?: any[]; tool_call_id?: string; name?: string; metadata?: unknown; created_at?: string };
 
 const tools = [
   {
@@ -772,7 +772,7 @@ const CHECKPOINT_SUMMARY_MAX_CHARS = 4000;
 
 /** User turns in the transcript (the pinned system messages are never counted). */
 function countTurns(messages: Msg[]): number {
-  return messages.reduce((n, m) => n + (m.role === "user" ? 1 : 0), 0);
+  return messages.reduce((n, m) => n + (m.role === "user" && !(m.metadata as { internal?: unknown } | null)?.internal ? 1 : 0), 0);
 }
 
 /**
@@ -786,7 +786,7 @@ export interface ContextCheckpointHooks {
   /** Summary persisted on the conversation in an earlier turn (reused, not regenerated). */
   summary?: string;
   /** Persist a freshly generated summary (fail-soft; absent columns just log). */
-  onSave?: (summary: string) => Promise<void>;
+  onSave?: (summary: string, coveredThroughCreatedAt?: string) => Promise<void>;
 }
 
 export async function maybeCheckpointSummary(messages: Msg[], signal: AbortSignal, hooks?: ContextCheckpointHooks): Promise<boolean> {
@@ -821,7 +821,11 @@ export async function maybeCheckpointSummary(messages: Msg[], signal: AbortSigna
   const clipped = summary.slice(0, CHECKPOINT_SUMMARY_MAX_CHARS);
   messages.splice(2, cut - 2, { role: "system", content: `${CHECKPOINT_SUMMARY_PREFIX}\n${clipped}` });
   // Persist for reuse next turn; a missing column must not fail the reply.
-  if (hooks?.onSave) await hooks.onSave(clipped).catch((error) => console.warn("Context checkpoint could not be persisted (schema may not be applied yet); summary still used this turn", error));
+  // Persist the cut point, NOT now: stamping "now" made the next turn
+  // drop the 6 verbatim turns (and the reply just delivered) that the
+  // summary does not cover, so replies lost their immediate context.
+  const coveredThrough = [...messages.slice(2, cut)].reverse().find((m) => m.created_at)?.created_at;
+  if (hooks?.onSave) await hooks.onSave(clipped, coveredThrough).catch((error) => console.warn("Context checkpoint could not be persisted (schema may not be applied yet); summary still used this turn", error));
   return true;
 }
 
@@ -973,6 +977,23 @@ async function runLoopCore(
   poll: () => Promise<string[]> = async () => [],
   opts: LoopOpts = {},
 ): Promise<LoopSliceOutcome> {
+  // Preview-shell settings consumers (coreSkills + permission prompt
+  // note): merge owner-switched-off core skills into disabledTools
+  // BEFORE any tool is created/registered (browser below, execOneCore,
+  // allTools), so every surface that runs the loop (chat, group,
+  // background, voice, channels) enforces them centrally instead of
+  // each call site remembering. Union with bots.look.skillsOff, which
+  // callers already pass. Fail-soft: settings unreadable = prior behavior.
+  if (opts.usageOwner) {
+    try {
+      const { loadPreviewSettings } = await import("./previewSettings.server");
+      const { coreSkillsDisabledTools, settingsPromptNote } = await import("./previewSettings");
+      const previewSettings = await loadPreviewSettings(opts.usageOwner);
+      const off = coreSkillsDisabledTools(previewSettings, opts.botId);
+      if (off.size) opts = { ...opts, disabledTools: new Set([...(opts.disabledTools ?? []), ...off]) };
+      system = system + settingsPromptNote(previewSettings, opts.botId);
+    } catch { /* settings must never break a turn */ }
+  }
   const computer = createComputer(opts.conversationId && opts.usageOwner ? { conversationId: opts.conversationId, userId: opts.usageOwner } : undefined);
   const startedAt = Date.now();
   const deadline = startedAt + (opts.deadlineMs ?? 20 * 60_000);
@@ -1394,7 +1415,7 @@ async function runLoopCore(
   /** Steer texts enter as the user's own words; the plan note goes first
    *  so reply-language detection still sees the user's message last. */
   const injectSteer = (texts: string[]) => {
-    messages.push({ role: "user", content: STEER_PLAN_NOTE });
+    messages.push({ role: "user", metadata: { internal: true }, content: STEER_PLAN_NOTE });
     for (const t of texts) messages.push({ role: "user", content: t });
     steered = true;
   };
@@ -1549,7 +1570,7 @@ async function runLoopCore(
   // language. Conversation/greetings get no plan and stay conversation.
   if (!resume && !signal.aborted) {
     const lanes = plainConversation ? null : planDistribution(lastUserText);
-    if (lanes) messages.push({ role: "user", content: distributionDirective(lanes, lastUserText) });
+    if (lanes) messages.push({ role: "user", metadata: { internal: true }, content: distributionDirective(lanes, lastUserText) });
   }
 
   // Server-direct search (Dec 15 root fix): explicit search/news asks are
@@ -1578,11 +1599,11 @@ async function runLoopCore(
       // several pool providers 400 on synthetic tool transcripts (content:null)
       // and the reply died right after the search tool ran (live Dec 15).
       if (status === "ok" && found.length) {
-        messages.push({ role: "user", content: `[Server already ran the real ${attempt.name} for this request. Today is ${new Date().toISOString().slice(0, 10)}. Results:\n${capToolResultForModel(result)}\nAnswer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. Each source shows its Date: NEVER present an old-dated source as today's or the latest news — if the freshest source is not from today/this week, say so plainly with its date. If a claim is not in the sources, drop it.]` });
+        messages.push({ role: "user", metadata: { internal: true }, content: `[Server already ran the real ${attempt.name} for this request. Today is ${new Date().toISOString().slice(0, 10)}. Results:\n${capToolResultForModel(result)}\nAnswer ONLY from those sources, cite them as [title](URL), never invent headlines, dates or links. Each source shows its Date: NEVER present an old-dated source as today's or the latest news — if the freshest source is not from today/this week, say so plainly with its date. If a claim is not in the sources, drop it.]` });
         break;
       }
       if (attempt === attempts[attempts.length - 1]) {
-        messages.push({ role: "user", content: "[Server ran the real search above and it returned no usable sources. Tell the user plainly, in their language, that the search found nothing fresh right now. Do NOT invent news, headlines, dates or links.]" });
+        messages.push({ role: "user", metadata: { internal: true }, content: "[Server ran the real search above and it returned no usable sources. Tell the user plainly, in their language, that the search found nothing fresh right now. Do NOT invent news, headlines, dates or links.]" });
       }
     }
   }
@@ -1616,7 +1637,7 @@ async function runLoopCore(
       noteToolOutcome(action.name, status, result);
       noteEvidence(action.name, status, result);
       emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: action.name, status, result: result.slice(0, 30000) } });
-      messages.push({ role: "user", content: status === "ok"
+      messages.push({ role: "user", metadata: { internal: true }, content: status === "ok"
         ? `[Server already ran the real ${action.name} for this request. Result: ${capToolResultForModel(result, 4000)}\nReport ${action.note} exactly as shown — copy numbers verbatim, never recompute or invent a different result. Do not claim anything beyond this result.]`
         : `[Server tried the real ${action.name} for this request and it FAILED: ${result.slice(0, 500)}\nTell the user plainly, in their language, that it failed and why in simple words. Do NOT invent a result, output or saved reminder. If the request has other parts, still complete every remaining part with your tools.]` });
     }
@@ -2095,7 +2116,7 @@ async function runLoopCore(
         emit({ id: `${sid}-t${n++}`, type: "agent.message", parts: [{ type: "text", text: shownText.slice(shown), stream_id: `${sid}-t` }] });
         answer += (answer ? "\n\n" : "") + shownText;
         messages.push({ role: "assistant", content: shownText });
-        messages.push({ role: "user", content: "[The connection dropped mid-reply. Continue exactly where you stopped — do not repeat what you already said, and keep using tools if the task is not finished.]" });
+        messages.push({ role: "user", metadata: { internal: true }, content: "[The connection dropped mid-reply. Continue exactly where you stopped — do not repeat what you already said, and keep using tools if the task is not finished.]" });
         modelShift++;
         step--;
         continue;
@@ -2187,7 +2208,7 @@ async function runLoopCore(
         flush();
         joinNextWithoutBreak = true;
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: "[Your reply was cut off at the output limit mid-sentence. Continue exactly where you stopped — do not repeat anything, do not restart, finish the task/report completely in the same language.]" });
+        messages.push({ role: "user", metadata: { internal: true }, content: "[Your reply was cut off at the output limit mid-sentence. Continue exactly where you stopped — do not repeat anything, do not restart, finish the task/report completely in the same language.]" });
         continue;
       }
       if (!live && !steer.length && !techAskNudged && left > 1 && looksLikeTechnicalAsk(text)) {
@@ -2195,7 +2216,7 @@ async function runLoopCore(
         techAskNudged = true;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: "I'm not technical — don't ask me for IDs, API details or code steps. Find what you need yourself with your tools (read_telegram_messages, telegram_bot getMe/getUpdates, web_search, browser, run_code, http_request, list_connected_accounts) and do the task. If something truly needs me, tell me in 1-3 simple steps using the app's button names, in my language, no technical words." });
+        messages.push({ role: "user", metadata: { internal: true }, content: "I'm not technical — don't ask me for IDs, API details or code steps. Find what you need yourself with your tools (read_telegram_messages, telegram_bot getMe/getUpdates, web_search, browser, run_code, http_request, list_connected_accounts) and do the task. If something truly needs me, tell me in 1-3 simple steps using the app's button names, in my language, no technical words." });
         continue;
       }
       if (!steer.length && fakeToolNudges < 2 && left > 1 && looksLikeFakeToolCall(text, toolNames)) {
@@ -2203,7 +2224,7 @@ async function runLoopCore(
         fakeToolNudges++;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: "You wrote a tool call as text, so nothing happened. Call the actual tool now (function call), then continue the task." });
+        messages.push({ role: "user", metadata: { internal: true }, content: "You wrote a tool call as text, so nothing happened. Call the actual tool now (function call), then continue the task." });
         continue;
       }
       // Server-direct file (Dec 15 root fix): an explicit file/PDF ask is
@@ -2227,7 +2248,7 @@ async function runLoopCore(
           fileContentNudges++;
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
-          messages.push({ role: "user", content: "Do not claim a file was created and do not promise one. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
+          messages.push({ role: "user", metadata: { internal: true }, content: "Do not claim a file was created and do not promise one. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
           continue;
         }
         if (!claimOnly && reportNudges < 2 && left > 2 && looksIncompleteReport(lastUserText, text)) {
@@ -2236,7 +2257,7 @@ async function runLoopCore(
           reportNudges++;
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
-          messages.push({ role: "user", content: "[That draft is not a complete report — too short, unstructured, or it says information is unavailable and pads with unrelated sources. Do the research properly now: search with specific queries about the exact subject, open the relevant sources, then write the FULL report in the user's language: title, short summary, clear sections with headings, the concrete facts/numbers/dates you verified, analysis, conclusion, and a sources list with only relevant [title](URL) links. Never save a report that admits it found nothing without first searching harder with different queries.]" });
+          messages.push({ role: "user", metadata: { internal: true }, content: "[That draft is not a complete report — too short, unstructured, or it says information is unavailable and pads with unrelated sources. Do the research properly now: search with specific queries about the exact subject, open the relevant sources, then write the FULL report in the user's language: title, short summary, clear sections with headings, the concrete facts/numbers/dates you verified, analysis, conclusion, and a sources list with only relevant [title](URL) links. Never save a report that admits it found nothing without first searching harder with different queries.]" });
           continue;
         }
         if (text.trim().length >= 20 && !claimOnly) {
@@ -2285,7 +2306,7 @@ async function runLoopCore(
         refusalNudged = true;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: ACTION_NUDGE });
+        messages.push({ role: "user", metadata: { internal: true }, content: ACTION_NUDGE });
         continue;
       }
       if (!live && !steer.length && !refusalNudged && toolsUsed === 0 && left > 1 && looksLikeRefusal(text)) {
@@ -2293,7 +2314,7 @@ async function runLoopCore(
         refusalNudged = true;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: "Don't decline or hand me manual steps. Do it yourself now with your tools (run_code, http_request, browser, web_search, file_editor, connected apps, host_telegram_bot). Only if it is unsafe, illegal or truly needs me (sign-in, QR, payment, approval) say so in one sentence." });
+        messages.push({ role: "user", metadata: { internal: true }, content: "Don't decline or hand me manual steps. Do it yourself now with your tools (run_code, http_request, browser, web_search, file_editor, connected apps, host_telegram_bot). Only if it is unsafe, illegal or truly needs me (sign-in, QR, payment, approval) say so in one sentence." });
         continue;
       }
       if (!steer.length && cardIntent && !cardShown && text.trim() && looksLikeStaticCardAnswer(text, cardIntent)) {
@@ -2301,7 +2322,7 @@ async function runLoopCore(
           cardNudges++;
           if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
-          messages.push({ role: "user", content: `[Rejected: that was a static ${cardIntent.kind === "quiz" || cardIntent.kind === "poll" ? "text quiz" : "table/list"}, not a card. Call show_card NOW (kind="${cardIntent.kind}") with ${cardIntent.kind === "quiz" || cardIntent.kind === "poll" ? "questions[{question,choices,correct,explain}]" : "ALL options as items from your search results above — title, image, rating, price, details, url, only verified fields"}. Then one short line only.]` });
+          messages.push({ role: "user", metadata: { internal: true }, content: `[Rejected: that was a static ${cardIntent.kind === "quiz" || cardIntent.kind === "poll" ? "text quiz" : "table/list"}, not a card. Call show_card NOW (kind="${cardIntent.kind}") with ${cardIntent.kind === "quiz" || cardIntent.kind === "poll" ? "questions[{question,choices,correct,explain}]" : "ALL options as items from your search results above — title, image, rating, price, details, url, only verified fields"}. Then one short line only.]` });
           continue;
         }
         // Rescue: convert the static draft into a real card ourselves.
@@ -2332,7 +2353,7 @@ async function runLoopCore(
         giveUpNudges++;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: `Don't decline or hand me manual steps yet: a tool failed, but you have only tried ${routesTried.size} route(s) (${[...routesTried].join(", ") || "none"}). Switch to a genuinely different route now — browser fails -> read_url/web_search/http_request; read_url fails -> browser or another source; a connected app fails -> the service's site in the browser or connect_app; code fails -> a different approach; an Apify Actor fails -> another Actor or find_tools. Try at least 2 distinct routes before reporting a blocker, and never repeat an exact call that already failed repeatedly or a write whose outcome is unknown.` });
+        messages.push({ role: "user", metadata: { internal: true }, content: `Don't decline or hand me manual steps yet: a tool failed, but you have only tried ${routesTried.size} route(s) (${[...routesTried].join(", ") || "none"}). Switch to a genuinely different route now — browser fails -> read_url/web_search/http_request; read_url fails -> browser or another source; a connected app fails -> the service's site in the browser or connect_app; code fails -> a different approach; an Apify Actor fails -> another Actor or find_tools. Try at least 2 distinct routes before reporting a blocker, and never repeat an exact call that already failed repeatedly or a write whose outcome is unknown.` });
         continue;
       }
       // Language lock (Dec 15 screenshot: Arabic greeting answered with a
@@ -2345,7 +2366,7 @@ async function runLoopCore(
         languageNudges++;
         answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: "[internal-orchestrator: your draft was in the wrong language. Rewrite the SAME answer now entirely in the exact language and dialect of my latest message — every sentence. Keep every proven fact, number and link; add no new claims and never greet me by a name you were not given.]" });
+        messages.push({ role: "user", metadata: { internal: true }, content: "[internal-orchestrator: your draft was in the wrong language. Rewrite the SAME answer now entirely in the exact language and dialect of my latest message — every sentence. Keep every proven fact, number and link; add no new claims and never greet me by a name you were not given.]" });
         continue;
       }
       // Phase 2 completion gate, first chance: a "done" claim with no
@@ -2358,7 +2379,7 @@ async function runLoopCore(
           gateNudged = true;
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
-          messages.push({ role: "user", content: "You claimed this is done, but no tool result in this conversation shows it actually happened. Do it now with your tools and check the result, or reply plainly that it is not done yet and what is missing. Never claim completion without a successful tool result." });
+          messages.push({ role: "user", metadata: { internal: true }, content: "You claimed this is done, but no tool result in this conversation shows it actually happened. Do it now with your tools and check the result, or reply plainly that it is not done yet and what is missing. Never claim completion without a successful tool result." });
           continue;
         }
       }
@@ -2380,7 +2401,7 @@ async function runLoopCore(
         unfinishedNudges++;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: `[Not finished yet: ${openPlan.length ? `your plan still has unchecked deliverables (${openPlan.join("; ")}). ` : ""}Do not stop at a progress note or a promise — saying you will start, link, deploy or report back is NOT doing it. Execute NOW with your tools in this same turn (searching/reading alone does not count as execution), verify the real result from the tool output, finish every remaining part of the original request, mark plan steps [x] with update_plan as they finish, and only then give the final answer with the finished, verified result/artifact. If a part is truly blocked, try a different route first, then state that one blocker plainly in the final.]` });
+        messages.push({ role: "user", metadata: { internal: true }, content: `[Not finished yet: ${openPlan.length ? `your plan still has unchecked deliverables (${openPlan.join("; ")}). ` : ""}Do not stop at a progress note or a promise — saying you will start, link, deploy or report back is NOT doing it. Execute NOW with your tools in this same turn (searching/reading alone does not count as execution), verify the real result from the tool output, finish every remaining part of the original request, mark plan steps [x] with update_plan as they finish, and only then give the final answer with the finished, verified result/artifact. If a part is truly blocked, try a different route first, then state that one blocker plainly in the final.]` });
         continue;
       }
       if (!steer.length && !verified && toolsUsed > 0 && text.trim() && left > 1) {
@@ -2396,7 +2417,7 @@ async function runLoopCore(
         verifyDraftSliced = !live;
         if (live) flush(); else answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
-        messages.push({ role: "user", content: VERIFY_DRAFT_PROMPT });
+        messages.push({ role: "user", metadata: { internal: true }, content: VERIFY_DRAFT_PROMPT });
         continue;
       }
       flush();
@@ -2419,7 +2440,7 @@ async function runLoopCore(
             if (toolsUsed > 0 || !actionAsk) forceFallback = true;
             if (!emptyRetried && forceFallback) {
               emptyRetried = true;
-              messages.push({ role: "user", content: "Your last reply was empty. Reply now with a complete final answer for the user, in their language, using what you already know and found. Do not call tools." });
+              messages.push({ role: "user", metadata: { internal: true }, content: "Your last reply was empty. Reply now with a complete final answer for the user, in their language, using what you already know and found. Do not call tools." });
             }
             step--;
             continue;

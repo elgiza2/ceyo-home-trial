@@ -1,0 +1,40 @@
+name: Extract ceyo-ui-fix2-dec26
+on:
+  push:
+    branches: ["publish/ceyo-ui-fix2-dec26"]
+    paths: [".github/workflows/extract-ceyo-ui-fix2-dec26.yml"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: ${{ !contains(github.event.head_commit.message, '[extracted]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-ui-fix2-dec26
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - name: Extract and verify
+        run: |
+          set -euo pipefail
+          test -f ceyo-ui-fix2-dec26.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o ceyo-ui-fix2-dec26.zip -d /tmp/pkg
+          echo "--- zip contents ---"; find /tmp/pkg -type f | sort
+          if [ -d /tmp/pkg/files ]; then SRC=/tmp/pkg/files; elif [ -d /tmp/pkg/src ]; then SRC=/tmp/pkg; else echo "unexpected zip layout"; exit 1; fi
+          (cd "$SRC" && find . -type f | sed 's|^\./||' | sort) > /tmp/paths.txt
+          grep -v -E '^(MANIFEST[^/]*|OTP-DASHBOARD[^/]*|ceyo-ui-fix2-dec26\.zip)$' /tmp/paths.txt > /tmp/add.txt || true
+          echo "--- files to commit ---"; cat /tmp/add.txt
+          cp -a "$SRC"/. .
+          rm -f ceyo-ui-fix2-dec26.zip MANIFEST.md MANIFEST-AR.md OTP-DASHBOARD-AR.md
+          bun install --no-save || bun install
+          bun run build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --pathspec-from-file=/tmp/add.txt
+          git rm --cached -f ceyo-ui-fix2-dec26.zip 2>/dev/null || true
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 1; fi
+          git commit -m "fix: ui fix2 dec26 [extracted]"
+          git push origin HEAD:publish/ceyo-ui-fix2-dec26

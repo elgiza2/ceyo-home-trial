@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import {
   ArrowUpRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, Contrast, Copy, CreditCard,
-  Gift, KeyRound, Lightbulb, Link2, Moon, Bot, Monitor, Share2, Globe, Plug, CalendarClock, Phone as PhoneIcon, PhoneIncoming, PhoneOutgoing, Plus, Search, Smartphone, Star, Sun, Trash2, User, Vault, WalletCards, X,
+  Gift, KeyRound, Rocket, Lightbulb, Link2, Moon, Bot, Monitor, Share2, Globe, Plug, CalendarClock, Phone as PhoneIcon, PhoneIncoming, PhoneOutgoing, Plus, Search, Smartphone, Star, Sun, Trash2, User, Vault, WalletCards, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { useUsage } from "@/hooks/useUsage";
@@ -37,7 +37,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, INTRO_LADDER_USD, priceOf } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, introLadderUsd, priceOf } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -71,8 +71,10 @@ function Shell({ title, back, children, action, className = "" }: { title: strin
 // on the time-zone page) was pure main-thread cost on each navigation.
 const ROW_CLASS = buttonVariants({ variant: "ghost", className: "ceyo-row" });
 
-function Row({ icon, label, value, onClick, danger, right, sub, checked, disabled }: {
+function Row({ icon, iconTone, label, value, onClick, danger, right, sub, checked, disabled }: {
   icon?: ReactNode;
+  // v29: rows are text-only; only gift/trash/add/rocket keep a leading icon.
+  iconTone?: "gift" | "trash" | "add" | "rocket";
   label: string;
   value?: string;
   onClick?: () => void;
@@ -92,7 +94,7 @@ function Row({ icon, label, value, onClick, danger, right, sub, checked, disable
       aria-pressed={checked}
       tabIndex={onClick ? 0 : -1}
     >
-      {icon && <span className="ceyo-row-icon">{icon}</span>}
+      {icon && <span className="ceyo-row-icon" data-tone={iconTone}>{icon}</span>}
       <span className="ceyo-row-label"><strong>{label}</strong>{sub && <small>{sub}</small>}</span>
       {value && <span className="ceyo-row-value">{value}</span>}
       {right ?? (onClick && !danger ? <ChevronRight size={17} className="ceyo-row-chev" /> : null)}
@@ -221,16 +223,17 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Usage" value={usage.isPending ? "…" : usage.isError ? "Unavailable" : usage.data?.isPaid ? "Subscribed" : "Free plan"} onClick={() => nav("/settings/usage")} />
         <Row label="Manage Subscription" onClick={() => nav("/settings/subscription")} />
         <Row label="Storage" sub="Files, memories and cache" onClick={() => nav("/settings/storage")} />
-        <Row label="Vault" sub="Saved labels and contact info on this device" onClick={() => nav("/settings/vault")} />
+        <Row label="Vault" sub="Encrypted logins, card labels and contact info" onClick={() => nav("/settings/vault")} />
       </Group>
       <Group>
+        <Row icon={<Gift size={20} />} iconTone="gift" label="Gift cards" sub="Send Ceyo to a friend" onClick={() => nav("/settings/gift-cards")} />
         <Row label={ar ? "اربح" : "Earn"} sub={ar ? "اكسب 50٪ من اشتراكات أصحابك" : "Earn 50% of friends' subscriptions"} onClick={() => nav("/settings/referrals")} />
         <Row label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"} sub={ar ? "5 إحالات = شهر Plus مجانًا" : "5 referrals = a free Plus month"} onClick={() => nav("/settings/free-subscription")} />
       </Group>
       <Group><Row label="Connect apps" sub="Search plugins" onClick={() => nav("/settings/apps")} /></Group>
       <Group title="Agent">
         <Row label={ar ? "صلاحيات الذكاء الاصطناعي" : "AI Permissions"} sub={ar ? "الإشعارات، جهات الاتصال، الموقع وصلاحيات الهاتف" : "Notifications, contacts, location & device access"} onClick={() => nav("/settings/permissions")} />
-        <Row label="Time Zone" value={tzOverride || tz} sub={tzOverride ? undefined : "Automatic — follows this device"} onClick={() => nav("/settings/timezone")} />
+        <Row label="Time zone" value={tzOverride || tz} sub={tzOverride ? undefined : "Automatic — follows this device"} onClick={() => nav("/settings/timezone")} />
         <Row label="Agent Computer" onClick={() => nav("/settings/computer")} />
         <Row label="Manage your devices" onClick={() => nav("/settings/devices")} />
         <Row label="Import Memory" onClick={() => nav("/settings/memory")} />
@@ -328,10 +331,10 @@ function Account({ nav }: { nav: Nav }) {
       </Group>
       <Group title="Switch Account">
         <Row label={me.email || "—"} right={<Check size={18} />} />
-        <Row icon={<Plus size={20} />} label="Add Account" onClick={() => void addAccount()} right={<span />} />
+        <Row icon={<Plus size={20} />} iconTone="add" label="Add Account" onClick={() => void addAccount()} right={<span />} />
       </Group>
       <Group><Row label="Sign Out" danger onClick={() => void signOut(nav)} /></Group>
-      <Group><Row icon={<Trash2 size={19} />} label="Delete Account" danger onClick={() => nav("/settings/delete-account")} /></Group>
+      <Group><Row icon={<Trash2 size={19} />} iconTone="trash" label="Delete Account" danger onClick={() => nav("/settings/delete-account")} /></Group>
       <p className="ceyo-note">Permanently deletes your Ceyo account. This can't be undone.</p>
     </Shell>
   );
@@ -369,6 +372,7 @@ function Usage({ nav }: { nav: Nav }) {
       {paid ? (
         <button type="button" className="zu-manage" onClick={() => nav("/settings/subscription")}>{ar ? "إدارة الاشتراك" : "Manage subscription"}</button>
       ) : <>
+        <button type="button" className="zu-upgrade-row" onClick={() => nav("/settings/plans")}><Rocket size={20} className="zu-upgrade-rocket" /><span>Upgrade</span><ChevronRight size={17} className="ceyo-row-chev" /></button>
         <div className="zu-pitch"><h2>{ar ? "افتح أقوى ما في Ceyo" : "Unlock the best of Ceyo"}</h2><p>{ar ? "اشترك عشان تضيف بوتات أكتر" : "Subscribe to add more bots"}</p></div>
         <div className="zu-offer">
           <ul>{perks.map((f) => <li key={f.en}>{ar ? f.ar : f.en}</li>)}</ul>
@@ -510,10 +514,11 @@ function Plans({ nav }: { nav: Nav }) {
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
   const shownPrice = fmt(yearly ? localPrices.yearly : localPrices.monthly);
   const regularMonthly = fmt(localPrices.fullMonthly);
-  // Monthly intro ladder ($1/$2/$6, then the regular price from month
-  // four). The current step and its USD price come from the server quote
-  // when available; otherwise the published ladder text is the fallback.
-  const ladderUsd = localPrices.ladderUsd?.length === 3 ? localPrices.ladderUsd : [...INTRO_LADDER_USD];
+  // Per-tier monthly intro ladder (Plus $1/$2/$6, Pro $5/$10/$18,
+  // Ultra $10/$20/$36, then the regular price from month four). The
+  // current step and its USD price come from the server quote when
+  // available; otherwise this tier's published ladder is the fallback.
+  const ladderUsd = localPrices.ladderUsd?.length === 3 ? localPrices.ladderUsd : [...introLadderUsd(p.id)];
   const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
   const introUsd = localPrices.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
@@ -562,7 +567,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && localPrices.discountPercent > 0 && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s><em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em></span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
@@ -582,9 +587,11 @@ function Plans({ nav }: { nav: Nav }) {
         </section>
         <footer className="paywall-foot">
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
-          {!yearly && <p className="paywall-fine" dir="auto">{ar
-            ? `الباقات الشهرية تبدأ بـ${ladderUsd[0]} دولار في الشهر الأول، و${ladderUsd[1]} دولار في الثاني، و${ladderUsd[2]} دولار في الثالث، ومن الشهر الرابع ${regularMonthly}/شهر${localPrices.currency === "EGP" ? "؛ والدفع بما يعادل خطوة الشهر الحالي بالجنيه وبيظهر قبل الدفع" : ""}.`
-            : `Monthly plans start at $${ladderUsd[0]} for month one, $${ladderUsd[1]} for month two and $${ladderUsd[2]} for month three, then ${regularMonthly}/month from month four${localPrices.currency === "EGP" ? "; web checkout charges the EGP equivalent of the current step, shown before you pay" : ""}.`}{introStep && introUsd !== null ? (ar ? ` شهرك الحالي بـ${introUsd} دولار.` : ` Your current month is $${introUsd}.`) : ""}</p>}
+          {!yearly && <p className="paywall-fine paywall-ladder" dir="auto">
+            {ar
+              ? `${p.name}: الشهر الأول $${ladderUsd[0]}، التاني $${ladderUsd[1]}، التالت $${ladderUsd[2]}، وبعدها ${regularMonthly}${per} من الشهر الرابع.${localPrices.currency === "EGP" ? " بتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع." : ""}`
+              : `${p.name} intro: $${ladderUsd[0]} month 1, $${ladderUsd[1]} month 2, $${ladderUsd[2]} month 3, then ${regularMonthly}${per} from month 4.${localPrices.currency === "EGP" ? " Charged as the EGP equivalent, shown before you pay." : ""}`}
+          </p>}
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
@@ -607,9 +614,9 @@ function Plans({ nav }: { nav: Nav }) {
   );
 }
 
-type VaultItem = { id: string; kind: "login" | "card" | "contact"; title: string; detail: string; password?: string; holder?: string; expiry?: string; aiUsage?: string };
+type VaultItem = { id: string; kind: "login" | "card" | "contact"; title: string; detail: string; hasSecret?: boolean; holder?: string; expiry?: string; aiUsage?: string };
 const vaultDb = supabase as any;
-/** Bots read these fields through read_vault; passwords stay on this device only. */
+/** Bots read metadata through read_vault; login passwords are AES-256-GCM encrypted server-side (saveVaultSecret) and never stored on this device. */
 const vaultRow = (userId: string, item: VaultItem) => ({ id: item.id, user_id: userId, kind: item.kind, title: item.title, detail: item.detail, holder: item.holder || null, expiry: item.expiry || null, ai_usage: item.aiUsage || null });
 const VAULT_KEY = "ceyo_vault_v1";
 
@@ -634,12 +641,39 @@ function Vault_({ nav }: { nav: Nav }) {
       setVaultKey(key); setVaultUser(data.user.id);
       let local: VaultItem[] = [];
       try { const saved: unknown = JSON.parse(readSetting(key) || "[]"); local = Array.isArray(saved) ? saved.filter((item): item is VaultItem => Boolean(item && typeof item === "object" && "id" in item && "title" in item && "detail" in item && "kind" in item && typeof item.id === "string" && typeof item.title === "string" && typeof item.detail === "string" && ["login", "card", "contact"].includes(item.kind))) : []; } catch { local = []; }
+      // Legacy builds kept login passwords as plaintext in localStorage.
+      // Migrate each into the encrypted server vault, then strip it from the
+      // device either way (telling the user if a move failed) — plaintext
+      // passwords never remain in local storage.
+      const legacy = local.filter((item: any) => item.kind === "login" && typeof item.password === "string" && item.password);
+      if (legacy.length) {
+        let moved = 0;
+        try {
+          const { saveVaultSecret } = await import("@/lib/ceyo/vaultSecrets.functions");
+          for (const item of legacy as any[]) {
+            try {
+              const saved = await saveVaultSecret({ data: { kind: "login", title: item.title, detail: item.detail, secret: item.password } });
+              item.id = saved.id; item.hasSecret = true; moved++;
+            } catch { /* reported below; password still stripped */ }
+          }
+        } catch { /* reported below */ }
+        local = local.map((item: any) => { const { password: _pw, ...rest } = item; return rest as VaultItem; });
+        saveSetting(key, JSON.stringify(local));
+        if (moved === legacy.length) toast.success("Moved your saved logins into the encrypted vault.");
+        else toast.error("Some saved logins could not be moved into the encrypted vault and were removed from this device for safety. Please add them again.");
+      } else {
+        local = local.map((item: any) => { const { password: _pw, ...rest } = item; return rest as VaultItem; });
+      }
       setItems(local);
       // Merge with the account copy so the same Vault shows on every device and bots can read it.
-      const remote = await vaultDb.from("vault_items").select("id,kind,title,detail,holder,expiry,ai_usage").eq("user_id", data.user.id).order("created_at", { ascending: false });
+      // secret_last4/secret_updated_at arrive with the Dec 26 vault SQL; fall
+      // back to the legacy column set until it is applied (honest hasSecret
+      // then comes only from the local metadata flag).
+      let remote = await vaultDb.from("vault_items").select("id,kind,title,detail,holder,expiry,ai_usage,secret_last4,secret_updated_at").eq("user_id", data.user.id).order("created_at", { ascending: false });
+      if (remote.error) remote = await vaultDb.from("vault_items").select("id,kind,title,detail,holder,expiry,ai_usage").eq("user_id", data.user.id).order("created_at", { ascending: false });
       if (remote.error) return;
       const byId = new Map(local.map((item) => [item.id, item]));
-      const merged: VaultItem[] = (remote.data || []).map((r: any) => ({ ...byId.get(r.id), id: r.id, kind: r.kind, title: r.title, detail: r.detail, holder: r.holder || undefined, expiry: r.expiry || undefined, aiUsage: r.ai_usage || undefined }));
+      const merged: VaultItem[] = (remote.data || []).map((r: any) => ({ ...byId.get(r.id), id: r.id, kind: r.kind, title: r.title, detail: r.detail, holder: r.holder || undefined, expiry: r.expiry || undefined, aiUsage: r.ai_usage || undefined, hasSecret: Boolean(r.secret_updated_at || r.secret_last4 || byId.get(r.id)?.hasSecret) || undefined }));
       const remoteIds = new Set(merged.map((item) => item.id));
       const missing = local.filter((item) => !remoteIds.has(item.id) && !(item.kind === "card" && !/^\d{4}$/.test(item.detail)));
       if (missing.length) await vaultDb.from("vault_items").upsert(missing.map((item) => vaultRow(data.user!.id, item)));
@@ -703,13 +737,31 @@ function Vault_({ nav }: { nav: Nav }) {
           </Button>
         ))}
       </div>}
-      {adding && <form className="ceyo-vault-editor" onSubmit={(event) => {
+      {adding && <form className="ceyo-vault-editor" onSubmit={async (event) => {
         event.preventDefault();
         if (!title.trim()) return;
         if (adding === "login" && (!detail.trim() || !password)) { toast.error("Enter the email or username and the password"); return; }
         try { validateVaultDetail(adding, detail); } catch (error) { toast.error(error instanceof Error ? error.message : "Invalid details"); return; }
         if (adding === "card" && !cardReady) { toast.error("Enter the cardholder name, last 4 digits and expiry (MM/YY)"); return; }
-        const item: VaultItem = { id: crypto.randomUUID(), kind: adding, title: title.trim(), detail: detail.trim(), ...(adding === "login" && password ? { password } : {}), ...(adding === "card" ? { holder: holder.trim(), expiry, aiUsage: aiUsage.trim() || undefined } : {}) };
+        const item: VaultItem = { id: crypto.randomUUID(), kind: adding, title: title.trim(), detail: detail.trim(), ...(adding === "card" ? { holder: holder.trim(), expiry, aiUsage: aiUsage.trim() || undefined } : {}) };
+        if (adding === "login") {
+          // Password goes only to the server function, which encrypts it
+          // (AES-256-GCM) into vault_items; it is never kept on this device.
+          // Failure = honest error, nothing saved (no fake label-save).
+          try {
+            const { saveVaultSecret } = await import("@/lib/ceyo/vaultSecrets.functions");
+            const saved = await saveVaultSecret({ data: { kind: "login", title: item.title, detail: item.detail, secret: password } });
+            item.id = saved.id; item.hasSecret = true;
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Could not save to the secure vault. Nothing was saved.");
+            return;
+          }
+          setPassword("");
+          if (!save([item, ...items.filter((candidate) => candidate.id !== item.id)])) return;
+          setAdding(null);
+          toast.success("Saved to your encrypted vault");
+          return;
+        }
         if (!save([item, ...items])) return;
         syncAdd(item);
         setAdding(null);
@@ -725,16 +777,16 @@ function Vault_({ nav }: { nav: Nav }) {
           </>}
           {adding === "login" && <label className="ceyo-vault-field"><span>Password</span><span className="flex items-center gap-2"><input aria-label="Password" type={showPw ? "text" : "password"} autoComplete="current-password" maxLength={200} placeholder="••••••••" value={password} onChange={(event) => setPassword(event.target.value)} className="min-w-0 flex-1" /><Button variant="ghost" size="sm" type="button" onClick={() => setShowPw((v) => !v)}>{showPw ? "Hide" : "Show"}</Button></span></label>}
         </div>
-        <p className="ceyo-vault-note">{adding === "card" ? "For your safety Ceyo saves only the last four digits — never the full card number or the security code (CVC). Your bots can read this card's name, holder, expiry and allowed use." : adding === "login" ? "Website, email or username, and password are saved on this device only, privately for your account." : "Saved on this device, privately for your account."}</p>
+        <p className="ceyo-vault-note">{adding === "card" ? "For your safety Ceyo saves only the last four digits — never the full card number or the security code (CVC). Your bots can read this card's name, holder, expiry and allowed use." : adding === "login" ? "Your password is encrypted in your vault; your bots can use it to sign in for you, and it is never shown in chat or stored on this device." : "Saved to your account, privately for you."}</p>
         <Button variant="ghost" type="submit" className="ceyo-vault-save" disabled={!title.trim() || !cardReady || (adding === "login" && (!detail.trim() || !password))}>{adding === "card" ? "Add card" : adding === "contact" ? "Save contact info" : "Save login"}</Button>
       </form>}
       {!adding && shown.length > 0 && <div className="ceyo-vault-list">{shown.map((item) => <div className="ceyo-vault-row" key={item.id}>
         <span className="ceyo-row-icon">{item.kind === "card" ? <CreditCard size={18} /> : item.kind === "login" ? <KeyRound size={18} /> : <User size={18} />}</span>
-        <span><strong>{item.title}</strong><small>{item.kind === "card" ? `•••• ${item.detail}${item.expiry ? ` · ${item.expiry}` : ""}${item.holder ? ` · ${item.holder}` : ""}` : item.detail}{item.password ? " · ••••••••" : ""}</small>{item.aiUsage && <small className="ceyo-vault-usage">AI may use for: {item.aiUsage}</small>}</span>
+        <span><strong>{item.title}</strong><small>{item.kind === "card" ? `•••• ${item.detail}${item.expiry ? ` · ${item.expiry}` : ""}${item.holder ? ` · ${item.holder}` : ""}` : item.detail}{item.hasSecret ? " · ••••••••" : ""}</small>{item.aiUsage && <small className="ceyo-vault-usage">AI may use for: {item.aiUsage}</small>}</span>
         <Button variant="ghost" size="icon" type="button" aria-label={`Delete ${item.title}`} onClick={() => { if (save(items.filter((candidate) => candidate.id !== item.id))) syncRemove(item); }}><Trash2 size={16} /></Button>
       </div>)}</div>}
       {!shown.length && !adding && <div className="hub-empty-state"><span className="hub-empty-icon"><Vault size={22} /></span><strong>{items.length ? "No matching items" : "Your vault is empty"}</strong><p>{items.length ? "Try another search or category." : "Add a login, card label or contact info from the + button."}</p></div>}
-      {!adding && <><details className="ceyo-vault-security"><summary>Privacy and security</summary><p className="ceyo-vault-note">Ceyo never stores a card's full number or security code. Your bots can read the Vault; passwords stay on this device only.</p></details>
+      {!adding && <><details className="ceyo-vault-security"><summary>Privacy and security</summary><p className="ceyo-vault-note">Ceyo never stores a card's full number or security code. Login passwords are encrypted in your vault (AES-256-GCM) and only used server-side to sign in for you; they are never stored on this device or shown in chat.</p></details>
       <div className="ceyo-bottom-search"><Search size={20} /><input aria-label="Search Vault" placeholder="Search Vault" value={query} onChange={(event) => setQuery(event.target.value)} /></div></>}
     </Shell>
   );
@@ -761,7 +813,7 @@ function Devices({ nav }: { nav: Nav }) {
             <div className="ceyo-device-copy"><strong>{deviceLabel(session.user_agent)}</strong><span>{session.is_current ? "This device" : "Signed in"}</span><small>{session.last_active_at ? <>Last refreshed <span dir="ltr">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.last_active_at))}</span></> : "Last refresh unavailable"}</small></div>
           </article>) : <p className="st-empty">No active sessions found.</p>}
         </Group>
-        <Group><Row icon={<ArrowUpRight size={22} />} label={busy ? "Signing out…" : "Sign out of other devices"} danger disabled={busy || !q.data.some((session) => !session.is_current)} onClick={() => void signOutOthers()} /></Group>
+        <Group><Row label={busy ? "Signing out…" : "Sign out of other devices"} danger disabled={busy || !q.data.some((session) => !session.is_current)} onClick={() => void signOutOthers()} /></Group>
         <details className="ceyo-device-security"><summary>Session security<ChevronDown size={16} /></summary><p>Your current device stays signed in. Other devices cannot renew their sessions; an existing access token may remain valid until it expires.</p></details>
       </>}
     </Shell>
@@ -1301,7 +1353,7 @@ function Timezone({ nav }: { nav: Nav }) {
     toast.success(zone ? "Time zone saved" : "Time zone set to automatic");
   };
   return (
-    <Shell title="Time Zone" className="ceyo-timezone-screen" back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
+    <Shell title="Time zone" className="ceyo-timezone-screen" back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
       <div className="ceyo-bottom-search"><Search size={20} /><input aria-label="Search time zones" placeholder="Search time zones" value={filter} onChange={(event) => setFilter(event.target.value)} /></div>
       <Group>
         <Row label="Automatic" sub={deviceTz ? `Follows this device (${deviceTz})` : "Follows this device"} onClick={() => choose("")} right={selected === "" ? <Check size={18} /> : <span />} />
@@ -1376,17 +1428,17 @@ function Subscription({ nav }: { nav: Nav }) {
   };
   const cancelled = cancelState === "cancelled_at_period_end" || cancelState === "auto_charge_cancelled_unrecorded";
   return (
-    <Shell title="Subscription" back={() => backToPrevious(() => nav("/settings", { replace: true }))} className="ceyo-subscription-settings">
+    <Shell title="Manage subscription" back={() => backToPrevious(() => nav("/settings", { replace: true }))} className="ceyo-subscription-settings">
       <section className="ceyo-subscription-overview">
         <span className="ceyo-subscription-label">Current plan</span>
         {usage.isPending ? <p role="status">Loading your plan…</p> : usage.isError ? <p role="alert">Could not load your current plan.</p> : <><h2>{plan === "free" ? "Free" : `Ceyo ${plan.charAt(0).toUpperCase() + plan.slice(1)}`}</h2><span className="ceyo-subscription-status">{data?.isPaid ? (cancelled ? (ar ? `ملغي — شغال لحد ${periodEnd ?? "نهاية الفترة"}` : `Cancelled — active until ${periodEnd ?? "period end"}`) : "Active subscription") : "Free plan"}{data?.isPaid && periodEnd && !cancelled ? ` · ${ar ? "الفترة الحالية بتخلص" : "current period ends"} ${periodEnd}` : ""}</span></>}
         <Button variant="secondary" className="ceyo-subscription-primary" onClick={() => nav("/settings/plans")}>{data?.isPaid ? "Manage plan" : "View plans"}<ChevronRight size={18} /></Button>
       </section>
-      {play ? <Group title="Billing"><Row icon={<CreditCard size={22} />} label="Manage in Google Play" sub="Payments and receipts" onClick={openBilling} right={<Ext />} /><Row icon={<X size={22} />} label="Cancel subscription" sub="Open Google Play" onClick={openBilling} right={<Ext />} /></Group>
+      {play ? <Group title="Billing"><Row label="Manage in Google Play" sub="Payments and receipts" onClick={openBilling} right={<Ext />} /><Row label="Cancel subscription" sub="Open Google Play" onClick={openBilling} right={<Ext />} /></Group>
         : data?.isPaid ? <Group title="Billing">
             {cancelled
-              ? <Row icon={<Check size={22} />} label={ar ? "الاشتراك ملغي" : "Subscription cancelled"} sub={periodEnd ? (ar ? `باقتك شغالة لحد ${periodEnd} ومش هيتجدد` : `Your plan stays active until ${periodEnd} and will not renew`) : (ar ? "مش هيتجدد الاشتراك" : "It will not renew")} right={<span />} />
-              : <Row icon={<X size={22} />} label={cancelBusy ? (ar ? "بنلغي…" : "Cancelling…") : (ar ? "إلغاء الاشتراك" : "Cancel subscription")} sub={ar ? "يوقف التجديد، والباقة تكمل لنهاية الفترة" : "Stops renewal; plan runs to the period end"} onClick={cancelBusy ? undefined : () => void cancelSubscription()} right={<ChevronRight size={18} />} />}
+              ? <Row label={ar ? "الاشتراك ملغي" : "Subscription cancelled"} sub={periodEnd ? (ar ? `باقتك شغالة لحد ${periodEnd} ومش هيتجدد` : `Your plan stays active until ${periodEnd} and will not renew`) : (ar ? "مش هيتجدد الاشتراك" : "It will not renew")} right={<span />} />
+              : <Row label={cancelBusy ? (ar ? "بنلغي…" : "Cancelling…") : (ar ? "إلغاء الاشتراك" : "Cancel subscription")} sub={ar ? "يوقف التجديد، والباقة تكمل لنهاية الفترة" : "Stops renewal; plan runs to the period end"} onClick={cancelBusy ? undefined : () => void cancelSubscription()} right={<ChevronRight size={18} />} />}
             {cancelState === "not_recorded" && <p className="ceyo-note" role="alert">{ar ? "معرفناش نسجل الإلغاء تلقائيًا دلوقتي. ابعتلنا على " : "We could not record the cancellation automatically just now. Email "}<a href="mailto:hello@ceyo.si?subject=Cancel%20my%20Ceyo%20subscription">hello@ceyo.si</a>{ar ? " وهنلغيه يدويًا — متدفعش تاني." : " and we will cancel it manually — do not pay again."}</p>}
           </Group>
         : null}
