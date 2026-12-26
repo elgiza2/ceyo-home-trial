@@ -42,6 +42,7 @@ export function plansPathFromSearch(search: string | URLSearchParams): string | 
   const out = new URLSearchParams({ plan });
   const interval = q.get("interval");
   if (interval && INTERVALS.has(interval)) out.set("interval", interval);
+  for (const [k, v] of Object.entries(parseAttributionParams(q))) if (v) out.set(k, v);
   return `/settings/plans?${out.toString()}`;
 }
 
@@ -84,4 +85,14 @@ export function welcomeRedirect(opts: {
   if (opts.signedIn) return plansPathFromSearch(opts.search) ?? "/";
   if (opts.seen) return signupPathFromSearch(opts.search);
   return null;
+}
+
+/** Signed-in home hop that keeps campaign attribution in the URL until
+ * capture runs — a bare "/" redirect dropped UTM/fbclid (Dec 26, 2026). */
+export function homePathFromSearch(search: string | URLSearchParams): string {
+  const q = typeof search === "string" ? new URLSearchParams(search) : search;
+  const out = new URLSearchParams();
+  for (const [k, v] of Object.entries(parseAttributionParams(q))) if (v) out.set(k, v);
+  const qs = out.toString();
+  return qs ? `/?${qs}` : "/";
 }

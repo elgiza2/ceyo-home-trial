@@ -52,7 +52,11 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   // the parameters ride the app links until they choose in the web app.
   html = withMarketingTags(html.replace("</body>", `${attributionCaptureScript()}</body>`));
   if (visitCode) html = html.replace("</body>", `${refVisitScript(visitCode)}</body>`);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300" } });
+  // Per-visitor HTML (attribution/ref baked into app links) must never be
+  // shared-cached: a public cache served the first visitor's links (and
+  // dropped everyone else's UTM/fbclid) — Dec 26, 2026 hourly check.
+  const perVisitor = !!(attributionQs || visitCode);
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": perVisitor ? "private, no-store" : "public, max-age=300" } });
 }
 
 /** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404.
