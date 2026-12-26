@@ -1,0 +1,39 @@
+name: Publish icons flicker rootfix Dec 27
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-icons-rootfix-dec27.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract and overlay rootfix
+        run: |
+          set -e
+          test -f ceyo-icons-flicker-rootfix-dec27.zip
+          unzip -l ceyo-icons-flicker-rootfix-dec27.zip
+          rm -rf .rootfix-tmp files MANIFEST-AR.md
+          mkdir .rootfix-tmp
+          unzip -o ceyo-icons-flicker-rootfix-dec27.zip -d .rootfix-tmp
+          find .rootfix-tmp -type f | sort
+          if [ -d .rootfix-tmp/files ]; then
+            cp -a .rootfix-tmp/files/. .
+          else
+            cp -a .rootfix-tmp/. .
+          fi
+          rm -rf .rootfix-tmp files MANIFEST-AR.md ceyo-icons-flicker-rootfix-dec27.zip .github/workflows/publish-icons-rootfix-dec27.yml
+          git status --short
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Publish icons flicker rootfix Dec 27"
+          git push origin main
