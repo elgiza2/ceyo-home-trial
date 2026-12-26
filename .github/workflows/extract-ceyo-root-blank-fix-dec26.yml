@@ -25,14 +25,15 @@ jobs:
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -o ceyo-root-blank-fix-dec26.zip -d /tmp/pkg
           find /tmp/pkg -type f | sort
-          cat /tmp/pkg/files/MANIFEST.md || cat /tmp/pkg/MANIFEST.md || true
-          if [ -d /tmp/pkg/files ]; then cp -a /tmp/pkg/files/. .; elif [ -d /tmp/pkg/src ]; then cp -a /tmp/pkg/. .; fi
-          rm -f MANIFEST.md ceyo-root-blank-fix-dec26.zip
+          cat /tmp/pkg/files/MANIFEST-AR.md || true
+          cat /tmp/pkg/files/OTP-DASHBOARD-AR.md || true
+          if [ -d /tmp/pkg/files ]; then cp -a /tmp/pkg/files/. .; fi
+          rm -f MANIFEST.md MANIFEST-AR.md OTP-DASHBOARD-AR.md ceyo-root-blank-fix-dec26.zip
           bun install
           bun run build
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add -A -- src scripts supabase package.json bun.lock vercel.json index.html
+          git add -A -- src scripts supabase package.json bun.lock
           git rm --cached -f ceyo-root-blank-fix-dec26.zip 2>/dev/null || true
           git status --short
           git diff --cached --stat
