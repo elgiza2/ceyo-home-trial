@@ -1,0 +1,6 @@
+# Settings icons flicker ROOT fix — 27 Dec 2026
+Overlay over current main (switches-pages fix published). 1 file: src/pages/preview-shell/PreviewShellPage.tsx
+Root cause: preview file adds .rowIcon in render AND from a 60ms-debounced MutationObserver after any DOM change; v28 (colored tiles) and v29 (hide) restyle from 40ms-debounced observers. Previous bridge fix only wrapped render(), so observer-added icons painted gray -> colored -> hidden (~40ms visible, layout jump) on every settings DOM change.
+Fix: bridge __ceyoFixIcons now also runs from its own MutationObserver on #phone (microtask, before next paint) in addition to the render wrap. Final state (settings text-only v29hide, gift/delete keep icon) applied before any intermediate state paints. Idempotent, no observer loop. Preview HTML + signup untouched.
+Verified: jsdom simulation with the actual extracted bridge code + file layers (60/40/40ms): old = settings icons visible 8 sampled frames, new = 0 frames, final classes correct. vitest PreviewShellPage 33/33, tsc clean.
+Publish: branch from main, overlay files/, PR diff = 1 file, merge, deploy, verify app.ceyo.si phone signed-in: open Settings + subpages repeatedly, no icon appear/disappear/jump; gift + delete icons stable.
