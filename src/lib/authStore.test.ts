@@ -38,3 +38,22 @@ describe("authStore session persistence (QA dec26)", () => {
     offEvents();
   });
 });
+
+describe("authStore stale cached hint (root blank guest, Dec 26)", () => {
+  it("hung getSession with stale hint resolves as guest, hint cleared", async () => {
+    vi.resetModules();
+    localStorage.clear();
+    localStorage.setItem("megsy_last_user_id", "old-user");
+    mocks.onAuthStateChange.mockReset();
+    mocks.getSession.mockReset().mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      const fresh = await import("./authStore");
+      fresh.bootstrapAuth();
+      expect(fresh.getAuthState().resolved).toBe(false);
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(fresh.getAuthState()).toEqual({ authenticated: false, resolved: true, userId: null });
+      expect(localStorage.getItem("megsy_last_user_id")).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+});
