@@ -17,15 +17,15 @@ jobs:
         run: |
           set -e
           find files -type f | sort
-          test -f files/src/App.tsx
-          test -f files/src/components/PreviewShellPage.tsx
-          test -f files/src/pages/NotFound.tsx
-          grep -q "IdlePrefetch" files/src/App.tsx
-          grep -q "createStaticRow" files/src/components/PreviewShellPage.tsx
+          test -f files/src/pages/preview-shell/PreviewShellPage.tsx
+          test -f files/src/pages/welcome/FirstOpenGate.tsx
+          test -f files/src/pages/welcome/previewHtml.ts
+          grep -q "usePreviewHtml" files/src/pages/welcome/FirstOpenGate.tsx
+          grep -q "__ceyoFixIcons" files/src/pages/preview-shell/PreviewShellPage.tsx
           cp -a files/. .
           rm -rf files MANIFEST-AR.md ceyo-speed-dec27.zip ceyo-icons-flicker-rootfix-dec27.zip .github/workflows/publish-speed-dec27.yml .github/workflows/publish-icons-rootfix-dec27.yml
-          grep -q "IdlePrefetch" src/App.tsx
-          grep -q "createStaticRow" src/components/PreviewShellPage.tsx
+          grep -q "usePreviewHtml" src/pages/welcome/FirstOpenGate.tsx
+          grep -q "__ceyoFixIcons" src/pages/preview-shell/PreviewShellPage.tsx
           git status --short
       - name: Commit and push
         run: |
