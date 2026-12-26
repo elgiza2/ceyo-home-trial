@@ -168,7 +168,7 @@ describe("backend-real + back/history dec26", () => {
   });
   it("bridge owns back/history: depth entries, dedupe, overlay-first, settings return, delete resets home", () => {
     const b = previewBridge("library", 0, 0, { id: "b1" });
-    for (const token of ["ceyoDepth", "app.back=function", "action:'navState'", "__fromSettings",
+    for (const token of ["ceyoDepth", "app.back=function", "action:'navState'", "screensS.settings",
       "resetHome()", "lastOverlay", "forwardStack", "backToSettings17", "swallowNextClick=false",
       "e.key!=='Escape'", "m.kind==='back'"])
       expect(b).toContain(token);
@@ -191,8 +191,10 @@ describe("phone audit dec26: bridge/UI fixes", () => {
     const b = previewBridge("home", 28, 18, {}, 0, 0);
     for (const token of ["ceyoGuard", "installGuard()", "collapsingHome", "ceyoGen", "backBusyUntil",
       "'#msgMenuWrap'", "'#emojiWrap'", "'#selToolbar'", "closeCxSheet19", "emojiBack18", "closeSelToolbar18",
-      "sheet:appearance", "openSheet(\"account\")", "overlayNow()||lastOverlay", "target==null"])
+      "sheet:appearance", "app.openSheet=function", "overlayNow()||lastOverlay", "target==null"])
       expect(b).toContain(token);
+    // Settings return is the stack, never a reopened account sheet.
+    expect(b).not.toContain('openSheet("account")');
     expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
   });
   it("dialog revived, approval buttons un-collapsed, silent buttons toast", () => {
@@ -294,5 +296,153 @@ describe("real-fix dec26: dead button / 0% usage card / honest copy", () => {
     expect(b).toContain("if(__pct<80||app.__usageUnavailable)");
     expect(b).toContain(".usagePinned");
     expect(b).toContain("nothing is charged yet");
+  });
+});
+
+describe("ui-fix dec26: 3-word Bot names / live Bots / small chat / declutter", () => {
+  it("display truncates to 3 words + ellipsis; validation rejects >3 and the ellipsis", async () => {
+    const { BOT_NAME_MAX_WORDS, botNameWords, displayBotName, isValidBotName } = await import("./PreviewShellPage");
+    expect(BOT_NAME_MAX_WORDS).toBe(3);
+    expect(displayBotName("Ceyo")).toBe("Ceyo");
+    expect(displayBotName("  My   Best  Bot ")).toBe("My Best Bot");
+    expect(displayBotName("My Very Best Bot Ever")).toBe("My Very Best…");
+    expect(displayBotName("مساعد الشغل اليومي الذكي")).toBe("مساعد الشغل اليومي…");
+    expect(displayBotName("")).toBe("");
+    expect(botNameWords(" a  b\tc\nd ")).toEqual(["a", "b", "c", "d"]);
+    expect(isValidBotName("One Two Three")).toBe(true);
+    expect(isValidBotName("One Two Three Four")).toBe(false);
+    expect(isValidBotName("One Two Three…")).toBe(false); // truncated legacy name must be shortened, not saved as-is
+    expect(isValidBotName("")).toBe(false);
+    expect(isValidBotName(undefined)).toBe(false);
+  });
+  it("every create/edit/group path rejects >3 words in bridge and parent; display data is truncated", async () => {
+    const b = previewBridge("home");
+    // Bridge: create + edit (submitBot), rename, edit page, group create + group edit.
+    expect(b).toContain("function botNameOk(name)");
+    expect(b).toContain("w.length<=3");
+    expect(b.match(/Bot name must be 3 words or fewer/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(b.match(/Group name must be 3 words or fewer/g)?.length).toBeGreaterThanOrEqual(2);
+    for (const fn of ["app.createGroup=function", "app.submitBot=function", "app.saveGroupEdit26=function", "app.saveEditBot=function", "app.finishRename=function"])
+      expect(b).toContain(fn);
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+    // Parent: forged postMessage cannot save a long name; shell data carries display names.
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src/pages/preview-shell/PreviewShellPage.tsx"), "utf8");
+    expect(src).toContain("name: displayBotName(a.name)");
+    expect(src).toContain("name: displayBotName(g.name)");
+    expect(src.match(/isValidBotName\(/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(src).toContain("toast(BOT_NAME_TOO_LONG)");
+    expect(src).toContain("toast(GROUP_NAME_TOO_LONG)");
+  });
+  it("live animated Bots only: blob bob + blink forced, icons still, static img avatars replaced/hidden", () => {
+    const b = previewBridge("home");
+    expect(b).toContain(".blob,.homeAvatar,.ceyoLiveBot .blob{animation:ceyoAlive 2.8s ease-in-out infinite!important");
+    expect(b).toContain(".blob .eyesSvg{animation:blink 4.6s infinite!important");
+    expect(b).not.toContain("svg,.blob,[class*=blob],[class*=avatar]{animation:ceyoAlive");
+    expect(b).toContain(".botRow .av img,.drawerRow img,.searchRow img,.chatHead img,.profileTop img,.groupStack img,.botPill img{display:none!important}");
+    expect(b).toContain("ceyoLiveBot");
+    expect(b).toContain("app.blob(b.shape||'circle',b.color||'#15100e',34)");
+    expect(b).toContain("@media (prefers-reduced-motion:reduce){.blob,.homeAvatar,.blob .eyesSvg{animation:none!important}}");
+  });
+  it("chat messages are small and crowded areas decluttered via bridge CSS", () => {
+    const b = previewBridge("home");
+    expect(b).toContain(".msg,.bubble,.botMsg,.msgBubble{font-size:14.5px!important;line-height:1.4!important;max-width:78%!important;padding:8px 11px!important;margin-bottom:8px!important}");
+    expect(b).not.toContain("max-width:82%!important;padding:9px 12px");
+    // duplicate usage/promo clutter hidden; whitespace/row spacing up
+    expect(b).toContain(".usagePinned,.cardsHide{display:none!important}");
+    expect(b).toContain(".botRow{padding:13px 16px!important;gap:14px!important}");
+    expect(b).toContain(".row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}");
+    expect(b).toContain(".card{margin-bottom:18px!important}");
+    expect(b).toContain(".secLabel{margin-top:26px!important;margin-bottom:8px!important}");
+    expect(b).toContain(".chatScroll{padding-left:16px!important;padding-right:16px!important}");
+  });
+});
+
+describe("settings full pages dec26: never the account popup sheet", () => {
+  it("registers SCREENS.settings as a full page reusing sheetAccount rows under a Back head", () => {
+    const b = previewBridge("home");
+    expect(b).toContain("screensS.settings=function()");
+    expect(b).toContain("ev('sheetAccount()')");
+    // sheet close-X head stripped, closeSheet(); row prefixes dropped
+    expect(b).toContain('body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,\'\')');
+    expect(b).toContain(".split('closeSheet();').join('')");
+    expect(b).toContain('<div class="pageTitle">Settings</div>');
+    expect(b).toContain('aria-label="Back" onclick="back()"');
+    expect(b).toContain("min-height:100%;padding-bottom:38px");
+    expect(b).not.toContain("account sheet");
+  });
+  it("intercepts openSheet('account') and every settings sub into nav(), create/edit stay sheets", () => {
+    const b = previewBridge("home");
+    expect(b).toContain("app.openSheet=function(name,params)");
+    expect(b).toContain("if(name==='account')");
+    expect(b).toContain("app.nav('settings',params||{})");
+    // appearance/language (and usage/devices/...) are SETTINGS_SUBS full screens
+    expect(b).toContain("appearance:1,language:1");
+    expect(b).toContain("if(SETTINGS_SUBS[name]){app.nav(name,params||{});return}");
+    expect(b).toContain("return origOpenSheet(name,params)");
+    // settings entry refreshes real data like its subs do
+    expect(b).toContain("['settings','routines','earn','usage'");
+  });
+  it("back returns settings then home via the stack, with no sheet reopening anywhere", () => {
+    const b = previewBridge("home");
+    // appearance/language Back is a plain stack back
+    expect(b).toContain("app.backToSettings17=function(){app.back()};");
+    expect(b).not.toContain("__openSettingsAfterBack");
+    expect(b).not.toContain("__fromSettings");
+    expect(b).not.toContain("__connectFromSettings");
+    expect(b).not.toContain('openSheet("account")');
+    expect(b).not.toContain("openSheet('account')");
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+});
+
+describe("broken switches/buttons audit dec26 (task C)", () => {
+  it("every switch flips, persists via post/prefs, and toasts", () => {
+    const b = previewBridge("home");
+    // flipToggle: routine/skill/notif post to parent; profileNotif +
+    // haptics persist through the prefs snapshot save() posts; unknown
+    // paths refuse instead of silently clearing the visual state.
+    for (const token of ["action:'routineToggle'", "action:'coreSkillToggle'", "action:'notifToggle'",
+      "profileNotif:", "Notifications on for this Bot", "Haptics on", "navigator.vibrate(12)",
+      'toast("This setting is not available here")'])
+      expect(b).toContain(token);
+    // Inline routine toggle must post the NEW value (it posted !r.on
+    // after flipping r in place, so the server saved the opposite).
+    expect(b).toContain("var rOn=!r.on");
+    expect(b).toContain("on:rOn");
+    expect(b).not.toContain("on:!r.on");
+    // Custom-skill switch flips locally as well as posting.
+    expect(b).toContain(".on===false;save();render()");
+    // Auto top-up persists on any screen, not only scr==='autoTopup'.
+    expect(b).not.toContain("scr==='autoTopup'&&oc.indexOf('S.autoTopup=!S.autoTopup')");
+    expect(b).toContain("oc.indexOf('S.autoTopup=!S.autoTopup')>=0");
+    // Android permission switch shows the real OS result, perm parsed
+    // from the onclick (not the Allow/Allowed label).
+    expect(b).toContain("m.kind==='phonePerm'");
+    expect(b).toContain("S.androidPerms[");
+    // Generic class-only toggle never flips without persisting.
+    expect(b).toContain(`oc==="this.classList.toggle('on')"`);
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+  it("disabled validation buttons are un-disabled so taps toast; touch44 switches", () => {
+    const b = previewBridge("home");
+    for (const token of ["'csSave','authContinue26'", "button.createBtn[disabled],button.ngDone[disabled]",
+      "ceyo-touch44-switches", ".toggle::before{content:\"\";position:absolute;inset:-10px -2px}",
+      ".allowBtn,.compRetry,.ngDone,.paywall-yearly", "[role=switch]{min-height:44px}"])
+      expect(b).toContain(token);
+  });
+  it("silent handlers and parent cases now give feedback", async () => {
+    const b = previewBridge("home");
+    for (const t of ["That routine is not available", "That skill is not available",
+      "That passkey is not available", "That rule is not available", "Write the instructions first"])
+      expect(b).toContain(t);
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src/pages/preview-shell/PreviewShellPage.tsx"), "utf8");
+    for (const t of ['toast("Message edited")', 'toast("Message deleted")', '"Skill off" : "Skill on"',
+      'toast(m.muted ? "Muted" : "Unmuted")', 'toast("Payout method saved")',
+      'send("phonePerm", { perm, granted })', 'default: toast("That action is not available here")'])
+      expect(src).toContain(t);
   });
 });
