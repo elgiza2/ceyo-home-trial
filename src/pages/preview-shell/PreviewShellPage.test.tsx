@@ -112,6 +112,11 @@ describe("QA dec26: canned replies / mock data / fake computer / timestamps", ()
     expect(b).toContain("thread=function(id){if(!S.threads[id])S.threads[id]=[];return S.threads[id]}");
     // mock UI hidden until wired; optimistic bubble carries a real ts
     expect(b).toContain("el.style.visibility='hidden'");
+    // Demo flash: reveal waits for real data, never wire().
+    expect(b).toContain("action:'dataApplied'");
+    expect(b).not.toContain("su.style.visibility='visible'");
+    expect(b).not.toContain("pressStart=0;");
+    expect(b).not.toContain("ev('page26')");
     expect(b).toContain("ts:Date.now()");
     expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
   });

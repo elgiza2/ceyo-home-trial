@@ -23,6 +23,18 @@ export function buildHostingerAuthConfig(env) {
     smtp_pass: env.HOSTINGER_SMTP_PASSWORD,
     smtp_admin_email: env.HOSTINGER_SMTP_FROM,
     smtp_sender_name: env.HOSTINGER_SMTP_SENDER_NAME,
+    // Management-API SMTP does NOT raise the built-in 2 emails/hour cap
+    // (dashboard does, to 30). Without this, OTPs stop arriving after
+    // two sends project-wide. 100/hr stays inside mailbox quota.
+    rate_limit_email_sent: 100,
+    external_email_enabled: true,
+    // One sender only: an enabled Send-Email hook makes Auth ignore SMTP.
+    hook_send_email_enabled: false,
+    // UI asks for a 6-digit code; default templates are link-only.
+    mailer_templates_magic_link_content: "<p>Your Ceyo code is <b>{{ .Token }}</b></p><p>Or sign in with this link: <a href=\"{{ .ConfirmationURL }}\">Sign in to Ceyo</a></p>",
+    mailer_templates_confirmation_content: "<p>Your Ceyo code is <b>{{ .Token }}</b></p><p>Or confirm with this link: <a href=\"{{ .ConfirmationURL }}\">Confirm your Ceyo account</a></p>",
+    mailer_subjects_magic_link: "Your Ceyo sign-in code",
+    mailer_subjects_confirmation: "Your Ceyo confirmation code",
   };
 }
 
@@ -46,7 +58,12 @@ export async function configureHostingerAuth(env, request = fetch) {
   const current = await verification.json();
   const matches = current.smtp_host === config.smtp_host && String(current.smtp_port) === String(config.smtp_port)
     && current.smtp_user === config.smtp_user && current.smtp_admin_email === config.smtp_admin_email
-    && current.smtp_sender_name === config.smtp_sender_name;
+    && current.smtp_sender_name === config.smtp_sender_name
+    && Number(current.rate_limit_email_sent) >= 30
+    && current.external_email_enabled === true
+    && current.hook_send_email_enabled !== true
+    && String(current.mailer_templates_magic_link_content || "").includes("{{ .Token }}")
+    && String(current.mailer_templates_confirmation_content || "").includes("{{ .Token }}");
   if (!matches) throw new Error("Email configuration read-back did not match; activation is unverified.");
   return { configured: true };
 }
