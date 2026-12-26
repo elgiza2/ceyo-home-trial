@@ -91,18 +91,23 @@ export const bootstrapAuth = () => {
     const timer = setTimeout(() => {
       if (state.resolved) return;
       if (attempt < 1) { readSession(attempt + 1); return; }
-      if (!hasCachedAccountHint()) { initialTimedOut = true; publish("INITIAL", null); }
-    }, 8_000);
+      // Even with a cached hint: a stale hint (signed out elsewhere /
+      // revoked session) otherwise left guest root blank forever —
+      // ProtectedRoute rendered the hidden shell and auth never resolved.
+      // A late real session still publishes via initialTimedOut below.
+      initialTimedOut = true; publish("INITIAL", null);
+    }, 4_000);
     void supabase.auth.getSession().then(({ data: { session }, error }) => {
       clearTimeout(timer);
       if (error && !session) {
         // Failed read (patchAuth now surfaces it) is not a sign-out. With a
         // cached account, keep routes rendering from cache and retry in the
         // background instead of bouncing a signed-in user to signup.
-        if (!state.resolved && hasCachedAccountHint()) {
-          setTimeout(() => { if (!state.resolved) readSession(0); }, 15_000);
+        if (!state.resolved && hasCachedAccountHint() && attempt < 1) {
+          setTimeout(() => { if (!state.resolved) readSession(attempt + 1); }, 2_000);
           return;
         }
+        if (!state.resolved) initialTimedOut = true;
         if (!state.resolved) publish("INITIAL", null);
         return;
       }
@@ -110,10 +115,11 @@ export const bootstrapAuth = () => {
       else if (initialTimedOut && session) { initialTimedOut = false; publish("INITIAL", session); }
     }).catch(() => {
       clearTimeout(timer);
-      if (!state.resolved && hasCachedAccountHint()) {
-        setTimeout(() => { if (!state.resolved) readSession(0); }, 15_000);
+      if (!state.resolved && hasCachedAccountHint() && attempt < 1) {
+        setTimeout(() => { if (!state.resolved) readSession(attempt + 1); }, 2_000);
         return;
       }
+      if (!state.resolved) initialTimedOut = true;
       // No cached account: a failed read must still resolve auth, otherwise
       // every protected route sits on the loading skeleton forever.
       if (!state.resolved) publish("INITIAL", null);
