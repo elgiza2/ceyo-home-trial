@@ -37,7 +37,10 @@ export function normalizeProviderMessages<T extends AnyMessage>(messages: T[]): 
       const text = systemText(message.content).trim();
       if (text) systemParts.push(text);
     } else {
-      rest.push(message);
+      // Internal bookkeeping (metadata/created_at) is ours, not the
+      // provider's: strict templates reject unknown message fields.
+      const { metadata: _m, created_at: _c, ...clean } = message as AnyMessage;
+      rest.push(clean as T);
     }
   }
   if (!systemParts.length) return rest;

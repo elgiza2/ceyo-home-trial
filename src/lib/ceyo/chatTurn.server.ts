@@ -33,7 +33,7 @@ export type ChatTurnContext = {
   rows: MessageRow[];
   cursor: string;
   history: ReturnType<typeof normalizeChatHistory>;
-  contextCheckpoint: { summary?: string; onSave: (summary: string) => Promise<void> };
+  contextCheckpoint: { summary?: string; onSave: (summary: string, coveredThroughCreatedAt?: string) => Promise<void> };
   primary: boolean;
   latestUser: MessageRow | undefined;
   /** The user message this turn actually answers (queued trigger or newest). */
@@ -98,8 +98,10 @@ export async function loadChatTurnContext(
   const history = normalizeChatHistory(selected.rows, { speakerLabels: Boolean(conv.group_id) });
   const contextCheckpoint = {
     summary: contextSummary || undefined,
-    onSave: async (summary: string) => {
-      const { error } = await db.from("conversations").update({ context_summary: summary, context_summary_at: new Date().toISOString() } as never).eq("id", conv.id).eq("user_id", userId);
+    onSave: async (summary: string, coveredThroughCreatedAt?: string) => {
+      // context_summary_at = last row the summary covers. "Now" deleted
+      // the verbatim turns after the cut from the next reply's context.
+      const { error } = await db.from("conversations").update({ context_summary: summary, context_summary_at: coveredThroughCreatedAt || new Date(0).toISOString() } as never).eq("id", conv.id).eq("user_id", userId);
       if (error) throw new Error(error.message);
     },
   };

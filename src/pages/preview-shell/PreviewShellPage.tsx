@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 // Hamza (Dec 25, 2026): the full-preview file itself IS the app UI —
 // not a reference to redraw. ceyo-full-preview.html is his file copied
@@ -239,7 +239,7 @@ function applyData(d){
     fixId();if(!app.__ceyoIdObserver){app.__ceyoIdObserver=new MutationObserver(fixId);app.__ceyoIdObserver.observe(doc.body,{childList:true,subtree:true,characterData:true})}
   }catch(e){}
   if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var initScreen=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(initScreen&&initScreen!=='home'){var pid=INITIAL_PARAMS.id||(S0primary());ev('stack=[{screen:"home",params:{}},{screen:'+JSON.stringify(initScreen)+',params:Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid)+'})}];render()');pushDepth()}}
-ev('save();render()');fixReal();postNav();
+ev('save();render()');fixReal();postNav();post({action:'dataApplied'});
 }
 function S0primary(){try{var bs=ev('S.bots')||[];var pr=bs.filter(function(b){return b.primary})[0]||bs[0];return pr?pr.id:undefined}catch(e){return undefined}}
 // DOM repairs the file's own late patches need: its v25 pass tags every
@@ -304,7 +304,7 @@ function wire(){
   // server-owned/mock fields below; local work and device prefs in S
   // (drafts, threads, pins, theme, lang) persist, owner-checked in applyData.
   ev('S.bots=[];S.routines=[];S.earn={earned:0,signups:0,paid:0};S.plan="free";S.subPlan="Free";S.usage={plan:"free",pct:0};S.devices=[];S.vaultItems=[];S.passkeys=[];S.phoneLinked=false;S.botEmail="";S.connected={};S.library={};S.memories=[];S.customSkills={};S.giftCards=[];S.connectCount=0;S.secretSaved=false;S.choice=null;S.appAccounts={};S.authEmail="";S.invitesLeft=0;S.usagePct=0;S.refCode=null;S.toolPerm={};S.androidPerms={};S.appSetup={};S.extraAccounts=[];S.importedMemory=0;S.importDraft="";S.payoutDest="";S.payoutMethod="";S.period="monthly";S.dataSharing=null;S.permissionRules=null;S.skillsByBot={};S.signupApps=[];S.signupConnected=[];S.signupAnnounced=false;S.voiceActive=null;S.texting={linked:false,phone:"",email:""};S.autoReview="on";S.permRules={alwaysAsk:[],allow:[]};S.autoTopup=false;S.computerResetAt="";render()');
-  try{var su=document.getElementById('signup');if(su)su.style.visibility='visible'}catch(e){}
+  // Reveal is owned by the parent and waits for real data (dataApplied).
   // thread(): the file's version seeds a fake greeting/conversation for
   // any bot without a loaded thread and its wrapper invents timestamps
   // for ts-less messages (last=today, then yesterday, then days ago).
@@ -655,7 +655,7 @@ function wire(){
     var t=e.target&&e.target.closest?e.target.closest('button'):null;if(!t)return;
     var oc=t.getAttribute&&t.getAttribute('onclick')||'';
     if(oc==='back()'||oc==='closeSheet()'||oc==='closeDrawer()'||oc==='closeDialog()'||t.getAttribute('aria-label')==='Back'){
-      ev('try{swallowNextClick=false;lpFired=false;pressStart=0}catch(err){}');
+      ev('try{swallowNextClick=false}catch(err){}'); // resetting the press timer made every real tap read as a long-press and killed back/close clicks
     }
   },true);
   app.addEventListener('keydown',function(e){
@@ -921,11 +921,11 @@ function wire(){
   // and a fake reset; show the real plan/usage instead.
   try{var screens2=ev('SCREENS');if(screens2)screens2.manageUsage=function(){
     var pct=ev('S.usagePct')||0;var plan=ev('S.subPlan')||'Free';var alerts=ev('S.usageAlerts')!==false;
-    return ev('page26')?app.eval('page26("Manage usage",'+JSON.stringify(
+    return '<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12.5 3L6 10l6.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="pageTitle">Manage usage</div><span class="v25spacer"></span></div>'+(
       '<div class="secLabel">Today</div><div class="card"><div class="row"><span class="grow">'+plan+' plan<span class="sub">'+pct+'% of today\\'s usage</span><span style="display:block;height:6px;border-radius:99px;background:var(--chip);margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:#1484ff;border-radius:99px"></i></span></span></div></div>'
       +'<div class="secLabel">Alerts</div><div class="card"><div class="row"><span class="grow">Usage alerts<span class="sub">Get notified before your Bots hit the limit</span></span><button class="toggle '+(alerts?'on':'')+'" role="switch" aria-label="Usage alerts" aria-checked="'+alerts+'" onclick="usageAlerts26()"></button></div></div>'
       +'<div class="card" style="margin-top:14px"><button class="row" onclick="nav(\\'plans\\')"><span class="grow">Buy credits<span class="sub">Credits come with Plus, Pro and Ultra</span></span></button><button class="row" onclick="nav(\\'autoTopup\\')"><span class="grow">Set up auto top-up<span class="sub">Adds credits when your balance runs low</span></span></button></div>'
-      +'<div class="caption">Usage resets daily. Extra credits are used only after the included limit.</div>')+')'):'';
+      +'<div class="caption">Usage resets daily. Extra credits are used only after the included limit.</div>');
   }}catch(e){}
   app.usageAlerts26=function(){var on=ev('S.usageAlerts')===false;ev('S.usageAlerts='+JSON.stringify(on)+';save();render()');post({action:'usageAlerts',on:on})};
   // File open: real agent_documents content, shown/downloaded here.
@@ -1099,6 +1099,9 @@ export function initialParamsFromLocation(pathname: string, search: string): { s
 
 export default function PreviewShellPage({ initialScreen = "home" }: { initialScreen?: string }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  // Hidden until real data is applied inside the frame: the file seeds
+  // demo bots/identity and paints them before the bridge wires real data.
+  const [revealed, setRevealed] = useState(false);
   const sessionByBot = useRef(new Map<string, string>());
   const botsRef = useRef<ShellBot[]>([]);
   const loadSeq = useRef(0);
@@ -1113,6 +1116,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
 
   useEffect(() => {
     let alive = true;
+    const revealBackstop = setTimeout(() => setRevealed(true), 10000);
     const send = (kind: string, data: unknown) =>
       frameRef.current?.contentWindow?.postMessage({ ceyoShellData: true, kind, data }, window.location.origin);
     const toast = (t: string) => send("toast", t);
@@ -1357,11 +1361,13 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       if (!m?.ceyoShell) return;
       try {
         switch (m.action) {
+          case "dataApplied": setRevealed(true); break;
           case "ready": {
             postViewport();
             // One retry: a transient bootstrap failure left an empty shell
             // that looked like all the user's work was gone.
-            await loadData().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); await loadData(); });
+            await loadData().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); await loadData(); })
+              .catch(() => { setRevealed(true); toast("Could not load your data. Pull to retry."); });
             const chatBot = initialParamsFromLocation(window.location.pathname, window.location.search).params.id;
             if (window.location.search.includes("chat=bot") && chatBot) await loadThread(chatBot).catch(() => {});
             break;
@@ -2048,7 +2054,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
     window.addEventListener("resize", postViewport);
     window.addEventListener("orientationchange", postViewport);
     return () => {
-      alive = false; clearInterval(approvalsTimer); unregisterBack(); window.removeEventListener("message", onMessage);
+      alive = false; clearTimeout(revealBackstop); clearInterval(approvalsTimer); unregisterBack(); window.removeEventListener("message", onMessage);
       rootEl.style.overscrollBehaviorY = prevOverscroll;
       window.visualViewport?.removeEventListener("resize", postViewport);
       window.visualViewport?.removeEventListener("scroll", postViewport);
@@ -2068,7 +2074,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
           would collapse to a ~150px strip. */}
       <style>{".ceyo-shell-frame{display:block;width:100%;height:calc(100vh - var(--ceyo-cookie-banner-h,0px));height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));border:0;background:#fcfcfc;overscroll-behavior:none}"}</style>
-      <iframe ref={frameRef} title="Ceyo" srcDoc={html} className="ceyo-shell-frame"
+      {!revealed && <div aria-label="Loading Ceyo" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui", fontSize: 15 }}>Ceyo</div>}
+      <iframe ref={frameRef} title="Ceyo" srcDoc={html} className="ceyo-shell-frame" style={{ visibility: revealed ? "visible" : "hidden" }}
         allow="microphone; camera; clipboard-write; clipboard-read; autoplay; web-share; fullscreen" />
     </>
   );
