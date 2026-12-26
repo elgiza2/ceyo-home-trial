@@ -347,7 +347,9 @@ describe("ui-fix dec26: 3-word Bot names / live Bots / small chat / declutter", 
   });
   it("chat messages are small and crowded areas decluttered via bridge CSS", () => {
     const b = previewBridge("home");
-    expect(b).toContain(".msg,.bubble,.botMsg,.msgBubble{font-size:14.5px!important;line-height:1.4!important;max-width:78%!important;padding:8px 11px!important;margin-bottom:8px!important}");
+    expect(b).toContain(".msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;padding:7px 10px!important;margin-bottom:7px!important}");
+    expect(b).toContain(".toggle{position:relative!important;width:49.5px!important;height:30px!important");
+    expect(b).not.toContain("[role=switch]{min-height:44px}");
     expect(b).not.toContain("max-width:82%!important;padding:9px 12px");
     // duplicate usage/promo clutter hidden; whitespace/row spacing up
     expect(b).toContain(".usagePinned,.cardsHide{display:none!important}");
@@ -428,8 +430,8 @@ describe("broken switches/buttons audit dec26 (task C)", () => {
   it("disabled validation buttons are un-disabled so taps toast; touch44 switches", () => {
     const b = previewBridge("home");
     for (const token of ["'csSave','authContinue26'", "button.createBtn[disabled],button.ngDone[disabled]",
-      "ceyo-touch44-switches", ".toggle::before{content:\"\";position:absolute;inset:-10px -2px}",
-      ".allowBtn,.compRetry,.ngDone,.paywall-yearly", "[role=switch]{min-height:44px}"])
+      "ceyo-touch44-switches", ".toggle::before{content:\"\";position:absolute;inset:-7px -2px}",
+      ".allowBtn,.compRetry,.ngDone,.paywall-yearly", "width:49.5px!important;height:30px!important"])
       expect(b).toContain(token);
   });
   it("silent handlers and parent cases now give feedback", async () => {

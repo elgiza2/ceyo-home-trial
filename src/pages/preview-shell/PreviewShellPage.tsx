@@ -292,7 +292,7 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
   doc.querySelectorAll('button.blackBtn[disabled]').forEach(function(b){
     if(/Request payout/.test(b.textContent||'')){b.disabled=false;b.setAttribute('aria-disabled','true')}});
   try{var __pct=ev('S.usagePct')||0;if(__pct<80||app.__usageUnavailable)doc.querySelectorAll('.usagePinned').forEach(function(el){el.style.display='none'})}catch(e){}
-  try{if(!doc.getElementById('ceyo-touch44')){var __st=doc.createElement('style');__st.id='ceyo-touch44';__st.textContent='button,[role=button]{min-height:44px}.sendBtn,.micSend,.intBtn,.connectBtn,.seg button,.editPill,.quoteChip button,.mentionChip,.colorBtn,.paywall-tabs button,.textBtn{min-height:44px;min-width:44px}.msg :is(h1,h2,h3,pre,code,table){font-size:14.5px;max-width:100%;overflow-x:auto}.msg{overflow-wrap:anywhere}';doc.head.appendChild(__st)}}catch(e){}
+  try{if(!doc.getElementById('ceyo-touch44')){var __st=doc.createElement('style');__st.id='ceyo-touch44';__st.textContent='button:not(.toggle),[role=button]:not(.toggle){min-height:44px}.sendBtn,.micSend,.intBtn,.connectBtn,.seg button,.editPill,.quoteChip button,.mentionChip,.colorBtn,.paywall-tabs button,.textBtn{min-height:44px;min-width:44px}.msg :is(h1,h2,h3,pre,code,table){font-size:14px;max-width:100%;overflow-x:auto}.msg{overflow-wrap:anywhere}';doc.head.appendChild(__st)}}catch(e){}
   // Our live animated Bots only: a static <img> avatar in a Bot context
   // is replaced by the Bot's own animated blob (matched by the row's
   // displayed name), or hidden when no Bot/blob renderer is available.
@@ -310,10 +310,10 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
   // track stays small, ::before expands it to >=44px tall), icon-only
   // and small pill buttons get 44px in both dimensions.
   try{if(!doc.getElementById('ceyo-touch44-switches')){var __sw=doc.createElement('style');__sw.id='ceyo-touch44-switches';
-    __sw.textContent='.toggle{position:relative!important;overflow:visible!important;min-width:52px}'
-    +'.toggle::before{content:"";position:absolute;inset:-10px -2px}'
+    __sw.textContent='.toggle{position:relative!important;overflow:visible!important;width:49.5px!important;height:30px!important;min-width:49.5px!important;min-height:30px!important;max-height:30px!important;flex:none!important;padding:0!important}'
+    +'.toggle::before{content:"";position:absolute;inset:-7px -2px}'
     +'.allowBtn,.compRetry,.ngDone,.paywall-yearly,.tool,.shapeBtn,.darkCircle{min-height:44px;min-width:44px}'
-    +'[role=switch]{min-height:44px}button[aria-label]:empty{min-width:44px;min-height:44px}';
+    +'button[aria-label]:empty:not(.toggle){min-width:44px;min-height:44px}';
     doc.head.appendChild(__sw)}}catch(e){}
   if(app.__toolPermUnavailable)doc.querySelectorAll('.val').forEach(function(el){
     if(el.textContent.trim()==='Always allow')el.textContent='—'});
@@ -466,8 +466,8 @@ function wire(){
   +'.pillHead,.chip,.mItem,.cardBtns button,.selToolbar button{min-height:44px!important}'
   +'.composer .mini,.mini{min-width:44px!important;min-height:44px!important}'
   +'.composer{gap:2px!important}'
-  +'.toggle{position:relative!important}'
-  +'.toggle::before{content:"";position:absolute;inset:-7px 0}'
+  +'.toggle{position:relative!important;width:49.5px!important;height:30px!important;min-width:49.5px!important;min-height:30px!important;max-height:30px!important;flex:none!important;padding:0!important}'
+  +'.toggle::before{content:"";position:absolute;inset:-7px -2px}'
   +'button[aria-label*="star" i],button[aria-label*="Star"]{min-width:44px!important;min-height:44px!important}'
   +'a{min-height:44px;display:inline-flex;align-items:center}'
   +'input,textarea,select{min-height:44px}'
@@ -479,11 +479,13 @@ function wire(){
   +'*{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}'
   +'input,textarea,select,[contenteditable],[contenteditable] *{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}'
   +'img{-webkit-user-drag:none!important}'
-  // Chat messages stay small (Hamza): 14.5px, at most 78% wide, tight
+  // Chat messages stay small (Hamza): 14px, at most 76% wide, tight
   // padding — approval/chat cards are not messages and keep their size.
-  +'.msg,.bubble,.botMsg,.msgBubble{font-size:14.5px!important;line-height:1.4!important;max-width:78%!important;padding:8px 11px!important;margin-bottom:8px!important}'
-  +'.msg p,.bubble p,.msgBubble p{font-size:14.5px!important;margin:0!important}'
-  +'.bubble.typing{padding:11px 13px!important}'
+  +'.msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;padding:7px 10px!important;margin-bottom:7px!important}'
+  +'.msg :is(p,span,li,div),.bubble :is(p,span,li,div),.msgBubble :is(p,span,li,div){font-size:14px!important;line-height:1.35!important}'
+  +'.msg p,.bubble p,.msgBubble p{margin:0!important}'
+  +'.bubbleTag{font-size:12.5px!important;padding:4px 9px!important}'
+  +'.bubble.typing{padding:9px 11px!important}'
   // Our live animated Bots only: the blob bob + eye blink always run
   // (overriding the file's noBob/noBlink), plain icons never animate,
   // and no static img avatar shows for a Bot (fixDom swaps in the blob).
