@@ -22,6 +22,12 @@ describe("FirstOpenGate (full-preview.html as-is, real signup wiring)", () => {
     expect(frame.srcdoc).toContain("<title>Ceyo — Full preview</title>");
     expect(frame.srcdoc).toContain("/auth?mode=signup&plan=plus&ref=xyz&utm_source=facebook&fbclid=fb123");
     expect(frame.srcdoc).toContain(FIRST_OPEN_SEEN_KEY);
+    // Dec 26 blank-signup regression: bridge runs inside srcDoc (origin
+    // "null"), so it must authenticate by source window, never by
+    // comparing e.origin to location.origin, and must hide mock #signup.
+    expect(frame.srcdoc).toContain("e.source!==ob.contentWindow");
+    expect(frame.srcdoc).toContain("#signup{display:none!important}");
+    expect(frame.srcdoc).not.toContain("e.origin!==location.origin");
     expect(replace).not.toHaveBeenCalled();
   });
   it("returning guest goes straight to real signup, attribution kept", () => {

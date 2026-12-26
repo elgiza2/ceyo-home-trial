@@ -13,7 +13,7 @@ import { readCache } from "@/lib/offlineCache";
  * established account (already has bots), or an account older than the
  * new-account window all go straight home.
  */
-export const NEW_ACCOUNT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+export const NEW_ACCOUNT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function needsPostSignupOnboarding(input: {
   onboardingCompleted: boolean | null | undefined;
@@ -24,8 +24,10 @@ export function needsPostSignupOnboarding(input: {
   if (input.onboardingCompleted) return false;
   if ((input.botCount ?? 0) > 0) return false; // established/old account
   const created = input.accountCreatedAt ? Date.parse(input.accountCreatedAt) : NaN;
-  if (Number.isFinite(created) && (input.now ?? Date.now()) - created > NEW_ACCOUNT_WINDOW_MS) return false;
-  return true;
+  // No provable creation date = not provably new: never trap an old
+  // account in slide 2 because its profile row is missing.
+  if (!Number.isFinite(created)) return false;
+  return (input.now ?? Date.now()) - created <= NEW_ACCOUNT_WINDOW_MS;
 }
 
 type Decision = "pending" | "home" | "onboarding";

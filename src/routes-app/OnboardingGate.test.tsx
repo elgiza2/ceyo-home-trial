@@ -10,6 +10,10 @@ describe("post-signup slide: new accounts only", () => {
     expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-01-01T00:00:00Z", botCount: 0, now })).toBe(false);
     expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-12-26T00:00:00Z", botCount: 2, now })).toBe(false);
   });
+  it("missing creation date never traps an account in slide 2", () => {
+    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: null, botCount: 0, now })).toBe(false);
+    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-12-01T00:00:00Z", botCount: 0, now })).toBe(false);
+  });
   it("completed account never sees it", () => {
     expect(needsPostSignupOnboarding({ onboardingCompleted: true, accountCreatedAt: "2026-12-26T00:00:00Z", botCount: 0, now })).toBe(false);
   });

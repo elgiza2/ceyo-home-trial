@@ -41,7 +41,7 @@ const hasCachedSession = () => {
 
 /** How long a cached-session visit waits for auth to resolve before it is
  *  treated as a guest, so a hung session read cannot blank /welcome. */
-export const FIRST_OPEN_AUTH_WAIT_MS = 8_000;
+export const FIRST_OPEN_AUTH_WAIT_MS = 2_000;
 
 /**
  * First-open showcase for signed-out visitors only (spaBoot rewrites the
@@ -90,9 +90,14 @@ export function FirstOpenGate() {
     return () => { unsub(); if (timer) clearTimeout(timer); };
   }, []);
 
-  if (!show) return null;
+  if (!show) return <div aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
   const signupPath = signupPathFromSearch(window.location.search);
-  const bridge = `<script>addEventListener("message",function(e){if(e.origin!==location.origin&&e.origin!=="null")return;if(e.data!=="ceyo-signup")return;try{localStorage.setItem(${JSON.stringify(FIRST_OPEN_SEEN_KEY)},"1");localStorage.setItem("ceyo.welcome.v1","1");localStorage.setItem("megsy_seen_welcome_v2","1")}catch(err){}window.top.location.assign(${JSON.stringify(signupPath)});});</script>`;
+  // Bridge runs INSIDE the srcDoc frame, where location.origin is "null"
+  // while the nested onboarding frame's message carries the real origin —
+  // an origin comparison here can never pass (Dec 26 blank-signup bug:
+  // guests fell into the file's mock #signup instead of AuthPage).
+  // Authenticate by source window instead, and never let the mock paint.
+  const bridge = `<script>(function(){var st=document.createElement("style");st.textContent="#signup{display:none!important}";document.head.appendChild(st);addEventListener("message",function(e){var ob=document.getElementById("onboarding");if(!ob||e.source!==ob.contentWindow||e.data!=="ceyo-signup")return;try{localStorage.setItem(${JSON.stringify(FIRST_OPEN_SEEN_KEY)},"1");localStorage.setItem("ceyo.welcome.v1","1");localStorage.setItem("megsy_seen_welcome_v2","1")}catch(err){}window.top.location.assign(${JSON.stringify(signupPath)});});})();</script>`;
   const html = fullPreviewHtml.includes("</body>")
     ? fullPreviewHtml.replace("</body>", () => `${bridge}</body>`)
     : fullPreviewHtml + bridge;

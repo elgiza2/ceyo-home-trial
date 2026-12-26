@@ -34,7 +34,7 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", background: "#fcfcfc", color: "#111111", padding: "48px 24px", fontFamily: "system-ui, sans-serif" }}>
+    <main style={{ minHeight: "100dvh", background: "#fcfcfc", color: "#111111", padding: "48px 24px", fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "0 auto", lineHeight: 1.55 }}>
       <h1>Ceyo — Personal AI Bots That Do Whole Projects</h1>
       <p>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
@@ -48,6 +48,7 @@ function StaticHomeSeo() {
         EGP 1,050/month or EGP 10,500/year and Ultra EGP 2,100/month or EGP 21,000/year.
         Cancel anytime.
       </p>
+      <p><a href="/welcome" style={{ display: "inline-flex", alignItems: "center", minHeight: 48, padding: "0 22px", borderRadius: 999, background: "#111111", color: "#ffffff", textDecoration: "none", fontWeight: 700 }}>Start with Ceyo — free, no card</a></p>
       <nav aria-label="Ceyo">
         <a href="/pricing">Pricing</a>{" · "}
         <a href="/docs">Docs</a>{" · "}
