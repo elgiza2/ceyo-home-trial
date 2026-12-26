@@ -18,5 +18,4 @@ jobs:
           git commit --allow-empty -m "Deploy latest main"
           git push
 
-# Deploy ceyo-phone-fix-dec26
-
+# Deploy ceyo-switches-pages-fix-dec26
