@@ -35,10 +35,11 @@ jobs:
           rm -f MANIFEST.md ceyo-live-bugs-fix-dec26.zip
           bun install
           bun run build
-          if [ -n "${CEYO_SUPABASE_MANAGEMENT_TOKEN:-}" ] || [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then node scripts/hostinger-auth-config.mjs --check || echo "OTP script check exited non-zero"; else echo "OTP vault credentials not available in GitHub secrets; skipped hostinger-auth-config --check"; fi
+          grep -oE "process\\.env\\.[A-Z0-9_]+" scripts/hostinger-auth-config.mjs | sort -u || true
+          if [ -n "${CEYO_SUPABASE_MANAGEMENT_TOKEN:-}" ] || [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then node scripts/hostinger-auth-config.mjs --check || echo "OTP script check exited non-zero"; else echo "OTP vault credentials not available"; fi
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add -A -- src scripts supabase api public package.json bun.lock index.html vite.config.ts vercel.json tailwind.config.ts tsconfig.json
+          git add -A -- src scripts supabase package.json bun.lock
           git rm --cached -f ceyo-live-bugs-fix-dec26.zip 2>/dev/null || true
           git status --short
           git diff --cached --stat
