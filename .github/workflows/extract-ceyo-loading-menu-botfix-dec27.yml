@@ -23,20 +23,19 @@ jobs:
           test -f ceyo-loading-menu-botfix-dec27.zip
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -q ceyo-loading-menu-botfix-dec27.zip -d /tmp/pkg
-          echo "Package contents:"
           find /tmp/pkg -type f | sort
           test -d /tmp/pkg/files
-          echo "Overlay files:"
           (cd /tmp/pkg/files && find . -type f | sort)
           echo "Overlay count: $(find /tmp/pkg/files -type f | wc -l)"
           cp -a /tmp/pkg/files/. .
           rm -f ceyo-loading-menu-botfix-dec27.zip MANIFEST.txt README.md
       - name: Install and build
         run: |
-          npm install --no-package-lock --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm run build
       - name: Commit extracted files
         run: |
+          git checkout -- package-lock.json || true
           rm -f .github/workflows/extract-ceyo-loading-menu-botfix-dec27.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
