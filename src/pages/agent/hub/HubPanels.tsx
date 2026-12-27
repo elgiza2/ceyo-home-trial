@@ -433,7 +433,7 @@ export function SearchOverlay({
             ...sessions.filter((s) => titleIds.has(s.id)).map((s) => ({ session: s, snippet: "" })),
             ...bodyOnly,
           ]);
-          setFileMatches([...(docRes.data || []), ...(artRes.data || []).map((r: { id: string; name: string }) => ({ ...r, artifact: true }))].slice(0, 8));
+          setFileMatches([...new Map([...(docRes.data || []), ...(artRes.data || []).map((r: { id: string; name: string }) => ({ ...r, artifact: true }))].map((f: { id: string; name: string }) => [f.id, f])).values()].slice(0, 8));
           setPeopleMatches(people || []);
           const threadById = new Map((threads || []).map((t) => [t.id, t]));
           const byThread = new Map<string, string>();
@@ -491,10 +491,10 @@ export function SearchOverlay({
         {filters.map((item) => <button type="button" role="tab" aria-selected={filter === item} data-active={filter === item} key={item} onClick={() => setFilter(item)}>{localizedFilter(item)}</button>)}
       </div>
       <div className="hub-search-results">
-        {(filter === "All" || filter === "Bots") && matchingAgents.map((agent) => (
+        {(filter === "All" || filter === "Bots") && [...new Map(matchingAgents.map((a) => [a.id, a])).values()].map((agent) => (
           <button type="button" className="hub-search-row" key={agent.id} onClick={() => onBot(agent.id)}><BotAvatar agent={agent} size={40} /><span><strong>{agent.name}</strong><small>{agent.description}</small></span></button>
         ))}
-        {(filter === "All" || filter === "Group Chats") && matchingGroups.map((group) => (
+        {(filter === "All" || filter === "Group Chats") && [...new Map(matchingGroups.map((g) => [g.id, g])).values()].map((group) => (
           <button type="button" className="hub-search-row" key={group.id} onClick={() => onGroup(group.id)}><GroupAvatar group={group} agents={agents} size={34} /><span><strong>{group.name}</strong><small>{group.category}</small></span><em>{ar ? "جروب" : "Group Chat"}</em></button>
         ))}
         {(filter === "All" || filter === "Messages") && shownMessages.map(({ session, snippet }) => (

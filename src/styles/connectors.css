@@ -102,9 +102,10 @@ html[data-theme="light"] .cn-link,html[data-theme="light"] .cn-add,html[data-the
 
 /* Integrations design v3: whole page scrolls, clean top, floating back, real icons only. */
 .cn-page{overflow-y:auto}
-.cn-scroll{flex:none;overflow:visible;padding-top:88px}
-.cn-head{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:auto;width:auto;margin:0;padding:0;z-index:50}
-.cn-head h1{display:none}
+.cn-scroll{flex:none;overflow:visible;padding-top:14px}
+.cn-head{position:sticky;top:0;z-index:50;padding-top:10px;padding-bottom:10px;background:#131314}
+html[data-theme="light"] .cn-head{background:#f4f3f0}
+.cn-head h1{display:block}
 .cn-head .cn-round{box-shadow:0 8px 28px rgba(0,0,0,.28);backdrop-filter:blur(14px)}
 .cn-logo{font-size:0;color:transparent}
 .cn-count{color:#8f8b84;font-size:13.5px;margin:14px 4px 0}

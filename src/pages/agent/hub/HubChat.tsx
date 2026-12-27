@@ -188,8 +188,9 @@ function ComposerInner({
       const el = textarea.current;
       if (!el) return;
       el.style.height = "auto";
-      const h = Math.min(el.scrollHeight, 140);
+      const h = Math.min(el.scrollHeight, 132);
       el.style.height = `${h}px`;
+      if (el.selectionStart >= el.value.length) el.scrollTop = el.scrollHeight;
       if (h !== lastHeight.current) { lastHeight.current = h; setMultiline(isMultiline(el.scrollHeight)); }
     });
     return () => cancelAnimationFrame(raf);
@@ -486,7 +487,16 @@ export function HubChat({
     // frame and each instant jump read as jitter (and forced a layout).
     followRaf.current = requestAnimationFrame(() => { followRaf.current = 0; if (pinnedRef.current) el.scrollTop = el.scrollHeight; });
   }, []);
-  useLayoutEffect(() => { scheduleFollow(); }, [s.turns, s.queue, scheduleFollow]);
+  useLayoutEffect(() => {
+    // A reply arriving while the reader sits near the bottom (or while the
+    // agent is running after their own send) must scroll into view instead
+    // of hiding behind the composer with only the latest-button showing.
+    const el = scroller.current;
+    if (el && !pinnedRef.current && (s.running || isNearBottom(el.scrollHeight, el.scrollTop, el.clientHeight, 420))) pinnedRef.current = true;
+    scheduleFollow();
+    const t = window.setTimeout(scheduleFollow, 320);
+    return () => window.clearTimeout(t);
+  }, [s.turns, s.queue, s.running, scheduleFollow]);
   useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
