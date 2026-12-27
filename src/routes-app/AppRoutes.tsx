@@ -81,11 +81,12 @@ export const SECTION_SCREEN: Record<string, string> = {
   privacy: "dataSharing", "data-sharing": "dataSharing", "auto-topup": "autoTopup",
   routines: "routines", library: "library", skills: "skills", payout: "payout", "whats-new": "whatsNew",
   account: "accountSettings", profile: "accountSettings", general: "accountSettings", overview: "accountSettings",
+  storage: "accountSettings", "report-content": "accountSettings", android: "accountSettings", security: "accountSettings",
   help: "helpCenter", support: "helpCenter", legal: "legal",
 };
 /** Sections with a real page but no preview-shell screen: render the real
  *  CeyoSettings section (it switches on the URL) instead of a wrong screen. */
-export const REAL_SETTINGS_SECTIONS = new Set(["storage", "report-content", "android"]);
+export const REAL_SETTINGS_SECTIONS = new Set<string>([]); // Hamza Dec 27: old approved settings only; new CeyoSettings page removed from routing
 /** Sub-paths that legitimately render their section's screen. */
 const SECTION_SUBS: Record<string, string[]> = { profile: ["edit"], account: ["edit"] };
 
@@ -129,7 +130,7 @@ export function SettingsShell() {
   if ((section === "subscription" || section === "billing") && new URLSearchParams(search).get("order")?.trim())
     return <Navigate to={`/settings/plans${search}${hash}`} replace />;
   if (section === "security" && !sub)
-    return guard(<OnboardingGate><SecuritySettingsHub /></OnboardingGate>, "/welcome");
+    return shell("accountSettings");
   if (REAL_SETTINGS_SECTIONS.has(section) && !sub)
     return guard(<OnboardingGate><CeyoSettings /></OnboardingGate>, "/welcome");
   const screen = SECTION_SCREEN[section];
@@ -158,7 +159,7 @@ export function LandingRedirect({ currentUserId }: { currentUserId?: string | nu
   if (currentUserId || state.authenticated || (!state.resolved && cachedOwner()))
     return <Navigate to={`/${location.search}${location.hash}`} replace />;
   if (!state.resolved)
-    return <div role="status" aria-label="Loading your session" className="grid min-h-dvh place-content-center bg-background text-foreground">One moment…</div>;
+    return <div role="status" aria-label="Loading your session" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
   // Guest: first-open slides first, then signup (seen guests skip
   // straight to signup inside FirstOpenGate), params preserved.
   return <Navigate to={`/welcome${location.search}${location.hash}`} replace />;

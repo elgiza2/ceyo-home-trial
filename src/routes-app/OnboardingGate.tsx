@@ -3,7 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { isOnboarded, markOnboarded } from "@/lib/onboarded";
-import { readCache } from "@/lib/offlineCache";
+import { cachedOwner, readCache } from "@/lib/offlineCache";
 
 /**
  * Flow (Hamza, Dec 26 2026): first-open slides BEFORE signup
@@ -31,11 +31,15 @@ export function needsPostSignupOnboarding(input: {
 }
 
 type Decision = "pending" | "home" | "onboarding";
+/** Decision survives route remounts: settings/subpage navigation must not
+ *  re-run the profile+bots queries behind another loading screen. */
+const decisionCache = new Map<string, Decision>();
 
 export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const [decision, setDecision] = useState<Decision>(() => {
-    const uid = getAuthState().userId;
+    const uid = getAuthState().userId || cachedOwner();
+    if (uid && decisionCache.has(uid)) return decisionCache.get(uid)!;
     return uid && (isOnboarded(uid) || readCache<boolean>("onboarded", uid)) ? "home" : "pending";
   });
 
@@ -56,6 +60,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
           botCount: count,
         });
         if (!needed) markOnboarded(uid); // old/completed: never re-check or show slide 2
+        decisionCache.set(uid, needed ? "onboarding" : "home");
         setDecision(needed ? "onboarding" : "home");
       } catch {
         if (alive) setDecision("home"); // never trap anyone on a failed read
@@ -73,6 +78,6 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   if (decision === "home" && pathname === "/onboarding")
     return <Navigate to="/" replace />;
   if (decision === "pending")
-    return <div role="status" aria-label="Loading" className="grid min-h-dvh place-content-center bg-background text-foreground">One moment…</div>;
+    return <div role="status" aria-label="Loading" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
   return <>{children}</>;
 }

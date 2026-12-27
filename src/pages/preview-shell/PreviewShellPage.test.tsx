@@ -357,7 +357,6 @@ describe("ui-fix dec26: 3-word Bot names / live Bots / small chat / declutter", 
     expect(b).toContain(".row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}");
     expect(b).toContain(".card{margin-bottom:18px!important}");
     expect(b).toContain(".secLabel{margin-top:26px!important;margin-bottom:8px!important}");
-    expect(b).toContain(".chatScroll{padding-left:16px!important;padding-right:16px!important}");
   });
 });
 

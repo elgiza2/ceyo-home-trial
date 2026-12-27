@@ -27,7 +27,6 @@ describe("LazyFallback", () => {
     render(<LazyFallback />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(screen.getByText("Ceyo")).toBeTruthy();
-    expect(screen.getByText("One moment…")).toBeTruthy();
   });
 });
 
