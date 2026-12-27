@@ -16,23 +16,11 @@ const importForPath = (key: string): Promise<unknown> | null => {
   if (key.startsWith("/chat") || key.startsWith("/build")) {
     return import("@/pages/agent/AgentHubPage");
   }
-  if (key.startsWith("/settings/referrals")) {
-    return import("@/pages/ceyo/CeyoSettings");
-  }
-  if (key.startsWith("/settings/billing") || key.startsWith("/usage")) {
-    return import("@/pages/ceyo/CeyoSettings");
-  }
-  if (key.startsWith("/settings/profile/edit")) {
-    return import("@/pages/ceyo/CeyoSettings");
-  }
-  if (key.startsWith("/settings/security")) {
-    return import("@/pages/ceyo/CeyoSettings");
+  if (key.startsWith("/settings/plans") || key.startsWith("/pricing")) {
+    return import("@/pages/ceyo/PlansPage");
   }
   if (key.startsWith("/settings")) {
-    return import("@/pages/ceyo/CeyoSettings");
-  }
-  if (key.startsWith("/pricing")) {
-    return import("@/pages/ceyo/CeyoSettings");
+    return import("@/pages/preview-shell/PreviewShellPage");
   }
   if (
     key === "/auth" ||

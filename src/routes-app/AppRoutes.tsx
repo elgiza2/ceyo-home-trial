@@ -30,7 +30,7 @@ import {
 // first-visit guest sees the first-open slides. The old WelcomeGate /
 // WelcomeTour are no longer routed here.
 const FirstOpenGate = lazy(() => import("@/pages/welcome/FirstOpenGate").then((m) => ({ default: m.FirstOpenGate })));
-const CeyoSettings = lazy(() => import("@/pages/ceyo/CeyoSettings"));
+const PlansPage = lazy(() => import("@/pages/ceyo/PlansPage"));
 const GiftCardsPage = lazy(() => import("@/pages/ceyo/GiftCardsPage"));
 const AppSumoRedeemPage = lazy(() => import("@/pages/ceyo/AppSumoRedeemPage"));
 // Hamza Dec 25-26: his full-preview file itself is the app UI. Every old
@@ -47,7 +47,7 @@ const shell = (screen: string, _legacy?: React.ReactNode) =>
  * The real payment page must render for ?real=1 (the preview shell's
  * pay/redeem actions) AND for a payment-provider return: Dodo and Kashier
  * redirect back to /settings/plans?order=<id> (gift cards likewise), and
- * the preview shell would show a mock plans screen that never reflects
+ * the preview shell would show its plans screen that never reflects
  * the settled plan/gift. Note the real page itself does not read ?order=
  * — settlement is the provider webhook plus CheckoutSheet polling while
  * it is mounted; the return landing here only avoids the mock screen.
@@ -74,65 +74,26 @@ export const SECTION_SCREEN: Record<string, string> = {
   plans: "plans", subscription: "subscription", billing: "subscription", usage: "usage", "manage-usage": "manageUsage",
   apps: "connect", connect: "connect", integrations: "connect", mcp: "connect",
   vault: "vault", devices: "devices", permissions: "permissions",
-  computer: "computer", "bot-computer": "botComputer", passkeys: "passkeys", texting: "texting",
-  phone: "texting", memory: "importMemory", referrals: "earn", earn: "earn", "gift-cards": "gift",
+  computer: "computer", "bot-computer": "botComputer", passkeys: "passkeys", texting: "settings",
+  phone: "settings", memory: "importMemory", referrals: "earn", earn: "earn", "gift-cards": "gift",
   "free-subscription": "freeSub", feedback: "feedback", timezone: "timezone", language: "language",
   appearance: "appearance", customization: "appearance", notifications: "notif",
   privacy: "dataSharing", "data-sharing": "dataSharing", "auto-topup": "autoTopup",
   routines: "routines", library: "library", skills: "skills", payout: "payout", "whats-new": "whatsNew",
-  account: "accountSettings", profile: "accountSettings", general: "accountSettings", overview: "accountSettings",
-  storage: "accountSettings", "report-content": "accountSettings", android: "accountSettings", security: "accountSettings",
+  account: "accountSettings", profile: "accountSettings", general: "settings", overview: "settings",
+  storage: "settings", "report-content": "settings", android: "settings", security: "settings",
   help: "helpCenter", support: "helpCenter", legal: "legal",
 };
-/** Sections with a real page but no preview-shell screen: render the real
- *  CeyoSettings section (it switches on the URL) instead of a wrong screen. */
-export const REAL_SETTINGS_SECTIONS = new Set<string>([]); // Hamza Dec 27: old approved settings only; new CeyoSettings page removed from routing
-/** Sub-paths that legitimately render their section's screen. */
 const SECTION_SUBS: Record<string, string[]> = { profile: ["edit"], account: ["edit"] };
-
-/**
- * /settings/security is the back target of the real change-email /
- * change-password / two-factor / delete-account pages, but neither the
- * preview account screen nor the real Account page links back into them.
- * This hub is that missing index — every row is an existing real route.
- */
-export function SecuritySettingsHub() {
-  const rows: [string, string, string?][] = [
-    ["Change email", "/settings/change-email"],
-    ["Change password", "/settings/change-password"],
-    ["Two-factor authentication", "/settings/two-factor"],
-    ["Passkeys", "/settings/passkeys"],
-    ["Manage devices", "/settings/devices"],
-    ["Delete account", "/settings/delete-account", "danger"],
-  ];
-  return (
-    <main className="mx-auto min-h-dvh w-full max-w-xl bg-background px-6 py-10 text-foreground">
-      <Link to="/settings" className="text-sm text-muted-foreground">← Settings</Link>
-      <h1 className="mt-4 text-2xl font-bold">Security</h1>
-      <nav aria-label="Security settings" className="mt-6 divide-y divide-border rounded-2xl border border-border">
-        {rows.map(([label, to, tone]) => (
-          <Link key={to} to={to} className={`flex min-h-14 items-center justify-between px-5 py-3 ${tone === "danger" ? "text-destructive" : ""}`}>
-            <span>{label}</span><span aria-hidden="true">›</span>
-          </Link>
-        ))}
-      </nav>
-    </main>
-  );
-}
-
 export function SettingsShell() {
   const { pathname, search, hash } = useLocation();
   const [, , section = "", sub = ""] = pathname.split("/");
   if ((section === "plans" || section === "gift-cards") && shouldRenderRealPaymentPage(search))
-    return guard(<OnboardingGate>{section === "plans" ? <CeyoSettings /> : <GiftCardsPage />}</OnboardingGate>, "/welcome");
+    return guard(<OnboardingGate>{section === "plans" ? <PlansPage /> : <GiftCardsPage />}</OnboardingGate>, "/welcome");
   // A payment return that lands on the subscription/billing alias must
   // not strand the order id on the preview's mock subscription screen.
   if ((section === "subscription" || section === "billing") && new URLSearchParams(search).get("order")?.trim())
     return <Navigate to={`/settings/plans${search}${hash}`} replace />;
-  if (section === "security" && !sub)
-    return shell("accountSettings");
-  if (REAL_SETTINGS_SECTIONS.has(section) && !sub)
-    return guard(<OnboardingGate><CeyoSettings /></OnboardingGate>, "/welcome");
   const screen = SECTION_SCREEN[section];
   if (!screen) return <Navigate to={`/settings${search}${hash}`} replace />;
   if (sub && !SECTION_SUBS[section]?.includes(sub))
@@ -236,7 +197,7 @@ export const AppRoutes = (props: { currentUserId: string | null }) => (
       <Route path="/settings/delete-account" element={guard(<DeleteAccountPage />)} />
     </Route>
 
-    <Route path="/settings/plans" element={paymentShell("plans", <CeyoSettings />)} />
+    <Route path="/settings/plans" element={paymentShell("plans", <PlansPage />)} />
     <Route path="/settings/apps" element={shell("connect")} />
     <Route path="/settings/apps/category/:slug" element={shell("appDetail")} />
     <Route path="/settings/apps/:appId" element={shell("appDetail")} />
@@ -252,7 +213,7 @@ export const AppRoutes = (props: { currentUserId: string | null }) => (
     <Route path="/integrations" element={<SearchPreservingRedirect to="/settings/apps" />} />
     <Route path="/referrals" element={<SearchPreservingRedirect to="/settings/referrals" />} />
     <Route path="/referral" element={<SearchPreservingRedirect to="/settings/referrals" />} />
-    <Route path="/settings" element={shell("accountSettings")} />
+    <Route path="/settings" element={shell("settings")} />
     <Route path="/settings/gift-cards" element={paymentShell("gift", <GiftCardsPage />)} />
     {/* Public: AppSumo buyers redeem before they have an account. */}
     <Route path="/appsumo" element={<AppSumoRedeemPage />} />
