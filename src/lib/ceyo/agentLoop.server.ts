@@ -2541,6 +2541,16 @@ async function runLoopCore(
       // rejected once with a tool result — no tool_use event, so no
       // question card is built — telling the model to check context /
       // pick a default first. A later ask still hands off as before.
+      // Quiz/poll gate (Dec 28 live): restraint prompt alone failed — model
+      // appended unprompted Quiz. Hard gate: quiz/poll cards only when the
+      // user's own message explicitly asked (cardIntent), or continuing a
+      // card the user tapped. No tool_use event, so no card is built.
+      if (c.name === "show_card" && (args.kind === "quiz" || args.kind === "poll")
+        && cardIntent?.kind !== args.kind
+        && !/^\[(quiz|poll|كارت)/.test(lastUserText.trim())) {
+        messages.push({ role: "tool", tool_call_id: c.id, content: `Not executed: the user did not ask for a ${args.kind}. Never append unprompted quizzes/polls. Answer in plain text only, respecting any exact format requested.` });
+        continue;
+      }
       if (c.name === "ask_user") {
         const question = [args.question, ...(Array.isArray(args.options) ? args.options : [])].filter(Boolean).join(" ");
         const rejection = askGateRejection(question, asksShown, askGateUsed);

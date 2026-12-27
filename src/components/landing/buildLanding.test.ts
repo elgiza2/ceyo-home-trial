@@ -220,3 +220,13 @@ describe("pricing page independence (Dec 28)", () => {
     expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
   });
 });
+
+describe("pricing unification guards (Dec 28)", () => {
+  it("no .99/Max pricing, Egypt annual shown, one H1", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).not.toMatch(/19\.99|59\.99|99\.99/);
+    expect(html).toContain("EGP 3,500/10,500/21,000");
+    expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
+    expect(html).not.toContain("Your own bots. Your own groups.");
+  });
+});

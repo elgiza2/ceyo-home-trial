@@ -500,11 +500,13 @@ function Plans({ nav }: { nav: Nav }) {
   const hasYearly = priceOf(p.id, "yearly") !== null;
   const yearly = wantYearly && hasYearly;
   const interval = yearly ? "yearly" : "monthly";
-  const bestSaving = Math.max(0, ...PLANS.map((x) => {
-    const m = priceOf(x.id, "monthly"); const y = priceOf(x.id, "yearly");
-    return m && y ? Math.round((1 - y / (m * 12)) * 100) : 0;
-  }));
   const localPrices = useLocalPlanPrices(p.id, hasYearly);
+  // Saving badge for the SELECTED plan in the DISPLAYED currency only
+  // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
+  // 10,500 vs 1,050x12 is ~17%).
+  const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
+  const bestSaving = savingMonthly && localPrices.yearly
+    ? Math.max(0, Math.round((1 - localPrices.yearly / (savingMonthly * 12)) * 100)) : 0;
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
