@@ -472,3 +472,40 @@ describe("broken switches/buttons audit dec26 (task C)", () => {
       expect(src).toContain(t);
   });
 });
+
+describe("integrations approved preview dec27 (minus small dots)", () => {
+  it("bridge replaces connect/appDetail with the approved compact design, no dot indicators", () => {
+    const b = previewBridge("home");
+    expect(b).toContain("screensI.connect=function(){return intPage('')}");
+    expect(b).toContain("screensI.appDetail=");
+    for (const t of ["Connect apps", "Give your Bots access to your apps.", "Search apps",
+      "'All','Connected','Productivity','Social','Media','Developer','Finance','Business'",
+      "cxIntRow", "cxIntTile", "cxIntChip", "cxIntSheet", "Connected to your Bots."])
+      expect(b).toContain(t);
+    // Hamza: no small dot icons anywhere in integrations.
+    expect(b).not.toContain("cxIntDot");
+    expect(b).not.toContain('class="dot"');
+    // Approved preview geometry: 56px rows, 36px tiles, 20px logos.
+    expect(b).toContain(".cxIntRow{display:flex;align-items:center;gap:11px;width:100%;min-height:56px");
+    expect(b).toContain(".cxIntTile{box-sizing:border-box;width:36px;height:36px");
+    expect(b).toContain(".cxIntTile img{width:20px;height:20px");
+    // Real wiring only: catalogue load, connect, disconnect, OAuth-app
+    // credentials; no fake connected seed from the preview.
+    for (const a of ["integrationsLoad", "connectApp", "disconnectApp", "connectOAuthApp"])
+      expect(b).toContain(`action:'${a}'`);
+    expect(b).not.toContain('connected=new Set');
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+  it("parent serves the real catalogue and ACTIVE accounts only", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src/pages/preview-shell/PreviewShellPage.tsx"), "utf8");
+    for (const t of ["loadToolkitCatalog", "loadIntegrationConnections", "startIntegrationConnection",
+      "startOAuthAppConnection", "disconnectIntegration", "waitForConnectionRefresh",
+      'a.status !== "ACTIVE"', 'case "integrationsLoad"', 'case "connectOAuthApp"'])
+      expect(src).toContain(t);
+    // The old fake connect count / hard-coded catalogue path is gone
+    // from the parent connect flow.
+    expect(src).not.toContain("This app needs its own developer credentials — not connectable here yet");
+  });
+});

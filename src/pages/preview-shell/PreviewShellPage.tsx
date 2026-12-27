@@ -20,6 +20,10 @@ import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
  *  -> subpage) reveal from it instantly instead of a fresh loading screen
  *  + full reload every navigation. Refreshed in the background. */
 let shellDataCache: { ownerId: string; data: Record<string, unknown> } | null = null;
+/** Live Composio catalogue for the Connect apps screen, cached for the
+ *  session (2,259 rows must not refetch on every open). Accounts are
+ *  always refetched fresh; only the catalogue list is cached. */
+let intCatalogCache: Array<Record<string, any>> | null = null;
 
 type ShellBot = {
   id: string; name: string; shape: string; color: string; primary?: boolean;
@@ -614,6 +618,60 @@ function wire(){
   +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:var(--gray);padding:48px 20px;font-size:14px}'
   +'.paywall-foot,.paywallFooter{padding-bottom:calc(24px + var(--ceyo-bottom))!important}'
   +'.screen{min-height:100%}'
+  // Integrations (Hamza approved preview Dec 27, minus the small dot
+  // icons): compact 56px rows, 36px logo tiles, search + category
+  // chips, detail sheet. Theme vars are the file's own (light sheet
+  // #f7f7f7 / dark #000, card, chip, text, gray, border).
+  +'.cxInt{background:var(--sheet);color:var(--text);min-height:100%;display:flex;flex-direction:column}'
+  +'.cxIntTop{position:sticky;top:0;z-index:3;background:var(--sheet);padding-top:var(--ceyo-top)}'
+  +'.cxIntHead{padding:18px 16px 8px;display:flex;align-items:center;gap:10px}'
+  +'.cxIntCircle{width:38px;height:38px;min-width:38px!important;min-height:38px!important;border-radius:50%;border:0;background:var(--chip);color:var(--text);cursor:pointer;flex:none;display:grid;place-items:center}'
+  +'.cxIntTitle{flex:1;text-align:center;font-size:16px;font-weight:600;color:var(--text)}'
+  +'.cxIntSpacer{width:38px;flex:none}'
+  +'.cxIntSub{padding:0 20px 10px;color:var(--gray);font-size:13.5px;line-height:1.4;text-align:center}'
+  +'.cxIntSearch{box-sizing:border-box;margin:2px 16px 10px;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;background:var(--chip)}'
+  +'.cxIntSearch svg{width:16px;height:16px;color:var(--gray);flex:none}'
+  +'.cxIntSearch input{flex:1;border:0!important;outline:0;background:none!important;font:inherit;font-size:15px!important;color:var(--text);min-width:0;min-height:0!important;padding:0!important}'
+  +'.cxIntSearch input::placeholder{color:var(--gray)!important}'
+  +'.cxIntChips{display:flex;gap:7px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}'
+  +'.cxIntChips::-webkit-scrollbar{display:none}'
+  +'.cxIntChip{flex:none;border:0;cursor:pointer;padding:7px 13px;border-radius:999px;background:var(--chip);color:var(--text);font:inherit;font-size:13px;font-weight:550;min-height:0!important}'
+  +'.cxIntChipOn{background:var(--text);color:var(--bg)}'
+  +'.cxIntList{flex:1;padding-bottom:calc(28px + var(--ceyo-bottom))}'
+  +'.cxIntSec{margin:16px 32px 8px;font-size:13px;font-weight:600;color:var(--gray)}'
+  +'.cxIntCard{margin:0 16px;background:var(--card);border-radius:16px;overflow:hidden}'
+  +'.cxIntRow{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:8px 14px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;position:relative;box-sizing:border-box}'
+  +'.cxIntRow+.cxIntRow:before{content:"";position:absolute;left:61px;right:0;top:0;height:.5px;background:var(--border)}'
+  +'.cxIntTile{box-sizing:border-box;width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:#fff;border:.5px solid var(--border);overflow:hidden;position:relative}'
+  +'html.dark .cxIntTile{background:#f5f5f7}'
+  +'.cxIntTile img{width:20px;height:20px;display:block;object-fit:contain;position:relative}'
+  +'.cxIntLetter{position:absolute;font-size:15px;font-weight:650;color:#8a8a8e}'
+  +'.cxIntGrow{flex:1;min-width:0}'
+  +'.cxIntName{display:block;font-size:15px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}'
+  +'.cxIntDesc{display:block;font-size:12.5px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}'
+  +'.cxIntBtn{flex:none;border:0;cursor:pointer;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:650;background:var(--text);color:var(--bg);min-height:0!important;min-width:0!important}'
+  +'.cxIntDone{background:var(--chip);color:var(--gray)}'
+  +'.cxIntDanger{background:var(--chip);color:#e5484d}'
+  +'.cxIntBtn[disabled]{opacity:.55}'
+  +'.cxIntEmpty{text-align:center;color:var(--gray);padding:44px 24px;font-size:14px}'
+  +'.cxIntNote{margin:16px 20px 0;color:var(--gray);font-size:12.5px;line-height:1.5;text-align:center}'
+  +'.cxIntMore{display:block;margin:12px auto 0;border:0;cursor:pointer;border-radius:999px;padding:9px 18px;background:var(--chip);color:var(--text);font:inherit;font-size:13.5px;font-weight:600;min-height:0!important}'
+  +'.cxIntScrim{position:fixed;inset:0;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;z-index:60}'
+  +'.cxIntSheet{background:var(--sheet);color:var(--text);width:100%;border-radius:24px 24px 0 0;padding:14px 20px calc(20px + var(--ceyo-bottom));animation:cxIntUp .28s cubic-bezier(.32,.72,0,1);max-height:88dvh;overflow-y:auto;box-sizing:border-box}'
+  +'@keyframes cxIntUp{from{transform:translateY(40px);opacity:.4}}'
+  +'.cxIntGrab{width:36px;height:5px;border-radius:99px;background:var(--light);margin:0 auto 16px}'
+  +'.cxIntTileBig{width:52px;height:52px;border-radius:14px;margin:0 auto}'
+  +'.cxIntTileBig img{width:30px;height:30px}'
+  +'.cxIntSheet h3{margin:12px 0 4px;text-align:center;font-size:18px;color:var(--text)}'
+  +'.cxIntSheetP{margin:0 0 18px;text-align:center;color:var(--gray);font-size:14px;line-height:1.45}'
+  +'.cxIntSheetP a{color:var(--gray)}'
+  +'.cxIntAcct{display:flex;align-items:center;gap:11px;padding:10px 14px;background:var(--card);border-radius:14px;margin-bottom:10px;font-size:14px;color:var(--text)}'
+  +'.cxIntLab{display:block;color:var(--gray);font-size:13px;font-weight:600;margin:0 2px 12px;text-align:left}'
+  +'.cxIntInp{width:100%;box-sizing:border-box;margin-top:6px;padding:13px 15px!important;border-radius:14px!important;border:1.5px solid var(--light)!important;background:var(--card)!important;color:var(--text)!important;font:inherit;font-size:16px!important}'
+  +'.cxIntBig{width:100%;height:48px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:16px;font-weight:650;cursor:pointer;margin-top:6px}'
+  +'.cxIntBigGhost{background:var(--chip);color:var(--text)}'
+  +'.cxIntBig[disabled]{opacity:.55}'
+  +'.cxIntCancel{width:100%;height:44px;border:0;background:none;color:var(--gray);font:inherit;font-size:15px;cursor:pointer;margin-top:4px}'
   +'@media (prefers-reduced-motion:reduce){.blob,.homeAvatar,.blob .eyesSvg{animation:none!important}}';
   app.document.head.appendChild(st);applyInsets();
   // Outer docs (this bridge doc + signup doc): same 100vh fallback so
@@ -833,6 +891,97 @@ function wire(){
     screensC.createBot=function(){return botFormPage('New Bot',null)};
     screensC.editBot=function(p){return botFormPage('Edit Bot',(p&&p.id)||null)};
   }}catch(e){}
+  // Integrations: Hamza approved the redesign preview (Dec 27) minus
+  // the small dot icons. This replaces the file's connect/appDetail
+  // screens (hard-coded 12 apps, fake "Because you use Cloudflare",
+  // count seeded at 4) with the approved compact design wired to the
+  // real Composio catalogue/logos/accounts via the parent. Connected
+  // means a real ACTIVE account only; no dot indicators anywhere.
+  var INT_CATS=['All','Connected','Productivity','Social','Media','Developer','Finance','Business'];
+  var intSt={apps:null,accounts:{},error:'',loading:false,cat:'All',q:'',limit:60,detail:'',oauth:null,busy:''};
+  function intEsc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function intApp(slug){return (intSt.apps||[]).filter(function(a){return a.slug===slug})[0]||null}
+  function intConnected(a){return !!((intSt.accounts[a.slug]||[]).length)}
+  function intTile(a,big){var letter=intEsc((a.name||'?').trim().charAt(0).toUpperCase()||'?');
+    return '<span class="cxIntTile'+(big?' cxIntTileBig':'')+'"><span class="cxIntLetter">'+letter+'</span>'+(a.logo?'<img src="'+intEsc(a.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>'}
+  function intRow(a){var on=intConnected(a);var busy=intSt.busy===a.slug;
+    return '<div class="cxIntRow" role="button" tabindex="0" aria-label="'+intEsc(a.name)+(on?', connected':'')+'" onclick="__intOpen(\\''+a.slug+'\\')">'
+    +intTile(a)+'<span class="cxIntGrow"><span class="cxIntName">'+intEsc(a.name)+'</span><span class="cxIntDesc">'+intEsc(a.desc)+'</span></span>'
+    +(a.available===false?'<span class="cxIntBtn cxIntDone">Unavailable</span>'
+      :'<button type="button" class="cxIntBtn'+(on?' cxIntDone':'')+'" '+(busy?'disabled':'')+' onclick="event.stopPropagation();__intBtn(\\''+a.slug+'\\')">'+(busy?'Working':on?'Connected':'Connect')+'</button>')
+    +'</div>'}
+  function intListHtml(){
+    if(intSt.apps===null)return '<div class="cxIntEmpty">Loading apps</div>';
+    var q=intSt.q.trim().toLowerCase();
+    var list=intSt.apps.filter(function(a){return !q||(a.name+' '+a.desc+' '+a.slug+' '+a.cat).toLowerCase().indexOf(q)>=0});
+    var html=intSt.error?'<div class="cxIntNote">'+intEsc(intSt.error)+'</div>':'';
+    var card=function(apps){return '<div class="cxIntCard">'+apps.map(intRow).join('')+'</div>'};
+    if(intSt.cat==='All'&&!q){
+      var conn=list.filter(intConnected);
+      if(conn.length)html+='<div class="cxIntSec">Connected</div>'+card(conn);
+      INT_CATS.slice(2).forEach(function(c){
+        var g=list.filter(function(a){return a.cat===c&&!intConnected(a)});
+        if(!g.length)return;
+        html+='<div class="cxIntSec">'+c+'</div>'+card(g.slice(0,8));
+        if(g.length>8)html+='<button type="button" class="cxIntMore" onclick="__intCat(\\''+c+'\\')">Show all '+g.length+' '+c+' apps</button>';
+      });
+      if(!conn.length&&html=== (intSt.error?html:''))html+='<div class="cxIntEmpty">No apps available right now.</div>';
+      return html;
+    }
+    var view=intSt.cat==='Connected'?list.filter(intConnected):intSt.cat==='All'?list:list.filter(function(a){return a.cat===intSt.cat});
+    if(!view.length)return html+'<div class="cxIntEmpty">'+(intSt.cat==='Connected'&&!q?'No connected apps yet.':'No apps match &quot;'+intEsc(intSt.q)+'&quot;.')+'</div>';
+    html+='<div class="cxIntSec">'+(q?'Results':intSt.cat)+'</div>'+card(view.slice(0,intSt.limit));
+    if(view.length>intSt.limit)html+='<button type="button" class="cxIntMore" onclick="__intMore()">Show more</button>';
+    return html;
+  }
+  function intChipsHtml(){var n=Object.keys(intSt.accounts).filter(function(k){return (intSt.accounts[k]||[]).length}).length;
+    return INT_CATS.map(function(c){return '<button type="button" class="cxIntChip'+(c===intSt.cat?' cxIntChipOn':'')+'" onclick="__intCat(\\''+c+'\\')">'+c+(c==='Connected'&&n?' '+n:'')+'</button>'}).join('')}
+  function intSheetHtml(){
+    var a=intApp(intSt.detail);if(!a)return '';
+    var accts=intSt.accounts[a.slug]||[];var on=accts.length>0;var busy=intSt.busy===a.slug;var body='';
+    if(intSt.oauth&&intSt.oauth.slug===a.slug){
+      body='<p class="cxIntSheetP">This app needs your own developer app credentials. They go straight to the provider and are never stored here.</p>'
+      +(intSt.oauth.docsUrl?'<p class="cxIntSheetP"><a href="'+intEsc(intSt.oauth.docsUrl)+'" target="_blank" rel="noreferrer">How to create them</a></p>':'')
+      +'<label class="cxIntLab">Client ID<input id="intClientId" autocomplete="off" class="cxIntInp"></label>'
+      +'<label class="cxIntLab">Client Secret<input id="intClientSecret" type="password" autocomplete="off" class="cxIntInp"></label>'
+      +'<button type="button" class="cxIntBig" '+(busy?'disabled':'')+' onclick="__intOAuthSubmit()">'+(busy?'Working':'Connect '+intEsc(a.name))+'</button>';
+    }else if(on){
+      body='<p class="cxIntSheetP">'+intEsc(a.desc)+'<br>Connected to your Bots.</p>'
+      +accts.map(function(ac){return '<div class="cxIntAcct"><span class="cxIntGrow">'+intEsc(ac.label||'Connected account')+'</span><button type="button" class="cxIntBtn cxIntDanger" '+(busy?'disabled':'')+' onclick="__intDisconnect(\\''+a.slug+'\\',\\''+String(ac.id).replace(/'/g,'')+'\\')">Disconnect</button></div>'}).join('')
+      +'<button type="button" class="cxIntBig cxIntBigGhost" '+(busy?'disabled':'')+' onclick="__intConnect(\\''+a.slug+'\\')">Add another account</button>';
+    }else{
+      body='<p class="cxIntSheetP">'+intEsc(a.desc)+'<br>Not connected yet.</p>'
+      +(a.available===false?'<button type="button" class="cxIntBig" disabled>Unavailable</button>'
+        :'<button type="button" class="cxIntBig" '+(busy?'disabled':'')+' onclick="__intConnect(\\''+a.slug+'\\')">'+(busy?'Working':'Connect '+intEsc(a.name))+'</button>');
+    }
+    return '<div class="cxIntScrim" onclick="if(event.target===this)__intClose()"><div class="cxIntSheet" role="dialog" aria-label="'+intEsc(a.name)+'"><div class="cxIntGrab"></div>'+intTile(a,true)+'<h3>'+intEsc(a.name)+'</h3>'+body+'<button type="button" class="cxIntCancel" onclick="__intClose()">Cancel</button></div></div>';
+  }
+  function intPage(detailKey){
+    if(detailKey){var found=(intSt.apps||[]).filter(function(a){return a.slug===detailKey||a.name.toLowerCase()===String(detailKey).toLowerCase()})[0];if(found)intSt.detail=found.slug}
+    if(intSt.apps===null&&!intSt.loading){intSt.loading=true;post({action:'integrationsLoad'})}
+    return '<div class="cxInt">'
+    +'<div class="cxIntTop"><div class="cxIntHead"><button type="button" class="cxIntCircle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="cxIntTitle">Connect apps</div><span class="cxIntSpacer"></span></div>'
+    +'<div class="cxIntSub">Give your Bots access to your apps.<br>They ask before anything sensitive.</div>'
+    +'<label class="cxIntSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="intQ" placeholder="Search apps" aria-label="Search apps" value="'+intEsc(intSt.q)+'" oninput="__intSearch(this.value)"></label>'
+    +'<div class="cxIntChips" id="intChips">'+intChipsHtml()+'</div></div>'
+    +'<div class="cxIntList" id="intList">'+intListHtml()+'</div>'
+    +'<div id="intSheet">'+intSheetHtml()+'</div></div>';
+  }
+  function intRefreshList(){var l=app.document.getElementById('intList');if(l)l.innerHTML=intListHtml();var c=app.document.getElementById('intChips');if(c)c.innerHTML=intChipsHtml();var s=app.document.getElementById('intSheet');if(s)s.innerHTML=intSheetHtml()}
+  app.__intSearch=function(v){intSt.q=String(v||'');intSt.limit=60;intRefreshList()};
+  app.__intCat=function(c){intSt.cat=c;intSt.limit=60;intRefreshList()};
+  app.__intMore=function(){intSt.limit+=60;intRefreshList()};
+  app.__intOpen=function(slug){intSt.detail=slug;intSt.oauth=null;intRefreshList()};
+  app.__intClose=function(){intSt.detail='';intSt.oauth=null;intRefreshList()};
+  app.__intBtn=function(slug){var a=intApp(slug);if(!a)return;if(intConnected(a))app.__intOpen(slug);else app.__intConnect(slug)};
+  app.__intConnect=function(slug){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'connectApp',app:slug})};
+  app.__intDisconnect=function(slug,accountId){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'disconnectApp',app:slug,accountId:accountId||''})};
+  app.__intOAuthSubmit=function(){var idEl=app.document.getElementById('intClientId');var secEl=app.document.getElementById('intClientSecret');var cid=idEl?idEl.value.trim():'';var sec=secEl?secEl.value.trim():'';if(!cid||!sec){ev('toast("Enter both the Client ID and Client Secret")');return}if(secEl)secEl.value='';intSt.busy=intSt.detail;intRefreshList();post({action:'connectOAuthApp',app:intSt.detail,clientId:cid,clientSecret:sec})};
+  app.__intData=function(d){intSt.loading=false;if(d){if(d.apps)intSt.apps=d.apps;if(d.accounts)intSt.accounts=d.accounts;if(d.error!==undefined)intSt.error=d.error||'';if(d.busy!==undefined)intSt.busy=d.busy||'';if(d.oauth!==undefined){intSt.oauth=d.oauth;if(d.oauth&&d.oauth.slug)intSt.detail=d.oauth.slug}}
+    try{var conn={};Object.keys(intSt.accounts).forEach(function(k){if((intSt.accounts[k]||[]).length)conn[k]=true});ev('S.connected='+JSON.stringify(conn)+';S.connectCount='+Object.keys(conn).length)}catch(e){}
+    intRefreshList()};
+  try{var screensI=ev('SCREENS');if(screensI){screensI.connect=function(){return intPage('')};screensI.appDetail=function(p){return intPage((p&&(p.slug||p.name))||'')}}}catch(e){}
+
   var origOpenSheet=app.openSheet;
   if(typeof origOpenSheet==='function')app.openSheet=function(name,params){
     if(name==='account'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('settings',params||{});return}
@@ -1374,6 +1523,7 @@ addEventListener('message',function(e){
   if(m.kind==='approvals'&&app){var na=(m.data&&m.data.approvals)||[];var ne=!!(m.data&&m.data.error);var wasBusy=Object.keys(app.__approvalBusy||{}).length>0;app.__approvalBusy={};var curA=[];try{curA=ev('S.approvals')||[]}catch(e){}if(wasBusy||JSON.stringify(curA)!==JSON.stringify(na)||ev('S.approvalsError')!==ne)ev('S.approvals='+JSON.stringify(na)+';S.approvalsError='+JSON.stringify(ne)+';save();render()')}
   if(m.kind==='library'&&app)ev('S.library=Object.assign({},S.library,'+JSON.stringify(m.data||{})+');save();render()');
   if(m.kind==='toast'&&app)ev('toast('+JSON.stringify(String(m.data||''))+')');
+  if(m.kind==='integrations'&&app&&app.__intData)app.__intData(m.data||{});
   if(m.kind==='botCreated'&&app&&m.data&&m.data.botId){ev('createState={shape:"circle",color:"#ff309b",name:"",persona:""}');try{app.openBot(m.data.botId)}catch(e){ev('nav("chat",{id:'+JSON.stringify(m.data.botId)+'})')}}
   if(m.kind==='botSaved'&&app){try{var c2=ev('cur()');if(c2&&(c2.screen==='createBot'||c2.screen==='editBot'))app.back()}catch(e){}}
   if(m.kind==='phonePerm'&&app&&m.data)ev('S.androidPerms=S.androidPerms||{};S.androidPerms['+JSON.stringify(String(m.data.perm||''))+']='+JSON.stringify(!!m.data.granted)+';render()');
@@ -1498,6 +1648,53 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       if (!Array.isArray(data) || data.length === 0) throw new Error(`Nothing was ${what} — it may already be gone`);
     };
 
+    /** Integrations payload for the approved Connect apps screen: real
+     *  Composio catalogue + logos, real ACTIVE accounts only (INITIATED /
+     *  EXPIRED leftovers never render as connected). Catalogue cached
+     *  for the session; accounts refetched on every call. */
+    const integrationsPayload = async () => {
+      const [{ integrations: CATALOG }, backend, cats] = await Promise.all([
+        import("@/lib/integrationsData"), import("@/lib/integrationBackend"), import("@/lib/ceyo/connectorCategories"),
+      ]);
+      let catalog = intCatalogCache; let error = "";
+      if (!catalog) {
+        try { catalog = await backend.loadToolkitCatalog(CATALOG as any) as Array<Record<string, any>>; intCatalogCache = catalog; }
+        catch { catalog = CATALOG as unknown as Array<Record<string, any>>; error = "Live catalogue unavailable right now. Showing the saved list."; }
+      }
+      const snap: any = await backend.loadIntegrationConnections(catalog as any)
+        .catch((e: any) => ({ accounts: [], providerWarning: e?.message || "App connections are not available right now." }));
+      if (snap.providerWarning) error = String(snap.providerWarning);
+      const accounts: Record<string, Array<{ id: string; label: string }>> = {};
+      for (const a of snap.accounts || []) {
+        if (a.status !== "ACTIVE") continue;
+        const item = catalog.find((i) => backend.canonicalAppSlug(i.app) === backend.canonicalAppSlug(a.app));
+        const slug = item ? item.app : a.app;
+        (accounts[slug] = accounts[slug] || []).push({ id: String(a.id), label: String(a.label || "Connected account") });
+      }
+      const catMap: Record<string, string> = { Productivity: "Productivity", Social: "Social", Media: "Media", Developer: "Developer", Finance: "Finance", Business: "Business", AI: "Developer", Marketing: "Business", Health: "Business" };
+      const apps = cats.sortConnectors(catalog as any, (i: any) => !!accounts[i.app])
+        .filter((i: any) => /^[a-z0-9_]+$/.test(String(i.app)))
+        .map((i: any) => ({ slug: i.app, name: i.name, desc: i.description || "", cat: catMap[cats.sectionOf(i).name] || "Business", logo: i.logoUrl || "", available: i.available !== false }));
+      return { apps, accounts, error };
+    };
+    const sendIntegrations = async (extra: Record<string, unknown> = {}) =>
+      send("integrations", { ...(await integrationsPayload()), ...extra });
+    const intItemFor = (slug: string) =>
+      (intCatalogCache || []).find((i) => i.app === slug) ||
+      { id: slug, app: slug, name: slug, description: "", category: "Apps", type: "oauth" };
+    const intActiveCount = async (slug: string) => {
+      const backend = await import("@/lib/integrationBackend");
+      const { integrationAccounts } = await import("@/lib/ceyo/integrations.functions");
+      const accts: any = await (integrationAccounts as any)({ data: {} });
+      return (accts?.accounts || []).filter((a: any) =>
+        String(a.status || "").toUpperCase() === "ACTIVE" &&
+        backend.canonicalAppSlug(a.app) === backend.canonicalAppSlug(slug)).length;
+    };
+    const intWaitConnected = async (slug: string, before: number, popup: Window | null) => {
+      const backend = await import("@/lib/integrationBackend");
+      await backend.waitForConnectionRefresh(async () => (await intActiveCount(slug)) > before, popup);
+    };
+
     /** Pending approval cards (safe projection; payload stays server-side).
      *  A failed check is reported as approvalsError — never as "none pending",
      *  which would silently hide a card the bot is waiting on. */
@@ -1615,7 +1812,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
         for (const x of (sk.data||[]) as any[]) (customSkills[x.bot_id]=customSkills[x.bot_id]||[]).push({id:x.id,name:x.name,when:x.description||"",body:x.instructions||"",on:x.enabled!==false,addedBy:displayName||email,addedAt:x.created_at?Date.parse(x.created_at):undefined});
         try { const { integrationAccounts, integrationPermissions } = await import("@/lib/ceyo/integrations.functions");
           const [accts, permsEarly]: any[] = await Promise.all([(integrationAccounts as any)({data:{}}), (integrationPermissions as any)({data:{}}).catch(() => null)]);
-          for (const a of (accts?.accounts||accts||[])) { const key = String(a.toolkit||a.slug||a.name||"").toLowerCase().replace(/\s/g,""); if (!key) continue; connected[key]=true; (appAccounts[key]=appAccounts[key]||[]).push(String(a.label||a.email||a.name||"Connected account")); }
+          for (const a of (accts?.accounts||accts||[])) { if (String(a.status||"").toUpperCase() !== "ACTIVE") continue; const key = String(a.app||a.toolkit||a.slug||"").toLowerCase().replace(/\s/g,""); if (!key) continue; connected[key]=true; (appAccounts[key]=appAccounts[key]||[]).push(String(a.label||a.email||"Connected account")); }
           const perms:any = permsEarly;
           if (!perms) toolPermUnavailable = true;
           for (const [slug, modes] of Object.entries((perms?.permissions || {}) as Record<string, { write?: string }>)) {
@@ -2004,22 +2201,69 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "vaultDelete": { const u=await requireUser(); await checked(supabase.from("vault_items").delete().eq("id",String(m.id)).eq("user_id",u.id).select("id"), "deleted"); await loadData(); toast("Vault item deleted"); break; }
           case "voiceEnd": window.dispatchEvent(new CustomEvent("ceyo-voice-end")); break;
           case "voiceMute": window.dispatchEvent(new CustomEvent("ceyo-voice-mute", { detail: { muted: !!m.muted } })); toast(m.muted ? "Muted" : "Unmuted"); break;
+          case "integrationsLoad": {
+            try { await sendIntegrations(); }
+            catch (err) { send("integrations", { apps: [], accounts: {}, error: err instanceof Error ? err.message : "App connections are not available right now.", busy: "" }); }
+            break;
+          }
           case "connectApp": {
-            if (m.hasSetup) { toast("API-key setup for this app is not available yet — your keys were not stored"); break; }
-            const { integrationConnect } = await import("@/lib/ceyo/integrations.functions");
-            const r: any = await (integrationConnect as any)({ data: { app: String(m.app) } });
-            if (r?.url) window.location.assign(r.url);
-            else toast("This app needs its own developer credentials — not connectable here yet");
+            if (m.hasSetup) { toast("API-key setup for this app is not available yet — your keys were not stored"); send("integrations", { busy: "" }); break; }
+            const slug = String(m.app);
+            try {
+              const backend = await import("@/lib/integrationBackend");
+              const item = intItemFor(slug);
+              const before = await intActiveCount(slug).catch(() => 0);
+              const result: any = await backend.startIntegrationConnection(item as any);
+              if (result.mode === "needs_oauth_app") {
+                send("integrations", { oauth: { slug, docsUrl: result.needsOAuthApp?.docsUrl || "" }, busy: "" });
+                break;
+              }
+              if (result.mode === "redirect") break; // navigating to the provider in this tab
+              await intWaitConnected(slug, before, result.popup || null);
+              await sendIntegrations({ busy: "", oauth: null });
+              await loadData(); toast(`${item.name} connected`);
+            } catch (err) { send("integrations", { busy: "" }); throw err; }
+            break;
+          }
+          case "connectOAuthApp": {
+            const slug = String(m.app);
+            const clientId = String(m.clientId || "").trim();
+            const clientSecret = String(m.clientSecret || "").trim();
+            m.clientSecret = ""; // never retained beyond this call
+            try {
+              if (!clientId || !clientSecret) { toast("Enter both the Client ID and Client Secret"); send("integrations", { busy: "" }); break; }
+              const backend = await import("@/lib/integrationBackend");
+              const item = intItemFor(slug);
+              const before = await intActiveCount(slug).catch(() => 0);
+              const result: any = await backend.startOAuthAppConnection(item as any, clientId, clientSecret);
+              if (result.mode === "redirect") break;
+              await intWaitConnected(slug, before, result.popup || null);
+              await sendIntegrations({ busy: "", oauth: null });
+              await loadData(); toast(`${item.name} connected`);
+            } catch (err) { send("integrations", { busy: "" }); throw err; }
             break;
           }
           case "disconnectApp": {
-            const { integrationAccounts, integrationDisconnect } = await import("@/lib/ceyo/integrations.functions");
-            const accts: any = await (integrationAccounts as any)({ data: {} });
-            const slug = String(m.app).toLowerCase().replace(/\s/g, "");
-            const acct = (accts?.accounts || []).find((a: any) => String(a.toolkit || a.slug || a.name || "").toLowerCase().replace(/\s/g, "") === slug);
-            if (!acct?.id) { toast("No connected account found for this app"); break; }
-            await (integrationDisconnect as any)({ data: { accountId: String(acct.id) } });
-            await loadData(); toast("Disconnected"); break;
+            const slug = String(m.app);
+            try {
+              const backend = await import("@/lib/integrationBackend");
+              const { integrationAccounts } = await import("@/lib/ceyo/integrations.functions");
+              const accts: any = await (integrationAccounts as any)({ data: {} });
+              const active = (accts?.accounts || []).filter((a: any) =>
+                String(a.status || "").toUpperCase() === "ACTIVE" &&
+                backend.canonicalAppSlug(a.app) === backend.canonicalAppSlug(slug));
+              const target = m.accountId ? active.find((a: any) => String(a.id) === String(m.accountId))
+                : active.length === 1 ? active[0] : null;
+              if (!target?.id) {
+                send("integrations", { busy: "" });
+                toast(active.length > 1 ? "Choose the account to disconnect" : "No connected account found for this app");
+                break;
+              }
+              await backend.disconnectIntegration(intItemFor(slug) as any, String(target.id));
+              await sendIntegrations({ busy: "" });
+              await loadData(); toast("Disconnected");
+            } catch (err) { send("integrations", { busy: "" }); throw err; }
+            break;
           }
           case "vaultSecretAdd": {
             await requireUser();
