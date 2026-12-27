@@ -1,0 +1,44 @@
+name: Extract ceyo-grok-v30
+on:
+  push:
+    branches: [publish/ceyo-grok-v30-dec27]
+    paths: ['.github/workflows/extract-ceyo-grok-v30-dec27.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-grok-v30-dec27
+      - name: Extract overlay to root
+        run: |
+          set -e
+          unzip -o ceyo-grok-v30-publish.zip
+          test -f files/src/pages/welcome/ceyo-full-preview.html
+          test -f files/src/lib/buildInfo.ts
+          cp -a files/. .
+          rm -rf files ceyo-grok-v30-publish.zip .github/workflows/extract-ceyo-grok-v30-dec27.yml
+          git status --porcelain
+          changed=$(git status --porcelain | cut -c4- | sort)
+          echo "Changed: $changed"
+          for f in $changed; do
+            case "$f" in
+              src/pages/welcome/ceyo-full-preview.html|src/lib/buildInfo.ts|ceyo-grok-v30-publish.zip|.github/workflows/extract-ceyo-grok-v30-dec27.yml) ;;
+              *) echo "Unexpected changed file: $f"; exit 1;;
+            esac
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Commit extracted files
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -A -- src/pages/welcome/ceyo-full-preview.html src/lib/buildInfo.ts ceyo-grok-v30-publish.zip .github/workflows/extract-ceyo-grok-v30-dec27.yml
+          git diff --cached --name-only
+          git commit -m "Extract ceyo-grok-v30-publish.zip"
+          git push origin HEAD:publish/ceyo-grok-v30-dec27
