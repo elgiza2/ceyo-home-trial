@@ -47,10 +47,11 @@ jobs:
           echo "=== manifest/proof list ==="
           ls -la | head -n 100
           ls -lh proof 2>/dev/null || true
-          grep -a -h "superset6\|BUILD_ID\|Build ID" MANIFEST*.txt 2>/dev/null | head -n 50 || true
+          grep -a -h "superset6" MANIFEST*.txt 2>/dev/null | head -n 50 || true
           echo "=== buildInfo ==="
           cat src/lib/buildInfo.ts
           grep -RIn "superset6" src index.html 2>/dev/null | head -n 100 || echo "no superset6 string in src"
+          if grep -q "INTRO_LADDERS_USD" src/lib/payments/plans.ts && ! grep -Eq "export const INTRO_LADDER_USD([^S]|$)" src/lib/payments/plans.ts; then printf '\n/** Legacy tier-less alias (Plus ladder) restored for UpgradeMomentHost; superset6 overlay dropped it. */\nexport const INTRO_LADDER_USD = INTRO_LADDERS_USD.plus;\n' >> src/lib/payments/plans.ts; echo "restored INTRO_LADDER_USD alias"; tail -n 5 src/lib/payments/plans.ts; fi
           npm ci --no-audit --no-fund || { echo "npm ci failed, retrying clean install"; rm -rf node_modules package-lock.json; npm install --legacy-peer-deps --no-audit --no-fund; }
           npm run build
           echo "=== dist superset6 ==="
