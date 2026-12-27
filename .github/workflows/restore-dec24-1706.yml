@@ -1,0 +1,34 @@
+name: Restore Dec 24 17:06
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore tree to commit active at Dec 24 17:06 Africa/Cairo
+        run: |
+          set -euo pipefail
+          TARGET="$(git rev-parse 8ea795a^{commit})"
+          echo "Target commit: $TARGET"
+          git show -s --format='Target: %H %cI %s' "$TARGET"
+          git merge-base --is-ancestor "$TARGET" HEAD
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r --quiet .
+          git checkout "$TARGET" -- .
+          git add -A
+          if ! git diff --cached --quiet "$TARGET" --; then
+            echo "Staged tree does not exactly match target" >&2
+            git diff --cached --stat "$TARGET" --
+            exit 1
+          fi
+          git commit -m "Restore main to Dec 24 17:06 state (8ea795a) [skip ci]"
+          git push origin HEAD:main
