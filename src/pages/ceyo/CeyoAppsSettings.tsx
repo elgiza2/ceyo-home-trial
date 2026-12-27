@@ -147,7 +147,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     toast.success(`${item.name} connected`);
     await refresh();
   };
-  const toggle = async (item: Integration) => {
+  const toggle = async (item: Integration) => { if (accounts.length >= 10) { toast.error("You can connect up to 10 accounts."); return; }
     setBusy(item.app);
     try {
       const before = accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length;
@@ -274,7 +274,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
         <div className="cn-detail-hero">
-          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p>
+          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
         {error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>
@@ -370,7 +370,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     {head("Connectors", () => backToPrevious(() => nav("/settings", { replace: true })))}
     <div className="cn-scroll" ref={scrollRef} onScroll={(e) => { homeScrollRef.current = e.currentTarget.scrollTop; }}>
       {searchBox}
-      <div className="cn-segment" role="tablist" aria-label="Connector filter">
+      <p className="cn-count">{accounts.length}/10 connected</p><div className="cn-segment" role="tablist" aria-label="Connector filter">
         <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
         <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
       </div>
