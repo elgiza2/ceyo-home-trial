@@ -47,7 +47,7 @@ jobs:
           CAP_AFTER=$(count_pat 'captcha|turnstile'); OTP_AFTER=$(count_pat 'otp')
           echo "captcha after=$CAP_AFTER otp after=$OTP_AFTER"
           test "$CAP_AFTER" -ge "$CAP_BEFORE"
-          git diff --name-only | sort > /tmp/changed.txt; diff -u /tmp/expected.txt /tmp/changed.txt
+          git add -N -- $(cat /tmp/expected.txt); git diff --name-only | sort > /tmp/changed.txt; diff -u /tmp/expected.txt /tmp/changed.txt
           TESTS=$(find src -type f \( -iname '*plans*test*' -o -iname '*publicPricingGuard*test*' -o -iname '*priceMatrix*test*' \) | sort -u)
           echo "tests: $TESTS"; test -n "$TESTS"; npx vitest run $TESTS
           set +e; npx tsc --noEmit > /tmp/tsc-after.log 2>&1; echo "TSC_AFTER_EXIT=$?"; set -e
