@@ -475,7 +475,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <header className="hub-home-header">
         <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
         <div className="hub-plus-wrap" ref={plusRef}>
-          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label={ar ? "إنشاء" : "Create"} onClick={() => setPlusOpen((open) => !open)} active={plusOpen}><Plus size={22} /></HubIconButton></span>
+          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label={ar ? "إنشاء" : "Create"} onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={22} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New Bot"}</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>{ar ? "جروب جديد" : "New Group"}</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>{ar ? "رسالة لشخص" : "New Message"}</button></div>}
         </div>
       </header>
@@ -553,7 +553,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         <div className="hub-apps-wrap">
           <div className="hub-subscription-tools">
             <Button variant="ghost" size="icon" className="hub-subscription-star" aria-label={ar ? "الاشتراكات" : "Subscriptions"} title={ar ? "الاشتراكات" : "Subscriptions"} onClick={() => { setAppsOpen(false); nav("/settings/plans"); }}><SubscriptionStar/></Button>
-            <HubIconButton label={ar ? "المزيد" : "More"} className="hub-apps-btn" active={appsOpen} onClick={() => setAppsOpen((open) => !open)}><MoreHorizontal size={22} strokeWidth={1.8} /></HubIconButton>
+            <HubIconButton label={ar ? "المزيد" : "More"} className="hub-apps-btn" active={appsOpen} onClick={() => { setPlusOpen(false); setAppsOpen((open) => !open); }}><MoreHorizontal size={22} strokeWidth={1.8} /></HubIconButton>
           </div>
           {appsOpen && <div className="hub-backdrop" onPointerDown={() => setAppsOpen(false)} />}
           {appsOpen && (
