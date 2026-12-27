@@ -1,0 +1,66 @@
+name: Extract ceyo superset6 overlay
+on:
+  push:
+    branches: ["publish/ceyo-superset6-dec27"]
+    paths: ["ceyo-superset6-dec27.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-superset6-dec27
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract overlay to repo root and build
+        run: |
+          set -e
+          ls -l ceyo-superset6-dec27.zip
+          rm -rf /tmp/ov && mkdir -p /tmp/ov
+          unzip -o ceyo-superset6-dec27.zip -d /tmp/ov
+          echo "=== overlay tree ==="
+          find /tmp/ov -maxdepth 3 | sort | head -n 300
+          SRC=/tmp/ov
+          count=$(find /tmp/ov -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" = "1" ]; then
+            only=$(find /tmp/ov -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ] && { [ -d "$only/files" ] || [ -d "$only/src" ] || [ -f "$only/package.json" ]; }; then SRC="$only"; fi
+          fi
+          echo "SRC=$SRC"
+          if [ -d "$SRC/files" ]; then
+            cp -a "$SRC/files/." .
+            for p in "$SRC"/* "$SRC"/.[!.]*; do
+              [ -e "$p" ] || continue
+              [ "$(basename "$p")" = "files" ] && continue
+              cp -a "$p" .
+            done
+            rm -rf files
+          else
+            cp -a "$SRC/." .
+          fi
+          rm -f ceyo-superset6-dec27.zip .github/workflows/extract-ceyo-superset6-dec27.yml
+          echo "=== manifest/proof ==="
+          ls -la | head -n 100
+          cat MANIFEST*.txt MANIFEST*.md 2>/dev/null || true
+          find proof -type f 2>/dev/null | sort | head -n 100
+          cat proof/* 2>/dev/null | head -n 300 || true
+          echo "=== buildInfo ==="
+          cat src/lib/buildInfo.ts 2>/dev/null || grep -RIn "superset6" src proof MANIFEST* 2>/dev/null | head -n 100 || true
+          echo "=== superset6 refs ==="
+          grep -RIn "superset6" src proof MANIFEST* index.html 2>/dev/null | head -n 100 || echo "no superset6 string found"
+          npm install --package-lock=false --no-audit --no-fund
+          npm run build
+          echo "=== dist superset6 ==="
+          grep -RIn "superset6" dist 2>/dev/null | head -n 50 || echo "no superset6 string in dist"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --stat | tail -n 50
+          git commit -m "fix: ceyo superset6 extracted and built" || echo "no changes"
+          git push origin HEAD:publish/ceyo-superset6-dec27
