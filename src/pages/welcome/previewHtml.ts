@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 // inlined into the JS bundle via ?raw: that made every app/welcome load
 // download+parse ~2.4MB of JS string (gzip 1.25MB) before first paint,
 // duplicated in two chunks. As a ?url asset it is one static file the
-// CDN serves compressed and the browser caches immutably (hashed name);
+// CDN serves compressed and the browser caches immutably (hashed name,
+// force-cache: no 2.4MB revalidation on every open);
 // the JS chunks drop by ~2.4MB each. Bytes are identical (md5 unchanged).
 import previewUrl from "./ceyo-full-preview.html?url";
 
@@ -12,7 +13,7 @@ let inflight: Promise<string> | null = null;
 
 export function loadPreviewHtml(): Promise<string> {
   if (cached) return Promise.resolve(cached);
-  inflight ??= fetch(previewUrl, { cache: "no-cache" })
+  inflight ??= fetch(previewUrl, { cache: "force-cache" })
     .then((r) => {
       if (!r.ok) throw new Error(`preview ${r.status}`);
       return r.text();

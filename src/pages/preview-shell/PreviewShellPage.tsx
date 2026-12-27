@@ -224,7 +224,7 @@ function resetHome(){forwardStack=[];ceyoGen++;ev('stack=[{screen:"home",params:
 
 function applyData(d){
   if(!app||!d)return;
-  if(d.bots){var seenB={};d.bots=d.bots.filter(function(b){if(!b||seenB[b.id])return false;seenB[b.id]=1;return true})}
+  if(d.bots){var seenB={};d.bots=d.bots.filter(function(b){if(!b||seenB[b.id])return false;seenB[b.id]=1;return true});d.bots.forEach(function(b){if(b.shape==='cloud'||b.shape==='snow'||!b.shape)b.shape='circle';if(!b.color||/^#(?:fff|ffffff|f5f5f7|fcfcfc|fafafa|eeeeee|e9e9e7)$/i.test(b.color))b.color='#000000'})}
   // Local work (drafts/threads/pins/prefs in ceyoPreviewV20) is owner-bound:
   // a different account on this device must never inherit it. Legacy state
   // has no owner stamp (the old bridge wiped storage every mount, so none
@@ -356,7 +356,7 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
 
   try{ // audit: markdown previews, aria labels, duplicate/misleading rows
     doc.querySelectorAll('.botRow .sub,.searchRow .sub,.searchRow .preview').forEach(function(el){
-      var t=el.textContent||'';var n=t.replace(/[#>*~]/g,'').replace(/\*\*/g,'').trim();
+      var t=el.textContent||'';var n=t.replace(/<[^>]{1,80}>/g,' ').replace(/&(?:amp|lt|gt|quot|#39);/g,' ').replace(/[#>*~]/g,'').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
       if(n!==t.trim())el.textContent=n; el.setAttribute('dir','auto')});
     doc.querySelectorAll('.msg,.bubble').forEach(function(el){el.setAttribute('dir','auto')});doc.querySelectorAll('.toggle').forEach(function(t){t.setAttribute('role','switch');t.setAttribute('aria-checked',String(t.classList.contains('on')))});
     var labels={'+':'New','…':'More','...':'More','★':'Subscriptions'};
@@ -542,7 +542,7 @@ function wire(){
   +'img{-webkit-user-drag:none!important}'
   // Chat messages stay small (Hamza): 14px, at most 76% wide, tight
   // padding — approval/chat cards are not messages and keep their size.
-  '.msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;width:fit-content!important;box-sizing:border-box!important;padding:7px 10px!important;margin-bottom:7px!important;overflow-wrap:anywhere!important;word-break:break-word!important}'
+  +'.msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;width:fit-content!important;box-sizing:border-box!important;padding:7px 10px!important;margin-bottom:7px!important;overflow-wrap:anywhere!important;word-break:break-word!important}'
   +'.msg.user,.bubble.user,.msg.me{margin-inline-start:auto!important;text-align:start!important}'
   +'.msg.bot,.bubble.bot,.botMsg{margin-inline-end:auto!important;text-align:start!important}'
   +'.msgTime,.time,.ts{font-size:11px!important;color:var(--gray)!important;white-space:nowrap}'
@@ -640,17 +640,28 @@ function wire(){
   // the approved pill: transparent growing textarea, centered text,
   // buttons pinned to the bottom as it grows, menu above the composer.
   +'.composer{align-items:flex-end!important;gap:6px!important;border-radius:26px!important;padding:6px!important;background:var(--card)!important;border:.5px solid var(--border)!important;box-shadow:var(--shadow)!important}'
-  +'.composer #composerInput{flex:1!important;min-width:0!important;background:transparent!important;border:0!important;border-radius:0!important;padding:10px 4px!important;margin:0!important;min-height:40px!important;max-height:110px!important;height:auto;overflow-y:auto!important;color:var(--text)!important;font-size:16px!important;line-height:1.35!important;align-self:center}'
+  +'.composer #composerInput{flex:1!important;min-width:0!important;background:transparent!important;border:0!important;border-radius:0!important;padding:10px 4px!important;margin:0!important;min-height:40px!important;max-height:110px!important;height:auto;overflow-y:auto!important;scrollbar-width:none!important;color:var(--text)!important;font-size:16px!important;line-height:1.35!important;align-self:center}'
   +'.composer #composerInput::placeholder{color:var(--gray)!important;opacity:1}'
   +'.composer .mini,.composer .sendBtn{flex:none!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;margin-bottom:1px;display:grid;place-items:center}'
   +'.composer .sp{display:none!important}'
   +'#sendSlot{display:contents}'
-  '.menuPop{position:fixed!important;background:var(--card)!important;color:var(--text)!important;border:.5px solid var(--border)!important;border-radius:22px!important;box-shadow:0 12px 44px rgba(0,0,0,.22)!important;min-width:230px;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;z-index:9999!important}'
+  +'.composer #composerInput::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}'
+  // Layout stability (Hamza Dec 27): three-dot/+/circle controls must
+  // never jump on load/hover/tap/scroll/theme/navigation. Fixed box,
+  // reserved space, no transform on controls (live Bot blob inside
+  // keeps its own animation within the fixed container).
+  +'.circle,.darkCircle{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;flex:none!important;transform:none!important}'
+  +'.circle:hover,.circle:active,.darkCircle:hover,.darkCircle:active,button:hover,button:active{transform:none!important}'
+  +'.topbar,.pageHead,.pageHeadLeft{min-height:60px!important;box-sizing:border-box!important}'
+  +'.bottomBar .circle{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;max-width:46px!important;max-height:46px!important}'
+  +'.searchPill{height:48px!important;min-height:48px!important;flex:1 1 auto!important;min-width:0!important}'
+  +'.composer .mini,.composer .sendBtn,#micBtn{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;flex:none!important}'
+  +'.menuPop{position:fixed!important;background:var(--card)!important;color:var(--text)!important;border:.5px solid var(--border)!important;border-radius:22px!important;box-shadow:0 12px 44px rgba(0,0,0,.22)!important;min-width:230px;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;z-index:9999!important}'
   +'.composerWrap.groupComposer .composer{margin-left:0!important}'
   +'.composerWrap.groupComposer .attachBtn{position:static!important;transform:none!important;flex:none!important;width:40px!important;height:40px!important}'
   +'.composerWrap.groupComposer #composerInput{white-space:normal!important;overflow-y:auto!important;text-overflow:clip!important}'
   +'.composerWrap.groupComposer #micBtn{width:40px!important;height:40px!important;flex:none!important}'
-  '.menuPop{width:min(280px,calc(100vw - 24px))!important;padding:6px!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:none!important}'
+  +'.menuPop{width:min(280px,calc(100vw - 24px))!important;padding:6px!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:none!important}'
   +'.sheetWrap{z-index:50!important}.cxSheet19,.emojiSheet{z-index:60!important}.dialogWrap{z-index:10000!important}#toast{z-index:10001!important}.bottomBar{z-index:30!important}.composerWrap{z-index:25!important}.chatHead{z-index:20!important}'
   +'.homePage{padding-bottom:calc(96px + var(--ceyo-bottom))!important}.screen{padding-bottom:calc(24px + var(--ceyo-bottom))}'
   +'.menuPop .mItem{color:var(--text)!important;background:none!important;min-height:48px!important;padding:12px 14px!important;font-size:16px!important;text-align:left!important;width:100%;border-radius:14px!important;border:0!important}'
@@ -814,7 +825,7 @@ function wire(){
     // render: real sign-in / real plans pages instead.
     if(screen.indexOf('auth')===0||screen==='welcome'){post({action:'openReal',path:'/auth'});return}
     if(screen==='checkout'){if(params&&params.gift){post({action:'openReal',path:'/settings/gift-cards?real=1&tab=buy&tier='+encodeURIComponent(params.tier||params.plan||'plus')+'&period='+encodeURIComponent(params.period||params.interval||'monthly')})}else post({action:'openReal',path:'/settings/plans?real=1'});return}
-    if(screen==='texting'){screen='settings'}if(screen==='pages'||screen==='notif'){ev('toast("This page is not available")');return}
+    if(screen==='plans'){post({action:'openReal',path:'/settings/plans?real=1'});return}if(screen==='texting'){screen='settings'}if(screen==='pages'||screen==='notif'){ev('toast("This page is not available")');return}
     var st=stackNow(),top=st[st.length-1];
     if(!replace&&top&&top.screen===screen&&JSON.stringify(top.params||{})===JSON.stringify(params)){
       ev('closeMenu&&closeMenu()');postNav();return;
@@ -854,7 +865,7 @@ function wire(){
     try{body=String(ev('sheetAccount()')||'')}catch(e){}
     // Drop the sheet's close-X head and its closeSheet(); prefixes:
     // on a full page there is no sheet to close, rows just nav().
-    body=body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,'').split('closeSheet();').join('');
+    body=body.replace(/<div class=\"sheetHead\">(?:<button[\\s\\S]*?<\\/button>)?(?:<div class=\"title\">[\\s\\S]*?<\\/div>)?<\\/div>/,'').split('closeSheet();').join('');
     if(!body)body='<div class="note">Settings are not available right now.</div>';
     return '<div style="background:var(--sheet);min-height:100%;padding-bottom:38px">'
       +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Settings</div><span class="v25spacer"></span></div>'
@@ -882,7 +893,7 @@ function wire(){
   //    and leaves every other row text-only. The file's late
   //    observers then find .rowIcon already present (fix25 skips),
   //    v28ic already set (fix28 skips) and v29hide harmless.
-  try{ev('if(!window.__ceyoIconFix2){window.__ceyoIconFix2=1;'
+  try{app.__ceyoIconCode=('if(!window.__ceyoIconFix2){window.__ceyoIconFix2=1;'
     +'var ROCKET29="M5 15c-2 1-3 5-3 5s4-1 5-3M14 4c3-2 8-2 8-2s0 5-2 8l-7 7H7v-6zM9 12l3 3";'
     +'var FIN29={"Gift 2 weeks of Ceyo Plus":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z"],'
     +'"Delete account":["ceyoIcBare ceyoIcTrash","M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"],'
@@ -911,23 +922,23 @@ function wire(){
     +'Notifications:["ceyoIcGray","M6 16v-5a6 6 0 0112 0v5l1.5 3h-15zM10 21a2 2 0 004 0"],Passkeys:["ceyoIcGray","M14 10a4 4 0 104 4c2 0 2-1 2-1v-2h-3v-2h-3zM5 19l6-6"],'
     +'Haptics:["ceyoIcGray","M4 12h4l2-6 4 12 2-6h4"],"Phone settings":["ceyoIcGray","M7 3h10v18H7zM11 18h2"],General:["ceyoIcGray","M5 7h14M5 12h14M5 17h14"],Keyboard:["ceyoIcGray","M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 15h10"],"TON wallet":["ceyoIcGray","M4 7h16v10H4zM16 12h.01"],Wallet:["ceyoIcGray","M4 7h16v10H4zM16 12h.01"],"الإحالة — اربح 50٪":["ceyoIcGray","M12 3v18M7 8c0-2 10-2 10 1 0 4-10 2-10 6 0 3 10 3 10 1"],"احصل على اشتراك مجاني":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17z"]};'
     +'function label29(row){var g=row.querySelector(".grow");if(!g)return "";var t="";for(var i=0;i<g.childNodes.length;i++){var n=g.childNodes[i];if(n.nodeType===3){t=n.textContent;break}if(n.classList&&n.classList.contains("sub"))break;t=n.textContent||"";if(t.trim())break}return t.trim()}'
-    +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;try{document.querySelectorAll("#phone .row").forEach(function(row){'
-    +'var label=label29(row);if(/texting/i.test(label)||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v)v.textContent=th==="dark"?"Dark":th==="light"?"Light":"System"}var spec=FIN29[label];'
+    +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;if(window.__ceyoIcObs)window.__ceyoIcObs.disconnect();try{document.querySelectorAll("#phone .row").forEach(function(row){'
+    +'var label=label29(row);if(/texting/i.test(label)||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v){var thv=th==="dark"?"Dark":th==="light"?"Light":"System";if(v.textContent!==thv)v.textContent=thv}}var spec=FIN29[label];'
     +'if(!spec&&label==="Upgrade to Plus"&&/Keep your Bots/.test(row.textContent||""))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];'
     +'if(label==="Delete account")row.classList.add("ceyoDanger");'
     +'if(spec){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("rowIcon")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})}'
     +'var icons=row.querySelectorAll(".rowIcon");'
     +'if(!spec){var oc=(row.getAttribute("onclick")||"")+label;if(/usage|plans|upgrade/i.test(oc))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];else if(/gift|earn|referral|freeSub/i.test(oc))spec=FIN29["Gift cards"];else if(/connect|apps/i.test(oc))spec=FIN29["Connect apps"];else if(/account|profile/i.test(oc))spec=FIN29.Account;else if(row.closest&&row.closest(".accountSheet,.card")&&label&&!/^(Dark|Light|System|Follow System|Black|Bot color|Classic|Emerald|Telegram blue|Cyber violet|Ember sunset)$/.test(label))spec=["ceyoIcGray","M5 12h14M13 6l6 6-6 6"]}'
-    +'if(!spec){icons.forEach(function(ic){ic.classList.remove("ceyoIcFinal")});return}'
+    +'if(!spec){icons.forEach(function(ic){if(ic.classList.contains("ceyoIcFinal"))ic.classList.remove("ceyoIcFinal")});return}'
     +'var ic=icons[0];'
     +'if(!ic){ic=document.createElement("span");ic.className="rowIcon";ic.setAttribute("aria-hidden","true");row.insertBefore(ic,row.firstChild)}'
     +'for(var i=1;i<icons.length;i++)icons[i].remove();'
     +'var want="rowIcon v28ic ceyoIcFinal "+spec[0];'
-    +'if(ic.className!==want){ic.className=want;ic.removeAttribute("style");ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+spec[1]+"\\"/></svg>"}'
-    +'});}finally{window.__ceyoIcBusy=0}};'
+    +'if(ic.className!==want){ic.className=want;ic.removeAttribute("style");ic.textContent="";var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");var pa=document.createElementNS("http://www.w3.org/2000/svg","path");pa.setAttribute("d",spec[1]);svg.appendChild(pa);ic.appendChild(svg)}'
+    +'});}finally{window.__ceyoIcBusy=0;if(window.__ceyoIcObs)window.__ceyoIcObs.observe(document.documentElement,{childList:true,subtree:true})}};'
     +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};'
-    +'new MutationObserver(function(){window.__ceyoFixIcons()}).observe(document.documentElement,{childList:true,subtree:true});'
-    +'window.__ceyoFixIcons()}')}catch(e){}
+    +'window.__ceyoIcObs=new MutationObserver(function(){if(window.__ceyoIcQueued)return;window.__ceyoIcQueued=1;requestAnimationFrame(function(){window.__ceyoIcQueued=0;window.__ceyoFixIcons()})});window.__ceyoIcObs.observe(document.documentElement,{childList:true,subtree:true});'
+    +'window.__ceyoFixIcons()}');app.eval(app.__ceyoIconCode)}catch(e){try{app.__ceyoIconErr=String(e&&e.stack||e)}catch(_){}}
   // Create Bot: approved old design EXACTLY (Hamza Dec 27: page was
   // ruined by a custom bridge form). Reuse sheetCreate's own body —
   // live blob hero, name field, shape/color grids, persona, Create —
@@ -936,7 +947,7 @@ function wire(){
   try{var screensC=ev('SCREENS');if(screensC){
     screensC.createBot=function(){
       var body='';try{body=String(ev('sheetCreate(null)')||'')}catch(e){}
-      body=body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,'').split('closeSheet();').join('');
+      body=body.replace(/<div class=\"sheetHead\">(?:<button[\\s\\S]*?<\\/button>)?(?:<div class=\"title\">[\\s\\S]*?<\\/div>)?<\\/div>/,'').split('closeSheet();').join('');
       if(!body)body='<div class="note">Create Bot is not available right now.</div>';
       return '<div style="background:var(--bg);color:var(--text);min-height:100%;padding-bottom:38px">'
         +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">New Bot</div><span class="v25spacer"></span></div>'
@@ -1062,7 +1073,7 @@ function wire(){
   try{
     var lastAnchor=null;
     app.document.addEventListener('pointerdown',function(e){var t=e.target&&e.target.closest?e.target.closest('.mItem,.row,.botRow,button'):null;if(t)lastAnchor=t},true);
-    var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m)return;if(m.parentNode!==app.document.body)app.document.body.appendChild(m);m.classList.remove('center');m.style.transform='none';var vw=app.innerWidth,vh=app.innerHeight;var w=Math.min(m.offsetWidth||280,vw-24);var h=Math.min(m.scrollHeight||m.offsetHeight||300,vh-24);var x,y;if(lastAnchor&&lastAnchor.isConnected){var r=lastAnchor.getBoundingClientRect();x=Math.max(12,Math.min(r.left,vw-w-12));y=r.bottom+6;if(y+h>vh-12)y=r.top-h-6;if(y<12)y=Math.max(12,vh-h-12)}else{x=Math.max(12,(vw-w)/2);y=Math.max(12,(vh-h)/2)}m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
+    var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m)return;if(m.parentNode!==app.document.body)app.document.body.appendChild(m);m.classList.remove('center');m.style.transform='none';var vw=app.innerWidth,vh=app.innerHeight;var bar=app.document.querySelector('.bottomBar,.composerWrap');var reserve=bar?Math.max(0,vh-bar.getBoundingClientRect().top):0;var r=lastAnchor&&lastAnchor.isConnected?lastAnchor.getBoundingClientRect():null;var anchorInBar=!!(r&&bar&&r.bottom>bar.getBoundingClientRect().top);var limit=anchorInBar?vh-12:vh-reserve-12;var w=Math.min(m.offsetWidth||280,vw-24);m.style.maxHeight=Math.max(120,limit-12)+'px';var h=Math.min(m.scrollHeight||m.offsetHeight||300,limit-12);var x,y;if(r){x=r.left<vw/2?Math.max(12,Math.min(r.left,vw-w-12)):Math.max(12,Math.min(r.right-w,vw-w-12));y=r.bottom+6;if(y+h>limit)y=r.top-h-6;if(y<12)y=Math.max(12,limit-h)}else{x=Math.max(12,(vw-w)/2);y=Math.max(12,(limit-h)/2)}m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
     try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){items=(items||[]).filter(function(i){return String(i.label||'').trim()!=='New section'});if(anchor)lastAnchor=anchor;else if(e&&e.currentTarget)lastAnchor=e.currentTarget;var r=_sm(e,items,center,anchor);placeMenu();return r}}catch(e){}
     app.document.addEventListener('pointerdown',function(e){var m=app.document.querySelector('.menuPop');if(!m)return;if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');e.stopPropagation();e.preventDefault()},true);
     app.document.addEventListener('keydown',function(e){if(e.key==='Escape')ev('closeMenu&&closeMenu()')},true);
@@ -1822,8 +1833,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       for (const s of sessions) { const k = (s as { groupId?: string }).groupId || s.agentId; if (k && !latest.has(k)) latest.set(k, { title: s.title, at: s.updatedAt, status: s.status }); }
       const bots: ShellBot[] = agents.map((a) => ({
         id: a.id, name: displayBotName(a.name), description: a.description, prompt: a.prompt, persona: a.prompt || "",
-        shape: a.look?.shape && SHAPES.includes(a.look.shape) ? a.look.shape : "circle", agentColor: a.color,
-        color: a.look?.hex || "#000000",
+        shape: a.look?.shape && SHAPES.includes(a.look.shape) && a.look.shape !== "cloud" && a.look.shape !== "snow" ? a.look.shape : "circle", agentColor: a.color,
+        color: a.look?.hex && !/^#(?:fff|ffffff|f5f5f7|fcfcfc|fafafa|eeeeee|e9e9e7)$/i.test(a.look.hex) ? a.look.hex : "#000000",
         primary: a.isDefault, time: relTime(latest.get(a.id)?.at),
         preview: stripMarkdown(latest.get(a.id)?.title || a.description || ""), unread: 0,
         state: latest.get(a.id)?.status === "running" ? "working" : "idle",

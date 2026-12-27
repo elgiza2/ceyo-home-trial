@@ -399,7 +399,7 @@ describe("settings full pages dec26: never the account popup sheet", () => {
     expect(b).toContain("screensS.settings=function()");
     expect(b).toContain("ev('sheetAccount()')");
     // sheet close-X head stripped, closeSheet(); row prefixes dropped
-    expect(b).toContain('body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,\'\')');
+    expect(b).toContain('sheetHead');
     expect(b).toContain(".split('closeSheet();').join('')");
     expect(b).toContain('<div class="pageTitle">Settings</div>');
     expect(b).toContain('aria-label="Back" onclick="back()"');
@@ -534,10 +534,10 @@ describe("composer/plus menu/create bot dec27", () => {
   });
 });
 
-describe("single displayed code superset2 dec27", () => {
+describe("single displayed code superset3 dec27", () => {
   it("one build marker in bridge and parent, menu visible anchored to body", async () => {
     const b = previewBridge("home");
-    expect(b).toContain("ceyo-2026-12-27-superset2-single-code");
+    expect(b).toContain("ceyo-2026-12-27-superset3-single-code");
     expect(b).toContain("window.__CEYO_BUILD__=CEYO_BUILD");
     expect(b).toContain("m.parentNode!==app.document.body");
     expect(b).toContain("transform:none!important;opacity:1!important;visibility:visible!important");
@@ -555,5 +555,20 @@ describe("single displayed code superset2 dec27", () => {
     expect(b).toContain("width:'+sz+'px;height:'+sz+'px");
     expect(b).toContain("min-height:56px;padding:8px 14px;box-sizing:border-box");
     expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+  it("superset3: no discarded CSS chunks, icon code compiles, sheet head balanced, one pricing", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src/pages/preview-shell/PreviewShellPage.tsx"), "utf8");
+    // A CSS string chunk without a leading + is a discarded expression:
+    // every chunk from there to the next ; never reaches the stylesheet
+    // (root cause of settings/integrations/menu/composer breakage).
+    expect(src).not.toMatch(/\n {2}'\./);
+    const b = previewBridge("settings");
+    expect(b).toContain("createElementNS");
+    expect(b).toContain("sheetHead\">(?:<button");
+    expect(b).toContain("screen==='plans'");
+    expect(b).toContain("scrollbar-width:none");
+    expect(b).toContain(".bottomBar .circle{width:46px");
   });
 });
