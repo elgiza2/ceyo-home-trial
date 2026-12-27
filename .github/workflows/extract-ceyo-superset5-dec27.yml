@@ -1,0 +1,35 @@
+name: Extract ceyo superset5 dec27
+on:
+  push:
+    branches: [publish/ceyo-superset5-dec27]
+    paths: ['.github/workflows/extract-ceyo-superset5-dec27.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-superset5-dec27
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Extract overlay and build
+        run: |
+          set -eux
+          unzip -l ceyo-superset5-dec27.zip | head -100
+          unzip -o ceyo-superset5-dec27.zip
+          grep -R "ceyo-2026-12-27-superset5-single-code" -n src app public index.html package.json 2>/dev/null | head -20 || true
+          npm ci --ignore-scripts || npm install --ignore-scripts
+          npm run build
+          rm -f ceyo-superset5-dec27.zip .github/workflows/extract-ceyo-superset5-dec27.yml
+      - name: Commit extracted overlay
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git status --short
+          git commit -m "fix: ceyo superset5 extracted and built"
+          git push origin HEAD:publish/ceyo-superset5-dec27
