@@ -28,21 +28,23 @@ jobs:
           mkdir -p /tmp/ceyo-grok-v32-package
           unzip -q ceyo-grok-v32-dec27.zip -d /tmp/ceyo-grok-v32-package
           test -d /tmp/ceyo-grok-v32-package/files
-          unexpected="$(find /tmp/ceyo-grok-v32-package -type f ! -path '*/files/src/pages/welcome/ceyo-full-preview.html' ! -path '*/files/src/lib/buildInfo.ts' -print)"
+          unexpected="$(find /tmp/ceyo-grok-v32-package -type f ! -path '*/files/src/pages/welcome/PreviewShellPage.tsx' ! -path '*/files/src/pages/welcome/PreviewShellPage.test.tsx' ! -path '*/files/src/lib/buildInfo.ts' -print)"
           if [ -n "$unexpected" ]; then
             echo "Unexpected package files:"
             echo "$unexpected"
             exit 1
           fi
-          test -f /tmp/ceyo-grok-v32-package/files/src/pages/welcome/ceyo-full-preview.html
+          test -f /tmp/ceyo-grok-v32-package/files/src/pages/welcome/PreviewShellPage.tsx
+          test -f /tmp/ceyo-grok-v32-package/files/src/pages/welcome/PreviewShellPage.test.tsx
           test -f /tmp/ceyo-grok-v32-package/files/src/lib/buildInfo.ts
           cp -a /tmp/ceyo-grok-v32-package/files/. .
           rm -f ceyo-grok-v32-dec27.zip .github/workflows/extract-ceyo-grok-v32.yml
           git status --short
       - uses: oven-sh/setup-bun@v2
-      - name: Install and build
+      - name: Install, test and build
         run: |
           bun install --frozen-lockfile
+          bun run test -- src/pages/welcome/PreviewShellPage.test.tsx
           bun run build
       - name: Commit extracted files
         shell: bash
@@ -50,7 +52,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- src/pages/welcome/ceyo-full-preview.html src/lib/buildInfo.ts ceyo-grok-v32-dec27.zip .github/workflows/extract-ceyo-grok-v32.yml
+          git add -A -- src/pages/welcome/PreviewShellPage.tsx src/pages/welcome/PreviewShellPage.test.tsx src/lib/buildInfo.ts ceyo-grok-v32-dec27.zip .github/workflows/extract-ceyo-grok-v32.yml
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 1
