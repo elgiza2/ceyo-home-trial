@@ -1,0 +1,75 @@
+name: Apply external QA fix v2 patch
+on:
+  push:
+    branches:
+      - publish/ceyo-external-qa-fix-dec27-v2
+    paths:
+      - ceyo-external-qa-fix-dec27-v2.zip
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-external-qa-fix-dec27-v2
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Apply patch with captcha guard and tests
+        run: |
+          set -e
+          test -f ceyo-external-qa-fix-dec27-v2.zip
+          unzip -Z1 ceyo-external-qa-fix-dec27-v2.zip
+          rm -rf /tmp/_v2 && mkdir -p /tmp/_v2
+          unzip -o ceyo-external-qa-fix-dec27-v2.zip -d /tmp/_v2
+          PATCH=$(find /tmp/_v2 -name 'external-qa-fix.patch' | head -n 1)
+          test -n "$PATCH"
+          FILES="src/components/landing/buildLanding.ts src/components/landing/buildLanding.test.ts src/components/landing/CookieConsentBanner.tsx src/lib/authI18n.ts src/lib/authI18n.test.ts src/pages/auth/AuthPage.tsx src/pages/welcome/WelcomeOnboarding.tsx supabase/functions/auth-email-guard/index.ts"
+          count_lines() {
+            total=0
+            for f in $FILES; do
+              if [ -f "$f" ]; then
+                c=$(grep -ciE 'captcha|turnstile|otp' "$f" || true)
+              else
+                c=0
+              fi
+              echo "$f $c"
+              total=$((total + c))
+            done
+            echo "TOTAL $total"
+          }
+          echo '--- captcha/turnstile/otp lines BEFORE ---'
+          count_lines | tee /tmp/before.txt
+          git apply --stat "$PATCH"
+          if git apply --check "$PATCH"; then
+            git apply "$PATCH"
+          else
+            echo 'Clean apply failed, trying 3-way'
+            git apply --3way "$PATCH" || true
+            if grep -rInE '^(<<<<<<<|=======|>>>>>>>)' $FILES; then
+              echo 'Conflict markers present, aborting'
+              exit 1
+            fi
+          fi
+          echo '--- captcha/turnstile/otp lines AFTER ---'
+          count_lines | tee /tmp/after.txt
+          if ! diff /tmp/before.txt /tmp/after.txt; then
+            echo 'Captcha/Turnstile/OTP line counts changed, aborting'
+            exit 1
+          fi
+          rm -f ceyo-external-qa-fix-dec27-v2.zip
+          git status --short
+          git diff --stat
+          npm ci
+          npx vitest run src/components/landing/buildLanding.test.ts src/lib/authI18n.test.ts CookieConsentBanner
+          npx tsc --noEmit
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Apply external QA fix v2 patch (7 defects)"
+          git push origin publish/ceyo-external-qa-fix-dec27-v2
