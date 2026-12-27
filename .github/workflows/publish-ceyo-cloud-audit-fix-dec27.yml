@@ -20,7 +20,6 @@ jobs:
       - name: Overlay extracted fix
         run: |
           set -ex
-          ls -la
           find files -type f
           rsync -a files/ ./
           rm -rf files
@@ -31,13 +30,16 @@ jobs:
           cache: npm
       - name: Verify build
         run: |
-          npm ci --ignore-scripts
+          npm install --ignore-scripts --no-audit --no-fund
           npm run build
+          git checkout -- package.json package-lock.json
+          rm -rf dist node_modules
       - name: Commit published fix
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git status --short
           if git diff --cached --quiet; then
             echo "No changes to publish"
             exit 0
