@@ -1,0 +1,49 @@
+name: Extract ceyo-superset2-dec27
+on:
+  push:
+    branches: [publish/ceyo-superset2-dec27]
+    paths: [.github/workflows/extract-ceyo-superset2-dec27.yml]
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: github.ref == 'refs/heads/publish/ceyo-superset2-dec27'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-superset2-dec27
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Extract overlay
+        run: |
+          set -euo pipefail
+          test -f ceyo-superset2-dec27.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -q ceyo-superset2-dec27.zip -d /tmp/pkg
+          find /tmp/pkg -type f | sort
+          test -d /tmp/pkg/files
+          (cd /tmp/pkg/files && find . -type f | sort)
+          echo "Overlay count: $(find /tmp/pkg/files -type f | wc -l)"
+          cp -a /tmp/pkg/files/. .
+          if [ -f /tmp/pkg/ceyo-proxy-v4.js ]; then cp -a /tmp/pkg/ceyo-proxy-v4.js ./ceyo-proxy-v4.js; echo "worker at package root"; fi
+          find /tmp/pkg -name 'ceyo-proxy-v4.js' -print
+          rm -f ceyo-superset2-dec27.zip
+      - name: Install and build
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Commit extracted files
+        run: |
+          git checkout -- package-lock.json || true
+          rm -f .github/workflows/extract-ceyo-superset2-dec27.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "No changes"; exit 1; fi
+          git commit -m "fix: superset2 single code dec27 [extracted]"
+          git push origin HEAD:publish/ceyo-superset2-dec27
