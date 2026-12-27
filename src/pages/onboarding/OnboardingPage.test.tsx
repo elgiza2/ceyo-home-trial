@@ -1,14 +1,58 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), profile: vi.fn(), rpc: vi.fn(), nav: vi.fn(), search: vi.fn(), setUsername: vi.fn() }));
+vi.mock("@/lib/people/peopleApi", () => ({
+  peopleApi: { search: mocks.search, setUsername: mocks.setUsername },
+  normalizeUsername: (value: string) => value.trim().toLowerCase(),
+  USERNAME_RE: /^[a-z0-9_]{3,20}$/,
+}));
+vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.nav }));
+vi.mock("@/lib/theme", () => ({ forceDarkTheme: () => {} }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
-  auth: { getUser: async () => ({ data: { user: { id: "u1" } }, error: null }) },
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { display_name: "", avatar_url: null, onboarding_completed: false, age: null }, error: null }) }) }) }),
+  auth: { getUser: mocks.getUser }, rpc: mocks.rpc,
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }), update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "user" }], error: null }) }) }) }),
 } }));
 import OnboardingPage from "./OnboardingPage";
-describe("OnboardingPage post-signup", () => {
-  it("shows welcome slide after signup", async () => {
-    render(<MemoryRouter><OnboardingPage /></MemoryRouter>);
-    expect(await screen.findByText("Welcome to Ceyo")).toBeTruthy();
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+describe("first-run recovery", () => {
+  it("does not redirect to setup or auth on an account network failure", async () => {
+    mocks.getUser.mockRejectedValueOnce(new Error("Network failed"));
+    render(<OnboardingPage />);
+    await screen.findByRole("alert");
+    expect(mocks.nav).not.toHaveBeenCalled();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
+    mocks.profile.mockResolvedValue({ data: { display_name: "Test", onboarding_completed: false }, error: null });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByPlaceholderText("Your name");
+    expect(mocks.getUser).toHaveBeenCalledTimes(2);
+  });
+  it("saves setup through one atomic operation and allows retry after failure", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
+    mocks.profile.mockResolvedValueOnce({ data: { display_name: "Test", username: "tester", onboarding_completed: false }, error: null }).mockResolvedValue({ data: { display_name: "Test", username: "tester", onboarding_completed: true }, error: null });
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "Failed" } }).mockResolvedValueOnce({ data: "same-bot", error: null });
+    render(<OnboardingPage />);
+    await screen.findByPlaceholderText("Your name");
+    fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Get Started" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
+    await screen.findByRole("alert");
+    expect(mocks.nav).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
+    await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
+    expect(mocks.rpc.mock.calls[0]?.[0]).toBe("complete_onboarding");
+    expect(mocks.rpc.mock.calls[1]?.[0]).toBe("complete_onboarding");
+    expect(mocks.rpc.mock.calls[1]?.[1]).toMatchObject({ p_name: "Test", p_bot_name: "Ceyo", p_age: 30 });
+  });
+  it("never asks for a username; group privacy finishes setup", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
+    mocks.profile.mockResolvedValue({ data: { display_name: "Test", onboarding_completed: false }, error: null });
+    render(<OnboardingPage />);
+    await screen.findByPlaceholderText("Your name");
+    fireEvent.change(screen.getByLabelText("Your age"), { target: { value: "41" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByText("Group privacy");
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(screen.getByRole("button", { name: "Get Started" })).not.toBeDisabled();
   });
 });

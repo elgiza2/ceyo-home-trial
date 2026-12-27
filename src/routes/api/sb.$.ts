@@ -7,9 +7,9 @@ const DROP = new Set(["host", "cookie", "connection", "content-length", "accept-
 
 async function relay({ request, params }: { request: Request; params: { _splat?: string } }) {
   let path = params._splat || "";
-  try { path = decodeURIComponent(path); } catch { return Response.json({ error: "Not found" }, { status: 404 }); }
+  try { path = decodeURIComponent(path); } catch { return new Response("Not found", { status: 404 }); }
   if (!ALLOWED.test(path) || path.split("/").some((seg) => seg === ".." || seg === ".") || path.includes("\\")) {
-    return Response.json({ error: "Not found" }, { status: 404 });
+    return new Response("Not found", { status: 404 });
   }
   // Browser calls must come from our own origins (native clients send no
   // Origin); a cross-site page must not use this as an open Supabase proxy.
@@ -22,9 +22,9 @@ async function relay({ request, params }: { request: Request; params: { _splat?:
       // apps. Only our exact deployment hosts are allowed.
       const ok = o.hostname === "ceyo.si" || o.hostname.endsWith(".ceyo.si")
         || o.hostname === "localhost" || o.hostname === "127.0.0.1"
-        || o.hostname === "ceyo.vercel.app" || o.hostname === "cosmic-momentum-compass.vercel.app";
-      if (!ok) return Response.json({ error: "Forbidden origin" }, { status: 403 });
-    } catch { return Response.json({ error: "Forbidden origin" }, { status: 403 }); }
+        || o.hostname === "ceyo.vercel.app";
+      if (!ok) return new Response("Forbidden", { status: 403 });
+    } catch { return new Response("Forbidden", { status: 403 }); }
   }
   if (Number(request.headers.get("content-length") || 0) > 25 * 1024 * 1024) {
     return new Response("Payload too large", { status: 413 });
@@ -32,7 +32,7 @@ async function relay({ request, params }: { request: Request; params: { _splat?:
   // Public project URL (already in the browser bundle): the relay must keep
   // working on hosts where only the browser VITE_* vars were configured,
   // otherwise browsers that once fell back to the relay stay broken forever.
-  const base = ("https://kcrssdgsefhpzoidlhhm.supabase.co").replace(/\/+$/, "");
+  const base = ((process.env["SUPABASE_URL"] || process.env["CEYO_SUPABASE_URL"]) || "https://kcrssdgsefhpzoidlhhm.supabase.co").replace(/\/+$/, "");
   const target = `${base}/${path}${new URL(request.url).search}`;
   const headers = new Headers();
   request.headers.forEach((v, k) => { if (!DROP.has(k.toLowerCase()) && !k.toLowerCase().startsWith("cf-") && !k.toLowerCase().startsWith("x-forwarded")) headers.set(k, v); });

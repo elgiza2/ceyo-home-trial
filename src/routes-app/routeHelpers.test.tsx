@@ -27,13 +27,7 @@ describe("LazyFallback", () => {
     render(<LazyFallback />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(screen.getByText("Ceyo")).toBeTruthy();
-  });
-  it("dark theme never flashes white on direct lazy entry (plans)", () => {
-    localStorage.setItem("megsy_theme", "dark");
-    render(<LazyFallback />);
-    const el = screen.getByRole("status", { name: "Loading" }) as HTMLElement;
-    expect(el.style.background).toBe("rgb(0, 0, 0)");
-    localStorage.removeItem("megsy_theme");
+    expect(screen.getByText("One moment…")).toBeTruthy();
   });
 });
 
@@ -158,46 +152,6 @@ describe("ProtectedRoute", () => {
     renderAt("/", "/auth?mode=signup");
     expect(screen.getByText("Auth page")).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["/settings/plans?order=ceyo_abc", "?mode=signup&redirect=%2Fsettings%2Fplans%3Forder%3Dceyo_abc"],
-    ["/library", "?mode=signup&redirect=%2Flibrary"],
-    ["/g/someone", "?mode=signup&redirect=%2Fg%2Fsomeone"],
-    ["/?plan=plus&interval=monthly", "?mode=signup&redirect=%2F%3Fplan%3Dplus%26interval%3Dmonthly"],
-    ["/settings/security", "?mode=signup&redirect=%2Fsettings%2Fsecurity"],
-  ])("preserves the guest deep link %s through signup", (path, expectedSearch) => {
-    mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    const ShowSearch = () => {
-      const loc = useLocation();
-      return <div>{loc.search}</div>;
-    };
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="*" element={<ProtectedRoute guestEntry="/auth?mode=signup"><Child /></ProtectedRoute>} />
-          <Route path="/auth" element={<ShowSearch />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByText(expectedSearch)).toBeTruthy();
-  });
-
-  it("adds no redirect param for the bare home guest entry", () => {
-    mockAuth.getAuthState.mockReturnValue({ resolved: true, authenticated: false, userId: null });
-    const ShowSearch = () => {
-      const loc = useLocation();
-      return <div>{loc.search}</div>;
-    };
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <Routes>
-          <Route path="*" element={<ProtectedRoute guestEntry="/auth?mode=signup"><Child /></ProtectedRoute>} />
-          <Route path="/auth" element={<ShowSearch />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("?mode=signup")).toBeTruthy();
   });
 
   it("navigates to /auth with a redirect param when there is no guest entry", () => {

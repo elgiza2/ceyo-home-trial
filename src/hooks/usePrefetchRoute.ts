@@ -14,13 +14,25 @@ const strip = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/"
 
 const importForPath = (key: string): Promise<unknown> | null => {
   if (key.startsWith("/chat") || key.startsWith("/build")) {
-    return import("@/pages/preview-shell/PreviewShellPage");
+    return import("@/pages/agent/AgentHubPage");
   }
-  if (key.startsWith("/settings/plans") || key.startsWith("/pricing")) {
-    return import("@/pages/ceyo/PlansPage");
+  if (key.startsWith("/settings/referrals")) {
+    return import("@/pages/ceyo/CeyoSettings");
+  }
+  if (key.startsWith("/settings/billing") || key.startsWith("/usage")) {
+    return import("@/pages/ceyo/CeyoSettings");
+  }
+  if (key.startsWith("/settings/profile/edit")) {
+    return import("@/pages/ceyo/CeyoSettings");
+  }
+  if (key.startsWith("/settings/security")) {
+    return import("@/pages/ceyo/CeyoSettings");
   }
   if (key.startsWith("/settings")) {
-    return import("@/pages/preview-shell/PreviewShellPage");
+    return import("@/pages/ceyo/CeyoSettings");
+  }
+  if (key.startsWith("/pricing")) {
+    return import("@/pages/ceyo/CeyoSettings");
   }
   if (
     key === "/auth" ||

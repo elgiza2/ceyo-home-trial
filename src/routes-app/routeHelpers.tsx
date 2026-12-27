@@ -7,7 +7,6 @@ import { pathForZone } from "@/lib/zoneRouting";
 import { prefetchNextHop } from "@/lib/nextHop";
 import { prefetchRoute } from "@/lib/routePrefetch";
 import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore";
-import { bootColors, bootStyle } from "@/lib/bootTheme";
 
 /**
  * B5: a branded skeleton for cold loads. In-app navigation keeps the previous
@@ -15,10 +14,17 @@ import { bootColors, bootStyle } from "@/lib/bootTheme";
  * nothing else on screen (reload / first open) — previously a black screen
  * for up to 30s while a route chunk loaded.
  */
-// Themed boot surface: a hardcoded light background flashed white on
-// direct entry to lazy pages (e.g. /settings/plans) in Dark.
 export const LazyFallback = () => (
-  <div role="status" aria-label="Loading" style={bootStyle()}>Ceyo</div>
+  <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background px-6" role="status" aria-label="Loading">
+    <div className="text-2xl font-bold tracking-wide">Ceyo</div>
+    <div className="w-full max-w-sm space-y-3">
+      <div className="ng-shimmer h-5 w-32 rounded bg-muted" />
+      <div className="ng-shimmer h-3 w-full rounded bg-muted/70" />
+      <div className="ng-shimmer h-3 w-4/5 rounded bg-muted/70" />
+      <div className="ng-shimmer h-3 w-3/5 rounded bg-muted/70" />
+    </div>
+    <div className="text-sm text-muted-foreground">One moment…</div>
+  </div>
 );
 
 // Route rendering with a deferred location. While the next route's lazy chunk
@@ -218,9 +224,11 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
   if (!state.resolved && cachedOwner()) return <>{children}</>;
   if (!state.resolved) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6" style={bootColors()}>
-        <div aria-label="Loading your session" role="status" style={{ fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>
-        <div className="w-full max-w-sm">
+      <div className="flex min-h-dvh items-center justify-center bg-background px-6">
+        <div className="w-full max-w-sm space-y-3" aria-label="Loading your session" role="status">
+          <div className="ng-shimmer h-5 w-32 rounded bg-muted" />
+          <div className="ng-shimmer h-3 w-full rounded bg-muted/70" />
+          <div className="ng-shimmer h-3 w-4/5 rounded bg-muted/70" />
           {slowAuth && (
             <div className="space-y-3 pt-2 text-center">
               <p role="alert" className="text-sm text-muted-foreground">التحميل طول شوية. اتأكد من النت وجرّب تاني.</p>
@@ -232,7 +240,6 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
     );
   }
   if (!state.authenticated) {
-    const returnTo = `${location.pathname}${location.search}${location.hash}`;
     if (guestEntry) {
       // Guests go to the guest entry (signup; first visits already rewrote
       // "/" to /welcome in spaBoot). Never bounce them to /pricing: that
@@ -240,17 +247,9 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
       // above all one with a stale cached session — looped
       // / -> /pricing -> /welcome -> / -> /pricing without ever reaching
       // signup or chat (Dec 24, 2026).
-      // A deep link must survive signup: /settings/plans?order=…,
-      // /library, /g/<user>, /?plan=… etc. carry a redirect back to
-      // themselves (AuthPage only follows safe internal paths). The bare
-      // home/auth entries need none — post-auth already lands home, and a
-      // redirect to an auth path would loop.
-      const bareEntry = returnTo === "/" || returnTo === "/index" || /^\/(auth|login|signin|signup|register)(\?|#|$)/.test(returnTo);
-      const target = bareEntry || /[?&]redirect=/.test(guestEntry)
-        ? guestEntry
-        : `${guestEntry}${guestEntry.includes("?") ? "&" : "?"}redirect=${encodeURIComponent(returnTo)}`;
-      return <Navigate to={target} replace />;
+      return <Navigate to={guestEntry} replace />;
     }
+    const returnTo = `${location.pathname}${location.search}${location.hash}`;
     const authPath = pathForZone("/auth", location.pathname);
     return <Navigate to={`${authPath}?redirect=${encodeURIComponent(returnTo)}`} replace />;
   }

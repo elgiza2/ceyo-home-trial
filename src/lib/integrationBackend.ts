@@ -47,21 +47,13 @@ export async function loadToolkitCatalog(staticCatalog: Integration[]): Promise<
   // connecting one never marked the other connected). Prefer the row that
   // connects without the user's own developer app, then the plain slug.
   const rank = (i: Integration) => (i.authType === "oauth_app" ? 2 : 0) + (i.app.endsWith("_mcp") ? 1 : 0);
-  // Brand variants also arrive under unrelated slugs with the same display
-  // name (slack_v2, zoom_admin…), so identity is canonical slug OR brand
-  // name — otherwise the directory shows the same app twice and any count
-  // derived from it is wrong.
-  const brandKey = (i: Integration) => `name:${i.name.trim().toLowerCase().replace(/\s+/g, " ")}`;
   const deduped = new Map<string, Integration>();
   for (const row of mapped) {
-    const keys = [canonicalAppSlug(row.app), brandKey(row)];
-    const prev = keys.map((k) => deduped.get(k)).find(Boolean);
-    if (!prev || rank(row) < rank(prev)) {
-      if (prev) for (const [k, v] of deduped) if (v === prev) deduped.delete(k);
-      for (const k of keys) deduped.set(k, row);
-    }
+    const key = canonicalAppSlug(row.app);
+    const prev = deduped.get(key);
+    if (!prev || rank(row) < rank(prev)) deduped.set(key, row);
   }
-  const rows = [...new Set(deduped.values())];
+  const rows = [...deduped.values()];
   // Vercel must always be listed/searchable even if the live catalog only
   // returns it under a variant slug or drops it between pages.
   if (!rows.some((r) => /vercel/i.test(`${r.id} ${r.name}`))) {
@@ -134,7 +126,7 @@ export async function loadIntegrationConnections(catalog: Integration[]): Promis
   }
   return { connectedApps, appMeta, accounts };
 }
-export async function startIntegrationConnection(integration: Integration, preopened?: Window | null, opts?: { sameTab?: boolean }) {
+export async function startIntegrationConnection(integration: Integration, preopened?: Window | null) {
   // Android app: NEVER pre-open about:blank. The WebView shell hands
   // window.open() to Chrome as a separate tab that the returned handle
   // cannot navigate, stranding the user on a blank page. Get the real
@@ -155,10 +147,7 @@ export async function startIntegrationConnection(integration: Integration, preop
   // Web callers that must await anything first (chat connect card) open the
   // popup synchronously inside the tap and pass it in: opening it after an
   // await loses the user gesture and the browser blocks it as a popup.
-  // Shell callers reach here via iframe postMessage after awaits: the
-  // tap gesture is gone, so a popup is blocked/stranded on about:blank
-  // (Gmail "Working" timeout). Same-tab OAuth returns via /connected.
-  const popup = opts?.sameTab ? null : preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+  const popup = preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   try {
     const result = await integrationConnect({ data: { app: integration.app, lang: getUserLang() } });
     if ("needsOAuthApp" in result && result.needsOAuthApp) {
@@ -168,7 +157,8 @@ export async function startIntegrationConnection(integration: Integration, preop
     const url = (result as { url?: string }).url;
     if (!isHttpsUrl(url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
     if (!popup) {
-      try { sessionStorage.setItem("ceyo-connect-same-tab", "1"); } catch { /* private mode */ }
+      // Popup blocked: go in this tab instead of dead-ending on
+      // "Allow popups". /connected returns to Settings on web.
       window.location.assign(url);
       return { mode: "redirect" as const, popup: null };
     }
@@ -178,18 +168,18 @@ export async function startIntegrationConnection(integration: Integration, preop
 }
 /** OAuth-only toolkit: submit the user's own developer-app credentials.
  *  They go straight to the server function (then Composio); never stored. */
-export async function startOAuthAppConnection(integration: Integration, clientId: string, clientSecret: string, opts?: { sameTab?: boolean }) {
+export async function startOAuthAppConnection(integration: Integration, clientId: string, clientSecret: string) {
   if (shouldUseExternalBrowser()) {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
     if (!isHttpsUrl(result.url)) throw new Error("Connection link is unavailable. Try again.");
     const mode = await openExternalBrowser(result.url);
     return { mode, popup: null };
   }
-  const popup = opts?.sameTab ? null : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+  const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   try {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
     if (!isHttpsUrl(result.url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
-    if (!popup) { try { sessionStorage.setItem("ceyo-connect-same-tab", "1"); } catch { /* private mode */ } window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
+    if (!popup) { window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
     popup.location.href = result.url;
     return { mode: "oauth" as const, popup };
   } catch (error) { popup?.close(); throw error; }

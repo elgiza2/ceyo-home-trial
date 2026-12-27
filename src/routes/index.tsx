@@ -1,7 +1,6 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { showsLanding, surfaceFor } from "@/config/domains";
-import { bootColors, bootStyle } from "@/lib/bootTheme";
 const DevelopersPage = lazy(() => import("./developers").then((m) => ({ default: m.DevelopersPage })));
 const StartupsPage = lazy(() => import("./startups").then((m) => ({ default: m.StartupsPage })));
 
@@ -35,7 +34,7 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", background: bootColors().background, color: bootColors().color, padding: "48px 24px", fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "0 auto", lineHeight: 1.55 }}>
+    <main style={{ minHeight: "100dvh", background: "#000000", color: "#fff", padding: "48px 24px", fontFamily: "system-ui, sans-serif" }}>
       <h1>Ceyo — Personal AI Bots That Do Whole Projects</h1>
       <p>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
@@ -43,17 +42,14 @@ function StaticHomeSeo() {
         Free to start, no card.
       </p>
       <p>
-        Monthly intro pricing by plan for months one to three — Plus $1, $2, $6; Pro $5, $10,
-        $18; Ultra $10, $20, $36 — then the regular price from month four: Plus $20, Pro $60,
-        Ultra $120 a month. In Egypt, plans are Plus EGP 350/month or EGP 3,500/year, Pro
-        EGP 1,050/month or EGP 10,500/year and Ultra EGP 2,100/month or EGP 21,000/year.
-        Cancel anytime.
+        Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the
+        regular price from month four: Plus $20, Pro $60, Ultra $120 a month. In Egypt, plans
+        are EGP 350/1,050/2,100 a month for Plus/Pro/Ultra from month four, with the intro months charged at the EGP equivalent. Cancel anytime.
       </p>
-      <p><a href="/welcome" style={{ display: "inline-flex", alignItems: "center", minHeight: 48, padding: "0 22px", borderRadius: 999, background: "#111111", color: "#ffffff", textDecoration: "none", fontWeight: 700 }}>Start with Ceyo — free, no card</a></p>
       <nav aria-label="Ceyo">
         <a href="/pricing">Pricing</a>{" · "}
         <a href="/docs">Docs</a>{" · "}
-        <a href="/">English</a>{" · "}
+        <a href="/en">English</a>{" · "}
         <a href="/ar">العربية</a>{" · "}
         <a href="/about">About</a>{" · "}
         <a href="/refund">Refund policy</a>
@@ -67,11 +63,19 @@ function HomeRoute() {
   return <ClientOnly fallback={page}><Home /></ClientOnly>;
 }
 
-/** One plain boot mark, identical at every gate, so the whole boot reads
- *  as a single screen instead of a parade of loading pages. */
+/** B5: a branded skeleton instead of a black screen while the app or landing chunk loads. */
 function BootSkeleton() {
   return (
-    <div role="status" aria-label="Loading Ceyo" style={bootStyle()}>Ceyo</div>
+    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 24, background: "#000000", color: "#fff" }}>
+      <style>{`@keyframes ceyo-boot-pulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }`}</style>
+      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: ".02em", animation: "ceyo-boot-pulse 1.6s ease-in-out infinite" }}>Ceyo</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "min(100%, 320px)" }}>
+        <div style={{ height: 14, borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out infinite" }} />
+        <div style={{ height: 14, width: "72%", borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out .2s infinite" }} />
+        <div style={{ height: 14, width: "88%", borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out .4s infinite" }} />
+      </div>
+      <div style={{ fontSize: 13, color: "#a3a3a3" }}>One moment…</div>
+    </div>
   );
 }
 
@@ -83,7 +87,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams, app connections you approve and voice in the app. Free to start, no card; monthly intro pricing by plan for months one to three — Plus $1, $2, $6; Pro $5, $10, $18; Ultra $10, $20, $36 — then the regular price from month four.",
+          "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams, app connections you approve and voice in the app. Free to start, no card; monthly plans are $1 for month one, then $2, $6 and the regular price from month four.",
       },
       { property: "og:title", content: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {
@@ -107,7 +111,7 @@ export const Route = createFileRoute("/")({
     ],
     links: [
       { rel: "canonical", href: "https://ceyo.si/" },
-      { rel: "alternate", hrefLang: "en", href: "https://ceyo.si/" },
+      { rel: "alternate", hrefLang: "en", href: "https://ceyo.si/en" },
       { rel: "alternate", hrefLang: "ar", href: "https://ceyo.si/ar" },
       { rel: "alternate", hrefLang: "x-default", href: "https://ceyo.si/" },
     ],

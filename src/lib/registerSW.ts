@@ -4,10 +4,8 @@ async function unregisterAppSw(): Promise<void> {
     const regs = await navigator.serviceWorker.getRegistrations();
     for (const r of regs) {
       const url = r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || "";
-      // Single displayed code: any worker that is not the current
-      // assets worker can serve an older build's shell/assets.
-      // Push workers keep their own scope and are left alone.
-      if (!url.includes("/ceyo-assets-sw.js") && !/push/.test(url)) {
+      // Only touch our app SW paths; leave megsy-push-sw.js alone.
+      if (/\/sw\.js(\?|$)/.test(url) || /\/service-worker\.js(\?|$)/.test(url)) {
         try { await r.unregister(); } catch { /* ignore */ }
       }
     }

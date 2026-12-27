@@ -36,11 +36,6 @@ function token(): string {
 }
 
 function optedOut(): boolean {
-  // Data-sharing consumer (client half): Settings > Data sharing off
-  // sets ceyo_data_sharing=off (shell overlay patch 12); that opt-out
-  // wins over cookie consent for Mixpanel/GTM/Clarity alike, since
-  // track()/flush() both funnel through optedOut().
-  try { if (localStorage.getItem("ceyo_data_sharing") === "off") return true; } catch { /* storage optional */ }
   return !hasTrackingConsent();
 }
 
@@ -109,7 +104,13 @@ export function track(event: ObsEvent | string, props?: Record<string, unknown>,
     const ga4 = GA4[String(event)];
     if (ga4) {
       const amount = typeof clean.amount === "number" ? clean.amount : typeof clean.value === "number" ? clean.value : undefined;
-      w.dataLayer?.push({ event: ga4, ...(amount !== undefined ? { value: amount } : {}), ...(clean.currency ? { currency: String(clean.currency).toUpperCase() } : {}), ...(clean.plan ? { items: [{ item_id: String(clean.plan), item_name: `Ceyo ${clean.plan}` }] } : {}), ...(ga4 === "purchase" && (clean.payment_id || clean.order_id || insertId) ? { transaction_id: String(clean.payment_id || clean.order_id || insertId) } : {}), path });
+      // Checkout passes tier, AppSumo passes plan; GA4 items need either.
+      const itemId = clean.tier ? `${clean.tier}-${clean.interval ?? "monthly"}` : clean.plan ? String(clean.plan) : undefined;
+      // transaction_id is the bare order id (GA4 dedupes purchase on it;
+      // the Mixpanel $insert_id "payment:<orderId>" prefix must not leak
+      // in, or the same order under two spellings counts twice).
+      const rawTx = clean.order_id || clean.payment_id || (insertId?.startsWith("payment:") ? insertId.slice("payment:".length) : undefined);
+      w.dataLayer?.push({ event: ga4, ...(amount !== undefined ? { value: amount } : {}), ...(clean.currency ? { currency: String(clean.currency).toUpperCase() } : {}), ...(itemId ? { items: [{ item_id: itemId, item_name: `Ceyo ${clean.tier ?? clean.plan}` }] } : {}), ...((ga4 === "purchase" || ga4 === "appsumo_redeem") && rawTx ? { transaction_id: String(rawTx) } : {}), path });
     }
     // Clarity custom tag so heatmaps/recordings can be filtered by funnel step.
     try {

@@ -14,9 +14,8 @@ const FALLBACK_PUBLISHABLE_KEY =
 
 // Lovable reserves SUPABASE_* secret names, so CEYO_* aliases are accepted
 // everywhere server-side (CEYO_SUPABASE_URL / CEYO_SERVICE_ROLE_KEY).
-// Pinned: a wrong-project env var on one deployment broke live auth
-// (Dec 27). Only the Ceyo project is ever used server-side.
-export const SUPABASE_URL: string = FALLBACK_URL;
+export const SUPABASE_URL: string =
+  process.env.SUPABASE_URL || process.env.CEYO_SUPABASE_URL || FALLBACK_URL;
 
 export const SUPABASE_PUBLISHABLE_KEY: string = FALLBACK_PUBLISHABLE_KEY;
 

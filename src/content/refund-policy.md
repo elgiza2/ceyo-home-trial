@@ -2,7 +2,7 @@
 
 _Last updated: December 24, 2026_
 
-This page explains refunds for paid Ceyo plans bought from **Megsy LLC** ("Megsy", "we"). It is the refund section of our [Subscription Terms](/subscription-terms) in one place; if anything here differs from the terms shown when you paid, the terms shown when you paid and the mandatory consumer law that applies to you govern.
+This page explains refunds for paid Ceyo plans and credits bought from **Megsy LLC** ("Megsy", "we"). It is the refund section of our [Subscription Terms](/subscription-terms) in one place; if anything here differs from the terms shown when you paid, the terms shown when you paid and the mandatory consumer law that applies to you govern.
 
 ## Refunds — in plain words
 - There is **no automatic refund and no in-app refund button**. Refund requests are reviewed manually by email — sending a request does not guarantee a refund, and we do not promise a decision or payment timeline on this page.

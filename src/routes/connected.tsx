@@ -42,9 +42,6 @@ function Connected() {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     try { window.opener?.postMessage({ type: "ceyo-connected", app: q.get("app"), ok: !bad }, window.location.origin); } catch { /* opener gone */ }
     const timer = window.setTimeout(() => {
-      let sameTab = false;
-      try { sameTab = sessionStorage.getItem("ceyo-connect-same-tab") === "1"; sessionStorage.removeItem("ceyo-connect-same-tab"); } catch { /* private mode */ }
-      if (sameTab) { window.location.assign("/settings/apps"); return; }
       if (window.opener) { window.close(); return; }
       if (/android/i.test(navigator.userAgent)) {
         // intent:// with explicit package forces the return into the Ceyo

@@ -12,9 +12,8 @@ const refVisitScript = (code: string) => `<script>(function(){try{if(sessionStor
 
 /** Full HTML response for a public marketing page, rendered on the server so search engines read it.
  *  `root` serves the site's home "/" itself (canonical "/"), not a /<lang> copy.
- *  `canonicalPath` overrides the canonical/hreflang-self path (English
- *  lives at "/" and "/pricing"; /en and /en/pricing 301-redirect there,
- *  so hreflang "en" points at "/" or "/pricing", never /en*). */
+ *  `canonicalPath` overrides the canonical/hreflang-self path (English pricing
+ *  lives at /pricing, so /pricing canonicalises to itself, not /en/pricing). */
 export function landingResponse(request: Request, opts: { lang: LandingLang; mode?: "home" | "pricing"; countryCode?: string; root?: boolean; canonicalPath?: string }): Response {
   const url = new URL(request.url);
   // Behind the Cloudflare proxy the origin host is the deployment alias and
@@ -33,9 +32,8 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   const country = opts.countryCode ? COUNTRIES.find((c) => c.code === opts.countryCode) : undefined;
   const suffix = country ? `/${country.code}` : opts.mode === "pricing" ? "/pricing" : "";
   const path = opts.canonicalPath ?? (opts.root ? "/" : `/${opts.lang}${suffix}`);
-  const countryPath = country ? `/countries/${COUNTRY_PAGES.find((c) => c.code === country.code)?.slug ?? country.code}` : null;
-  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: opts.canonicalPath && l === opts.lang ? opts.canonicalPath : l === "en" ? (countryPath ?? (suffix === "/pricing" ? "/pricing" : "/")) : `/${l}${suffix}` }));
-  alternates.push({ hreflang: "x-default", path: opts.canonicalPath ?? countryPath ?? (suffix === "/pricing" ? "/pricing" : "/") });
+  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: opts.canonicalPath && l === opts.lang ? opts.canonicalPath : `/${l}${suffix}` }));
+  alternates.push({ hreflang: "x-default", path: opts.canonicalPath ?? (opts.root || !suffix ? "/" : `/en${suffix}`) });
   const o: LandingOptions = {
     lang: opts.lang, mode: opts.mode, country,
     appLink: (p) => {
@@ -52,23 +50,12 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   // the parameters ride the app links until they choose in the web app.
   html = withMarketingTags(html.replace("</body>", `${attributionCaptureScript()}</body>`));
   if (visitCode) html = html.replace("</body>", `${refVisitScript(visitCode)}</body>`);
-  // Per-visitor HTML (attribution/ref baked into app links) must never be
-  // shared-cached: a public cache served the first visitor's links (and
-  // dropped everyone else's UTM/fbclid) — Dec 26, 2026 hourly check.
-  const perVisitor = !!(attributionQs || visitCode);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": perVisitor ? "private, no-store" : "public, max-age=300" } });
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300" } });
 }
 
-/** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404.
- *  English pricing lives at /pricing, so /en/pricing 301-redirects there. */
+/** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404. */
 export function localePageResponse(request: Request, lang: LandingLang, segment: string): Response {
-  if (segment === "pricing") {
-    if (lang === "en") {
-      const url = new URL(request.url);
-      return Response.redirect(`https://ceyo.si/pricing${url.search}`, 301);
-    }
-    return landingResponse(request, { lang, mode: "pricing" });
-  }
+  if (segment === "pricing") return landingResponse(request, { lang, mode: "pricing" });
   const page = COUNTRY_PAGES.find((c) => c.code === segment.toLowerCase());
   if (!page) return new Response("Not found", { status: 404 });
   const url = new URL(request.url);

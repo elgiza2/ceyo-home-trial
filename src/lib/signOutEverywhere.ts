@@ -27,8 +27,6 @@ const ACCOUNT_KEY_PREFIXES = [
 ];
 const ACCOUNT_KEYS = new Set([
   "megsy_last_user_id",
-  // Preview-shell local work (drafts/threads/pins) for the signed-out account.
-  "ceyoPreviewV20",
   "ceyo-native-google",
   "ceyo_anon_id",
   // A stored referral code would otherwise be attributed to the next

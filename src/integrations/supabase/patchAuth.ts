@@ -31,20 +31,15 @@ export function patchSupabaseAuth() {
   const origGetUser = auth.getUser.bind(auth);
   const origGetSession = auth.getSession.bind(auth);
 
-  // A failed read is NOT "signed out": returning error:null made every
-  // caller (authStore restore, PreviewShell requireUser) treat a network
-  // blip as a dead session and bounce a signed-in user to signup.
-  // Surface the real error so callers can tell failure from sign-out.
-  const asError = (err: unknown) => (err instanceof Error ? err : new Error(String(err)));
   auth.getUser = ((...args: unknown[]) =>
-    withRetry(() => origGetUser(...args)).catch((err) => ({
+    withRetry(() => origGetUser(...args)).catch(() => ({
       data: { user: null },
-      error: asError(err),
+      error: null,
     }))) as typeof auth.getUser;
 
   auth.getSession = ((...args: unknown[]) =>
-    withRetry(() => origGetSession(...args)).catch((err) => ({
+    withRetry(() => origGetSession(...args)).catch(() => ({
       data: { session: null },
-      error: asError(err),
+      error: null,
     }))) as typeof auth.getSession;
 }

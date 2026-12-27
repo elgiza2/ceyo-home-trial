@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { BootFailed } from "@/components/common/BootFailed";
 import { landingRedirect } from "@/config/domains";
-import { bootStyle } from "@/lib/bootTheme";
 import { captureGroupInvite } from "@/lib/people/inviteState";
 
 /**
@@ -41,11 +40,6 @@ if (landingTo) window.location.replace(landingTo);
 const isClient = typeof window !== "undefined" && !landingTo;
 if (isClient) captureGroupInvite();
 const bootPromise = isClient ? loadChunk(() => import("@/lib/spaBoot")) : null;
-// Start the approved preview file download now, in parallel with the boot
-// and app chunks, instead of after the shell mounts (it was the last serial
-// wait before first paint). App surfaces only; landing/auth never fetch it.
-if (isClient && /^\/(welcome|settings|chat|index)?(\/|$)/.test(window.location.pathname))
-  void import("@/pages/welcome/previewHtml").then((m) => m.loadPreviewHtml()).catch(() => {});
 const appPromise = isClient ? loadChunk(() => import("@/lib/SpaApp")) : null;
 
 const SpaAppLazy = lazy(async () => {
@@ -66,7 +60,10 @@ const SpaAppLazy = lazy(async () => {
 
 /** `fallback` stays on screen (e.g. a server-rendered page) until the app has loaded. */
 const BootSkeleton = () => (
-  <div role="status" aria-label="Loading Ceyo" style={bootStyle()}>Ceyo</div>
+  <div role="status" aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "grid", placeContent: "center", gap: 16, background: "#000", color: "#fff", fontFamily: "system-ui,sans-serif", textAlign: "center" }}>
+    <div style={{ fontSize: 28, fontWeight: 700 }}>Ceyo</div>
+    <div style={{ opacity: 0.7 }}>One moment…</div>
+  </div>
 );
 
 export function SpaMount({ fallback = <BootSkeleton /> }: { fallback?: ReactNode } = {}) {

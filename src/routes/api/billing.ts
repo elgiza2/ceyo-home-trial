@@ -41,17 +41,32 @@ async function persistOrderAttribution(orderId: string, raw: unknown) {
   } catch { /* attribution must never break payment */ }
 }
 
-function countryOf(request: Request) {
+function countryOf(request: Request): string | null {
   // Pricing country must come from a header the platform overwrites, never
   // from the client: cf-ipcountry is only trustworthy on our Cloudflare zone
   // (a direct *.vercel.app hit can spoof it and buy Egypt pricing), and the
-  // browser timezone is client-chosen, so it no longer decides price.
+  // browser timezone is client-chosen, so it never decides price.
+  // Fail closed (v2, Dec 24): a missing/unknown header used to fall back
+  // silently to "US", so an Egyptian buyer was quoted and charged the
+  // FX-converted price (Plus EGP 1,078) instead of fixed EGP 350. Unknown
+  // country is now null and web quote/checkout answer 503 asking to
+  // confirm the country — no price is sold on a guessed country.
   const host = new URL(request.url).hostname.toLowerCase();
   const onCloudflareZone = host === "ceyo.si" || host.endsWith(".ceyo.si");
   const h = (onCloudflareZone ? request.headers.get("cf-ipcountry") : null)
     || request.headers.get("x-vercel-ip-country") || "";
   if (/^[A-Z]{2}$/.test(h) && h !== "XX") return h;
-  return "US";
+  return null;
+}
+
+/** 503 with a country-confirmation message; never a guessed-country price. */
+class CountryUnconfirmed extends Error {
+  constructor() { super("We couldn't confirm your country, so checkout is paused. Please check your connection and try again."); }
+}
+function requireCountry(request: Request): string {
+  const country = countryOf(request);
+  if (!country) throw new CountryUnconfirmed();
+  return country;
 }
 
 /** Signed-in billing: Kashier Direct API (Egypt card/Vodafone Cash in fixed EGP;
@@ -77,12 +92,15 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, egyptPriceOf, egyptIntroStepEgp, introStepUsd, introLadderPriceUsd, introStepDiscountPercent, introLadderUsd } = await import("@/lib/payments/plans");
-          const country = countryOf(request);
+          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, discountPercentForPrices, INTRO_LADDER_USD } = await import("@/lib/payments/plans");
+          // Google Play quotes are display-only approximations (Play sets
+          // and charges its own price, never Kashier FX), so they keep a
+          // US display default; every web quote fails closed without a
+          // confirmed country (egypt-v2, kept in the Dec 24 merge).
+          const country = i.platform === "google_play" ? countryOf(request) ?? "US" : requireCountry(request);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
-          // Per-tier intro ladder (Plus $1/$2/$6, Pro $5/$10/$18,
-          // Ultra $10/$20/$36) for the first three paid monthly
+          // Intro ladder $1/$2/$6 for the first three paid monthly
           // months (web/Kashier only; Play has its own offer,
           // gifts/yearly never). The current step is verified in the
           // database and fails closed until the ladder SQL is applied —
@@ -90,14 +108,16 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const step = !i.gift && provider === "kashier" && i.platform !== "google_play"
             ? await k.subscriptionIntroStep(auth.userId, i.interval) : 0;
           const introStep = step === 0 ? null : step;
-          const introUsd = introStepUsd(i.tier, introStep);
+          const introUsd = introStepUsd(introStep);
           const introEligible = introStep !== null;
-          const discountPercent = introStepDiscountPercent(i.tier, fullUsd, introStep);
-          const usd = introLadderPriceUsd(i.tier, fullUsd, introStep);
+          const usd = introLadderPriceUsd(fullUsd, introStep);
           const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
           const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const egyptIntro = country === "EG" ? egyptIntroStepEgp(i.tier, introStep) : null;
-          const local = { amount: provider === "kashier" ? (egyptIntro ?? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount)) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          const local = { amount: provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          // Badge percent from the actual charged pair in one currency:
+          // Egypt step ~EGP 54 vs fixed EGP 350 is -85%, not the USD
+          // ladder's -95% ($1 vs $20).
+          const discountPercent = introStep ? discountPercentForPrices(fullAmount, local.amount) : 0;
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
           // Egypt-only in both cases.
@@ -105,10 +125,10 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // introStep/introUsd/ladderUsd are the ladder contract;
           // introEligible + firstMonthUsd (= current step price) stay
           // for copy/UI files not yet migrated.
-          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...introLadderUsd(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...INTRO_LADDER_USD], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
-          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, countryOf(request));
+          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, requireCountry(request));
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -116,7 +136,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // Vodafone Cash is an Egyptian wallet: the quote never offers it
           // outside Egypt, and the server must not accept it there either
           // (a direct API call bypassed the UI and sent an R2P abroad).
-          const country = countryOf(request);
+          const country = requireCountry(request);
           if (country !== "EG") throw new Error("Vodafone Cash is available in Egypt only. Please pay by card.");
           const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country);
           await persistOrderAttribution(order.orderId, i.attribution);
@@ -149,9 +169,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
         }
         case "start_trial": {
           // Cancelled Dec 23, 2026 — always reject, on every platform,
-          // without touching any RPC. The per-tier intro ladder
+          // without touching any RPC. The intro ladder ($1/$2/$6)
           // replaces the trial.
-          throw new Error("The free trial is no longer available. Your first three paid months are discounted by plan: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36, then the regular price.");
+          throw new Error("The free trial is no longer available. Your first three paid months are $1, $2 and $6.");
         }
         case "cancel_trial": {
           if (i.platform !== "web") throw new Error("The free trial is available on the web");
@@ -199,7 +219,11 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       }
     } catch (e) {
       const off = e instanceof k.PaymentsUnavailable;
-      return Response.json({ error: off ? "Payments are not available right now" : (e as Error).message.slice(0, 200) }, { status: off ? 503 : 400, headers: { "cache-control": "no-store" } });
+      const unconfirmed = e instanceof CountryUnconfirmed;
+      return Response.json(
+        { error: unconfirmed ? (e as Error).message : off ? "Payments are not available right now" : (e as Error).message.slice(0, 200) },
+        { status: off || unconfirmed ? 503 : 400, headers: { "cache-control": "no-store" } },
+      );
     }
   },
 } } });

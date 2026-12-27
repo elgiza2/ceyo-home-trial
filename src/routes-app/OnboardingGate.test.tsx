@@ -1,20 +1,32 @@
-import { describe, expect, it } from "vitest";
-import { needsPostSignupOnboarding } from "./OnboardingGate";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
-const now = Date.parse("2026-12-26T00:00:00Z");
-describe("post-signup slide: new accounts only", () => {
-  it("new incomplete account sees it", () => {
-    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-12-26T00:00:00Z", botCount: 0, now })).toBe(true);
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), profile: vi.fn() }));
+vi.mock("@/lib/authStore", () => ({ getAuthState: () => ({ userId: null }), subscribeAuthState: () => () => {} }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {
+  auth: { getSession: mocks.getUser },
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }) }),
+} }));
+import { OnboardingGate } from "./OnboardingGate";
+
+describe("account loading recovery", () => {
+  afterEach(() => { cleanup(); vi.resetAllMocks(); });
+  it("does not navigate to setup on a profile-read failure and can retry", async () => {
+    mocks.getUser.mockResolvedValue({ data: { session: { user: { id: "test-user" } } }, error: null });
+    mocks.profile.mockResolvedValueOnce({ data: null, error: new Error("Unavailable") })
+      .mockResolvedValueOnce({ data: { onboarding_completed: true, username: "tester" }, error: null });
+    render(<MemoryRouter initialEntries={["/"]}><OnboardingGate><div>Workspace loaded</div></OnboardingGate></MemoryRouter>);
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Workspace loaded")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "جرّب تاني" }));
+    await screen.findByText("Workspace loaded");
+    expect(mocks.profile).toHaveBeenCalledTimes(2);
   });
-  it("old account never sees it", () => {
-    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-01-01T00:00:00Z", botCount: 0, now })).toBe(false);
-    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-12-26T00:00:00Z", botCount: 2, now })).toBe(false);
-  });
-  it("missing creation date never traps an account in slide 2", () => {
-    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: null, botCount: 0, now })).toBe(false);
-    expect(needsPostSignupOnboarding({ onboardingCompleted: false, accountCreatedAt: "2026-12-01T00:00:00Z", botCount: 0, now })).toBe(false);
-  });
-  it("completed account never sees it", () => {
-    expect(needsPostSignupOnboarding({ onboardingCompleted: true, accountCreatedAt: "2026-12-26T00:00:00Z", botCount: 0, now })).toBe(false);
+  it("handles an auth rejection without leaving a blank view", async () => {
+    mocks.getUser.mockRejectedValue(new Error("Network unavailable"));
+    render(<MemoryRouter><OnboardingGate><div>Workspace loaded</div></OnboardingGate></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(mocks.profile).not.toHaveBeenCalled();
   });
 });

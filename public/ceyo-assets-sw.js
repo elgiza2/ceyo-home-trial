@@ -2,7 +2,7 @@
    responses or private data: navigations are network-first (with navigation
    preload so HTML starts downloading before this worker boots) and only fall
    back to the precached public offline page when the network fails. */
-const CACHE = "ceyo-public-assets-v4-superset3";
+const CACHE = "ceyo-public-assets-v2";
 const SHELL = ["/offline.html", "/site.webmanifest", "/app-icon-192.png", "/app-icon-512.png", "/favicon.png"];
 const LIMIT = 160;
 function cacheable(request) {
@@ -17,7 +17,7 @@ self.addEventListener("install", event => event.waitUntil((async () => {
 })()));
 self.addEventListener("activate", event => event.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter(key => key.startsWith("ceyo-") && key !== CACHE).map(key => caches.delete(key)));
+  await Promise.all(keys.filter(key => key.startsWith("ceyo-public-assets-") && key !== CACHE).map(key => caches.delete(key)));
   if (self.registration.navigationPreload) {
     try { await self.registration.navigationPreload.enable(); } catch { /* unsupported */ }
   }

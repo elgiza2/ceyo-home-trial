@@ -15,12 +15,11 @@ import { registerRoute } from "@/lib/routePrefetch";
 
 // -- Top-level app routes --------------------------------------------------
 registerRoute(/^\/auth(\/|$)/, () => import("@/pages/auth/AuthPage"));
-registerRoute(/^\/chat(\/|$)/, () => import("@/pages/preview-shell/PreviewShellPage"));
-registerRoute(/^\/(index)?$/, () => import("@/pages/preview-shell/PreviewShellPage"));
+registerRoute(/^\/chat(\/|$)/, () => import("@/pages/agent/AgentHubPage"));
+registerRoute(/^\/(index)?$/, () => import("@/pages/agent/AgentHubPage"));
 
 // -- Settings --------------------------------------------------------------
-registerRoute(/^\/settings\/apps(\/|$)/, () => import("@/pages/preview-shell/PreviewShellPage"));
-registerRoute(/^\/settings\/plans(\/|$)/, () => import("@/pages/ceyo/PlansPage"));
-registerRoute(/^\/settings(?!\/apps)(\/|$)/, () => import("@/pages/preview-shell/PreviewShellPage"));
+registerRoute(/^\/settings\/apps(\/|$)/, () => import("@/pages/ceyo/CeyoAppsSettings"));
+registerRoute(/^\/settings(?!\/apps)(\/|$)/, () => import("@/pages/ceyo/CeyoSettings"));
 // Warm only actual next-hop destinations through nextHop.ts, never all screens at boot.
 export {};

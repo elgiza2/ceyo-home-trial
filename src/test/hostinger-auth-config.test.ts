@@ -25,14 +25,10 @@ describe("Ceyo Hostinger Auth configuration", () => {
     expect(config.smtp_user).toBe("support@ceyo.si");
     expect(() => buildHostingerAuthConfig({ ...settings, HOSTINGER_SMTP_FROM: "other@example.com" })).toThrow();
   });
-  it("raises the email cap and ships code templates (OTP arrival)", () => {
-    const config = buildHostingerAuthConfig(settings);
-    // Management-API SMTP alone leaves the 2/hour project-wide cap.
-    expect(config.rate_limit_email_sent).toBeGreaterThanOrEqual(30);
-    expect(config.external_email_enabled).toBe(true);
-    expect(config.hook_send_email_enabled).toBe(false);
-    expect(config.mailer_templates_magic_link_content).toContain("{{ .Token }}");
-    expect(config.mailer_templates_confirmation_content).toContain("{{ .Token }}");
+  it("does not disable verification or change sending limits", () => {
+    expect(Object.keys(buildHostingerAuthConfig(settings)).sort()).toEqual([
+      "smtp_admin_email", "smtp_host", "smtp_pass", "smtp_port", "smtp_sender_name", "smtp_user",
+    ]);
   });
   it("requires management authorization without contacting the provider", async () => {
     const request = vi.fn();

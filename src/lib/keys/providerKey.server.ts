@@ -46,23 +46,7 @@ function adminDb() {
 // Hot-path cache: the pool was re-queried (and last_used_at rewritten and
 // awaited) on every model step. Rows are cached 10s per provider and
 // invalidated the moment a key fails; last_used_at is throttled + unawaited.
-type PoolRow = { id: string; provider?: string; api_key: string; api_key_ciphertext?: string | null; cooldown_until: string | null; failure_count?: number | null; last_used_at?: string | null };
-
-/** Dual-read (Dec 26 vault pack): prefer AES-256-GCM ciphertext once the
- *  vault SQL + backfill land; legacy plaintext only while migration is in
- *  flight. Undecryptable ciphertext yields no key for that row (never a
- *  silent plaintext fallback). Resolved rows keep the plaintext in memory
- *  only, exactly as the pool cache already did. */
-async function resolvePoolRows<T extends { id: string; provider?: string; api_key?: string | null; api_key_ciphertext?: string | null }>(rows: T[], provider: string): Promise<Array<T & { api_key: string }>> {
-  if (!rows.some((r) => r.api_key_ciphertext)) return rows as Array<T & { api_key: string }>;
-  const { resolveProviderKey } = await import("./providerKeyCrypto.server");
-  const out: Array<T & { api_key: string }> = [];
-  for (const r of rows) {
-    const key = await resolveProviderKey({ id: r.id, provider: r.provider || provider, api_key: r.api_key, api_key_ciphertext: r.api_key_ciphertext });
-    if (key) out.push({ ...r, api_key: key });
-  }
-  return out;
-}
+type PoolRow = { id: string; api_key: string; cooldown_until: string | null; failure_count?: number | null; last_used_at?: string | null };
 const poolCache = new Map<KeyProvider, { at: number; rows: PoolRow[] }>();
 const lastUsedWritten = new Map<string, number>();
 export function invalidateProviderKeyCache(provider?: KeyProvider) {
@@ -92,27 +76,16 @@ export async function providerKey(
   }
   const db = adminDb();
   if (db) {
-    let { data, error } = await db
+    const { data, error } = await db
       .from("provider_api_keys")
-      .select("id,provider,api_key,api_key_ciphertext")
+      .select("api_key")
       .eq("provider", provider)
       .eq("status", "active")
       .order("last_used_at", { ascending: true, nullsFirst: true })
       .limit(10);
-    if (error && /api_key_ciphertext/.test(String(error.message || ""))) {
-      // Vault SQL not applied yet: legacy plaintext column set.
-      ({ data, error } = await db
-        .from("provider_api_keys")
-        .select("id,provider,api_key")
-        .eq("provider", provider)
-        .eq("status", "active")
-        .order("last_used_at", { ascending: true, nullsFirst: true })
-        .limit(10) as typeof data extends never ? never : any);
-    }
     if (!error) {
       const excluded = new Set(exclude.map((key) => key.trim()));
-      const resolved = await resolvePoolRows((data ?? []) as any[], provider);
-      const row = resolved.find(
+      const row = (data ?? []).find(
         (candidate) =>
           typeof candidate.api_key === "string" &&
           candidate.api_key.trim() &&
@@ -137,20 +110,16 @@ export async function getProviderKeyChoice(provider: KeyProvider, exclude: strin
     const cached = poolCache.get(provider);
     let data: PoolRow[] | null = cached && Date.now() - cached.at < 10_000 ? cached.rows : null;
     if (!data) {
-      const poolQuery = (cols: string) => db
+      const res = await db
         .from("provider_api_keys")
-        .select(cols)
+        .select("id,api_key,cooldown_until,failure_count,last_used_at")
         .eq("provider", provider)
         .eq("status", "active")
         .order("last_used_at", { ascending: true, nullsFirst: true })
         // Wide window: filtering cooldown/excluded after a limit(10) hid every
         // ready key beyond the first ten least-recently-used rows.
         .limit(100);
-      let res: any = await poolQuery("id,provider,api_key,api_key_ciphertext,cooldown_until,failure_count,last_used_at");
-      if (res.error && /api_key_ciphertext/.test(String(res.error.message || ""))) {
-        res = await poolQuery("id,provider,api_key,cooldown_until,failure_count,last_used_at");
-      }
-      data = await resolvePoolRows((res.data ?? []) as PoolRow[], provider);
+      data = (res.data ?? []) as PoolRow[];
       if (!res.error) poolCache.set(provider, { at: Date.now(), rows: data });
     }
     const excluded = new Set(exclude.map((k) => k.trim()));
@@ -204,13 +173,8 @@ export async function getProviderKeyById(provider: KeyProvider, id: string): Pro
     : (process.env[ENV[provider]] || "").split(",").map((k) => k.trim()).filter(Boolean)[0] || null;
   const db = adminDb();
   if (!db) return null;
-  let { data, error } = await db.from("provider_api_keys").select("id,provider,api_key,api_key_ciphertext").eq("id", id).eq("provider", provider).eq("status", "active").maybeSingle();
-  if (error && /api_key_ciphertext/.test(String(error.message || ""))) {
-    ({ data, error } = await db.from("provider_api_keys").select("id,provider,api_key").eq("id", id).eq("provider", provider).eq("status", "active").maybeSingle() as any);
-  }
-  if (!data) return null;
-  const [resolved] = await resolvePoolRows([data as any], provider);
-  return typeof resolved?.api_key === "string" ? resolved.api_key.trim() || null : null;
+  const { data } = await db.from("provider_api_keys").select("api_key").eq("id", id).eq("provider", provider).eq("status", "active").maybeSingle();
+  return typeof data?.api_key === "string" ? data.api_key.trim() || null : null;
 }
 
 /** Circuit breaker: 401/403/402 long cooldown (auth/billing cannot heal by

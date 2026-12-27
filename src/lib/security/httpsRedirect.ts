@@ -35,12 +35,3 @@ export function httpsCanonicalUrl(request: Request): string | null {
   if (proto !== "http" && !apex) return null;
   return `https://${apex ?? host}${url.pathname}${url.search}`;
 }
-
-
-export function httpsRedirect(request: Request): Response | null {
-  const target = httpsCanonicalUrl(request);
-  return target ? Response.redirect(target, 308) : null;
-}
-
-export const SECURITY_CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://telegram.org https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'; upgrade-insecure-requests";

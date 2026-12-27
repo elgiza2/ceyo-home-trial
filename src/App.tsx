@@ -15,6 +15,7 @@ import TranslationWrapper from "@/components/common/TranslationWrapper";
 import { PromoBannerProvider } from "@/components/promo/PromoBannerContext";
 import { ZoneProvider } from "@/contexts/ZoneContext";
 import { ConfirmProvider } from "@/components/common/ConfirmDialog";
+import { DynamicNotifications } from "@/components/notifications/DynamicNotifications";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeAuthEvents } from "@/lib/authStore";
 import { clearAllSnapshots } from "@/lib/pageSnapshot";
@@ -35,6 +36,7 @@ import { isChunkLoadError, recoverFromChunkLoadError } from "@/lib/chunkRecovery
 import { reportError } from "@/lib/errors";
 import { loadTikTokPixel, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
 import { trackMetaEvent } from "@/lib/analytics/metaPixel";
+import { readAttribution, readMetaBrowserIds } from "@/lib/analytics/attribution";
 import { trackOnce } from "@/lib/observability/client";
 import { OBS_EVENTS } from "@/lib/observability/events";
 
@@ -206,7 +208,7 @@ const clearUserCaches = () => {
     const key = localStorage.key(i);
     // Everything account-bound goes: people-thread messages, profile
     // (contains email), active-account snapshot, hub cache, bot prefs.
-    if (key && ["megsy_cache_", "megsy_conv_cache_", "megsy_sidebar_conv_", "ceyo_pp_cache_v1:", "ceyo_my_profile", "megsy:active-account", "megsy_agent_hub", "ceyo_primary_bot", "ceyo_bot_notify:", "ceyo_notified_v1", "ceyoPreviewV20"].some(prefix => key.startsWith(prefix))) keysToRemove.push(key);
+    if (key && ["megsy_cache_", "megsy_conv_cache_", "megsy_sidebar_conv_", "ceyo_pp_cache_v1:", "ceyo_my_profile", "megsy:active-account", "megsy_agent_hub", "ceyo_primary_bot", "ceyo_bot_notify:", "ceyo_notified_v1"].some(prefix => key.startsWith(prefix))) keysToRemove.push(key);
   }
   keysToRemove.forEach((k) => localStorage.removeItem(k));
 };
@@ -240,11 +242,28 @@ const useAuthSession = () => {
             contentName: "Account created",
             once: true,
           });
-          trackMetaEvent("CompleteRegistration", { dedupeKey: userId, contentName: "Account created", once: true });
+          // eventId matches the server CAPI copy (signup-<userId>) so
+          // Meta deduplicates browser+server; without it both counted.
+          trackMetaEvent("CompleteRegistration", { eventId: `signup-${userId}`, dedupeKey: userId, contentName: "Account created", once: true });
           trackOnce(OBS_EVENTS.signupCompleted, userId);
         }
       }
 
+
+      if (userId && event === "SIGNED_IN" && session?.access_token) {
+        try {
+          const meta = readMetaBrowserIds();
+          const guard = `ceyo_attribution_recorded:${userId}`;
+          if (meta.consent && sessionStorage.getItem(guard) !== "1") {
+            sessionStorage.setItem(guard, "1");
+            void fetch("/api/billing", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ action: "record_attribution", attribution: readAttribution() ?? undefined, meta }),
+            }).catch(() => undefined);
+          }
+        } catch { /* attribution must never break sign-in */ }
+      }
 
       setCurrentUserId(userId);
     });
@@ -283,7 +302,7 @@ const App = () => {
               <ZoneProvider>
                 <PromoBannerProvider>
                   <ConfirmProvider>
-                    <>
+                    <DynamicNotifications>
                     <ScrollToTop />
                     <ErrorBoundary silent><PageViewTracker /></ErrorBoundary>
                     <ErrorBoundary silent><ReminderWatcher /></ErrorBoundary>
@@ -314,7 +333,7 @@ const App = () => {
                       </SettingsShell>
                       </DesktopAppShell>
                     </Suspense>
-                    </>
+                    </DynamicNotifications>
                   </ConfirmProvider>
                 </PromoBannerProvider>
               </ZoneProvider>

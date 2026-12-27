@@ -12,23 +12,14 @@ import { landingRedirect } from "@/config/domains";
 }
 // Register route prefetch loaders (hover/focus/touch intent prefetching).
 import "@/lib/routePrefetch.registry";
-// First visit ever → show the first-open onboarding instead of the chat.
-// Key bumped to v3 with the approved 2026-12-25 first-open design so
-// signed-out visitors who saw the old tour see the new screen once. The
-// route (src/routes/welcome.tsx) marks v3 seen when the visitor continues
-// to signup, so abandoning the screen re-shows it next visit, like the
-// old tour. Runs before the router mounts so no chat frame paints first.
+// First visit ever → show the onboarding showcase instead of the chat.
+// Runs before the router mounts so no chat frame is ever painted first.
 const __hasSession = () => {
   try {
-    // OAuth/magic-link return: tokens land in the hash (or ?code=) before
-    // Supabase exchanges them and before any cached hint exists. Rewriting
-    // to /welcome here dropped the hash on the seen-guest signup redirect.
-    if (/access_token=|refresh_token=/.test(window.location.hash)) return true;
-    if (new URLSearchParams(window.location.search).has("code")) return true;
     if (localStorage.getItem("megsy_last_user_id")) return true;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && /^sb-.*-auth-token(\.\d+)?$/.test(k) && localStorage.getItem(k)) {
+      if (k && k.startsWith("sb-") && k.endsWith("-auth-token") && localStorage.getItem(k)) {
         return true;
       }
     }
@@ -42,13 +33,13 @@ const __firstVisitWelcome = (() => {
     if (typeof window === "undefined") return false;
     const p = window.location.pathname.replace(/\/+$/, "") || "/";
     if (p !== "/" && p !== "/index" && p !== "/chat") return false;
-    if (localStorage.getItem("megsy_seen_welcome_v3")) return false;
+    if (localStorage.getItem("megsy_seen_welcome_v2")) return false;
     // Signed-in users never see the first-run showcase, even on a new browser.
     if (__hasSession()) {
-      localStorage.setItem("megsy_seen_welcome_v3", "1");
+      localStorage.setItem("megsy_seen_welcome_v2", "1");
       return false;
     }
-    window.history.replaceState(window.history.state, "", "/welcome" + window.location.search + window.location.hash);
+    window.history.replaceState(window.history.state, "", "/welcome");
     return true;
   } catch {
     return false;
