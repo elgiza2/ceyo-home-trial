@@ -327,6 +327,13 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
     else b.removeAttribute('aria-disabled')});
   doc.querySelectorAll('button.createBtn[disabled],button.ngDone[disabled]').forEach(function(b){
     b.disabled=false;b.setAttribute('aria-disabled','true')});
+  // Programmatic/autofill name entry sets .value without firing the
+  // design file's oninput, so Create stayed disabled-looking until a
+  // retype. Sync button + createState from the field's real value.
+  try{var __ni=doc.querySelector('#botName');var __cb2=doc.querySelector('.createBtn');
+    if(__ni&&__cb2&&!__cb2.dataset.ceyoBusy){var __ready=String(__ni.value||'').trim().length>=1;
+      if(__ready){__cb2.disabled=false;__cb2.removeAttribute('aria-disabled');__cb2.classList.add('ready');
+        if(ev('createState.name')!==__ni.value)ev('createState.name='+JSON.stringify(__ni.value))}}}catch(e){}
   doc.querySelectorAll('button.blackBtn[disabled]').forEach(function(b){
     if(/Request payout/.test(b.textContent||'')){b.disabled=false;b.setAttribute('aria-disabled','true')}});
   try{var __pct=ev('S.usagePct')||0;if(__pct<80||app.__usageUnavailable)doc.querySelectorAll('.usagePinned').forEach(function(el){el.style.display='none'})}catch(e){}
@@ -822,12 +829,18 @@ function wire(){
     if(String(draft.name||'').trim()&&!botNameOk(draft.name)){ev('toast("Group name must be 3 words or fewer")');return}
     post({action:'createGroup',name:String(draft.name||'').trim(),memberIds:members});
   };
-  app.submitBot=function(editId){if(app.__submitBusy)return;app.__submitBusy=1;setTimeout(function(){app.__submitBusy=0},4000);
+  app.__submitDone=function(){app.__submitBusy=0;if(app.__submitTimer)clearTimeout(app.__submitTimer);var b=app.document.querySelector('.createBtn');if(b&&b.dataset.ceyoBusy){b.disabled=false;delete b.dataset.ceyoBusy;b.textContent=b.dataset.ceyoLabel||'Create'}};
+  app.submitBot=function(editId){if(app.__submitBusy)return;app.__submitBusy=1;
+    // Busy until the parent confirms (botCreated/botSaved/botSubmitFailed),
+    // not a fixed 4s: create+reload can outlast 4s and a second tap then
+    // created a duplicate Bot. 30s is only a stuck-state release.
+    app.__submitTimer=setTimeout(function(){app.__submitDone()},30000);
+    var __cb=app.document.querySelector('.createBtn');if(__cb){__cb.dataset.ceyoBusy='1';__cb.dataset.ceyoLabel=__cb.textContent;__cb.disabled=true;__cb.textContent=editId?'Saving\u2026':'Creating\u2026'}
     var ni=app.document.querySelector('#botNameInput,#botName,#editBotName');var pi=app.document.querySelector('#botPersonaInput,.createPersona textarea');
     if(ni)ev('createState.name='+JSON.stringify(ni.value));if(pi)ev('createState.persona='+JSON.stringify(pi.value));
     var cs=ev('createState')||{};
-    if(!String(cs.name||'').trim()){app.__submitBusy=0;ev('toast("Name your Bot first")');return}
-    if(!botNameOk(cs.name)){app.__submitBusy=0;ev('toast("Bot name must be 3 words or fewer")');return}
+    if(!String(cs.name||'').trim()){app.__submitDone();ev('toast("Name your Bot first")');return}
+    if(!botNameOk(cs.name)){app.__submitDone();ev('toast("Bot name must be 3 words or fewer")');return}
     // Stay on the form until the parent confirms the DB write
     // (botCreated opens the new chat; botSaved goes back; errors toast
     // here with the form intact — never fake success).
@@ -1259,6 +1272,9 @@ function wire(){
     e.preventDefault();e.stopPropagation();app.back();
   },true);
   installGuard();
+  // Value-property fills fire neither input nor mutation; poll only
+  // while a create form is on screen so Create enables immediately.
+  setInterval(function(){try{if(app.document.querySelector('.createBtn'))fixDom()}catch(e){}},300);
   app.endVoice=function(id){post({action:'voiceEnd',botId:id});ev('back()')};
   // --- Bot computer: honest screen over the real browser session ---
   // The file's scrComputer flips starting->live on a 1.6s timer and
@@ -1671,8 +1687,15 @@ addEventListener('message',function(e){
   if(m.kind==='toast'&&app)ev('toast('+JSON.stringify(String(m.data||''))+')');
   if(m.kind==='integrations'&&app&&app.__intData)app.__intData(m.data||{});
   if(m.kind==='voices'&&app)app.__realVoices=m.data||[];
-  if(m.kind==='botCreated'&&app&&m.data&&m.data.botId){ev('createState={shape:"circle",color:"#ff309b",name:"",persona:""}');try{app.openBot(m.data.botId)}catch(e){ev('nav("chat",{id:'+JSON.stringify(m.data.botId)+'})')}}
-  if(m.kind==='botSaved'&&app){try{var c2=ev('cur()');if(c2&&(c2.screen==='createBot'||c2.screen==='editBot'))app.back()}catch(e){}}
+  if(m.kind==='botCreated'&&app&&m.data&&m.data.botId){if(app.__submitDone)app.__submitDone();ev('createState={shape:"circle",color:"#ff309b",name:"",persona:""};sheetState=null');
+    // Replace the create form in the stack with the new chat: pushing
+    // chat over createBot left the form overlaying chat and Back
+    // reopened an empty New Bot instead of home.
+    var __cur=null;try{__cur=ev('cur()')}catch(e){}
+    if(__cur&&__cur.screen==='createBot'){try{app.nav('chat',{id:m.data.botId},true);post({action:'openThread',botId:m.data.botId})}catch(e){ev('nav("chat",{id:'+JSON.stringify(m.data.botId)+'},true)')}}
+    else{try{app.openBot(m.data.botId)}catch(e){ev('nav("chat",{id:'+JSON.stringify(m.data.botId)+'})')}}}
+  if(m.kind==='botSaved'&&app){if(app.__submitDone)app.__submitDone();try{var c2=ev('cur()');if(c2&&(c2.screen==='createBot'||c2.screen==='editBot'))app.back()}catch(e){}}
+  if(m.kind==='botSubmitFailed'&&app&&app.__submitDone)app.__submitDone();
   if(m.kind==='phonePerm'&&app&&m.data)ev('S.androidPerms=S.androidPerms||{};S.androidPerms['+JSON.stringify(String(m.data.perm||''))+']='+JSON.stringify(!!m.data.granted)+';render()');
   if(m.kind==='computer'&&app){app.__realComputer=m.data||{status:'unavailable'};ev('if(cur().screen==="computer")render()')}
   if(m.kind==='file'&&app&&m.data){try{var fd=m.data;var content=String(fd.content||'');
@@ -1774,6 +1797,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
   const threadSeq = useRef(new Map<string, number>());
   const navStateRef = useRef<{ depth: number; overlay: string }>({ depth: 1, overlay: "" });
   const approvalsBusyRef = useRef(new Set<string>());
+  const createBotInFlightRef = useRef<Promise<string | null> | null>(null);
   // Router navigation for real pages: location.assign reloaded the
   // shell on return and left stale inner-depth entries behind.
   const navigate = useNavigate();
@@ -2162,13 +2186,23 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             // Same theme on web and app: persist in account prefs too.
             void (async () => { try { const u = await requireUser(); const { preview } = await loadPreviewSettings(u.id); await savePreviewSettings(u.id, { prefs: { ...((preview.prefs as Record<string, unknown>) || {}), theme: String(m.theme || "dark") } }); } catch { /* local theme still applied */ } })(); const t = m.theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m.theme; document.documentElement.setAttribute("data-theme", String(t)); document.documentElement.classList.toggle("dark", t === "dark"); } catch {} break; }
           case "createBot": {
-            if (!isValidBotName(m.name)) { toast(BOT_NAME_TOO_LONG); break; }
-            const { agent } = await agentApi.createAgent({
-              name: String(m.name).trim(), description: String(m.persona || ""), prompt: String(m.persona || ""),
-              color: agentColorForPreviewHex(normalizeBotColor(m.color)) as never, look: { shape: normalizeBotShape(m.shape), hex: normalizeBotColor(m.color) },
-            });
-            await loadData(); toast("Bot created");
-            if (agent?.id) send("botCreated", { botId: agent.id });
+            if (!isValidBotName(m.name)) { toast(BOT_NAME_TOO_LONG); send("botSubmitFailed", {}); break; }
+            // One in-flight creation per shell: a double submit (Enter +
+            // tap, slow create+reload) joins the same creation instead
+            // of inserting a duplicate Bot.
+            if (!createBotInFlightRef.current) {
+              createBotInFlightRef.current = (async () => {
+                const { agent } = await agentApi.createAgent({
+                  name: String(m.name).trim(), description: String(m.persona || ""), prompt: String(m.persona || ""),
+                  color: agentColorForPreviewHex(normalizeBotColor(m.color)) as never, look: { shape: normalizeBotShape(m.shape), hex: normalizeBotColor(m.color) },
+                });
+                await loadData();
+                return agent?.id || null;
+              })().finally(() => { createBotInFlightRef.current = null; });
+            }
+            const createdId = await createBotInFlightRef.current;
+            toast("Bot created");
+            if (createdId) send("botCreated", { botId: createdId }); else send("botSubmitFailed", {});
             break;
           }
           case "editBot": case "editBotFull": {
@@ -2898,6 +2932,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
         // the write failed — resync from server truth.
         if (["routineToggle","coreSkillToggle","notifToggle","dataSharing","usageAlerts","prefsSave","botMenu","toolPermSet"].includes(String(m.action))) void loadData().catch(() => {});
         if (m.action === "send") send("draft", { botId: String(m.botId || ""), text: String(m.text || "") });
+        if (m.action === "createBot" || m.action === "editBot") send("botSubmitFailed", {});
       }
     };
     window.addEventListener("message", onMessage);

@@ -28,6 +28,13 @@ describe("LazyFallback", () => {
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(screen.getByText("Ceyo")).toBeTruthy();
   });
+  it("dark theme never flashes white on direct lazy entry (plans)", () => {
+    localStorage.setItem("megsy_theme", "dark");
+    render(<LazyFallback />);
+    const el = screen.getByRole("status", { name: "Loading" }) as HTMLElement;
+    expect(el.style.background).toBe("rgb(0, 0, 0)");
+    localStorage.removeItem("megsy_theme");
+  });
 });
 
 describe("ProtectedRoute", () => {
