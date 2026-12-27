@@ -53,6 +53,12 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
   if (interval && INTERVALS.has(interval)) out.set("interval", interval);
   const ref = q.get("ref");
   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
+  // Attribution must survive /welcome -> /auth or marketing measurement
+  // dies at the last step. Allowlisted keys, bounded values only.
+  for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid"]) {
+    const v = q.get(k);
+    if (v && /^[\w.\-~%+/=]{1,200}$/.test(v)) out.set(k, v);
+  }
   // Land on the chosen plan after auth instead of dropping it at signup.
   const plans = plansPathFromSearch(q);
   if (plans) out.set("redirect", plans);

@@ -88,3 +88,6 @@
 /* Solid, top-most layer so the home screen never shows through the tour */
 .wt{z-index:2147483000!important;background:#050506!important;opacity:1!important;isolation:isolate}
 .wt-stage,.wt-top{background:transparent}
+
+/* Keep Continue/Get Started tappable above the cookie banner. */
+.wt{padding-bottom:var(--ceyo-cookie-banner-height,0px);box-sizing:border-box}

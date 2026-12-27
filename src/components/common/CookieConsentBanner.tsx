@@ -52,11 +52,24 @@ export default function CookieConsentBanner() {
     const el = bannerRef.current;
     if (!el) return;
     const prev = document.body.style.paddingBottom;
-    const apply = () => { document.body.style.paddingBottom = `${el.offsetHeight + 32}px`; };
+    // Publish the height so full-viewport screens (welcome/auth/landing)
+    // can pad their own bottom CTAs clear; body padding alone cannot move
+    // fixed/100dvh content, which the banner fully covered for guests.
+    const apply = () => {
+      const h = el.offsetHeight + 32;
+      document.body.style.paddingBottom = `${h}px`;
+      document.documentElement.style.setProperty("--ceyo-cookie-banner-height", `${h}px`);
+      document.documentElement.style.scrollPaddingBottom = `${h}px`;
+    };
     apply();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(apply) : null;
     ro?.observe(el);
-    return () => { ro?.disconnect(); document.body.style.paddingBottom = prev; };
+    return () => {
+      ro?.disconnect();
+      document.body.style.paddingBottom = prev;
+      document.documentElement.style.removeProperty("--ceyo-cookie-banner-height");
+      document.documentElement.style.scrollPaddingBottom = "";
+    };
   }, [visible]);
 
   useEffect(() => {
@@ -85,7 +98,7 @@ export default function CookieConsentBanner() {
 
   return (
     <>
-    <style>{".ceyo-cookie-banner :is(a,button):focus-visible{outline:2px solid #f5f5f4;outline-offset:3px}"}</style>
+    <style>{".ceyo-cookie-banner :is(a,button):focus-visible{outline:2px solid #f5f5f4;outline-offset:3px}@media (max-width:640px){.ceyo-cookie-banner{font-size:13px!important;padding:10px 12px!important;gap:8px!important}.ceyo-cookie-banner p{flex:1 1 100%!important}}"}</style>
     <div
       ref={bannerRef}
       role="region" className="ceyo-cookie-banner"

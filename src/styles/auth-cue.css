@@ -8,7 +8,7 @@
   --auth-shadow: none;
   --foreground: 0 0% 98%; --background: 0 0% 0%;
   position: relative; min-height: 100dvh; background: var(--auth-surface); color: var(--auth-ink);
-  display: flex; flex-direction: column; padding: max(28px, env(safe-area-inset-top)) 24px max(38px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; padding: max(28px, env(safe-area-inset-top)) 24px calc(max(38px, env(safe-area-inset-bottom)) + var(--ceyo-cookie-banner-height, 0px));
   font-family: Inter, system-ui, sans-serif; letter-spacing: 0;
 }
 .megsy-auth-brand { flex: 1; min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 94px 0 54px; }

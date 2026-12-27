@@ -83,7 +83,7 @@ const DICT: Record<string, Entry> = {
   emailSub: { en: "Enter your email to sign in or create an account.", "ar-eg": "اكتب إيميلك عشان تدخل أو تعمل حساب." },
   passwordTitle: { en: "Enter your password", "ar-eg": "اكتب كلمة السر" },
   verifyEmailTitle: { en: "Verify your email", "ar-eg": "أكّد الإيميل بتاعك" },
-  otpSubTemplate: { en: "We sent a 6-digit code to {email}", "ar-eg": "بعتنا كود من 6 أرقام على {email}" },
+  otpSubTemplate: { en: "We sent an 8-digit code to {email}", "ar-eg": "بعتنا كود من 8 أرقام على {email}" },
   otp2faSubTemplate: { en: "Enter the code sent to {email}", "ar-eg": "اكتب الكود اللي وصلك على {email}" },
   setPasswordTitle: { en: "Set a password", "ar-eg": "اختار كلمة سر" },
   atLeast8: { en: "At least 8 characters.", "ar-eg": "8 حروف على الأقل." },
@@ -469,7 +469,7 @@ export function translateAuthError(
   if (/captcha/.test(msg)) {
     return t("captchaFailed");
   }
-  if (/token.*expired|otp.*expired|expired.*token|invalid.*token|token.*invalid/.test(msg)) {
+  if (/otp[_\s-]*expired|token.*expired|expired.*token|invalid.*token|token.*invalid|code.*expired|expired.*code/.test(msg)) {
     return t("otpExpired");
   }
   if (/invalid login|invalid credentials|wrong password|incorrect.*password/.test(msg)) {

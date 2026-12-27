@@ -102,8 +102,13 @@ export default function OnboardingPage() {
         if (error || !data) {
           // A previous attempt may have completed server-side before the
           // client saw the error; never trap a finished account here.
-          const { data: done } = await supabase.from("profiles").select("onboarding_completed").eq("id", uid).maybeSingle();
-          if (!done?.onboarding_completed) throw new Error("Setup failed");
+          let doneOk = false;
+          for (let attempt = 0; attempt < 3 && !doneOk; attempt++) {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 600 * attempt));
+            const { data: done } = await supabase.from("profiles").select("onboarding_completed").eq("id", uid).maybeSingle();
+            doneOk = !!done?.onboarding_completed;
+          }
+          if (!doneOk) throw new Error("Setup failed");
         }
       }
       // Group-invite preference is changeable in Settings: saving it must
@@ -111,8 +116,16 @@ export default function OnboardingPage() {
       try {
         await withTimeout(supabase.from("profiles").update({ group_invites: invites } as never).eq("id", uid).select("id"), SETUP_TIMEOUT_MS, "Setup timed out");
       } catch { /* preference keeps its default; user can change it later */ }
-      const { data: saved, error: verifyErr } = await withTimeout(supabase.from("profiles").select("display_name,onboarding_completed").eq("id", uid).maybeSingle(), SETUP_TIMEOUT_MS, "Setup timed out");
-      if (verifyErr || !saved?.onboarding_completed) throw new Error("Setup was not saved");
+      // Verify with retries: a single immediate read can lag the RPC write
+      // (flaky "Couldn't finish setup" for external agents while a manual
+      // retry passed). Only fail after repeated confirmed-incomplete reads.
+      let savedOk = false;
+      for (let attempt = 0; attempt < 4 && !savedOk; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 600 * attempt));
+        const { data: saved, error: verifyErr } = await withTimeout(supabase.from("profiles").select("display_name,onboarding_completed").eq("id", uid).maybeSingle(), SETUP_TIMEOUT_MS, "Setup timed out");
+        savedOk = !verifyErr && !!saved?.onboarding_completed;
+      }
+      if (!savedOk) throw new Error("Setup was not saved");
       markOnboarded(uid);
       nav("/", { replace: true });
     } catch (e) {

@@ -69,6 +69,11 @@ describe("saved app language", () => {
     expect(translateAuthError(new Error("Email address is disposable"), "couldNotCreate"))
       .toContain("can't be used to create an account");
   });
+  it("maps otp_expired to the code error, not invalid email", async () => {
+    await setUserLang("en", { syncRemote: false });
+    expect(translateAuthError({ code: "otp_expired", message: "Token has expired or is invalid" }, "verificationFailed"))
+      .toContain("code is wrong, expired");
+  });
   it("uses English and the global zone on a first visit", async () => {
     expect(await initUserLang()).toBe("en");
     expect(document.documentElement.dir).toBe("ltr");
