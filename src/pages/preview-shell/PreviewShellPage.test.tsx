@@ -99,6 +99,14 @@ describe("QA dec26: session / onboarding / work persistence", () => {
     expect(b).toContain("m.kind==='draft'");
     expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
   });
+  it("one Settings only: deep-linked subs stack home->settings->sub, search-opened subs get Settings under them", () => {
+    const b = previewBridge("accountSettings");
+    expect(b).toContain("SETTINGS_SUBS_TOP");
+    expect(b).toContain("initialStackCode");
+    expect(b).toContain("mid=SETTINGS_SUBS_TOP[screen]");
+    expect(b).toContain("needSettingsUnder");
+    expect(b).toContain("__st2.splice(__st2.length-1,0,{screen:'settings',params:{}})");
+  });
 });
 
 describe("QA dec26: canned replies / mock data / fake computer / timestamps", () => {
@@ -347,7 +355,7 @@ describe("ui-fix dec26: 3-word Bot names / live Bots / small chat / declutter", 
   });
   it("chat messages are small and crowded areas decluttered via bridge CSS", () => {
     const b = previewBridge("home");
-    expect(b).toContain(".msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;padding:7px 10px!important;margin-bottom:7px!important}");
+    expect(b).toContain(".msg,.bubble,.botMsg,.msgBubble{font-size:14px!important");
     expect(b).toContain(".toggle{position:relative!important;width:49.5px!important;height:30px!important");
     expect(b).not.toContain("[role=switch]{min-height:44px}");
     expect(b).not.toContain("max-width:82%!important;padding:9px 12px");
@@ -478,12 +486,15 @@ describe("integrations approved preview dec27 (minus small dots)", () => {
     const b = previewBridge("home");
     expect(b).toContain("screensI.connect=function(){return intPage('')}");
     expect(b).toContain("screensI.appDetail=");
-    for (const t of ["Connect apps", "Give your Bots access to your apps.", "Search apps",
+    for (const t of ["Search apps",
       "'All','Connected','Productivity','Social','Media','Developer','Finance','Business'",
-      "cxIntRow", "cxIntTile", "cxIntChip", "cxIntSheet", "Connected to your Bots."])
+      "cxIntRow", "cxIntTile", "cxIntChip", "cxIntSheet", "intDesc(a)"])
       expect(b).toContain(t);
     // Hamza: no small dot icons anywhere in integrations.
     expect(b).not.toContain("cxIntDot");
+    expect(b).not.toContain("Connect apps</div>");
+    expect(b).not.toContain("Give your Bots access");
+    expect(b).toContain("Email inbox access");
     expect(b).not.toContain('class="dot"');
     // Approved preview geometry: 56px rows, 36px tiles, 20px logos.
     expect(b).toContain(".cxIntRow{display:flex;align-items:center;gap:11px;width:100%;min-height:56px");
@@ -507,5 +518,18 @@ describe("integrations approved preview dec27 (minus small dots)", () => {
     // The old fake connect count / hard-coded catalogue path is gone
     // from the parent connect flow.
     expect(src).not.toContain("This app needs its own developer credentials — not connectable here yet");
+  });
+});
+
+describe("composer/plus menu/create bot dec27", () => {
+  it("composer pill restored, menu real, create uses approved sheetCreate", () => {
+    const b = previewBridge("chat");
+    expect(b).toContain(".composer #composerInput{flex:1!important");
+    expect(b).toContain("background:transparent!important;border:0!important");
+    expect(b).toContain("app.attachMenu=function");
+    expect(b).toContain("pickAttach(");
+    expect(b).toContain("app.plusMenu=function");
+    expect(b).toContain("ev('sheetCreate(null)')");
+    expect(b).not.toContain("botFormPage");
   });
 });

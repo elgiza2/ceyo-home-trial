@@ -20,6 +20,7 @@ registerRoute(/^\/(index)?$/, () => import("@/pages/agent/AgentHubPage"));
 
 // -- Settings --------------------------------------------------------------
 registerRoute(/^\/settings\/apps(\/|$)/, () => import("@/pages/ceyo/CeyoAppsSettings"));
-registerRoute(/^\/settings(?!\/apps)(\/|$)/, () => import("@/pages/ceyo/CeyoSettings"));
+registerRoute(/^\/settings\/plans(\/|$)/, () => import("@/pages/ceyo/PlansPage"));
+registerRoute(/^\/settings(?!\/apps)(\/|$)/, () => import("@/pages/preview-shell/PreviewShellPage"));
 // Warm only actual next-hop destinations through nextHop.ts, never all screens at boot.
 export {};

@@ -12,7 +12,7 @@ vi.mock("@/lib/offlineCache", () => ({ cachedOwner: () => null, readCache: () =>
 
 import {
   AppRoutes, ChatRedirect, LandingRedirect, NotFoundPage, PaymentShell, SECTION_SCREEN,
-  REAL_SETTINGS_SECTIONS, SettingsShell, shouldRenderRealPaymentPage,
+  SettingsShell, shouldRenderRealPaymentPage,
 } from "./AppRoutes";
 
 type El = { type?: unknown; props?: Record<string, unknown> };
@@ -258,10 +258,12 @@ describe("settings section mapping", () => {
       support: "helpCenter", customization: "appearance", mcp: "connect",
       "free-subscription": "freeSub", integrations: "connect", passkeys: "passkeys",
     });
-    expect([...REAL_SETTINGS_SECTIONS]).toEqual([]); // old approved settings only (Hamza Dec 27)
+    // ONE Settings page: aliases land on the old list, account/profile
+    // are its Account subpage only (Hamza Dec 27, still two pages).
+    expect(SECTION_SCREEN).toMatchObject({ general: "settings", overview: "settings", storage: "settings", "report-content": "settings", android: "settings", security: "settings", account: "accountSettings", profile: "accountSettings" });
   });
 
-  it("security opens the old approved settings, no duplicate new page", () => {
+  it("security opens the one old Settings list, no duplicate new page", () => {
     render(
       <MemoryRouter initialEntries={["/settings/security"]}>
         <Routes><Route path="/settings/:section" element={<SettingsShell />} /></Routes>

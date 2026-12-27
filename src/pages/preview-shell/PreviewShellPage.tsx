@@ -115,7 +115,7 @@ export function isValidBotName(name: unknown): boolean {
 }
 export function displayBotName(name: unknown): string {
   const words = botNameWords(name);
-  const out = words.length > BOT_NAME_MAX_WORDS ? `${words.slice(0, BOT_NAME_MAX_WORDS).join(" ")}…` : words.join(" "); return out.length > 40 ? out.slice(0, 39) + "…" : out;
+  const out = words.length > BOT_NAME_MAX_WORDS ? `${words.slice(0, BOT_NAME_MAX_WORDS).join(" ")}…` : words.join(" "); return out;
 }
 export const BOT_NAME_TOO_LONG = "Bot name must be 3 words or fewer";
 export const GROUP_NAME_TOO_LONG = "Group name must be 3 words or fewer";
@@ -145,6 +145,15 @@ export function previewBridge(initialScreen: string, topInset = 0, bottomInset =
   return `<script>(function(){
 var INITIAL=${JSON.stringify(initialScreen)};var TOP_INSET=${Math.max(0,Math.round(topInset))};var BOTTOM_INSET=${Math.max(0,Math.round(bottomInset))};var LEFT_INSET=${Math.max(0,Math.round(leftInset))};var RIGHT_INSET=${Math.max(0,Math.round(rightInset))};var INITIAL_PARAMS=${JSON.stringify(initialParams)};
 var app=null,ready=false,pending=null;
+// ONE Settings page (Hamza Dec 27, still two): the old approved list
+// (sheetAccount rows as SCREENS.settings). accountSettings is only its
+// Account subpage — never a Settings entry. Deep links to any sub get
+// home -> settings -> sub so Back lands on the one Settings, then home.
+var SETTINGS_SUBS_TOP={appearance:1,language:1,usage:1,accountSettings:1,subscription:1,texting:1,permissions:1,timezone:1,devices:1,deviceDetail:1,importMemory:1,vault:1,passkeys:1,botComputer:1,feedback:1,legal:1,whatsNew:1,helpCenter:1,dataSharing:1,manageUsage:1,autoTopup:1,gift:1,earn:1,freeSub:1,plans:1,invite:1,connect:1,payout:1,notif:1};
+function initialStackCode(screen,paramsCode){
+  var mid=SETTINGS_SUBS_TOP[screen]?",{screen:'settings',params:{}}":"";
+  return 'stack=[{screen:"home",params:{}}'+mid+',{screen:'+JSON.stringify(screen)+',params:'+paramsCode+'}];render()';
+}
 // The file seeds mock bots/chats and paints them before the bridge wires
 // real data in: keep it invisible until wire() has replaced that state.
 try{['signup','onboarding'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.visibility='hidden'})}catch(e){}
@@ -220,7 +229,7 @@ function applyData(d){
   if(d.ownerId){try{var owner=ev('S.__ceyoOwner||""');if(owner!==d.ownerId)ev('S.drafts={};S.threads={};S.quotes={};S.attachments={};S.pinned={};S.hidden={};S.muted={};S.reactions={};S.msgPins={};S.sections=[];S.libStar={};S.approvals=[];S.approvalsError=false');ev('S.__ceyoOwner='+JSON.stringify(d.ownerId))}catch(e){}}
   if(d.partial){ev('S.bots='+JSON.stringify(d.bots||[]));if(d.prefs){var pp=d.prefs;['pinned','hidden','profileNotif'].forEach(function(k){if(pp[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pp[k]))});if(pp.unread)ev('S.bots.forEach(function(b){if('+JSON.stringify(pp.unread)+'[b.id])b.unread=Math.max(b.unread||0,1)})')}app.__realEmail=d.email||'';app.__realName=d.displayName||d.email||'';
     try{app.document.querySelectorAll('.hw').forEach(function(el){if(el.textContent.trim()==='HW'&&d.initials)el.textContent=d.initials})}catch(e){}
-    if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var is2=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(is2&&is2!=='home'){var pid2=INITIAL_PARAMS.id||(S0primary());ev('stack=[{screen:"home",params:{}},{screen:'+JSON.stringify(is2)+',params:Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid2)+'})}];render()');pushDepth()}}
+    if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var is2=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(is2&&is2!=='home'){var pid2=INITIAL_PARAMS.id||(S0primary());ev(initialStackCode(is2,'Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid2)+'})'));pushDepth();if(SETTINGS_SUBS_TOP[is2])pushDepth()}}
     ev('save();render()');fixReal();postNav();try{var __su2=document.getElementById('signup');if(__su2)__su2.style.visibility='visible'}catch(e){}post({action:'dataApplied'});return}
   ev('S.bots='+JSON.stringify(d.bots||[]));ev('S.sections=[];S.bots.forEach(function(b){delete b.sectionId})');
   ev('S.routines='+JSON.stringify(d.routines||[]));
@@ -279,7 +288,7 @@ function applyData(d){
     };
     fixId();if(!app.__ceyoIdObserver){app.__ceyoIdObserver=new MutationObserver(fixId);app.__ceyoIdObserver.observe(doc.body,{childList:true,subtree:true,characterData:true})}
   }catch(e){}
-  if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var initScreen=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(initScreen&&initScreen!=='home'){var pid=INITIAL_PARAMS.id||(S0primary());ev('stack=[{screen:"home",params:{}},{screen:'+JSON.stringify(initScreen)+',params:Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid)+'})}];render()');pushDepth()}}
+  if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var initScreen=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(initScreen&&initScreen!=='home'){var pid=INITIAL_PARAMS.id||(S0primary());ev(initialStackCode(initScreen,'Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid)+'})'));pushDepth();if(SETTINGS_SUBS_TOP[initScreen])pushDepth()}}
 ev('save();render()');fixReal();postNav();try{var __su=document.getElementById('signup');if(__su)__su.style.visibility='visible'}catch(e){}post({action:'dataApplied'});
 }
 function S0primary(){try{var bs=ev('S.bots')||[];var pr=bs.filter(function(b){return b.primary})[0]||bs[0];return pr?pr.id:undefined}catch(e){return undefined}}
@@ -530,7 +539,11 @@ function wire(){
   +'img{-webkit-user-drag:none!important}'
   // Chat messages stay small (Hamza): 14px, at most 76% wide, tight
   // padding — approval/chat cards are not messages and keep their size.
-  +'.msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;padding:7px 10px!important;margin-bottom:7px!important}'
+  '.msg,.bubble,.botMsg,.msgBubble{font-size:14px!important;line-height:1.35!important;max-width:76%!important;width:fit-content!important;box-sizing:border-box!important;padding:7px 10px!important;margin-bottom:7px!important;overflow-wrap:anywhere!important;word-break:break-word!important}'
+  +'.msg.user,.bubble.user,.msg.me{margin-inline-start:auto!important;text-align:start!important}'
+  +'.msg.bot,.bubble.bot,.botMsg{margin-inline-end:auto!important;text-align:start!important}'
+  +'.msgTime,.time,.ts{font-size:11px!important;color:var(--gray)!important;white-space:nowrap}'
+  +'.chatScroll{overflow-x:hidden!important;scroll-padding-bottom:110px}'
   +'.msg :is(p,span,li,div),.bubble :is(p,span,li,div),.msgBubble :is(p,span,li,div){font-size:14px!important;line-height:1.35!important}'
   +'.msg p,.bubble p,.msgBubble p{margin:0!important}'
   +'.bubbleTag{font-size:12.5px!important;padding:4px 9px!important}'
@@ -618,6 +631,31 @@ function wire(){
   +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:var(--gray);padding:48px 20px;font-size:14px}'
   +'.paywall-foot,.paywallFooter{padding-bottom:calc(24px + var(--ceyo-bottom))!important}'
   +'.screen{min-height:100%}'
+  // Chat composer + plus menu (Hamza Dec 27: both broken). The generic
+  // .screen textarea rule above turned the composer into a bordered
+  // 44px box inside the pill (placeholder pinned top, overlap). Restore
+  // the approved pill: transparent growing textarea, centered text,
+  // buttons pinned to the bottom as it grows, menu above the composer.
+  +'.composer{align-items:flex-end!important;gap:6px!important;border-radius:26px!important;padding:6px!important;background:var(--card)!important;border:.5px solid var(--border)!important;box-shadow:var(--shadow)!important}'
+  +'.composer #composerInput{flex:1!important;min-width:0!important;background:transparent!important;border:0!important;border-radius:0!important;padding:10px 4px!important;margin:0!important;min-height:40px!important;max-height:110px!important;height:auto;overflow-y:auto!important;color:var(--text)!important;font-size:16px!important;line-height:1.35!important;align-self:center}'
+  +'.composer #composerInput::placeholder{color:var(--gray)!important;opacity:1}'
+  +'.composer .mini,.composer .sendBtn{flex:none!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;margin-bottom:1px;display:grid;place-items:center}'
+  +'.composer .sp{display:none!important}'
+  +'#sendSlot{display:contents}'
+  '.menuPop{position:fixed!important;background:var(--card)!important;color:var(--text)!important;border:.5px solid var(--border)!important;border-radius:22px!important;box-shadow:0 12px 44px rgba(0,0,0,.22)!important;min-width:230px;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;z-index:9999!important}'
+  +'.composerWrap.groupComposer .composer{margin-left:0!important}'
+  +'.composerWrap.groupComposer .attachBtn{position:static!important;transform:none!important;flex:none!important;width:40px!important;height:40px!important}'
+  +'.composerWrap.groupComposer #composerInput{white-space:normal!important;overflow-y:auto!important;text-overflow:clip!important}'
+  +'.composerWrap.groupComposer #micBtn{width:40px!important;height:40px!important;flex:none!important}'
+  '.menuPop{width:min(280px,calc(100vw - 24px))!important;padding:6px!important}'
+  +'.menuPop .mItem{color:var(--text)!important;background:none!important;min-height:48px!important;padding:12px 14px!important;font-size:16px!important;text-align:left!important;width:100%;border-radius:14px!important;border:0!important}'
+  +'.menuPop .mItem:active{background:var(--chip)!important}'
+  +'.menuPop .mItem+.mItem{border-top:.5px solid var(--border)!important;border-radius:0!important}'
+  +'.menuPop .mItem.danger{color:#ff3b30!important}'
+  // Create/Edit Bot: approved sheetCreate/scrEditBot design exactly —
+  // generic input rules must not restyle its fields/cells.
+  +'.nameField input,.createPersona textarea{background:transparent!important;border:0!important;padding:0!important;color:var(--text)!important}'
+  +'.shapeCell,.colorCell{min-height:0!important}'
   // Integrations (Hamza approved preview Dec 27, minus the small dot
   // icons): compact 56px rows, 36px logo tiles, search + category
   // chips, detail sheet. Theme vars are the file's own (light sheet
@@ -734,12 +772,12 @@ function wire(){
     if(String(draft.name||'').trim()&&!botNameOk(draft.name)){ev('toast("Group name must be 3 words or fewer")');return}
     post({action:'createGroup',name:String(draft.name||'').trim(),memberIds:members});
   };
-  app.submitBot=function(editId){
-    var ni=app.document.querySelector('#botNameInput');var pi=app.document.querySelector('#botPersonaInput');
+  app.submitBot=function(editId){if(app.__submitBusy)return;app.__submitBusy=1;setTimeout(function(){app.__submitBusy=0},4000);
+    var ni=app.document.querySelector('#botNameInput,#botName,#editBotName');var pi=app.document.querySelector('#botPersonaInput,.createPersona textarea');
     if(ni)ev('createState.name='+JSON.stringify(ni.value));if(pi)ev('createState.persona='+JSON.stringify(pi.value));
     var cs=ev('createState')||{};
-    if(!String(cs.name||'').trim()){ev('toast("Name your Bot first")');return}
-    if(!botNameOk(cs.name)){ev('toast("Bot name must be 3 words or fewer")');return}
+    if(!String(cs.name||'').trim()){app.__submitBusy=0;ev('toast("Name your Bot first")');return}
+    if(!botNameOk(cs.name)){app.__submitBusy=0;ev('toast("Bot name must be 3 words or fewer")');return}
     // Stay on the form until the parent confirms the DB write
     // (botCreated opens the new chat; botSaved goes back; errors toast
     // here with the form intact — never fake success).
@@ -766,12 +804,12 @@ function wire(){
   var SETTINGS_SUBS={appearance:1,language:1,usage:1,accountSettings:1,subscription:1,texting:1,permissions:1,timezone:1,devices:1,deviceDetail:1,importMemory:1,vault:1,passkeys:1,botComputer:1,feedback:1,legal:1,whatsNew:1,helpCenter:1,dataSharing:1,manageUsage:1,autoTopup:1,gift:1,earn:1,freeSub:1,plans:1,invite:1,connect:1,payout:1};
   var origVoiceNav=app.nav;
   app.nav=function(screen,params,replace){
-    params=params||{};
+    params=params||{};try{ev('closeMenu&&closeMenu()')}catch(e){}
     // Mock auth (any code continues) and mock card checkout must never
     // render: real sign-in / real plans pages instead.
     if(screen.indexOf('auth')===0||screen==='welcome'){post({action:'openReal',path:'/auth'});return}
     if(screen==='checkout'){if(params&&params.gift){post({action:'openReal',path:'/settings/gift-cards?real=1&tab=buy&tier='+encodeURIComponent(params.tier||params.plan||'plus')+'&period='+encodeURIComponent(params.period||params.interval||'monthly')})}else post({action:'openReal',path:'/settings/plans?real=1'});return}
-    if(screen==='pages'||screen==='notif'){ev('toast("This page is not available")');return}
+    if(screen==='texting'){screen='settings'}if(screen==='pages'||screen==='notif'){ev('toast("This page is not available")');return}
     var st=stackNow(),top=st[st.length-1];
     if(!replace&&top&&top.screen===screen&&JSON.stringify(top.params||{})===JSON.stringify(params)){
       ev('closeMenu&&closeMenu()');postNav();return;
@@ -781,9 +819,13 @@ function wire(){
     // No return flag / sheet reopening is needed or wanted.
     try{var __t=app.document.querySelector('#toast');if(__t){__t.textContent='';__t.classList.remove('show')}}catch(e){}
     try{var __sc=app.document.querySelector('.screen');if(__sc&&top)app.__scrollPos=app.__scrollPos||{},app.__scrollPos[top.screen]=__sc.scrollTop}catch(e){}
+    // A settings sub opened from search/content/more (not from Settings)
+    // still backs to the one Settings page: insert it under the sub.
+    var needSettingsUnder=!!SETTINGS_SUBS_TOP[screen]&&!(top&&(top.screen==='settings'||SETTINGS_SUBS_TOP[top.screen]));
     origVoiceNav(screen,params,replace);
+    if(needSettingsUnder&&!replace){try{var __st2=stackNow();__st2.splice(__st2.length-1,0,{screen:'settings',params:{}});ev('stack='+JSON.stringify(__st2))}catch(e){}}
     try{var __pos=app.__scrollPos&&app.__scrollPos[screen];if(__pos){var __sc2=app.document.querySelector('.screen');if(__sc2)__sc2.scrollTop=__pos}}catch(e){}
-    if(replace)replaceDepth();else{forwardStack=[];pushDepth()}
+    if(replace)replaceDepth();else{forwardStack=[];pushDepth();if(needSettingsUnder)pushDepth()}
     if(screen==='voice'&&params.id)post({action:'voice',botId:params.id});
     if(screen==='search')post({action:'searchReady'});
     if(screen==='library'&&params.id)post({action:'library',botId:params.id});
@@ -836,15 +878,35 @@ function wire(){
   //    observers then find .rowIcon already present (fix25 skips),
   //    v28ic already set (fix28 skips) and v29hide harmless.
   try{ev('if(!window.__ceyoIconFix2){window.__ceyoIconFix2=1;'
+    +'var ROCKET29="M5 15c-2 1-3 5-3 5s4-1 5-3M14 4c3-2 8-2 8-2s0 5-2 8l-7 7H7v-6zM9 12l3 3";'
     +'var FIN29={"Gift 2 weeks of Ceyo Plus":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z"],'
     +'"Delete account":["ceyoIcBare ceyoIcTrash","M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"],'
     +'Avatar:["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8 15a5 5 0 008 0"],'
     +'Voice:["ceyoIcGray","M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3"],'
-    +'Speed:["ceyoIcGray","M4 14a8 8 0 1116 0M12 14l4-4M4 18h16"]};'
-    +'var ROCKET29="M5 15c-2 1-3 5-3 5s4-1 5-3M14 4c3-2 8-2 8-2s0 5-2 8l-7 7H7v-6zM9 12l3 3";'
+    +'Speed:["ceyoIcGray","M4 14a8 8 0 1116 0M12 14l4-4M4 18h16"],'
+    +'Usage:["ceyoIcBare ceyoIcRocket",ROCKET29],'
+    +'"Manage subscription":["ceyoIcGray","M4 7h16v10H4zM4 10h16"],Storage:["ceyoIcGray","M4 6h16v12H4zM4 10h16"],Vault:["ceyoIcGray","M5 11h14v9H5zM8 11V8a4 4 0 018 0v3"],'
+    +'"Gift cards":["ceyoIcGray","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17z"],Appearance:["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM12 3v18"],'
+    +'Language:["ceyoIcGray","M4 6h9M8.5 4v2c0 4-2.5 7-5 9M6 8c1.5 3 4 5.5 7 7M13 20l4-9 4 9M14.5 16h5"],'
+    +'"Data sharing":["ceyoIcGray","M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"],"AI Permissions":["ceyoIcGray","M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4"],'
+    +'Permissions:["ceyoIcGray","M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4"],"Time Zone":["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"],'
+    +'"Agent Computer":["ceyoIcGray","M4 5h16v11H4zM9 20h6M12 16v4"],Computer:["ceyoIcGray","M4 5h16v11H4zM9 20h6M12 16v4"],'
+    +'"Manage your devices":["ceyoIcGray","M7 3h10v18H7zM11 18h2"],Devices:["ceyoIcGray","M7 3h10v18H7zM11 18h2"],'
+    +'"Import Memory":["ceyoIcGray","M12 4v10M8 10l4 4 4-4M5 20h14"],"Phone calls":["ceyoIcGray","M6 3h4l2 5-2.5 1.5a12 12 0 005 5L16 12l5 2v4a2 2 0 01-2 2A17 17 0 014 5a2 2 0 012-2z"],'
+    +'"Connect apps":["ceyoIcGray","M9 4H5v5h4zM19 4h-4v5h4zM9 15H5v5h4zM19 15h-4v5h4zM9 6.5h6M7 9v6M17 9v6M9 17.5h6"],'
+    +'"Telegram Community":["ceyoIcGray","M21 4L3 11l6 2 2 6 4-5 5 3z"],"X Community":["ceyoIcGray","M5 4l14 16M19 4L5 20"],'
+    +'"Help Center":["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01"],'
+    +'"About Ceyo":["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7h.01"],Contact:["ceyoIcGray","M4 6h16v12H4zM4 7l8 6 8-6"],'
+    +'"Privacy Policy":["ceyoIcGray","M7 3h7l4 4v14H7zM14 3v4h4"],"Terms of Service":["ceyoIcGray","M7 3h7l4 4v14H7zM14 3v4h4"],'
+    +'"Subscription Terms":["ceyoIcGray","M7 3h7l4 4v14H7zM14 3v4h4"],"Cookies & Local Storage":["ceyoIcGray","M7 3h7l4 4v14H7zM14 3v4h4"],'
+    +'Security:["ceyoIcGray","M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"],"Report content":["ceyoIcGray","M5 21V4h11l-2 4 2 4H5"],'
+    +'"Send Feedback":["ceyoIcGray","M4 6h16v12H4zM4 7l8 6 8-6"],"Sign out":["ceyoIcGray","M9 5H5v14h4M16 8l4 4-4 4M20 12H9"],'
+    +'Account:["ceyoIcGray","M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6"],Library:["ceyoIcGray","M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 1-4 15-3-1z"],'
+    +'Routines:["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"],Skills:["ceyoIcGray","M5 4h14v16H5zM9 8h6M9 12h6"],'
+    +'Notifications:["ceyoIcGray","M6 16v-5a6 6 0 0112 0v5l1.5 3h-15zM10 21a2 2 0 004 0"],Passkeys:["ceyoIcGray","M14 10a4 4 0 104 4c2 0 2-1 2-1v-2h-3v-2h-3zM5 19l6-6"]};'
     +'function label29(row){var g=row.querySelector(".grow");if(!g)return "";var t="";for(var i=0;i<g.childNodes.length;i++){var n=g.childNodes[i];if(n.nodeType===3){t=n.textContent;break}if(n.classList&&n.classList.contains("sub"))break;t=n.textContent||"";if(t.trim())break}return t.trim()}'
     +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;try{document.querySelectorAll("#phone .row").forEach(function(row){'
-    +'var label=label29(row);if(label==="Texting"){row.remove();return}var spec=FIN29[label];'
+    +'var label=label29(row);if(label==="Texting"||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v)v.textContent=th==="dark"?"Dark":th==="light"?"Light":"System"}var spec=FIN29[label];'
     +'if(!spec&&label==="Upgrade to Plus"&&/Keep your Bots/.test(row.textContent||""))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];'
     +'if(label==="Delete account")row.classList.add("ceyoDanger");'
     +'if(spec){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("rowIcon")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})}'
@@ -859,38 +921,39 @@ function wire(){
     +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};'
     +'new MutationObserver(function(){window.__ceyoFixIcons()}).observe(document.documentElement,{childList:true,subtree:true});'
     +'window.__ceyoFixIcons()}')}catch(e){}
-  // Create/edit Bot are FULL pages too (Hamza: not all pages were
-  // complete/full) — reuse sheetCreate's exact body under a page head.
+  // Create Bot: approved old design EXACTLY (Hamza Dec 27: page was
+  // ruined by a custom bridge form). Reuse sheetCreate's own body —
+  // live blob hero, name field, shape/color grids, persona, Create —
+  // under a page head. Edit Bot keeps the file's scrEditBot full page
+  // untouched; its avatar tap opens sheetCreate(editId) as a sheet.
   try{var screensC=ev('SCREENS');if(screensC){
-    var botFormPage=function(title,editId){
-      // Full visible form in both themes (sheetCreate body rendered
-      // black-on-black in dark / white-on-white in light). Uses only the
-      // file's own live animated blob characters (blob/SHAPES/COLORS).
-      var cs;try{cs=ev('createState')}catch(e){cs=null}
-      if(editId){var b=(ev('S.bots')||[]).filter(function(x){return x.id===editId})[0];
-        if(b&&(!cs||cs._for!==editId)){cs={shape:b.shape||'circle',color:b.color||'#ff309b',name:b.name||'',persona:b.persona||b.description||'',_for:editId};ev('createState='+JSON.stringify(cs))}}
-      else if(!cs||cs._for){cs={shape:'circle',color:'#ff309b',name:'',persona:''};ev('createState='+JSON.stringify(cs))}
-      var shapes=[];try{shapes=ev('SHAPES.map(function(s){return s.id})')||[]}catch(e){}
-      var colors=[];try{colors=ev('COLORS')||[]}catch(e){}
-      var esc2=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')};
-      var hero='';try{hero=String(ev('blob('+JSON.stringify(cs.shape)+','+JSON.stringify(cs.color)+',152,"",true,{height:159})')||'')}catch(e){}
-      var shapeBtns=shapes.map(function(id){var inner='';try{inner=String(ev('blob('+JSON.stringify(id)+','+JSON.stringify(cs.color)+',44,"",true)')||'')}catch(e){}
-        return '<button type="button" aria-label="'+id+'" aria-pressed="'+(cs.shape===id)+'" onclick="pickShape(\\''+id+'\\');render()" style="width:64px;height:64px;border-radius:18px;border:2px solid '+(cs.shape===id?'var(--text)':'var(--light)')+';background:var(--card,#f4f4f5);display:grid;place-items:center;cursor:pointer">'+inner+'</button>'}).join('');
-      var colorBtns=colors.map(function(c){return '<button type="button" aria-label="'+c+'" aria-pressed="'+(cs.color===c)+'" onclick="pickColor(\\''+c+'\\');render()" style="width:44px;height:44px;border-radius:50%;border:3px solid '+(cs.color===c?'var(--text)':'transparent')+';background:'+c+';cursor:pointer"></button>'}).join('');
-      var inp='width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:1.5px solid var(--light);background:var(--card);color:var(--text);font:inherit;font-size:16px';
-      var lab='display:block;color:var(--gray,#777);font-size:13px;font-weight:600;margin:22px 2px 8px';
-      return '<div style="background:var(--bg);color:var(--text);min-height:100%;padding-bottom:110px">'
-        +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">'+title+'</div><span class="v25spacer"></span></div>'
-        +'<div style="padding:8px 20px 0"><div style="display:grid;place-items:center;padding:10px 0 2px">'+hero+'</div>'
-        +'<label style="'+lab+'">Name (3 words max)</label><input id="botNameInput" maxlength="40" aria-label="Bot name" placeholder="e.g. Researcher" value="'+esc2(cs.name)+'" oninput="createState.name=this.value" style="'+inp+'">'
-        +'<label style="'+lab+'">Persona</label><textarea id="botPersonaInput" maxlength="500" rows="3" aria-label="Persona" placeholder="How should this Bot work and sound?" oninput="createState.persona=this.value" style="'+inp+';resize:none">'+esc2(cs.persona)+'</textarea>'
-        +'<label style="'+lab+'">Shape</label><div style="display:flex;flex-wrap:wrap;gap:10px">'+shapeBtns+'</div>'
-        +'<label style="'+lab+'">Color</label><div style="display:flex;flex-wrap:wrap;gap:10px">'+colorBtns+'</div>'
-        +'<button type="button" onclick="submitBot('+(editId?JSON.stringify(editId):'null')+')" style="width:100%;margin-top:30px;padding:16px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:16px;font-weight:700;cursor:pointer">'+(editId?'Save':'Create')+'</button>'
-        +'</div></div>'};
-    screensC.createBot=function(){return botFormPage('New Bot',null)};
-    screensC.editBot=function(p){return botFormPage('Edit Bot',(p&&p.id)||null)};
+    screensC.createBot=function(){
+      var body='';try{body=String(ev('sheetCreate(null)')||'')}catch(e){}
+      body=body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,'').split('closeSheet();').join('');
+      if(!body)body='<div class="note">Create Bot is not available right now.</div>';
+      return '<div style="background:var(--bg);color:var(--text);min-height:100%;padding-bottom:38px">'
+        +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">New Bot</div><span class="v25spacer"></span></div>'
+        +body+'</div>';
+    };
   }}catch(e){}
+  // Plus/attach menus: real items only, toggle + outside-tap + back
+  // close (overlayNow/menuState already owns back). Attach uses the
+  // bridge's real file picker; home + creates a real Bot/Group.
+  app.attachMenu=function(e,id){
+    if(ev('menuState')){ev('closeMenu()');return}
+    ev('showMenu')(e,[
+      {label:'Photo or video',fn:"closeMenu();pickAttach('"+id+"','media')"},
+      {label:'Take photo',fn:"closeMenu();pickAttach('"+id+"','camera')"},
+      {label:'Choose file',fn:"closeMenu();pickAttach('"+id+"','file')"}
+    ],false,e&&e.currentTarget);
+  };
+  app.plusMenu=function(e){
+    if(ev('menuState')){ev('closeMenu()');return}
+    ev('showMenu')(e,[
+      {label:'New Bot',fn:"closeMenu();openSheet('create')"},
+      {label:'New Group Chat',fn:"closeMenu();nav('group')"}
+    ],false,e&&e.currentTarget);
+  };
   // Integrations: Hamza approved the redesign preview (Dec 27) minus
   // the small dot icons. This replaces the file's connect/appDetail
   // screens (hard-coded 12 apps, fake "Because you use Cloudflare",
@@ -901,12 +964,16 @@ function wire(){
   var intSt={apps:null,accounts:{},error:'',loading:false,cat:'All',q:'',limit:60,detail:'',oauth:null,busy:''};
   function intEsc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function intApp(slug){return (intSt.apps||[]).filter(function(a){return a.slug===slug})[0]||null}
+  function intDesc(a){var k=String(a.slug||a.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    var m={gmail:'Email inbox access',googlecalendar:'Calendar events access',googledrive:'Files documents access',googlesheets:'Spreadsheets data access',googledocs:'Documents editing access',googleslides:'Presentations slides access',googlemeet:'Meetings calls access',slack:'Team messages access',github:'Code repositories access',gitlab:'Code repositories access',notion:'Notes pages access',stripe:'Payments billing access',shopify:'Store orders access',instagram:'Posts messages access',facebook:'Pages posts access',twitter:'Posts account access',x:'Posts account access',youtube:'Videos channel access',telegram:'Chats messages access',whatsapp:'Chats messages access',discord:'Servers messages access',zoom:'Meetings recordings access',dropbox:'Files folders access',airtable:'Tables records access',hubspot:'CRM contacts access',salesforce:'CRM records access',linear:'Issues projects access',jira:'Issues projects access',figma:'Design files access',canva:'Designs exports access',wordpress:'Sites posts access',mailchimp:'Email campaigns access',calendly:'Scheduling links access',todoist:'Tasks lists access',trello:'Boards cards access',asana:'Tasks projects access',clickup:'Tasks projects access',monday:'Boards projects access',zendesk:'Support tickets access',intercom:'Customer messages access',quickbooks:'Accounting invoices access',xero:'Accounting invoices access',paypal:'Payments account access',linkedin:'Profile posts access',tiktok:'Videos account access',spotify:'Music playlists access',reddit:'Communities posts access',pinterest:'Boards pins access',twitch:'Streams channel access',outlook:'Email calendar access',microsoftteams:'Team messages access',onedrive:'Files folders access',box:'Files folders access',sheets:'Spreadsheets data access',calendar:'Calendar events access',drive:'Files documents access',docs:'Documents editing access'};
+    if(m[k])return m[k];
+    var c=String(a.cat||'Business');return c+' app connection'}
   function intConnected(a){return !!((intSt.accounts[a.slug]||[]).length)}
   function intTile(a,big){var letter=intEsc((a.name||'?').trim().charAt(0).toUpperCase()||'?');
     return '<span class="cxIntTile'+(big?' cxIntTileBig':'')+'"><span class="cxIntLetter">'+letter+'</span>'+(a.logo?'<img src="'+intEsc(a.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>'}
   function intRow(a){var on=intConnected(a);var busy=intSt.busy===a.slug;
     return '<div class="cxIntRow" role="button" tabindex="0" aria-label="'+intEsc(a.name)+(on?', connected':'')+'" onclick="__intOpen(\\''+a.slug+'\\')">'
-    +intTile(a)+'<span class="cxIntGrow"><span class="cxIntName">'+intEsc(a.name)+'</span><span class="cxIntDesc">'+intEsc(a.desc)+'</span></span>'
+    +intTile(a)+'<span class="cxIntGrow"><span class="cxIntName">'+intEsc(a.name)+'</span><span class="cxIntDesc">'+intEsc(intDesc(a))+'</span></span>'
     +(a.available===false?'<span class="cxIntBtn cxIntDone">Unavailable</span>'
       :'<button type="button" class="cxIntBtn'+(on?' cxIntDone':'')+'" '+(busy?'disabled':'')+' onclick="event.stopPropagation();__intBtn(\\''+a.slug+'\\')">'+(busy?'Working':on?'Connected':'Connect')+'</button>')
     +'</div>'}
@@ -946,11 +1013,11 @@ function wire(){
       +'<label class="cxIntLab">Client Secret<input id="intClientSecret" type="password" autocomplete="off" class="cxIntInp"></label>'
       +'<button type="button" class="cxIntBig" '+(busy?'disabled':'')+' onclick="__intOAuthSubmit()">'+(busy?'Working':'Connect '+intEsc(a.name))+'</button>';
     }else if(on){
-      body='<p class="cxIntSheetP">'+intEsc(a.desc)+'<br>Connected to your Bots.</p>'
+      body='<p class="cxIntSheetP">'+intEsc(intDesc(a))+'</p>'
       +accts.map(function(ac){return '<div class="cxIntAcct"><span class="cxIntGrow">'+intEsc(ac.label||'Connected account')+'</span><button type="button" class="cxIntBtn cxIntDanger" '+(busy?'disabled':'')+' onclick="__intDisconnect(\\''+a.slug+'\\',\\''+String(ac.id).replace(/'/g,'')+'\\')">Disconnect</button></div>'}).join('')
       +'<button type="button" class="cxIntBig cxIntBigGhost" '+(busy?'disabled':'')+' onclick="__intConnect(\\''+a.slug+'\\')">Add another account</button>';
     }else{
-      body='<p class="cxIntSheetP">'+intEsc(a.desc)+'<br>Not connected yet.</p>'
+      body='<p class="cxIntSheetP">'+intEsc(intDesc(a))+'</p>'
       +(a.available===false?'<button type="button" class="cxIntBig" disabled>Unavailable</button>'
         :'<button type="button" class="cxIntBig" '+(busy?'disabled':'')+' onclick="__intConnect(\\''+a.slug+'\\')">'+(busy?'Working':'Connect '+intEsc(a.name))+'</button>');
     }
@@ -960,8 +1027,7 @@ function wire(){
     if(detailKey){var found=(intSt.apps||[]).filter(function(a){return a.slug===detailKey||a.name.toLowerCase()===String(detailKey).toLowerCase()})[0];if(found)intSt.detail=found.slug}
     if(intSt.apps===null&&!intSt.loading){intSt.loading=true;post({action:'integrationsLoad'})}
     return '<div class="cxInt">'
-    +'<div class="cxIntTop"><div class="cxIntHead"><button type="button" class="cxIntCircle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="cxIntTitle">Connect apps</div><span class="cxIntSpacer"></span></div>'
-    +'<div class="cxIntSub">Give your Bots access to your apps.<br>They ask before anything sensitive.</div>'
+    +'<div class="cxIntTop"><div class="cxIntHead"><button type="button" class="cxIntCircle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><span class="cxIntSpacer"></span></div>'
     +'<label class="cxIntSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="intQ" placeholder="Search apps" aria-label="Search apps" value="'+intEsc(intSt.q)+'" oninput="__intSearch(this.value)"></label>'
     +'<div class="cxIntChips" id="intChips">'+intChipsHtml()+'</div></div>'
     +'<div class="cxIntList" id="intList">'+intListHtml()+'</div>'
@@ -974,7 +1040,7 @@ function wire(){
   app.__intOpen=function(slug){intSt.detail=slug;intSt.oauth=null;intRefreshList()};
   app.__intClose=function(){intSt.detail='';intSt.oauth=null;intRefreshList()};
   app.__intBtn=function(slug){var a=intApp(slug);if(!a)return;if(intConnected(a))app.__intOpen(slug);else app.__intConnect(slug)};
-  app.__intConnect=function(slug){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'connectApp',app:slug})};
+  app.__intConnect=function(slug){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'connectApp',app:slug});setTimeout(function(){if(intSt.busy===slug){intSt.busy='';intRefreshList();ev('toast("Connection did not start. Try again.")')}},20000)};
   app.__intDisconnect=function(slug,accountId){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'disconnectApp',app:slug,accountId:accountId||''})};
   app.__intOAuthSubmit=function(){var idEl=app.document.getElementById('intClientId');var secEl=app.document.getElementById('intClientSecret');var cid=idEl?idEl.value.trim():'';var sec=secEl?secEl.value.trim():'';if(!cid||!sec){ev('toast("Enter both the Client ID and Client Secret")');return}if(secEl)secEl.value='';intSt.busy=intSt.detail;intRefreshList();post({action:'connectOAuthApp',app:intSt.detail,clientId:cid,clientSecret:sec})};
   app.__intData=function(d){intSt.loading=false;if(d){if(d.apps)intSt.apps=d.apps;if(d.accounts)intSt.accounts=d.accounts;if(d.error!==undefined)intSt.error=d.error||'';if(d.busy!==undefined)intSt.busy=d.busy||'';if(d.oauth!==undefined){intSt.oauth=d.oauth;if(d.oauth&&d.oauth.slug)intSt.detail=d.oauth.slug}}
@@ -982,11 +1048,32 @@ function wire(){
     intRefreshList()};
   try{var screensI=ev('SCREENS');if(screensI){screensI.connect=function(){return intPage('')};screensI.appDetail=function(p){return intPage((p&&(p.slug||p.name))||'')}}}catch(e){}
 
+  // Menu anchoring (Hamza screenshot): More submenu opened upward over
+  // content/image. Anchor every .menuPop to the tapped element: below
+  // it when it fits, above only when below does not, clamped fully
+  // on-screen with internal scroll; z-index above cover imagery.
+  try{
+    var lastAnchor=null;
+    app.document.addEventListener('pointerdown',function(e){var t=e.target&&e.target.closest?e.target.closest('.mItem,.row,.botRow,button'):null;if(t)lastAnchor=t},true);
+    var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m||!lastAnchor)return;var r=lastAnchor.getBoundingClientRect();var vw=app.innerWidth,vh=app.innerHeight;var w=Math.min(m.offsetWidth||260,vw-24);var h=Math.min(m.scrollHeight||m.offsetHeight||300,vh-24);var x=Math.max(12,Math.min(r.left,vw-w-12));var y=r.bottom+6;if(y+h>vh-12)y=r.top-h-6;if(y<12)y=Math.max(12,vh-h-12);m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
+    try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){items=(items||[]).filter(function(i){return String(i.label||'').trim()!=='New section'});if(anchor)lastAnchor=anchor;else if(e&&e.currentTarget)lastAnchor=e.currentTarget;var r=_sm(e,items,center,anchor);placeMenu();return r}}catch(e){}
+    app.document.addEventListener('pointerdown',function(e){var m=app.document.querySelector('.menuPop');if(!m)return;if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');e.stopPropagation();e.preventDefault()},true);
+    app.document.addEventListener('keydown',function(e){if(e.key==='Escape')ev('closeMenu&&closeMenu()')},true);
+    app.document.addEventListener('scroll',function(e){if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()')},true);
+    new MutationObserver(function(){placeMenu();
+      try{var cs=app.document.querySelector('.chatScroll');if(cs){var near=cs.scrollHeight-cs.scrollTop-cs.clientHeight<220;var key=cs.childElementCount+':'+cs.scrollHeight;if(app.__chatKey!==key){app.__chatKey=key;if(near||!app.__chatInit){app.__chatInit=1;requestAnimationFrame(function(){cs.scrollTop=cs.scrollHeight})}}}}catch(e){}app.document.querySelectorAll('.menuPop .mItem').forEach(function(el){if((el.textContent||'').trim()==='New section')el.remove()});
+      app.document.querySelectorAll('#botName,#editBotName,#nameInput,#renameInput').forEach(function(i){i.removeAttribute('maxlength')});
+      var cur=null;try{cur=ev('cur()')}catch(e){}
+      if(cur&&cur.screen==='editBot'&&!app.document.querySelector('#persona26')){var b=null;try{b=(ev('S.bots')||[]).filter(function(x){return x.id===cur.params.id})[0]}catch(e){}var host=app.document.querySelector('.screen');if(host&&b){var d=app.document.createElement('div');d.innerHTML='<div class="secLabel">Persona</div><div class="field"><textarea id="persona26" rows="3" maxlength="500" placeholder="How should this Bot work and sound?"></textarea></div>';host.appendChild(d);var ta=d.querySelector('textarea');if(ta)ta.value=b.persona||''}}
+    }).observe(app.document.body,{childList:true,subtree:true});
+    app.document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('.row,button'):null;if(!t)return;var tx=(t.textContent||'').trim();var th=tx==='Dark'?'dark':tx==='Light'?'light':(tx==='System'||tx==='Follow System')?'system':null;if(th&&ev('cur()')&&ev('cur()').screen==='appearance'){try{localStorage.setItem('megsy_theme',th)}catch(err){}post({action:'themeSave',theme:th})}},true);
+  }catch(e){}
+
   var origOpenSheet=app.openSheet;
   if(typeof origOpenSheet==='function')app.openSheet=function(name,params){
     if(name==='account'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('settings',params||{});return}
     if(name==='create'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('createBot',{});return}
-    if(name==='edit'){ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('editBot',params||{});return}
+    if(name==='edit'){var __cur=null;try{__cur=ev('cur()')}catch(e){}if(__cur&&__cur.screen==='editBot')return origOpenSheet(name,params);ev('closeMenu&&closeMenu();closeDrawer&&closeDrawer()');app.nav('editBot',params||{});return}
     if(SETTINGS_SUBS[name]){app.nav(name,params||{});return}
     return origOpenSheet(name,params);
   };
@@ -1261,7 +1348,7 @@ function wire(){
   app.signOutDevice=function(i){var d=ev('S.devices['+i+']');post({action:'deviceSignOut',index:i,id:d&&d.id||null,current:!!(d&&d.this)});};
   app.signOutOthers=function(){post({action:'deviceSignOutOthers'})};
   app.signOutDevice26=function(i){var d=ev('S.devices['+i+']');if(!d){ev('toast("That device is not available")');return}post({action:'deviceSignOut',index:i,id:d.id||null,current:!!d.this})};
-  app.saveEditBot=function(id){var d=ev('editDraft')||{};var pe=app.document.querySelector('#persona26');var name=String(d.name||'').trim();if(!name){ev('toast("Give your Bot a name")');return}if(!botNameOk(name)){ev('toast("Bot name must be 3 words or fewer")');return}post({action:'editBotFull',botId:id,name:name,persona:pe?pe.value.trim():null,voice:d.voice||null,speed:d.speed||null,language:d.language||null});ev('editDraft=null;back()')};
+  app.saveEditBot=function(id){var d=ev('editDraft')||{};var pe=app.document.querySelector('#persona26');var name=String(d.name||'').trim();if(!name){ev('toast("Give your Bot a name")');return}if(!botNameOk(name)){ev('toast("Bot name must be 3 words or fewer")');return}post({action:'editBotFull',botId:id,name:name,persona:pe?pe.value.trim():null,voice:d.voice||null,speed:d.speed||null,language:d.language||null})};
   app.finishPermRule=function(kind){var el=app.document.querySelector('#permRuleText');var v=el?el.value.trim():'';if(!v){ev('toast("Describe the rule first")');return}post({action:'permRuleAdd',kind:kind,text:v});ev('closeDialog()')};
   app.removePermRule=function(kind,i){var r=ev('S.permRules['+JSON.stringify(kind)+']['+i+']');if(r)post({action:'permRuleRemove',kind:kind,text:r});else ev('toast("That rule is not available")')};
   app.toolPermMenu=function(e,key){var cur=ev('S.toolPerm['+JSON.stringify(key)+']')||'Ask first';if(app.showMenu)ev('showMenu(null,'+JSON.stringify(['Always allow','Ask first','Never'].map(function(v){return{label:(v===cur?'✓  ':'    ')+v,fn:'closeMenu();toolPermSet26('+JSON.stringify(key)+','+JSON.stringify(v)+')'}}))+',true)');};
@@ -1726,10 +1813,10 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       ]);
       const latest = new Map<string, { title: string; at?: string; status?: string }>();
       for (const s of sessions) { const k = (s as { groupId?: string }).groupId || s.agentId; if (k && !latest.has(k)) latest.set(k, { title: s.title, at: s.updatedAt, status: s.status }); }
-      const bots: ShellBot[] = agents.map((a, i) => ({
+      const bots: ShellBot[] = agents.map((a) => ({
         id: a.id, name: displayBotName(a.name), description: a.description, prompt: a.prompt, persona: a.prompt || "",
-        shape: a.look?.shape && SHAPES.includes(a.look.shape) ? a.look.shape : SHAPES[i % SHAPES.length], agentColor: a.color,
-        color: a.look?.hex || (a.isDefault ? "#000000" : "#9159fe"),
+        shape: a.look?.shape && SHAPES.includes(a.look.shape) ? a.look.shape : "circle", agentColor: a.color,
+        color: a.look?.hex || "#000000",
         primary: a.isDefault, time: relTime(latest.get(a.id)?.at),
         preview: stripMarkdown(latest.get(a.id)?.title || a.description || ""), unread: 0,
         state: latest.get(a.id)?.status === "running" ? "working" : "idle",
@@ -1738,7 +1825,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       }));
       if (bots.length && !bots.some((b) => b.primary)) bots[0].primary = true;
       for (const g of groups as Array<{ id: string; name: string; memberIds: string[]; description?: string }>) {
-        bots.push({ id: g.id, name: displayBotName(g.name), shape: "puff", color: "#1084fe", time: relTime(latest.get(g.id)?.at), preview: stripMarkdown(latest.get(g.id)?.title || "Group chat"),
+        bots.push({ id: g.id, name: displayBotName(g.name), shape: "circle", color: "#000000", time: relTime(latest.get(g.id)?.at), preview: stripMarkdown(latest.get(g.id)?.title || "Group chat"),
           unread: 0, state: latest.get(g.id)?.status === "running" ? "working" : "idle", group: true, members: g.memberIds, instructions: g.description || "" });
       }
       // agentApi.groups() does not return description; read it owner-scoped.
@@ -1996,6 +2083,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             }
             break;
           }
+          case "themeSave": { try { localStorage.setItem("megsy_theme", String(m.theme || "dark")); const t = m.theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m.theme; document.documentElement.setAttribute("data-theme", String(t)); document.documentElement.classList.toggle("dark", t === "dark"); } catch {} break; }
           case "createBot": {
             if (!isValidBotName(m.name)) { toast(BOT_NAME_TOO_LONG); break; }
             const { agent } = await agentApi.createAgent({
@@ -2213,7 +2301,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
               const backend = await import("@/lib/integrationBackend");
               const item = intItemFor(slug);
               const before = await intActiveCount(slug).catch(() => 0);
-              const result: any = await backend.startIntegrationConnection(item as any);
+              const result: any = await Promise.race([backend.startIntegrationConnection(item as any), new Promise((_, rej) => setTimeout(() => rej(new Error('Connection did not start. Try again.')), 15000))]);
               if (result.mode === "needs_oauth_app") {
                 send("integrations", { oauth: { slug, docsUrl: result.needsOAuthApp?.docsUrl || "" }, busy: "" });
                 break;
@@ -2235,7 +2323,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
               const backend = await import("@/lib/integrationBackend");
               const item = intItemFor(slug);
               const before = await intActiveCount(slug).catch(() => 0);
-              const result: any = await backend.startOAuthAppConnection(item as any, clientId, clientSecret);
+              const result: any = await Promise.race([backend.startOAuthAppConnection(item as any, clientId, clientSecret), new Promise((_, rej) => setTimeout(() => rej(new Error('Connection did not start. Try again.')), 15000))]);
               if (result.mode === "redirect") break;
               await intWaitConnected(slug, before, result.popup || null);
               await sendIntegrations({ busy: "", oauth: null });
@@ -2752,8 +2840,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
     <>
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
           would collapse to a ~150px strip. */}
-      <style>{".ceyo-shell-frame{display:block;width:100%;height:calc(100vh - var(--ceyo-cookie-banner-h,0px));height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));border:0;background:#fcfcfc;overscroll-behavior:none}"}</style>
-      {!revealed && <div aria-label="Loading Ceyo" role="status" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>}
+      <style>{".ceyo-shell-frame{display:block;width:100%;height:calc(100vh - var(--ceyo-cookie-banner-h,0px));height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));border:0;background:transparent;overscroll-behavior:none}"}</style>
+      {!revealed && <div aria-label="Loading Ceyo" role="status" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "light") ? "#fcfcfc" : "#000", color: (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "light") ? "#111" : "#fff", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>}
       <iframe ref={frameRef} title="Ceyo" srcDoc={html} className="ceyo-shell-frame" style={{ visibility: revealed ? "visible" : "hidden" }}
         allow="microphone; camera; clipboard-write; clipboard-read; autoplay; web-share; fullscreen" />
     </>

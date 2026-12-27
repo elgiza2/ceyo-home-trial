@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { CEYO_SUPABASE_PUBLISHABLE_KEY, CEYO_SUPABASE_URL } from './publicConfig';
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
@@ -49,13 +50,13 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 // (this client, direct function calls, the native OAuth and Telegram clients) falls back,
 // after a network failure, to the app's own /api/sb relay and keeps using it on this device.
 const RELAY_FLAG = 'ceyo.sb.relay.v1';
-const BACKEND_ORIGIN = 'https://kcrssdgsefhpzoidlhhm.supabase.co';
+const BACKEND_ORIGIN = CEYO_SUPABASE_URL;
 function installBackendRelay() {
   if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return;
   const w = window as Window & { __ceyoRelay?: boolean };
   if (w.__ceyoRelay) return;
   w.__ceyoRelay = true;
-  const origins = new Set([BACKEND_ORIGIN, (import.meta.env['VITE_SUPABASE_URL'] || '').replace(/\/+$/, '')].filter(Boolean));
+  const origins = new Set([BACKEND_ORIGIN]);
   const nativeFetch = window.fetch.bind(window);
   const relayOn = () => { try { return localStorage.getItem(RELAY_FLAG) === '1'; } catch { return false; } };
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -92,8 +93,10 @@ installBackendRelay();
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || (process.env['SUPABASE_URL'] || process.env['CEYO_SUPABASE_URL']);
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+  // Pinned public project (see publicConfig): a wrong VITE_SUPABASE_URL
+  // on one Vercel project must not break auth there.
+  const SUPABASE_URL = CEYO_SUPABASE_URL;
+  const SUPABASE_PUBLISHABLE_KEY = CEYO_SUPABASE_PUBLISHABLE_KEY;
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [

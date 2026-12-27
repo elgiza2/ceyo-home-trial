@@ -18,7 +18,7 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
   {
     match: /^\/(index)?$/,
     hops: [
-      () => import("@/pages/ceyo/CeyoSettings"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
       () => import("@/pages/ceyo/CeyoAppsSettings"),
     ],
   },
@@ -42,7 +42,7 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
   {
     match: /^\/chat(\/|$)/,
     hops: [
-      () => import("@/pages/ceyo/CeyoSettings"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
       () => import("@/pages/ceyo/CeyoAppsSettings"),
     ],
   },
