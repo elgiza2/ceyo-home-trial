@@ -92,7 +92,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, discountPercentForPrices, INTRO_LADDER_USD } = await import("@/lib/payments/plans");
+          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, discountPercentForPrices, introLadderForTier } = await import("@/lib/payments/plans");
           // Google Play quotes are display-only approximations (Play sets
           // and charges its own price, never Kashier FX), so they keep a
           // US display default; every web quote fails closed without a
@@ -100,7 +100,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const country = i.platform === "google_play" ? countryOf(request) ?? "US" : requireCountry(request);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
-          // Intro ladder $1/$2/$6 for the first three paid monthly
+          // Intro ladder (Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36) for the first three paid monthly
           // months (web/Kashier only; Play has its own offer,
           // gifts/yearly never). The current step is verified in the
           // database and fails closed until the ladder SQL is applied —
@@ -108,9 +108,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const step = !i.gift && provider === "kashier" && i.platform !== "google_play"
             ? await k.subscriptionIntroStep(auth.userId, i.interval) : 0;
           const introStep = step === 0 ? null : step;
-          const introUsd = introStepUsd(introStep);
+          const introUsd = introStepUsd(introStep, i.tier);
           const introEligible = introStep !== null;
-          const usd = introLadderPriceUsd(fullUsd, introStep);
+          const usd = introLadderPriceUsd(fullUsd, introStep, i.tier);
           const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
           const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
           const local = { amount: provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
@@ -125,7 +125,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // introStep/introUsd/ladderUsd are the ladder contract;
           // introEligible + firstMonthUsd (= current step price) stay
           // for copy/UI files not yet migrated.
-          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...INTRO_LADDER_USD], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...introLadderForTier(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
           const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, requireCountry(request));

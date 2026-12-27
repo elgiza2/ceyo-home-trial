@@ -125,7 +125,7 @@ describe("Egypt landing pricing (EGP 350)", () => {
   });
   it("pricing shows the $1/$2/$6 intro ladder, cancel anytime and honest tier limits", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
-    expect(html).toContain("Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four");
+    expect(html).toContain("Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four");
     expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");
     expect(html).toContain("no fixed bot limit");
@@ -180,7 +180,7 @@ describe("pricing difference table", () => {
 describe("marketing sections inside the site", () => {
   it("shows the ladder, before/after, execution and Comment CEYO in English", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain("Month one: $1. Month two: $2. Month three: $6.");
+    expect(html).toContain("Plus $1/$2/$6. Pro $5/$10/$18. Ultra $10/$20/$36.");
     expect(html).toContain("Before and after");
     expect(html).toContain("Real execution, not promises");
     expect(html).toContain("Comment CEYO and start");
@@ -188,7 +188,7 @@ describe("marketing sections inside the site", () => {
   });
   it("shows them in Arabic", () => {
     const html = buildLandingHtml({ lang: "ar", appLink });
-    expect(html).toContain("أول شهر بدولار");
+    expect(html).toContain("Plus بـ1/2/6");
     expect(html).toContain("قبل وبعد");
     expect(html).toContain("اكتب CEYO وابدأ");
   });

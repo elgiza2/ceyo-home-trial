@@ -3,6 +3,7 @@ import { buildLandingHtml } from "./buildLanding";
 import { detectLandingLang, type LandingLang } from "./landingContent";
 import { webAppUrl } from "@/config/domains";
 import { marketerCodeForHost, cleanRefCode } from "@/lib/referrals/rules";
+import { attributionQueryString } from "@/lib/analytics/attribution";
 
 const LANG_KEY = "ceyo-landing-lang";
 
@@ -53,7 +54,15 @@ export default function CeyoLanding() {
   );
 
   const html = useMemo(() => {
-    const built = buildLandingHtml({ lang, appLink: (p) => webAppUrl(location.host, location.origin, p) });
+    // Campaign params ride the Start href itself (not only the click
+    // handler), so UTM/fbclid survive ceyo.si -> web.ceyo.si signup.
+    const attributionQs = attributionQueryString(location.search);
+    const ref = cleanRefCode(new URLSearchParams(location.search).get("ref"));
+    const built = buildLandingHtml({ lang, appLink: (p) => {
+      let path = ref ? `${p}${p.includes("?") ? "&" : "?"}ref=${ref}` : p;
+      if (attributionQs) path = `${path}${path.includes("?") ? "&" : "?"}${attributionQs}`;
+      return webAppUrl(location.host, location.origin, path);
+    } });
     return built.includes("</body>") ? built.replace("</body>", `${TOP_LINK_SCRIPT}</body>`) : built + TOP_LINK_SCRIPT;
   }, [lang]);
 
