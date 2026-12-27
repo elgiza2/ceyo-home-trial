@@ -108,7 +108,7 @@ export async function loadBotProfileData(botId: string, primary: boolean): Promi
         .eq("bot_id", botId).order("updated_at", { ascending: false }).limit(40)),
       conversationIds.size
         ? rows(db.from("agent_routines")
-          .select("id,title,goal,active,next_run_at,lease_until,interval_minutes,interval_hours,schedule_anchor_at,time_zone,last_error,last_result,conversation_id")
+          .select("id,title,goal,active,next_run_at,lease_until,interval_minutes,interval_hours,schedule_anchor_at,last_error,last_result,conversation_id")
           .in("conversation_id", [...conversationIds])
           .order("next_run_at", { ascending: true }).limit(60))
         : Promise.resolve([] as Row[]),

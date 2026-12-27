@@ -86,7 +86,7 @@ export default function CeyoLanding() {
   }, []);
 
   useEffect(() => {
-    document.title = lang === "ar" ? "Ceyo — روبوتاتك الشخصية ومجموعاتك" : "Ceyo — Your Personal Bots and Group Chats";
+    document.title = lang === "ar" ? "Ceyo — روبوتاتك الشخصية ومجموعاتك" : "Ceyo — Personal AI Bots That Do Whole Projects";
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
       if (e.data?.type !== "ceyo-landing-language") return;

@@ -160,7 +160,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
 
   const activityPanel = loading ? skeletons : !data.activity.length
     ? empty(L("No activity yet", "لسه مفيش نشاط"),
-        L("Tasks this bot runs will show up here.", "المهام اللي البوت ده بيشتغل عليها هتظهر هنا."))
+        L("Tasks and scheduled work this bot runs will show up here. Chat replies stay in the chat.", "المهام والشغل المجدول اللي البوت ده بيشتغل عليه هيظهروا هنا. ردود الشات بتفضل في الشات."))
     : groupActivityByDay(data.activity).map((group) => (
       <section key={group.key}>
         <h3 className="bp-day">

@@ -61,22 +61,22 @@ export function ResourceList({ kind, query = "", botId, primary = false, gallery
     // List columns only: select("*") pulled every file's full content (and every
     // routine's last_result history) just to render names — the library list
     // was megabytes on a phone. Content is fetched on download/preview.
-    const cols = kind === "files" ? "id,name,mime,created_at,bot_id" : "id,title,goal,active,next_run_at,lease_until,interval_minutes,interval_hours,schedule_anchor_at,time_zone,last_error,last_result,created_at,conversation_id";
+    const cols = kind === "files" ? "id,name,mime,created_at,bot_id" : "id,title,goal,active,next_run_at,lease_until,interval_minutes,interval_hours,schedule_anchor_at,last_error,last_result,created_at,conversation_id";
     let request = db.from(table).select(cols).order("created_at", { ascending: false }).limit(100);
     // A bot's library holds only its own files; the primary bot also keeps files saved before libraries were per bot.
     const ownFiles = (q: any) => !botId ? q : primary ? q.or(`bot_id.eq.${botId},bot_id.is.null`) : q.eq("bot_id", botId);
     if (kind === "files") request = ownFiles(request);
     if (kind === "routines" && botId) {
       const { data, error: convError } = await db.from("conversations").select("id").eq("bot_id", botId).order("updated_at", { ascending: false }).limit(500);
-      if (convError) { setError(convError.message); setLoading(false); return; }
+      if (convError) { setError("Could not load routines. Try again."); setLoading(false); return; }
       request = request.in("conversation_id", (data || []).map((c: any) => c.id));
     }
     const { data, error: readError } = await request;
     if (kind === "files") {
       const artifacts = await ownFiles(db.from("agent_artifacts").select("id,name,mime,created_at").order("created_at", { ascending: false }).limit(100));
       setRows([...(data || []), ...(artifacts.data || []).map((row) => ({ ...row, artifact: true }))]);
-      setError(readError?.message || artifacts.error?.message || "");
-    } else { setRows(data || []); setError(readError?.message || ""); }
+      setError(readError || artifacts.error ? "Could not load your library. Try again." : "");
+    } else { setRows(data || []); setError(readError ? "Could not load routines. Try again." : ""); }
     setLoading(false);
   };
   useEffect(() => { void refresh(); }, [kind, botId, primary]);
@@ -112,16 +112,16 @@ export function ResourceList({ kind, query = "", botId, primary = false, gallery
     const row = rows.find((item) => item.id === id);
     if (row?.artifact) {
       const found = await supabase.from("agent_artifacts").select("storage_path").eq("id", id).single();
-      if (found.error) { toast.error(found.error.message); return; }
+      if (found.error) { toast.error("Could not open this file. Try again."); return; }
       const removed = await supabase.storage.from("agent-artifacts").remove([found.data.storage_path]);
-      if (removed.error) { toast.error(removed.error.message); return; }
+      if (removed.error) { toast.error("Could not delete this file. Try again."); return; }
     }
     const { error } = await (supabase as any).from(row?.artifact ? "agent_artifacts" : table).delete().eq("id", id);
-    if (error) toast.error(error.message); else await refresh();
+    if (error) toast.error("Could not delete this item. Try again."); else await refresh();
   };
   const download = async (row: any) => {
     let content = row.content;
-    if (!row.artifact && content == null) { const found = await (supabase as any).from("agent_documents").select("content").eq("id", row.id).single(); if (found.error) { toast.error(found.error.message); return; } content = found.data?.content || ""; }
+    if (!row.artifact && content == null) { const found = await (supabase as any).from("agent_documents").select("content").eq("id", row.id).single(); if (found.error) { toast.error("Could not download this file. Try again."); return; } content = found.data?.content || ""; }
     let blob = new Blob([content || ""], { type: row.mime || "text/plain" });
     if (row.artifact) { try { const artifact = await loadArtifact(row.id); if (!artifact) throw new Error("File unavailable"); blob = artifact.blob; } catch { toast.error("Could not download this file"); return; } }
     const url = URL.createObjectURL(blob);

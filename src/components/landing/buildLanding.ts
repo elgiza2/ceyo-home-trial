@@ -36,13 +36,13 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
     tblIntro: "Intro pricing", tblIntroPlus: `$${INTRO_LADDER_USD[0]} → $${INTRO_LADDER_USD[1]} → $${INTRO_LADDER_USD[2]}*`, tblShodi: "Shodi Plus included", tblFree: "Free",
     tblNote: `Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four; web checkout charges the EGP equivalent of the current step, shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
-    note: `Prices in USD. In Egypt, Plus is EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly}/month and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly}/month from month four, paid locally by card or Vodafone Cash; Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four, charged as the EGP equivalent of the current step and shown before you pay. Every plan is also available yearly, without the intro discount. Cancel anytime.`,
+    note: `Prices in USD. In Egypt, Plus is EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month, Pro EGP ${(EGYPT_PLAN_PRICES_EGP.pro.monthly ?? 0).toLocaleString("en-US")}/month and Ultra EGP ${(EGYPT_PLAN_PRICES_EGP.ultra.monthly ?? 0).toLocaleString("en-US")}/month from month four, paid locally by card or Vodafone Cash; Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four, charged as the EGP equivalent of the current step and shown before you pay. Every plan is also available yearly, without the intro discount. Cancel anytime.`,
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free",
     pricingEyebrow: "Plans and free plan", pricingBody: `See everything Ceyo bots can do and pick a plan. Free to start, no card. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four. In Egypt, pay locally by card or Vodafone Cash — Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four. Cancel anytime.`,
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. They browse the web, write code in a cloud workspace and keep working while your phone is off.",
-    title: "Ceyo — Personal AI Agents That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
+    title: "Ceyo — Personal AI Bots That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
     countryTitle: "Ceyo in {c} — Personal AI bots and agents",
     desc: "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams and app connections you approve. Free to start, no card.",
     elsewhere: "Ceyo around the world", languages: "Languages", pricingMenu: "Pricing",
@@ -119,8 +119,8 @@ export function buildLandingHtml(o: LandingOptions): string {
     // free plan is capped at one bot); tiers differ in monthly browser
     // minutes, and only Ultra raises the daily usage allowance.
     const feat = fill((t as Extra)[`feat${name}`] ?? LANDING_EXTRA.en[`feat${name}`], "m", BROWSER_MINUTE_LIMITS[tier]);
-    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${eg.yearly} جنيه في السنة` : `or EGP ${eg.yearly}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
+    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه في السنة` : `or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
+    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(ar ? `في مصر: ${eg.monthly} جنيه/شهر أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه/سنة` : `In Egypt: EGP ${eg.monthly}/month or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
   }).join("");
   // Honest difference table from the same catalogue constants as the cards:
   // free is one bot + 30 browser minutes; paid plans remove the bot cap and
@@ -255,6 +255,13 @@ export function buildLandingHtml(o: LandingOptions): string {
   const mktCss = ".mkt-ladder{display:flex;align-items:stretch;gap:14px;flex-wrap:wrap;margin-top:8px}.mkt-step{flex:1;min-width:150px;border:1px solid var(--line);border-radius:20px;padding:28px;background:var(--paper)}.mkt-step small{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}.mkt-step strong{font-size:44px;font-weight:500}.mkt-arrow{align-self:center;font-size:24px;color:var(--muted)}[dir=rtl] .mkt-arrow{transform:scaleX(-1)}.mkt-actions{justify-content:flex-start}.mkt-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.mkt-ba{border:1px solid var(--line);border-radius:24px;padding:34px;background:var(--paper)}.mkt-ba h3{font-size:25px;font-weight:500;margin-bottom:20px}.mkt-ba ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}.mkt-ba li{font-size:17px;line-height:1.6;color:var(--muted);padding-inline-start:26px;position:relative}.mkt-ba li:before{content:'—';position:absolute;inset-inline-start:0}.mkt-ba.is-after{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}.mkt-ba.is-after li{color:inherit;opacity:.85}.mkt-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.mkt-exec{border-top:1px solid var(--ink);padding-top:24px}.mkt-exec span{font-size:14px;color:var(--muted)}.mkt-exec h3{font-size:22px;font-weight:500;margin:18px 0 12px}.mkt-exec p{font-size:16px;line-height:1.65;color:var(--muted)}@media(max-width:900px){.mkt-grid,.mkt-steps{grid-template-columns:1fr}.mkt-step strong{font-size:34px}}";
   html = html.replace("</style>", `${mktCss}</style>`)
     .replace('<section class="section" id="faq">', `${marketing}<section class="section" id="faq">`);
+  // /pricing is its own page, not the full homepage: keep hero, intro
+  // offer, plan cards/table, FAQ and CTA; drop homepage story sections.
+  if (o.mode === "pricing") {
+    for (const id of ["abilities", "before-after", "execution", "comment-ceyo"])
+      html = html.replace(new RegExp(`<section[^>]*id="${id}"[\\s\\S]*?</section>\\n?`), "");
+    html = html.replace(/<section class="triptych"[\s\S]*?<\/section>\n?/, "");
+  }
 
   html = html
     .replace("{{orbCss}}", `<style>${orbCss}</style>`)

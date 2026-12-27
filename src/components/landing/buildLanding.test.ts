@@ -30,7 +30,7 @@ describe("buildLandingHtml", () => {
   it("renders a full HTML page in English", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
     expect(html).toContain("<html lang=\"en\" dir=\"ltr\">");
-    expect(html).toContain("Ceyo — Personal AI Agents That Do Whole Projects");
+    expect(html).toContain("Ceyo — Personal AI Bots That Do Whole Projects");
     expect(html).toContain("Start with Ceyo");
   });
   it("renders Arabic with rtl direction", () => {
@@ -200,5 +200,23 @@ describe("mobile header (external QA Dec 27)", () => {
     expect(html).toContain('class="nav-pricing" href="#pricing"');
     expect(html).toContain(".links a.nav-pricing{display:inline-flex}");
     expect(html).not.toContain(".nav .btn{display:none}");
+  });
+});
+
+describe("pricing page independence (Dec 28)", () => {
+  it("is not the full homepage and shows Egypt annual EGP", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).not.toContain('id="abilities"');
+    expect(html).not.toContain('id="before-after"');
+    expect(html).not.toContain('class="triptych"');
+    expect(html).toContain('id="pricing"');
+    expect(html).toContain("EGP 3,500/year");
+    expect(html).toContain("EGP 10,500/year");
+    expect(html).toContain("EGP 21,000/year");
+  });
+  it("home keeps the story sections and one headline", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain('id="abilities"');
+    expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
   });
 });
