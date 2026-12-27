@@ -88,7 +88,11 @@ const AuthPage = () => {
   // Chosen on the welcome screen; fall back to auto-detection on direct /auth.
   const [region] = useState<PayRegion>(() => getPayRegionOrGuess());
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [otpValues, setOtpValues] = useState(["", "", "", "", "", ""]);
+  // Hosted Supabase mails an 8-digit confirmation code; 6 boxes truncated
+  // paste and dead-ended signup. Accept the real length (paste of 6-8 works).
+  const OTP_CODE_LENGTH = 8;
+  const emptyOtp = () => Array.from({ length: OTP_CODE_LENGTH }, () => "");
+  const [otpValues, setOtpValues] = useState<string[]>(emptyOtp);
   // True while the account exists but its email is unconfirmed (signUp
   // returned no session, or password sign-in said "Email not confirmed"):
   // the OTP step then verifies/resends as a signup confirmation, not as a
@@ -177,6 +181,23 @@ const AuthPage = () => {
 
 
   useEffect(() => forceDarkTheme(), []);
+
+  // Restore a pending email-confirmation step after reload/navigation.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("ceyo:pending-confirmation");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { email?: string; at?: number };
+      if (!saved.email || !saved.at || Date.now() - saved.at > 30 * 60_000) {
+        sessionStorage.removeItem("ceyo:pending-confirmation");
+        return;
+      }
+      setEmail(saved.email);
+      setPendingEmailConfirmation(true);
+      setStep("otp-signup");
+    } catch { /* storage unavailable */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Every sign-in path (password, OTP, OAuth, native) must pass the same
   // MFA gate; OAuth/native previously navigated straight past it.
@@ -305,7 +326,7 @@ const AuthPage = () => {
     // Example/disposable addresses pass syntax checks but Supabase rejects
     // them with a generic 500 during signup; say so clearly up front.
     const emailDomain = normalizedEmail.split("@")[1] ?? "";
-    if (/^(example\.(com|org|net)|test\.|.*\.test$|.*\.invalid$|mailinator\.com|guerrillamail\.com|10minutemail\.com|tempmail\.|yopmail\.com|throwaway\.|fakeinbox\.com)$/.test(emailDomain)) {
+    if (/^(example\.(com|org|net)|test\.|.*\.test$|.*\.invalid$|tempmail\.|throwaway\.)$/.test(emailDomain) || /(^|\.)(bareed\.ws|mailinator\.com|guerrillamail\.com|guerrillamailblock\.com|sharklasers\.com|10minutemail\.(com|net)|temp-mail\.(org|io)|yopmail\.(com|fr|net)|fakeinbox\.com|maildrop\.cc|getnada\.com|inboxkitten\.com|mohmal\.com|emailondeck\.com|disposablemail\.com|throwawaymail\.com|trashmail\.(com|net)|fakemail\.net|spamgourmet\.com|mytemp\.email|tempinbox\.com|discardmail\.com|mailnesia\.com|anonbox\.net|burnermail\.io|tmpmail\.(org|net)|pokemail\.net|moakt\.com|tempmailo\.com|mailcatch\.com|inboxbear\.com|mailtemp\.net)$/.test(emailDomain)) {
       notifyMobileIntroError(authT("emailNotAccepted"));
       return;
     }
@@ -385,7 +406,10 @@ const AuthPage = () => {
    *  only start the resend countdown; otherwise mail a fresh one now. */
   const goToEmailConfirmation = async (justSent: boolean) => {
     setPendingEmailConfirmation(true);
-    setOtpValues(["", "", "", "", "", ""]);
+    // Survive reload / checking the inbox in another tab: without this the
+    // flow reset to Create-password and the mailed code had nowhere to go.
+    try { sessionStorage.setItem("ceyo:pending-confirmation", JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })); } catch { /* storage unavailable */ }
+    setOtpValues(emptyOtp());
     setStep("otp-signup");
     if (justSent) {
       startCountdown();
@@ -479,8 +503,8 @@ const AuthPage = () => {
     const newValues = [...otpValues];
     newValues[index] = value.slice(-1);
     setOtpValues(newValues);
-    if (value && index < 5) inputRefs.current[index + 1]?.focus();
-    if (newValues.every((v) => v !== "") && newValues.join("").length === 6)
+    if (value && index < OTP_CODE_LENGTH - 1) inputRefs.current[index + 1]?.focus();
+    if (newValues.every((v) => v !== "") && newValues.join("").length === OTP_CODE_LENGTH)
       handleVerifyOTP(newValues.join(""));
   };
 
@@ -601,7 +625,7 @@ const AuthPage = () => {
   };
 
   const handleOtpTextPaste = (text: string, startIndex: number) => {
-    const pasted = text.replace(/\D/g, "").slice(0, 6 - startIndex);
+    const pasted = text.replace(/\D/g, "").slice(0, OTP_CODE_LENGTH - startIndex);
     if (!pasted) return;
     const newValues = [...otpValues];
     pasted.split("").forEach((digit, offset) => {
@@ -610,8 +634,11 @@ const AuthPage = () => {
     });
     setOtpValues(newValues);
     const nextEmptyIndex = newValues.findIndex((digit) => !digit);
-    if (newValues.every(Boolean)) handleVerifyOTP(newValues.join(""));
-    else inputRefs.current[nextEmptyIndex === -1 ? 5 : nextEmptyIndex]?.focus();
+    const joined = newValues.join("");
+    // A pasted 6-8 digit code verifies as-is; typing auto-verifies at 8.
+    if (pasted.length >= 6 && joined.length >= 6 && startIndex === 0) handleVerifyOTP(joined.slice(0, pasted.length));
+    else if (newValues.every(Boolean)) handleVerifyOTP(joined);
+    else inputRefs.current[nextEmptyIndex === -1 ? OTP_CODE_LENGTH - 1 : nextEmptyIndex]?.focus();
   };
 
   const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>, startIndex: number) => {
@@ -644,6 +671,7 @@ const AuthPage = () => {
         // Account already exists and verifyOtp just created the session:
         // finish sign-in directly instead of signing up a second time.
         setPendingEmailConfirmation(false);
+        try { sessionStorage.removeItem("ceyo:pending-confirmation"); } catch { /* ignore */ }
         toast.success(authT("accountCreated"));
         await finishSignIn();
       } else if (step === "otp-2fa") {
@@ -687,7 +715,7 @@ const AuthPage = () => {
         return;
       }
       notifyMobileIntroError(translateAuthError(e, "verificationFailed"));
-      setOtpValues(["", "", "", "", "", ""]);
+      setOtpValues(emptyOtp());
       inputRefs.current[0]?.focus();
     } finally {
       otpVerifying.current = false;
@@ -872,7 +900,7 @@ const AuthPage = () => {
     setPassword("");
     setNewPassword("");
     setPendingEmailConfirmation(false);
-    setOtpValues(["", "", "", "", "", ""]);
+    setOtpValues(emptyOtp());
   };
 
   // Step meta — minimal, clean copy
@@ -882,7 +910,7 @@ const AuthPage = () => {
   > = {
     intro1: { title: "", sub: "", index: 1, total: 1, label: authT("getStarted") },
     email: {
-      title: authT("emailTitle"),
+      title: isSignupEntry ? authT("createAccount") : authT("emailTitle"),
       sub: authT("emailSub"),
       index: 1,
       total: 2,

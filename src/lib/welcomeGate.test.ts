@@ -28,6 +28,11 @@ describe("welcome gate", () => {
       .toBe("/auth?mode=signup");
   });
 
+  it("keeps attribution through welcome to auth", () => {
+    expect(signupPathFromSearch("?utm_source=qa&utm_medium=external&utm_campaign=dec27&fbclid=Ab_1-2"))
+      .toBe("/auth?mode=signup&utm_source=qa&utm_medium=external&utm_campaign=dec27&fbclid=Ab_1-2");
+  });
+
   it("seen flag round-trips through both keys", () => {
     const s = mem();
     expect(hasSeenWelcome(s)).toBe(false);

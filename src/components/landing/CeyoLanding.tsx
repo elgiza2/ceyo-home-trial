@@ -22,7 +22,7 @@ document.addEventListener("click", function (e) {
     // though it lives in the srcdoc frame; the browser default is lost
     // when the top URL carries a different hash.
     var target = document.getElementById(raw.slice(1));
-    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (target) { e.preventDefault(); var y = target.getBoundingClientRect().top + window.scrollY; window.scrollTo({ top: y, behavior: "smooth" }); }
     return;
   }
   var u;
@@ -74,6 +74,17 @@ export default function CeyoLanding() {
     void fetch("/api/public/ref-visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), keepalive: true }).catch(() => undefined);
   }, []);
 
+  // The frame is exactly 100dvh; any outer scroll (cookie-banner body
+  // padding, anchor scrollIntoView) slides the header off-screen leaving
+  // a dark band. Lock the outer document while the landing is mounted.
+  useEffect(() => {
+    const de = document.documentElement, b = document.body;
+    const prev = [de.style.overflow, b.style.overflow, b.style.paddingBottom];
+    de.style.overflow = "hidden"; b.style.overflow = "hidden";
+    window.scrollTo(0, 0);
+    return () => { de.style.overflow = prev[0]; b.style.overflow = prev[1]; b.style.paddingBottom = prev[2]; };
+  }, []);
+
   useEffect(() => {
     document.title = lang === "ar" ? "Ceyo — روبوتاتك الشخصية ومجموعاتك" : "Ceyo — Your Personal Bots and Group Chats";
     const onMessage = (e: MessageEvent) => {
@@ -90,6 +101,6 @@ export default function CeyoLanding() {
   return <iframe key={lang} ref={frame} title="Ceyo" srcDoc={html} style={{ display: "block", width: "100%", height: "100dvh", border: 0 }} onLoad={() => {
     const id = location.hash.slice(1);
     if (!id) return;
-    try { frame.current?.contentDocument?.getElementById(id)?.scrollIntoView({ block: "start" }); } catch { /* frame not ready */ }
+    try { const d = frame.current?.contentDocument; const el = d?.getElementById(id); if (d && el) d.defaultView?.scrollTo(0, el.getBoundingClientRect().top + (d.defaultView?.scrollY ?? 0)); } catch { /* frame not ready */ }
   }} />;
 }

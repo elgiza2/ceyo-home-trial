@@ -84,9 +84,9 @@ export default function DesktopAuthExtras(p: Props) {
                   ref={(el) => { refs.current[i] = el; }}
                   type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code"
                   name={i === 0 ? "otp" : `otp-${i}`}
-                  maxLength={i === 0 ? 6 : 1}
+                  maxLength={i === 0 ? p.otpValues.length : 1}
                   value={v}
-                  aria-label={`Digit ${i + 1} of 6`}
+                  aria-label={`Digit ${i + 1} of ${p.otpValues.length}`}
                   className={v ? "filled" : ""}
                   onChange={(e) => {
                     const raw = e.target.value.replace(/\D/g, "");
@@ -95,13 +95,13 @@ export default function DesktopAuthExtras(p: Props) {
                       return;
                     }
                     p.onOtpChange(i, raw);
-                    if (raw && i < 5) refs.current[i + 1]?.focus();
+                    if (raw && i < p.otpValues.length - 1) refs.current[i + 1]?.focus();
                   }}
                   onKeyDown={(e) => {
                     p.onOtpKeyDown(i, e);
                     if (e.key === "Backspace" && !p.otpValues[i] && i > 0) refs.current[i - 1]?.focus();
                     if (e.key === "ArrowLeft" && i > 0) refs.current[i - 1]?.focus();
-                    if (e.key === "ArrowRight" && i < 5) refs.current[i + 1]?.focus();
+                    if (e.key === "ArrowRight" && i < p.otpValues.length - 1) refs.current[i + 1]?.focus();
                   }}
                   onPaste={(e) => p.onOtpPaste(e, i)}
                   autoFocus={i === 0}
