@@ -1,0 +1,77 @@
+// ceyo-proxy v4 Dec 27 superset2: ONE displayed code.
+// Live v3 proxied app/web/telegram/apex/www to ceyo.vercel.app while
+// PR deployments landed on cosmic-momentum-compass.vercel.app, so
+// app.ceyo.si kept serving an older build ("two codes displayed").
+// Publish gate: the ORIGIN project below must be the project that
+// deploys main (verify /api/health build id on every host), or change
+// ORIGIN to the project that does after copying its env. HTML and
+// navigations are never edge-cached; hashed assets keep their own
+// immutable policy from the origin.
+const ORIGIN = "ceyo.vercel.app";
+const APEX = "ceyo.si", WWW = "www.ceyo.si", WEB = "web.ceyo.si";
+const NOINDEX = "noindex, nofollow";
+function redirect(url, method) {
+  url.protocol = "https:"; url.port = "";
+  return Response.redirect(url.toString(), method === "GET" || method === "HEAD" ? 301 : 308);
+}
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const host = url.hostname.toLowerCase();
+    if (host === WWW) { url.hostname = APEX; return redirect(url, request.method); }
+    if ((host === APEX || host === WEB) && url.protocol === "http:") return redirect(url, request.method);
+    if (host === WEB && url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": NOINDEX, "cache-control": "no-store" } });
+    }
+    if (host === WEB && url.pathname === "/sitemap.xml") {
+      return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": NOINDEX, "cache-control": "no-store" } });
+    }
+    const target = new URL(url.pathname + url.search, "https://" + ORIGIN);
+    const headers = new Headers(request.headers);
+    headers.set("x-forwarded-host", host);
+    headers.set("x-forwarded-proto", "https");
+    const country = request.cf && typeof request.cf.country === "string" ? request.cf.country.toUpperCase() : "";
+    if (/^[A-Z]{2}$/.test(country) && country !== "XX") {
+      headers.set("cf-ipcountry", country);
+      headers.set("x-vercel-ip-country", country);
+    } else {
+      headers.delete("cf-ipcountry");
+      headers.delete("x-vercel-ip-country");
+    }
+    headers.delete("host");
+    const init = { method: request.method, headers, redirect: "manual" };
+    if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
+    // Never serve a stale shell: HTML/API/health always from origin.
+    const isAsset = /^\/assets\/.+-[\w-]{8,}\.(js|css|woff2?|png|jpe?g|webp|avif|svg)$/.test(url.pathname);
+    if (!isAsset) init.cf = { cacheTtl: 0, cacheEverything: false };
+    const res = await fetch(target.toString(), init);
+    const out = new Headers(res.headers);
+    out.set("x-ceyo-origin", ORIGIN);
+    if (host === WEB) out.set("x-robots-tag", NOINDEX);
+    const type = out.get("content-type") || "";
+    if (!isAsset && (/text\/html/.test(type) || url.pathname.startsWith("/api/"))) {
+      out.set("cache-control", "no-store, must-revalidate");
+    }
+    const loc = out.get("location");
+    if (loc) {
+      try {
+        const l = new URL(loc, target);
+        if (l.hostname === ORIGIN) { l.hostname = host; l.protocol = "https:"; l.port = ""; out.set("location", l.toString()); }
+      } catch (e) {}
+    }
+    const cookies = typeof out.getSetCookie === "function" ? out.getSetCookie() : [];
+    if (cookies.length) {
+      out.delete("set-cookie");
+      for (const c of cookies) out.append("set-cookie", c.replace(new RegExp(";\\s*Domain=" + ORIGIN.replace(/\./g, "\\."), "i"), ""));
+    }
+    if (res.webSocket) return new Response(null, { status: res.status, headers: out, webSocket: res.webSocket });
+    const nullBody = [101, 204, 205, 304].includes(res.status);
+    const textual = /^(text\/|application\/(json|javascript|xml))/.test(type);
+    if (nullBody || !textual || !res.body) {
+      return new Response(nullBody ? null : res.body, { status: res.status, statusText: res.statusText, headers: out });
+    }
+    const body = (await res.text()).split("https://" + ORIGIN).join("https://" + host).split("//" + ORIGIN).join("//" + host);
+    out.delete("content-length"); out.delete("content-encoding");
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: out });
+  },
+};

@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { httpsRedirect, SECURITY_CSP } from "./lib/security/httpsRedirect";
+import { CEYO_BUILD_ID } from "./lib/buildInfo";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -78,8 +79,8 @@ export function healthResponse(request: Request): Response | null {
       headers: { "content-type": "application/json", "cache-control": "no-store", allow: "GET, HEAD" },
     });
   return new Response(
-    request.method === "HEAD" ? null : JSON.stringify({ ok: true, service: "ceyo", time: new Date().toISOString() }),
-    { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } },
+    request.method === "HEAD" ? null : JSON.stringify({ ok: true, service: "ceyo", build: CEYO_BUILD_ID, time: new Date().toISOString() }),
+    { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store", "x-ceyo-build": CEYO_BUILD_ID } },
   );
 }
 

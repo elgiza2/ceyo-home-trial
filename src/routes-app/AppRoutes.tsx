@@ -3,6 +3,7 @@ import { Route, Navigate, Link, useLocation } from "react-router-dom";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { cachedOwner } from "@/lib/offlineCache";
+import { bootStyle } from "@/lib/bootTheme";
 import { ProtectedRoute } from "./routeHelpers";
 import { AnimatedShell } from "./AnimatedShell";
 import { OnboardingGate } from "./OnboardingGate";
@@ -120,7 +121,7 @@ export function LandingRedirect({ currentUserId }: { currentUserId?: string | nu
   if (currentUserId || state.authenticated || (!state.resolved && cachedOwner()))
     return <Navigate to={`/${location.search}${location.hash}`} replace />;
   if (!state.resolved)
-    return <div role="status" aria-label="Loading your session" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
+    return <div role="status" aria-label="Loading your session" style={bootStyle()}>Ceyo</div>;
   // Guest: first-open slides first, then signup (seen guests skip
   // straight to signup inside FirstOpenGate), params preserved.
   return <Navigate to={`/welcome${location.search}${location.hash}`} replace />;

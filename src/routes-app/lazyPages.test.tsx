@@ -11,7 +11,7 @@ const NAMES = [
   "SettingsShell", "AuthPage", "OAuthCallbackPage",
   "OAuthAuthorizePage", "ResetPasswordPage", "ChangeEmailPage", "ChangePasswordPage",
   "TwoFactorPage", "MfaChallengePage", "DeleteAccountPage", "AcceptInvitePage",
-  "LegalDocPage", "CompanyPage", "DocsPage", "AgentHubPage", "LibraryPage", "FilePreviewPage", "WhatsAppLinkPage",
+  "LegalDocPage", "CompanyPage", "DocsPage",
 ] as const;
 
 // Resolve a React.lazy component through its internal initializer without
@@ -33,7 +33,7 @@ async function resolveLazy(component: unknown): Promise<{ default: unknown }> {
 }
 
 describe("lazyPages", () => {
-  it("exports exactly the nineteen lazy pages", () => {
+  it("exports exactly the fifteen lazy pages (old React UI removed)", () => {
     expect(Object.keys(lazyPages).sort()).toEqual([...NAMES].sort());
   });
 

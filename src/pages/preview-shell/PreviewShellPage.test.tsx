@@ -533,3 +533,27 @@ describe("composer/plus menu/create bot dec27", () => {
     expect(b).not.toContain("botFormPage");
   });
 });
+
+describe("single displayed code superset2 dec27", () => {
+  it("one build marker in bridge and parent, menu visible anchored to body", async () => {
+    const b = previewBridge("home");
+    expect(b).toContain("ceyo-2026-12-27-superset2-single-code");
+    expect(b).toContain("window.__CEYO_BUILD__=CEYO_BUILD");
+    expect(b).toContain("m.parentNode!==app.document.body");
+    expect(b).toContain("transform:none!important;opacity:1!important;visibility:visible!important");
+    expect(b).toContain("New section");
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src/pages/preview-shell/PreviewShellPage.tsx"), "utf8");
+    expect(src).toContain('data-ceyo-build", CEYO_BUILD_ID');
+    expect(src).toContain("{ sameTab: true }");
+  });
+  it("settings icons for every row label incl Arabic, Texting removed, integrations inline-sized", () => {
+    const b = previewBridge("settings");
+    for (const t of ["Haptics", "Phone settings", "Keyboard", "TON wallet", "الإحالة", "احصل على اشتراك مجاني", "/texting/i.test(label)"])
+      expect(b).toContain(t);
+    expect(b).toContain("width:'+sz+'px;height:'+sz+'px");
+    expect(b).toContain("min-height:56px;padding:8px 14px;box-sizing:border-box");
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+});

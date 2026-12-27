@@ -14,7 +14,7 @@ const strip = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/"
 
 const importForPath = (key: string): Promise<unknown> | null => {
   if (key.startsWith("/chat") || key.startsWith("/build")) {
-    return import("@/pages/agent/AgentHubPage");
+    return import("@/pages/preview-shell/PreviewShellPage");
   }
   if (key.startsWith("/settings/plans") || key.startsWith("/pricing")) {
     return import("@/pages/ceyo/PlansPage");
