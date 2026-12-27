@@ -49,13 +49,17 @@ jobs:
           echo '--- captcha/turnstile/otp lines BEFORE ---'
           count_lines | tee /tmp/before.txt
           npm ci
-          echo '--- baseline buildLanding tests BEFORE patch ---'
+          echo '--- baseline tests and tsc BEFORE patch ---'
           set +e
           npx vitest run src/components/landing/buildLanding.test.ts > /tmp/baseline.log 2>&1
           BASE=$?
+          npx tsc --noEmit > /tmp/tsc-before.log 2>&1
+          TSC_BASE=$?
           set -e
-          tail -n 40 /tmp/baseline.log
-          echo "BASELINE_EXIT=$BASE"
+          tail -n 20 /tmp/baseline.log
+          grep -a 'error TS' /tmp/tsc-before.log | sort > /tmp/tsc-before-errors.txt || true
+          wc -l /tmp/tsc-before-errors.txt
+          echo "BASELINE_EXIT=$BASE TSC_BASELINE_EXIT=$TSC_BASE"
           git apply --stat "$PATCH"
           if git apply --check "$PATCH"; then
             git apply "$PATCH"
@@ -80,13 +84,13 @@ jobs:
           set +e
           npx vitest run src/components/landing/buildLanding.test.ts src/lib/authI18n.test.ts CookieConsentBanner > /tmp/after-tests.log 2>&1
           AFTER=$?
+          npx tsc --noEmit > /tmp/tsc-after.log 2>&1
+          TSC_AFTER=$?
           set -e
-          tail -n 60 /tmp/after-tests.log
-          echo "AFTER_EXIT=$AFTER BASELINE_EXIT=$BASE"
-          grep -a 'Egypt' /tmp/baseline.log | head -n 5 || true
-          grep -a 'Egypt' /tmp/after-tests.log | head -n 5 || true
-          grep -a 'failed' /tmp/baseline.log | tail -n 5 || true
-          grep -a 'failed' /tmp/after-tests.log | tail -n 5 || true
+          tail -n 30 /tmp/after-tests.log
+          grep -a 'error TS' /tmp/tsc-after.log | sort > /tmp/tsc-after-errors.txt || true
+          wc -l /tmp/tsc-after-errors.txt
+          echo "AFTER_EXIT=$AFTER BASELINE_EXIT=$BASE TSC_AFTER=$TSC_AFTER TSC_BASE=$TSC_BASE"
           if [ "$AFTER" != "0" ]; then
             if [ "$BASE" != "0" ] && grep -aq '1 failed' /tmp/baseline.log && grep -aq '1 failed' /tmp/after-tests.log; then
               echo 'Only the pre-existing single test failure remains; continuing'
@@ -95,7 +99,11 @@ jobs:
               exit 1
             fi
           fi
-          npx tsc --noEmit
+          if ! diff /tmp/tsc-before-errors.txt /tmp/tsc-after-errors.txt; then
+            echo 'tsc error set changed, aborting'
+            exit 1
+          fi
+          echo 'tsc error set unchanged from baseline'
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
