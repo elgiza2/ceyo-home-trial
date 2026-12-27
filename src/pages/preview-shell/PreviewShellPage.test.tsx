@@ -360,6 +360,31 @@ describe("ui-fix dec26: 3-word Bot names / live Bots / small chat / declutter", 
   });
 });
 
+describe("settings icons/colors dec27: final state before first paint", () => {
+  it("CSS gate: no row icon paints unless bridge marked it final", () => {
+    const b = previewBridge("home");
+    expect(b).toContain("#phone .rowIcon{display:none!important}");
+    expect(b).toContain("#phone .rowIcon.ceyoIcFinal{display:inline-flex!important");
+    expect(b).toContain("__ceyoIconFix2");
+    expect(b).toContain("ceyoIcGift");
+    expect(b).toContain("ceyoIcTrash");
+    expect(b).toContain("ceyoIcRocket");
+    // Usage duplicate: inline rocket span removed, exactly one final icon
+    expect(b).toContain(':scope > span');
+    expect(b).toContain('sp.querySelector("svg"))sp.remove()');
+  });
+  it("approved theme-aware colors, no near-black hard-codes in dark", () => {
+    const b = previewBridge("home");
+    expect(b).toContain("#phone .row{color:var(--text)!important}");
+    expect(b).toContain(".secLabel,.caption,.dateLabel,.footnote,.subText{color:var(--gray)!important");
+    expect(b).toContain("html.dark .toggle{background:#48484a!important}");
+    expect(b).toContain(".toggle.on,html.dark .toggle.on{background:#87878b!important}");
+    expect(b).not.toContain(".toggle.on{background:#111!important}");
+    expect(b).not.toContain("color:rgba(0,0,0,.68)!important");
+    expect(b).not.toContain("outline:3px solid #111!important");
+  });
+});
+
 describe("settings full pages dec26: never the account popup sheet", () => {
   it("registers SCREENS.settings as a full page reusing sheetAccount rows under a Back head", () => {
     const b = previewBridge("home");

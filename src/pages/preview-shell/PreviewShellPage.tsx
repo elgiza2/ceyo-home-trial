@@ -542,8 +542,38 @@ function wire(){
   // lives in Settings/Manage usage; the cards-hide toggle is dead), and
   // crowded rows/cards get real whitespace between them.
   +'.usagePinned,.cardsHide{display:none!important}'
-  // Settings row icons: final state from first paint, never appear-then-hide
-  +'.rowIcon.v29hide{display:none!important}'
+  // Settings row icons (Hamza Dec 27, still broken): the file inserts
+  // .rowIcon from a 60ms observer, restyles it into a colored tile at
+  // +40ms and hides it at +40ms — gray -> tile -> gone, text jumping
+  // 67px -> 77px -> 33px (measured). CSS gate: NO row icon ever paints
+  // unless the bridge marked it final (ceyoIcFinal) synchronously at
+  // render, so intermediate states cannot paint in any language/label
+  // and hidden icons cause zero layout shift. Final icons keep the
+  // approved sizes/colors exactly (gift tile, bare trash/rocket,
+  // gray profile glyphs), fixed slot, vertically centered.
+  +'#phone .rowIcon{display:none!important}'
+  +'#phone .rowIcon.ceyoIcFinal{display:inline-flex!important;align-items:center;justify-content:center;flex:none;align-self:center}'
+  +'#phone .rowIcon.ceyoIcGift{width:38px!important;height:38px!important;border-radius:11px;background:#e3f0ff!important;box-shadow:none!important;color:#0a84ff!important}'
+  +'#phone .rowIcon.ceyoIcGift svg{width:23px;height:23px;stroke:#0a84ff}'
+  +'#phone .rowIcon.ceyoIcBare{width:24px!important;height:24px!important;border-radius:0;background:none!important;box-shadow:none!important}'
+  +'#phone .rowIcon.ceyoIcBare svg{width:22px;height:22px}'
+  +'#phone .rowIcon.ceyoIcTrash{color:#e5484d!important}#phone .rowIcon.ceyoIcTrash svg{stroke:#e5484d}'
+  +'#phone .rowIcon.ceyoIcRocket{color:#0a84ff!important}#phone .rowIcon.ceyoIcRocket svg{stroke:#0a84ff}'
+  +'#phone .rowIcon.ceyoIcGray{width:22px!important;height:22px!important;background:none!important;box-shadow:none!important;color:var(--gray)!important}'
+  +'#phone .rowIcon.ceyoIcGray svg{width:20px;height:20px;stroke:currentColor}'
+  +'#phone .row{align-items:center}'
+  // Approved old-design colors, theme-aware (Hamza Dec 27: text/icon
+  // colors wrong in Settings). The bridge previously hard-coded
+  // near-black text/borders/toggles, invisible on dark. Use the
+  // file's own vars: light text #0a0a0a / gray #8a8a8e, dark text
+  // #f5f5f7 / gray #98989f, card/sheet/border per theme.
+  +'#phone .row{color:var(--text)!important}'
+  +'#phone .row .sub,#phone .row .val,#phone .extIc{color:var(--gray)!important}'
+  +'#phone .pageTitle,#phone .pageHead .title{color:var(--text)!important}'
+  +'#phone .pageHead .circle{color:var(--text)!important}'
+  +'#phone .row.ceyoDanger .grow{color:#e5484d!important}'
+  +'#phone button[disabled]{color:var(--gray)!important;opacity:.55}'
+  +'#phone .row .val{font-weight:500}'
   +'.botRow{padding:13px 16px!important;gap:14px!important}'
   +'.drawerRow{padding:10px 12px!important;gap:13px!important}'
   +'.row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}'
@@ -553,31 +583,35 @@ function wire(){
   +'.caption{margin-top:18px!important}'
   
   // --- cloud-phone audit Dec 27: every item ---
-  +'.screen input,.screen textarea,.screen select,.sheet input,.sheet textarea,.dialog input,.dialog textarea{background:var(--card,#fff)!important;color:var(--ink,#111)!important;border:1.5px solid rgba(0,0,0,.28)!important;border-radius:12px!important;padding:12px 14px!important;opacity:1!important}'
-  +'.screen label,.sheet label,.fieldLabel,.formLabel{color:var(--ink,#111)!important;opacity:.85;font-weight:600}'
-  +'.shapeBtn,.colorBtn{border:2px solid rgba(0,0,0,.18)!important;min-width:48px;min-height:48px}'
-  +'.shapeBtn.sel,.colorBtn.sel,.shapeBtn[aria-checked="true"],.colorBtn[aria-checked="true"]{outline:3px solid #111!important;outline-offset:2px}'
+  +'.screen input,.screen textarea,.screen select,.sheet input,.sheet textarea,.dialog input,.dialog textarea{background:var(--card)!important;color:var(--text)!important;border:1.5px solid var(--light)!important;border-radius:12px!important;padding:12px 14px!important;opacity:1!important}'
+  +'.screen label,.sheet label,.fieldLabel,.formLabel{color:var(--text)!important;opacity:.85;font-weight:600}'
+  +'.shapeBtn,.colorBtn{border:2px solid var(--light)!important;min-width:48px;min-height:48px}'
+  +'.shapeBtn.sel,.colorBtn.sel,.shapeBtn[aria-checked="true"],.colorBtn[aria-checked="true"]{outline:3px solid var(--text)!important;outline-offset:2px}'
   +'.chips,.chipRow,.filterRow,.catRow,.tabsRow{overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px!important}'
   +'.chips::-webkit-scrollbar,.chipRow::-webkit-scrollbar{display:none}'
   +'.botRow .sub,.searchRow .sub,.drawerRow .sub{unicode-bidi:plaintext;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'
   +'.msg,.bubble{unicode-bidi:plaintext}'
   +'.msg.bot,.bubble.bot{text-align:start}'
   +'[dir="rtl"] .pageHead .circle,[dir="rtl"] .chatHead .circle{transform:scaleX(-1)}'
-  +'.toggle{background:#c9c9ce!important;border:1px solid rgba(0,0,0,.25)!important}'
-  +'.toggle::after{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.35)}'
-  +'.toggle.on{background:#111!important}'
-  +'.radio,.radioCircle{border:2px solid rgba(0,0,0,.45)!important;background:transparent!important}'
-  +'.radio.sel,.radio[aria-checked="true"]{background:#111!important;box-shadow:inset 0 0 0 3px #fff}'
+  +'.toggle{background:#bfbfc1!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important}'
+  +'html.dark .toggle{background:#48484a!important}'
+  +'.toggle::after{background:#d5d5d7!important;box-shadow:0 1px 4px rgba(0,0,0,.25)}'
+  +'html.dark .toggle::after{background:#636366!important}'
+  +'.toggle.on,html.dark .toggle.on{background:#87878b!important}'
+  +'.toggle.mag.on,html.dark .toggle.mag.on{background:var(--mag)!important}'
+  +'.toggle.on::after,html.dark .toggle.on::after{background:#fff!important}'
+  +'.radio,.radioCircle{border:2px solid var(--gray)!important;background:transparent!important}'
+  +'.radio.sel,.radio[aria-checked="true"]{background:var(--text)!important;box-shadow:inset 0 0 0 3px var(--card)!important}'
   +'.themeTile.sel,.themeCard.sel,[aria-checked="true"].themeTile{outline:3px solid currentColor!important;outline-offset:2px}'
-  +'.secLabel,.caption,.dateLabel,.footnote,.subText{color:rgba(0,0,0,.68)!important;opacity:1!important}'
+  +'.secLabel,.caption,.dateLabel,.footnote,.subText{color:var(--gray)!important;opacity:1!important}'
   +'.searchRow .grow,.botRow .grow{min-width:0!important}'
   +'.searchRow .sub,.searchRow .preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +'.connectRow .grow,.appRow .grow{min-width:0!important}'
   +'.connectBtn{flex:none!important;white-space:nowrap}'
   +'.sheet{max-height:calc(100dvh - var(--ceyo-kb,0px))!important}'
   +'textarea{resize:none!important}'
-  +'input::placeholder,textarea::placeholder{text-overflow:ellipsis;color:rgba(0,0,0,.55)!important;opacity:1}'
-  +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:rgba(0,0,0,.55);padding:48px 20px;font-size:14px}'
+  +'input::placeholder,textarea::placeholder{text-overflow:ellipsis;color:var(--gray)!important;opacity:1}'
+  +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:var(--gray);padding:48px 20px;font-size:14px}'
   +'.paywall-foot,.paywallFooter{padding-bottom:calc(24px + var(--ceyo-bottom))!important}'
   +'.screen{min-height:100%}'
   +'@media (prefers-reduced-motion:reduce){.blob,.homeAvatar,.blob .eyesSvg{animation:none!important}}';
@@ -721,26 +755,51 @@ function wire(){
       +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Settings</div><span class="v25spacer"></span></div>'
       +body+'</div>';
   }}catch(e){}
-  // Settings icons must not flicker (Hamza Dec 26, still Dec 27): the
-  // file adds row icons in render AND from a 60ms-debounced observer
-  // after any DOM change, then two 40ms-debounced observers restyle/
-  // hide them — so icons added outside render painted gray, turned
-  // into colored tiles, then vanished, repeatedly. Wrapping render
-  // alone missed the observer path. Root fix: apply the final state
-  // synchronously in render AND from our own MutationObserver, whose
-  // callback runs as a microtask before the next paint, so no
-  // intermediate icon state ever paints. Settings rows text-only,
-  // gift/delete keep their one icon; idempotent, so our own writes
-  // do not loop the observer.
-  try{ev('if(!window.__ceyoIconFix){window.__ceyoIconFix=1;'
-    +'var SET29={Usage:1,"Upgrade to Plus":1,"Manage subscription":1,"Earn 50%":1,"Get a free subscription":1,"Gift cards":1,Notifications:1,Appearance:1,Language:1,Haptics:1,"Data sharing":1,"Connect apps":1,Texting:1,Permissions:1,"Time zone":1,"Manage devices":1,"Import memory":1,Vault:1,Passkeys:"1","Bot\\u0027s computer":1,"What\\u0027s new":1,"Help Center":1,"Send feedback":1,Legal:1,"Change plan":1,"Manage in Google Play":1,"Cancel subscription":1,"Sign out":1,Balance:1,"Buy credits":1,"Set up auto top-up":1,"App permissions":1};'
-    +'function glyph29(ic,path){ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+path+"\\"/></svg>"}'
-    +'window.__ceyoFixIcons=function(){document.querySelectorAll("#phone .row").forEach(function(row){var ic=row.querySelector(".rowIcon");if(!ic)return;var grow=row.querySelector(".grow");var label=grow?((grow.childNodes[0]&&grow.childNodes[0].textContent)||"").trim():"";'
-    +'if(label==="Gift 2 weeks of Ceyo Plus"){if(!ic.classList.contains("v29gift")){ic.classList.add("v28ic","v29gift");glyph29(ic,"M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z")}return}'
-    +'if(label==="Delete account"){if(!ic.classList.contains("v29trash")){ic.classList.add("v28ic","v29bare","v29trash");glyph29(ic,"M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6")}return}'
-    +'if(SET29[label])ic.classList.add("v29hide")})};'
+  // Settings icons must not flicker (Hamza Dec 26 + Dec 27: still
+  // broken, colors wrong). Measured root: the file inserts .rowIcon
+  // from a 60ms-debounced observer (gray 22px), a +40ms observer
+  // restyles it into a colored 32px tile, a +40ms observer hides it;
+  // row text jumps 67 -> 77 -> 33px. The previous bridge fix only
+  // hid known English labels after insertion, so any missed label,
+  // translation or timing still painted intermediate states.
+  // Root fix, two layers:
+  // 1) CSS gate (above): no .rowIcon paints unless marked
+  //    ceyoIcFinal — intermediate gray/tile states are unpaintable
+  //    regardless of label, language or observer timing, and hidden
+  //    icons take no space, so zero layout shift.
+  // 2) This finalizer runs synchronously inside render (before the
+  //    browser can paint the new screen) and from a microtask
+  //    MutationObserver on the whole document: it inserts/marks the
+  //    ONLY final icons (gift tile, bare red trash, bare blue
+  //    rocket on Usage, gray Avatar/Voice/Speed on bot profile) with
+  //    approved glyphs/colors/sizes, removes duplicate rowIcons and the inline duplicate
+  //    rocket on Usage (rowBtn icon + inserted rowIcon = 2 icons),
+  //    and leaves every other row text-only. The file's late
+  //    observers then find .rowIcon already present (fix25 skips),
+  //    v28ic already set (fix28 skips) and v29hide harmless.
+  try{ev('if(!window.__ceyoIconFix2){window.__ceyoIconFix2=1;'
+    +'var FIN29={"Gift 2 weeks of Ceyo Plus":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z"],'
+    +'"Delete account":["ceyoIcBare ceyoIcTrash","M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"],'
+    +'Avatar:["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8 15a5 5 0 008 0"],'
+    +'Voice:["ceyoIcGray","M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3"],'
+    +'Speed:["ceyoIcGray","M4 14a8 8 0 1116 0M12 14l4-4M4 18h16"]};'
+    +'var ROCKET29="M5 15c-2 1-3 5-3 5s4-1 5-3M14 4c3-2 8-2 8-2s0 5-2 8l-7 7H7v-6zM9 12l3 3";'
+    +'function label29(row){var g=row.querySelector(".grow");if(!g)return "";var t="";for(var i=0;i<g.childNodes.length;i++){var n=g.childNodes[i];if(n.nodeType===3){t=n.textContent;break}if(n.classList&&n.classList.contains("sub"))break;t=n.textContent||"";if(t.trim())break}return t.trim()}'
+    +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;try{document.querySelectorAll("#phone .row").forEach(function(row){'
+    +'var label=label29(row);if(label==="Texting"){row.remove();return}var spec=FIN29[label];'
+    +'if(!spec&&label==="Upgrade to Plus"&&/Keep your Bots/.test(row.textContent||""))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];'
+    +'if(label==="Delete account")row.classList.add("ceyoDanger");'
+    +'if(spec){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("rowIcon")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})}'
+    +'var icons=row.querySelectorAll(".rowIcon");'
+    +'if(!spec){icons.forEach(function(ic){ic.classList.remove("ceyoIcFinal")});return}'
+    +'var ic=icons[0];'
+    +'if(!ic){ic=document.createElement("span");ic.className="rowIcon";ic.setAttribute("aria-hidden","true");row.insertBefore(ic,row.firstChild)}'
+    +'for(var i=1;i<icons.length;i++)icons[i].remove();'
+    +'var want="rowIcon v28ic ceyoIcFinal "+spec[0];'
+    +'if(ic.className!==want){ic.className=want;ic.removeAttribute("style");ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+spec[1]+"\\"/></svg>"}'
+    +'});}finally{window.__ceyoIcBusy=0}};'
     +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};'
-    +'var _ph29=document.querySelector("#phone");if(_ph29)new MutationObserver(function(){window.__ceyoFixIcons()}).observe(_ph29,{childList:true,subtree:true});'
+    +'new MutationObserver(function(){window.__ceyoFixIcons()}).observe(document.documentElement,{childList:true,subtree:true});'
     +'window.__ceyoFixIcons()}')}catch(e){}
   // Create/edit Bot are FULL pages too (Hamza: not all pages were
   // complete/full) — reuse sheetCreate's exact body under a page head.
@@ -758,18 +817,18 @@ function wire(){
       var esc2=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')};
       var hero='';try{hero=String(ev('blob('+JSON.stringify(cs.shape)+','+JSON.stringify(cs.color)+',152,"",true,{height:159})')||'')}catch(e){}
       var shapeBtns=shapes.map(function(id){var inner='';try{inner=String(ev('blob('+JSON.stringify(id)+','+JSON.stringify(cs.color)+',44,"",true)')||'')}catch(e){}
-        return '<button type="button" aria-label="'+id+'" aria-pressed="'+(cs.shape===id)+'" onclick="pickShape(\\''+id+'\\');render()" style="width:64px;height:64px;border-radius:18px;border:2px solid '+(cs.shape===id?'var(--text,#111)':'var(--border,#ddd)')+';background:var(--card,#f4f4f5);display:grid;place-items:center;cursor:pointer">'+inner+'</button>'}).join('');
-      var colorBtns=colors.map(function(c){return '<button type="button" aria-label="'+c+'" aria-pressed="'+(cs.color===c)+'" onclick="pickColor(\\''+c+'\\');render()" style="width:44px;height:44px;border-radius:50%;border:3px solid '+(cs.color===c?'var(--text,#111)':'transparent')+';background:'+c+';cursor:pointer"></button>'}).join('');
-      var inp='width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:1px solid var(--border,#ddd);background:var(--card,#f4f4f5);color:var(--text,#111);font:inherit;font-size:16px';
+        return '<button type="button" aria-label="'+id+'" aria-pressed="'+(cs.shape===id)+'" onclick="pickShape(\\''+id+'\\');render()" style="width:64px;height:64px;border-radius:18px;border:2px solid '+(cs.shape===id?'var(--text)':'var(--light)')+';background:var(--card,#f4f4f5);display:grid;place-items:center;cursor:pointer">'+inner+'</button>'}).join('');
+      var colorBtns=colors.map(function(c){return '<button type="button" aria-label="'+c+'" aria-pressed="'+(cs.color===c)+'" onclick="pickColor(\\''+c+'\\');render()" style="width:44px;height:44px;border-radius:50%;border:3px solid '+(cs.color===c?'var(--text)':'transparent')+';background:'+c+';cursor:pointer"></button>'}).join('');
+      var inp='width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:1.5px solid var(--light);background:var(--card);color:var(--text);font:inherit;font-size:16px';
       var lab='display:block;color:var(--gray,#777);font-size:13px;font-weight:600;margin:22px 2px 8px';
-      return '<div style="background:var(--bg,#fff);color:var(--text,#111);min-height:100%;padding-bottom:110px">'
+      return '<div style="background:var(--bg);color:var(--text);min-height:100%;padding-bottom:110px">'
         +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">'+title+'</div><span class="v25spacer"></span></div>'
         +'<div style="padding:8px 20px 0"><div style="display:grid;place-items:center;padding:10px 0 2px">'+hero+'</div>'
         +'<label style="'+lab+'">Name (3 words max)</label><input id="botNameInput" maxlength="40" aria-label="Bot name" placeholder="e.g. Researcher" value="'+esc2(cs.name)+'" oninput="createState.name=this.value" style="'+inp+'">'
         +'<label style="'+lab+'">Persona</label><textarea id="botPersonaInput" maxlength="500" rows="3" aria-label="Persona" placeholder="How should this Bot work and sound?" oninput="createState.persona=this.value" style="'+inp+';resize:none">'+esc2(cs.persona)+'</textarea>'
         +'<label style="'+lab+'">Shape</label><div style="display:flex;flex-wrap:wrap;gap:10px">'+shapeBtns+'</div>'
         +'<label style="'+lab+'">Color</label><div style="display:flex;flex-wrap:wrap;gap:10px">'+colorBtns+'</div>'
-        +'<button type="button" onclick="submitBot('+(editId?JSON.stringify(editId):'null')+')" style="width:100%;margin-top:30px;padding:16px;border:0;border-radius:999px;background:var(--text,#111);color:var(--bg,#fff);font:inherit;font-size:16px;font-weight:700;cursor:pointer">'+(editId?'Save':'Create')+'</button>'
+        +'<button type="button" onclick="submitBot('+(editId?JSON.stringify(editId):'null')+')" style="width:100%;margin-top:30px;padding:16px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:16px;font-weight:700;cursor:pointer">'+(editId?'Save':'Create')+'</button>'
         +'</div></div>'};
     screensC.createBot=function(){return botFormPage('New Bot',null)};
     screensC.editBot=function(p){return botFormPage('Edit Bot',(p&&p.id)||null)};
