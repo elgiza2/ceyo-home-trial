@@ -1,0 +1,58 @@
+name: Apply ceyo speed dec28
+on:
+  push:
+    branches: [publish/ceyo-speed-dec28]
+    paths: [ceyo-speed-dec28.zip, .github/workflows/apply-speed-dec28.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-speed-dec28
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify zip, apply patch, guard captcha OTP pricing UTM
+        run: |
+          set -euo pipefail
+          echo "24e808a92b6c06dd847638b75aef6654  ceyo-speed-dec28.zip" | md5sum -c -
+          count_pat() { grep -RInE "$1" src supabase 2>/dev/null | wc -l | tr -d ' '; }
+          CAP_B=$(count_pat 'captcha|turnstile|hcaptcha'); OTP_B=$(count_pat '\botp\b|one-time'); PRICE_B=$(count_pat 'pricing|price'); UTM_B=$(count_pat 'utm')
+          echo "before captcha=$CAP_B otp=$OTP_B pricing=$PRICE_B utm=$UTM_B"
+          rm -rf /tmp/speed && mkdir -p /tmp/speed && unzip -o ceyo-speed-dec28.zip -d /tmp/speed
+          find /tmp/speed -type f | sort
+          PATCH=$(find /tmp/speed -name 'speed.patch' | head -1)
+          test -n "$PATCH"
+          FILES=$(grep -c '^diff --git ' "$PATCH" || true)
+          echo "patch=$PATCH files=$FILES"
+          test "$FILES" = "4"
+          grep '^diff --git ' "$PATCH"
+          git apply --check --whitespace=nowarn "$PATCH"
+          git apply --whitespace=nowarn "$PATCH"
+          CAP_A=$(count_pat 'captcha|turnstile|hcaptcha'); OTP_A=$(count_pat '\botp\b|one-time'); PRICE_A=$(count_pat 'pricing|price'); UTM_A=$(count_pat 'utm')
+          echo "after captcha=$CAP_A otp=$OTP_A pricing=$PRICE_A utm=$UTM_A"
+          test "$CAP_A" -ge "$CAP_B"; test "$OTP_A" -ge "$OTP_B"; test "$PRICE_A" -ge "$PRICE_B"; test "$UTM_A" -ge "$UTM_B"
+          rm -f ceyo-speed-dec28.zip .github/workflows/apply-speed-dec28.yml
+          git status --short
+      - name: Install and test buildLanding serveLanding publicSurface
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tsc --noEmit -p tsconfig.app.json
+          npx vitest run buildLanding serveLanding publicSurface
+      - name: Commit applied patch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "Speed: apply ceyo-speed-dec28 patch (4 files)"
+          git push origin HEAD:publish/ceyo-speed-dec28
