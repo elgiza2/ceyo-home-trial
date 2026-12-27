@@ -50,7 +50,11 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   // the parameters ride the app links until they choose in the web app.
   html = withMarketingTags(html.replace("</body>", `${attributionCaptureScript()}</body>`));
   if (visitCode) html = html.replace("</body>", `${refVisitScript(visitCode)}</body>`);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300" } });
+  // Speed: the plain public page (no ref/attribution baked into links) is
+  // identical for every visitor, so let the CDN serve it and revalidate in
+  // the background. Personalised links stay private and short-lived.
+  const personalised = Boolean(visitCode || attributionQs || ref);
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": personalised ? "private, max-age=300" : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" } });
 }
 
 /** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404. */
