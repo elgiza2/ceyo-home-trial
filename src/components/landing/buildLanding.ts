@@ -28,9 +28,9 @@ export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
     plansBody: "Free to start with one bot, no card. Paid plans remove the one-bot limit: Plus $20, Pro $60, Ultra $120 a month — only Ultra raises the daily usage allowance. Monthly intro pricing by plan for months one to three — Plus $1, $2, $6; Pro $5, $10, $18; Ultra $10, $20, $36 — then the regular price from month four. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.",
-    featPlus: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
-    featPro: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
-    featUltra: "More bots and teams, no fixed bot limit · {m} browser minutes a month · Higher daily usage allowance",
+    featPlus: "More bots and teams, no fixed bot limit",
+    featPro: "More bots and teams, no fixed bot limit",
+    featUltra: "More bots and teams, no fixed bot limit · Higher daily usage allowance",
     shodiIncluded: "Shodi Plus included free",
     tblTitle: "Compare plans", tblPrice: "Price", tblBots: "Bots", tblOneBot: "1 bot", tblNoBotLimit: "No fixed bot limit",
     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
@@ -130,7 +130,6 @@ export function buildLandingHtml(o: LandingOptions): string {
   const pricingTable = `<div class="pricing-table-wrap"><table class="pricing-table"><caption>${esc(L("tblTitle"))}</caption><thead><tr><th scope="col"></th>${tiers.map((tier) => `<th scope="col">${tierName(tier)}</th>`).join("")}</tr></thead><tbody>`
     + tableRow(L("tblPrice"), tiers.map(priceCell))
     + tableRow(L("tblBots"), tiers.map((tier) => esc(tier === "free" ? L("tblOneBot") : L("tblNoBotLimit"))))
-    + tableRow(L("tblBrowser"), tiers.map((tier) => String(BROWSER_MINUTE_LIMITS[tier])))
     + tableRow(L("tblDaily"), tiers.map((tier) => esc(tier === "ultra" ? L("tblHigher") : L("tblStandard"))))
     + tableRow(L("tblIntro"), tiers.map((tier) => tier === "free" ? "—" : esc((t as Extra)[`tblIntro${tier[0].toUpperCase()}${tier.slice(1)}`] ?? `$${INTRO_LADDERS_USD[tier].join(" → $")}*`)))
     + tableRow(L("tblShodi"), tiers.map((tier) => tier === "free" ? "—" : "✓"))
@@ -150,7 +149,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     .replace("Plans for your next project", esc(t.plansTitle))
     .replace("Free to start, no card. Paid plans let you add more bots.", esc(egypt ? egyptPlansBody : t.plansBody))
     .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
-    .replace('<a href="#pricing">Pricing</a>', `<a href="#pricing">${esc(t.pricingMenu)}</a>`);
+    .replace('<a href="/pricing">Pricing</a>', `<a href="/pricing">${esc(t.pricingMenu)}</a>`);
 
   // Pricing page: plans come right after the hero.
   if (o.mode === "pricing") {

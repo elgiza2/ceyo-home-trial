@@ -2,7 +2,7 @@
 
 _Last updated: December 26, 2026_
 
-These terms apply when you buy a paid plan or credits for Ceyo from **Megsy LLC** ("Megsy", "we"). They add to the [Terms of Service](/terms).
+These terms apply when you buy a paid plan for Ceyo from **Megsy LLC** ("Megsy", "we"). They add to the [Terms of Service](/terms).
 
 ## 1. Plans and prices
 - Ceyo is free to start, no card required. Paid plans are Plus $20, Pro $60 and Ultra $120 per month; where a yearly period or a local-currency price is offered, it is shown before you pay. Current plans, prices and what each includes are shown on the pricing page before you pay. The price shown at checkout is the price you pay.
