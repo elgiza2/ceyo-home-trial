@@ -20,7 +20,7 @@ function Home() {
   const landing = isLanding;
   if (isApi) return <Suspense fallback={<BootSkeleton />}><DevelopersPage /></Suspense>;
   if (isStartups) return <Suspense fallback={<BootSkeleton />}><StartupsPage /></Suspense>;
-  return <Suspense fallback={<BootSkeleton />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
+  return <Suspense fallback={landing ? <StaticHomeSeo /> : <BootSkeleton />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
 }
 
 /**
@@ -35,7 +35,7 @@ function Home() {
 function StaticHomeSeo() {
   return (
     <main style={{ minHeight: "100dvh", background: "#000000", color: "#fff", padding: "48px 24px", fontFamily: "system-ui, sans-serif" }}>
-      <h1>Ceyo — Personal AI Bots That Do Whole Projects</h1>
+      <h1>Fire your chatbot. Hire a crew.</h1>
       <p>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
         browse and finish whole projects, with app connections you approve and voice in the app.
@@ -74,7 +74,6 @@ function BootSkeleton() {
         <div style={{ height: 14, width: "72%", borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out .2s infinite" }} />
         <div style={{ height: 14, width: "88%", borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out .4s infinite" }} />
       </div>
-      <div style={{ fontSize: 13, color: "#a3a3a3" }}>One moment…</div>
     </div>
   );
 }

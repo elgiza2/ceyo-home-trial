@@ -41,8 +41,8 @@ describe("Vodafone Cash on pricing", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
     expect(html).toContain("Vodafone Cash");
     expect(html).toContain("EGP 350");
-    expect(html).toContain("EGP 1050");
-    expect(html).toContain("EGP 2100");
+    expect(html).toContain("EGP 1,050");
+    expect(html).toContain("EGP 2,100");
   });
   it("Arabic pricing page names فودافون كاش", () => {
     const html = buildLandingHtml({ lang: "ar", appLink, mode: "pricing" });
@@ -51,5 +51,14 @@ describe("Vodafone Cash on pricing", () => {
   it("home page names Vodafone Cash too", () => {
     expect(buildLandingHtml({ lang: "en", appLink })).toContain("Vodafone Cash");
     expect(buildLandingHtml({ lang: "ar", appLink })).toContain("فودافون كاش");
+  });
+});
+
+describe("refund date stability (Dec 28)", () => {
+  it("static page and markdown source carry the same date", () => {
+    const md = readFileSync("src/content/refund-policy.md", "utf8");
+    expect(md).toContain("Last updated: December 24, 2026");
+    expect(REFUND_PAGE_HTML).toContain("Last updated: December 24, 2026");
+    expect(REFUND_PAGE_HTML).not.toContain("14-day");
   });
 });

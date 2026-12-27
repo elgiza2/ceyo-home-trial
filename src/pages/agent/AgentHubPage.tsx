@@ -485,11 +485,18 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <div className="hub-home-scroll">
         {primary ? (
           <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>
-            <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star"><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
-            <span className="hub-primary-copy"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong><span className="ceyo-desktop-only hub-primary-preview">{latestFor(primary.id)?.title || (ar ? "ابدأ محادثة" : "Start a conversation")}</span></span>
-            <time className="ceyo-desktop-only hub-primary-time" dir="auto">{relativeTime(latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt, lang)}</time>
+            <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star" title={ar ? "البوت الأساسي" : "Main bot"} aria-label={ar ? "البوت الأساسي" : "Main bot"}><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
+            <span className="hub-primary-copy"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong><span className="hub-primary-preview">{latestFor(primary.id)?.title || (ar ? "ابدأ محادثة" : "Start a conversation")}</span></span>
+            <time className="hub-primary-time" dir="auto">{relativeTime(latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt, lang)}</time>
           </button>
         ) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
+        {primary && ws.ready && !demo && directoryAgents.length <= 1 && (
+          <div className="hub-workspace-error">
+            <p>{ar ? "ابدأ بأول مهمة مع بوتك الأساسي، أو اعمل بوت متخصص جديد." : "Start your first task with your main bot, or create a specialist bot."}</p>
+            <button type="button" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</button>
+            <button type="button" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New bot"}</button>
+          </div>
+        )}
 
         
         {!demo && (peopleReady || params.get("people")) && <Suspense fallback={null}><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></Suspense>}

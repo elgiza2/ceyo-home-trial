@@ -187,6 +187,7 @@ export default function GiftCardsPage() {
               <span>Gift a full year</span>
               <i aria-hidden />
             </button>
+            {countryBlocked && <p className="pw-card-text" role="status">We could not confirm your country for EGP checkout, so buying is paused here. Redeeming a code still works.</p>}
             <button type="button" className="paywall-cta" disabled={buying || countryBlocked} onClick={buy}>
               <span>{buying ? "Opening Google Play…" : android ? `Buy with Google Play · $${price}` : `Buy gift card · ${shown}`}</span>
             </button>

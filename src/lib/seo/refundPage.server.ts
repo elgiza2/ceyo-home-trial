@@ -56,6 +56,6 @@ export function refundPageResponse(pathname: string, search: string): Response |
   if (pathname !== "/refund" && pathname !== "/refund/") return null;
   return new Response(REFUND_PAGE_HTML, {
     status: 200,
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
   });
 }
