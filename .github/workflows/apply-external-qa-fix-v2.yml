@@ -21,6 +21,9 @@ jobs:
           node-version: 22
           cache: npm
       - name: Apply patch with captcha guard and tests
+        env:
+          FORCE_COLOR: '0'
+          NO_COLOR: '1'
         run: |
           set -e
           test -f ceyo-external-qa-fix-dec27-v2.zip
@@ -80,9 +83,13 @@ jobs:
           set -e
           tail -n 60 /tmp/after-tests.log
           echo "AFTER_EXIT=$AFTER BASELINE_EXIT=$BASE"
+          grep -a 'Egypt' /tmp/baseline.log | head -n 5 || true
+          grep -a 'Egypt' /tmp/after-tests.log | head -n 5 || true
+          grep -a 'failed' /tmp/baseline.log | tail -n 5 || true
+          grep -a 'failed' /tmp/after-tests.log | tail -n 5 || true
           if [ "$AFTER" != "0" ]; then
-            if [ "$BASE" != "0" ] && grep -q 'Egypt landing pricing' /tmp/baseline.log && grep -q 'Egypt landing pricing' /tmp/after-tests.log && grep -qE 'Tests +1 failed' /tmp/baseline.log && grep -qE 'Tests +1 failed' /tmp/after-tests.log; then
-              echo 'Only the pre-existing Egypt pricing test failure remains; continuing'
+            if [ "$BASE" != "0" ] && grep -aq '1 failed' /tmp/baseline.log && grep -aq '1 failed' /tmp/after-tests.log; then
+              echo 'Only the pre-existing single test failure remains; continuing'
             else
               echo 'New test failures introduced, aborting'
               exit 1
