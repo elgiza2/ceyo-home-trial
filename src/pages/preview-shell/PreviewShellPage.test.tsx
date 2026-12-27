@@ -537,7 +537,7 @@ describe("composer/plus menu/create bot dec27", () => {
 describe("single displayed code superset3 dec27", () => {
   it("one build marker in bridge and parent, menu visible anchored to body", async () => {
     const b = previewBridge("home");
-    expect(b).toContain("ceyo-2026-12-27-superset5-single-code");
+    expect(b).toContain("ceyo-2026-12-27-grok-v32");
     expect(b).toContain("window.__CEYO_BUILD__=CEYO_BUILD");
     expect(b).toContain("m.parentNode!==app.document.body");
     expect(b).toContain("transform:none!important;opacity:1!important;visibility:visible!important");
@@ -606,5 +606,45 @@ describe("superset5 dec27", () => {
     const rh = readFileSync(join(process.cwd(), "src/routes-app/routeHelpers.tsx"), "utf8");
     expect(rh).toContain("bootStyle()");
     expect(rh.slice(rh.indexOf("LazyFallback"), rh.indexOf("DeferredRoutes"))).not.toContain("#fcfcfc");
+  });
+});
+
+describe("menu stability dec27 (Hamza: open menu moves suspiciously, all menus)", () => {
+  it("menu placed once from anchor snapshot, never re-anchored on mutations", () => {
+    const b = previewBridge("home");
+    // snapshot + freeze guards
+    expect(b).toContain("snapAnchor");
+    expect(b).toContain("lastAnchorRect");
+    expect(b).toContain("if(placedMenu===m)return");
+    // no live-anchor repositioning (disconnected anchor used to centre the menu)
+    expect(b).not.toContain("lastAnchor.isConnected?lastAnchor.getBoundingClientRect()");
+    // pointerdown inside the menu must not make a menu item the anchor
+    expect(b).toContain("closest('.menuPop'))return;var t=e.target");
+    expect(b).not.toContain("closest('.mItem,.row,.botRow,button')");
+    // resize only clamps, never re-anchors
+    expect(b).toContain("addEventListener('resize'");
+    // no entrance animation replay on any overlay after rerender
+    expect(b).toContain(".menuPop,.menuPop.ourMore,.sheet,.groupSheet,.cxSheet19,.emojiSheet,.drawer,.dialog,.selToolbar,#msgMenuWrap,#emojiWrap{animation:none!important;transition:none!important}");
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+});
+
+describe("grok v32 dec27 (Hamza: like Grok Bot, settings icons, chat, create, theme)", () => {
+  it("settings pages text-only, grok chat, no persona box in create, theme synced", () => {
+    const b = previewBridge("settings");
+    // settings + subpages: icons stripped, never injected
+    expect(b).toContain("var SET29={settings:1,appearance:1");
+    expect(b).toContain("var spec=__isSet?null:FIN29[label]");
+    expect(b).toContain("#phone .rowIcon{display:none!important}");
+    // Grok chat: plain assistant text, gray user bubble, no replay animation
+    expect(b).toContain(".msg.bot,.bubble.bot,.botMsg{background:transparent!important");
+    expect(b).toContain(".msg.user,.bubble.user,.msg.me{background:var(--chip)!important;border-radius:19px!important");
+    expect(b).toContain(".msg,.bubble,.botRow,.drawerRow,.searchRow{animation:none!important");
+    // create Bot: last persona box removed, our live Bots kept
+    expect(b).toContain('createPersona'); expect(b).toContain('createState.persona=""');
+    expect(b).toContain("ev('sheetCreate(null)')");
+    // theme: prefs win, localStorage synced so Pricing cannot flip it
+    expect(b).toContain("localStorage.setItem('megsy_theme',__th)");
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
   });
 });

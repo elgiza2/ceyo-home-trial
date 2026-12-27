@@ -263,6 +263,13 @@ function applyData(d){
   // theme/notif-per-bot/...): restore over local state, re-apply bot
   // section/unread marks the server bot list does not carry.
   if(d.prefs){try{var pf=d.prefs;['pinned','hidden','muted','reactions','msgPins','libStar','profileNotif','cardsOn','usageDismissed','theme','chatBg','accent','haptics'].forEach(function(k){if(pf[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pf[k]))});
+    // Theme flip after Pricing (Hamza Dec 27): the shell read
+    // S.theme (account prefs) while the real plans page read
+    // localStorage megsy_theme; when they disagreed, entering
+    // Pricing painted one theme and leaving restored the other.
+    // One source: account prefs win and localStorage is synced to
+    // them; with no saved pref, a valid local choice is adopted.
+    try{var __th=pf.theme;if(__th==='dark'||__th==='light'||__th==='system'){localStorage.setItem('megsy_theme',__th)}else{var __lt=localStorage.getItem('megsy_theme');if(__lt==='dark'||__lt==='light'||__lt==='system')ev('S.theme='+JSON.stringify(__lt))}ev('applyTheme&&applyTheme()')}catch(e){}
     if(pf.unread)ev('S.bots.forEach(function(b){if('+JSON.stringify(pf.unread)+'[b.id])b.unread=Math.max(b.unread||0,1)})');
   }catch(e){}}
   // Usage card reads S.usagePct (seeded 75), not S.usage: feed it the real
@@ -703,6 +710,31 @@ function wire(){
   +'.composerWrap.groupComposer #composerInput{white-space:normal!important;overflow-y:auto!important;text-overflow:clip!important}'
   +'.composerWrap.groupComposer #micBtn{width:40px!important;height:40px!important;flex:none!important}'
   +'.menuPop{width:min(280px,calc(100vw - 24px))!important;padding:6px!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:none!important}'
+  // Menu stability (Hamza Dec 27: the open menu "moves suspiciously",
+  // and so do all menus): no entrance animation/transition on any
+  // overlay. render() rebuilds #phone, so a sheet/drawer/dialog
+  // animation replayed on every rerender and the overlay visibly
+  // slid/scaled again and again. Overlays now appear once, in place.
+  +'.menuPop,.menuPop.ourMore,.sheet,.groupSheet,.cxSheet19,.emojiSheet,.drawer,.dialog,.selToolbar,#msgMenuWrap,#emojiWrap{animation:none!important;transition:none!important}'
+  // Grok Bot chat (Hamza Dec 27: make Ceyo like the Grok reference;
+  // chat page was not right): floating 40px header pill, assistant
+  // replies as plain text, user messages in a gray radius-19 bubble,
+  // pill composer. No entrance animation on messages/rows: render()
+  // rebuilds #phone, so msgIn/bubbleIn replayed on every rerender and
+  // the chat visibly jumped/moved. Header never covers the first
+  // message (scroll top padding clears the floating head).
+  +'.msg,.bubble,.botRow,.drawerRow,.searchRow{animation:none!important;transition:none!important}'
+  +'.chatHead{height:40px!important;align-items:center!important}'
+  +'.pillHead{height:40px!important;border-radius:999px!important;background:var(--card)!important;box-shadow:var(--shadow)!important}'
+  +'.chatScroll{padding-inline:18px!important;padding-top:calc(66px + env(safe-area-inset-top,0px) + var(--ceyo-top))!important}'
+  +'.msg.bot,.bubble.bot,.botMsg{background:transparent!important;box-shadow:none!important;max-width:94%!important;padding-inline:2px!important}'
+  +'.msg.user,.bubble.user,.msg.me{background:var(--chip)!important;border-radius:19px!important;box-shadow:none!important}'
+  // Settings icons removed entirely (Hamza Dec 27: remove the icons
+  // from all Settings pages, like Grok text-only rows). The icon
+  // finalizer below also strips them synchronously on settings
+  // screens; this CSS makes any late-inserted row icon unpaintable
+  // everywhere (bot profile rows are text-only too, Grok-style).
+  +'#phone .rowIcon{display:none!important}'
   +'.sheetWrap{z-index:50!important}.cxSheet19,.emojiSheet{z-index:60!important}.dialogWrap{z-index:10000!important}#toast{z-index:10001!important}.bottomBar{z-index:30!important}.composerWrap{z-index:25!important}.chatHead{z-index:20!important}'
   +'.homePage{padding-bottom:calc(96px + var(--ceyo-bottom))!important}.screen{padding-bottom:calc(24px + var(--ceyo-bottom))}'
   +'.menuPop .mItem{color:var(--text)!important;background:none!important;min-height:48px!important;padding:12px 14px!important;font-size:16px!important;text-align:left!important;width:100%;border-radius:14px!important;border:0!important}'
@@ -969,8 +1001,9 @@ function wire(){
     +'Notifications:["ceyoIcGray","M6 16v-5a6 6 0 0112 0v5l1.5 3h-15zM10 21a2 2 0 004 0"],Passkeys:["ceyoIcGray","M14 10a4 4 0 104 4c2 0 2-1 2-1v-2h-3v-2h-3zM5 19l6-6"],'
     +'Haptics:["ceyoIcGray","M4 12h4l2-6 4 12 2-6h4"],"Phone settings":["ceyoIcGray","M7 3h10v18H7zM11 18h2"],General:["ceyoIcGray","M5 7h14M5 12h14M5 17h14"],Keyboard:["ceyoIcGray","M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 15h10"],"TON wallet":["ceyoIcGray","M4 7h16v10H4zM16 12h.01"],Wallet:["ceyoIcGray","M4 7h16v10H4zM16 12h.01"],"الإحالة — اربح 50٪":["ceyoIcGray","M12 3v18M7 8c0-2 10-2 10 1 0 4-10 2-10 6 0 3 10 3 10 1"],"احصل على اشتراك مجاني":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17z"]};'
     +'function label29(row){var g=row.querySelector(".grow");if(!g)return "";var t="";for(var i=0;i<g.childNodes.length;i++){var n=g.childNodes[i];if(n.nodeType===3){t=n.textContent;break}if(n.classList&&n.classList.contains("sub"))break;t=n.textContent||"";if(t.trim())break}return t.trim()}'
-    +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;if(window.__ceyoIcObs)window.__ceyoIcObs.disconnect();try{document.querySelectorAll("#phone .row").forEach(function(row){'
-    +'var label=label29(row);if(/texting/i.test(label)||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v){var thv=th==="dark"?"Dark":th==="light"?"Light":"System";if(v.textContent!==thv)v.textContent=thv}}var spec=FIN29[label];'
+    +'var SET29={settings:1,appearance:1,language:1,usage:1,accountSettings:1,subscription:1,permissions:1,timezone:1,devices:1,deviceDetail:1,importMemory:1,vault:1,vaultDetail:1,passkeys:1,botComputer:1,feedback:1,legal:1,whatsNew:1,helpCenter:1,dataSharing:1,manageUsage:1,autoTopup:1,gift:1,earn:1,freeSub:1,invite:1,payout:1,notif:1,content:1};'
+    +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;if(window.__ceyoIcObs)window.__ceyoIcObs.disconnect();try{var __scr="";try{__scr=(cur()||{}).screen||""}catch(e){}var __isSet=!!SET29[__scr];if(__isSet){document.querySelectorAll("#phone .rowIcon,#phone .extIc").forEach(function(ic){ic.remove()});document.querySelectorAll("#phone .row").forEach(function(row){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})})}document.querySelectorAll("#phone .row").forEach(function(row){'
+    +'var label=label29(row);if(/texting/i.test(label)||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v){var thv=th==="dark"?"Dark":th==="light"?"Light":"System";if(v.textContent!==thv)v.textContent=thv}}var spec=__isSet?null:FIN29[label];if(__isSet){row.querySelectorAll(".rowIcon").forEach(function(ic){ic.remove()});return}'
     +'if(!spec&&label==="Upgrade to Plus"&&/Keep your Bots/.test(row.textContent||""))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];'
     +'if(label==="Delete account")row.classList.add("ceyoDanger");'
     +'if(spec){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("rowIcon")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})}'
@@ -995,6 +1028,12 @@ function wire(){
     screensC.createBot=function(){
       var body='';try{body=String(ev('sheetCreate(null)')||'')}catch(e){}
       body=body.replace(/<div class=\"sheetHead\">(?:<button[\\s\\S]*?<\\/button>)?(?:<div class=\"title\">[\\s\\S]*?<\\/div>)?<\\/div>/,'').split('closeSheet();').join('');
+      // Hamza Dec 27: create-Bot is good, keep OUR live Bots, remove
+      // the last box at the bottom (the Persona / "what is this Bot
+      // for" textarea). Persona stays editable later in Edit Bot;
+      // creating needs only our Bot shape/color + name.
+      var __pf=body.indexOf('<div class="createPersona">');var __cf=body.indexOf('<div class="createFoot">');if(__pf>=0&&__cf>__pf)body=body.slice(0,__pf)+body.slice(__cf);
+      try{ev('createState.persona=""')}catch(e){}
       if(!body)body='<div class="note">Create Bot is not available right now.</div>';
       return '<div style="background:var(--bg);color:var(--text);min-height:100%;padding-bottom:38px">'
         +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">New Bot</div><span class="v25spacer"></span></div>'
@@ -1120,14 +1159,26 @@ function wire(){
   // content/image. Anchor every .menuPop to the tapped element: below
   // it when it fits, above only when below does not, clamped fully
   // on-screen with internal scroll; z-index above cover imagery.
+  // Stability (Hamza Dec 27: open menu moves suspiciously, all menus):
+  // place each menu ONCE, from a snapshot of the anchor rect taken at
+  // tap time, then freeze it. The old code re-ran placeMenu() on
+  // every DOM mutation against the live anchor element: rerenders
+  // moved/replaced the anchor (disconnected anchor => menu jumped to
+  // screen centre), item removal changed the height and flipped the
+  // menu above/below, and a pointerdown on a menu item made that
+  // item the new anchor. None of that can move a placed menu now.
   try{
-    var lastAnchor=null;
-    app.document.addEventListener('pointerdown',function(e){var t=e.target&&e.target.closest?e.target.closest('.mItem,.row,.botRow,button'):null;if(t)lastAnchor=t},true);
-    var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m)return;if(m.parentNode!==app.document.body)app.document.body.appendChild(m);m.classList.remove('center');m.style.transform='none';var vw=app.innerWidth,vh=app.innerHeight;var bar=app.document.querySelector('.bottomBar,.composerWrap');var reserve=bar?Math.max(0,vh-bar.getBoundingClientRect().top):0;var r=lastAnchor&&lastAnchor.isConnected?lastAnchor.getBoundingClientRect():null;var anchorInBar=!!(r&&bar&&r.bottom>bar.getBoundingClientRect().top);var limit=anchorInBar?vh-12:vh-reserve-12;var w=Math.min(m.offsetWidth||280,vw-24);m.style.maxHeight=Math.max(120,limit-12)+'px';var h=Math.min(m.scrollHeight||m.offsetHeight||300,limit-12);var x,y;if(r){x=r.left<vw/2?Math.max(12,Math.min(r.left,vw-w-12)):Math.max(12,Math.min(r.right-w,vw-w-12));y=r.bottom+6;if(y+h>limit)y=r.top-h-6;if(y<12)y=Math.max(12,limit-h)}else{x=Math.max(12,(vw-w)/2);y=Math.max(12,(limit-h)/2)}m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
-    try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){var __a=anchor||(e&&e.currentTarget);if(ev('menuState')&&__a&&app.__menuAnchor===__a){ev('closeMenu()');app.__menuAnchor=null;return}app.__menuAnchor=__a;items=(items||[]).filter(function(i){var l=String(i.label||'').trim();return l!=='New section'&&l.indexOf('Share as template')!==0});if(anchor)lastAnchor=anchor;else if(e&&e.currentTarget)lastAnchor=e.currentTarget;var r=_sm(e,items,center,anchor);placeMenu();return r}}catch(e){}
-    app.document.addEventListener('pointerdown',function(e){var m=app.document.querySelector('.menuPop');if(!m)return;if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');e.stopPropagation();e.preventDefault()},true);
-    app.document.addEventListener('keydown',function(e){if(e.key==='Escape')ev('closeMenu&&closeMenu()')},true);
-    app.document.addEventListener('scroll',function(e){if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()')},true);
+    var lastAnchor=null,lastAnchorRect=null,placedMenu=null;
+    var snapAnchor=function(el){if(!el||!el.getBoundingClientRect)return null;var r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    app.document.addEventListener('pointerdown',function(e){if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;var t=e.target&&e.target.closest?e.target.closest('.row,.botRow,button'):null;if(t){lastAnchor=t;lastAnchorRect=snapAnchor(t)}},true);
+    var placeMenu=function(center){var m=app.document.querySelector('.menuPop');if(!m){placedMenu=null;return}if(placedMenu===m)return;if(m.parentNode!==app.document.body)app.document.body.appendChild(m);m.classList.remove('center');m.style.transform='none';var vw=app.innerWidth,vh=app.innerHeight;var bar=app.document.querySelector('.bottomBar,.composerWrap');var reserve=bar?Math.max(0,vh-bar.getBoundingClientRect().top):0;var r=center?null:lastAnchorRect;var anchorInBar=!!(r&&bar&&r.bottom>bar.getBoundingClientRect().top);var limit=anchorInBar?vh-12:vh-reserve-12;var w=Math.min(m.offsetWidth||280,vw-24);m.style.maxHeight=Math.max(120,limit-12)+'px';var h=Math.min(m.scrollHeight||m.offsetHeight||300,limit-12);var x,y;if(r){x=r.left<vw/2?Math.max(12,Math.min(r.left,vw-w-12)):Math.max(12,Math.min(r.right-w,vw-w-12));y=r.bottom+6;if(y+h>limit)y=r.top-h-6;if(y<12)y=Math.max(12,limit-h)}else{x=Math.max(12,(vw-w)/2);y=Math.max(12,(limit-h)/2)}m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto';placedMenu=m};
+    try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){var __a=anchor||(e&&e.currentTarget);if(ev('menuState')&&__a&&app.__menuAnchor===__a){ev('closeMenu()');app.__menuAnchor=null;placedMenu=null;return}app.__menuAnchor=__a;items=(items||[]).filter(function(i){var l=String(i.label||'').trim();return l!=='New section'&&l.indexOf('Share as template')!==0});if(__a){lastAnchor=__a;lastAnchorRect=snapAnchor(__a)}var r=_sm(e,items,center,anchor);placedMenu=null;placeMenu(center);return r}}catch(e){}
+    app.document.addEventListener('pointerdown',function(e){var m=app.document.querySelector('.menuPop');if(!m)return;if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');placedMenu=null;e.stopPropagation();e.preventDefault()},true);
+    app.document.addEventListener('keydown',function(e){if(e.key==='Escape'){ev('closeMenu&&closeMenu()');placedMenu=null}},true);
+    app.document.addEventListener('scroll',function(e){if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');placedMenu=null},true);
+    // Viewport resize (rotation/emulator/keyboard): only clamp a
+    // placed menu back on-screen; never re-anchor it.
+    app.addEventListener('resize',function(){var m=placedMenu;if(!m||!m.isConnected)return;var vw=app.innerWidth,vh=app.innerHeight;var w=m.offsetWidth||280,h=m.offsetHeight||300;var x=parseFloat(m.style.left)||12,y=parseFloat(m.style.top)||12;var nx=Math.max(12,Math.min(x,vw-w-12)),ny=Math.max(12,Math.min(y,vh-h-12));if(nx!==x)m.style.left=nx+'px';if(ny!==y)m.style.top=ny+'px'});
     new MutationObserver(function(){placeMenu();
       try{var cs=app.document.querySelector('.chatScroll');if(cs){var near=cs.scrollHeight-cs.scrollTop-cs.clientHeight<220;var key=cs.childElementCount+':'+cs.scrollHeight;if(app.__chatKey!==key){app.__chatKey=key;if(near||!app.__chatInit){app.__chatInit=1;requestAnimationFrame(function(){cs.scrollTop=cs.scrollHeight})}}}}catch(e){}app.document.querySelectorAll('.menuPop .mItem').forEach(function(el){if((el.textContent||'').trim()==='New section')el.remove()});
       app.document.querySelectorAll('#botName,#editBotName,#nameInput,#renameInput').forEach(function(i){i.removeAttribute('maxlength')});
