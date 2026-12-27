@@ -59,6 +59,9 @@ export function shouldRenderRealPaymentPage(search: string): boolean {
 }
 
 export function PaymentShell({ screen, children }: { screen: string; children: React.ReactNode }) {
+  // One real pricing page: /settings/plans and /pricing render PlansPage
+  // directly — never the design file's fake plans screen first.
+  if (screen === "plans") return guard(<OnboardingGate>{children}</OnboardingGate>, "/welcome");
   const { search } = useLocation();
   return guard(
     <OnboardingGate>{shouldRenderRealPaymentPage(search) ? children : <PreviewShellPage initialScreen={screen} />}</OnboardingGate>,
@@ -89,7 +92,7 @@ const SECTION_SUBS: Record<string, string[]> = { profile: ["edit"], account: ["e
 export function SettingsShell() {
   const { pathname, search, hash } = useLocation();
   const [, , section = "", sub = ""] = pathname.split("/");
-  if ((section === "plans" || section === "gift-cards") && shouldRenderRealPaymentPage(search))
+  if (section === "plans" || (section === "gift-cards" && shouldRenderRealPaymentPage(search)))
     return guard(<OnboardingGate>{section === "plans" ? <PlansPage /> : <GiftCardsPage />}</OnboardingGate>, "/welcome");
   // A payment return that lands on the subscription/billing alias must
   // not strand the order id on the preview's mock subscription screen.
@@ -209,7 +212,7 @@ export const AppRoutes = (props: { currentUserId: string | null }) => (
         InternalLinkInterceptor) used to fall into the catch-all and land
         home, dropping plan/ref intent. A full page load still hits the
         TanStack /pricing landing route before the SPA mounts. */}
-    <Route path="/pricing" element={<SearchPreservingRedirect to="/settings/plans" />} />
+    <Route path="/pricing" element={paymentShell("plans", <PlansPage />)} />
     <Route path="/usage" element={<SearchPreservingRedirect to="/settings/usage" />} />
     <Route path="/integrations" element={<SearchPreservingRedirect to="/settings/apps" />} />
     <Route path="/referrals" element={<SearchPreservingRedirect to="/settings/referrals" />} />

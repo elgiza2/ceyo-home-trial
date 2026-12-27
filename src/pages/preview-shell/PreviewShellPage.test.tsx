@@ -231,7 +231,7 @@ describe("phone audit dec26: bridge/UI fixes", () => {
   it("mock data cannot render: cards/pages/approval/routine/vault honest, invites zero", () => {
     const b = previewBridge("home");
     expect(b).toContain("chatCards=function(){return \"\"}");
-    expect(b).toContain("screen==='pages'||screen==='notif'");
+    expect(b).toContain("screen==='pages'"); expect(b).not.toContain("screen==='notif'"); // notifications is a real subpage now
     expect(b).toContain("No approval is waiting");
     expect(b).toContain("app.routineDetail=function");
     expect(b).toContain("app.vaultItems26=function(){return ev('S.vaultItems')||[]}");
@@ -285,7 +285,7 @@ describe("vault + dataSharing + cookie reserve dec26", () => {
     expect(src).toContain("Key saved to vault (${saved.masked})");
     expect(src).not.toContain("the key itself is not stored in Vault");
     // dataSharing opt-out mirrored where observability/client reads it.
-    expect(src).toContain('localStorage.setItem("ceyo_data_sharing", preview.dataSharing === false ? "off" : "on")');
+    expect(src).toContain('localStorage.setItem("ceyo_data_sharing", preview.dataSharing === true ? "on" : "off")');
     expect(src).toContain('localStorage.setItem("ceyo_data_sharing", m.on ? "on" : "off")');
     // Cookie banner height reserved in the shell frame (vh + dvh).
     expect(src).toContain("height:calc(100vh - var(--ceyo-cookie-banner-h,0px))");
@@ -537,7 +537,7 @@ describe("composer/plus menu/create bot dec27", () => {
 describe("single displayed code superset3 dec27", () => {
   it("one build marker in bridge and parent, menu visible anchored to body", async () => {
     const b = previewBridge("home");
-    expect(b).toContain("ceyo-2026-12-27-superset3-single-code");
+    expect(b).toContain("ceyo-2026-12-27-superset4-single-code");
     expect(b).toContain("window.__CEYO_BUILD__=CEYO_BUILD");
     expect(b).toContain("m.parentNode!==app.document.body");
     expect(b).toContain("transform:none!important;opacity:1!important;visibility:visible!important");
@@ -570,5 +570,23 @@ describe("single displayed code superset3 dec27", () => {
     expect(b).toContain("screen==='plans'");
     expect(b).toContain("scrollbar-width:none");
     expect(b).toContain(".bottomBar .circle{width:46px");
+  });
+});
+
+describe("superset4 dec27", () => {
+  it("bots allowlist: no cloud/snow, luminance colors", async () => {
+    const m = await import("./PreviewShellPage");
+    expect(m.SHAPES).not.toContain("cloud"); expect(m.SHAPES).not.toContain("snow");
+    expect(m.normalizeBotShape("cloud")).toBe("circle");
+    expect(m.normalizeBotColor("#ffffff")).toBe("#000000");
+    expect(m.normalizeBotColor("#ff309b")).toBe("#ff309b");
+    expect(m.colorLuminance("#ffffff")).toBeGreaterThan(0.85);
+  });
+  it("bridge: no share template, notif subpage, per-bot attach, menu toggle", () => {
+    const b = previewBridge("home");
+    expect(b).not.toContain("Share as template…");
+    expect(b).toContain("__attachByBot"); expect(b).toContain("10 MB per file");
+    expect(b).toContain("__menuAnchor"); expect(b).toContain("__intPerm");
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
   });
 });

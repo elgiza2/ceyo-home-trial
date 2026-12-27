@@ -29,16 +29,24 @@ export function loadPreviewHtml(): Promise<string> {
 /** Preview HTML text, null while loading. Retries once on failure. */
 export function usePreviewHtml(): string | null {
   const [html, setHtml] = useState<string | null>(cached);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (html) return;
     let alive = true;
-    loadPreviewHtml()
-      .catch(() => loadPreviewHtml())
+    let tries = 0;
+    const attempt = (): Promise<string> =>
+      loadPreviewHtml().catch((e) => {
+        if (++tries < 4) return new Promise((r) => setTimeout(r, 800 * tries)).then(attempt);
+        throw e;
+      });
+    attempt()
       .then((t) => alive && setHtml(t))
-      .catch(() => {});
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
   }, [html]);
-  return html;
+  // Visible failure instead of an endless loading screen; the shell
+  // renders its retry state when this sentinel is returned.
+  return html ?? (failed ? "" : null);
 }

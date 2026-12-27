@@ -98,7 +98,11 @@ export function shellMessagesFromEvents(events: Array<Record<string, unknown>>):
     return [];
   });
 }
-const SHAPES = ["circle", "cloud", "square", "spark", "flower", "heart", "puff", "drop", "pill", "triangle", "pebble", "star", "hex", "snow"];
+export const SHAPES = ["circle", "square", "spark", "flower", "heart", "puff", "drop", "pill", "triangle", "pebble", "star", "hex"];
+export const BOT_COLORS = ["#000000", "#936439", "#ff263c", "#ff6700", "#ff9800", "#00c972", "#00bca6", "#1084fe", "#9159fe", "#ff309b", "#777777"];
+export function colorLuminance(hex: unknown): number { const m = String(hex ?? "").trim().match(/^#([0-9a-f]{6})$/i); if (!m) return 1; const n = parseInt(m[1], 16); const f = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); }
+export function normalizeBotShape(shape: unknown): string { return SHAPES.includes(String(shape)) ? String(shape) : "circle"; }
+export function normalizeBotColor(color: unknown): string { const c = String(color ?? "").trim().toLowerCase(); return BOT_COLORS.includes(c) && colorLuminance(c) < 0.85 ? c : "#000000"; }
 /** Hamza: a Bot/group name is at most 3 words, everywhere. Legacy longer
  *  names display as first 3 words + ellipsis (applied to the data sent
  *  into the shell, so home/chat/drawer/profile/menus all agree); creating
@@ -230,9 +234,9 @@ function applyData(d){
   // has no owner stamp (the old bridge wiped storage every mount, so none
   // of it is real persisted work) and is reset once, then stamped.
   if(d.ownerId){try{var owner=ev('S.__ceyoOwner||""');if(owner!==d.ownerId)ev('S.drafts={};S.threads={};S.quotes={};S.attachments={};S.pinned={};S.hidden={};S.muted={};S.reactions={};S.msgPins={};S.sections=[];S.libStar={};S.approvals=[];S.approvalsError=false');ev('S.__ceyoOwner='+JSON.stringify(d.ownerId))}catch(e){}}
-  if(d.partial){ev('S.bots='+JSON.stringify(d.bots||[]));if(d.prefs){var pp=d.prefs;['pinned','hidden','profileNotif'].forEach(function(k){if(pp[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pp[k]))});if(pp.unread)ev('S.bots.forEach(function(b){if('+JSON.stringify(pp.unread)+'[b.id])b.unread=Math.max(b.unread||0,1)})')}app.__realEmail=d.email||'';app.__realName=d.displayName||d.email||'';
+  app.__ceyoLoadError=!!d.loadError;if(d.partial){ev('S.bots='+JSON.stringify(d.bots||[]));if(d.prefs){var pp=d.prefs;['pinned','hidden','profileNotif'].forEach(function(k){if(pp[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pp[k]))});if(pp.unread)ev('S.bots.forEach(function(b){if('+JSON.stringify(pp.unread)+'[b.id])b.unread=Math.max(b.unread||0,1)})')}app.__realEmail=d.email||'';app.__realName=d.displayName||d.email||'';
     try{app.document.querySelectorAll('.hw').forEach(function(el){if(el.textContent.trim()==='HW'&&d.initials)el.textContent=d.initials})}catch(e){}
-    if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var is2=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(is2&&is2!=='home'){var pid2=INITIAL_PARAMS.id||(S0primary());ev(initialStackCode(is2,'Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid2)+'})'));pushDepth();if(SETTINGS_SUBS_TOP[is2])pushDepth()}}
+    if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var is2=(INITIAL==='pages'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(is2&&is2!=='home'){var pid2=INITIAL_PARAMS.id||(S0primary());ev(initialStackCode(is2,'Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid2)+'})'));pushDepth();if(SETTINGS_SUBS_TOP[is2])pushDepth()}}
     ev('save();render()');fixReal();postNav();try{var __su2=document.getElementById('signup');if(__su2)__su2.style.visibility='visible'}catch(e){}post({action:'dataApplied'});return}
   ev('S.bots='+JSON.stringify(d.bots||[]));ev('S.sections=[];S.bots.forEach(function(b){delete b.sectionId})');
   ev('S.routines='+JSON.stringify(d.routines||[]));
@@ -248,7 +252,7 @@ function applyData(d){
   ev('S.permRules='+JSON.stringify(d.permRules||{alwaysAsk:[],allow:[]}));
   ev('S.autoTopup='+JSON.stringify(!!d.autoTopup)+';S.autoTopupAmt='+JSON.stringify(d.autoTopupAmt||'$10'));
   ev('S.computerResetAt='+JSON.stringify(d.computerResetAt||''));
-  ev('S.dataSharing='+JSON.stringify(d.dataSharing!==false)+';S.usageAlerts='+JSON.stringify(d.usageAlerts!==false)+';S.notif='+JSON.stringify(!!d.notif)+';S.payoutDest='+JSON.stringify(d.payoutDest||'')+';S.payoutMethod='+JSON.stringify(d.payoutMethod||'')+';S.autoTopupAmount='+JSON.stringify(parseInt(String(d.autoTopupAmt||'$10').replace(/[^0-9]/g,''),10)||10)+';S.autoTopupBelow='+JSON.stringify(d.autoTopupBelow==null?5:d.autoTopupBelow)+';S.authEmail='+JSON.stringify(d.email||'')+';S.invitesLeft=0;S.permissionRules='+JSON.stringify([].concat(((d.permRules&&d.permRules.never)||[]).map(function(t){return{text:t,kind:'never'}}),((d.permRules&&d.permRules.alwaysAsk)||[]).map(function(t){return{text:t,kind:'alwaysAsk'}}),((d.permRules&&d.permRules.allow)||[]).map(function(t){return{text:t,kind:'allow'}})))+';S.appSetup={};S.cardsOn={};S.choice=null;S.approval=null');
+  ev('S.dataSharing='+JSON.stringify(d.dataSharing===undefined?null:d.dataSharing)+';S.usageAlerts='+JSON.stringify(d.usageAlerts===undefined?null:d.usageAlerts)+';S.settingsError='+JSON.stringify(!!d.settingsError)+';S.notif='+JSON.stringify(!!d.notif)+';S.payoutDest='+JSON.stringify(d.payoutDest||'')+';S.payoutMethod='+JSON.stringify(d.payoutMethod||'')+';S.autoTopupAmount='+JSON.stringify(parseInt(String(d.autoTopupAmt||'$10').replace(/[^0-9]/g,''),10)||10)+';S.autoTopupBelow='+JSON.stringify(d.autoTopupBelow==null?5:d.autoTopupBelow)+';S.authEmail='+JSON.stringify(d.email||'')+';S.invitesLeft=0;S.permissionRules='+JSON.stringify([].concat(((d.permRules&&d.permRules.never)||[]).map(function(t){return{text:t,kind:'never'}}),((d.permRules&&d.permRules.alwaysAsk)||[]).map(function(t){return{text:t,kind:'alwaysAsk'}}),((d.permRules&&d.permRules.allow)||[]).map(function(t){return{text:t,kind:'allow'}})))+';S.appSetup={};S.cardsOn={};S.choice=null;S.approval=null');
   if(d.coreSkills)ev('S.skillsByBot='+JSON.stringify(d.coreSkills));
   if(d.toolPerm)ev('S.toolPerm='+JSON.stringify(d.toolPerm));
   if(d.appAccounts)ev('S.appAccounts='+JSON.stringify(d.appAccounts));
@@ -291,7 +295,7 @@ function applyData(d){
     };
     fixId();if(!app.__ceyoIdObserver){app.__ceyoIdObserver=new MutationObserver(fixId);app.__ceyoIdObserver.observe(doc.body,{childList:true,subtree:true,characterData:true})}
   }catch(e){}
-  if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var initScreen=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(initScreen&&initScreen!=='home'){var pid=INITIAL_PARAMS.id||(S0primary());ev(initialStackCode(initScreen,'Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid)+'})'));pushDepth();if(SETTINGS_SUBS_TOP[initScreen])pushDepth()}}
+  if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var initScreen=(INITIAL==='pages'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(initScreen&&initScreen!=='home'){var pid=INITIAL_PARAMS.id||(S0primary());ev(initialStackCode(initScreen,'Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid)+'})'));pushDepth();if(SETTINGS_SUBS_TOP[initScreen])pushDepth()}}
 ev('save();render()');fixReal();postNav();try{var __su=document.getElementById('signup');if(__su)__su.style.visibility='visible'}catch(e){}post({action:'dataApplied'});
 }
 function S0primary(){try{var bs=ev('S.bots')||[];var pr=bs.filter(function(b){return b.primary})[0]||bs[0];return pr?pr.id:undefined}catch(e){return undefined}}
@@ -376,7 +380,34 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
   if(app.__toolPermUnavailable)doc.querySelectorAll('.val').forEach(function(el){
     if(el.textContent.trim()==='Always allow')el.textContent='—'});
 }catch(e){}}
-function fixReal(){try{if(!app)return;fixDom();app.document.querySelectorAll('.cTitle,.cSub,.subText,.usagePinned span,.card span,.caption,.v26Note').forEach(function(el){if(el.children.length)return;var t=el.textContent;var n=t.replace(/of this week/g,'of today').replace(/Weekly usage/g,"Today's usage").replace(/الأسبوع ده/g,'النهاردة')
+function fixReal(){try{
+  if(!app.document.getElementById('ceyo-s4-css')){var __s4=app.document.createElement('style');__s4.id='ceyo-s4-css';__s4.textContent=''
+  +'.chatHead,.botPill{position:relative;z-index:5}'
+  +'.chatScroll,.msgs{padding-top:76px!important;scroll-padding-top:76px}'
+  +'.createAv,.nameField input,.createPersona textarea,.shapeGrid,.colorGrid{color:var(--text)!important;visibility:visible!important;opacity:1!important}'
+  +'.nameField input::placeholder,.createPersona textarea::placeholder{color:var(--gray)!important;opacity:1}'
+  +'.menuPop{max-height:min(70dvh,520px)!important;overflow-y:auto!important;overscroll-behavior:contain!important}'
+  +'.menuPop .mItem{min-height:44px!important;display:flex!important;align-items:center!important}'
+  +'.cxIntChip{flex:none!important;white-space:nowrap!important;overflow:visible!important}'
+  +'.cxIntChips{display:flex!important;gap:8px!important;overflow-x:auto!important;padding:4px 14px 10px!important;scrollbar-width:none}'
+  +'.cxIntCard{background:var(--card,var(--sheet))!important;border-radius:18px!important;margin:0 14px 14px!important;overflow:hidden!important}'
+  +'.cxIntRow{border-bottom:1px solid var(--line)!important;color:var(--text)!important;background:transparent!important}'
+  +'.cxIntName{display:block!important;font-weight:600!important;color:var(--text)!important}'
+  +'.cxIntDesc{display:block!important;color:var(--gray)!important;font-size:13px!important}'
+  +'.cxIntSec{padding:14px 16px 6px!important;font-weight:700!important;color:var(--text)!important}'
+  +'.cxIntSearch{display:flex!important;align-items:center!important;gap:8px!important;margin:8px 14px!important;padding:0 14px!important;height:44px!important;border-radius:999px!important;background:var(--chip)!important;color:var(--text)!important}'
+  +'.cxIntSearch svg{width:16px!important;height:16px!important;flex:none!important}'
+  +'.cxIntSearch input{flex:1!important;min-width:0!important;background:transparent!important;border:0!important;color:var(--text)!important;font-size:16px!important}'
+  +'.sheet,.groupSheet{left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;max-width:430px!important;transform:none!important}'
+  +'html[dir=rtl] .pageHead button.circle svg,html[dir=rtl] .cxIntCircle svg{transform:scaleX(-1)}'
+  +'html[dir=rtl] .row .chev,html[dir=rtl] .rowNav svg:last-child{transform:scaleX(-1)}'
+  +'html[dir=rtl] .toggle::after{left:auto!important;right:3px!important}'
+  +'html[dir=rtl] .toggle.on::after{right:21px!important}'
+  ;app.document.head.appendChild(__s4)}
+  try{var __cur=ev('cur()');if(__cur&&__cur.screen==='search'){var __q=(app.document.querySelector('.searchPill input,.searchInput,input[type=search]')||{}).value||'';var __host=app.document.querySelector('.screen');var __old=app.document.getElementById('ceyoSearchFiles');if(__old)__old.remove();if(__q.trim()&&__host){var __lib=ev('S.library')||{};var __bots=ev('S.bots')||[];var __rows=[];Object.keys(__lib).forEach(function(bid){(__lib[bid]||[]).forEach(function(f){if(String(f[0]).toLowerCase().indexOf(__q.trim().toLowerCase())>=0)__rows.push({bid:bid,name:f[0],when:f[1]})})});if(__rows.length){var __d=app.document.createElement('div');__d.id='ceyoSearchFiles';__d.innerHTML='<div class="secLabel">Files</div><div class="card">'+__rows.slice(0,20).map(function(r){var b=__bots.filter(function(x){return x.id===r.bid})[0];return '<button class="row" data-bid="'+r.bid+'"><span class="grow">'+String(r.name).replace(/[<>&]/g,'')+'<span class="sub">'+String((b&&b.name)||'Bot')+' · '+String(r.when||'')+'</span></span></button>'}).join('')+'</div>';__host.appendChild(__d);__d.querySelectorAll('[data-bid]').forEach(function(el){el.onclick=function(){app.openBot(el.getAttribute('data-bid'))}})}}}}catch(e){}
+  var __le=app.document.getElementById('ceyoLoadErr');
+  if(app.__ceyoLoadError){if(!__le){__le=app.document.createElement('div');__le.id='ceyoLoadErr';__le.setAttribute('role','alert');__le.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;background:#1c1c1e;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)';__le.innerHTML='<span style="flex:1">Some data could not load.</span><button type="button" style="background:#fff;color:#000;border:0;border-radius:999px;padding:8px 14px;font-weight:600">Retry</button>';__le.querySelector('button').onclick=function(){__le.remove();post({action:'refresh'})};app.document.body.appendChild(__le)}}else if(__le)__le.remove();
+}catch(e){}try{if(!app)return;fixDom();app.document.querySelectorAll('.cTitle,.cSub,.subText,.usagePinned span,.card span,.caption,.v26Note').forEach(function(el){if(el.children.length)return;var t=el.textContent;var n=t.replace(/of this week/g,'of today').replace(/Weekly usage/g,"Today's usage").replace(/الأسبوع ده/g,'النهاردة')
   .replace('Preview: feedback is simulated here and never leaves this page.','Feedback is saved to your account.')
   .replace('Passkeys stay on your device — Ceyo never sees your biometric data.','Passkeys confirm sensitive actions on this device; they do not sign you in yet.')
   .replace('Preview only — no payment method is charged here.','Preference only — no payment method is charged.')
@@ -421,6 +452,9 @@ function wire(){
   // for ts-less messages (last=today, then yesterday, then days ago).
   // Real threads only: empty until the parent posts the persisted one.
   ev('thread=function(id){if(!S.threads[id])S.threads[id]=[];return S.threads[id]}');
+  // Our Bots only in the picker: cloud/snow removed from SHAPES itself
+  // (create + avatar sheet), near-white colors removed by luminance.
+  ev('try{for(var i=SHAPES.length-1;i>=0;i--){if(SHAPES[i].id==="cloud"||SHAPES[i].id==="snow")SHAPES.splice(i,1)}for(var j=COLORS.length-1;j>=0;j--){var h=String(COLORS[j]);var m=h.match(/^#([0-9a-f]{6})$/i);if(!m){COLORS.splice(j,1);continue}var n=parseInt(m[1],16);var lum=(0.2126*(n>>16)+0.7152*((n>>8)&255)+0.0722*(n&255))/255;if(lum>0.85)COLORS.splice(j,1)}if(createState&&(createState.shape==="cloud"||createState.shape==="snow"))createState.shape="circle"}catch(e){}');
   // Canned-answer generators and other mock mutations: unreachable even
   // if some control still calls them directly.
   ev('try{botReply=function(){return{text:"",rtl:false}}}catch(e){}try{reply26=function(){return{text:"",rtl:false}}}catch(e){}');
@@ -461,7 +495,7 @@ function wire(){
     if(pp)pp.textContent=(x.type||'')+' · '+(x.sub||x.detail||'')};
   try{var scr0=ev('SCREENS');if(scr0){
     scr0.approvalDetail=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Permission request</div></div><div class="note">No approval is waiting. When your Bot needs permission, the request appears in its chat with Allow once, Always allow and Deny.</div></div>'};
-    scr0.notif=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Notifications</div></div><div class="note">Notification settings live on the Settings page. Your Bots notify you when work is ready or an approval is waiting.</div></div>'};
+    scr0.notif=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Notifications</div></div><div class="note">Your Bots notify you when work is ready or an approval is waiting.</div></div>'};
     scr0.pages=function(){return '<div><div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Not available</div></div><div class="note">This page is not available.</div></div>'};
     scr0.welcome=scr0.pages;
   }}catch(e){}
@@ -766,16 +800,16 @@ function wire(){
   app.document.addEventListener('dragstart',function(e){if(!editable(e))e.preventDefault()},true);
   // Real send: keep the file's own optimistic bubble, parent runs the
   // real conversation + /api/ceyo-chat turn and posts the thread back.
-  app.sendMsg=function(id){
+  app.sendMsg=function(id){app.__sendBusy=app.__sendBusy||{};if(app.__sendBusy[id])return;app.__sendBusy[id]=1;setTimeout(function(){delete app.__sendBusy[id]},15000);
     var text=String(ev('(S.drafts['+JSON.stringify(id)+']||"")')||'').trim();
     if(!text){var el=app.document.querySelector('#composerInput');text=el?el.value.trim():''}
     if(!text)return;
     ev('S.drafts['+JSON.stringify(id)+']="";thread('+JSON.stringify(id)+').push({id:"m"+Date.now(),from:"user",text:'+JSON.stringify(text)+',ts:Date.now()});chatForceBottom=true;save();render();scrollChat()');
     try{var slot=app.document.querySelector('#typingSlot');if(slot)slot.innerHTML='<div class="msg bot typing"><i></i><i></i><i></i></div>';ev('scrollChat()')}catch(e){}
-    var q=ev('(S.quotes||{})['+JSON.stringify(id)+']||""');var at=app.__realAttach||[];app.__realAttach=[];ev('if(S.quotes)delete S.quotes['+JSON.stringify(id)+'];if(S.attachments)delete S.attachments['+JSON.stringify(id)+']');post({action:'send',botId:id,text:(q?'> '+q+'\\n\\n':'')+text,images:at.filter(function(a){return a.data&&a.data.indexOf('data:image')===0}).map(function(a){return a.data}),files:at.filter(function(a){return !(a.data&&a.data.indexOf('data:image')===0)})});
+    var q=ev('(S.quotes||{})['+JSON.stringify(id)+']||""');app.__attachByBot=app.__attachByBot||{};var at=app.__attachByBot[id]||[];app.__attachByBot[id]=[];app.__lastSend={botId:id,files:at};ev('if(S.quotes)delete S.quotes['+JSON.stringify(id)+'];if(S.attachments)delete S.attachments['+JSON.stringify(id)+']');post({action:'send',botId:id,text:(q?'> '+q+'\\n\\n':'')+text,images:at.filter(function(a){return a.data&&a.data.indexOf('data:image')===0}).map(function(a){return a.data}),files:at.filter(function(a){return !(a.data&&a.data.indexOf('data:image')===0)})});
   };
   var origOpen=app.openBot;
-  app.openBot=function(id){var c=null;try{c=ev('cur()')}catch(e){}if(c&&c.screen==='chat'&&c.params&&c.params.id===id){ev('closeDrawer&&closeDrawer()');post({action:'openThread',botId:id});postNav();return}origOpen(id);post({action:'openThread',botId:id})};
+  app.openBot=function(id){try{ev('(function(){var b=bot('+JSON.stringify(id)+');if(b&&b.unread){b.unread=0;save()}})()');post({action:'botMenu',botId:id,op:'read'})}catch(e){}var c=null;try{c=ev('cur()')}catch(e){}if(c&&c.screen==='chat'&&c.params&&c.params.id===id){ev('closeDrawer&&closeDrawer()');post({action:'openThread',botId:id});postNav();return}origOpen(id);post({action:'openThread',botId:id})};
   // Bot/group names: max 3 words (Hamza). Reject here so the sheet/dialog
   // stays open for a fix; the parent re-checks before any save. A name
   // carrying the display ellipsis (legacy long name) is also rejected.
@@ -797,7 +831,7 @@ function wire(){
     // Stay on the form until the parent confirms the DB write
     // (botCreated opens the new chat; botSaved goes back; errors toast
     // here with the form intact — never fake success).
-    post({action:editId?'editBot':'createBot',botId:editId||null,name:String(cs.name).trim(),shape:cs.shape,color:cs.color,persona:cs.persona||''});
+    if(editId){post({action:'editBot',botId:editId,avatarOnly:true,shape:cs.shape,color:cs.color})}else post({action:'createBot',botId:null,name:String(cs.name).trim(),shape:cs.shape,color:cs.color,persona:cs.persona||''});
   };
   app.deleteBot=function(id){post({action:'deleteBot',botId:id});resetHome()};
   app.makePrimary=function(id){post({action:'makePrimary',botId:id})};
@@ -820,12 +854,12 @@ function wire(){
   var SETTINGS_SUBS={appearance:1,language:1,usage:1,accountSettings:1,subscription:1,texting:1,permissions:1,timezone:1,devices:1,deviceDetail:1,importMemory:1,vault:1,passkeys:1,botComputer:1,feedback:1,legal:1,whatsNew:1,helpCenter:1,dataSharing:1,manageUsage:1,autoTopup:1,gift:1,earn:1,freeSub:1,plans:1,invite:1,connect:1,payout:1};
   var origVoiceNav=app.nav;
   app.nav=function(screen,params,replace){
-    params=params||{};try{ev('closeMenu&&closeMenu()')}catch(e){}
+    params=params||{};try{ev('closeMenu&&closeMenu()');app.document.querySelectorAll('.menuPop').forEach(function(m){m.remove()});app.__menuAnchor=null}catch(e){}
     // Mock auth (any code continues) and mock card checkout must never
     // render: real sign-in / real plans pages instead.
     if(screen.indexOf('auth')===0||screen==='welcome'){post({action:'openReal',path:'/auth'});return}
     if(screen==='checkout'){if(params&&params.gift){post({action:'openReal',path:'/settings/gift-cards?real=1&tab=buy&tier='+encodeURIComponent(params.tier||params.plan||'plus')+'&period='+encodeURIComponent(params.period||params.interval||'monthly')})}else post({action:'openReal',path:'/settings/plans?real=1'});return}
-    if(screen==='plans'){post({action:'openReal',path:'/settings/plans?real=1'});return}if(screen==='texting'){screen='settings'}if(screen==='pages'||screen==='notif'){ev('toast("This page is not available")');return}
+    if(screen==='plans'){post({action:'openReal',path:'/settings/plans?real=1'});return}if(screen==='texting'){screen='settings'}if(screen==='pages'){ev('toast("This page is not available")');return}
     var st=stackNow(),top=st[st.length-1];
     if(!replace&&top&&top.screen===screen&&JSON.stringify(top.params||{})===JSON.stringify(params)){
       ev('closeMenu&&closeMenu()');postNav();return;
@@ -979,7 +1013,7 @@ function wire(){
   // real Composio catalogue/logos/accounts via the parent. Connected
   // means a real ACTIVE account only; no dot indicators anywhere.
   var INT_CATS=['All','Connected','Productivity','Social','Media','Developer','Finance','Business'];
-  var intSt={apps:null,accounts:{},error:'',loading:false,cat:'All',q:'',limit:60,detail:'',oauth:null,busy:''};
+  var intSt={apps:null,accounts:{},perms:{},error:'',loading:false,cat:'All',q:'',limit:60,detail:'',oauth:null,busy:''};
   function intEsc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function intApp(slug){return (intSt.apps||[]).filter(function(a){return a.slug===slug})[0]||null}
   function intDesc(a){var k=String(a.slug||a.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -988,7 +1022,7 @@ function wire(){
     var c=String(a.cat||'Business');return c+' app connection'}
   function intConnected(a){return !!((intSt.accounts[a.slug]||[]).length)}
   function intTile(a,big){var letter=intEsc((a.name||'?').trim().charAt(0).toUpperCase()||'?');
-    var sz=big?52:36,isz=big?30:20;return '<span class="cxIntTile'+(big?' cxIntTileBig':'')+'" style="width:'+sz+'px;height:'+sz+'px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:'+(big?14:10)+'px;background:#f5f5f7;position:relative"><span class="cxIntLetter" style="position:absolute">'+letter+'</span>'+(a.logo?'<img src="'+intEsc(a.logo)+'" alt="" width="'+isz+'" height="'+isz+'" style="width:'+isz+'px;height:'+isz+'px;object-fit:contain;display:block;position:relative;background:#f5f5f7" loading="lazy" onerror="this.remove()">':'')+'</span>'}
+    var sz=big?52:36,isz=big?40:28;return '<span class="cxIntTile'+(big?' cxIntTileBig':'')+'" style="width:'+sz+'px;height:'+sz+'px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:'+(big?14:10)+'px;background:#f5f5f7;position:relative"><span class="cxIntLetter" style="position:absolute">'+letter+'</span>'+(a.logo?'<img src="'+intEsc(a.logo)+'" alt="" width="'+isz+'" height="'+isz+'" style="width:'+isz+'px;height:'+isz+'px;object-fit:contain;display:block;position:relative" loading="lazy" onerror="this.remove()" onload="if(this.naturalWidth<2)this.remove()">':'')+'</span>'}
   function intRow(a){var on=intConnected(a);var busy=intSt.busy===a.slug;
     return '<div class="cxIntRow" style="display:flex;align-items:center;gap:11px;min-height:56px;padding:8px 14px;box-sizing:border-box" role="button" tabindex="0" aria-label="'+intEsc(a.name)+(on?', connected':'')+'" onclick="__intOpen(\\''+a.slug+'\\')">'
     +intTile(a)+'<span class="cxIntGrow"><span class="cxIntName">'+intEsc(a.name)+'</span><span class="cxIntDesc">'+intEsc(intDesc(a))+'</span></span>'
@@ -1033,6 +1067,7 @@ function wire(){
     }else if(on){
       body='<p class="cxIntSheetP">'+intEsc(intDesc(a))+'</p>'
       +accts.map(function(ac){return '<div class="cxIntAcct"><span class="cxIntGrow">'+intEsc(ac.label||'Connected account')+'</span><button type="button" class="cxIntBtn cxIntDanger" '+(busy?'disabled':'')+' onclick="__intDisconnect(\\''+a.slug+'\\',\\''+String(ac.id).replace(/'/g,'')+'\\')">Disconnect</button></div>'}).join('')
+      +['read','write','background'].map(function(k){var v=((intSt.perms[a.slug]||{})[k])||'ask';var lab=v==='allow'?'Always allow':v==='deny'?'Never':'Ask first';return '<div class="cxIntAcct"><span class="cxIntGrow">'+k.charAt(0).toUpperCase()+k.slice(1)+' permission</span><button type="button" class="cxIntBtn" onclick="__intPerm(\\''+a.slug+'\\',\\''+k+'\\',\\''+v+'\\')">'+lab+'</button></div>'}).join('')
       +'<button type="button" class="cxIntBig cxIntBigGhost" '+(busy?'disabled':'')+' onclick="__intConnect(\\''+a.slug+'\\')">Add another account</button>';
     }else{
       body='<p class="cxIntSheetP">'+intEsc(intDesc(a))+'</p>'
@@ -1045,7 +1080,7 @@ function wire(){
     if(detailKey){var found=(intSt.apps||[]).filter(function(a){return a.slug===detailKey||a.name.toLowerCase()===String(detailKey).toLowerCase()})[0];if(found)intSt.detail=found.slug}
     if(intSt.apps===null&&!intSt.loading){intSt.loading=true;post({action:'integrationsLoad'})}
     return '<div class="cxInt">'
-    +'<div class="cxIntTop"><div class="cxIntHead"><button type="button" class="cxIntCircle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><span class="cxIntSpacer"></span></div>'
+    +'<div class="cxIntTop"><div class="cxIntHead"><button type="button" class="cxIntCircle" aria-label="Back" onclick="__intBack()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><span class="cxIntSpacer"></span></div>'
     +'<label class="cxIntSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="intQ" placeholder="Search apps" aria-label="Search apps" value="'+intEsc(intSt.q)+'" oninput="__intSearch(this.value)"></label>'
     +'<div class="cxIntChips" id="intChips">'+intChipsHtml()+'</div></div>'
     +'<div class="cxIntList" id="intList">'+intListHtml()+'</div>'
@@ -1057,11 +1092,13 @@ function wire(){
   app.__intMore=function(){intSt.limit+=60;intRefreshList()};
   app.__intOpen=function(slug){intSt.detail=slug;intSt.oauth=null;intRefreshList()};
   app.__intClose=function(){intSt.detail='';intSt.oauth=null;intRefreshList()};
+  app.__intPerm=function(slug,kind,cur){var next=cur==='ask'?'allow':cur==='allow'?'deny':'ask';intSt.perms[slug]=intSt.perms[slug]||{};intSt.perms[slug][kind]=next;intRefreshList();post({action:'toolPermSet',app:slug,kind:kind,mode:next==='allow'?'Always allow':next==='deny'?'Never':'Ask first'})};
+  app.__intBack=function(){if(intSt.detail){app.__intClose()}else ev('back()')};
   app.__intBtn=function(slug){var a=intApp(slug);if(!a)return;if(intConnected(a))app.__intOpen(slug);else app.__intConnect(slug)};
   app.__intConnect=function(slug){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'connectApp',app:slug});setTimeout(function(){if(intSt.busy===slug){intSt.busy='';intRefreshList();ev('toast("Connection did not start. Try again.")')}},20000)};
   app.__intDisconnect=function(slug,accountId){if(intSt.busy)return;intSt.busy=slug;intRefreshList();post({action:'disconnectApp',app:slug,accountId:accountId||''})};
   app.__intOAuthSubmit=function(){var idEl=app.document.getElementById('intClientId');var secEl=app.document.getElementById('intClientSecret');var cid=idEl?idEl.value.trim():'';var sec=secEl?secEl.value.trim():'';if(!cid||!sec){ev('toast("Enter both the Client ID and Client Secret")');return}if(secEl)secEl.value='';intSt.busy=intSt.detail;intRefreshList();post({action:'connectOAuthApp',app:intSt.detail,clientId:cid,clientSecret:sec})};
-  app.__intData=function(d){intSt.loading=false;if(d){if(d.apps)intSt.apps=d.apps;if(d.accounts)intSt.accounts=d.accounts;if(d.error!==undefined)intSt.error=d.error||'';if(d.busy!==undefined)intSt.busy=d.busy||'';if(d.oauth!==undefined){intSt.oauth=d.oauth;if(d.oauth&&d.oauth.slug)intSt.detail=d.oauth.slug}}
+  app.__intData=function(d){intSt.loading=false;if(d){if(d.apps)intSt.apps=d.apps;if(d.accounts)intSt.accounts=d.accounts;if(d.perms)intSt.perms=d.perms;if(d.error!==undefined)intSt.error=d.error||'';if(d.busy!==undefined)intSt.busy=d.busy||'';if(d.oauth!==undefined){intSt.oauth=d.oauth;if(d.oauth&&d.oauth.slug)intSt.detail=d.oauth.slug}}
     try{var conn={};Object.keys(intSt.accounts).forEach(function(k){if((intSt.accounts[k]||[]).length)conn[k]=true});ev('S.connected='+JSON.stringify(conn)+';S.connectCount='+Object.keys(conn).length)}catch(e){}
     intRefreshList()};
   try{var screensI=ev('SCREENS');if(screensI){screensI.connect=function(){return intPage('')};screensI.appDetail=function(p){return intPage((p&&(p.slug||p.name))||'')}}}catch(e){}
@@ -1074,7 +1111,7 @@ function wire(){
     var lastAnchor=null;
     app.document.addEventListener('pointerdown',function(e){var t=e.target&&e.target.closest?e.target.closest('.mItem,.row,.botRow,button'):null;if(t)lastAnchor=t},true);
     var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m)return;if(m.parentNode!==app.document.body)app.document.body.appendChild(m);m.classList.remove('center');m.style.transform='none';var vw=app.innerWidth,vh=app.innerHeight;var bar=app.document.querySelector('.bottomBar,.composerWrap');var reserve=bar?Math.max(0,vh-bar.getBoundingClientRect().top):0;var r=lastAnchor&&lastAnchor.isConnected?lastAnchor.getBoundingClientRect():null;var anchorInBar=!!(r&&bar&&r.bottom>bar.getBoundingClientRect().top);var limit=anchorInBar?vh-12:vh-reserve-12;var w=Math.min(m.offsetWidth||280,vw-24);m.style.maxHeight=Math.max(120,limit-12)+'px';var h=Math.min(m.scrollHeight||m.offsetHeight||300,limit-12);var x,y;if(r){x=r.left<vw/2?Math.max(12,Math.min(r.left,vw-w-12)):Math.max(12,Math.min(r.right-w,vw-w-12));y=r.bottom+6;if(y+h>limit)y=r.top-h-6;if(y<12)y=Math.max(12,limit-h)}else{x=Math.max(12,(vw-w)/2);y=Math.max(12,(limit-h)/2)}m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
-    try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){items=(items||[]).filter(function(i){return String(i.label||'').trim()!=='New section'});if(anchor)lastAnchor=anchor;else if(e&&e.currentTarget)lastAnchor=e.currentTarget;var r=_sm(e,items,center,anchor);placeMenu();return r}}catch(e){}
+    try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){var __a=anchor||(e&&e.currentTarget);if(ev('menuState')&&__a&&app.__menuAnchor===__a){ev('closeMenu()');app.__menuAnchor=null;return}app.__menuAnchor=__a;items=(items||[]).filter(function(i){var l=String(i.label||'').trim();return l!=='New section'&&l.indexOf('Share as template')!==0});if(anchor)lastAnchor=anchor;else if(e&&e.currentTarget)lastAnchor=e.currentTarget;var r=_sm(e,items,center,anchor);placeMenu();return r}}catch(e){}
     app.document.addEventListener('pointerdown',function(e){var m=app.document.querySelector('.menuPop');if(!m)return;if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');e.stopPropagation();e.preventDefault()},true);
     app.document.addEventListener('keydown',function(e){if(e.key==='Escape')ev('closeMenu&&closeMenu()')},true);
     app.document.addEventListener('scroll',function(e){if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()')},true);
@@ -1265,7 +1302,7 @@ function wire(){
   app.compToggleControl=function(){var f=app.document.querySelector('iframe[title="Bot computer live view"]');if(f){f.focus();ev('toast("You are in control — tap inside the live screen")')}else ev('toast("No live screen to control right now")')};
 
   // --- real wiring for every remaining preview control ---
-  app.pickAttach=function(id,kind){var inp=app.document.createElement('input');inp.type='file';inp.multiple=true;if(kind==='media')inp.accept='image/*,video/*';if(kind==='camera'){inp.accept='image/*';inp.setAttribute('capture','environment')}inp.onchange=function(){app.__realAttach=app.__realAttach||[];Array.prototype.forEach.call(inp.files,function(f){var r=new FileReader();r.onload=function(){app.__realAttach.push({name:f.name,mime:f.type,data:String(r.result)});ev('S.attachments=S.attachments||{};S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).concat(['+JSON.stringify(f.name)+']);save();render()')};r.readAsDataURL(f)})};inp.click()};
+  app.pickAttach=function(id,kind){var inp=app.document.createElement('input');inp.type='file';inp.multiple=true;if(kind==='media')inp.accept='image/*,video/*';if(kind==='camera'){inp.accept='image/*';inp.setAttribute('capture','environment')}inp.onchange=function(){app.__attachByBot=app.__attachByBot||{};app.__attachByBot[id]=app.__attachByBot[id]||[];var total=app.__attachByBot[id].reduce(function(n,a){return n+(a.size||0)},0);Array.prototype.forEach.call(inp.files,function(f){if(f.size>10*1024*1024||total+f.size>25*1024*1024){ev('toast("Attachment too large \u2014 10 MB per file, 25 MB total")');return}total+=f.size;var r=new FileReader();r.onload=function(){app.__attachByBot[id].push({name:f.name,mime:f.type,size:f.size,data:String(r.result)});ev('S.attachments=S.attachments||{};S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).concat(['+JSON.stringify(f.name)+']);save();render()')};r.readAsDataURL(f)})};inp.click()};
   app.addAttach=function(x){app.pickAttach(ev('cur().params.id'),x==='Camera'?'camera':x==='Photo'?'media':'file')};
   // --- real approvals (agent_action_requests via parent) ---
   // The file's card is a hardcoded Gmail mock gated behind ?cards and its
@@ -1420,7 +1457,6 @@ function wire(){
     if(!b.group)items.push({label:'Edit Bot',fn:"closeMenu();nav('editBot',{id:'"+b.id+"'})"});
     if(!b.primary)items.push({label:'Make primary',fn:"closeMenu();postPrimary('"+b.id+"')"});
     items.push({label:muted?'Unmute notifications':'Mute notifications',fn:"closeMenu();botMenuMute()"});
-    items.push({label:'Share as template…',fn:"closeMenu();shareBotTemplate('"+b.id+"')"});
     items.push({label:'Copy ID',fn:"closeMenu();copyText('"+b.id+"','ID copied')"});
     if(!b.primary)items.push({label:b.group?'Delete group':'Delete',danger:true,fn:"closeMenu();botMenuDelete()"});
     ev('showMenu')(e,items,false,e&&e.currentTarget)};
@@ -1483,7 +1519,7 @@ function wire(){
   app.shareLink=function(link){link=String(link||'');if(!link||/ceyo\\.si\\/(b|files|r)\\//.test(link)){post({action:'referralLink'});return}
     post({action:'share',url:link,title:'Ceyo'})};
   // Dead share button (file's final shareBotTemplate is an empty fn).
-  app.shareBotTemplate=function(id){if(app.dialog){app.__templateBot=id;app.dialog('<h3>Share as template?</h3><p>Your Bot will build the template in chat from its instructions, memories, skills, and routines.</p><div class="btns"><button class="cancel" onclick="closeDialog()">Cancel</button><button class="cont" onclick="closeDialog();buildTemplateInChat()">Continue</button></div>')}else ev('toast("Sharing is not available here")')};
+  app.shareBotTemplate=function(){ev('toast("Sharing a Bot template is not available")')};
   app.buildTemplateInChat=function(){var id=app.__templateBot||ev('cur().params.id');post({action:'templateShare',botId:id});if(id)ev('nav("chat",{id:'+JSON.stringify(id)+'})')};
   app.finishRename=function(id){var el=app.document.querySelector('#renameInput');var v=el?el.value.trim():'';if(!v){ev('toast("Give your Bot a name")');return}if(!botNameOk(v)){ev('toast("Bot name must be 3 words or fewer")');return}post({action:'editBot',botId:id,name:v});ev('closeDialog();closeDrawer&&closeDrawer()')};
   app.addAppAccount=function(key){post({action:'connectApp',app:key})};
@@ -1497,14 +1533,19 @@ function wire(){
   app.verifyCode=function(){ev('toast("Sign-in codes are handled on the sign-in page")');post({action:'openReal',path:'/auth'})};app.sendAuthCode26=app.sendCode;app.finishAuth26=app.sendCode;
   app.copySkillTo=function(id,i){var o=(app._pickSkills||[])[i];if(!o||!o.skill){ev('toast("That skill is not available")');return}post({action:'skillSave',botId:id,name:o.skill.name,body:o.skill.body||'',when:o.skill.when||''});ev('closeDialog()')};
   app.saveRoutineInstr=function(i){var r=ev('S.routines['+i+']');var el=app.document.querySelector('#routineInstr');if(!r||!r.id){ev('toast("That routine is not available")');return}if(!el||!el.value.trim()){ev('toast("Write the instructions first")');return}post({action:'routineInstr',id:r.id,text:el.value.trim()})};
-  app.removeAttachIdx=function(id,i){if(app.__realAttach)app.__realAttach.splice(i,1);ev('S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).filter(function(a,j){return j!=='+i+'});save();render()')};
-  app.removeAttach=function(id,x){if(app.__realAttach)app.__realAttach=app.__realAttach.filter(function(a){return a.name!==x});ev('S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).filter(function(a){return (typeof a==="string"?a:a.name)!=='+JSON.stringify(x)+'});save();render()')};
+  app.removeAttachIdx=function(id,i){if(app.__attachByBot&&app.__attachByBot[id])app.__attachByBot[id].splice(i,1);ev('S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).filter(function(a,j){return j!=='+i+'});save();render()')};
+  app.removeAttach=function(id,x){if(app.__attachByBot&&app.__attachByBot[id])app.__attachByBot[id]=app.__attachByBot[id].filter(function(a){return a.name!==x});ev('S.attachments['+JSON.stringify(id)+']=(S.attachments['+JSON.stringify(id)+']||[]).filter(function(a){return (typeof a==="string"?a:a.name)!=='+JSON.stringify(x)+'});save();render()')};
   app.finishRule26=function(){var el=app.document.querySelector('#ruleText26');var text=el?el.value.trim():'';if(!text){ev('toast("Name the action first")');return}var kindEl=app.document.querySelector('#ruleKind26');var kv=kindEl?kindEl.value:'Always ask';post({action:'permRuleAdd',kind:kv==='Allow without asking'?'allow':kv==='Never allow'?'never':'alwaysAsk',text:text});ev('closeDialog()')};
-  app.setLang=function(l){ev('S.lang='+JSON.stringify(l)+';save();try{applyLang()}catch(e){}render()');post({action:'langSave',lang:l})};
+  app.setLang=function(l){ev('S.lang='+JSON.stringify(l)+';save();try{applyLang()}catch(e){}render()');try{app.document.documentElement.dir=(l==='العربية'||l==='ar')?'rtl':'ltr';app.document.documentElement.lang=(l==='العربية'||l==='ar')?'ar':'en'}catch(e){}post({action:'langSave',lang:l})};
   app.setTz=function(z){ev('S.tz='+JSON.stringify(z)+';save();render()');post({action:'tzSave',tz:z})};
   app.setTzAuto=function(){ev('S.tz="";save();render()');post({action:'tzSave',tz:''})};
   var origSelAct=app.selAct18;
   app.selAct18=function(action,id,i){if(action==='translate'){var text='';try{text=String(app.getSelection()||'').trim()}catch(e){}if(!text){var mm=(ev('thread('+JSON.stringify(id)+')')||[])[i];text=mm?mm.text:''}if(text)post({action:'translate',botId:id,text:text});ev('closeSelToolbar18&&closeSelToolbar18()');return}if(origSelAct)origSelAct(action,id,i)};
+  app.voicePickMenu=function(e,kind){var d=ev('editDraft')||{};var opts;
+    if(kind==='voice'){opts=app.__realVoices||[];if(!opts.length){ev('toast("Voices are not available right now")');post({action:'voicesLoad'});return}}
+    else if(kind==='speed')opts=['0.75x','1x','1.25x','1.5x','2x'];
+    else opts=['Auto','English','العربية'];
+    ev('showMenu')(e,opts.map(function(o){return{label:(d[kind]===o?'✓  ':'   ')+o,fn:"closeMenu();setEditField('"+kind+"','"+String(o).replace(/'/g,'')+"')"}}),false,e&&e.currentTarget)};
   app.toggleAppTools18=function(key){post({action:'toolPermList',app:key})};
   app.toggleAppTools=app.toggleAppTools18;
   // Dictation: no speech recognition = say so, never a fake timer/send.
@@ -1629,6 +1670,7 @@ addEventListener('message',function(e){
   if(m.kind==='library'&&app)ev('S.library=Object.assign({},S.library,'+JSON.stringify(m.data||{})+');save();render()');
   if(m.kind==='toast'&&app)ev('toast('+JSON.stringify(String(m.data||''))+')');
   if(m.kind==='integrations'&&app&&app.__intData)app.__intData(m.data||{});
+  if(m.kind==='voices'&&app)app.__realVoices=m.data||[];
   if(m.kind==='botCreated'&&app&&m.data&&m.data.botId){ev('createState={shape:"circle",color:"#ff309b",name:"",persona:""}');try{app.openBot(m.data.botId)}catch(e){ev('nav("chat",{id:'+JSON.stringify(m.data.botId)+'})')}}
   if(m.kind==='botSaved'&&app){try{var c2=ev('cur()');if(c2&&(c2.screen==='createBot'||c2.screen==='editBot'))app.back()}catch(e){}}
   if(m.kind==='phonePerm'&&app&&m.data)ev('S.androidPerms=S.androidPerms||{};S.androidPerms['+JSON.stringify(String(m.data.perm||''))+']='+JSON.stringify(!!m.data.granted)+';render()');
@@ -1639,7 +1681,7 @@ addEventListener('message',function(e){
   }catch(e){}}
   if(m.kind==='back'&&app&&app.back)app.back();
   if(m.kind==='viewport'&&app){if(app.__ceyoKb)app.__ceyoKb(m.data&&m.data.kb);if(app.__ceyoApplyInsets)app.__ceyoApplyInsets(m.data)}
-  if(m.kind==='draft'&&app&&m.data)ev('S.drafts=S.drafts||{};if(!S.drafts['+JSON.stringify(String(m.data.botId))+'])S.drafts['+JSON.stringify(String(m.data.botId))+']='+JSON.stringify(String(m.data.text||''))+';save();render()');
+  if(m.kind==='draft'&&app&&m.data){ev('S.drafts=S.drafts||{};if(!S.drafts['+JSON.stringify(String(m.data.botId))+'])S.drafts['+JSON.stringify(String(m.data.botId))+']='+JSON.stringify(String(m.data.text||''))+';save();render()');if(app.__lastSend&&app.__lastSend.botId===String(m.data.botId)){app.__attachByBot=app.__attachByBot||{};app.__attachByBot[String(m.data.botId)]=app.__lastSend.files||[];ev('S.attachments=S.attachments||{};S.attachments['+JSON.stringify(String(m.data.botId))+']='+JSON.stringify((app.__lastSend.files||[]).map(function(a){return a.name}))+';save();render()')}if(app.__sendBusy)delete app.__sendBusy[String(m.data.botId)]}
 });
 })();</script>`;
 }
@@ -1653,15 +1695,26 @@ type PreviewSettings = {
   prefs?: Record<string, unknown>;
 };
 async function loadPreviewSettings(userId: string): Promise<{ all: Record<string, unknown>; preview: PreviewSettings }> {
-  const { data } = await (supabase as any).from("user_settings").select("notifications").eq("user_id", userId).maybeSingle();
+  const { data, error } = await (supabase as any).from("user_settings").select("notifications").eq("user_id", userId).maybeSingle();
+  // A read failure must NEVER look like "no settings": the old code
+  // returned {} and the next save upserted over every saved setting.
+  if (error) throw new Error("Could not load your settings. Please retry.");
   const all = data?.notifications && typeof data.notifications === "object" ? data.notifications : {};
   return { all, preview: (all.preview as PreviewSettings) || {} };
 }
+const settingsWriteQueue = new Map<string, Promise<unknown>>();
 async function savePreviewSettings(userId: string, patch: Partial<PreviewSettings>) {
-  const { all, preview } = await loadPreviewSettings(userId);
-  const { error } = await (supabase as any).from("user_settings")
-    .upsert({ user_id: userId, notifications: { ...all, preview: { ...preview, ...patch } }, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-  if (error) throw new Error("Could not save. Please try again.");
+  // Serialize writes per user: concurrent read-modify-write cycles
+  // (prefs snapshot + a toggle) used to overwrite each other.
+  const run = async () => {
+    const { all, preview } = await loadPreviewSettings(userId);
+    const { error } = await (supabase as any).from("user_settings")
+      .upsert({ user_id: userId, notifications: { ...all, preview: { ...preview, ...patch } }, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) throw new Error("Could not save. Please try again.");
+  };
+  const next = (settingsWriteQueue.get(userId) || Promise.resolve()).catch(() => {}).then(run);
+  settingsWriteQueue.set(userId, next);
+  try { await next; } finally { if (settingsWriteQueue.get(userId) === next) settingsWriteQueue.delete(userId); }
 }
 const b64url = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64url = (v: string) => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -1780,7 +1833,9 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       const apps = cats.sortConnectors(catalog as any, (i: any) => !!accounts[i.app])
         .filter((i: any) => /^[a-z0-9_]+$/.test(String(i.app)))
         .map((i: any) => ({ slug: i.app, name: i.name, desc: i.description || "", cat: catMap[cats.sectionOf(i).name] || "Business", logo: i.logoUrl || "", available: i.available !== false }));
-      return { apps, accounts, error };
+      let perms: Record<string, { read?: string; write?: string; background?: string }> = {};
+      try { const { integrationPermissions } = await import("@/lib/ceyo/integrations.functions"); const r: any = await (integrationPermissions as any)({ data: {} }); perms = r?.permissions || {}; } catch { /* sheet shows Ask first defaults only when connected */ }
+      return { apps, accounts, error, perms };
     };
     const sendIntegrations = async (extra: Record<string, unknown> = {}) =>
       send("integrations", { ...(await integrationsPayload()), ...extra });
@@ -1824,17 +1879,18 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
 
     async function loadData() {
       const seq = ++loadSeq.current;
+      let loadPartialError = false;
       const approvalsPromise = fetchApprovals();
       const [{ agents }, groups, { sessions }, sessionRes] = await Promise.all([
-        agentApi.bootstrap(), agentApi.groups().catch(() => []), agentApi.sessions().catch(() => ({ sessions: [] })),
+        agentApi.bootstrap(), agentApi.groups().catch(() => { loadPartialError = true; return []; }), agentApi.sessions().catch(() => { loadPartialError = true; return { sessions: [] }; }),
         supabase.auth.getSession().catch(() => null),
       ]);
       const latest = new Map<string, { title: string; at?: string; status?: string }>();
       for (const s of sessions) { const k = (s as { groupId?: string }).groupId || s.agentId; if (k && !latest.has(k)) latest.set(k, { title: s.title, at: s.updatedAt, status: s.status }); }
       const bots: ShellBot[] = agents.map((a) => ({
         id: a.id, name: displayBotName(a.name), description: a.description, prompt: a.prompt, persona: a.prompt || "",
-        shape: a.look?.shape && SHAPES.includes(a.look.shape) && a.look.shape !== "cloud" && a.look.shape !== "snow" ? a.look.shape : "circle", agentColor: a.color,
-        color: a.look?.hex && !/^#(?:fff|ffffff|f5f5f7|fcfcfc|fafafa|eeeeee|e9e9e7)$/i.test(a.look.hex) ? a.look.hex : "#000000",
+        shape: normalizeBotShape(a.look?.shape), agentColor: a.color,
+        color: normalizeBotColor(a.look?.hex),
         primary: a.isDefault, time: relTime(latest.get(a.id)?.at),
         preview: stripMarkdown(latest.get(a.id)?.title || a.description || ""), unread: 0,
         state: latest.get(a.id)?.status === "running" ? "working" : "idle",
@@ -1865,8 +1921,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       const sessionUser = sessionRes?.data?.session?.user ?? null;
       if (alive && seq === loadSeq.current) {
         const email0 = sessionUser?.email || "";
-        const initials0 = email0.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "C";
-        sendData({ partial: true, bots, initials: initials0, email: email0, displayName: "", ownerId: sessionUser?.id || "" });
+        const cachedName = (latestData as any)?.displayName || ""; const initials0 = (cachedName || email0).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]!.toUpperCase()).join("") || "C";
+        sendData({ partial: true, bots, initials: initials0, email: email0, displayName: cachedName, ownerId: sessionUser?.id || "" });
         if (sessionUser?.id) writeCache("shellHome", { bots, initials: initials0, email: email0, displayName: "" }, sessionUser.id);
       }
       const userData = { user: sessionUser };
@@ -1945,10 +2001,10 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             permRules: preview.permRules || { alwaysAsk: [], allow: [] },
             autoTopup: !!preview.autoTopup, autoTopupAmt: preview.autoTopupAmt || "$10", autoTopupBelow: preview.autoTopupBelow ?? 5,
             computerResetAt: preview.computerResetAt || "",
-            dataSharing: preview.dataSharing !== false, usageAlerts: preview.usageAlerts !== false,
+            dataSharing: typeof preview.dataSharing === "boolean" ? preview.dataSharing : null, usageAlerts: typeof preview.usageAlerts === "boolean" ? preview.usageAlerts : null,
             // Data-sharing client consumer: mirror the opt-out where
             // observability/client.ts optedOut() can read it synchronously.
-            ...(function () { try { localStorage.setItem("ceyo_data_sharing", preview.dataSharing === false ? "off" : "on"); } catch { /* optional */ } return {}; })(),
+            ...(function () { try { localStorage.setItem("ceyo_data_sharing", preview.dataSharing === true ? "on" : "off"); } catch { /* optional */ } return {}; })(),
             notif: !!preview.notif, payoutDest: preview.payoutDest || "", payoutMethod: preview.payoutMethod || "",
             coreSkills: preview.coreSkills || {}, prefs: preview.prefs || {},
             email, displayName,
@@ -1956,7 +2012,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             tz: (() => { try { return localStorage.getItem("ceyo_timezone") || Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })(),
             appAccounts, toolPerm, toolPermUnavailable,
           };
-        } catch { /* settings unreadable: defaults, nothing invented */ }
+        } catch { extra.settingsError = true; extra.dataSharing = null; extra.usageAlerts = null; try { localStorage.setItem("ceyo_data_sharing", "off"); } catch { /* optional */ } }
         try {
           const { getUsageStatus } = await import("@/lib/ceyo/usage.functions");
           const u: any = await (getUsageStatus as any)();
@@ -2000,7 +2056,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       // refresh started before a bot delete resurrecting the deleted bot).
       const approvalState = userData.user ? await approvalsPromise : { approvals: [], error: false };
       if (alive && seq === loadSeq.current) {
-        const full = { bots, routines, connected, library, initials, vaultItems, memories, memoryIds, customSkills, devices, earn, giftCards, ownerId: userData.user?.id || "", email, displayName, appAccounts, toolPerm, toolPermUnavailable, approvals: approvalState.approvals, approvalsError: approvalState.error, ...extra };
+        try { const { getVoices } = await import("@/lib/audio/voiceClient"); const vs: any[] = await getVoices().catch(() => []); if (vs.length) send("voices", vs.map((v) => String(v.name || v.id)).filter(Boolean).slice(0, 30)); } catch { /* picker toasts honestly */ }
+        const full = { bots, routines, connected, library, initials, vaultItems, memories, memoryIds, customSkills, devices, earn, giftCards, loadError: loadPartialError, ownerId: userData.user?.id || "", email, displayName, appAccounts, toolPerm, toolPermUnavailable, approvals: approvalState.approvals, approvalsError: approvalState.error, ...extra };
         if (full.ownerId) shellDataCache = { ownerId: full.ownerId, data: full };
         if (full.ownerId) writeCache("shellHome", { bots, initials, email, displayName, prefs: (extra as any).prefs || {} }, full.ownerId);
         sendData(full);
@@ -2101,12 +2158,14 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             }
             break;
           }
-          case "themeSave": { try { localStorage.setItem("megsy_theme", String(m.theme || "dark")); const t = m.theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m.theme; document.documentElement.setAttribute("data-theme", String(t)); document.documentElement.classList.toggle("dark", t === "dark"); } catch {} break; }
+          case "themeSave": { try { localStorage.setItem("megsy_theme", String(m.theme || "dark"));
+            // Same theme on web and app: persist in account prefs too.
+            void (async () => { try { const u = await requireUser(); const { preview } = await loadPreviewSettings(u.id); await savePreviewSettings(u.id, { prefs: { ...((preview.prefs as Record<string, unknown>) || {}), theme: String(m.theme || "dark") } }); } catch { /* local theme still applied */ } })(); const t = m.theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m.theme; document.documentElement.setAttribute("data-theme", String(t)); document.documentElement.classList.toggle("dark", t === "dark"); } catch {} break; }
           case "createBot": {
             if (!isValidBotName(m.name)) { toast(BOT_NAME_TOO_LONG); break; }
             const { agent } = await agentApi.createAgent({
               name: String(m.name).trim(), description: String(m.persona || ""), prompt: String(m.persona || ""),
-              color: agentColorForPreviewHex(String(m.color || "")) as never, look: { shape: String(m.shape || "circle"), hex: String(m.color || "#ff309b") },
+              color: agentColorForPreviewHex(normalizeBotColor(m.color)) as never, look: { shape: normalizeBotShape(m.shape), hex: normalizeBotColor(m.color) },
             });
             await loadData(); toast("Bot created");
             if (agent?.id) send("botCreated", { botId: agent.id });
@@ -2116,13 +2175,16 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             const cur = botsRef.current.find((b) => b.id === m.botId);
             if (!cur || cur.group) { toast("That Bot is not available"); break; }
             if (!isValidBotName(typeof m.name === "string" && m.name.trim() ? m.name : cur.name)) { toast(BOT_NAME_TOO_LONG); break; }
-            const persona = typeof m.persona === "string" && m.persona.trim() ? m.persona.trim() : null;
+            // Persona: editBotFull carries the field explicitly, so an
+            // emptied field really clears it. Avatar sheet sends no
+            // persona/name at all (avatarOnly) and changes look only.
+            const persona = m.action === "editBotFull" && typeof m.persona === "string" ? m.persona.trim() : null;
             await agentApi.updateAgent(String(m.botId), {
-              name: String(m.name || cur.name).trim(), description: cur.description || "",
-              // Empty persona in the avatar sheet means "unchanged", never wipe the prompt.
-              prompt: persona ?? cur.prompt ?? "",
-              color: (m.color ? agentColorForPreviewHex(String(m.color)) : cur.agentColor || "aurora") as never,
-              look: { shape: String(m.shape || cur.shape || "circle"), hex: String(m.color || cur.color || "#ff309b") },
+              name: m.avatarOnly ? cur.name : String(m.name || cur.name).trim(),
+              description: persona !== null ? persona : cur.description || "",
+              prompt: persona !== null ? persona : cur.prompt ?? "",
+              color: (m.color ? agentColorForPreviewHex(normalizeBotColor(m.color)) : cur.agentColor || "aurora") as never,
+              look: { shape: normalizeBotShape(m.shape || cur.shape), hex: normalizeBotColor(m.color || cur.color) },
               // Edit Bot voice/speed/language were posted but dropped here.
               ...(m.voice || m.speed || m.language ? { voiceSettings: {
                 voice: String(m.voice || cur.voiceSettings?.voice || "Liora"),
@@ -2543,6 +2605,12 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             toast(`Computer erased: ${contexts.data?.length || 0} browser profile(s), ${docs.data?.length || 0} file(s), ${revoked} paired computer(s)`);
             break;
           }
+          case "voicesLoad": {
+            const { getVoices } = await import("@/lib/audio/voiceClient");
+            const voices: any[] = await getVoices().catch(() => []);
+            send("voices", voices.map((v) => String(v.name || v.id)).filter(Boolean).slice(0, 30));
+            break;
+          }
           case "searchReady": {
             // Search only saw already-opened threads; load the rest once.
             const missing = botsRef.current.filter((b) => !sessionByBot.current.has(b.id)).slice(0, 20);
@@ -2566,6 +2634,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             if (op === "pin") { map("pinned")[botId] = !!m.on; done = m.on ? "Pinned" : "Unpinned"; }
             else if (op === "hide") { map("hidden")[botId] = !!m.on; done = m.on ? "Hidden" : "Unhidden"; }
             else if (op === "unread") { map("unread")[botId] = 1; done = "Marked as unread"; }
+            else if (op === "read") { delete map("unread")[botId]; done = ""; }
             else if (op === "mute") { map("profileNotif")[botId] = !!m.on; done = m.on ? "Notifications on for this Bot" : "Notifications off for this Bot"; }
             else { toast("That action is not available here"); break; }
             try {
@@ -2778,7 +2847,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "toolPermSet": {
             const { integrationPermissionSet } = await import("@/lib/ceyo/integrations.functions");
             const mode = m.mode === "Always allow" ? "allow" : m.mode === "Never" ? "deny" : "ask";
-            await (integrationPermissionSet as any)({ data: { app: String(m.app), kind: "write", mode } });
+            const kind = ["read", "write", "background"].includes(String(m.kind)) ? String(m.kind) : "write";
+            await (integrationPermissionSet as any)({ data: { app: String(m.app), kind, mode } });
             await loadData(); toast("Approval rule saved"); break;
           }
           case "toolPermList": {
@@ -2824,6 +2894,10 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
         }
       } catch (err) {
         toast(err instanceof Error ? err.message : "Something went wrong");
+        // Switch rollback: optimistic flips must not stay flipped when
+        // the write failed — resync from server truth.
+        if (["routineToggle","coreSkillToggle","notifToggle","dataSharing","usageAlerts","prefsSave","botMenu","toolPermSet"].includes(String(m.action))) void loadData().catch(() => {});
+        if (m.action === "send") send("draft", { botId: String(m.botId || ""), text: String(m.text || "") });
       }
     };
     window.addEventListener("message", onMessage);
@@ -2866,6 +2940,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
           would collapse to a ~150px strip. */}
       <style>{".ceyo-shell-frame{display:block;width:100%;height:calc(100vh - var(--ceyo-cookie-banner-h,0px));height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));border:0;background:transparent;overscroll-behavior:none}"}</style>
+      {fullPreviewHtml === "" && <div role="alert" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#000", color: "#fff", fontFamily: "system-ui, sans-serif", zIndex: 10 }}><div style={{ textAlign: "center" }}><p>Ceyo could not load.</p><button type="button" onClick={() => window.location.reload()} style={{ background: "#fff", color: "#000", border: 0, borderRadius: 999, padding: "10px 22px", fontWeight: 600 }}>Retry</button></div></div>}
       {!revealed && <div aria-label="Loading Ceyo" role="status" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "light") ? "#fcfcfc" : "#000", color: (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "light") ? "#111" : "#fff", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>}
       <iframe ref={frameRef} title="Ceyo" srcDoc={html} className="ceyo-shell-frame" style={{ visibility: revealed ? "visible" : "hidden" }}
         allow="microphone; camera; clipboard-write; clipboard-read; autoplay; web-share; fullscreen" />
