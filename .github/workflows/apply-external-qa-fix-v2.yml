@@ -5,6 +5,7 @@ on:
       - publish/ceyo-external-qa-fix-dec27-v2
     paths:
       - ceyo-external-qa-fix-dec27-v2.zip
+      - .github/workflows/apply-external-qa-fix-v2.yml
 permissions:
   contents: write
 jobs:
