@@ -32,7 +32,7 @@ jobs:
           unzip -o ceyo-utm-pricing-fix-dec27.zip -d /tmp/pkg
           PATCH=$(find /tmp/pkg -name 'utm-pricing-fix.patch' | head -n 1)
           test -n "$PATCH"
-          echo "87e377a933741c67fe13168f9369bb66  $PATCH" | md5sum -c -
+          echo "87e377a933741c67fe13168f9369bb66  ceyo-utm-pricing-fix-dec27.zip" | md5sum -c - && md5sum "$PATCH"
           cat > /tmp/expected-raw.txt <<'EOF'
           src/components/compare/buildCompare.ts
           src/components/compare/comparePages.test.ts
