@@ -22,7 +22,7 @@ import { useLocalPlanPrices } from "@/hooks/useLocalPlanPrices";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, introLadderUsd, priceOf } from "@/lib/payments/plans";
+import { dailyTokenLimitForPlan, introLadderUsd, priceOf } from "@/lib/payments/plans";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 
 const PLANS = [

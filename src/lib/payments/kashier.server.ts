@@ -2,7 +2,7 @@
 import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
-import { egyptPriceOf, introLadderUsd, priceOf, type IntroStep } from "./plans";
+import { EGYPT_INTRO_LADDERS_EGP, egyptPriceOf, introLadderUsd, priceOf, type IntroStep, type Tier } from "./plans";
 import { OBS_EVENTS } from "@/lib/observability/events";
 import { captureServerError, trackServerEvent } from "@/lib/observability/server.server";
 
@@ -37,7 +37,9 @@ export async function subscriptionIntroStep(userId: string, interval: string): P
 /** Live-FX EGP equivalents of a tier's three ladder steps, in step
  * order, for create_kashier_ladder_order. The RPC re-decides the step
  * atomically and charges only the current step's amount. */
-async function ladderStepEgp(tier: string): Promise<[number, number, number]> {
+async function ladderStepEgp(tier: string, country = ""): Promise<[number, number, number]> {
+  // Egypt: fixed EGP ladder (never FX — FX invented 54/270/540, Dec 27).
+  if (country.toUpperCase() === "EG") return [...EGYPT_INTRO_LADDERS_EGP[tier as Tier]];
   const [s1, s2, s3] = await Promise.all(introLadderUsd(tier).map((usd) => usdToEgp(usd)));
   return [s1, s2, s3];
 }
@@ -150,7 +152,7 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   // the current step; yearly/gift pass the full amount for every step
   // so no discount can apply.
   const [step1Egp, step2Egp, step3Egp] = interval === "monthly" && !gift
-    ? await ladderStepEgp(tier) : [fullAmount, fullAmount, fullAmount];
+    ? await ladderStepEgp(tier, country) : [fullAmount, fullAmount, fullAmount];
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
   const { data: orderData, error } = gift

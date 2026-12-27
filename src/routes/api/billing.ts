@@ -77,7 +77,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, introStepDiscountPercent, introLadderUsd } = await import("@/lib/payments/plans");
+          const { priceOf, egyptPriceOf, egyptIntroStepEgp, introStepUsd, introLadderPriceUsd, introStepDiscountPercent, introLadderUsd } = await import("@/lib/payments/plans");
           const country = countryOf(request);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
@@ -96,7 +96,8 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const usd = introLadderPriceUsd(i.tier, fullUsd, introStep);
           const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
           const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const local = { amount: provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          const egyptIntro = country === "EG" ? egyptIntroStepEgp(i.tier, introStep) : null;
+          const local = { amount: provider === "kashier" ? (egyptIntro ?? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount)) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
           // Egypt-only in both cases.

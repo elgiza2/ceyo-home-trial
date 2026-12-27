@@ -46,6 +46,20 @@ export const INTRO_LADDERS_USD: Record<Tier, readonly [number, number, number]> 
 };
 export type IntroStep = 1 | 2 | 3;
 
+/** Egypt intro ladder (fixed EGP, never FX): same discount ratio as the USD
+ * ladder against the fixed Egypt regular price (350/1,050/2,100), so the
+ * shown discount percent is true in Egypt too. FX conversion invented
+ * EGP 54/270/540 (Dec 27, 2026) — wrong amounts and wrong discounts. */
+export const EGYPT_INTRO_LADDERS_EGP: Record<Tier, readonly [number, number, number]> = {
+  plus: [18, 35, 105],
+  pro: [88, 175, 315],
+  ultra: [175, 350, 630],
+};
+export function egyptIntroStepEgp(tier: string, step: number | null | undefined): number | null {
+  const ladder = EGYPT_INTRO_LADDERS_EGP[tier as Tier];
+  return ladder && (step === 1 || step === 2 || step === 3) ? ladder[step - 1] : null;
+}
+
 /** The three intro step prices (USD) for a tier. Throws on an unknown
  * tier rather than silently pricing it as Plus. */
 export function introLadderUsd(tier: string): readonly [number, number, number] {
@@ -143,5 +157,6 @@ export const playProductId = (tier: Tier, interval: BillingInterval) => `ceyo_${
 /** Google Play one-time product id for a gift card (create the same ids in Play Console at the plan price). */
 export const playGiftProductId = (tier: Tier, interval: BillingInterval) => `ceyo_gift_${tier}_${interval}`;
 
-/** Legacy tier-less alias (Plus ladder) for existing callers such as UpgradeMomentHost. */
+
+/** Legacy tier-less alias (Plus ladder) restored for UpgradeMomentHost; superset6 overlay dropped it. */
 export const INTRO_LADDER_USD = INTRO_LADDERS_USD.plus;
