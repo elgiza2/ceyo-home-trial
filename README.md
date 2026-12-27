@@ -1,0 +1,95 @@
+# Ceyo — OTP كامل + حمل/تنبيهات: حكم GO/NO-GO (24 ديسمبر 2026)
+
+## الحكم
+**NO-GO لصرف إعلانات / حملة كبيرة. GO مشروط لاختبار لايف صغير واحد** (حساب جديد، 3 إيميلات بالكتير) بعد خطوة `--check` تحت.
+السبب: SMTP أثبت توصيل magic-link بس، ولسه **مفيش إثبات إن تسجيل جديد بيطلب OTP ويكمل**، والتنبيهات لايف `alerting:false`. الكود في الحزمة دي مصلّح ومتختبر؛ اللي ناقص إثبات حي بالمتصفح (مش هنا: لا دفع، لا نشر، لا متصفح حي).
+
+## أدلة حية اتاخدت في اللين ده (24 ديسمبر، ~13:44 UTC)
+- `GET https://web.ceyo.si/api/public/health` → `{"ok":true,"db":true,"alerting":false}` — DB شغال، **التنبيه مش مفعّل**.
+- `https://ceyo.si/pricing` شغالة: Free/no card، $20/$60/$120، لادر $1/$2/$6، مصر EGP 350/1050/2100، ومكتوب إن Ultra بس اللي بيرفع حد الاستخدام اليومي — متسق مع فرامل الـ500k تحت، ومفيش أرقام توكن منشورة.
+- صفحة auth ما اتقرتش كنص (SPA) — ده مش دليل عطل؛ إثباتها في سكربت المتصفح تحت.
+- من المشغّل (مسلّمات اللين): Resend دومين ceyo.si Verified، Supabase SMTP `smtp.resend.com:587` مرسل `support@ceyo.si` محفوظ، Confirm email مفعّل، magic-link وصل Delivered في لوج Resend. **ده يثبت SMTP، مش قالب Confirm signup ولا إكمال OTP.**
+
+## ليه التسجيل اللي فات راح onboarding من غير OTP؟
+الكود سليم في النقطة دي: `signUp` لو رجّع session بيروح onboarding، ولو مفيش session (Confirm email شغال) بيروح خطوة `otp-signup` وبيتحقق بـ`verifyOtp type:"signup"`، والـresend بـ`auth.resend type:"signup"`. الذهاب المباشر معناه وقتها كان `mailer_autoconfirm=true` (Confirm مقفول). دلوقتي المفروض مقفول العكس — و`--check` الجديد بيوريه صراحة.
+
+## إصلاحات الحزمة دي (فوق ceyo-ready-otp-scale-dec24)
+1. **السكربت كان هيبوّظ الحي**: افتراضياته كانت `hello@ceyo.si` + بورت 465 + 2000 إيميل/ساعة، والحي المثبت `support@ceyo.si:587`. بقى الافتراضي support/587/**30/ساعة** (فرامل خطة مجانية)، وبوابة الكوتة بقت >30 (مش >100) محتاجة `CEYO_AUTH_EMAIL_QUOTA_CONFIRMED=1`، وبورت قابل للظبط `CEYO_AUTH_SMTP_PORT` من {465,587,2465,2587} بس.
+2. **`--check` بيوري إثبات OTP**: `mailer_autoconfirm` + `confirm_email_enabled` + `confirmation/magic_link/recovery_template_has_token` (boolean بس، من غير محتوى قالب ولا أسرار). قبل كده ماكانش بيوري لا Confirm ولا القوالب — وهما قلب المشكلة.
+3. **التفعيل بيفرض Confirm**: السكربت بيحط `mailer_autoconfirm:false` وبيتحقق منه read-back مع كل الحقول.
+4. **أخطاء عربي/إنجليزي**: `translateAuthError` بقى يقرأ `err.code` كمان (مش الرسالة بس) وبيغطي `over_request_rate_limit`؛ رسالة الكود الغلط/المنتهي بقت واحدة صادقة (Supabase ما بيفرّقش)؛ `sendOTP` ما بقاش يرمي `err.code`.
+5. **تنبيهات**: دعم `TELEGRAM_ADMIN_IDS` (قائمة) كبديل لـ`ALERT_TELEGRAM_CHAT_ID` مع `TELEGRAM_BOT_TOKEN` احتياطي، وids متعددة بفواصل — في `alert.server.ts` و`alert-test.mjs`. قبل كده ظبط `TELEGRAM_ADMIN_IDS` لوحده كان هيسيب `alerting:false` في صمت.
+6. **Cost guard**: env فاضي كان بيتحول `Number("")=0` فيتخنق الحد لـ1 — بقى يرجع للافتراضي.
+7. **Turnstile fail-open**: تحميل سكربت معلّق كان بيسمّم كل المحاولات اللي بعدها — بقى بيتصفّر بعد timeout. لسه مقفول افتراضيًا وممنوع تفعيله قبل إثبات native.
+8. **Health**: بيوري `freeChatPaused/chatPausedAll` (boolean بس) عشان الفرامل تبان للمراقب.
+9. `config.toml`: `email_sent=30` + `enable_confirmations=true` كسجل مقصود (التفعيل الحي بالسكربت/dashboard).
+10. siteAuth: شيل ادعاء "expires in 10 minutes" غير المثبت حيًا.
+
+## اختبارات اتعملت هنا
+- `node --test scripts/resend-auth-config.test.mjs` → **8/8** (افتراضيات support/587/30، بوابة >30، إثبات قالب/Confirm، read-back).
+- `node --test scripts/package-checks.test.mjs` → **2/2** (cost guard + alert alias/throttle، من غير vitest).
+- `--dry-run` بمفتاح dummy: الخطة support@ceyo.si:587، 30/ساعة، OTP 6/600ث، حدود IP تحت — ومفيش سر اتطبع.
+- `alert-test.mjs` من غير env: بيقف برسالة واضحة (exit 1) — متوقع، التنبيه لسه مش مظبوط.
+- اختبارات vitest القديمة (turnstile/costGuard/alert) اتحدّثت في مكانها؛ تشغيلها الكامل محتاج repo.
+
+## حدود الحمل اللي تتظبط (بالترتيب ده)
+| الحد | القيمة | ليه |
+|---|---|---|
+| `rate_limit_email_sent` | **30/ساعة** | فرامل Resend مجاني ~100/يوم؛ الرفع فوق 30 = قرار كوتة مؤكد |
+| `mailer_otp_length` / `mailer_otp_exp` | 6 / 600ث | واجهة 6 خانات، انتهاء 10 دقايق |
+| `smtp_max_frequency` | 60ث | يطابق عدّاد resend في الواجهة |
+| `rate_limit_otp` (IP) | 300/5د | الافتراضي 30 بيكسر NAT محمول مصر |
+| `rate_limit_verify` (IP) | 150/5د | ضد تخمين كود 6 أرقام مع انتهاء 10د |
+| `rate_limit_token_refresh` (IP) | 450/5د | دخول/refresh تحت CGNAT |
+| Chat burst مجاني/مدفوع | 30 / 120 لكل 5د | قبل أي provider call |
+| Kill-switch | `CEYO_FREE_CHAT_PAUSED=1` / `CEYO_CHAT_PAUSED_ALL=1` | فرامل تكلفة من غير كود (redeploy بس) |
+| Turnstile | **مقفول** | لحد إثبات web+native؛ حدود IP/إيميل هي الحماية دلوقتي |
+
+## قرار كوتة Resend (حمزة — مفيش دفع هنا)
+مجاني ≈ **100 إيميل/يوم، 3000/شهر**. التسجيل الواحد بيستهلك 1 تأكيد + resends؛ بافتراض 1.3 إيميل/تسجيل، السقف الآمن ≈ **65 تسجيل/يوم** مع احتياطي 15 إيميل.
+- **أ (المقترح دلوقتي)**: حملة صغيرة على قد الكوتة — 30/ساعة، ووقف صرف عند **70 إيميل auth في لوج Resend في اليوم أو 50 تسجيل** أيهما الأول، ومراجعة أرقام حقيقية.
+- **ب**: ترقية Resend (سعر/باقة تتأكد من الـdashboard قبل أي قرار) لو الهدف >65 تسجيل/يوم أو burst >30/ساعة — وبعدها بس ارفع `CEYO_AUTH_EMAILS_PER_HOUR` مع `CEYO_AUTH_EMAIL_QUOTA_CONFIRMED=1`.
+ممنوع: رفع حد Supabase لـ2000/ساعة على خطة مجانية — بيموت في نص الحملة في صمت.
+
+## قرار المجاني 500k (حمزة — ما اتغيرش حاجة)
+free ‏500k/يوم أعلى من Plus الاسمي، والكود بيرفع المدفوع لحد المجاني، فـPlus/Pro ما بيبيعوش توكن أكتر (بيبيعوا بوتات/browser) وUltra بس بيرفع — وده مكتوب صراحة في صفحة الأسعار الحية. الفرامل المقترحة للإطلاق الصغير: سيب الرقم، burst 30/5د + kill-switch جاهز + مراقبة استهلاك يومية، وقرار التخفيض/الـglobal cap بعد أرقام أول حملة صغيرة. أقصى التزام = نشطين مجانيين × 500k توكن/يوم (1000 نشط = 500M/يوم) — التكلفة بالدولار محتاجة سعر provider الفعلي، ما اتخمنش.
+
+## Env vars لسه مطلوبة (أسماء بس، مفيش قيم)
+- تنبيه (Vercel + redeploy): `ALERT_TELEGRAM_BOT_TOKEN` + `ALERT_TELEGRAM_CHAT_ID` — أو `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ADMIN_IDS` — أو `ALERT_WEBHOOK_URL`.
+- سكربت المشغّل: `CEYO_SUPABASE_MANAGEMENT_TOKEN` (للـ`--check`)، و`RESEND_API_KEY` لو هيتفعّل بالسكربت. اختياري: `CEYO_AUTH_FROM`، `CEYO_AUTH_SMTP_PORT`، `CEYO_AUTH_EMAILS_PER_HOUR`، `CEYO_AUTH_EMAIL_QUOTA_CONFIRMED`.
+- فرامل (اختياري، وقت الحاجة): `CEYO_FREE_CHAT_PAUSED`، `CEYO_CHAT_PAUSED_ALL`، `CEYO_FREE_CHAT_BURST_PER_5MIN`، `CEYO_PAID_CHAT_BURST_PER_5MIN`.
+- Turnstile (مؤجل): `VITE_TURNSTILE_SITE_KEY`، `CEYO_ENABLE_TURNSTILE`، `TURNSTILE_SECRET_KEY`، `CEYO_TURNSTILE_NATIVE_TESTED`.
+- `RESEND_API_KEY` في Vercel لوحده ما بيظبطش Supabase SMTP — الـSMTP بيتحفظ في Supabase (حصل) والسكربت بيقرأ/يظبط من Management API.
+
+---
+
+## سكربت الاختبار الحي للمتصفح (الأب ينفذه — بالحرف)
+قواعد: إيميل **جديد تمامًا** عمره ما اتسجل، نافذة incognito، سجّل وقت كل خطوة، ما تدفعش، ما تكررش إرسال بره الخطوات (كل إيميل بيتحسب من 100/يوم). النجاح الكلي = كل ✅؛ أي ❌ = NO-GO ووقف.
+
+**0) إثبات الإعداد قبل أي إيميل** — شغّل `node scripts/resend-auth-config.mjs --check` (بـ`CEYO_SUPABASE_MANAGEMENT_TOKEN` من مخزن الأسرار، ما يتلصقش في شات). لازم يطلع:
+`smtp_host=smtp.resend.com`، `smtp_port=587`، `smtp_admin_email=support@ceyo.si`، `confirm_email_enabled=true`، `confirmation_template_has_token=true`، `magic_link_template_has_token=true`، `mailer_otp_length=6`، `mailer_otp_exp=600`، `smtp_max_frequency=60`، `rate_limit_email_sent=30` (أو قيمة مبررة بكوتة مؤكدة)، `rate_limit_otp=300`، `rate_limit_verify=150`، `rate_limit_token_refresh=450`.
+- لو `confirmation_template_has_token=false`: في Supabase → Authentication → Emails → Templates → **Confirm signup** و**Magic Link** حط `{{ .Token }}` ككود ظاهر (وخلي اللينك كمان)، احفظ، وارجع للخطوة 0. من غير ده مفيش كود يتكتب أصلًا.
+- لو الحدود مختلفة: فعّل بالسكربت (افتراضياته هي جدول الحدود فوق) أو عدّل من Dashboard → Authentication → Rate Limits، وارجع للخطوة 0.
+
+**1) تسجيل جديد**: افتح `https://ceyo.si/auth?mode=signup` → الإيميل الجديد → كلمة سر → إنشاء. ✅ المتوقع: شاشة OTP من 6 خانات (مش onboarding). ❌ لو راح onboarding على طول: Confirm لسه مقفول حيًا — وقف وارجع 0.
+
+**2) وصول الكود**: افتح الإيميل. ✅ من `support@ceyo.si`، في inbox (مش spam) خلال دقيقة، وفيه كود 6 أرقام ظاهر. سجّل زمن الوصول. شيّك لوج Resend: Delivered.
+
+**3) كود غلط**: اكتب كود غلط مرة. ✅ رسالة مفهومة (عربي لو الواجهة عربي) إن الكود غلط/منتهي، ولسه على شاشة OTP.
+
+**4) Resend + إبطال القديم**: قبل 60ث زر resend مقفول/عدّاد شغال ✅. بعد 60ث اضغط resend (إيميل تاني). ✅ كود جديد يوصل؛ جرّب الكود **القديم** ❌ لازم يترفض.
+
+**5) انتهاء 10 دقايق**: استنى 10 دقايق من إيميل الخطوة 4 وجرّب كوده. ✅ يترفض برسالة انتهاء. (دي الخطوة البطيئة الوحيدة؛ ما تتخطاش لو الحكم هيتبني عليها.)
+
+**6) إكمال**: resend مرة أخيرة (إيميل تالت وأخير) → اكتب الكود الصح فورًا. ✅ يدخل ويكمل onboarding/الرئيسية، والحساب بقى مؤكد.
+
+**7) دخول تاني**: سجّل خروج → دخول بالإيميل + كلمة السر. ✅ يدخل من غير OTP تأكيد تاني.
+
+**8) تنبيه من غير PII**: حط env التنبيه على Vercel → redeploy → افتح `https://web.ceyo.si/api/public/health` ✅ لازم `"alerting":true` → شغّل `node scripts/alert-test.mjs` بنفس الـenv ✅ يوصل `[Ceyo alert] alert-test: wiring check (ignore)` على Telegram/webhook (مفيش إيميلات/أكواد/بيانات مستخدم في النص) → اعمل مراقب خارجي كل دقيقة على نفس الـhealth: تنبيه عند non-200 + keyword لو `"alerting":true` اختفت.
+
+**9) فرامل الشات (من غير حرق تكلفة)**: ما تعملش load test على الإنتاج وما تبعتش 31 رسالة عشان تختبر burst. يكفي: health بيوري `freeChatPaused/chatPausedAll`، والحدود متختبرة كوديًا. اختبار pause الفعلي يتعمل بس لو حمزة وافق على نافذة صيانة قصيرة.
+
+**الحكم بعد السكربت**: 0–8 كلها ✅ = GO لحملة صغيرة بسقف الكوتة في قسم Resend فوق. أي ❌ = NO-GO، والخطوة اللي وقعت هي الـblocker بالاسم.
+
+## Rollback
+كود: overlay نقي، ارجع لنسخ الحزمة اللي قبلها. SMTP/حدود: أعد قيم `--check` المحفوظة قبل التغيير؛ إطفاء Custom SMTP بيرجع لحد 2 إيميل/ساعة فده آخر حل. Kill-switch: شيل env الـpause وredeploy. Turnstile لو اتفعّل غلط: اقفل captcha من Dashboard فورًا.
