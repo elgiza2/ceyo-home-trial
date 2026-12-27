@@ -26,7 +26,7 @@ export function egyptPriceOf(tier: string, interval: string): number | null {
 
 /** Intro ladder (owner, Dec 23, 2026 — replaces both the 7-day trial and
  * the $1-first-month-only offer): a monthly subscription's first three
- * paid months cost $1, then $2, then $6 on every tier; the regular
+ * paid months cost Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36; the regular
  * monthly price ($20/$60/$120; Egypt EGP 350/1,050/2,100) applies from
  * month four. The step is decided atomically in the database from the
  * count of prior paid monthly subscription orders (gifts and the legacy
@@ -35,19 +35,35 @@ export function egyptPriceOf(tier: string, interval: string): number | null {
  * Web checkout charges the EGP equivalent of the step price through
  * Kashier, shown before payment; the regular price is always shown
  * next to it. This array is the single source for the step prices. */
-export const INTRO_LADDER_USD = [1, 2, 6] as const;
+export const INTRO_LADDER_USD_BY_TIER: Record<Tier, readonly [number, number, number]> = {
+  plus: [1, 2, 6],
+  pro: [5, 10, 18],
+  ultra: [10, 20, 36],
+};
+/** Plus ladder, kept for Plus-specific copy; never use for Pro/Ultra. */
+export const INTRO_LADDER_USD = INTRO_LADDER_USD_BY_TIER.plus;
 export type IntroStep = 1 | 2 | 3;
 
-/** USD price of ladder step 1/2/3, or null for no step (0/null/invalid). */
-export function introStepUsd(step: number | null | undefined): number | null {
-  return step === 1 || step === 2 || step === 3 ? INTRO_LADDER_USD[step - 1] : null;
+/** The three intro-step USD prices for a tier (Plus when unknown). */
+export function introLadderForTier(tier: string | null | undefined): readonly [number, number, number] {
+  return INTRO_LADDER_USD_BY_TIER[tier as Tier] ?? INTRO_LADDER_USD_BY_TIER.plus;
+}
+
+/** USD price of ladder step 1/2/3 for a tier, or null for no step. */
+export function introStepUsd(step: number | null | undefined, tier?: string | null): number | null {
+  return step === 1 || step === 2 || step === 3 ? introLadderForTier(tier)[step - 1] : null;
+}
+
+/** Tier whose regular monthly USD price is fullUsd, if any. */
+function tierForMonthlyUsd(fullUsd: number): Tier | undefined {
+  return (Object.keys(PLAN_PRICES) as Tier[]).find((t) => PLAN_PRICES[t].monthly === fullUsd);
 }
 
 /** USD price charged for a monthly plan at the given ladder step
  * (the full price when the ladder is exhausted / not applicable). */
-export function introLadderPriceUsd(fullUsd: number, step: number | null | undefined): number {
+export function introLadderPriceUsd(fullUsd: number, step: number | null | undefined, tier?: string | null): number {
   if (!Number.isFinite(fullUsd) || fullUsd <= 0) throw new Error("Invalid subscription promotion");
-  const stepUsd = introStepUsd(step);
+  const stepUsd = introStepUsd(step, tier ?? tierForMonthlyUsd(fullUsd));
   return stepUsd === null ? fullUsd : Math.min(stepUsd, fullUsd);
 }
 
@@ -64,8 +80,8 @@ export function discountPercentForPrices(fullAmount: number | null | undefined, 
   return Math.min(99, Math.max(0, Math.round((1 - amount / fullAmount) * 100)));
 }
 
-export function introStepDiscountPercent(fullUsd: number, step: number | null | undefined): number {
-  const stepUsd = introStepUsd(step);
+export function introStepDiscountPercent(fullUsd: number, step: number | null | undefined, tier?: string | null): number {
+  const stepUsd = introStepUsd(step, tier ?? tierForMonthlyUsd(fullUsd));
   if (stepUsd === null || !Number.isFinite(fullUsd) || fullUsd <= stepUsd) return 0;
   return Math.min(99, Math.max(0, Math.round((1 - stepUsd / fullUsd) * 100)));
 }

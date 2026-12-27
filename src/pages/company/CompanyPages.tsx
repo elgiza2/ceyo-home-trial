@@ -49,7 +49,7 @@ function Shell({ slug, kicker, heading, lede, children }: { slug: CompanySlug; k
         {children}
         <section className="cp-band">
           <h2>Your bot team is waiting.</h2>
-          <p>Free to start, no card. Plans at $20, $60 and $120 a month (in Egypt from EGP 350 a month from month four). Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four.</p>
+          <p>Free to start, no card. Plans at $20, $60 and $120 a month (in Egypt from EGP 350 a month from month four). Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four.</p>
           <a className="cp-cta cp-cta-big" href="/auth?mode=signup">Create your first bot</a>
         </section>
       </main>

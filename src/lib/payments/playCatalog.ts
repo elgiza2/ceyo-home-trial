@@ -1,7 +1,7 @@
-import { INTRO_LADDER_USD, priceOf, playProductId, playGiftProductId, type Tier, type BillingInterval } from "./plans";
+import { INTRO_LADDER_USD, introLadderForTier, priceOf, playProductId, playGiftProductId, type Tier, type BillingInterval } from "./plans";
 
 /** Intro ladder on Google Play (owner, Dec 23, 2026): new monthly
- * subscribers pay $1, then $2, then $6 for their first three months,
+ * subscribers pay Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for their first three months,
  * then the regular monthly price from month four. Play prices are
  * regional: each phase is a relative discount off the region's base
  * price sized so the USD reference price lands on that step's price;
@@ -36,8 +36,8 @@ export const PLAY_CATALOG = ([
   productId: playProductId(tier, interval), basePlanId: interval,
   billingPeriodDuration: interval === "monthly" ? "P1M" : "P1Y",
   recurringUsd: priceOf(tier, interval) ?? 0,
-  ladderUsd: interval === "monthly" ? [...INTRO_LADDER_USD] : null,
-  introductoryUsd: interval === "monthly" ? INTRO_LADDER_USD[0] : null,
+  ladderUsd: interval === "monthly" ? [...introLadderForTier(tier)] : null,
+  introductoryUsd: interval === "monthly" ? introLadderForTier(tier)[0] : null,
 }));
 
 export function playOfferPayload(productId: string, regions: string[]) {
@@ -49,13 +49,13 @@ export function playOfferPayload(productId: string, regions: string[]) {
     offerId: PLAY_INTRO_LADDER_OFFER.offerId,
     targeting: { acquisitionRule: { scope: { anySubscriptionInApp: {} } } },
     regionalConfigs: regions.map(regionCode => ({ regionCode, newSubscriberAvailability: true })),
-    // Three one-month phases ($1, $2, $6 at the USD reference price),
+    // Three one-month phases at this tier's ladder USD reference prices,
     // then Play falls back to the base plan's regular price on its own.
-    phases: PLAY_INTRO_LADDER_OFFER.phases.map((phase) => ({
-      duration: phase.duration, recurrenceCount: phase.recurrenceCount,
+    phases: (product.ladderUsd ?? []).map((introductoryUsd) => ({
+      duration: "P1M", recurrenceCount: 1,
       regionalConfigs: regions.map(regionCode => ({
         regionCode,
-        relativeDiscount: playIntroRelativeDiscount(product.recurringUsd, phase.introductoryUsd),
+        relativeDiscount: playIntroRelativeDiscount(product.recurringUsd, introductoryUsd),
       })),
     })),
   };

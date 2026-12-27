@@ -115,17 +115,17 @@ describe("playProductId / playGiftProductId", () => {
 });
 
 describe("firstMonthPriceUsd", () => {
-  it("charges $1 for the first paid month on every tier", () => {
+  it("charges $1/$5/$10 for the first paid month by tier", () => {
     expect(firstMonthPriceUsd(20, true)).toBe(1);
-    expect(firstMonthPriceUsd(60, true)).toBe(1);
-    expect(firstMonthPriceUsd(120, true)).toBe(1);
+    expect(firstMonthPriceUsd(60, true)).toBe(5);
+    expect(firstMonthPriceUsd(120, true)).toBe(10);
   });
   it("returns the full price when not eligible (month two onwards)", () => {
     expect(firstMonthPriceUsd(20, false)).toBe(20);
     expect(firstMonthPriceUsd(120, false)).toBe(120);
   });
-  it("records 95/98/99 percent saved for display only", () => {
-    expect([20, 60, 120].map(firstMonthDiscountPercent)).toEqual([95, 98, 99]);
+  it("records 95/92/92 percent saved for display only", () => {
+    expect([20, 60, 120].map(firstMonthDiscountPercent)).toEqual([95, 92, 92]);
     expect(firstMonthDiscountPercent(1)).toBe(0);
   });
   it("rejects a negative or non-finite price", () => {

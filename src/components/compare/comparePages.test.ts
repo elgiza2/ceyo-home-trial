@@ -18,7 +18,7 @@ describe("comparePage", () => {
   });
   it("pricing copy is honest: intro ladder, cancel, tier limits, no unproven claims", () => {
     const html = comparePage(toolBySlug("chatgpt")!, "https://ceyo.si");
-    expect(html).toContain("Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the regular price from month four");
+    expect(html).toContain("Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four");
     expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");
     expect(html).toContain("no fixed bot cap");

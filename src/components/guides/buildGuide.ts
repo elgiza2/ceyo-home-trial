@@ -3,11 +3,11 @@ import pages from "./pages.json";
 import { canonicalOrigin, requestHostOrigin } from "@/config/domains";
 import { BOT_DATA_URI } from "./botImage";
 import { withMarketingTags } from "@/lib/analytics/marketingTags";
-import { EGYPT_PLAN_PRICES_EGP, INTRO_LADDER_USD, PLAN_PRICES } from "@/lib/payments/plans";
+import { EGYPT_PLAN_PRICES_EGP, PLAN_PRICES } from "@/lib/payments/plans";
 /* Public pricing copy is built only from plans.ts: the $1/$2/$6 intro
    ladder, then $20/$60/$120 (Egypt fixed EGP 350/1,050/2,100). No token
    numbers, no handwritten Egypt amounts. */
-const LADDER = `Monthly plans are $${INTRO_LADDER_USD[0]} for month one, $${INTRO_LADDER_USD[1]} for month two and $${INTRO_LADDER_USD[2]} for month three, then the regular price from month four`;
+const LADDER = `Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four`;
 const REGULAR = `Plus $${PLAN_PRICES.plus.monthly}/month, Pro $${PLAN_PRICES.pro.monthly}/month, Ultra $${PLAN_PRICES.ultra.monthly}/month; in Egypt from EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month`;
 export type GuidePage = (typeof pages)[number];
 export const GUIDE_PAGES = pages as GuidePage[];

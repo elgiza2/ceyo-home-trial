@@ -2,7 +2,7 @@
 import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
-import { egyptPriceOf, INTRO_LADDER_USD, priceOf, type IntroStep } from "./plans";
+import { egyptPriceOf, introLadderForTier, priceOf, type IntroStep } from "./plans";
 import { OBS_EVENTS } from "@/lib/observability/events";
 import { captureServerError, trackServerEvent } from "@/lib/observability/server.server";
 
@@ -17,7 +17,7 @@ export function trackPaymentCompleted(order: { id: string; user_id?: string; tie
   }, fetch, `payment:${order.id}`);
 }
 
-/** Current intro-ladder step (1=$1, 2=$2, 3=$6; 0 = regular price),
+/** Current intro-ladder step (1/2/3; 0 = regular price),
  * decided in the database from prior paid monthly subscription orders.
  * Fails closed: if the ladder SQL
  * (docs/sql/20261223-intro-ladder-1-2-6.sql) is not applied yet,
@@ -31,11 +31,11 @@ export async function subscriptionIntroStep(userId: string, interval: string): P
   return data;
 }
 
-/** Live-FX EGP equivalents of the three ladder steps ($1/$2/$6), in
+/** Live-FX EGP equivalents of the tier's three ladder steps, in
  * step order, for create_kashier_ladder_order. The RPC re-decides the
  * step atomically and charges only the current step's amount. */
-async function ladderStepEgp(): Promise<[number, number, number]> {
-  const [s1, s2, s3] = await Promise.all(INTRO_LADDER_USD.map((usd) => usdToEgp(usd)));
+async function ladderStepEgp(tier: string): Promise<[number, number, number]> {
+  const [s1, s2, s3] = await Promise.all(introLadderForTier(tier).map((usd) => usdToEgp(usd)));
   return [s1, s2, s3];
 }
 
@@ -44,7 +44,7 @@ async function ladderStepEgp(): Promise<[number, number, number]> {
  * stale caller fails loudly instead of granting Plus; the billing
  * start_trial action rejects without calling this or any RPC. */
 export async function startTrial(_userId: string): Promise<never> {
-  throw new Error("The free trial is no longer available. Your first three paid months are $1, $2 and $6.");
+  throw new Error("The free trial is no longer available. Intro pricing: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for the first three paid months.");
 }
 
 /** Cancel a legacy free trial that is still active (started before the
@@ -148,14 +148,14 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   // else on Kashier pays the USD price converted at the live rate.
   const egypt = country.toUpperCase() === "EG" ? egyptPriceOf(tier, interval) : null;
   const fullAmount = egypt ?? await usdToEgp(usd);
-  // Intro ladder $1/$2/$6: each step charged as its EGP equivalent at
+  // Intro ladder per tier: each step charged as its EGP equivalent at
   // the live rate (Egypt included — the fixed EGP 350/1,050/2,100
   // prices are the regular price from month four). The RPC re-decides
   // the step atomically from prior paid monthly orders and charges only
   // the current step; yearly/gift pass the full amount for every step
   // so no discount can apply.
   const [step1Egp, step2Egp, step3Egp] = interval === "monthly" && !gift
-    ? await ladderStepEgp() : [fullAmount, fullAmount, fullAmount];
+    ? await ladderStepEgp(tier) : [fullAmount, fullAmount, fullAmount];
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
   const { data: orderData, error } = gift
@@ -347,12 +347,12 @@ export async function chargeDueCards(origin: string) {
     }
     const currency = "EGP";
     // Renewals go through the same atomic ladder RPC: each paid ladder
-    // month advances the step ($1 -> $2 -> $6 -> regular price from
+    // month advances the step (tier ladder -> regular price from
     // month four) with no extra bookkeeping here. A legacy trial_card
     // first charge has no prior paid monthly order, so it starts at
     // step 1. Yearly renewals pass the full amount for every step.
     const [step1Egp, step2Egp, step3Egp] = row.interval === "monthly"
-      ? await ladderStepEgp() : [fullAmount, fullAmount, fullAmount];
+      ? await ladderStepEgp(row.tier) : [fullAmount, fullAmount, fullAmount];
     const ins = await db().rpc("create_kashier_ladder_order", { p_user: row.user_id, p_order: `ceyo_renew_${crypto.randomUUID().replace(/-/g, "")}`, p_tier: row.tier, p_interval: row.interval, p_full_usd: usd, p_full_egp: fullAmount, p_step1_egp: step1Egp, p_step2_egp: step2Egp, p_step3_egp: step3Egp, p_method: "card_renewal", p_country: billingCountry });
     const order = Array.isArray(ins.data) ? ins.data[0] : ins.data;
     if (ins.error || !order) {

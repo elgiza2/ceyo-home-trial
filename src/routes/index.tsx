@@ -42,7 +42,7 @@ function StaticHomeSeo() {
         Free to start, no card.
       </p>
       <p>
-        Monthly plans are $1 for month one, $2 for month two and $6 for month three, then the
+        Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for months one to three, then the
         regular price from month four: Plus $20, Pro $60, Ultra $120 a month. In Egypt, plans
         are EGP 350/1,050/2,100 a month for Plus/Pro/Ultra from month four, with the intro months charged at the EGP equivalent. Cancel anytime.
       </p>
@@ -87,7 +87,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams, app connections you approve and voice in the app. Free to start, no card; monthly plans are $1 for month one, then $2, $6 and the regular price from month four.",
+          "Ceyo personal bots work on complete projects in a cloud workspace, with specialist teams, app connections you approve and voice in the app. Free to start, no card; monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for months one to three, then the regular price from month four.",
       },
       { property: "og:title", content: "Ceyo — Personal AI Bots That Do Whole Projects" },
       {

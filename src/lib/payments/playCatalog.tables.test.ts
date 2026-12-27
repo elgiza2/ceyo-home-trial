@@ -22,9 +22,9 @@ describe("PLAY_CATALOG", () => {
   it.each([
     ["plus", "monthly", "Ceyo Plus", "ceyo_plus_monthly", "P1M", 20, 1],
     ["plus", "yearly", "Ceyo Plus Annual", "ceyo_plus_yearly", "P1Y", 199, null],
-    ["pro", "monthly", "Ceyo Pro", "ceyo_pro_monthly", "P1M", 60, 1],
+    ["pro", "monthly", "Ceyo Pro", "ceyo_pro_monthly", "P1M", 60, 5],
     ["pro", "yearly", "Ceyo Pro Annual", "ceyo_pro_yearly", "P1Y", 599, null],
-    ["ultra", "monthly", "Ceyo Ultra", "ceyo_ultra_monthly", "P1M", 120, 1],
+    ["ultra", "monthly", "Ceyo Ultra", "ceyo_ultra_monthly", "P1M", 120, 10],
     ["ultra", "yearly", "Ceyo Ultra Annual", "ceyo_ultra_yearly", "P1Y", 999, null],
   ])(
     "catalog %s/%s: %s, %s, %s, $%s, intro $%s",
