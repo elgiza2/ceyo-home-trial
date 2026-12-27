@@ -193,3 +193,12 @@ describe("marketing sections inside the site", () => {
     expect(html).toContain("اكتب CEYO وابدأ");
   });
 });
+
+describe("mobile header (external QA Dec 27)", () => {
+  it("keeps Pricing and Start reachable on phones", () => {
+    const html = buildLandingHtml({ lang: "en", appLink });
+    expect(html).toContain('class="nav-pricing" href="#pricing"');
+    expect(html).toContain(".links a.nav-pricing{display:inline-flex}");
+    expect(html).not.toContain(".nav .btn{display:none}");
+  });
+});

@@ -1,0 +1,112 @@
+name: Apply external QA fix v2 patch
+on:
+  push:
+    branches:
+      - publish/ceyo-external-qa-fix-dec27-v2
+    paths:
+      - ceyo-external-qa-fix-dec27-v2.zip
+      - .github/workflows/apply-external-qa-fix-v2.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-external-qa-fix-dec27-v2
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Apply patch with captcha guard and tests
+        env:
+          FORCE_COLOR: '0'
+          NO_COLOR: '1'
+        run: |
+          set -e
+          test -f ceyo-external-qa-fix-dec27-v2.zip
+          unzip -Z1 ceyo-external-qa-fix-dec27-v2.zip
+          rm -rf /tmp/_v2 && mkdir -p /tmp/_v2
+          unzip -o ceyo-external-qa-fix-dec27-v2.zip -d /tmp/_v2
+          PATCH=$(find /tmp/_v2 -name 'external-qa-fix.patch' | head -n 1)
+          test -n "$PATCH"
+          FILES="src/components/landing/buildLanding.ts src/components/landing/buildLanding.test.ts src/components/landing/CookieConsentBanner.tsx src/lib/authI18n.ts src/lib/authI18n.test.ts src/pages/auth/AuthPage.tsx src/pages/welcome/WelcomeOnboarding.tsx supabase/functions/auth-email-guard/index.ts"
+          count_lines() {
+            total=0
+            for f in $FILES; do
+              if [ -f "$f" ]; then
+                c=$(grep -ciE 'captcha|turnstile|otp' "$f" || true)
+              else
+                c=0
+              fi
+              echo "$f $c"
+              total=$((total + c))
+            done
+            echo "TOTAL $total"
+          }
+          echo '--- captcha/turnstile/otp lines BEFORE ---'
+          count_lines | tee /tmp/before.txt
+          npm ci
+          echo '--- baseline tests and tsc BEFORE patch ---'
+          set +e
+          npx vitest run src/components/landing/buildLanding.test.ts > /tmp/baseline.log 2>&1
+          BASE=$?
+          npx tsc --noEmit > /tmp/tsc-before.log 2>&1
+          TSC_BASE=$?
+          set -e
+          tail -n 20 /tmp/baseline.log
+          grep -a 'error TS' /tmp/tsc-before.log | sort > /tmp/tsc-before-errors.txt || true
+          wc -l /tmp/tsc-before-errors.txt
+          echo "BASELINE_EXIT=$BASE TSC_BASELINE_EXIT=$TSC_BASE"
+          git apply --stat "$PATCH"
+          if git apply --check "$PATCH"; then
+            git apply "$PATCH"
+          else
+            echo 'Clean apply failed, trying 3-way'
+            git apply --3way "$PATCH" || true
+            if grep -rInE '^(<<<<<<<|=======|>>>>>>>)' $FILES; then
+              echo 'Conflict markers present, aborting'
+              exit 1
+            fi
+          fi
+          echo '--- captcha/turnstile/otp lines AFTER ---'
+          count_lines | tee /tmp/after.txt
+          if ! diff /tmp/before.txt /tmp/after.txt; then
+            echo 'Captcha/Turnstile/OTP line counts changed, aborting'
+            exit 1
+          fi
+          rm -f ceyo-external-qa-fix-dec27-v2.zip
+          git status --short
+          git diff --stat
+          echo '--- tests AFTER patch ---'
+          set +e
+          npx vitest run src/components/landing/buildLanding.test.ts src/lib/authI18n.test.ts CookieConsentBanner > /tmp/after-tests.log 2>&1
+          AFTER=$?
+          npx tsc --noEmit > /tmp/tsc-after.log 2>&1
+          TSC_AFTER=$?
+          set -e
+          tail -n 30 /tmp/after-tests.log
+          grep -a 'error TS' /tmp/tsc-after.log | sort > /tmp/tsc-after-errors.txt || true
+          wc -l /tmp/tsc-after-errors.txt
+          echo "AFTER_EXIT=$AFTER BASELINE_EXIT=$BASE TSC_AFTER=$TSC_AFTER TSC_BASE=$TSC_BASE"
+          if [ "$AFTER" != "0" ]; then
+            if [ "$BASE" != "0" ] && grep -aq '1 failed' /tmp/baseline.log && grep -aq '1 failed' /tmp/after-tests.log; then
+              echo 'Only the pre-existing single test failure remains; continuing'
+            else
+              echo 'New test failures introduced, aborting'
+              exit 1
+            fi
+          fi
+          if ! diff /tmp/tsc-before-errors.txt /tmp/tsc-after-errors.txt; then
+            echo 'tsc error set changed, aborting'
+            exit 1
+          fi
+          echo 'tsc error set unchanged from baseline'
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Apply external QA fix v2 patch (7 defects)"
+          git push origin publish/ceyo-external-qa-fix-dec27-v2

@@ -302,6 +302,13 @@ const AuthPage = () => {
       return;
     }
     const normalizedEmail = parsed.data.toLowerCase();
+    // Example/disposable addresses pass syntax checks but Supabase rejects
+    // them with a generic 500 during signup; say so clearly up front.
+    const emailDomain = normalizedEmail.split("@")[1] ?? "";
+    if (/^(example\.(com|org|net)|test\.|.*\.test$|.*\.invalid$|mailinator\.com|guerrillamail\.com|10minutemail\.com|tempmail\.|yopmail\.com|throwaway\.|fakeinbox\.com)$/.test(emailDomain)) {
+      notifyMobileIntroError(authT("emailNotAccepted"));
+      return;
+    }
     const gate = checkEmailLimit();
     if (!gate.allow) {
       notifyMobileIntroError(`Too many attempts. Try again in ${Math.ceil(gate.resetMs / 1000)}s.`);
@@ -975,6 +982,7 @@ const AuthPage = () => {
         <>
           <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
           <DesktopAuth
+            signupEntry={isSignupEntry}
             creatingPassword={creatingPassword}
             showPasswordField={step === "password" || creatingPassword}
             email={email}
@@ -999,7 +1007,7 @@ const AuthPage = () => {
       <>
         <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
         <MobileAuthIntro
-          authMode={creatingPassword ? "signup" : "signin"}
+          authMode={creatingPassword || isSignupEntry ? "signup" : "signin"}
           onGoogle={handleGoogleLogin}
           onGithub={handleGithubLogin}
           onClose={() => navigate("/auth?mode=signup", { replace: true })}

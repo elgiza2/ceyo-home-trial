@@ -38,6 +38,7 @@ const DICT: Record<string, Entry> = {
   ...Object.fromEntries(Object.entries(CONTENT_REPORTING_EN).map(([key, en]) => [key, { en, "ar-eg": CONTENT_REPORTING_AR[key as keyof typeof CONTENT_REPORTING_AR] }])),
   // ── Toast / error messages (existing) ────────────────────────────────
   invalidEmail: { en: "Please enter a valid email address", "ar-eg": "من فضلك اكتب إيميل صحيح" },
+  emailNotAccepted: { en: "This email address can't be used to create an account. Please use your real email.", "ar-eg": "الإيميل ده مش مقبول لعمل حساب. استخدم إيميلك الحقيقي." },
   couldNotCheckEmail: { en: "Could not check email", "ar-eg": "معرفناش نتأكد من الإيميل" },
   otpSent: { en: "Verification code sent to your email", "ar-eg": "بعتنالك كود التحقق على الإيميل" },
   couldNotSendCode: { en: "Could not send code", "ar-eg": "معرفناش نبعت الكود" },
@@ -477,8 +478,14 @@ export function translateAuthError(
   if (/user not found|no.*account/.test(msg)) {
     return t("noAccountFound");
   }
+  if (/disposable|example\.(com|org|net)|email.*not.*(accepted|allowed)|invalid.*domain|domain.*invalid/.test(msg)) {
+    return t("emailNotAccepted");
+  }
   if (/email.*invalid|invalid.*email/.test(msg)) {
     return t("invalidEmail");
+  }
+  if (/something went wrong|unexpected_failure|unexpected failure|internal server error|\b500\b/.test(msg)) {
+    return t("emailNotAccepted");
   }
   if (/already (registered|exists)|user.*exists/.test(msg)) {
     return t("emailExists");
