@@ -1,0 +1,62 @@
+name: Apply fixall dec28 patch
+on:
+  push:
+    branches:
+      - publish/ceyo-fixall-dec28
+    paths:
+      - ceyo-fixall-dec28.zip
+      - .github/workflows/apply-fixall-dec28.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-fixall-dec28
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Apply patch with guard and tests
+        env:
+          FORCE_COLOR: '0'
+          NO_COLOR: '1'
+        run: |
+          set -e
+          echo "31821a47b60dfc76ebbd955c8b87c1a7  ceyo-fixall-dec28.zip" | md5sum -c -
+          unzip -Z1 ceyo-fixall-dec28.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o ceyo-fixall-dec28.zip -d /tmp/pkg
+          PATCH=$(find /tmp/pkg -name 'fixall.patch' | head -n 1)
+          test -n "$PATCH" && md5sum "$PATCH"
+          git apply --numstat "$PATCH" | tee /tmp/numstat.txt
+          awk '{a+=$1; d+=$2} END {print "additions=" a " deletions=" d}' /tmp/numstat.txt
+          cut -f3- /tmp/numstat.txt | sort > /tmp/expected.txt
+          cat /tmp/expected.txt
+          test "$(wc -l < /tmp/expected.txt)" = "13"
+          count_pat() { pat="$1"; total=0; while IFS= read -r f; do if [ -f "$f" ]; then c=$(grep -ciE "$pat" "$f" || true); else c=0; fi; total=$((total + c)); done < /tmp/expected.txt; echo "$total"; }
+          CAP_BEFORE=$(count_pat 'captcha|turnstile'); OTP_BEFORE=$(count_pat 'otp')
+          echo "captcha before=$CAP_BEFORE otp before=$OTP_BEFORE"
+          npm ci
+          set +e; npx tsc --noEmit > /tmp/tsc-before.log 2>&1; echo "TSC_BASE_EXIT=$?"; set -e
+          grep -a 'error TS' /tmp/tsc-before.log | sort > /tmp/tsc-before-errors.txt || true; wc -l /tmp/tsc-before-errors.txt
+          git apply --check "$PATCH"; git apply "$PATCH"
+          CAP_AFTER=$(count_pat 'captcha|turnstile'); OTP_AFTER=$(count_pat 'otp')
+          echo "captcha after=$CAP_AFTER otp after=$OTP_AFTER"
+          test "$CAP_AFTER" -ge "$CAP_BEFORE"
+          git diff --name-only | sort > /tmp/changed.txt; diff -u /tmp/expected.txt /tmp/changed.txt
+          TESTS=$(find src -type f \( -iname '*plans*test*' -o -iname '*publicPricingGuard*test*' -o -iname '*priceMatrix*test*' \) | sort -u)
+          echo "tests: $TESTS"; test -n "$TESTS"; npx vitest run $TESTS
+          set +e; npx tsc --noEmit > /tmp/tsc-after.log 2>&1; echo "TSC_AFTER_EXIT=$?"; set -e
+          grep -a 'error TS' /tmp/tsc-after.log | sort > /tmp/tsc-after-errors.txt || true; wc -l /tmp/tsc-after-errors.txt
+          diff -u /tmp/tsc-before-errors.txt /tmp/tsc-after-errors.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm ceyo-fixall-dec28.zip .github/workflows/apply-fixall-dec28.yml
+          git add -- $(cat /tmp/expected.txt) ceyo-fixall-dec28.zip .github/workflows/apply-fixall-dec28.yml
+          git diff --cached --stat
+          git commit -m 'Apply fixall dec28 (13 files)'
+          git push origin HEAD:publish/ceyo-fixall-dec28
