@@ -258,25 +258,16 @@ describe("settings section mapping", () => {
       support: "helpCenter", customization: "appearance", mcp: "connect",
       "free-subscription": "freeSub", integrations: "connect", passkeys: "passkeys",
     });
-    expect([...REAL_SETTINGS_SECTIONS].sort()).toEqual(["android", "report-content", "storage"]);
+    expect([...REAL_SETTINGS_SECTIONS]).toEqual([]); // old approved settings only (Hamza Dec 27)
   });
 
-  it("renders a security hub linking the real account-security pages", () => {
+  it("security opens the old approved settings, no duplicate new page", () => {
     render(
       <MemoryRouter initialEntries={["/settings/security"]}>
         <Routes><Route path="/settings/:section" element={<SettingsShell />} /></Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { name: "Security" })).toBeTruthy();
-    for (const [label, href] of [
-      ["Change email", "/settings/change-email"],
-      ["Change password", "/settings/change-password"],
-      ["Two-factor authentication", "/settings/two-factor"],
-      ["Passkeys", "/settings/passkeys"],
-      ["Delete account", "/settings/delete-account"],
-    ] as const) {
-      expect(screen.getByRole("link", { name: new RegExp(label) }).getAttribute("href")).toBe(href);
-    }
+    expect(screen.queryByRole("heading", { name: "Security" })).toBeNull();
   });
 
   it("redirects an unknown settings section to /settings instead of silently showing account", () => {

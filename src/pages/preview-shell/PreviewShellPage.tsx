@@ -14,6 +14,12 @@ import { usePreviewHtml } from "@/pages/welcome/previewHtml";
 import { agentApi } from "@/lib/agentsky/client";
 import { registerBackInterceptor } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
+import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
+
+/** Last full shell payload this session: route remounts (home -> settings
+ *  -> subpage) reveal from it instantly instead of a fresh loading screen
+ *  + full reload every navigation. Refreshed in the background. */
+let shellDataCache: { ownerId: string; data: Record<string, unknown> } | null = null;
 
 type ShellBot = {
   id: string; name: string; shape: string; color: string; primary?: boolean;
@@ -202,12 +208,17 @@ function resetHome(){forwardStack=[];ceyoGen++;ev('stack=[{screen:"home",params:
 
 function applyData(d){
   if(!app||!d)return;
+  if(d.bots){var seenB={};d.bots=d.bots.filter(function(b){if(!b||seenB[b.id])return false;seenB[b.id]=1;return true})}
   // Local work (drafts/threads/pins/prefs in ceyoPreviewV20) is owner-bound:
   // a different account on this device must never inherit it. Legacy state
   // has no owner stamp (the old bridge wiped storage every mount, so none
   // of it is real persisted work) and is reset once, then stamped.
   if(d.ownerId){try{var owner=ev('S.__ceyoOwner||""');if(owner!==d.ownerId)ev('S.drafts={};S.threads={};S.quotes={};S.attachments={};S.pinned={};S.hidden={};S.muted={};S.reactions={};S.msgPins={};S.sections=[];S.libStar={};S.approvals=[];S.approvalsError=false');ev('S.__ceyoOwner='+JSON.stringify(d.ownerId))}catch(e){}}
-  ev('S.bots='+JSON.stringify(d.bots||[]));
+  if(d.partial){ev('S.bots='+JSON.stringify(d.bots||[]));if(d.prefs){var pp=d.prefs;['pinned','hidden','profileNotif'].forEach(function(k){if(pp[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pp[k]))});if(pp.unread)ev('S.bots.forEach(function(b){if('+JSON.stringify(pp.unread)+'[b.id])b.unread=Math.max(b.unread||0,1)})')}app.__realEmail=d.email||'';app.__realName=d.displayName||d.email||'';
+    try{app.document.querySelectorAll('.hw').forEach(function(el){if(el.textContent.trim()==='HW'&&d.initials)el.textContent=d.initials})}catch(e){}
+    if(!app.__ceyoInitialApplied){app.__ceyoInitialApplied=true;var is2=(INITIAL==='pages'||INITIAL==='notif'||INITIAL==='welcome'||INITIAL==='checkout'||INITIAL.indexOf('auth')===0)?'home':INITIAL;if(is2&&is2!=='home'){var pid2=INITIAL_PARAMS.id||(S0primary());ev('stack=[{screen:"home",params:{}},{screen:'+JSON.stringify(is2)+',params:Object.assign({},'+JSON.stringify(INITIAL_PARAMS)+',{id:'+JSON.stringify(pid2)+'})}];render()');pushDepth()}}
+    ev('save();render()');fixReal();postNav();try{var __su2=document.getElementById('signup');if(__su2)__su2.style.visibility='visible'}catch(e){}post({action:'dataApplied'});return}
+  ev('S.bots='+JSON.stringify(d.bots||[]));ev('S.sections=[];S.bots.forEach(function(b){delete b.sectionId})');
   ev('S.routines='+JSON.stringify(d.routines||[]));
   ev('S.connected='+JSON.stringify(d.connected||{}));
   ev('S.library='+JSON.stringify(d.library||{}));
@@ -231,8 +242,7 @@ function applyData(d){
   // Server-persisted device prefs (pins/hidden/muted/reactions/sections/
   // theme/notif-per-bot/...): restore over local state, re-apply bot
   // section/unread marks the server bot list does not carry.
-  if(d.prefs){try{var pf=d.prefs;['pinned','hidden','muted','reactions','msgPins','libStar','profileNotif','sections','cardsOn','usageDismissed','theme','chatBg','accent','haptics'].forEach(function(k){if(pf[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pf[k]))});
-    if(pf.botSections)ev('S.bots.forEach(function(b){var sec='+JSON.stringify(pf.botSections)+'[b.id];if(sec)b.sectionId=sec})');
+  if(d.prefs){try{var pf=d.prefs;['pinned','hidden','muted','reactions','msgPins','libStar','profileNotif','cardsOn','usageDismissed','theme','chatBg','accent','haptics'].forEach(function(k){if(pf[k]!==undefined)ev('S.'+k+'='+JSON.stringify(pf[k]))});
     if(pf.unread)ev('S.bots.forEach(function(b){if('+JSON.stringify(pf.unread)+'[b.id])b.unread=Math.max(b.unread||0,1)})');
   }catch(e){}}
   // Usage card reads S.usagePct (seeded 75), not S.usage: feed it the real
@@ -276,6 +286,9 @@ function S0primary(){try{var bs=ev('S.bots')||[];var pr=bs.filter(function(b){re
 // them their real label, and un-disable validation buttons so a tap on
 // an empty form gets an honest toast instead of silence.
 function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
+  // Hamza Dec 27: New section removed from the bot menu entirely (existing section data untouched).
+  try{doc.querySelectorAll('.homeSecDivider,.homeSecName,.drawerSecName').forEach(function(el){el.remove()})}catch(e){}
+  try{doc.querySelectorAll('.menuPop .mItem').forEach(function(el){if((el.textContent||'').trim()==='New section')el.remove()})}catch(e){}
   doc.querySelectorAll('button.v25back').forEach(function(b){
     var label=(b.textContent||'').trim();
     if(label.length>2&&!b.closest('.pageHead,.pageHeadLeft,.sheetHead,.chatHead,.topbar,.compHead')){
@@ -494,7 +507,6 @@ function wire(){
   +'.circle,.darkCircle{min-width:44px!important;min-height:44px!important}'
   +'.pillHead,.chip,.mItem,.cardBtns button,.selToolbar button{min-height:44px!important}'
   +'.composer .mini,.mini{min-width:44px!important;min-height:44px!important}'
-  +'.composer{gap:2px!important}'
   +'.toggle{position:relative!important;width:49.5px!important;height:30px!important;min-width:49.5px!important;min-height:30px!important;max-height:30px!important;flex:none!important;padding:0!important}'
   +'.toggle::before{content:"";position:absolute;inset:-7px -2px}'
   +'.toggle::after{content:""!important;position:absolute!important;width:25px!important;height:25px!important;top:2.5px!important;left:3px!important;border-radius:50%!important;transition:left .2s,background .2s!important}'
@@ -530,46 +542,76 @@ function wire(){
   // lives in Settings/Manage usage; the cards-hide toggle is dead), and
   // crowded rows/cards get real whitespace between them.
   +'.usagePinned,.cardsHide{display:none!important}'
-  // Settings row icons: final state from first paint, never appear-then-hide
-  +'.rowIcon.v29hide{display:none!important}'
+  // Settings row icons (Hamza Dec 27, still broken): the file inserts
+  // .rowIcon from a 60ms observer, restyles it into a colored tile at
+  // +40ms and hides it at +40ms — gray -> tile -> gone, text jumping
+  // 67px -> 77px -> 33px (measured). CSS gate: NO row icon ever paints
+  // unless the bridge marked it final (ceyoIcFinal) synchronously at
+  // render, so intermediate states cannot paint in any language/label
+  // and hidden icons cause zero layout shift. Final icons keep the
+  // approved sizes/colors exactly (gift tile, bare trash/rocket,
+  // gray profile glyphs), fixed slot, vertically centered.
+  +'#phone .rowIcon{display:none!important}'
+  +'#phone .rowIcon.ceyoIcFinal{display:inline-flex!important;align-items:center;justify-content:center;flex:none;align-self:center}'
+  +'#phone .rowIcon.ceyoIcGift{width:38px!important;height:38px!important;border-radius:11px;background:#e3f0ff!important;box-shadow:none!important;color:#0a84ff!important}'
+  +'#phone .rowIcon.ceyoIcGift svg{width:23px;height:23px;stroke:#0a84ff}'
+  +'#phone .rowIcon.ceyoIcBare{width:24px!important;height:24px!important;border-radius:0;background:none!important;box-shadow:none!important}'
+  +'#phone .rowIcon.ceyoIcBare svg{width:22px;height:22px}'
+  +'#phone .rowIcon.ceyoIcTrash{color:#e5484d!important}#phone .rowIcon.ceyoIcTrash svg{stroke:#e5484d}'
+  +'#phone .rowIcon.ceyoIcRocket{color:#0a84ff!important}#phone .rowIcon.ceyoIcRocket svg{stroke:#0a84ff}'
+  +'#phone .rowIcon.ceyoIcGray{width:22px!important;height:22px!important;background:none!important;box-shadow:none!important;color:var(--gray)!important}'
+  +'#phone .rowIcon.ceyoIcGray svg{width:20px;height:20px;stroke:currentColor}'
+  +'#phone .row{align-items:center}'
+  // Approved old-design colors, theme-aware (Hamza Dec 27: text/icon
+  // colors wrong in Settings). The bridge previously hard-coded
+  // near-black text/borders/toggles, invisible on dark. Use the
+  // file's own vars: light text #0a0a0a / gray #8a8a8e, dark text
+  // #f5f5f7 / gray #98989f, card/sheet/border per theme.
+  +'#phone .row{color:var(--text)!important}'
+  +'#phone .row .sub,#phone .row .val,#phone .extIc{color:var(--gray)!important}'
+  +'#phone .pageTitle,#phone .pageHead .title{color:var(--text)!important}'
+  +'#phone .pageHead .circle{color:var(--text)!important}'
+  +'#phone .row.ceyoDanger .grow{color:#e5484d!important}'
+  +'#phone button[disabled]{color:var(--gray)!important;opacity:.55}'
+  +'#phone .row .val{font-weight:500}'
   +'.botRow{padding:13px 16px!important;gap:14px!important}'
   +'.drawerRow{padding:10px 12px!important;gap:13px!important}'
   +'.row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}'
   +'.card{margin-bottom:18px!important}'
   +'.secLabel{margin-top:26px!important;margin-bottom:8px!important}'
-  +'.chatScroll{padding-left:16px!important;padding-right:16px!important}'
   +'.chatCard{margin-bottom:14px!important;padding:12px 14px!important}'
   +'.caption{margin-top:18px!important}'
   
   // --- cloud-phone audit Dec 27: every item ---
-  +'.screen input,.screen textarea,.screen select,.sheet input,.sheet textarea,.dialog input,.dialog textarea{background:var(--card,#fff)!important;color:var(--ink,#111)!important;border:1.5px solid rgba(0,0,0,.28)!important;border-radius:12px!important;padding:12px 14px!important;opacity:1!important}'
-  +'.screen label,.sheet label,.fieldLabel,.formLabel{color:var(--ink,#111)!important;opacity:.85;font-weight:600}'
-  +'.shapeBtn,.colorBtn{border:2px solid rgba(0,0,0,.18)!important;min-width:48px;min-height:48px}'
-  +'.shapeBtn.sel,.colorBtn.sel,.shapeBtn[aria-checked="true"],.colorBtn[aria-checked="true"]{outline:3px solid #111!important;outline-offset:2px}'
+  +'.screen input,.screen textarea,.screen select,.sheet input,.sheet textarea,.dialog input,.dialog textarea{background:var(--card)!important;color:var(--text)!important;border:1.5px solid var(--light)!important;border-radius:12px!important;padding:12px 14px!important;opacity:1!important}'
+  +'.screen label,.sheet label,.fieldLabel,.formLabel{color:var(--text)!important;opacity:.85;font-weight:600}'
+  +'.shapeBtn,.colorBtn{border:2px solid var(--light)!important;min-width:48px;min-height:48px}'
+  +'.shapeBtn.sel,.colorBtn.sel,.shapeBtn[aria-checked="true"],.colorBtn[aria-checked="true"]{outline:3px solid var(--text)!important;outline-offset:2px}'
   +'.chips,.chipRow,.filterRow,.catRow,.tabsRow{overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px!important}'
   +'.chips::-webkit-scrollbar,.chipRow::-webkit-scrollbar{display:none}'
   +'.botRow .sub,.searchRow .sub,.drawerRow .sub{unicode-bidi:plaintext;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'
   +'.msg,.bubble{unicode-bidi:plaintext}'
   +'.msg.bot,.bubble.bot{text-align:start}'
   +'[dir="rtl"] .pageHead .circle,[dir="rtl"] .chatHead .circle{transform:scaleX(-1)}'
-  +'.toggle{background:#c9c9ce!important;border:1px solid rgba(0,0,0,.25)!important}'
-  +'.toggle::after{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.35)}'
-  +'.toggle.on{background:#111!important}'
-  +'.radio,.radioCircle{border:2px solid rgba(0,0,0,.45)!important;background:transparent!important}'
-  +'.radio.sel,.radio[aria-checked="true"]{background:#111!important;box-shadow:inset 0 0 0 3px #fff}'
+  +'.toggle{background:#bfbfc1!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important}'
+  +'html.dark .toggle{background:#48484a!important}'
+  +'.toggle::after{background:#d5d5d7!important;box-shadow:0 1px 4px rgba(0,0,0,.25)}'
+  +'html.dark .toggle::after{background:#636366!important}'
+  +'.toggle.on,html.dark .toggle.on{background:#87878b!important}'
+  +'.toggle.mag.on,html.dark .toggle.mag.on{background:var(--mag)!important}'
+  +'.toggle.on::after,html.dark .toggle.on::after{background:#fff!important}'
+  +'.radio,.radioCircle{border:2px solid var(--gray)!important;background:transparent!important}'
+  +'.radio.sel,.radio[aria-checked="true"]{background:var(--text)!important;box-shadow:inset 0 0 0 3px var(--card)!important}'
   +'.themeTile.sel,.themeCard.sel,[aria-checked="true"].themeTile{outline:3px solid currentColor!important;outline-offset:2px}'
-  +'.chatHead{background:color-mix(in srgb,var(--sheet,#fff) 88%,transparent)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:999px}'
-  +'.composer{align-items:center!important}'
-  +'.composer textarea,.composer input{display:flex;align-items:center;padding-top:12px!important;padding-bottom:12px!important}'
-  +'.secLabel,.caption,.dateLabel,.footnote,.subText{color:rgba(0,0,0,.68)!important;opacity:1!important}'
+  +'.secLabel,.caption,.dateLabel,.footnote,.subText{color:var(--gray)!important;opacity:1!important}'
   +'.searchRow .grow,.botRow .grow{min-width:0!important}'
   +'.searchRow .sub,.searchRow .preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +'.connectRow .grow,.appRow .grow{min-width:0!important}'
   +'.connectBtn{flex:none!important;white-space:nowrap}'
   +'.sheet{max-height:calc(100dvh - var(--ceyo-kb,0px))!important}'
   +'textarea{resize:none!important}'
-  +'input::placeholder,textarea::placeholder{text-overflow:ellipsis;color:rgba(0,0,0,.55)!important;opacity:1}'
-  +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:rgba(0,0,0,.55);padding:48px 20px;font-size:14px}'
+  +'input::placeholder,textarea::placeholder{text-overflow:ellipsis;color:var(--gray)!important;opacity:1}'
+  +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:var(--gray);padding:48px 20px;font-size:14px}'
   +'.paywall-foot,.paywallFooter{padding-bottom:calc(24px + var(--ceyo-bottom))!important}'
   +'.screen{min-height:100%}'
   +'@media (prefers-reduced-motion:reduce){.blob,.homeAvatar,.blob .eyesSvg{animation:none!important}}';
@@ -635,11 +677,15 @@ function wire(){
     post({action:'createGroup',name:String(draft.name||'').trim(),memberIds:members});
   };
   app.submitBot=function(editId){
+    var ni=app.document.querySelector('#botNameInput');var pi=app.document.querySelector('#botPersonaInput');
+    if(ni)ev('createState.name='+JSON.stringify(ni.value));if(pi)ev('createState.persona='+JSON.stringify(pi.value));
     var cs=ev('createState')||{};
     if(!String(cs.name||'').trim()){ev('toast("Name your Bot first")');return}
     if(!botNameOk(cs.name)){ev('toast("Bot name must be 3 words or fewer")');return}
+    // Stay on the form until the parent confirms the DB write
+    // (botCreated opens the new chat; botSaved goes back; errors toast
+    // here with the form intact — never fake success).
     post({action:editId?'editBot':'createBot',botId:editId||null,name:String(cs.name).trim(),shape:cs.shape,color:cs.color,persona:cs.persona||''});
-    ev('sheetState=null');try{var c=ev('cur()');if(c&&(c.screen==='createBot'||c.screen==='editBot'))app.back();else ev('render()')}catch(e){ev('render()')}
   };
   app.deleteBot=function(id){post({action:'deleteBot',botId:id});resetHome()};
   app.makePrimary=function(id){post({action:'makePrimary',botId:id})};
@@ -709,37 +755,81 @@ function wire(){
       +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">Settings</div><span class="v25spacer"></span></div>'
       +body+'</div>';
   }}catch(e){}
-  // Settings icons must not flicker (Hamza Dec 26, still Dec 27): the
-  // file adds row icons in render AND from a 60ms-debounced observer
-  // after any DOM change, then two 40ms-debounced observers restyle/
-  // hide them — so icons added outside render painted gray, turned
-  // into colored tiles, then vanished, repeatedly. Wrapping render
-  // alone missed the observer path. Root fix: apply the final state
-  // synchronously in render AND from our own MutationObserver, whose
-  // callback runs as a microtask before the next paint, so no
-  // intermediate icon state ever paints. Settings rows text-only,
-  // gift/delete keep their one icon; idempotent, so our own writes
-  // do not loop the observer.
-  try{ev('if(!window.__ceyoIconFix){window.__ceyoIconFix=1;'
-    +'var SET29={Usage:1,"Upgrade to Plus":1,"Manage subscription":1,"Earn 50%":1,"Get a free subscription":1,"Gift cards":1,Notifications:1,Appearance:1,Language:1,Haptics:1,"Data sharing":1,"Connect apps":1,Texting:1,Permissions:1,"Time zone":1,"Manage devices":1,"Import memory":1,Vault:1,Passkeys:"1","Bot\\u0027s computer":1,"What\\u0027s new":1,"Help Center":1,"Send feedback":1,Legal:1,"Change plan":1,"Manage in Google Play":1,"Cancel subscription":1,"Sign out":1,Balance:1,"Buy credits":1,"Set up auto top-up":1,"App permissions":1};'
-    +'function glyph29(ic,path){ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+path+"\\"/></svg>"}'
-    +'window.__ceyoFixIcons=function(){document.querySelectorAll("#phone .row").forEach(function(row){var ic=row.querySelector(".rowIcon");if(!ic)return;var grow=row.querySelector(".grow");var label=grow?((grow.childNodes[0]&&grow.childNodes[0].textContent)||"").trim():"";'
-    +'if(label==="Gift 2 weeks of Ceyo Plus"){if(!ic.classList.contains("v29gift")){ic.classList.add("v28ic","v29gift");glyph29(ic,"M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z")}return}'
-    +'if(label==="Delete account"){if(!ic.classList.contains("v29trash")){ic.classList.add("v28ic","v29bare","v29trash");glyph29(ic,"M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6")}return}'
-    +'if(SET29[label])ic.classList.add("v29hide")})};'
+  // Settings icons must not flicker (Hamza Dec 26 + Dec 27: still
+  // broken, colors wrong). Measured root: the file inserts .rowIcon
+  // from a 60ms-debounced observer (gray 22px), a +40ms observer
+  // restyles it into a colored 32px tile, a +40ms observer hides it;
+  // row text jumps 67 -> 77 -> 33px. The previous bridge fix only
+  // hid known English labels after insertion, so any missed label,
+  // translation or timing still painted intermediate states.
+  // Root fix, two layers:
+  // 1) CSS gate (above): no .rowIcon paints unless marked
+  //    ceyoIcFinal — intermediate gray/tile states are unpaintable
+  //    regardless of label, language or observer timing, and hidden
+  //    icons take no space, so zero layout shift.
+  // 2) This finalizer runs synchronously inside render (before the
+  //    browser can paint the new screen) and from a microtask
+  //    MutationObserver on the whole document: it inserts/marks the
+  //    ONLY final icons (gift tile, bare red trash, bare blue
+  //    rocket on Usage, gray Avatar/Voice/Speed on bot profile) with
+  //    approved glyphs/colors/sizes, removes duplicate rowIcons and the inline duplicate
+  //    rocket on Usage (rowBtn icon + inserted rowIcon = 2 icons),
+  //    and leaves every other row text-only. The file's late
+  //    observers then find .rowIcon already present (fix25 skips),
+  //    v28ic already set (fix28 skips) and v29hide harmless.
+  try{ev('if(!window.__ceyoIconFix2){window.__ceyoIconFix2=1;'
+    +'var FIN29={"Gift 2 weeks of Ceyo Plus":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17zM12 7c-4 0-4.5-4-2.5-4S12 7 12 7zM12 7c4 0 4.5-4 2.5-4S12 7 12 7z"],'
+    +'"Delete account":["ceyoIcBare ceyoIcTrash","M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"],'
+    +'Avatar:["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8 15a5 5 0 008 0"],'
+    +'Voice:["ceyoIcGray","M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3"],'
+    +'Speed:["ceyoIcGray","M4 14a8 8 0 1116 0M12 14l4-4M4 18h16"]};'
+    +'var ROCKET29="M5 15c-2 1-3 5-3 5s4-1 5-3M14 4c3-2 8-2 8-2s0 5-2 8l-7 7H7v-6zM9 12l3 3";'
+    +'function label29(row){var g=row.querySelector(".grow");if(!g)return "";var t="";for(var i=0;i<g.childNodes.length;i++){var n=g.childNodes[i];if(n.nodeType===3){t=n.textContent;break}if(n.classList&&n.classList.contains("sub"))break;t=n.textContent||"";if(t.trim())break}return t.trim()}'
+    +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;try{document.querySelectorAll("#phone .row").forEach(function(row){'
+    +'var label=label29(row);if(label==="Texting"){row.remove();return}var spec=FIN29[label];'
+    +'if(!spec&&label==="Upgrade to Plus"&&/Keep your Bots/.test(row.textContent||""))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];'
+    +'if(label==="Delete account")row.classList.add("ceyoDanger");'
+    +'if(spec){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("rowIcon")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})}'
+    +'var icons=row.querySelectorAll(".rowIcon");'
+    +'if(!spec){icons.forEach(function(ic){ic.classList.remove("ceyoIcFinal")});return}'
+    +'var ic=icons[0];'
+    +'if(!ic){ic=document.createElement("span");ic.className="rowIcon";ic.setAttribute("aria-hidden","true");row.insertBefore(ic,row.firstChild)}'
+    +'for(var i=1;i<icons.length;i++)icons[i].remove();'
+    +'var want="rowIcon v28ic ceyoIcFinal "+spec[0];'
+    +'if(ic.className!==want){ic.className=want;ic.removeAttribute("style");ic.innerHTML="<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\""+spec[1]+"\\"/></svg>"}'
+    +'});}finally{window.__ceyoIcBusy=0}};'
     +'var _r29=render;render=function(anim){_r29(anim);window.__ceyoFixIcons()};'
-    +'var _ph29=document.querySelector("#phone");if(_ph29)new MutationObserver(function(){window.__ceyoFixIcons()}).observe(_ph29,{childList:true,subtree:true});'
+    +'new MutationObserver(function(){window.__ceyoFixIcons()}).observe(document.documentElement,{childList:true,subtree:true});'
     +'window.__ceyoFixIcons()}')}catch(e){}
   // Create/edit Bot are FULL pages too (Hamza: not all pages were
   // complete/full) — reuse sheetCreate's exact body under a page head.
   try{var screensC=ev('SCREENS');if(screensC){
-    var botFormPage=function(title,editId){var body='';
-      try{body=String(ev('sheetCreate('+JSON.stringify(editId||null)+')')||'')}catch(e){}
-      body=body.replace(/<div class="sheetHead">[\\s\\S]*?<\\/div>/,'').split('closeSheet();').join('back();');
-      if(!body)body='<div class="note">Not available right now.</div>';
-      return '<div style="background:var(--sheet);min-height:100%;padding-bottom:38px">'
+    var botFormPage=function(title,editId){
+      // Full visible form in both themes (sheetCreate body rendered
+      // black-on-black in dark / white-on-white in light). Uses only the
+      // file's own live animated blob characters (blob/SHAPES/COLORS).
+      var cs;try{cs=ev('createState')}catch(e){cs=null}
+      if(editId){var b=(ev('S.bots')||[]).filter(function(x){return x.id===editId})[0];
+        if(b&&(!cs||cs._for!==editId)){cs={shape:b.shape||'circle',color:b.color||'#ff309b',name:b.name||'',persona:b.persona||b.description||'',_for:editId};ev('createState='+JSON.stringify(cs))}}
+      else if(!cs||cs._for){cs={shape:'circle',color:'#ff309b',name:'',persona:''};ev('createState='+JSON.stringify(cs))}
+      var shapes=[];try{shapes=ev('SHAPES.map(function(s){return s.id})')||[]}catch(e){}
+      var colors=[];try{colors=ev('COLORS')||[]}catch(e){}
+      var esc2=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')};
+      var hero='';try{hero=String(ev('blob('+JSON.stringify(cs.shape)+','+JSON.stringify(cs.color)+',152,"",true,{height:159})')||'')}catch(e){}
+      var shapeBtns=shapes.map(function(id){var inner='';try{inner=String(ev('blob('+JSON.stringify(id)+','+JSON.stringify(cs.color)+',44,"",true)')||'')}catch(e){}
+        return '<button type="button" aria-label="'+id+'" aria-pressed="'+(cs.shape===id)+'" onclick="pickShape(\\''+id+'\\');render()" style="width:64px;height:64px;border-radius:18px;border:2px solid '+(cs.shape===id?'var(--text)':'var(--light)')+';background:var(--card,#f4f4f5);display:grid;place-items:center;cursor:pointer">'+inner+'</button>'}).join('');
+      var colorBtns=colors.map(function(c){return '<button type="button" aria-label="'+c+'" aria-pressed="'+(cs.color===c)+'" onclick="pickColor(\\''+c+'\\');render()" style="width:44px;height:44px;border-radius:50%;border:3px solid '+(cs.color===c?'var(--text)':'transparent')+';background:'+c+';cursor:pointer"></button>'}).join('');
+      var inp='width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:1.5px solid var(--light);background:var(--card);color:var(--text);font:inherit;font-size:16px';
+      var lab='display:block;color:var(--gray,#777);font-size:13px;font-weight:600;margin:22px 2px 8px';
+      return '<div style="background:var(--bg);color:var(--text);min-height:100%;padding-bottom:110px">'
         +'<div class="pageHead"><button class="circle" aria-label="Back" onclick="back()"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="pageTitle">'+title+'</div><span class="v25spacer"></span></div>'
-        +body+'</div>'};
+        +'<div style="padding:8px 20px 0"><div style="display:grid;place-items:center;padding:10px 0 2px">'+hero+'</div>'
+        +'<label style="'+lab+'">Name (3 words max)</label><input id="botNameInput" maxlength="40" aria-label="Bot name" placeholder="e.g. Researcher" value="'+esc2(cs.name)+'" oninput="createState.name=this.value" style="'+inp+'">'
+        +'<label style="'+lab+'">Persona</label><textarea id="botPersonaInput" maxlength="500" rows="3" aria-label="Persona" placeholder="How should this Bot work and sound?" oninput="createState.persona=this.value" style="'+inp+';resize:none">'+esc2(cs.persona)+'</textarea>'
+        +'<label style="'+lab+'">Shape</label><div style="display:flex;flex-wrap:wrap;gap:10px">'+shapeBtns+'</div>'
+        +'<label style="'+lab+'">Color</label><div style="display:flex;flex-wrap:wrap;gap:10px">'+colorBtns+'</div>'
+        +'<button type="button" onclick="submitBot('+(editId?JSON.stringify(editId):'null')+')" style="width:100%;margin-top:30px;padding:16px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:16px;font-weight:700;cursor:pointer">'+(editId?'Save':'Create')+'</button>'
+        +'</div></div>'};
     screensC.createBot=function(){return botFormPage('New Bot',null)};
     screensC.editBot=function(p){return botFormPage('Edit Bot',(p&&p.id)||null)};
   }}catch(e){}
@@ -1060,6 +1150,44 @@ function wire(){
   // only — never on the last message in the thread.
   function recordTap(el){try{var lp=el&&el.getAttribute&&el.getAttribute('data-lp');if(!lp||lp.indexOf('msg:')!==0)return;var rest=lp.slice(4);var cut=rest.lastIndexOf(':');var botId=rest.slice(0,cut),idx=+rest.slice(cut+1);var m=(ev('thread('+JSON.stringify(botId)+')')||[])[idx];if(m&&m.id)app.__tappedMsg={botId:botId,index:idx,id:m.id,text:m.text||'',from:m.from}}catch(e){}}
   ['pointerdown','contextmenu','click'].forEach(function(type){app.document.addEventListener(type,function(e){var el=e.target&&e.target.closest?e.target.closest('[data-lp^="msg:"]'):null;if(el)recordTap(el)},true)});
+  // --- Home bot long-press menu: every item real + DB-persisted ---
+  // The file's own handlers only mutated local state behind a 900ms
+  // debounced prefs snapshot (lost on quick reload, silent on failure),
+  // New section was a toast in one layer, and Rename never reached the
+  // backend for groups. Intercept the menu here: apply locally for instant
+  // UI, post an explicit action, parent persists immediately and toasts
+  // only after the DB write; on failure it resyncs from the server.
+  ['pointerdown','contextmenu'].forEach(function(type){app.document.addEventListener(type,function(e){var el=e.target&&e.target.closest?e.target.closest('[data-lp^="bot:"]'):null;if(el)app.__menuBotId=el.getAttribute('data-lp').slice(4)},true)});
+  try{new MutationObserver(function(){app.document.querySelectorAll('.menuPop .mItem').forEach(function(el){if((el.textContent||'').trim()==='New section')el.remove()})}).observe(app.document.body,{childList:true,subtree:true})}catch(e){}
+  function menuBot(){var id=app.__menuBotId;var b=(ev('S.bots')||[]).filter(function(x){return x.id===id})[0];return b||null}
+  function persistMenu(op,extra){var b=menuBot();if(!b)return;var m={action:'botMenu',op:op,botId:b.id};if(extra)for(var k in extra)m[k]=extra[k];post(m)}
+  app.__botMenuMore=function(e){var b=menuBot();if(!b)return;var muted=ev('S.profileNotif')&&ev('S.profileNotif['+JSON.stringify(b.id)+']')===false;
+    var items=[{label:'Open chat',fn:"closeMenu();openBot('"+b.id+"')"}];
+    if(!b.group)items.push({label:'Edit Bot',fn:"closeMenu();nav('editBot',{id:'"+b.id+"'})"});
+    if(!b.primary)items.push({label:'Make primary',fn:"closeMenu();postPrimary('"+b.id+"')"});
+    items.push({label:muted?'Unmute notifications':'Mute notifications',fn:"closeMenu();botMenuMute()"});
+    items.push({label:'Share as template…',fn:"closeMenu();shareBotTemplate('"+b.id+"')"});
+    items.push({label:'Copy ID',fn:"closeMenu();copyText('"+b.id+"','ID copied')"});
+    if(!b.primary)items.push({label:b.group?'Delete group':'Delete',danger:true,fn:"closeMenu();botMenuDelete()"});
+    ev('showMenu')(e,items,false,e&&e.currentTarget)};
+  app.postPrimary=function(id){post({action:'makePrimary',botId:id})};
+  app.botMenuMute=function(){var b=menuBot();if(!b)return;var cur=ev('S.profileNotif')||{};var on=cur[b.id]===false;ev('S.profileNotif=S.profileNotif||{};S.profileNotif['+JSON.stringify(b.id)+']='+JSON.stringify(on)+';save();render()');persistMenu('mute',{on:on})};
+  app.botMenuDelete=function(){var b=menuBot();if(!b)return;if(app.confirm('Delete '+(b.name||'this Bot')+'? This cannot be undone.'))if(b.group)post({action:'groupDelete',id:b.id});else post({action:'deleteBot',botId:b.id})};
+  app.botMenuRenameSave=function(){var b=menuBot();var el=app.document.querySelector('#renameInput');var v=el?el.value.trim():'';if(!b||!v){ev('toast("Give your Bot a name")');return}if(!botNameOk(v)){ev('toast("Bot name must be 3 words or fewer")');return}ev('closeDialog()');post({action:b.group?'groupRename':'editBot',botId:b.id,name:v})};
+  app.document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('.menuPop .mItem'):null;if(!t)return;
+    var label=(t.textContent||'').trim().replace(/›$/,'').trim();
+    var known=['Mark unread','Pin','Unpin','Rename','Rename group','Hide','Unhide','More'];
+    if(known.indexOf(label)<0)return;
+    var b=menuBot();if(!b)return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(label==='More'){app.__botMenuMore(e);return}
+    ev('closeMenu()');
+    if(label==='Mark unread'){b.unread=1;ev('save();render()');persistMenu('unread')}
+    else if(label==='Pin'||label==='Unpin'){var on=label==='Pin';ev('S.pinned=S.pinned||{};S.pinned['+JSON.stringify(b.id)+']='+JSON.stringify(on)+';save();render()');persistMenu('pin',{on:on})}
+    else if(label==='Hide'||label==='Unhide'){var hid=label==='Hide';ev('S.hidden=S.hidden||{};S.hidden['+JSON.stringify(b.id)+']='+JSON.stringify(hid)+';save();render()');persistMenu('hide',{on:hid})}
+    else if(label==='Rename'||label==='Rename group'){if(app.dialog){app.dialog('<h3>Rename</h3><div class="field"><label>Name</label><input id="renameInput" maxlength="40"></div><div class="btns"><button class="cancel" onclick="closeDialog()">Cancel</button><button class="cont" onclick="botMenuRenameSave()">Save</button></div>');var ri=app.document.querySelector('#renameInput');if(ri){ri.value=b.name||'';ri.focus();ri.select()}}else ev('toast("Rename is not available here")')}
+  },true);
   if(typeof app.cxSheet19==='function'){var origCx=app.cxSheet19;app.cxSheet19=function(id,i){var m=(ev('thread('+JSON.stringify(id)+')')||[])[i];if(m&&m.id)app.__tappedMsg={botId:id,index:i,id:m.id,text:m.text||'',from:m.from};origCx(id,i);try{if(m&&m.from==='user'){var sheet=app.document.querySelector('.cxSheet19');if(sheet&&!sheet.querySelector('[data-ceyo-edit]')){var grp=app.document.createElement('div');grp.className='cxGroup19';grp.innerHTML='<button data-ceyo-edit="1">Edit</button><button data-ceyo-delete="1" style="color:#ff3b30">Delete</button>';sheet.appendChild(grp)}}}catch(e){}};app.showMsgMenu=app.cxSheet19}
   app.document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('button'):null;if(!t)return;var label=(t.textContent||'').trim();var isEdit=t.hasAttribute('data-ceyo-edit')||label==='Edit';var isDelete=t.hasAttribute('data-ceyo-delete')||label==='Delete';if(!isEdit&&!isDelete&&label!=='Pin'&&label!=='Unpin')return;var tap=app.__tappedMsg;var curId=ev('cur().params.id');var m=tap&&(ev('thread('+JSON.stringify(tap.botId)+')')||[]).filter(function(x){return x.id===tap.id})[0];if(!tap||!m||tap.botId!==curId){ev('toast("Long-press the message first")');return}if(isEdit){if(m.from!=='user'){ev('toast("Only your own messages can be edited")');return}var v=app.prompt('Edit message',m.text);if(v&&v.trim())post({action:'msgEdit',messageId:m.id,text:v.trim(),botId:tap.botId});ev('closeCxSheet19&&closeCxSheet19()')}else if(isDelete){if(m.from!=='user'){ev('toast("Only your own messages can be deleted")');return}post({action:'msgDelete',messageId:m.id,botId:tap.botId});ev('closeCxSheet19&&closeCxSheet19()')}else{post({action:'pin',messageId:m.id,pinned:label==='Pin'});ev('closeCxSheet19&&closeCxSheet19()')}},true);
   // --- audit Dec 26: every remaining mock/dead control wired or honest ---
@@ -1232,7 +1360,7 @@ function openApp(){
     if(frame&&frame.contentWindow){app=frame.contentWindow;wire()}
   }catch(e){}
 }
-var iv=setInterval(function(){openApp();if(ready)clearInterval(iv)},250);
+var iv=setInterval(function(){openApp();if(ready)clearInterval(iv)},50);
 // Backstop matching the parent's 10s reveal: if real data never lands,
 // the inner frame must still become visible (honest empty shell + toast),
 // not stay visibility:hidden inside a revealed parent iframe — blank root.
@@ -1246,6 +1374,8 @@ addEventListener('message',function(e){
   if(m.kind==='approvals'&&app){var na=(m.data&&m.data.approvals)||[];var ne=!!(m.data&&m.data.error);var wasBusy=Object.keys(app.__approvalBusy||{}).length>0;app.__approvalBusy={};var curA=[];try{curA=ev('S.approvals')||[]}catch(e){}if(wasBusy||JSON.stringify(curA)!==JSON.stringify(na)||ev('S.approvalsError')!==ne)ev('S.approvals='+JSON.stringify(na)+';S.approvalsError='+JSON.stringify(ne)+';save();render()')}
   if(m.kind==='library'&&app)ev('S.library=Object.assign({},S.library,'+JSON.stringify(m.data||{})+');save();render()');
   if(m.kind==='toast'&&app)ev('toast('+JSON.stringify(String(m.data||''))+')');
+  if(m.kind==='botCreated'&&app&&m.data&&m.data.botId){ev('createState={shape:"circle",color:"#ff309b",name:"",persona:""}');try{app.openBot(m.data.botId)}catch(e){ev('nav("chat",{id:'+JSON.stringify(m.data.botId)+'})')}}
+  if(m.kind==='botSaved'&&app){try{var c2=ev('cur()');if(c2&&(c2.screen==='createBot'||c2.screen==='editBot'))app.back()}catch(e){}}
   if(m.kind==='phonePerm'&&app&&m.data)ev('S.androidPerms=S.androidPerms||{};S.androidPerms['+JSON.stringify(String(m.data.perm||''))+']='+JSON.stringify(!!m.data.granted)+';render()');
   if(m.kind==='computer'&&app){app.__realComputer=m.data||{status:'unavailable'};ev('if(cur().screen==="computer")render()')}
   if(m.kind==='file'&&app&&m.data){try{var fd=m.data;var content=String(fd.content||'');
@@ -1347,11 +1477,19 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
     const revealBackstop = setTimeout(() => { /* keep loading skeleton; never reveal seeded demo state */ }, 10000);
     const send = (kind: string, data: unknown) =>
       frameRef.current?.contentWindow?.postMessage({ ceyoShellData: true, kind, data }, window.location.origin);
+    // Data loads in parallel with the iframe parse, not after its "ready"
+    // message; the latest payload is kept and (re)sent when ready lands.
+    let latestData: Record<string, unknown> | null =
+      shellDataCache && shellDataCache.ownerId === cachedOwner() ? shellDataCache.data
+      : (() => { const c = readCache<Record<string, unknown>>("shellHome"); return c?.bots ? { ...c, partial: true, ownerId: cachedOwner() || "" } : null; })();
+    const sendData = (data: Record<string, unknown>) => { latestData = data; send("data", data); };
     const toast = (t: string) => send("toast", t);
     const requireUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (error || !data.user) throw new Error("Sign in again");
-      return data.user;
+      // Local session read, no network round trip per tap; the backend
+      // still validates the token on every query/RPC that follows.
+      const { data } = await supabase.auth.getSession();
+      if (!data.session?.user) throw new Error("Sign in again");
+      return data.session.user;
     };
     /** Run a user-scoped update/delete; success only if a row changed. */
     const checked = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string) => {
@@ -1384,8 +1522,10 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
 
     async function loadData() {
       const seq = ++loadSeq.current;
-      const [{ agents }, groups, { sessions }] = await Promise.all([
+      const approvalsPromise = fetchApprovals();
+      const [{ agents }, groups, { sessions }, sessionRes] = await Promise.all([
         agentApi.bootstrap(), agentApi.groups().catch(() => []), agentApi.sessions().catch(() => ({ sessions: [] })),
+        supabase.auth.getSession().catch(() => null),
       ]);
       const latest = new Map<string, { title: string; at?: string; status?: string }>();
       for (const s of sessions) { const k = (s as { groupId?: string }).groupId || s.agentId; if (k && !latest.has(k)) latest.set(k, { title: s.title, at: s.updatedAt, status: s.status }); }
@@ -1411,8 +1551,23 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           const b = bots.find((x) => x.id === r.id); if (b) b.instructions = r.description || "";
         }
       }
+      { const seenIds = new Set<string>(); for (let i = bots.length - 1; i >= 0; i--) { const b = bots[i];
+          // Same group rendered twice (same name + same members) shows once;
+          // distinct groups (different members) are never merged/deleted.
+          const key = b.group ? `g:${b.name.trim().toLowerCase()}:${[...(b.members || [])].sort().join(",")}` : `id:${b.id}`;
+          if (seenIds.has(key) || seenIds.has(`id:${b.id}`)) bots.splice(i, 1); else { seenIds.add(key); seenIds.add(`id:${b.id}`); } } }
       botsRef.current = bots;
-      const { data: userData } = await supabase.auth.getUser();
+      // Phase 1 reveal: real bots + identity now; routines/vault/skills/
+      // integrations/usage/etc. follow in the full payload below instead
+      // of holding the whole app behind ~15 serial queries.
+      const sessionUser = sessionRes?.data?.session?.user ?? null;
+      if (alive && seq === loadSeq.current) {
+        const email0 = sessionUser?.email || "";
+        const initials0 = email0.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "C";
+        sendData({ partial: true, bots, initials: initials0, email: email0, displayName: "", ownerId: sessionUser?.id || "" });
+        if (sessionUser?.id) writeCache("shellHome", { bots, initials: initials0, email: email0, displayName: "" }, sessionUser.id);
+      }
+      const userData = { user: sessionUser };
       const email = userData.user?.email || "";
       let initials = "C"; let displayName = ""; let profileLang = "";
       if (userData.user) {
@@ -1459,9 +1614,9 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
         memoryIds = (mem.data||[]).map((x:any)=>String(x.id));
         for (const x of (sk.data||[]) as any[]) (customSkills[x.bot_id]=customSkills[x.bot_id]||[]).push({id:x.id,name:x.name,when:x.description||"",body:x.instructions||"",on:x.enabled!==false,addedBy:displayName||email,addedAt:x.created_at?Date.parse(x.created_at):undefined});
         try { const { integrationAccounts, integrationPermissions } = await import("@/lib/ceyo/integrations.functions");
-          const accts:any = await (integrationAccounts as any)({data:{}});
+          const [accts, permsEarly]: any[] = await Promise.all([(integrationAccounts as any)({data:{}}), (integrationPermissions as any)({data:{}}).catch(() => null)]);
           for (const a of (accts?.accounts||accts||[])) { const key = String(a.toolkit||a.slug||a.name||"").toLowerCase().replace(/\s/g,""); if (!key) continue; connected[key]=true; (appAccounts[key]=appAccounts[key]||[]).push(String(a.label||a.email||a.name||"Connected account")); }
-          const perms:any = await (integrationPermissions as any)({data:{}}).catch(() => null);
+          const perms:any = permsEarly;
           if (!perms) toolPermUnavailable = true;
           for (const [slug, modes] of Object.entries((perms?.permissions || {}) as Record<string, { write?: string }>)) {
             const write = modes?.write; if (write) toolPerm[slug.toLowerCase().replace(/\s/g,"")] = write === "allow" ? "Always allow" : write === "deny" ? "Never" : "Ask first";
@@ -1541,8 +1696,13 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       }
       // A slower earlier loadData must not overwrite a newer one (e.g. a
       // refresh started before a bot delete resurrecting the deleted bot).
-      const approvalState = userData.user ? await fetchApprovals() : { approvals: [], error: false };
-      if (alive && seq === loadSeq.current) send("data", { bots, routines, connected, library, initials, vaultItems, memories, memoryIds, customSkills, devices, earn, giftCards, ownerId: userData.user?.id || "", email, displayName, appAccounts, toolPerm, toolPermUnavailable, approvals: approvalState.approvals, approvalsError: approvalState.error, ...extra });
+      const approvalState = userData.user ? await approvalsPromise : { approvals: [], error: false };
+      if (alive && seq === loadSeq.current) {
+        const full = { bots, routines, connected, library, initials, vaultItems, memories, memoryIds, customSkills, devices, earn, giftCards, ownerId: userData.user?.id || "", email, displayName, appAccounts, toolPerm, toolPermUnavailable, approvals: approvalState.approvals, approvalsError: approvalState.error, ...extra };
+        if (full.ownerId) shellDataCache = { ownerId: full.ownerId, data: full };
+        if (full.ownerId) writeCache("shellHome", { bots, initials, email, displayName, prefs: (extra as any).prefs || {} }, full.ownerId);
+        sendData(full);
+      }
     }
 
     async function loadThread(botId: string) {
@@ -1575,6 +1735,11 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       return messages;
     }
 
+    // Start loading immediately (parallel with preview fetch + iframe
+    // parse). One retry: a transient bootstrap failure left an empty
+    // shell that looked like all the user's work was gone.
+    const initialLoad = loadData().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); await loadData(); })
+      .catch(() => { if (!latestData) { setRevealed(true); toast("Could not load your data. Pull to retry."); } });
     // Android hardware back: while the preview has somewhere to go
     // back to (inner stack or an overlay), it wins over route back/exit.
     const unregisterBack = registerBackInterceptor(() => {
@@ -1592,10 +1757,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
           case "dataApplied": setRevealed(true); break;
           case "ready": {
             postViewport();
-            // One retry: a transient bootstrap failure left an empty shell
-            // that looked like all the user's work was gone.
-            await loadData().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); await loadData(); })
-              .catch(() => { setRevealed(true); toast("Could not load your data. Pull to retry."); });
+            if (latestData) send("data", latestData);
+            await initialLoad.catch(() => {});
             const chatBot = initialParamsFromLocation(window.location.pathname, window.location.search).params.id;
             if (window.location.search.includes("chat=bot") && chatBot) await loadThread(chatBot).catch(() => {});
             break;
@@ -1643,7 +1806,8 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
               color: agentColorForPreviewHex(String(m.color || "")) as never, look: { shape: String(m.shape || "circle"), hex: String(m.color || "#ff309b") },
             });
             await loadData(); toast("Bot created");
-            void agent; break;
+            if (agent?.id) send("botCreated", { botId: agent.id });
+            break;
           }
           case "editBot": case "editBotFull": {
             const cur = botsRef.current.find((b) => b.id === m.botId);
@@ -1664,7 +1828,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
                 ...(cur.voiceSettings?.autoVoiceId ? { autoVoiceId: cur.voiceSettings.autoVoiceId } : {}),
               } } : {}),
             });
-            await loadData(); toast("Saved"); break;
+            await loadData(); toast("Saved"); send("botSaved", {}); break;
           }
           case "deleteBot": {
             const victim = botsRef.current.find((b) => b.id === m.botId && !b.group);
@@ -2031,6 +2195,44 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             }
             break;
           }
+          case "botMenu": {
+            // Home long-press menu: persist immediately in user_settings
+            // prefs (DB), toast only after the write lands. Failure throws
+            // -> error toast + resync below, never fake success.
+            const u = await requireUser();
+            const botId = String(m.botId || "");
+            if (!botsRef.current.some((b) => b.id === botId)) { toast("That Bot is not available"); break; }
+            const { preview } = await loadPreviewSettings(u.id);
+            const prefs: Record<string, any> = { ...((preview.prefs as Record<string, any>) || {}) };
+            const map = (k: string) => (prefs[k] = { ...(prefs[k] || {}) });
+            const op = String(m.op || "");
+            let done = "";
+            if (op === "pin") { map("pinned")[botId] = !!m.on; done = m.on ? "Pinned" : "Unpinned"; }
+            else if (op === "hide") { map("hidden")[botId] = !!m.on; done = m.on ? "Hidden" : "Unhidden"; }
+            else if (op === "unread") { map("unread")[botId] = 1; done = "Marked as unread"; }
+            else if (op === "mute") { map("profileNotif")[botId] = !!m.on; done = m.on ? "Notifications on for this Bot" : "Notifications off for this Bot"; }
+            else { toast("That action is not available here"); break; }
+            try {
+              await savePreviewSettings(u.id, { prefs });
+            } catch (err) {
+              await loadData().catch(() => {}); // resync UI to server truth
+              throw err;
+            }
+            // Keep instant-open cache in step with the saved menu state.
+            if (shellDataCache?.ownerId === u.id) shellDataCache.data = { ...shellDataCache.data, prefs };
+            writeCache("shellHome", { bots: botsRef.current, prefs }, u.id);
+            toast(done);
+            break;
+          }
+          case "groupRename": {
+            const g = botsRef.current.find((b) => b.id === m.botId && b.group);
+            if (!g) { toast("That group is not available"); break; }
+            if (!isValidBotName(m.name)) { toast(GROUP_NAME_TOO_LONG); break; }
+            const members = (g.members || []).filter((id) => botsRef.current.some((b) => b.id === id && !b.group));
+            if (members.length < 2) { toast("Pick at least two Bots"); break; }
+            await agentApi.saveGroup({ id: g.id, name: String(m.name).trim(), coordinatorId: members[0], memberIds: members, category: "" });
+            await loadData(); toast("Saved"); break;
+          }
           case "prefsSave": {
             const u = await requireUser();
             const prefs = (m.prefs && typeof m.prefs === "object") ? m.prefs as Record<string, unknown> : {};
@@ -2307,7 +2509,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
           would collapse to a ~150px strip. */}
       <style>{".ceyo-shell-frame{display:block;width:100%;height:calc(100vh - var(--ceyo-cookie-banner-h,0px));height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));border:0;background:#fcfcfc;overscroll-behavior:none}"}</style>
-      {!revealed && <div aria-label="Loading Ceyo" role="status" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui", fontSize: 15 }}><div style={{textAlign:"center"}}><div aria-hidden="true" style={{width:44,height:44,margin:"0 auto 14px",borderRadius:"50%",background:"#15100e",animation:"ceyoPulse 1.1s ease-in-out infinite"}}/><div>Loading Ceyo…</div><style>{"@keyframes ceyoPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}"}</style></div></div>}
+      {!revealed && <div aria-label="Loading Ceyo" role="status" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>}
       <iframe ref={frameRef} title="Ceyo" srcDoc={html} className="ceyo-shell-frame" style={{ visibility: revealed ? "visible" : "hidden" }}
         allow="microphone; camera; clipboard-write; clipboard-read; autoplay; web-share; fullscreen" />
     </>
