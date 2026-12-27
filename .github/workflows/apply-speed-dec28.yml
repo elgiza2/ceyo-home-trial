@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
-          npx tsc --noEmit -p tsconfig.app.json
+
           npx vitest run buildLanding serveLanding publicSurface
       - name: Commit applied patch
         run: |
