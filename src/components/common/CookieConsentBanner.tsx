@@ -76,10 +76,19 @@ export default function CookieConsentBanner() {
     } catch {
       /* ignore */
     }
-    const open = () => { setArabic(isArabicPage()); setVisible(true); };
+    // Single displayed code / no overlaps: the banner never sits over
+    // the signed-in app (home/chat/settings/composer). Optional
+    // tracking stays gated until a choice; the choice is asked on
+    // landing/welcome/auth surfaces only.
+    const appRoute = () => /^\/(settings|chat|library|computer|usage|integrations|referrals?|agents|wallet|link)(\/|$)/.test(location.pathname) ||
+      ((location.pathname === "/" || location.pathname === "/index") && /^(app|web|telegram|computer)\.ceyo\.si$/.test(location.hostname));
+    const open = () => { if (appRoute()) { setVisible(false); return; } setArabic(isArabicPage()); setVisible(true); };
+    const sync = () => { if (appRoute()) setVisible(false); else if (storedCookieChoice() === null) open(); };
     window.addEventListener("ceyo:open-cookie-settings", open);
-    if (storedCookieChoice() === null) open();
-    return () => window.removeEventListener("ceyo:open-cookie-settings", open);
+    window.addEventListener("megsy:navigation", sync);
+    window.addEventListener("popstate", sync);
+    sync();
+    return () => { window.removeEventListener("ceyo:open-cookie-settings", open); window.removeEventListener("megsy:navigation", sync); window.removeEventListener("popstate", sync); };
   }, []);
 
   if (!visible) return null;

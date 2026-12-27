@@ -15,6 +15,8 @@ import { agentApi } from "@/lib/agentsky/client";
 import { registerBackInterceptor } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
 import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
+import { CEYO_BUILD_ID } from "@/lib/buildInfo";
+export { CEYO_BUILD_ID };
 
 /** Last full shell payload this session: route remounts (home -> settings
  *  -> subpage) reveal from it instantly instead of a fresh loading screen
@@ -143,6 +145,7 @@ export function stripMarkdown(t: string): string {
  *  no provider yet and say so instead of simulating. */
 export function previewBridge(initialScreen: string, topInset = 0, bottomInset = 0, initialParams: Record<string, string> = {}, leftInset = 0, rightInset = 0): string {
   return `<script>(function(){
+var CEYO_BUILD=${JSON.stringify(CEYO_BUILD_ID)};try{window.__CEYO_BUILD__=CEYO_BUILD;document.documentElement.setAttribute('data-ceyo-build',CEYO_BUILD)}catch(e){}
 var INITIAL=${JSON.stringify(initialScreen)};var TOP_INSET=${Math.max(0,Math.round(topInset))};var BOTTOM_INSET=${Math.max(0,Math.round(bottomInset))};var LEFT_INSET=${Math.max(0,Math.round(leftInset))};var RIGHT_INSET=${Math.max(0,Math.round(rightInset))};var INITIAL_PARAMS=${JSON.stringify(initialParams)};
 var app=null,ready=false,pending=null;
 // ONE Settings page (Hamza Dec 27, still two): the old approved list
@@ -647,7 +650,9 @@ function wire(){
   +'.composerWrap.groupComposer .attachBtn{position:static!important;transform:none!important;flex:none!important;width:40px!important;height:40px!important}'
   +'.composerWrap.groupComposer #composerInput{white-space:normal!important;overflow-y:auto!important;text-overflow:clip!important}'
   +'.composerWrap.groupComposer #micBtn{width:40px!important;height:40px!important;flex:none!important}'
-  '.menuPop{width:min(280px,calc(100vw - 24px))!important;padding:6px!important}'
+  '.menuPop{width:min(280px,calc(100vw - 24px))!important;padding:6px!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:none!important}'
+  +'.sheetWrap{z-index:50!important}.cxSheet19,.emojiSheet{z-index:60!important}.dialogWrap{z-index:10000!important}#toast{z-index:10001!important}.bottomBar{z-index:30!important}.composerWrap{z-index:25!important}.chatHead{z-index:20!important}'
+  +'.homePage{padding-bottom:calc(96px + var(--ceyo-bottom))!important}.screen{padding-bottom:calc(24px + var(--ceyo-bottom))}'
   +'.menuPop .mItem{color:var(--text)!important;background:none!important;min-height:48px!important;padding:12px 14px!important;font-size:16px!important;text-align:left!important;width:100%;border-radius:14px!important;border:0!important}'
   +'.menuPop .mItem:active{background:var(--chip)!important}'
   +'.menuPop .mItem+.mItem{border-top:.5px solid var(--border)!important;border-radius:0!important}'
@@ -903,14 +908,16 @@ function wire(){
     +'"Send Feedback":["ceyoIcGray","M4 6h16v12H4zM4 7l8 6 8-6"],"Sign out":["ceyoIcGray","M9 5H5v14h4M16 8l4 4-4 4M20 12H9"],'
     +'Account:["ceyoIcGray","M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6"],Library:["ceyoIcGray","M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 1-4 15-3-1z"],'
     +'Routines:["ceyoIcGray","M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"],Skills:["ceyoIcGray","M5 4h14v16H5zM9 8h6M9 12h6"],'
-    +'Notifications:["ceyoIcGray","M6 16v-5a6 6 0 0112 0v5l1.5 3h-15zM10 21a2 2 0 004 0"],Passkeys:["ceyoIcGray","M14 10a4 4 0 104 4c2 0 2-1 2-1v-2h-3v-2h-3zM5 19l6-6"]};'
+    +'Notifications:["ceyoIcGray","M6 16v-5a6 6 0 0112 0v5l1.5 3h-15zM10 21a2 2 0 004 0"],Passkeys:["ceyoIcGray","M14 10a4 4 0 104 4c2 0 2-1 2-1v-2h-3v-2h-3zM5 19l6-6"],'
+    +'Haptics:["ceyoIcGray","M4 12h4l2-6 4 12 2-6h4"],"Phone settings":["ceyoIcGray","M7 3h10v18H7zM11 18h2"],General:["ceyoIcGray","M5 7h14M5 12h14M5 17h14"],Keyboard:["ceyoIcGray","M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 15h10"],"TON wallet":["ceyoIcGray","M4 7h16v10H4zM16 12h.01"],Wallet:["ceyoIcGray","M4 7h16v10H4zM16 12h.01"],"الإحالة — اربح 50٪":["ceyoIcGray","M12 3v18M7 8c0-2 10-2 10 1 0 4-10 2-10 6 0 3 10 3 10 1"],"احصل على اشتراك مجاني":["ceyoIcGift","M4 11h16v9H4zM12 11v9M3.5 7h17v4h-17z"]};'
     +'function label29(row){var g=row.querySelector(".grow");if(!g)return "";var t="";for(var i=0;i<g.childNodes.length;i++){var n=g.childNodes[i];if(n.nodeType===3){t=n.textContent;break}if(n.classList&&n.classList.contains("sub"))break;t=n.textContent||"";if(t.trim())break}return t.trim()}'
     +'window.__ceyoFixIcons=function(){if(window.__ceyoIcBusy)return;window.__ceyoIcBusy=1;try{document.querySelectorAll("#phone .row").forEach(function(row){'
-    +'var label=label29(row);if(label==="Texting"||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v)v.textContent=th==="dark"?"Dark":th==="light"?"Light":"System"}var spec=FIN29[label];'
+    +'var label=label29(row);if(/texting/i.test(label)||label==="المراسلة"||/texting|settings-phone/.test(row.getAttribute("onclick")||"")){row.remove();return}if(label==="Appearance"){var v=row.querySelector(".val");var th=(window.S&&S.theme)||localStorage.getItem("megsy_theme")||"dark";if(v)v.textContent=th==="dark"?"Dark":th==="light"?"Light":"System"}var spec=FIN29[label];'
     +'if(!spec&&label==="Upgrade to Plus"&&/Keep your Bots/.test(row.textContent||""))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];'
     +'if(label==="Delete account")row.classList.add("ceyoDanger");'
     +'if(spec){row.querySelectorAll(":scope > span").forEach(function(sp){if(!sp.classList.contains("grow")&&!sp.classList.contains("val")&&!sp.classList.contains("rowIcon")&&!sp.classList.contains("hw")&&sp.querySelector("svg"))sp.remove()})}'
     +'var icons=row.querySelectorAll(".rowIcon");'
+    +'if(!spec){var oc=(row.getAttribute("onclick")||"")+label;if(/usage|plans|upgrade/i.test(oc))spec=["ceyoIcBare ceyoIcRocket",ROCKET29];else if(/gift|earn|referral|freeSub/i.test(oc))spec=FIN29["Gift cards"];else if(/connect|apps/i.test(oc))spec=FIN29["Connect apps"];else if(/account|profile/i.test(oc))spec=FIN29.Account;else if(row.closest&&row.closest(".accountSheet,.card")&&label&&!/^(Dark|Light|System|Follow System|Black|Bot color|Classic|Emerald|Telegram blue|Cyber violet|Ember sunset)$/.test(label))spec=["ceyoIcGray","M5 12h14M13 6l6 6-6 6"]}'
     +'if(!spec){icons.forEach(function(ic){ic.classList.remove("ceyoIcFinal")});return}'
     +'var ic=icons[0];'
     +'if(!ic){ic=document.createElement("span");ic.className="rowIcon";ic.setAttribute("aria-hidden","true");row.insertBefore(ic,row.firstChild)}'
@@ -970,9 +977,9 @@ function wire(){
     var c=String(a.cat||'Business');return c+' app connection'}
   function intConnected(a){return !!((intSt.accounts[a.slug]||[]).length)}
   function intTile(a,big){var letter=intEsc((a.name||'?').trim().charAt(0).toUpperCase()||'?');
-    return '<span class="cxIntTile'+(big?' cxIntTileBig':'')+'"><span class="cxIntLetter">'+letter+'</span>'+(a.logo?'<img src="'+intEsc(a.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>'}
+    var sz=big?52:36,isz=big?30:20;return '<span class="cxIntTile'+(big?' cxIntTileBig':'')+'" style="width:'+sz+'px;height:'+sz+'px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:'+(big?14:10)+'px;background:#f5f5f7;position:relative"><span class="cxIntLetter" style="position:absolute">'+letter+'</span>'+(a.logo?'<img src="'+intEsc(a.logo)+'" alt="" width="'+isz+'" height="'+isz+'" style="width:'+isz+'px;height:'+isz+'px;object-fit:contain;display:block;position:relative;background:#f5f5f7" loading="lazy" onerror="this.remove()">':'')+'</span>'}
   function intRow(a){var on=intConnected(a);var busy=intSt.busy===a.slug;
-    return '<div class="cxIntRow" role="button" tabindex="0" aria-label="'+intEsc(a.name)+(on?', connected':'')+'" onclick="__intOpen(\\''+a.slug+'\\')">'
+    return '<div class="cxIntRow" style="display:flex;align-items:center;gap:11px;min-height:56px;padding:8px 14px;box-sizing:border-box" role="button" tabindex="0" aria-label="'+intEsc(a.name)+(on?', connected':'')+'" onclick="__intOpen(\\''+a.slug+'\\')">'
     +intTile(a)+'<span class="cxIntGrow"><span class="cxIntName">'+intEsc(a.name)+'</span><span class="cxIntDesc">'+intEsc(intDesc(a))+'</span></span>'
     +(a.available===false?'<span class="cxIntBtn cxIntDone">Unavailable</span>'
       :'<button type="button" class="cxIntBtn'+(on?' cxIntDone':'')+'" '+(busy?'disabled':'')+' onclick="event.stopPropagation();__intBtn(\\''+a.slug+'\\')">'+(busy?'Working':on?'Connected':'Connect')+'</button>')
@@ -1055,7 +1062,7 @@ function wire(){
   try{
     var lastAnchor=null;
     app.document.addEventListener('pointerdown',function(e){var t=e.target&&e.target.closest?e.target.closest('.mItem,.row,.botRow,button'):null;if(t)lastAnchor=t},true);
-    var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m||!lastAnchor)return;var r=lastAnchor.getBoundingClientRect();var vw=app.innerWidth,vh=app.innerHeight;var w=Math.min(m.offsetWidth||260,vw-24);var h=Math.min(m.scrollHeight||m.offsetHeight||300,vh-24);var x=Math.max(12,Math.min(r.left,vw-w-12));var y=r.bottom+6;if(y+h>vh-12)y=r.top-h-6;if(y<12)y=Math.max(12,vh-h-12);m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
+    var placeMenu=function(){var m=app.document.querySelector('.menuPop');if(!m)return;if(m.parentNode!==app.document.body)app.document.body.appendChild(m);m.classList.remove('center');m.style.transform='none';var vw=app.innerWidth,vh=app.innerHeight;var w=Math.min(m.offsetWidth||280,vw-24);var h=Math.min(m.scrollHeight||m.offsetHeight||300,vh-24);var x,y;if(lastAnchor&&lastAnchor.isConnected){var r=lastAnchor.getBoundingClientRect();x=Math.max(12,Math.min(r.left,vw-w-12));y=r.bottom+6;if(y+h>vh-12)y=r.top-h-6;if(y<12)y=Math.max(12,vh-h-12)}else{x=Math.max(12,(vw-w)/2);y=Math.max(12,(vh-h)/2)}m.style.left=x+'px';m.style.top=y+'px';m.style.right='auto';m.style.bottom='auto'};
     try{var _sm=ev('showMenu');if(typeof _sm==='function')app.showMenu=function(e,items,center,anchor){items=(items||[]).filter(function(i){return String(i.label||'').trim()!=='New section'});if(anchor)lastAnchor=anchor;else if(e&&e.currentTarget)lastAnchor=e.currentTarget;var r=_sm(e,items,center,anchor);placeMenu();return r}}catch(e){}
     app.document.addEventListener('pointerdown',function(e){var m=app.document.querySelector('.menuPop');if(!m)return;if(e.target&&e.target.closest&&e.target.closest('.menuPop'))return;ev('closeMenu&&closeMenu()');e.stopPropagation();e.preventDefault()},true);
     app.document.addEventListener('keydown',function(e){if(e.key==='Escape')ev('closeMenu&&closeMenu()')},true);
@@ -2145,7 +2152,13 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
             { const vb = botsRef.current.find((b) => b.id === m.botId);
               if (!vb || vb.group) { toast("Voice calls need a single Bot, not a group"); break; }
               if (vb.primary) localStorage.setItem("ceyo_primary_bot", JSON.stringify({ id: vb.id, name: vb.name, isDefault: true }));
-              window.dispatchEvent(new CustomEvent("ceyo-voice-invoke", { detail: { invokedAt: Date.now(), botId: vb.id } })); }
+              window.dispatchEvent(new CustomEvent("ceyo-voice-invoke", { detail: { invokedAt: Date.now(), botId: vb.id } }));
+              // Single voice UI: preview voice screen paints; React call
+              // host runs minimized (engine + incoming overlay only).
+              import("@/lib/calls/callStore").then(({ calls }) => {
+                const iv = setInterval(() => { if (calls.get().active) { calls.minimize(true); clearInterval(iv); } }, 300);
+                setTimeout(() => clearInterval(iv), 15000);
+              }).catch(() => {}); }
             break;
           }
           case "library": {
@@ -2301,7 +2314,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
               const backend = await import("@/lib/integrationBackend");
               const item = intItemFor(slug);
               const before = await intActiveCount(slug).catch(() => 0);
-              const result: any = await Promise.race([backend.startIntegrationConnection(item as any), new Promise((_, rej) => setTimeout(() => rej(new Error('Connection did not start. Try again.')), 15000))]);
+              const result: any = await Promise.race([backend.startIntegrationConnection(item as any, undefined, { sameTab: true }), new Promise((_, rej) => setTimeout(() => rej(new Error('Connection did not start. Try again.')), 15000))]);
               if (result.mode === "needs_oauth_app") {
                 send("integrations", { oauth: { slug, docsUrl: result.needsOAuthApp?.docsUrl || "" }, busy: "" });
                 break;
@@ -2323,7 +2336,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
               const backend = await import("@/lib/integrationBackend");
               const item = intItemFor(slug);
               const before = await intActiveCount(slug).catch(() => 0);
-              const result: any = await Promise.race([backend.startOAuthAppConnection(item as any, clientId, clientSecret), new Promise((_, rej) => setTimeout(() => rej(new Error('Connection did not start. Try again.')), 15000))]);
+              const result: any = await Promise.race([backend.startOAuthAppConnection(item as any, clientId, clientSecret, { sameTab: true }), new Promise((_, rej) => setTimeout(() => rej(new Error('Connection did not start. Try again.')), 15000))]);
               if (result.mode === "redirect") break;
               await intWaitConnected(slug, before, result.popup || null);
               await sendIntegrations({ busy: "", oauth: null });
@@ -2834,6 +2847,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
   const deep = typeof window !== "undefined"
     ? initialParamsFromLocation(window.location.pathname, window.location.search)
     : { params: {} as Record<string, string> };
+  try{document.documentElement.setAttribute("data-ceyo-build", CEYO_BUILD_ID)}catch{}
   const bridge = previewBridge(deep.screen || initialScreen, insets.top, insets.bottom, deep.params, insets.left, insets.right);
   const html = fullPreviewHtml ? injectPreviewBridge(fullPreviewHtml, bridge) : "";
   return (

@@ -12,7 +12,7 @@ let inflight: Promise<string> | null = null;
 
 export function loadPreviewHtml(): Promise<string> {
   if (cached) return Promise.resolve(cached);
-  inflight ??= fetch(previewUrl)
+  inflight ??= fetch(previewUrl, { cache: "no-cache" })
     .then((r) => {
       if (!r.ok) throw new Error(`preview ${r.status}`);
       return r.text();

@@ -1,6 +1,7 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { showsLanding, surfaceFor } from "@/config/domains";
+import { bootColors, bootStyle } from "@/lib/bootTheme";
 const DevelopersPage = lazy(() => import("./developers").then((m) => ({ default: m.DevelopersPage })));
 const StartupsPage = lazy(() => import("./startups").then((m) => ({ default: m.StartupsPage })));
 
@@ -34,7 +35,7 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", background: "#fcfcfc", color: "#111111", padding: "48px 24px", fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "0 auto", lineHeight: 1.55 }}>
+    <main style={{ minHeight: "100dvh", background: bootColors().background, color: bootColors().color, padding: "48px 24px", fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "0 auto", lineHeight: 1.55 }}>
       <h1>Ceyo — Personal AI Bots That Do Whole Projects</h1>
       <p>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
@@ -70,7 +71,7 @@ function HomeRoute() {
  *  as a single screen instead of a parade of loading pages. */
 function BootSkeleton() {
   return (
-    <div role="status" aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>
+    <div role="status" aria-label="Loading Ceyo" style={bootStyle()}>Ceyo</div>
   );
 }
 

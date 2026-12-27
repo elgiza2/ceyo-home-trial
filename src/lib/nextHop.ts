@@ -19,14 +19,14 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
     match: /^\/(index)?$/,
     hops: [
       () => import("@/pages/preview-shell/PreviewShellPage"),
-      () => import("@/pages/ceyo/CeyoAppsSettings"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
     ],
   },
   // Auth → the chat is the only destination after signing in.
   {
     match: /^\/auth(\/|$)/,
     hops: [
-      () => import("@/pages/agent/AgentHubPage"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
     ],
   },
   // Onboarding → Get Started lands on the bot home; warm it while the user
@@ -35,7 +35,7 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
   {
     match: /^\/onboarding(\/|$)/,
     hops: [
-      () => import("@/pages/agent/AgentHubPage"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
     ],
   },
   // Chat → settings and pricing are the two menu exits.
@@ -43,14 +43,14 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
     match: /^\/chat(\/|$)/,
     hops: [
       () => import("@/pages/preview-shell/PreviewShellPage"),
-      () => import("@/pages/ceyo/CeyoAppsSettings"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
     ],
   },
   // Settings → the data/usage screens people open from the list.
   {
     match: /^\/settings\/?$/,
     hops: [
-      () => import("@/pages/ceyo/CeyoAppsSettings"),
+      () => import("@/pages/preview-shell/PreviewShellPage"),
     ],
   },
 ];

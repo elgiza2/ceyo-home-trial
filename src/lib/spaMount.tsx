@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { BootFailed } from "@/components/common/BootFailed";
 import { landingRedirect } from "@/config/domains";
+import { bootStyle } from "@/lib/bootTheme";
 import { captureGroupInvite } from "@/lib/people/inviteState";
 
 /**
@@ -65,7 +66,7 @@ const SpaAppLazy = lazy(async () => {
 
 /** `fallback` stays on screen (e.g. a server-rendered page) until the app has loaded. */
 const BootSkeleton = () => (
-  <div role="status" aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>
+  <div role="status" aria-label="Loading Ceyo" style={bootStyle()}>Ceyo</div>
 );
 
 export function SpaMount({ fallback = <BootSkeleton /> }: { fallback?: ReactNode } = {}) {

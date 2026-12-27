@@ -15,7 +15,6 @@ import TranslationWrapper from "@/components/common/TranslationWrapper";
 import { PromoBannerProvider } from "@/components/promo/PromoBannerContext";
 import { ZoneProvider } from "@/contexts/ZoneContext";
 import { ConfirmProvider } from "@/components/common/ConfirmDialog";
-import { DynamicNotifications } from "@/components/notifications/DynamicNotifications";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeAuthEvents } from "@/lib/authStore";
 import { clearAllSnapshots } from "@/lib/pageSnapshot";
@@ -284,7 +283,7 @@ const App = () => {
               <ZoneProvider>
                 <PromoBannerProvider>
                   <ConfirmProvider>
-                    <DynamicNotifications>
+                    <>
                     <ScrollToTop />
                     <ErrorBoundary silent><PageViewTracker /></ErrorBoundary>
                     <ErrorBoundary silent><ReminderWatcher /></ErrorBoundary>
@@ -315,7 +314,7 @@ const App = () => {
                       </SettingsShell>
                       </DesktopAppShell>
                     </Suspense>
-                    </DynamicNotifications>
+                    </>
                   </ConfirmProvider>
                 </PromoBannerProvider>
               </ZoneProvider>

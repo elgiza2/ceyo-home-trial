@@ -30,7 +30,9 @@ export function DesktopAppShell({ signedIn, children }: { signedIn: boolean; chi
   const navigate = useNavigate();
   const [compact, setCompact] = useState(() => { try { return localStorage.getItem('ceyo:desktop-rail-compact') === '1'; } catch { return false; } });
   const toggleCompact = () => setCompact((value) => { try { localStorage.setItem('ceyo:desktop-rail-compact', value ? '0' : '1'); } catch {} return !value; });
-  const enabled = signedIn && isDesktopAppRoute(pathname);
+  // Single displayed code: approved design is the only app UI at every
+  // width; the React desktop rail never paints beside/over it.
+  const enabled = false; void signedIn; void isDesktopAppRoute;
   return <div className="ceyo-app-frame" data-desktop-enabled={enabled || undefined} data-compact={compact || undefined} data-route={pathname} data-hub-route={(pathname === '/' || pathname === '/index') || undefined}>
     {enabled && <nav className="ceyo-desktop-rail" aria-label="Desktop navigation">
       <Button variant="ghost" className="ceyo-desktop-brand" onClick={() => navigate('/')} title="Ceyo workspace" aria-label="Ceyo"><span className="ceyo-desktop-brand-mark"><BrandLogo alt="" width={34} height={34} /></span><span className="ceyo-desktop-wordmark">Ceyo</span></Button>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 // sends its "Log in or sign up" step to our real signup page
 // (/auth?mode=signup, AuthPage untouched) instead of the preview's mock
 // signup/app screens, preserving plan/ref/UTM/fbclid.
+import { bootColors, bootStyle } from "@/lib/bootTheme";
 import { usePreviewHtml } from "./previewHtml";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { homePathFromSearch, plansPathFromSearch, signupPathFromSearch } from "@/lib/welcomeGate";
@@ -92,7 +93,7 @@ export function FirstOpenGate() {
     return () => { unsub(); if (timer) clearTimeout(timer); };
   }, []);
 
-  if (!show || !fullPreviewHtml) return <div aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>;
+  if (!show || !fullPreviewHtml) return <div aria-label="Loading Ceyo" role="status" style={bootStyle()}>Ceyo</div>;
   const signupPath = signupPathFromSearch(window.location.search);
   // Bridge runs INSIDE the srcDoc frame, where location.origin is "null"
   // while the nested onboarding frame's message carries the real origin —
@@ -107,7 +108,7 @@ export function FirstOpenGate() {
     <iframe
       title="Ceyo"
       srcDoc={html}
-      style={{ display: "block", width: "100%", height: "100dvh", border: 0, background: "#fcfcfc" }}
+      style={{ display: "block", width: "100%", height: "100dvh", border: 0, background: bootColors().background }}
     />
   );
 }

@@ -134,7 +134,7 @@ export async function loadIntegrationConnections(catalog: Integration[]): Promis
   }
   return { connectedApps, appMeta, accounts };
 }
-export async function startIntegrationConnection(integration: Integration, preopened?: Window | null) {
+export async function startIntegrationConnection(integration: Integration, preopened?: Window | null, opts?: { sameTab?: boolean }) {
   // Android app: NEVER pre-open about:blank. The WebView shell hands
   // window.open() to Chrome as a separate tab that the returned handle
   // cannot navigate, stranding the user on a blank page. Get the real
@@ -155,7 +155,10 @@ export async function startIntegrationConnection(integration: Integration, preop
   // Web callers that must await anything first (chat connect card) open the
   // popup synchronously inside the tap and pass it in: opening it after an
   // await loses the user gesture and the browser blocks it as a popup.
-  const popup = preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+  // Shell callers reach here via iframe postMessage after awaits: the
+  // tap gesture is gone, so a popup is blocked/stranded on about:blank
+  // (Gmail "Working" timeout). Same-tab OAuth returns via /connected.
+  const popup = opts?.sameTab ? null : preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   try {
     const result = await integrationConnect({ data: { app: integration.app, lang: getUserLang() } });
     if ("needsOAuthApp" in result && result.needsOAuthApp) {
@@ -165,8 +168,7 @@ export async function startIntegrationConnection(integration: Integration, preop
     const url = (result as { url?: string }).url;
     if (!isHttpsUrl(url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
     if (!popup) {
-      // Popup blocked: go in this tab instead of dead-ending on
-      // "Allow popups". /connected returns to Settings on web.
+      try { sessionStorage.setItem("ceyo-connect-same-tab", "1"); } catch { /* private mode */ }
       window.location.assign(url);
       return { mode: "redirect" as const, popup: null };
     }
@@ -176,18 +178,18 @@ export async function startIntegrationConnection(integration: Integration, preop
 }
 /** OAuth-only toolkit: submit the user's own developer-app credentials.
  *  They go straight to the server function (then Composio); never stored. */
-export async function startOAuthAppConnection(integration: Integration, clientId: string, clientSecret: string) {
+export async function startOAuthAppConnection(integration: Integration, clientId: string, clientSecret: string, opts?: { sameTab?: boolean }) {
   if (shouldUseExternalBrowser()) {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
     if (!isHttpsUrl(result.url)) throw new Error("Connection link is unavailable. Try again.");
     const mode = await openExternalBrowser(result.url);
     return { mode, popup: null };
   }
-  const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+  const popup = opts?.sameTab ? null : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
   try {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
     if (!isHttpsUrl(result.url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
-    if (!popup) { window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
+    if (!popup) { try { sessionStorage.setItem("ceyo-connect-same-tab", "1"); } catch { /* private mode */ } window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
     popup.location.href = result.url;
     return { mode: "oauth" as const, popup };
   } catch (error) { popup?.close(); throw error; }
