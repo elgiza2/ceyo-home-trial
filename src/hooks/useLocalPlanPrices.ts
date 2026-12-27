@@ -24,7 +24,7 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   const monthly = useQuery({ queryKey: ["plan-price", owner, tier, "monthly"], queryFn: ({ signal }) => quote(tier, "monthly", signal), staleTime: 60_000, retry: 1 });
   const yearly = useQuery({ queryKey: ["plan-price", owner, tier, "yearly"], queryFn: ({ signal }) => quote(tier, "yearly", signal), enabled: hasYearly, staleTime: 60_000, retry: 1 });
   const tzCountry = countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-  const displayCountry = tzCountry ?? monthly.data?.country ?? null;
+  const displayCountry = monthly.data?.country === "EG" || yearly.data?.country === "EG" ? "EG" : tzCountry ?? monthly.data?.country ?? null;
   const currency = displayCountry ? currencyForCountry(displayCountry) : null;
   const needsConversion = !!currency && currency !== monthly.data?.currency;
   const rates = useQuery({
@@ -57,8 +57,8 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   const egyptDisplay = displayCountry === "EG";
   const egyptMonthly = egyptPriceOf(tier, "monthly");
   const egyptYearly = egyptPriceOf(tier, "yearly");
-  const month = egyptDisplay && monthly.data && !monthly.data.introEligible ? egyptMonthly : rawMonth;
-  const year = egyptDisplay && hasYearly && yearly.data ? egyptYearly : rawYear;
+  const month = (egyptDisplay || currency === "EGP") && monthly.data && !monthly.data.introEligible ? egyptMonthly : rawMonth;
+  const year = (egyptDisplay || currency === "EGP") && hasYearly && yearly.data ? egyptYearly : rawYear;
   const error = monthly.isError || (hasYearly && yearly.isError) || (needsConversion && (rates.isError || (rates.isSuccess && month === null)));
   const fullMonthly = egyptDisplay && monthly.data ? egyptMonthly
     : monthly.data ? local({ ...monthly.data, amount: monthly.data.fullAmount ?? monthly.data.amount, usd: monthly.data.fullUsd ?? monthly.data.usd ?? 0 }) : null;
@@ -68,8 +68,10 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   // the placeholder as approximate. Currency/region logic is unchanged.
   const loadingQuote = (monthly.isFetching || (hasYearly && yearly.isFetching) || rates.isFetching) && month === null;
   if (loadingQuote) {
-    const m = priceOf(tier, "monthly"), y = hasYearly ? priceOf(tier, "yearly") : null;
-    if (m !== null) return { monthly: m, fullMonthly: m, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: y, currency: "USD", country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: true, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    // No first-paint price flicker: never paint the catalogue $20/$60/$120
+    // (or a yearly placeholder) before the real quote (intro ladder /
+    // Egypt fixed / local currency) lands. "…" until ready.
+    return { monthly: null, fullMonthly: null, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: null, currency: null, country: displayCountry, methods: [], provider: null, approximate: false, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
   }
   // When the local quote or exchange rates fail, show the catalogue USD price
   // instead of "…" or an FX-derived amount: Plus $20 / Pro $60 / Ultra $120
@@ -84,10 +86,6 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   // price resolved: keep the catalogue yearly price as the placeholder instead
   // of "…/yr" when the user toggles to yearly in that window. Display only;
   // checkout stays disabled until the real quote arrives (ready: false).
-  if (hasYearly && year === null && month !== null && (monthly.isFetching || yearly.isFetching || rates.isFetching)) {
-    const y = priceOf(tier, "yearly");
-    if (y !== null) return { monthly: month, fullMonthly, discountPercent: monthly.data?.discountPercent ?? 0, introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: y, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: true, error, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
-  }
   return { monthly: month, fullMonthly, discountPercent: monthly.data?.discountPercent ?? 0, introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: year, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: needsConversion || monthly.data?.approximate === true, error,
     ready: month !== null && (!hasYearly || year !== null),
     retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); },

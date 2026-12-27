@@ -2,7 +2,7 @@
    responses or private data: navigations are network-first (with navigation
    preload so HTML starts downloading before this worker boots) and only fall
    back to the precached public offline page when the network fails. */
-const CACHE = "ceyo-public-assets-v3-superset2";
+const CACHE = "ceyo-public-assets-v4-superset3";
 const SHELL = ["/offline.html", "/site.webmanifest", "/app-icon-192.png", "/app-icon-512.png", "/favicon.png"];
 const LIMIT = 160;
 function cacheable(request) {

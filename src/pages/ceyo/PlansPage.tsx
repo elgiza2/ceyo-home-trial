@@ -170,7 +170,7 @@ export default function PlansPage() {
             </span>
           </div>
           <ul className="paywall-features">{PLAN_FEATURES.map((f) => <li key={f.en}><span className="paywall-ico">{f.icon}</span><span>{ar ? f.ar : f.en}</span></li>)}</ul>
-          <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
+          <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : ""}.` : `${p.name}: more bots and teams with no fixed bot cap${p.id === "ultra" ? ", plus a higher daily usage allowance" : ""}.`}</p>
           </div>
           <button type="button" role="switch" aria-checked={wantYearly} className="paywall-yearly" onClick={() => setWantYearly((v) => !v)}>
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
@@ -199,7 +199,7 @@ export default function PlansPage() {
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
             <a href="/terms">{ar ? "الشروط" : "Terms"}</a><span aria-hidden>·</span>
             <a href="/subscription-terms">{ar ? "شروط الاشتراك" : "Subscription terms"}</a><span aria-hidden>·</span>
-            <a href="/refund">{ar ? "الاسترجاع" : "Refunds"}</a><span aria-hidden>·</span>
+            <a href="/refund">{ar ? "سياسة الاسترجاع" : "Refund policy"}</a><span aria-hidden>·</span>
             <a href="/contact">{ar ? "تواصل معانا" : "Contact"}</a>
           </nav>
         </footer>

@@ -10,7 +10,7 @@ describe("/api/health", () => {
     const body = await res!.json();
     expect(body.ok).toBe(true);
     expect(body.service).toBe("ceyo");
-    expect(body.build).toBe("ceyo-2026-12-27-superset2-single-code");
+    expect(body.build).toBe("ceyo-2026-12-27-superset4-single-code");
     expect(res?.headers.get("x-ceyo-build")).toBe(body.build);
   });
 
