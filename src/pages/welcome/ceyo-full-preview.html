@@ -408,7 +408,7 @@ body.appOpen #appFrame{display:block}
 &lt;iframe id=&quot;appFrame&quot; title=&quot;Ceyo app&quot; srcdoc=&quot;&amp;lt;!doctype html&amp;gt;
 &amp;lt;html lang=&amp;quot;en&amp;quot;&amp;gt;&amp;lt;head&amp;gt;&amp;lt;meta charset=&amp;quot;utf-8&amp;quot;&amp;gt;
 &amp;lt;meta name=&amp;quot;viewport&amp;quot; content=&amp;quot;width=device-width,initial-scale=1,viewport-fit=cover&amp;quot;&amp;gt;
-&amp;lt;title&amp;gt;Ceyo — preview v26&amp;lt;/title&amp;gt;
+&amp;lt;title&amp;gt;Ceyo&amp;lt;/title&amp;gt;
 &amp;lt;style&amp;gt;
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#fcfcfc;--sheet:#f7f7f7;--card:#fff;--bubble:#f2f2f1;--text:#0a0a0a;--gray:#8a8a8e;--light:#c2c2c7;--border:#ececf0;--chip:#ebebed;--mag:#c22476;--pink:#ff309b;--blue:#1783f9;--shadow:0 2px 14px rgba(0,0,0,.07);--scrim:rgba(120,120,125,.36)}
@@ -1315,7 +1315,7 @@ function sheetAccount(){
  &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;${rowBtn(ICON.rocket,&amp;quot;Upgrade to Plus&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;plans&amp;#x27;)&amp;quot;,&amp;quot;Keep your Bots working with more usage&amp;quot;)}&amp;lt;/div&amp;gt;
  &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
   &amp;lt;button class=&amp;quot;row&amp;quot; style=&amp;quot;min-height:68px&amp;quot; data-lp=&amp;quot;email&amp;quot; onclick=&amp;quot;${go(&amp;#x27;settings-account&amp;#x27;)}&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:38px;height:38px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;
-  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza Work&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;hamza@example.com&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
+  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;support@ceyo.si&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Usage&amp;quot;,&amp;quot;Free plan&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;usage&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Manage subscription&amp;quot;,&amp;quot;&amp;quot;,go(&amp;#x27;settings-subscription&amp;#x27;))}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Storage&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;&amp;quot;+go(&amp;#x27;settings-storage&amp;#x27;),&amp;quot;Files, memories and cache&amp;quot;)}
@@ -1763,10 +1763,10 @@ function lpMenu(kind,e,el){
  else if(type===&amp;quot;shape&amp;quot;)showMenu(e,[{label:&amp;quot;Use this shape&amp;quot;,fn:`closeMenu();createState.shape=&amp;#x27;${a}&amp;#x27;;render()`}]);
  else if(type===&amp;quot;hidden&amp;quot;)showMenu(e,Object.keys(S.hidden).filter(id=&amp;gt;S.hidden[id]).map(id=&amp;gt;({label:&amp;quot;Unhide &amp;quot;+bot(id).name,fn:`closeMenu();delete S.hidden[&amp;#x27;${id}&amp;#x27;];save();render()`})));
  else if(type===&amp;quot;account&amp;quot;)showMenu(e,[
-  {label:&amp;quot;Hamza Work&amp;quot;,fn:&amp;quot;closeMenu()&amp;quot;},
+  {label:&amp;quot;Hamza&amp;quot;,fn:&amp;quot;closeMenu()&amp;quot;},
   {label:&amp;quot;Usage — Free plan&amp;quot;,fn:&amp;quot;closeMenu();closeSheet();nav(&amp;#x27;usage&amp;#x27;)&amp;quot;},
   {label:&amp;quot;Appearance&amp;quot;,fn:&amp;quot;closeMenu();nav(&amp;#x27;appearance&amp;#x27;)&amp;quot;}]);
- else if(type===&amp;quot;email&amp;quot;)showMenu(e,[{label:&amp;quot;Copy email&amp;quot;,fn:&amp;quot;closeMenu();copyText(&amp;#x27;hamza@example.com&amp;#x27;,&amp;#x27;Copied&amp;#x27;)&amp;quot;}]);
+ else if(type===&amp;quot;email&amp;quot;)showMenu(e,[{label:&amp;quot;Copy email&amp;quot;,fn:&amp;quot;closeMenu();copyText(&amp;#x27;support@ceyo.si&amp;#x27;,&amp;#x27;Copied&amp;#x27;)&amp;quot;}]);
  else if(type===&amp;quot;plan&amp;quot;)showMenu(e,[{label:&amp;quot;Choose plan&amp;quot;,fn:`closeMenu();S.plan=&amp;#x27;${a}&amp;#x27;;save();render()`}]);
 }
 function selectMsgText(id,i){const els=document.querySelectorAll(&amp;#x27;[data-lp^=&amp;quot;msg:&amp;#x27;+id+&amp;#x27;:&amp;quot;]&amp;#x27;);const el=els[i];if(!el)return;const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);showMenu(null,[{label:&amp;quot;Add to Chat&amp;quot;,fn:`closeMenu();quoteMsg(&amp;#x27;${id}&amp;#x27;,${i})`},{label:&amp;quot;Copy&amp;quot;,fn:&amp;quot;closeMenu();copyText(String(getSelection()||&amp;#x27;&amp;#x27;),&amp;#x27;Copied&amp;#x27;)&amp;quot;},{label:&amp;quot;Cancel&amp;quot;,fn:&amp;quot;closeMenu();getSelection().removeAllRanges()&amp;quot;}],true)}
@@ -1977,7 +1977,7 @@ function openDrawer(currentId){
   &amp;lt;div class=&amp;quot;drawerLabel&amp;quot;&amp;gt;Pinned&amp;lt;/div&amp;gt;
   ${rows.map(b=&amp;gt;`&amp;lt;button class=&amp;quot;drawerRow ${b.id===currentId?&amp;quot;sel&amp;quot;:&amp;quot;&amp;quot;}&amp;quot; data-lp=&amp;quot;bot:${b.id}&amp;quot; onclick=&amp;quot;closeDrawer();openBot(&amp;#x27;${b.id}&amp;#x27;)&amp;quot;&amp;gt;${(b.primary||b.shape===&amp;quot;drop&amp;quot;||b.shape===&amp;quot;flower&amp;quot;)?homeAvatar(b,40):blob(b.shape,b.color,40,&amp;quot;noBob noBlink&amp;quot;,false,{eyeColor:&amp;quot;var(--bg)&amp;quot;})}&amp;lt;span dir=&amp;quot;auto&amp;quot;&amp;gt;${esc(b.name)}&amp;lt;/span&amp;gt;${b.unread?`&amp;lt;span class=&amp;quot;unreadBadge&amp;quot; style=&amp;quot;margin-left:auto&amp;quot;&amp;gt;${b.unread}&amp;lt;/span&amp;gt;`:&amp;quot;&amp;quot;}&amp;lt;/button&amp;gt;`).join(&amp;quot;&amp;quot;)}
   &amp;lt;div class=&amp;quot;drawerBot&amp;quot;&amp;gt;
-   &amp;lt;button style=&amp;quot;display:flex;align-items:center;gap:10px;flex:1;text-align:left&amp;quot; onclick=&amp;quot;closeDrawer();openSheet(&amp;#x27;account&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:27px;height:27px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:16.5px&amp;quot;&amp;gt;Hamza Work&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
+   &amp;lt;button style=&amp;quot;display:flex;align-items:center;gap:10px;flex:1;text-align:left&amp;quot; onclick=&amp;quot;closeDrawer();openSheet(&amp;#x27;account&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:27px;height:27px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:16.5px&amp;quot;&amp;gt;Hamza&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
    &amp;lt;button class=&amp;quot;appsPill&amp;quot; aria-label=&amp;quot;Connect apps&amp;quot; onclick=&amp;quot;closeDrawer();openConnect(false)&amp;quot;&amp;gt;&amp;lt;span&amp;gt;✉&amp;lt;/span&amp;gt;&amp;lt;span&amp;gt;▦&amp;lt;/span&amp;gt;&amp;lt;span&amp;gt;📅&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:17px;padding:0 2px&amp;quot;&amp;gt;+&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
   &amp;lt;/div&amp;gt;
  &amp;lt;/div&amp;gt;`;
@@ -2152,7 +2152,7 @@ sheetAccount=function(){
  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Gift 2 weeks of Ceyo Plus&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;Earn 50% on friends who subscribe&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;&amp;lt;/div&amp;gt;
  &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
   &amp;lt;button class=&amp;quot;row&amp;quot; style=&amp;quot;min-height:68px&amp;quot; data-lp=&amp;quot;email&amp;quot; onclick=&amp;quot;${go(&amp;#x27;settings-account&amp;#x27;)}&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:38px;height:38px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;
-  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza Work&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;hamza@example.com&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
+  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;support@ceyo.si&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Usage&amp;quot;,(window.usagePct16?usagePct16():75)+&amp;quot;%&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;usage&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Upgrade to Plus&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;plans&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Manage subscription&amp;quot;,&amp;quot;&amp;quot;,go(&amp;#x27;settings-subscription&amp;#x27;))}
@@ -2372,17 +2372,17 @@ S.devices=S.devices||[
  {name:&amp;quot;Chrome on Mac&amp;quot;,sub:&amp;quot;Web · Ceyo · Last opened yesterday&amp;quot;},
  {name:&amp;quot;Pixel 7&amp;quot;,sub:&amp;quot;Android · Ceyo · Last opened 3 days ago&amp;quot;}];
 S.vaultItems=S.vaultItems||[
- {type:&amp;quot;Logins&amp;quot;,name:&amp;quot;GitHub&amp;quot;,detail:&amp;quot;hamza@example.com&amp;quot;},
- {type:&amp;quot;Logins&amp;quot;,name:&amp;quot;example.com&amp;quot;,detail:&amp;quot;hamza@example.com&amp;quot;},
+ {type:&amp;quot;Logins&amp;quot;,name:&amp;quot;GitHub&amp;quot;,detail:&amp;quot;support@ceyo.si&amp;quot;},
+ {type:&amp;quot;Logins&amp;quot;,name:&amp;quot;example.com&amp;quot;,detail:&amp;quot;support@ceyo.si&amp;quot;},
  {type:&amp;quot;Payments&amp;quot;,name:&amp;quot;Visa •• 4242&amp;quot;,detail:&amp;quot;Expires 12/28&amp;quot;},
- {type:&amp;quot;Contact info&amp;quot;,name:&amp;quot;Hamza Work&amp;quot;,detail:&amp;quot;hamza@example.com&amp;quot;}];
+ {type:&amp;quot;Contact info&amp;quot;,name:&amp;quot;Hamza&amp;quot;,detail:&amp;quot;support@ceyo.si&amp;quot;}];
 S.appAccounts=S.appAccounts||{};S.toolPerm=S.toolPerm||{};
 S.androidPerms=S.androidPerms||{};
 S.invitesLeft=S.invitesLeft??20;
 S.importedMemory=S.importedMemory||0;
 S.autoTopup=!!S.autoTopup;S.autoTopupAmt=S.autoTopupAmt||&amp;quot;$10&amp;quot;;
 S.voiceActive=S.voiceActive||null;
-const DEMO_EMAIL=&amp;quot;hamza@example.com&amp;quot;;
+const DEMO_EMAIL=&amp;quot;support@ceyo.si&amp;quot;;
 const REF_LINK=&amp;quot;https://ceyo.si/auth?mode=signup&amp;quot;; /* v16: live link comes from refLink() */
 const page=(title,body,headRight=&amp;quot;&amp;quot;)=&amp;gt;`&amp;lt;div style=&amp;quot;background:var(--sheet);min-height:100%;padding-bottom:36px&amp;quot;&amp;gt;
  &amp;lt;div class=&amp;quot;pageHead&amp;quot;&amp;gt;&amp;lt;button class=&amp;quot;circle&amp;quot; aria-label=&amp;quot;Back&amp;quot; onclick=&amp;quot;back()&amp;quot;&amp;gt;${ICON.back}&amp;lt;/button&amp;gt;&amp;lt;div class=&amp;quot;pageTitle&amp;quot;&amp;gt;${title}&amp;lt;/div&amp;gt;${headRight}&amp;lt;/div&amp;gt;${body}&amp;lt;/div&amp;gt;`;
@@ -2534,7 +2534,7 @@ function scrAccountSettings(){
  return page(&amp;quot;Account&amp;quot;,`
  &amp;lt;div style=&amp;quot;text-align:center;padding:18px 20px 4px&amp;quot;&amp;gt;
   &amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:84px;height:84px;font-size:26px;margin:0 auto&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;
-  &amp;lt;div style=&amp;quot;font-size:23px;font-weight:600;margin-top:14px&amp;quot;&amp;gt;Hamza Work&amp;lt;/div&amp;gt;
+  &amp;lt;div style=&amp;quot;font-size:23px;font-weight:600;margin-top:14px&amp;quot;&amp;gt;Hamza&amp;lt;/div&amp;gt;
   &amp;lt;div style=&amp;quot;color:var(--gray);font-size:15.5px;margin-top:3px&amp;quot;&amp;gt;${DEMO_EMAIL}&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;
  &amp;lt;div class=&amp;quot;secLabel&amp;quot;&amp;gt;Switch account&amp;lt;/div&amp;gt;
  &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
@@ -2910,7 +2910,7 @@ sheetAccount=function(){
  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Gift 2 weeks of Ceyo Plus&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;Earn 50% on friends who subscribe&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;&amp;lt;/div&amp;gt;
  &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
   &amp;lt;button class=&amp;quot;row&amp;quot; style=&amp;quot;min-height:71px&amp;quot; data-lp=&amp;quot;email&amp;quot; onclick=&amp;quot;${go(&amp;quot;accountSettings&amp;quot;)}&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:38px;height:38px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;
-  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza Work&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;${DEMO_EMAIL}&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
+  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;${DEMO_EMAIL}&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Usage&amp;quot;,(window.usagePct16?usagePct16():75)+&amp;quot;%&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;usage&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Upgrade to Plus&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;plans&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Manage subscription&amp;quot;,&amp;quot;&amp;quot;,go(&amp;quot;subscription&amp;quot;))}
@@ -3390,7 +3390,7 @@ openDrawer=function(currentId){
     :`&amp;lt;div class=&amp;quot;drawerLabel&amp;quot;&amp;gt;${drawerMode===&amp;quot;unreads&amp;quot;?&amp;quot;Unreads&amp;quot;:&amp;quot;Needs attention&amp;quot;}&amp;lt;/div&amp;gt;
       ${rows.length?rows.map(row).join(&amp;quot;&amp;quot;):`&amp;lt;div class=&amp;quot;drawerEmpty&amp;quot;&amp;gt;No bots ${drawerMode===&amp;quot;unreads&amp;quot;?&amp;quot;with unread messages&amp;quot;:&amp;quot;need attention&amp;quot;} right now.&amp;lt;/div&amp;gt;`}`}
   &amp;lt;div class=&amp;quot;drawerBot&amp;quot;&amp;gt;
-   &amp;lt;button style=&amp;quot;display:flex;align-items:center;gap:10px;flex:1;text-align:left&amp;quot; onclick=&amp;quot;closeDrawer();openSheet(&amp;#x27;account&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:27px;height:27px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:16.5px&amp;quot;&amp;gt;Hamza Work&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
+   &amp;lt;button style=&amp;quot;display:flex;align-items:center;gap:10px;flex:1;text-align:left&amp;quot; onclick=&amp;quot;closeDrawer();openSheet(&amp;#x27;account&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:27px;height:27px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:16.5px&amp;quot;&amp;gt;Hamza&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
    &amp;lt;button class=&amp;quot;appsPill&amp;quot; aria-label=&amp;quot;Connect apps, ${mine.length} connected&amp;quot; onclick=&amp;quot;closeDrawer();openConnect(false)&amp;quot;&amp;gt;${mine.slice(0,3).map(a=&amp;gt;`&amp;lt;span style=&amp;quot;display:inline-flex;transform:scale(.62);margin:-7px -5px&amp;quot;&amp;gt;${appIcon(a)}&amp;lt;/span&amp;gt;`).join(&amp;quot;&amp;quot;)}&amp;lt;span style=&amp;quot;font-size:17px;padding:0 2px&amp;quot;&amp;gt;+&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
   &amp;lt;/div&amp;gt;
  &amp;lt;/div&amp;gt;`;
@@ -3828,7 +3828,7 @@ openDrawer=function(currentId){
     :`&amp;lt;div class=&amp;quot;drawerLabel&amp;quot;&amp;gt;${drawerMode16===&amp;quot;unreads&amp;quot;?t(&amp;quot;unreads&amp;quot;):t(&amp;quot;attention&amp;quot;)}&amp;lt;/div&amp;gt;
       ${rows.length?rows.map(row).join(&amp;quot;&amp;quot;):`&amp;lt;div class=&amp;quot;drawerEmpty&amp;quot;&amp;gt;${isAr()?&amp;quot;مفيش بوتات&amp;quot;:&amp;quot;No bots&amp;quot;}&amp;lt;/div&amp;gt;`}`}
   &amp;lt;div class=&amp;quot;drawerBot&amp;quot;&amp;gt;
-   &amp;lt;button style=&amp;quot;display:flex;align-items:center;gap:10px;flex:1;text-align:left&amp;quot; onclick=&amp;quot;closeDrawer();openSheet(&amp;#x27;account&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:27px;height:27px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:16.5px&amp;quot;&amp;gt;Hamza Work&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
+   &amp;lt;button style=&amp;quot;display:flex;align-items:center;gap:10px;flex:1;text-align:left&amp;quot; onclick=&amp;quot;closeDrawer();openSheet(&amp;#x27;account&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:27px;height:27px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;&amp;lt;span style=&amp;quot;font-size:16.5px&amp;quot;&amp;gt;Hamza&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
    &amp;lt;button class=&amp;quot;appsPill&amp;quot; aria-label=&amp;quot;Connect apps, ${mine.length} connected&amp;quot; onclick=&amp;quot;closeDrawer();openConnect(false)&amp;quot;&amp;gt;${mine.slice(0,3).map(a=&amp;gt;`&amp;lt;span style=&amp;quot;display:inline-flex;transform:scale(.62);margin:-7px -5px&amp;quot;&amp;gt;${appIcon(a)}&amp;lt;/span&amp;gt;`).join(&amp;quot;&amp;quot;)}&amp;lt;span style=&amp;quot;font-size:17px;padding:0 2px&amp;quot;&amp;gt;+&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
   &amp;lt;/div&amp;gt;
  &amp;lt;/div&amp;gt;`;
@@ -4888,7 +4888,7 @@ let skillDetail18=null;
 function skillAddedLine18(c){
  const when=c.addedAt?new Date(c.addedAt).toLocaleDateString(&amp;quot;en-US&amp;quot;,{month:&amp;quot;short&amp;quot;,day:&amp;quot;numeric&amp;quot;})+&amp;quot;, &amp;quot;+
   new Date(c.addedAt).toLocaleTimeString(&amp;quot;en-US&amp;quot;,{hour:&amp;quot;numeric&amp;quot;,minute:&amp;quot;2-digit&amp;quot;}):&amp;quot;&amp;quot;;
- return &amp;quot;Added by &amp;quot;+(c.addedBy||&amp;quot;Hamza Work&amp;quot;)+(when?&amp;quot; · &amp;quot;+when:&amp;quot;&amp;quot;)}
+ return &amp;quot;Added by &amp;quot;+(c.addedBy||&amp;quot;Hamza&amp;quot;)+(when?&amp;quot; · &amp;quot;+when:&amp;quot;&amp;quot;)}
 window.openSkillDetail18=function(id,i){skillDetail18={botId:id,index:i};render()};
 window.closeSkillDetail18=function(){skillDetail18=null;render()};
 window.skillMenu18=function(e,id,i){
@@ -4927,7 +4927,7 @@ saveCustomSkill=function(id){
  const item={name:n.slice(0,80),when:&amp;quot;&amp;quot;,body:body.slice(0,4000),
   on:prev?prev.on!==false:true,
   desc:prev?(prev.desc||&amp;quot;&amp;quot;):&amp;quot;&amp;quot;,
-  addedBy:prev?(prev.addedBy||&amp;quot;Hamza Work&amp;quot;):&amp;quot;Hamza Work&amp;quot;,
+  addedBy:prev?(prev.addedBy||&amp;quot;Hamza&amp;quot;):&amp;quot;Hamza&amp;quot;,
   addedAt:prev?(prev.addedAt||Date.now()):Date.now()};
  if(prev)S.customSkills[id][skillEditor.index]=item;else S.customSkills[id].push(item);
  skillEditor=null;save();render();toast(prev?&amp;quot;Skill saved&amp;quot;:&amp;quot;Skill added&amp;quot;)};
@@ -5891,7 +5891,7 @@ sheetAccount = function(){
  return `&amp;lt;div class=&amp;quot;sheetHead&amp;quot;&amp;gt;&amp;lt;button class=&amp;quot;circle&amp;quot; aria-label=&amp;quot;Close&amp;quot; onclick=&amp;quot;closeSheet()&amp;quot;&amp;gt;${ICON.x}&amp;lt;/button&amp;gt;&amp;lt;/div&amp;gt;
  &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
   &amp;lt;button class=&amp;quot;row&amp;quot; data-lp=&amp;quot;email&amp;quot; onclick=&amp;quot;${go(&amp;quot;accountSettings&amp;quot;)}&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:36px;height:36px&amp;quot;&amp;gt;HW&amp;lt;/span&amp;gt;
-  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza Work&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;hamza@example.com&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
+  &amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Hamza&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;support@ceyo.si&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;${ICON.chev}&amp;lt;/button&amp;gt;
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Usage&amp;quot;,(window.usagePct16?usagePct16():75)+&amp;quot;%&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;usage&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Upgrade to Plus&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;closeSheet();nav(&amp;#x27;plans&amp;#x27;)&amp;quot;)}
   ${rowBtn(&amp;quot;&amp;quot;,&amp;quot;Manage subscription&amp;quot;,&amp;quot;&amp;quot;,go(&amp;quot;subscription&amp;quot;))}
@@ -6783,18 +6783,18 @@ window.computerAction26=function(kind){
 SCREENS.accountSettings=function(){
  return page26(&amp;quot;Account&amp;quot;,`
   &amp;lt;div style=&amp;quot;text-align:center;padding:18px 20px 8px&amp;quot;&amp;gt;&amp;lt;div class=&amp;quot;circle hw&amp;quot; style=&amp;quot;width:72px;height:72px;font-size:24px;margin:0 auto&amp;quot;&amp;gt;HW&amp;lt;/div&amp;gt;
-   &amp;lt;div style=&amp;quot;font-size:21px;font-weight:650;margin-top:12px&amp;quot;&amp;gt;Hamza Work&amp;lt;/div&amp;gt;
-   &amp;lt;div style=&amp;quot;color:var(--gray);margin-top:3px&amp;quot;&amp;gt;${esc(S.authEmail||&amp;quot;hamza@example.com&amp;quot;)}&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;
+   &amp;lt;div style=&amp;quot;font-size:21px;font-weight:650;margin-top:12px&amp;quot;&amp;gt;Hamza&amp;lt;/div&amp;gt;
+   &amp;lt;div style=&amp;quot;color:var(--gray);margin-top:3px&amp;quot;&amp;gt;${esc(S.authEmail||&amp;quot;support@ceyo.si&amp;quot;)}&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;
   &amp;lt;div class=&amp;quot;secLabel&amp;quot;&amp;gt;Account&amp;lt;/div&amp;gt;
   &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
-   &amp;lt;div class=&amp;quot;row&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Email&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;${esc(S.authEmail||&amp;quot;hamza@example.com&amp;quot;)}&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;&amp;lt;span class=&amp;quot;val&amp;quot;&amp;gt;Verified&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;
+   &amp;lt;div class=&amp;quot;row&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;Email&amp;lt;span class=&amp;quot;sub&amp;quot;&amp;gt;${esc(S.authEmail||&amp;quot;support@ceyo.si&amp;quot;)}&amp;lt;/span&amp;gt;&amp;lt;/span&amp;gt;&amp;lt;span class=&amp;quot;val&amp;quot;&amp;gt;Verified&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;
    ${rowNav(&amp;quot;Manage subscription&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;nav(&amp;#x27;subscription&amp;#x27;)&amp;quot;,&amp;quot;Plan, billing and renewal&amp;quot;)}
    ${rowNav(&amp;quot;Manage devices&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;nav(&amp;#x27;devices&amp;#x27;)&amp;quot;,&amp;quot;Phones and browsers signed in&amp;quot;)}
    ${rowNav(&amp;quot;Passkeys&amp;quot;,&amp;quot;&amp;quot;,&amp;quot;nav(&amp;#x27;passkeys&amp;#x27;)&amp;quot;,&amp;quot;Approve sensitive actions&amp;quot;)}
   &amp;lt;/div&amp;gt;
   &amp;lt;div class=&amp;quot;secLabel&amp;quot;&amp;gt;Switch account&amp;lt;/div&amp;gt;
   &amp;lt;div class=&amp;quot;card&amp;quot;&amp;gt;
-   &amp;lt;div class=&amp;quot;row&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;${esc(S.authEmail||&amp;quot;hamza@example.com&amp;quot;)}&amp;lt;/span&amp;gt;&amp;lt;span class=&amp;quot;val&amp;quot;&amp;gt;✓&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;
+   &amp;lt;div class=&amp;quot;row&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;grow&amp;quot;&amp;gt;${esc(S.authEmail||&amp;quot;support@ceyo.si&amp;quot;)}&amp;lt;/span&amp;gt;&amp;lt;span class=&amp;quot;val&amp;quot;&amp;gt;✓&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;
    &amp;lt;button class=&amp;quot;row&amp;quot; onclick=&amp;quot;nav(&amp;#x27;authEmail&amp;#x27;)&amp;quot;&amp;gt;&amp;lt;span class=&amp;quot;grow&amp;quot; style=&amp;quot;color:#1484ff&amp;quot;&amp;gt;+ Add account&amp;lt;/span&amp;gt;&amp;lt;/button&amp;gt;
   &amp;lt;/div&amp;gt;
   &amp;lt;div class=&amp;quot;card&amp;quot; style=&amp;quot;margin-top:16px&amp;quot;&amp;gt;
@@ -6928,10 +6928,10 @@ window.setVaultTab26=function(v){vaultTab26=v;render()};
 window.setVaultQuery26=function(el){vaultQuery26=el.value;render();const i=document.querySelector(&amp;quot;.v26Search input&amp;quot;);if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 function vaultItems26(){
  if(!S.vaultItems)S.vaultItems=[
-  {id:&amp;quot;v1&amp;quot;,type:&amp;quot;Logins&amp;quot;,title:&amp;quot;GitHub&amp;quot;,sub:&amp;quot;hamza@example.com&amp;quot;},
-  {id:&amp;quot;v2&amp;quot;,type:&amp;quot;Logins&amp;quot;,title:&amp;quot;example.com&amp;quot;,sub:&amp;quot;hamza@example.com&amp;quot;},
+  {id:&amp;quot;v1&amp;quot;,type:&amp;quot;Logins&amp;quot;,title:&amp;quot;GitHub&amp;quot;,sub:&amp;quot;support@ceyo.si&amp;quot;},
+  {id:&amp;quot;v2&amp;quot;,type:&amp;quot;Logins&amp;quot;,title:&amp;quot;example.com&amp;quot;,sub:&amp;quot;support@ceyo.si&amp;quot;},
   {id:&amp;quot;v3&amp;quot;,type:&amp;quot;Payments&amp;quot;,title:&amp;quot;Visa •• 4242&amp;quot;,sub:&amp;quot;Expires 12/28&amp;quot;},
-  {id:&amp;quot;v4&amp;quot;,type:&amp;quot;Contact info&amp;quot;,title:&amp;quot;Hamza Work&amp;quot;,sub:&amp;quot;hamza@example.com&amp;quot;}];
+  {id:&amp;quot;v4&amp;quot;,type:&amp;quot;Contact info&amp;quot;,title:&amp;quot;Hamza&amp;quot;,sub:&amp;quot;support@ceyo.si&amp;quot;}];
  return S.vaultItems;
 }
 SCREENS.vault=function(){
@@ -7624,148 +7624,118 @@ fix29();
 })();
 &amp;lt;/script&amp;gt;
 
-&amp;lt;style&amp;gt;
-/* signup -&amp;gt; real app bridge: connect card inside the real chat */
-.signupIntCard{background:var(--card,#fff);border:.5px solid var(--border,#ececec);border-radius:20px;padding:16px;margin:4px 0 12px;box-shadow:var(--shadow,0 4px 24px rgba(0,0,0,.06))}
-.signupIntCard h2{font-size:15.5px;font-weight:650;margin:0}
-.signupIntCard p{font-size:13.5px;color:var(--gray,#8e8e93);line-height:1.45;margin:5px 0 0}
-.signupIntRows{margin-top:10px;max-height:228px;overflow-y:auto;scrollbar-width:none}
-.signupIntRows::-webkit-scrollbar{display:none}
-.signupIntRow{display:flex;align-items:center;gap:11px;padding:8px 0}
-.signupIntRow+.signupIntRow{border-top:1px solid var(--border,#f3f3f3)}
-.signupIntRow .tile{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none;background:#fff}
-.signupIntRow .tile img{width:34px;height:34px;object-fit:contain;display:block}
-.signupIntRow b{flex:1;font-size:14.5px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.signupIntBtn{height:32px;padding:0 14px;border-radius:16px;background:var(--chip,#f1f1f0);color:var(--text,#111);font-size:13px;font-weight:600;flex:none;border:0;cursor:pointer}
-.signupIntBtn.done{background:#e7f7ee;color:#12805c}
-.signupIntAll{width:100%;height:46px;border-radius:23px;background:#111;color:#fff;font-size:15px;font-weight:600;margin-top:14px;border:0;cursor:pointer}
-.signupIntAll:disabled{background:#e7f7ee;color:#12805c;cursor:default}
-&amp;lt;/style&amp;gt;
+&amp;lt;style id=&amp;quot;ceyo-grok-literal-v30&amp;quot;&amp;gt;
+/* ===== v30: Pixlpin Grok Bot inventory + measured live Grok Bot =====
+   Final layer only. Ceyo identity/data/protected pieces stay Ceyo. */
+:root{
+  --bg:#fcfcfc; --card:#fff; --chip:#ebebed; --gray:#8a8a8e; --light:#c2c2c7;
+  --blue:#1783f9; --mag:#c22476; --pink:#ff309b; --border:#ececec;
+}
+html:not(.dark) body,html:not(.dark) #phone{background:#fcfcfc!important}
+html.dark body,html.dark #phone{background:#000!important}
 
-&amp;lt;script&amp;gt;
-/* ===== signup bridge: enter the real app on the new bot&amp;#x27;s chat =====
-   Stack becomes [home, chat], so Back from chat lands on the app home,
-   never on onboarding/signup again. Preview only. */
+/* Drawer: 78% / #f5f5f5 / 28px avatars / 46px selected row / #e1e1e3. */
+.drawer{width:78%!important;max-width:340px!important;background:#f5f5f5!important;
+  padding-left:12px!important;padding-right:12px!important}
+html.dark .drawer{background:#0b0b0c!important}
+.drawerScrim{background:rgba(0,0,0,.08)!important}
+.drawerRow{min-height:46px!important;padding:8px 10px!important;border-radius:13px!important;
+  gap:12px!important;font-size:17px!important}
+.drawerRow.sel{background:#e1e1e3!important}
+html.dark .drawerRow.sel{background:#242426!important}
+.drawerRow .homeAvatar,.drawerRow .avatar,.drawerRow img{width:28px!important;height:28px!important;flex:none!important}
+.drawer .hw{width:28px!important;height:28px!important;font-size:11px!important}
+.drawer .appsPill,.drawer .connectPill{height:40px!important;background:#fff!important;
+  box-shadow:0 4px 20px rgba(0,0,0,.08)!important}
+
+/* Cards/settings: measured 14px radius, 17px side margin, 51px rows. */
+.card{border-radius:14px!important;margin-left:17px!important;margin-right:17px!important}
+.row{min-height:51px!important}
+.accountSheet&amp;gt;.card:nth-child(2) .row{min-height:71px!important}
+.accountSheet .row{min-height:51px!important}
+.toggle{width:46px!important;height:26px!important}
+.toggle:after{width:15px!important;height:15px!important;left:5px!important;top:5.5px!important;background:#d5d5d8!important}
+.toggle.on:after{width:22px!important;height:22px!important;left:21px!important;top:2px!important;background:#fff!important}
+.toggle.gray.on{background:#87878b!important}
+
+/* Chat: floating 40px pills, 10px gap, Invite 14px padding, 19px bubbles. */
+.chatHead{gap:10px!important;left:18px!important;right:18px!important}
+.chatHead .circle,.chatHead .pillHead,.invitePill{height:40px!important}
+.invitePill{padding:0 14px!important}
+.msg,.bubble,.msgBubble{font-size:16px!important;line-height:1.42!important}
+.msg.bot,.bubble.bot,.msgBubble.bot{background:#f2f2f1!important;border-radius:19px!important;max-width:81.5%!important}
+html.dark .msg.bot,html.dark .bubble.bot,html.dark .msgBubble.bot{background:#1c1c1e!important;color:#fff!important}
+.chatDate{font-size:13.5px!important;color:#aaa!important}
+.composerWrap{left:14px!important;right:14px!important}
+.composer{min-height:42px!important;border-radius:999px!important}
+.composer .circle,.composer button{flex:none!important}
+
+/* Bot profile / skills measured sizes. */
+.profileName{font-size:26px!important;font-weight:600!important}
+.editPill{width:50px!important;height:37px!important;background:#e7e7e9!important}
+.skillsEmpty .bk{width:60px!important;height:60px!important;border-radius:16px!important;background:#e7e7e9!important}
+.skillsEmpty h3{font-size:22px!important}
+.addSkillPill{height:42px!important;padding:0 22px!important}
+
+/* Connect apps: 32px chips, 33px Connect, compact real-icon rows. */
+.chip,.filterChip{height:32px!important}
+.connectBtn,.cxConnect,.appConnect{height:33px!important;min-width:75px!important}
+.cxIntRow,.appRow{min-height:58px!important}
+
+/* Appearance: phone/bubble previews instead of symbol-only choices. */
+.appearanceChoice,.themeChoice{border-radius:14px!important}
+.appearanceChoice.sel,.themeChoice.sel{background:#ebebed!important}
+html.dark .appearanceChoice.sel,html.dark .themeChoice.sel{background:#242426!important}
+
+/* No developer/preview labels in the user-facing design. */
+.previewTag{display:none!important}
+
+/* Keep every control inside the phone and stable. */
+#phone{overflow:hidden!important}
+button{transform-origin:center}
+button:active{transition:transform .16s cubic-bezier(.32,.72,0,1)}
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+&amp;lt;/style&amp;gt;
+&amp;lt;script id=&amp;quot;ceyo-grok-literal-v30-js&amp;quot;&amp;gt;
 (function(){
 &amp;quot;use strict&amp;quot;;
-var enteredFromSignup=false;
-var shapeMap={blob:&amp;quot;puff&amp;quot;,circle:&amp;quot;circle&amp;quot;,drop:&amp;quot;drop&amp;quot;,oval:&amp;quot;pill&amp;quot;,squircle:&amp;quot;square&amp;quot;,egg:&amp;quot;pebble&amp;quot;};
-/* The created bot keeps the shape/color picked in signup, even as primary. */
-try{
-  var _homeAvatar=homeAvatar;
-  homeAvatar=function(b,size,eyeFill){
-    if(b&amp;amp;&amp;amp;b.id===&amp;quot;firstbot&amp;quot;)return blob(b.shape,b.color,size,&amp;quot;noBob noBlink&amp;quot;,false,{eyeColor:eyeFill||&amp;quot;var(--bg)&amp;quot;});
-    return _homeAvatar(b,size,eyeFill);
-  };
-}catch(e){}
-function appNames(list){
-  var n=list.map(function(a){return a.name});
-  if(n.length&amp;lt;=2)return n.join(&amp;quot; and &amp;quot;);
-  return n.slice(0,2).join(&amp;quot;, &amp;quot;)+&amp;quot; and &amp;quot;+(n.length-2)+&amp;quot; more&amp;quot;;
-}
-function ensureCard(){
-  try{
-    if(!enteredFromSignup||cur().screen!==&amp;quot;chat&amp;quot;||cur().params.id!==&amp;quot;firstbot&amp;quot;)return;
-    var sc=document.querySelector(&amp;quot;#chatScroll&amp;quot;);
-    if(!sc||sc.querySelector(&amp;quot;.signupIntCard&amp;quot;))return;
-    var apps=S.signupApps||[];
-    if(!apps.length)return;
-    var connected=S.signupConnected||[];
-    var card=document.createElement(&amp;quot;div&amp;quot;);
-    card.className=&amp;quot;signupIntCard&amp;quot;;
-    card.innerHTML=&amp;quot;&amp;lt;h2&amp;gt;Connect your apps&amp;lt;/h2&amp;gt;&amp;lt;p&amp;gt;Link the apps you picked and I can work inside them for you.&amp;lt;/p&amp;gt;&amp;quot;
-      +&amp;#x27;&amp;lt;div class=&amp;quot;signupIntRows&amp;quot;&amp;gt;&amp;#x27;+apps.map(function(a,i){
-        var done=connected.indexOf(i)&amp;gt;-1;
-        var tile=a.icon?&amp;#x27;&amp;lt;span class=&amp;quot;tile&amp;quot;&amp;gt;&amp;lt;img src=&amp;quot;&amp;#x27;+a.icon+&amp;#x27;&amp;quot; alt=&amp;quot;&amp;quot;&amp;gt;&amp;lt;/span&amp;gt;&amp;#x27;
-          :&amp;#x27;&amp;lt;span class=&amp;quot;tile&amp;quot; style=&amp;quot;background:&amp;#x27;+esc(a.color||&amp;quot;#111&amp;quot;)+&amp;#x27;&amp;quot;&amp;gt;&amp;#x27;+esc(a.letters||&amp;quot;&amp;quot;)+&amp;quot;&amp;lt;/span&amp;gt;&amp;quot;;
-        return &amp;#x27;&amp;lt;div class=&amp;quot;signupIntRow&amp;quot;&amp;gt;&amp;#x27;+tile+&amp;quot;&amp;lt;b&amp;gt;&amp;quot;+esc(a.name)+&amp;quot;&amp;lt;/b&amp;gt;&amp;quot;
-          +&amp;#x27;&amp;lt;button class=&amp;quot;signupIntBtn&amp;#x27;+(done?&amp;quot; done&amp;quot;:&amp;quot;&amp;quot;)+&amp;#x27;&amp;quot; data-i=&amp;quot;&amp;#x27;+i+&amp;#x27;&amp;quot;&amp;#x27;+(done?&amp;quot; disabled&amp;quot;:&amp;quot;&amp;quot;)
-          +&amp;#x27; onclick=&amp;quot;__signupConnect(&amp;#x27;+i+&amp;#x27;,this)&amp;quot;&amp;gt;&amp;#x27;+(done?&amp;quot;Connected \u2713&amp;quot;:&amp;quot;Connect&amp;quot;)+&amp;quot;&amp;lt;/button&amp;gt;&amp;lt;/div&amp;gt;&amp;quot;;
-      }).join(&amp;quot;&amp;quot;)+&amp;quot;&amp;lt;/div&amp;gt;&amp;quot;
-      +&amp;#x27;&amp;lt;button class=&amp;quot;signupIntAll&amp;quot; onclick=&amp;quot;__signupConnectAll(this)&amp;quot;&amp;gt;&amp;lt;/button&amp;gt;&amp;#x27;;
-    var slot=sc.querySelector(&amp;quot;#typingSlot&amp;quot;);
-    if(slot)sc.insertBefore(card,slot);else sc.appendChild(card);
-    syncAll(card);
-  }catch(e){}
-}
-function syncAll(card){
-  var apps=S.signupApps||[],connected=S.signupConnected||[];
-  var btn=card.querySelector(&amp;quot;.signupIntAll&amp;quot;);if(!btn)return;
-  var left=apps.filter(function(_,i){return connected.indexOf(i)===-1});
-  if(!left.length){btn.textContent=&amp;quot;All apps connected \u2713&amp;quot;;btn.disabled=true;}
-  else{btn.disabled=false;btn.textContent=&amp;quot;Connect &amp;quot;+(left.length===apps.length
-    ?(apps.length===1?apps[0].name:apps.length+&amp;quot; apps&amp;quot;):left.length+&amp;quot; remaining&amp;quot;);}
-}
-function maybeAnnounce(){
-  var apps=S.signupApps||[],connected=S.signupConnected||[];
-  if(apps.length&amp;amp;&amp;amp;connected.length&amp;gt;=apps.length&amp;amp;&amp;amp;!S.signupAnnounced){
-    S.signupAnnounced=true;
-    S.threads.firstbot.push({id:&amp;quot;signup-done-&amp;quot;+Date.now(),from:&amp;quot;bot&amp;quot;,
-      text:&amp;quot;All connected. Give me a task and I will take it from there.&amp;quot;,ts:Date.now()});
-    var b=bot(&amp;quot;firstbot&amp;quot;);b.preview=&amp;quot;All connected. Give me a task and I will take it from there.&amp;quot;;b.time=&amp;quot;now&amp;quot;;
-    save();render();
+function clean(){
+  document.title=&amp;quot;Ceyo&amp;quot;;
+  document.querySelectorAll(&amp;quot;.previewTag&amp;quot;).forEach(function(el){el.remove()});
+  document.querySelectorAll(&amp;quot;.chatDate&amp;quot;).forEach(function(el){
+    if(el.textContent.trim()===&amp;quot;Today&amp;quot;){
+      el.textContent=&amp;quot;Today &amp;quot;+new Date().toLocaleTimeString([],{hour:&amp;quot;numeric&amp;quot;,minute:&amp;quot;2-digit&amp;quot;});
+    }
+  });
+  /* Grok settings rows are text-only except Gift/HW/Delete/Upgrade.
+     v29 already handles this; keep the final state stable after renders. */
+  document.querySelectorAll(&amp;quot;.accountSheet .rowIcon&amp;quot;).forEach(function(ic){
+    var row=ic.closest(&amp;quot;.row&amp;quot;),label=row?row.textContent.trim():&amp;quot;&amp;quot;;
+    if(!/Gift 2 weeks|Delete account|Upgrade/.test(label))ic.classList.add(&amp;quot;v29hide&amp;quot;);
+  });
+  /* Zero fake identity/usage in preview; live bridge supplies real values. */
+  document.querySelectorAll(&amp;quot;.hw&amp;quot;).forEach(function(el){
+    if(el.textContent.trim()===&amp;quot;HW&amp;quot;)el.textContent=&amp;quot;H&amp;quot;;
+  });
+  var pct=(typeof S!==&amp;quot;undefined&amp;quot;&amp;amp;&amp;amp;typeof S.usagePct===&amp;quot;number&amp;quot;)?S.usagePct:null;
+  if(pct===null){
+    document.querySelectorAll(&amp;quot;.usagePinned&amp;quot;).forEach(function(el){el.style.display=&amp;quot;none&amp;quot;});
+    document.querySelectorAll(&amp;quot;.row&amp;quot;).forEach(function(row){
+      if(row.textContent.trim().startsWith(&amp;quot;Usage&amp;quot;)){
+        var v=row.querySelector(&amp;quot;.val&amp;quot;); if(v)v.textContent=&amp;quot;—&amp;quot;;
+      }
+    });
   }
 }
-window.__signupConnect=function(i,btn){
-  S.signupConnected=S.signupConnected||[];
-  if(S.signupConnected.indexOf(i)&amp;gt;-1)return Promise.resolve();
-  if(btn){btn.textContent=&amp;quot;Connecting\u2026&amp;quot;;btn.disabled=true;}
-  return new Promise(function(res){setTimeout(function(){
-    if(S.signupConnected.indexOf(i)===-1)S.signupConnected.push(i);
-    save();
-    if(btn){btn.textContent=&amp;quot;Connected \u2713&amp;quot;;btn.classList.add(&amp;quot;done&amp;quot;);}
-    var card=btn&amp;amp;&amp;amp;btn.closest(&amp;quot;.signupIntCard&amp;quot;);if(card)syncAll(card);
-    maybeAnnounce();res();
-  },450);});
-};
-window.__signupConnectAll=function(btn){
-  var apps=S.signupApps||[];
-  if(btn){btn.disabled=true;btn.textContent=&amp;quot;Connecting\u2026&amp;quot;;}
-  var card=btn&amp;amp;&amp;amp;btn.closest(&amp;quot;.signupIntCard&amp;quot;);
-  Promise.all(apps.map(function(_,i){
-    return window.__signupConnect(i,card?card.querySelector(&amp;#x27;.signupIntBtn[data-i=&amp;quot;&amp;#x27;+i+&amp;#x27;&amp;quot;]&amp;#x27;):null);
-  })).then(function(){if(card)syncAll(card);maybeAnnounce();});
-};
-var cardTimer=null;
-new MutationObserver(function(){
-  clearTimeout(cardTimer);cardTimer=setTimeout(ensureCard,40);
-}).observe(document.querySelector(&amp;quot;#phone&amp;quot;),{childList:true,subtree:true});
-/* Device/browser back at app home stays home; it must not fall through
-   to the onboarding/signup frames underneath. */
-addEventListener(&amp;quot;popstate&amp;quot;,function(){
-  if(enteredFromSignup&amp;amp;&amp;amp;stack.length===1){
-    try{history.pushState({i:1},&amp;quot;&amp;quot;);}catch(e){}
-  }
-});
-addEventListener(&amp;quot;message&amp;quot;,function(e){
-  var d=e.data;
-  if(!d||d.type!==&amp;quot;ceyo-enter-app&amp;quot;)return;
-  enteredFromSignup=true;
-  var name=(d.botName||&amp;quot;Ceyo&amp;quot;).trim()||&amp;quot;Ceyo&amp;quot;;
-  var apps=Array.isArray(d.apps)?d.apps:[];
-  var b=S.bots.find(function(x){return x.id===&amp;quot;firstbot&amp;quot;});
-  if(!b){b={id:&amp;quot;firstbot&amp;quot;};S.bots.unshift(b);}
-  S.bots.forEach(function(x){x.primary=(x===b);});
-  var prompt=apps.length
-    ?&amp;quot;Want me to connect to &amp;quot;+appNames(apps)+&amp;quot; so I can start helping right away?&amp;quot;
-    :&amp;quot;What&amp;#x27;s the main thing you want me on, day to day? Work, life admin, research, something else?&amp;quot;;
-  Object.assign(b,{name:name,shape:shapeMap[d.botShape]||&amp;quot;puff&amp;quot;,
-    color:d.botColor||&amp;quot;#15100e&amp;quot;,primary:true,time:&amp;quot;now&amp;quot;,preview:prompt,
-    unread:0,state:&amp;quot;idle&amp;quot;,createdAt:Date.now()});
-  S.threads.firstbot=[
-    {id:&amp;quot;signup-welcome&amp;quot;,from:&amp;quot;bot&amp;quot;,text:&amp;quot;Hey Hamza. I&amp;#x27;m &amp;quot;+name+&amp;quot; \u2014 fresh start, I&amp;#x27;m here.&amp;quot;,ts:Date.now()},
-    {id:&amp;quot;signup-connect&amp;quot;,from:&amp;quot;bot&amp;quot;,text:prompt,ts:Date.now()}
-  ];
-  S.signupApps=apps;S.signupConnected=[];S.signupAnnounced=false;
-  if(S.drafts)delete S.drafts.firstbot;
-  /* Real app navigation: home underneath, real chat on top. */
-  stack=[{screen:&amp;quot;home&amp;quot;,params:{}},{screen:&amp;quot;chat&amp;quot;,params:{id:&amp;quot;firstbot&amp;quot;}}];
-  try{history.pushState({i:2},&amp;quot;&amp;quot;);}catch(err){}
-  save();render(&amp;quot;enter&amp;quot;);ensureCard();
-});
-try{parent.postMessage({type:&amp;quot;ceyo-app-ready&amp;quot;},&amp;quot;*&amp;quot;);}catch(e){}
+var t=null;
+new MutationObserver(function(){clearTimeout(t);t=setTimeout(clean,30)})
+  .observe(document.documentElement,{childList:true,subtree:true});
+clean();
 })();
 &amp;lt;/script&amp;gt;
+
 &amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;
 &quot;&gt;&lt;/iframe&gt;
 &lt;script&gt;
