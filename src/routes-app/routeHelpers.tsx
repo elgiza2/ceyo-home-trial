@@ -7,6 +7,7 @@ import { pathForZone } from "@/lib/zoneRouting";
 import { prefetchNextHop } from "@/lib/nextHop";
 import { prefetchRoute } from "@/lib/routePrefetch";
 import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore";
+import { bootColors, bootStyle } from "@/lib/bootTheme";
 
 /**
  * B5: a branded skeleton for cold loads. In-app navigation keeps the previous
@@ -14,8 +15,10 @@ import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore
  * nothing else on screen (reload / first open) — previously a black screen
  * for up to 30s while a route chunk loaded.
  */
+// Themed boot surface: a hardcoded light background flashed white on
+// direct entry to lazy pages (e.g. /settings/plans) in Dark.
 export const LazyFallback = () => (
-  <div role="status" aria-label="Loading" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>
+  <div role="status" aria-label="Loading" style={bootStyle()}>Ceyo</div>
 );
 
 // Route rendering with a deferred location. While the next route's lazy chunk
@@ -215,7 +218,7 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
   if (!state.resolved && cachedOwner()) return <>{children}</>;
   if (!state.resolved) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6" style={{ background: "#fcfcfc", color: "#111" }}>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6" style={bootColors()}>
         <div aria-label="Loading your session" role="status" style={{ fontFamily: "system-ui, sans-serif", fontSize: 28, fontWeight: 700 }}>Ceyo</div>
         <div className="w-full max-w-sm">
           {slowAuth && (

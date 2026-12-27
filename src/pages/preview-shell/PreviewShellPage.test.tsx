@@ -537,7 +537,7 @@ describe("composer/plus menu/create bot dec27", () => {
 describe("single displayed code superset3 dec27", () => {
   it("one build marker in bridge and parent, menu visible anchored to body", async () => {
     const b = previewBridge("home");
-    expect(b).toContain("ceyo-2026-12-27-superset4-single-code");
+    expect(b).toContain("ceyo-2026-12-27-superset5-single-code");
     expect(b).toContain("window.__CEYO_BUILD__=CEYO_BUILD");
     expect(b).toContain("m.parentNode!==app.document.body");
     expect(b).toContain("transform:none!important;opacity:1!important;visibility:visible!important");
@@ -588,5 +588,23 @@ describe("superset4 dec27", () => {
     expect(b).toContain("__attachByBot"); expect(b).toContain("10 MB per file");
     expect(b).toContain("__menuAnchor"); expect(b).toContain("__intPerm");
     expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+  });
+});
+
+describe("superset5 dec27", () => {
+  it("create: busy until confirm, stack replace, programmatic fill sync, parent dedupe", async () => {
+    const b = previewBridge("home");
+    expect(b).toContain("__submitDone");
+    expect(b).toContain("botSubmitFailed");
+    expect(b).toContain("app.nav('chat',{id:m.data.botId},true)");
+    expect(b).not.toContain("setTimeout(function(){app.__submitBusy=0},4000)");
+    expect(() => new Function(b.replace(/^<script>/, "").replace(/<\/script>$/, ""))).not.toThrow();
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src/pages/preview-shell/PreviewShellPage.tsx"), "utf8");
+    expect(src).toContain("createBotInFlightRef");
+    const rh = readFileSync(join(process.cwd(), "src/routes-app/routeHelpers.tsx"), "utf8");
+    expect(rh).toContain("bootStyle()");
+    expect(rh.slice(rh.indexOf("LazyFallback"), rh.indexOf("DeferredRoutes"))).not.toContain("#fcfcfc");
   });
 });
