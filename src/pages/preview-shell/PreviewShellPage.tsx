@@ -105,7 +105,7 @@ export function isValidBotName(name: unknown): boolean {
 }
 export function displayBotName(name: unknown): string {
   const words = botNameWords(name);
-  return words.length > BOT_NAME_MAX_WORDS ? `${words.slice(0, BOT_NAME_MAX_WORDS).join(" ")}…` : words.join(" ");
+  const out = words.length > BOT_NAME_MAX_WORDS ? `${words.slice(0, BOT_NAME_MAX_WORDS).join(" ")}…` : words.join(" "); return out.length > 40 ? out.slice(0, 39) + "…" : out;
 }
 export const BOT_NAME_TOO_LONG = "Bot name must be 3 words or fewer";
 export const GROUP_NAME_TOO_LONG = "Group name must be 3 words or fewer";
@@ -118,6 +118,11 @@ const relTime = (iso?: string) => {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
+export function stripMarkdown(t: string): string {
+  return String(t || "").replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^[#>*\-+\s]+/gm, "")
+    .replace(/[*_`~]{1,3}([^*_`~]+)[*_`~]{1,3}/g, "$1").replace(/\s+/g, " ").trim();
+}
 /** Bridge appended after Hamza's file (the file itself is not edited).
  *  It reaches into the file's own nested app frame, opens it directly,
  *  replaces its mock state with real data sent by the parent, and turns
@@ -319,6 +324,26 @@ function fixDom(){try{if(!app||!app.document)return;var doc=app.document;
     +'.allowBtn,.compRetry,.ngDone,.paywall-yearly,.tool,.shapeBtn,.darkCircle{min-height:44px;min-width:44px}'
     +'button[aria-label]:empty:not(.toggle){min-width:44px;min-height:44px}';
     doc.head.appendChild(__sw)}}catch(e){}
+
+  try{ // audit: markdown previews, aria labels, duplicate/misleading rows
+    doc.querySelectorAll('.botRow .sub,.searchRow .sub,.searchRow .preview').forEach(function(el){
+      var t=el.textContent||'';var n=t.replace(/[#>*~]/g,'').replace(/\*\*/g,'').trim();
+      if(n!==t.trim())el.textContent=n; el.setAttribute('dir','auto')});
+    doc.querySelectorAll('.msg,.bubble').forEach(function(el){el.setAttribute('dir','auto')});doc.querySelectorAll('.toggle').forEach(function(t){t.setAttribute('role','switch');t.setAttribute('aria-checked',String(t.classList.contains('on')))});
+    var labels={'+':'New','…':'More','...':'More','★':'Subscriptions'};
+    doc.querySelectorAll('button').forEach(function(b){var t=(b.textContent||'').trim();
+      if(!b.getAttribute('aria-label')&&labels[t])b.setAttribute('aria-label',labels[t]);
+      if(t==='Balance')b.querySelector('.grow')&&(b.querySelector('.grow').childNodes[0].textContent='Usage');
+    });
+    doc.querySelectorAll('.row').forEach(function(row){var g=row.querySelector('.grow');var lab=g?((g.childNodes[0]&&g.childNodes[0].textContent)||'').trim():'';
+      if(lab==='Today'&&row.closest('.library,.libList'))g.childNodes[0].textContent='Recent';
+    });
+    doc.querySelectorAll('.secLabel').forEach(function(el){if(el.textContent.trim()==='Today')el.textContent='Recent'});
+    // yearly toggle must match S.period
+    try{var yr=ev('S.period')==='yearly';doc.querySelectorAll('.paywall-yearly .toggle,.yearlyToggle,.toggle.yearly').forEach(function(t){t.classList.toggle('on',yr);t.setAttribute('aria-checked',String(yr))})}catch(e){}
+    // add-rule: honest placeholder, disabled until typed (dialog-local)
+    doc.querySelectorAll('input[placeholder="Send email"]').forEach(function(inp){inp.placeholder='e.g. Send email';var btn=inp.closest('.dialog,.sheet')&&inp.closest('.dialog,.sheet').querySelector('.cont,.blackBtn');if(btn&&!inp.value){btn.disabled=true;inp.addEventListener('input',function(){btn.disabled=!inp.value.trim()})}});
+  }catch(e){}
   if(app.__toolPermUnavailable)doc.querySelectorAll('.val').forEach(function(el){
     if(el.textContent.trim()==='Always allow')el.textContent='—'});
 }catch(e){}}
@@ -360,7 +385,7 @@ function wire(){
   // loop) and ceyoPreviewV20 itself (drafts/work lost). Reset only the
   // server-owned/mock fields below; local work and device prefs in S
   // (drafts, threads, pins, theme, lang) persist, owner-checked in applyData.
-  ev('S.bots=[];S.routines=[];S.earn={earned:0,signups:0,paid:0};S.plan="free";S.subPlan="Free";S.usage={plan:"free",pct:0};S.devices=[];S.vaultItems=[];S.passkeys=[];S.phoneLinked=false;S.botEmail="";S.connected={};S.library={};S.memories=[];S.customSkills={};S.giftCards=[];S.connectCount=0;S.secretSaved=false;S.choice=null;S.appAccounts={};S.authEmail="";S.invitesLeft=0;S.usagePct=0;S.refCode=null;S.toolPerm={};S.androidPerms={};S.appSetup={};S.extraAccounts=[];S.importedMemory=0;S.importDraft="";S.payoutDest="";S.payoutMethod="";S.period="monthly";S.dataSharing=null;S.permissionRules=null;S.skillsByBot={};S.signupApps=[];S.signupConnected=[];S.signupAnnounced=false;S.voiceActive=null;S.texting={linked:false,phone:"",email:""};S.autoReview="on";S.permRules={alwaysAsk:[],allow:[]};S.autoTopup=false;S.computerResetAt="";render()');
+  ev('S.threads={};S.bots=[];S.routines=[];S.earn={earned:0,signups:0,paid:0};S.plan="free";S.subPlan="Free";S.usage={plan:"free",pct:0};S.devices=[];S.vaultItems=[];S.passkeys=[];S.phoneLinked=false;S.botEmail="";S.connected={};S.library={};S.memories=[];S.customSkills={};S.giftCards=[];S.connectCount=0;S.secretSaved=false;S.choice=null;S.appAccounts={};S.authEmail="";S.invitesLeft=0;S.usagePct=0;S.refCode=null;S.toolPerm={};S.androidPerms={};S.appSetup={};S.extraAccounts=[];S.importedMemory=0;S.importDraft="";S.payoutDest="";S.payoutMethod="";S.period="monthly";S.dataSharing=null;S.permissionRules=null;S.skillsByBot={};S.signupApps=[];S.signupConnected=[];S.signupAnnounced=false;S.voiceActive=null;S.texting={linked:false,phone:"",email:""};S.autoReview="on";S.permRules={alwaysAsk:[],allow:[]};S.autoTopup=false;S.computerResetAt="";render()');
   // Reveal is owned by the parent and waits for real data (dataApplied).
   // thread(): the file's version seeds a fake greeting/conversation for
   // any bot without a loaded thread and its wrapper invents timestamps
@@ -493,7 +518,7 @@ function wire(){
   +'.msg :is(p,span,li,div),.bubble :is(p,span,li,div),.msgBubble :is(p,span,li,div){font-size:14px!important;line-height:1.35!important}'
   +'.msg p,.bubble p,.msgBubble p{margin:0!important}'
   +'.bubbleTag{font-size:12.5px!important;padding:4px 9px!important}'
-  +'.bubble.typing{padding:9px 11px!important}'
+  +'.bubble.typing,.msg.typing{padding:9px 11px!important}.msg img,.msg video,.bubble img{max-width:100%!important;max-height:240px;object-fit:cover;border-radius:12px}'
   // Our live animated Bots only: the blob bob + eye blink always run
   // (overriding the file's noBob/noBlink), plain icons never animate,
   // and no static img avatar shows for a Bot (fixDom swaps in the blob).
@@ -515,6 +540,38 @@ function wire(){
   +'.chatScroll{padding-left:16px!important;padding-right:16px!important}'
   +'.chatCard{margin-bottom:14px!important;padding:12px 14px!important}'
   +'.caption{margin-top:18px!important}'
+  
+  // --- cloud-phone audit Dec 27: every item ---
+  +'.screen input,.screen textarea,.screen select,.sheet input,.sheet textarea,.dialog input,.dialog textarea{background:var(--card,#fff)!important;color:var(--ink,#111)!important;border:1.5px solid rgba(0,0,0,.28)!important;border-radius:12px!important;padding:12px 14px!important;opacity:1!important}'
+  +'.screen label,.sheet label,.fieldLabel,.formLabel{color:var(--ink,#111)!important;opacity:.85;font-weight:600}'
+  +'.shapeBtn,.colorBtn{border:2px solid rgba(0,0,0,.18)!important;min-width:48px;min-height:48px}'
+  +'.shapeBtn.sel,.colorBtn.sel,.shapeBtn[aria-checked="true"],.colorBtn[aria-checked="true"]{outline:3px solid #111!important;outline-offset:2px}'
+  +'.chips,.chipRow,.filterRow,.catRow,.tabsRow{overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px!important}'
+  +'.chips::-webkit-scrollbar,.chipRow::-webkit-scrollbar{display:none}'
+  +'.botRow .sub,.searchRow .sub,.drawerRow .sub{unicode-bidi:plaintext;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'
+  +'.msg,.bubble{unicode-bidi:plaintext}'
+  +'.msg.bot,.bubble.bot{text-align:start}'
+  +'[dir="rtl"] .pageHead .circle,[dir="rtl"] .chatHead .circle{transform:scaleX(-1)}'
+  +'.toggle{background:#c9c9ce!important;border:1px solid rgba(0,0,0,.25)!important}'
+  +'.toggle::after{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.35)}'
+  +'.toggle.on{background:#111!important}'
+  +'.radio,.radioCircle{border:2px solid rgba(0,0,0,.45)!important;background:transparent!important}'
+  +'.radio.sel,.radio[aria-checked="true"]{background:#111!important;box-shadow:inset 0 0 0 3px #fff}'
+  +'.themeTile.sel,.themeCard.sel,[aria-checked="true"].themeTile{outline:3px solid currentColor!important;outline-offset:2px}'
+  +'.chatHead{background:color-mix(in srgb,var(--sheet,#fff) 88%,transparent)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:999px}'
+  +'.composer{align-items:center!important}'
+  +'.composer textarea,.composer input{display:flex;align-items:center;padding-top:12px!important;padding-bottom:12px!important}'
+  +'.secLabel,.caption,.dateLabel,.footnote,.subText{color:rgba(0,0,0,.68)!important;opacity:1!important}'
+  +'.searchRow .grow,.botRow .grow{min-width:0!important}'
+  +'.searchRow .sub,.searchRow .preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'.connectRow .grow,.appRow .grow{min-width:0!important}'
+  +'.connectBtn{flex:none!important;white-space:nowrap}'
+  +'.sheet{max-height:calc(100dvh - var(--ceyo-kb,0px))!important}'
+  +'textarea{resize:none!important}'
+  +'input::placeholder,textarea::placeholder{text-overflow:ellipsis;color:rgba(0,0,0,.55)!important;opacity:1}'
+  +'.chatScroll:empty::after{content:"No messages yet — say hello";display:block;text-align:center;color:rgba(0,0,0,.55);padding:48px 20px;font-size:14px}'
+  +'.paywall-foot,.paywallFooter{padding-bottom:calc(24px + var(--ceyo-bottom))!important}'
+  +'.screen{min-height:100%}'
   +'@media (prefers-reduced-motion:reduce){.blob,.homeAvatar,.blob .eyesSvg{animation:none!important}}';
   app.document.head.appendChild(st);applyInsets();
   // Outer docs (this bridge doc + signup doc): same 100vh fallback so
@@ -618,7 +675,10 @@ function wire(){
     // Settings is a real stack screen (below), so a sub opened from it
     // already has settings under it: back pops to settings, then home.
     // No return flag / sheet reopening is needed or wanted.
+    try{var __t=app.document.querySelector('#toast');if(__t){__t.textContent='';__t.classList.remove('show')}}catch(e){}
+    try{var __sc=app.document.querySelector('.screen');if(__sc&&top)app.__scrollPos=app.__scrollPos||{},app.__scrollPos[top.screen]=__sc.scrollTop}catch(e){}
     origVoiceNav(screen,params,replace);
+    try{var __pos=app.__scrollPos&&app.__scrollPos[screen];if(__pos){var __sc2=app.document.querySelector('.screen');if(__sc2)__sc2.scrollTop=__pos}}catch(e){}
     if(replace)replaceDepth();else{forwardStack=[];pushDepth()}
     if(screen==='voice'&&params.id)post({action:'voice',botId:params.id});
     if(screen==='search')post({action:'searchReady'});
@@ -698,7 +758,7 @@ function wire(){
   app.back=function(){
     // Double-tap back must not pop two screens: history.back() is async
     // and the stack only reconciles on popstate.
-    var now=Date.now();if(now<backBusyUntil)return;backBusyUntil=now+350;
+    var now=Date.now();if(now<backBusyUntil)return;backBusyUntil=now+150;
     var ov=overlayNow();
     if(ov){closeOverlay(ov);postNav();setTimeout(postNav,280);return}
     if(stackNow().length>1){
@@ -1284,7 +1344,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
 
   useEffect(() => {
     let alive = true;
-    const revealBackstop = setTimeout(() => setRevealed(true), 10000);
+    const revealBackstop = setTimeout(() => { /* keep loading skeleton; never reveal seeded demo state */ }, 10000);
     const send = (kind: string, data: unknown) =>
       frameRef.current?.contentWindow?.postMessage({ ceyoShellData: true, kind, data }, window.location.origin);
     const toast = (t: string) => send("toast", t);
@@ -1334,14 +1394,14 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
         shape: a.look?.shape && SHAPES.includes(a.look.shape) ? a.look.shape : SHAPES[i % SHAPES.length], agentColor: a.color,
         color: a.look?.hex || (a.isDefault ? "#000000" : "#9159fe"),
         primary: a.isDefault, time: relTime(latest.get(a.id)?.at),
-        preview: latest.get(a.id)?.title || a.description || "", unread: 0,
+        preview: stripMarkdown(latest.get(a.id)?.title || a.description || ""), unread: 0,
         state: latest.get(a.id)?.status === "running" ? "working" : "idle",
         voice: a.voiceSettings?.voice || "Default", language: a.voiceSettings?.language || "Auto",
         speed: a.voiceSettings?.speed ? `${a.voiceSettings.speed}x` : "1x", voiceSettings: a.voiceSettings,
       }));
       if (bots.length && !bots.some((b) => b.primary)) bots[0].primary = true;
       for (const g of groups as Array<{ id: string; name: string; memberIds: string[]; description?: string }>) {
-        bots.push({ id: g.id, name: displayBotName(g.name), shape: "puff", color: "#1084fe", time: relTime(latest.get(g.id)?.at), preview: latest.get(g.id)?.title || "Group chat",
+        bots.push({ id: g.id, name: displayBotName(g.name), shape: "puff", color: "#1084fe", time: relTime(latest.get(g.id)?.at), preview: stripMarkdown(latest.get(g.id)?.title || "Group chat"),
           unread: 0, state: latest.get(g.id)?.status === "running" ? "working" : "idle", group: true, members: g.memberIds, instructions: g.description || "" });
       }
       // agentApi.groups() does not return description; read it owner-scoped.
@@ -2247,7 +2307,7 @@ export default function PreviewShellPage({ initialScreen = "home" }: { initialSc
       {/* 100vh first: WebView/Chrome <108 ignores 100dvh and the frame
           would collapse to a ~150px strip. */}
       <style>{".ceyo-shell-frame{display:block;width:100%;height:calc(100vh - var(--ceyo-cookie-banner-h,0px));height:calc(100dvh - var(--ceyo-cookie-banner-h,0px));border:0;background:#fcfcfc;overscroll-behavior:none}"}</style>
-      {!revealed && <div aria-label="Loading Ceyo" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui", fontSize: 15 }}>Ceyo</div>}
+      {!revealed && <div aria-label="Loading Ceyo" role="status" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#fcfcfc", color: "#111", fontFamily: "system-ui", fontSize: 15 }}><div style={{textAlign:"center"}}><div aria-hidden="true" style={{width:44,height:44,margin:"0 auto 14px",borderRadius:"50%",background:"#15100e",animation:"ceyoPulse 1.1s ease-in-out infinite"}}/><div>Loading Ceyo…</div><style>{"@keyframes ceyoPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}"}</style></div></div>}
       <iframe ref={frameRef} title="Ceyo" srcDoc={html} className="ceyo-shell-frame" style={{ visibility: revealed ? "visible" : "hidden" }}
         allow="microphone; camera; clipboard-write; clipboard-read; autoplay; web-share; fullscreen" />
     </>
