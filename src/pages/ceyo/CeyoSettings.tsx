@@ -576,15 +576,17 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
-            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
+          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
+            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
         <footer className="paywall-foot">
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
-          {!yearly && <p className="paywall-fine" dir="auto">{ar
-            ? `الباقات الشهرية تبدأ بـ${ladderUsd[0]} دولار في الشهر الأول، و${ladderUsd[1]} دولار في الثاني، و${ladderUsd[2]} دولار في الثالث، ومن الشهر الرابع ${regularMonthly}/شهر${localPrices.currency === "EGP" ? "؛ والدفع بما يعادل خطوة الشهر الحالي بالجنيه وبيظهر قبل الدفع" : ""}.`
-            : `Monthly plans start at $${ladderUsd[0]} for month one, $${ladderUsd[1]} for month two and $${ladderUsd[2]} for month three, then ${regularMonthly}/month from month four${localPrices.currency === "EGP" ? "; web checkout charges the EGP equivalent of the current step, shown before you pay" : ""}.`}{introStep && introUsd !== null ? (ar ? ` شهرك الحالي بـ${introUsd} دولار.` : ` Your current month is $${introUsd}.`) : ""}</p>}
+          {!yearly && <p className="paywall-fine" dir="auto">{localPrices.currency === "EGP"
+            ? (ar ? `أول 3 شهور بسعر تمهيدي مخفّض، ومن الشهر الرابع ${regularMonthly}/شهر. مبلغ كل شهر تمهيدي بالجنيه بيظهر قبل الدفع.` : `First 3 months at a reduced intro price, then ${regularMonthly}/month from month four. Each intro month's EGP amount is shown before you pay.`)
+            : ar
+            ? `الباقات الشهرية تبدأ بـ${ladderUsd[0]} دولار في الشهر الأول، و${ladderUsd[1]} دولار في الثاني، و${ladderUsd[2]} دولار في الثالث، ومن الشهر الرابع ${regularMonthly}/شهر.`
+            : `Monthly plans start at $${ladderUsd[0]} for month one, $${ladderUsd[1]} for month two and $${ladderUsd[2]} for month three, then ${regularMonthly}/month from month four.`}{introStep && introUsd !== null && localPrices.currency !== "EGP" ? (ar ? ` شهرك الحالي بـ${introUsd} دولار.` : ` Your current month is $${introUsd}.`) : ""}</p>}
           <p className="paywall-fine" dir="auto">
             {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}

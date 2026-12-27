@@ -5,7 +5,7 @@
 /* Soft fades instead of edges */
 html:root .cx-chat .cx-composer-wrap { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html:root .cx-chat .cx-composer-wrap::before { content: ""; position: absolute; inset: -32px 0 0; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--cx-bg, #111113) 82%, transparent) 60%); }
-html:root .cx-chat .cx-head::before { content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--cx-bg, #111113) 82%, transparent) 40%, transparent); }
+html:root .cx-chat .cx-head::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: color-mix(in oklab, var(--cx-bg, #111113) 94%, transparent); }
 
 /* Blur only where it matters: the composer. Header controls use a near-solid surface (cheap to paint while scrolling). */
 html:root .cx-chat :is(.cx-title-pill, .cx-head .cx-circle, .cx-head .cx-glass, .cx-head .cx-hcall, .cx-latest) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: color-mix(in oklab, var(--glass-solid) 92%, transparent) !important; }
@@ -16,7 +16,7 @@ html:root .cx-chat .cx-title-pill { flex: 0 1 auto; width: auto; max-width: min(
 html:root .cx-chat .cx-title-pill strong { font-size: 15px; font-weight: 600; }
 
 /* Scroll-to-latest: outside the scroller, so it never changes the list layout */
-html:root .cx-chat .cx-composer-wrap .cx-latest { position: absolute; float: none; margin: 0; left: 50%; right: auto; translate: -50% 0; bottom: calc(100% + 6px); z-index: 35; width: 38px; height: 38px; pointer-events: auto; animation: cx-latest-in .16s ease-out; }
+html:root .cx-chat .cx-composer-wrap .cx-latest { position: absolute; float: none; margin: 0; inset-inline-end: 14px; inset-inline-start: auto; translate: none; bottom: calc(100% + 10px); z-index: 35; width: 38px; height: 38px; pointer-events: auto; animation: cx-latest-in .16s ease-out; }
 @keyframes cx-latest-in { from { opacity: 0; transform: translateY(6px); } }
 .cx-bottom-sentinel { height: 1px; flex: none; }
 

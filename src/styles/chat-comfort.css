@@ -283,7 +283,7 @@ html[data-theme="light"] .cx-chat .cx-composer .cx-plus{
 
 /* Expanded composer: rounded rectangle, never a tall pill/circle. */
 .cx-chat .cx-composer[data-multiline="true"] textarea{border-radius:18px!important}
-.cx-chat .cx-composer textarea{max-height:140px;overflow-y:auto}
+.cx-chat .cx-composer textarea{max-height:132px;overflow-y:auto;line-height:1.55;padding-block:12px;scroll-padding-block:12px}
 
 /* Typing smoothness: off-screen history rows skip layout/paint so keyboard
    resize + composer growth never repaint the whole transcript per keystroke. */
