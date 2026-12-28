@@ -35,6 +35,7 @@ jobs:
               out.append(line)
           open('bots-integrations-rebase.patch','w').write('\n'.join(out))
           PY
+          for f in src/lib/audio/agentVoice.ts src/lib/audio/agentVoice.test.ts; do tail -c 20 "$f" | od -c; if [ -n "$(tail -c1 "$f")" ]; then printf '\n' >> "$f"; fi; done
           git apply --check --whitespace=nowarn bots-integrations-rebase.patch
           git apply --whitespace=nowarn bots-integrations-rebase.patch
           rm bots-integrations-rebase.patch .github/workflows/apply-bots-integrations-rebase-dec28.yml
