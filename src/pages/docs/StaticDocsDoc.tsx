@@ -17,7 +17,7 @@ export function StaticDocsDoc({ doc }: { doc: DocEntry | undefined }) {
         <span>Docs</span>
         <span className="ceyo-top-action" />
       </header>
-      <nav aria-label="Docs topics">
+      <nav className="ceyo-docs-nav" aria-label="Docs topics">
         {DOCS.map((d) => (
           <a key={d.slug} href={docPath(d.slug)} aria-current={doc && d.slug === doc.slug ? "page" : undefined}>
             {d.label}

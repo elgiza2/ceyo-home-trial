@@ -42,7 +42,7 @@ export async function countryPageResponse(request: Request, slug: string): Promi
   const path = `/countries/${page.slug}`;
   const abs = (s: string) => (s.startsWith("/") ? seo + s : s);
   const cleaned = cleanCountryData(d);
-  const data: CountryData = { ...cleaned, images: d.images.map((i) => ({ ...i, src: abs(i.src) })) };
+  const data: CountryData = { ...cleaned, images: d.images.filter((i) => !i.src.includes("__l5e/")).map((i) => ({ ...i, src: abs(i.src) })) };
   const ref = url.searchParams.get("ref");
   const font = scriptFont(d.lang, d.code);
   const ctx: Ctx = {

@@ -245,8 +245,8 @@ export const fontLink = (families: string[]) =>
 
 export function pageHead(d: CountryData, origin: string, path: string, scriptFamily: string | null) {
   const url = origin + path;
-  const image = d.images[0]?.src || `${origin}/og-image.jpg`;
-  const imageAlt = d.images[0]?.alt || "Ceyo — your personal AI bots";
+  const image = d.images.find((i) => !i.src.includes("__l5e/"))?.src || `${origin}/og-image.jpg`;
+  const imageAlt = d.images.find((i) => !i.src.includes("__l5e/"))?.alt || "Ceyo — your personal AI bots";
   // Only real markets are indexable; the other generated country pages are
   // thin localisations — served for visitors, kept out of search, and with
   // no hreflang alternates advertising them.

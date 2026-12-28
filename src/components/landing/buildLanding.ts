@@ -38,7 +38,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     tblNote: `*In Egypt, web checkout charges the EGP equivalent of the current intro step, shown before you pay; outside Egypt prices are in USD and Kashier charges the EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
     note: `Prices in USD. In Egypt, Plus is EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month, Pro EGP ${(EGYPT_PLAN_PRICES_EGP.pro.monthly ?? 0).toLocaleString("en-US")}/month and Ultra EGP ${(EGYPT_PLAN_PRICES_EGP.ultra.monthly ?? 0).toLocaleString("en-US")}/month from month four, paid locally by card or Vodafone Cash; intro steps are charged as the EGP equivalent of the current step, shown before you pay. Every plan is also available yearly, without the intro discount — in Egypt EGP ${(EGYPT_PLAN_PRICES_EGP.plus.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.pro.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.ultra.yearly ?? 0).toLocaleString("en-US")} a year for Plus/Pro/Ultra. Cancel anytime.`,
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
-    choose: "Start free",
+    choose: "Subscribe",
     pricingEyebrow: "Plans and free plan", pricingBody: `See everything Ceyo bots can do and pick a plan. Free to start, no card. In Egypt, pay locally through Kashier by card or Vodafone Cash — Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four. Cancel anytime.`,
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. They browse the web, write code in a cloud workspace and keep working while your phone is off.",
@@ -57,10 +57,10 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     tblTitle: "قارن الباقات", tblPrice: "السعر", tblBots: "البوتات", tblOneBot: "بوت واحد", tblNoBotLimit: "من غير حد ثابت لعدد البوتات",
     tblBrowser: "دقائق التصفح / شهر", tblDaily: "حد الاستخدام اليومي", tblStandard: "الأساسي", tblHigher: "أعلى",
     tblIntro: "أسعار البداية", tblIntroPlus: `${INTRO_LADDER_USD[0]} ← ${INTRO_LADDER_USD[1]} ← ${INTRO_LADDER_USD[2]} دولار*`, tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
-    tblNote: `*الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.`,
+    tblNote: `*في مصر، الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع؛ وبره مصر الأسعار بالدولار وKashier بيخصم ما يعادلها بالجنيه وبيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.`,
     note: `الأسعار بالدولار، وفي مصر Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع، وتدفع محليًا بالبطاقة أو فودافون كاش؛ وخطوات البداية بتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي من غير خصم البداية. الغِ في أي وقت.`,
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
-    choose: "ابدأ مجانًا",
+    choose: "اشترك",
     pricingEyebrow: "الباقات والباقة المجانية", pricingBody: `اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة. وفي مصر تدفع محليًا عن طريق Kashier بالبطاقة أو فودافون كاش — Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع. الغِ في أي وقت.`,
     inCountry: "Ceyo في {c}",
     countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. بتتصفح النت وتكتب كود في مساحة شغل سحابية وتكمل شغلها حتى وموبايلك مقفول.",
@@ -158,7 +158,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     .replace("Plans for your next project", esc(t.plansTitle))
     .replace("Free to start, no card. Paid plans let you add more bots.", esc(egypt ? egyptPlansBody : t.plansBody))
     .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
-    .replace('<a href="#pricing">Pricing</a>', `<a href="#pricing">${esc(t.pricingMenu)}</a>`);
+    .replace(/<a([^>]*)>Pricing<\/a>/g, `<a$1>${esc(t.pricingMenu)}</a>`);
 
   // Pricing page: plans come right after the hero.
   if (o.mode === "pricing") {
@@ -263,7 +263,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     // dead in-page #bots/#groups/#work.
     const home = lang === "en" ? "/" : `/${lang}/`;
     html = html.replace(/href="#(bots|groups|work)"/g, `href="${home}#$1"`);
-    html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, `<h1 class="hero-title">${esc(t.plansTitle)}</h1>`);
+    html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, `<h1 class="hero-title">${esc(t.plansTitle)}</h1>`).replace(`<h2>${esc(t.plansTitle)}</h2>`, `<h2>${esc(t.tblTitle)}</h2>`);
     for (const id of ["offer", "abilities", "before-after", "execution", "comment-ceyo"])
       html = html.replace(new RegExp(`<section[^>]*id="${id}"[\\s\\S]*?</section>\\n?`), "");
     html = html.replace(/<section class="triptych"[\s\S]*?<\/section>\n?/, "");

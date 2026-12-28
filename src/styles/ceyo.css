@@ -981,3 +981,10 @@ html[data-theme="light"] .cx-handoff-head b{color:#111}
 .cx-computer-full .cx-computer-frame{flex:1;width:100%;aspect-ratio:auto;margin:0;border-radius:0}
 
 .cx-secure-field{display:grid;gap:6px;margin-top:12px;color:rgba(255,255,255,.75);font-size:13px}.cx-secure-field input{min-height:44px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06);color:#fff;padding:0 14px;font-size:15px;outline:none}.cx-secure-field input:focus{border-color:rgba(255,255,255,.45)}
+
+/* P6 docs: dark surface always (light theme flip made white text unreadable) */
+.ceyo-docs{background:#1c1c1e!important;color:#fff!important;color-scheme:dark}
+.ceyo-docs .cx-md,.ceyo-docs .ceyo-top,.ceyo-docs h1,.ceyo-docs h2{color:#fff}
+.ceyo-docs-nav{display:flex;flex-wrap:wrap;gap:8px 18px;padding:6px 18px 14px}
+.ceyo-docs-nav a{color:rgba(255,255,255,.78);text-decoration:none;font-size:14px;padding:6px 2px}
+.ceyo-docs-nav a[aria-current="page"]{color:#fff;font-weight:650;text-decoration:underline;text-underline-offset:4px}
