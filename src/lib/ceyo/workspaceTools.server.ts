@@ -268,7 +268,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     return nextRoutineRun(hours);
   };
   const ownRoutine = async (id: string) => checked(await db.from("agent_routines").select("id,title,goal,interval_minutes,interval_hours,active,next_run_at").eq("id", id).eq("user_id", userId).single());
-  add("create_routine", "Save a recurring task: every N minutes (interval_minutes, min 5), daily (interval_hours:24) or weekly (168). Always use a clean title of EXACTLY 4 words and a goal/description of EXACTLY 6 words in the user's language. For a named time pass time_of_day (and day_of_week for weekly) so it runs at that clock time in the user's time zone. User goal is the authorization boundary: never add external actions. Report next_run_at_local from the result. Explain recurring usage costs.", { title: { type: "string", description: "Exactly 4 clear words" }, goal: { type: "string", description: "Exactly 6 clear words" }, interval_hours: { type: "integer", enum: [24, 168] }, interval_minutes: { type: "integer", minimum: 5, maximum: 10080 }, ...schedule }, ["title", "goal"], async (args) => {
+  add("create_routine", "Save a recurring task: every N minutes (interval_minutes, min 5), daily (interval_hours:24) or weekly (168). Use a clean title of at most 8 words and the FULL goal/description (never truncated) in the user's language. For a named time pass time_of_day (and day_of_week for weekly) so it runs at that clock time in the user's time zone. User goal is the authorization boundary: never add external actions. Report next_run_at_local from the result. Explain recurring usage costs.", { title: { type: "string", description: "At most 8 clear words" }, goal: { type: "string", description: "Full instruction, never truncated" }, interval_hours: { type: "integer", enum: [24, 168] }, interval_minutes: { type: "integer", minimum: 5, maximum: 10080 }, ...schedule }, ["title", "goal"], async (args) => {
     const input = routineInput.parse(args);
     const parsedWhen = routineScheduleInput.parse(args);
     // A routine that names a weekday/time in its own text must run at that
@@ -284,31 +284,31 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     };
     const { data: existingRoutines, error: existingError } = await db.from("agent_routines")
       .select("id,title,goal,interval_minutes,interval_hours,active")
-      .eq("user_id", userId).eq("active", true).limit(100);
+      .eq("user_id", userId).limit(100);
     if (existingError) throw new Error("Could not check your routines. Please try again.");
-    const activeRoutines = existingRoutines ?? [];
+    const activeRoutines = (existingRoutines ?? []).filter((r: any) => r.active);
     if (activeRoutines.length >= 20) throw new Error("You already have 20 active routines. Pause or delete one before adding another.");
-    const duplicate = activeRoutines.find((r: any) =>
+    const duplicate = (existingRoutines ?? []).find((r: any) =>
       String(r.title).trim().toLowerCase() === input.title.trim().toLowerCase()
       && String(r.goal).trim().toLowerCase() === input.goal.trim().toLowerCase()
       && (r.interval_minutes ?? null) === (input.interval_minutes ?? null)
       && r.interval_hours === input.interval_hours);
-    if (duplicate) return JSON.stringify({ saved: false, duplicate: true, id: duplicate.id, note: "An identical active routine already exists; it was not duplicated." });
+    if (duplicate) return JSON.stringify({ saved: false, duplicate: true, id: duplicate.id, title: duplicate.title, goal: duplicate.goal, active: duplicate.active, state: duplicate.active ? "scheduled" : "paused", note: duplicate.active ? "An identical active routine already exists; it was not duplicated." : "An identical paused routine already exists; resume it instead of duplicating." });
     const firstAt = firstRun(input.interval_minutes, input.interval_hours, when);
     const tz = when.timezone || ctx.timeZone || null;
-    const payload = { ...input, schedule_anchor_at: firstAt, user_id: userId, conversation_id: ctx.conversationId, next_run_at: firstAt, ...(tz ? { time_zone: tz } : {}) };
+    const payload = { ...input, active: true, schedule_anchor_at: firstAt, user_id: userId, conversation_id: ctx.conversationId, next_run_at: firstAt, ...(tz ? { time_zone: tz } : {}) };
     let row: any;
     try {
-      row = checked(await db.from("agent_routines").insert(payload as never).select("id,title,next_run_at").single());
+      row = checked(await db.from("agent_routines").insert(payload as never).select("id,title,goal,active,next_run_at").single());
     } catch (error) {
       // The time_zone column only exists after the 2026-12-07 RLS migration; the routine must still save without it.
       if (!tz || !/time_zone|column/i.test(error instanceof Error ? error.message : "")) throw error;
       const { time_zone: _dropped, ...legacy } = payload as Record<string, unknown>;
-      row = checked(await db.from("agent_routines").insert(legacy as never).select("id,title,next_run_at").single());
+      row = checked(await db.from("agent_routines").insert(legacy as never).select("id,title,goal,active,next_run_at").single());
     }
-    return JSON.stringify({ saved: true, ...row, next_run_at_local: localTime(row.next_run_at, when.timezone), scheduler_configured: await scheduled() });
+    return JSON.stringify({ saved: true, ...row, state: row.active ? "scheduled" : "paused", next_run_at_local: localTime(row.next_run_at, when.timezone), scheduler_configured: await scheduled() });
   });
-  add("update_routine", "Change an existing routine (title, goal, interval, time of day, weekday). New titles must be EXACTLY 4 words and new goals/descriptions EXACTLY 6 words. Use this — never create a second routine — when the user reschedules. Only say it changed if this returns updated:true.", { id: str, title: { type: "string", description: "Exactly 4 clear words" }, goal: { type: "string", description: "Exactly 6 clear words" }, interval_hours: { type: "integer", enum: [24, 168] }, interval_minutes: { type: "integer", minimum: 5, maximum: 10080 }, ...schedule }, ["id"], async (args) => {
+  add("update_routine", "Change an existing routine (title, goal, interval, time of day, weekday). New titles at most 8 words; goals are the full instruction, never truncated. Use this — never create a second routine — when the user reschedules. Only say it changed if this returns updated:true.", { id: str, title: { type: "string", description: "Exactly 4 clear words" }, goal: { type: "string", description: "Exactly 6 clear words" }, interval_hours: { type: "integer", enum: [24, 168] }, interval_minutes: { type: "integer", minimum: 5, maximum: 10080 }, ...schedule }, ["id"], async (args) => {
     const id = z.object({ id: z.string().uuid() }).parse(args).id;
     const current = await ownRoutine(id);
     const patch = z.object({ title: routineTitleInput.optional(), goal: routineGoalInput.optional(), interval_hours: z.union([z.literal(24), z.literal(168)]).optional(), interval_minutes: z.number().int().min(5).max(10080).optional() }).parse(args);
@@ -351,7 +351,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
   });
   add("set_routine_active", "Pause or resume one user-owned routine.", { id: str, active: { type: "boolean" } }, ["id", "active"], async (args) => {
     const input = z.object({ id: z.string().uuid(), active: z.boolean() }).parse(args);
-    return JSON.stringify({ updated: true, ...checked(await db.from("agent_routines").update({ active: input.active }).eq("id", input.id).eq("user_id", userId).select("id,active").single()) });
+    const row = checked(await db.from("agent_routines").update({ active: input.active }).eq("id", input.id).eq("user_id", userId).select("id,title,goal,active,next_run_at").single()) as any; return JSON.stringify({ updated: true, ...row, state: row.active ? "scheduled" : "paused" });
   });
   add("list_my_bots", "List your user's real bots, specializations and groups.", {}, [], async () => JSON.stringify({ bots: checked(await db.from("bots").select("id,name,description,instructions").eq("owner_id", userId).order("created_at").limit(100)), groups: checked(await db.from("bot_groups").select("id,name,coordinator_id,bot_group_members(bot_id)").eq("owner_id", userId).order("created_at").limit(50)) }));
   if (ctx.primary) {

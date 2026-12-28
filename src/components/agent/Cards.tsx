@@ -355,7 +355,7 @@ export function ApprovalCard({ request, lang, onAnswer }: { request: AgentReques
 
 /* ---------------- Task + plan ---------------- */
 
-export function TaskCard({ title, dueAt, lang, onOpen }: { title: string; dueAt: string | null; lang: Lang; onOpen: () => void }) {
+export function TaskCard({ title, dueAt, lang, onOpen, status }: { title: string; dueAt: string | null; lang: Lang; onOpen: () => void; status?: string }) {
   return (
     <button type="button" onClick={onOpen} title={title} className="ag-card ag-fade-in flex w-full max-w-[420px] items-center gap-3 p-4 text-start">
       <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-[color:var(--ag-soft)]">
@@ -364,7 +364,7 @@ export function TaskCard({ title, dueAt, lang, onOpen }: { title: string; dueAt:
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{title}</span>
         <span className="block text-[12.5px] text-[color:var(--ag-muted)]">
-          {dueAt ? new Date(dueAt).toLocaleString(lang === "ar" ? "ar-EG" : undefined, { dateStyle: "medium", timeStyle: "short" }) : tr(lang, "Added to your tasks", "اتضافت لمهامك")}
+          {status ? `${status === "paused" ? tr(lang, "Paused", "موقوف") : tr(lang, "Scheduled", "مجدول")} · ` : ""}{dueAt ? new Date(dueAt).toLocaleString(lang === "ar" ? "ar-EG" : undefined, { dateStyle: "medium", timeStyle: "short" }) : tr(lang, "Added to your tasks", "اتضافت لمهامك")}
         </span>
       </span>
     </button>

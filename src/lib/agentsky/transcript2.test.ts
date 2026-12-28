@@ -797,7 +797,7 @@ describe("buildTranscript", () => {
       false,
     );
     const t = turns[0] as AgentTurn;
-    expect(t.cards).toContainEqual({ kind: "task", id: "k1", title: "Morning news", dueAt: "2026-12-12T07:00:00Z", taskKind: "routine" });
+    expect(t.cards).toContainEqual({ kind: "task", id: "routine:k1", title: "Morning news", dueAt: "2026-12-12T07:00:00Z", taskKind: "routine", status: "scheduled" });
   });
   it("creates a media card from a megsy.media payload", () => {
     const payload = { type: "megsy.media", kind: "image", runId: "r1", token: "t", status: "done", urls: ["https://x/img.png"], model: "m", prompt: "cat" };

@@ -93,7 +93,14 @@ export function BotProfilePage(props: BotProfilePageProps) {
     void loadBotProfileData(agent.id, agent.isDefault)
       .then((d) => { if (active) setLoaded(d); })
       .catch(() => { if (active) setLoaded({ activity: [], approvals: [], browser: [], scheduled: [], soulUpdatedAt: null, memoryUpdatedAt: null, memoryCount: 0, autoExtract: null, morning: { settings: null, lastDelivery: null, availability: { calendar: false, email: false } }, sourcesFailed: ["all"] }); });
-    return () => { active = false; };
+    // Activity must not freeze at first load (Dec 28 "No activity yet"
+    // while work ran): poll while the profile is visible; realtime/RLS
+    // failures then degrade to 15s freshness instead of stale empty.
+    const timer = window.setInterval(() => {
+      if (document.hidden || !active) return;
+      void loadBotProfileData(agent.id, agent.isDefault).then((d) => { if (active) setLoaded(d); }).catch(() => {});
+    }, 15_000);
+    return () => { active = false; window.clearInterval(timer); };
   }, [agent.id, agent.isDefault, props.data, reloadKey]);
 
   const live = useMemo(

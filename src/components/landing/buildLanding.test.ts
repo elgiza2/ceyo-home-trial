@@ -59,17 +59,17 @@ describe("buildLandingHtml", () => {
     expect(html).toContain("Ceyo Pricing — Plans and free plan");
     expect(html).not.toContain("Much more than an AI agent");
   });
-  it("country mode adds the local section with the landmark photo", () => {
+  it("country mode adds the local section with a real bundled photo", () => {
     const html = buildLandingHtml({ lang: "en", appLink, country: country("eg")! });
     expect(html).toContain("Ceyo in Egypt");
-    expect(html).toContain("country-eg.jpg");
-    expect(html).toContain("Giza pyramid complex");
+    expect(html).toContain("sky-hero.webp");
+    expect(html).toContain("/brand/sky-hero.webp");
     expect(html).toContain("Cairo");
   });
   it("country mode in Arabic uses the Arabic profile", () => {
     const html = buildLandingHtml({ lang: "ar", appLink, country: country("eg")! });
     expect(html).toContain("القاهرة");
-    expect(html).toContain("Giza pyramid complex");
+    expect(html).toContain("/brand/sky-hero.webp");
   });
   it("unknown country code falls back to the generic page", () => {
     const html = buildLandingHtml({ lang: "en", appLink, country: country("zz") as never });
@@ -82,7 +82,7 @@ describe("buildLandingHtml", () => {
       country: country("eg")!,
     });
     expect(html).toContain('rel="canonical" href="https://ceyo.si/countries/egypt"');
-    expect(html).toContain("https://ceyo.si/__l5e/assets-v1/");
+    expect(html).toContain("https://ceyo.si/brand/sky-hero.webp");
     expect(html).toContain("application/ld+json");
     expect(html).toContain('hreflang="ar"');
   });

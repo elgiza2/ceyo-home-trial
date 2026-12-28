@@ -702,8 +702,9 @@ export function parseRoutineRequest(text: string): RoutineRequest | null {
     .trim();
   const base = task || (ar ? "التذكير المطلوب" : "the requested reminder");
   return {
-    title: exactWords(base, 4, ar ? ["تذكير", "مهم", "يومي", "جدا"] : ["reminder", "important", "daily", "task"]),
-    goal: exactWords(base, 6, ar ? ["من", "فضلك", "نفذ", "المهمة", "دي", "دلوقتي"] : ["please", "do", "this", "task", "right", "now"]),
+    // Title capped at 8 words; goal is the FULL task, never truncated/padded (Dec 28).
+    title: base.split(/\s+/).filter(Boolean).slice(0, 8).join(" "),
+    goal: base,
     ...(interval_minutes ? { interval_minutes } : { interval_hours: interval_hours ?? 24 }),
     ...(time_of_day ? { time_of_day } : {}),
     ...(day_of_week !== undefined ? { day_of_week } : {}),

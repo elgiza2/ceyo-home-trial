@@ -5,9 +5,9 @@ import { marketerCodeForHost } from "@/lib/referrals/rules";
  *  Stars payments + Telegram auto-registration exist ONLY there).
  *  ceyo.app also serves the landing (301s public pages to ceyo.si).
  *  Other hosts (preview, localhost) act as the web app. */
-export type Surface = "landing" | "web" | "android" | "telegram" | "api" | "startups" | "computer";
+export type Surface = "landing" | "web" | "android" | "telegram" | "api" | "startups" | "computer" | "booking" | "agentkit";
 
-export const DOMAINS = { landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si", computer: "computer.ceyo.si" } as const;
+export const DOMAINS = { landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si", computer: "computer.ceyo.si", booking: "booking.ceyo.si", agentkit: "agentkit.ceyo.si" } as const;
 
 /** Every host that serves the public landing pages. */
 export const LANDING_HOSTS = ["ceyo.si", "ceyo.app", "matra.ceyo.app"] as const;
@@ -40,6 +40,8 @@ export function surfaceFor(host: string): Surface {
   if (h === DOMAINS.api) return "api";
   if (h === DOMAINS.startups) return "startups";
   if (h === DOMAINS.computer) return "computer";
+  if (h === DOMAINS.booking) return "booking";
+  if (h === DOMAINS.agentkit) return "agentkit";
   return "web";
 }
 
@@ -60,7 +62,7 @@ export function telegramFeaturesAllowed(host: string): boolean {
 /** True on a production Ceyo domain (landing, web, Android or Telegram). */
 export function isProductionHost(host: string): boolean {
   const h = bare(host);
-  return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram || h === DOMAINS.api || h === DOMAINS.startups || h === DOMAINS.computer;
+  return (LANDING_HOSTS as readonly string[]).includes(h) || h === DOMAINS.web || h === DOMAINS.android || h === DOMAINS.telegram || h === DOMAINS.api || h === DOMAINS.startups || h === DOMAINS.computer || h === DOMAINS.booking || h === DOMAINS.agentkit;
 }
 
 /** True on a phone (Android app shell, mobile browser, or a small touch
@@ -105,6 +107,9 @@ export function landingRedirect(host: string, path: string, search = "", phone =
   if (surfaceFor(host) === "startups") {
     if (path === "/" || path === "/startups" || path.startsWith("/api/")) return null;
     return `https://${DOMAINS.startups}/`;
+  }
+  if (surfaceFor(host) === "booking" || surfaceFor(host) === "agentkit") {
+    return path === "/" ? null : `https://${host}/`;
   }
   if (surfaceFor(host) !== "landing") return null;
   // "/" stays home on every device (phone browsers included); only app

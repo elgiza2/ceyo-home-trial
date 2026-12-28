@@ -1125,7 +1125,7 @@ export function HubChat({
                               return <ChoiceCard key={card.id} question={d.question || d.title} options={opts} allowFreeText={d.allow_free_text !== false} ar={ar} onAnswer={(v) => s.send(v)} />;
                             }
                           }
-                          if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
+                          if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} status={card.status} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
                           return null;
                         })}
                         {!b.text && !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file") && isLastAgent && <ReplyMoreMenu />}

@@ -2,8 +2,9 @@ import { z } from "zod";
 
 export const documentInput = z.object({ name: z.string().trim().min(1).max(200), mime: z.string().max(150), content: z.string().min(1).max(100000) });
 export const routineWordCount = (value: string) => value.trim() ? value.trim().split(/\s+/u).length : 0;
-export const routineTitleInput = z.string().trim().min(1).max(100).refine((value) => routineWordCount(value) === 4, "Routine title must be exactly 4 words");
-export const routineGoalInput = z.string().trim().min(1).max(4000).refine((value) => routineWordCount(value) === 6, "Routine description must be exactly 6 words");
+export const routineTitleInput = z.string().trim().min(1).max(100).refine((value) => routineWordCount(value) <= 8, "Routine title must be at most 8 words");
+// Goal is the full instruction the routine executes — never truncated to a word count (Dec 28).
+export const routineGoalInput = z.string().trim().min(1).max(4000);
 export const libraryNameInput = z.string().trim().min(1).max(100).refine((value) => routineWordCount(value) === 3, "File name must be exactly 3 words");
 export const routineInput = z.object({ title: routineTitleInput, goal: routineGoalInput, interval_hours: z.union([z.literal(24), z.literal(168)]).default(24), interval_minutes: z.number().int().min(5).max(10080).optional() });
 export function nextMinuteRoutineRun(minutes: number, from = new Date()) {
