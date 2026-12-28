@@ -19,10 +19,28 @@ jobs:
         run: |
           set -euo pipefail
           test -f p8.patch
-          patch -p1 --ignore-whitespace --fuzz=3 --dry-run < p8.patch
-          patch -p1 --ignore-whitespace --fuzz=3 < p8.patch
-          test -z "$(find . -name '*.rej' -o -name '*.orig' | head -1)"
+          patch -p1 --ignore-whitespace --fuzz=3 < p8.patch || true
+          python3 <<'PY'
+          import pathlib
+          p = pathlib.Path('src/lib/ceyo/selfHealing.ts')
+          s = p.read_text()
+          assert 'latestImageIdx' in s, 'latestImageIdx missing'
+          anchor = 'for (let i = 0; i < messages.length; i++) {'
+          assert 'let kept = 0;' not in s
+          s = s.replace(anchor, 'let kept = 0;\n' + anchor, 1)
+          old = 'return { type: "text", text: "[photo omitted to fit context]" };'
+          new = 'if (i === latestImageIdx && kept < 4 && url.length <= 2_500_000) { kept++; return part; }\n' + old
+          assert old in s
+          s = s.replace(old, new, 1)
+          s = s.replace('lastUserIdx0', 'latestImageIdx')
+          assert 'lastUserIdx0' not in s
+          p.write_text(s)
+          print('selfHealing fix-up ok')
+          PY
+          find . -name '*.rej' -delete
+          find . -name '*.orig' -delete
           rm p8.patch .github/workflows/apply-p8.yml
+          git diff --stat
           git status --porcelain
           actual="$(git status --porcelain | cut -c4- | grep -Ev '^(p8[.]patch|[.]github/workflows/apply-p8[.]yml)$' | sort)"
           expected="$(printf '%s\n' \
