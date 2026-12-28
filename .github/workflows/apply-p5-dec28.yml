@@ -1,0 +1,38 @@
+name: Apply P5 dec28
+on:
+  push:
+    branches: [publish/ceyo-p2-fix-dec28]
+    paths: [.github/workflows/apply-p5-dec28.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-p2-fix-dec28
+      - run: |
+          python3 - <<'PY'
+          import re
+          lines=open('p5.patch').read().split('\n'); out=[]; old=new=0
+          for line in lines:
+              m=re.match(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@',line)
+              if m:
+                  old=int(m.group(2) or 1); new=int(m.group(4) or 1); out.append(line); continue
+              if old>0 or new>0:
+                  if line=='': out.append(' '); old-=1; new-=1; continue
+                  if line.startswith('+'): new-=1
+                  elif line.startswith('-'): old-=1
+                  elif line.startswith('\\'): pass
+                  else: old-=1; new-=1
+              out.append(line)
+          open('p5.patch','w').write('\n'.join(out))
+          PY
+          git apply --check --whitespace=nowarn p5.patch && git apply --whitespace=nowarn p5.patch
+          rm p5.patch .github/workflows/apply-p5-dec28.yml
+          git add -A && git status --porcelain
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m 'Fix P5 payment/global checkout (combined publish dec28)'
+          git push origin HEAD:publish/ceyo-p2-fix-dec28
