@@ -134,6 +134,21 @@ export type LivekitCallMetadata = {
    * Empty for one-to-one calls. The worker speaks each member's sentences
    * in that member's voice, one at a time. */
   members: { botId: string; name: string; voiceId: string; ttsModel: string }[];
+  /** Voice Control (paid phone-control product): server-validated plan
+   * preferences for this call. Absent on ordinary bot calls. voiceId is a
+   * Cartesia catalogue id (pipeline TTS); the duplex path cannot speak a
+   * Cartesia voice — see APPLY.md in the voice-control server patch. */
+  voiceControl?: {
+    voiceId: string;
+    ttsModel: string;
+    model: string;
+    speed: number;
+    maxSeconds: number;
+    plan: string;
+  };
+  /** "voice_control" only for Ceyo Voice Control app calls (server-set,
+   * never client-supplied). Absent on ordinary bot calls. */
+  surface?: string;
 };
 
 export function parseDispatchMetadata(raw: string): LivekitCallMetadata {
@@ -165,6 +180,32 @@ export function parseDispatchMetadata(raw: string): LivekitCallMetadata {
           .map((m) => ({ botId: str(m.botId), name: str(m.name), voiceId: str(m.voiceId), ttsModel: str(m.ttsModel) }))
           .filter((m) => m.botId && m.name)
       : [],
+    voiceControl: parseVoiceControl(o.voiceControl, maxSeconds),
+    surface: str(o.surface) || undefined,
+  };
+}
+
+function parseVoiceControl(raw: unknown, callMaxSeconds: number): LivekitCallMetadata["voiceControl"] {
+  if (!raw || typeof raw !== "object") return undefined;
+  const o = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const model = str(o.model);
+  // Only allowlisted duplex models may ride in metadata; anything else
+  // falls back to the env/default model in the worker.
+  if (!DUPLEX_MODEL_ALLOWLIST.has(model)) return undefined;
+  const speed = typeof o.speed === "number" && Number.isFinite(o.speed)
+    ? Math.min(1.25, Math.max(0.75, o.speed))
+    : 1;
+  const vcMax = typeof o.maxSeconds === "number" && o.maxSeconds > 0
+    ? Math.min(Math.floor(o.maxSeconds), callMaxSeconds)
+    : callMaxSeconds;
+  return {
+    voiceId: str(o.voiceId),
+    ttsModel: str(o.ttsModel) || LIVEKIT_TTS_MODEL,
+    model,
+    speed,
+    maxSeconds: vcMax,
+    plan: str(o.plan),
   };
 }
 

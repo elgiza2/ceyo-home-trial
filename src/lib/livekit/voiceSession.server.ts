@@ -76,6 +76,21 @@ export type StartVoiceSessionInput = {
    *  The Native API leaves this off — an explicit botId wins, and the
    *  primary bot is only the fallback when no botId is given. */
   forcePrimaryBot?: boolean;
+  /** Voice Control only: caller-chosen session id so the server can
+   *  record the call BEFORE the token is minted (single-use uuid,
+   *  validated below). Ordinary calls leave this unset. */
+  sessionId?: string;
+  /** Voice Control only: server-validated plan preferences. The caller
+   *  (lib/voiceControl/session.server.ts) has already checked the plan,
+   *  voice/model allowlists and set the per-call session cap. */
+  voiceControl?: {
+    voiceId: string;
+    ttsModel: string;
+    model: string;
+    speed: number;
+    maxSeconds: number;
+    plan: string;
+  };
 };
 
 const BOT_COLORS = new Set(["aurora", "ocean", "ember", "mint", "sun", "rose", "mono"]);
@@ -130,7 +145,10 @@ export async function startVoiceSession(
     callLanguage(db, userId, b.languageHint),
     requireLivekitCredentialsAsync().catch(() => null),
   ]);
-  if (usage) {
+  // Voice Control calls are gated by their own paid subscription
+  // (checked before this call), not by the Ceyo chat-usage allowance —
+  // a voice-control-only subscriber must not be blocked by chat usage.
+  if (usage && !input.voiceControl) {
     // Reuse the shared usage failure body/status so web and native agree.
     const res = usageFailure(usage);
     const body = (await res.clone().json().catch(() => ({}))) as { error?: string; code?: string };
@@ -238,6 +256,12 @@ export async function startVoiceSession(
     storedLanguage: settings?.language && settings.language !== "Auto" ? settings.language : language,
   });
 
+  // Voice Control: the validated catalogue voice wins over the bot's stored
+  // voice (pipeline TTS path); language follows the chosen voice's language
+  // only through the existing call-language resolution above.
+  const effectiveVoice = input.voiceControl?.voiceId
+    ? { voiceId: input.voiceControl.voiceId, ttsModel: input.voiceControl.ttsModel || voice.ttsModel, language: voice.language }
+    : voice;
   const memberVoices = groupMembers.map((m) => {
     const st = (m.look as { voiceSettings?: { voice?: string; autoVoiceId?: string; language?: string } } | null)?.voiceSettings;
     const v = resolveCallVoice({
@@ -247,7 +271,10 @@ export async function startVoiceSession(
     });
     return { botId: m.id, name: m.name, voiceId: v.voiceId, ttsModel: v.ttsModel };
   });
-  const sessionId = crypto.randomUUID();
+  const sessionId = input.sessionId && isUuid(input.sessionId) ? input.sessionId : crypto.randomUUID();
+  const callMaxSeconds = input.voiceControl
+    ? Math.min(MAX_CALL_SECONDS, Math.max(1, Math.floor(input.voiceControl.maxSeconds)))
+    : MAX_CALL_SECONDS;
   const room = callRoomName(userId, sessionId);
   const appOrigin = (process.env.CEYO_APP_ORIGIN || new URL(request.url).origin).replace(/\/$/, "");
   const token = await mintLivekitCallToken(creds, {
@@ -263,14 +290,17 @@ export async function startVoiceSession(
       callId: sessionId,
       agentName: bot.name,
       reason: b.reason.slice(0, 2000),
-      voiceId: voice.voiceId,
-      ttsModel: voice.ttsModel,
-      language: voice.language,
+      voiceId: effectiveVoice.voiceId,
+      ttsModel: effectiveVoice.ttsModel,
+      language: effectiveVoice.language,
       turnUrl: `${appOrigin}/api/voice-turn`,
       turnKey: deriveCallTurnKey(creds.apiSecret, sessionId, userId, conv.id),
-      maxSeconds: MAX_CALL_SECONDS,
+      maxSeconds: callMaxSeconds,
       agentPrompt: "",
       members: memberVoices,
+      ...(input.voiceControl
+        ? { surface: "voice_control", voiceControl: { ...input.voiceControl, maxSeconds: callMaxSeconds } }
+        : {}),
     },
   });
   const { recordSlo } = await import("@/lib/ceyo/slo.server");
@@ -282,14 +312,14 @@ export async function startVoiceSession(
     token: token.token,
     livekitUrl: token.url,
     expiresAt: new Date(Date.now() + CALL_TOKEN_TTL_SECONDS * 1000).toISOString(),
-    maxSeconds: MAX_CALL_SECONDS,
+    maxSeconds: callMaxSeconds,
     conversationId: conv.id,
     groupId: conv.group_id,
     groupName: groupName || undefined,
     members: memberVoices.map((m) => ({ botId: m.botId, name: m.name })),
     bot: { id: botId, name: bot.name, avatar: botAvatar(bot.look) },
-    language: voice.language,
-    voiceId: voice.voiceId,
+    language: effectiveVoice.language,
+    voiceId: effectiveVoice.voiceId,
   };
 }
 
