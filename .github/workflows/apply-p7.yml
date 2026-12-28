@@ -1,0 +1,45 @@
+name: Apply P7 patch
+on:
+  push:
+    branches: [publish/ceyo-p7-fix-dec28]
+    paths: [.github/workflows/apply-p7.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-p7-fix-dec28
+          fetch-depth: 0
+      - name: Apply patch and verify exactly 11 files vs main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git apply --check p7.patch
+          git apply p7.patch
+          rm p7.patch .github/workflows/apply-p7.yml
+          git add -A
+          git diff --cached origin/main --name-only | sort > /tmp/changed.txt
+          cat > /tmp/expected.txt <<'EOF'
+          src/components/billing/CheckoutSheet.tsx
+          src/components/landing/buildLanding.ts
+          src/lib/ceyo/agentLoop.server.ts
+          src/lib/ceyo/chatHistory.ts
+          src/lib/ceyo/p7Fixes.test.ts
+          src/lib/ceyo/selfHealing.ts
+          src/lib/seo/refundPage.server.ts
+          src/pages/agent/hub/HubChat.tsx
+          src/styles/agent-hub.css
+          src/styles/ceyo-light.css
+          src/styles/plans-paywall.css
+          EOF
+          sort /tmp/expected.txt -o /tmp/expected.txt
+          echo "Changed vs main:"; cat /tmp/changed.txt
+          echo "Count: $(wc -l < /tmp/changed.txt)"
+          diff -u /tmp/expected.txt /tmp/changed.txt
+          git commit -m "fix(ceyo): P7 fixes Dec28"
+          git push origin HEAD:publish/ceyo-p7-fix-dec28
