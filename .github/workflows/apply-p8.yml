@@ -79,6 +79,7 @@ jobs:
           if grep -E 'chatHistory|ceyo/resources|selfHealing|StaticDocsDoc|p8Fixes|HubChat' /tmp/tsc.log; then echo 'TSC errors in P8 files'; exit 1; fi
           echo 'No tsc errors in P8 files'
           npm test -- --run src/lib/ceyo/p8Fixes.test.ts
+          npm install --no-save --ignore-scripts @tonconnect/ui
           npm run build
       - name: Commit applied patch
         shell: bash
