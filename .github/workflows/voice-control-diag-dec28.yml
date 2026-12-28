@@ -24,7 +24,7 @@ jobs:
                       body=r.read().decode(); print(label, r.status, body[:6000], flush=True); return json.loads(body)
               except urllib.error.HTTPError as e:
                   print(label, 'HTTP', e.code, e.read().decode()[:6000], flush=True); sys.exit(1)
-          run('order', """select o.id, o.plan, o.amount_egp, o.currency, o.usd_price, o.status, o.created_at, o.updated_at,
+          run('order', """select o.id, o.plan, o.amount_egp, o.currency, o.usd_price, o.status, o.created_at,
               left(o.user_id::text,8) as uid_prefix, u.email as owner_email
             from public.voice_payment_orders o left join auth.users u on u.id=o.user_id
             where o.id='ceyo_vc_a2d19d08bf6d46e5961a4b81ec1bf6db';""")
