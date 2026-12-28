@@ -1,0 +1,232 @@
+diff --git a/src/lib/audio/agentVoice.ts b/src/lib/audio/agentVoice.ts
+--- a/src/lib/audio/agentVoice.ts
++++ b/src/lib/audio/agentVoice.ts
+@@ -1,10 +1,16 @@
+ import type { Voice } from "./voiceSchema";
+ 
+-export type AgentVoiceSettings = { voice: string; language: string; speed: number; autoVoiceId?: string };
++export type AgentVoiceSettings = { voice: string; language: string; speed: number; autoVoiceId?: string; voiceName?: string };
+ export type RecordingOrigin = { voiceOrigin?: "recording"; recordingId?: string };
+ 
+ export function resolveLanguage(setting: string, userLanguage: string) {
+   const aliases: Record<string, string> = { English: "en", "العربية": "ar", Español: "es", Français: "fr", Deutsch: "de" };
+-  const raw = !setting || setting === "Auto" ? userLanguage : aliases[setting] || setting;
+-  return raw.toLowerCase().split(/[-_]/)[0] || "en";
++  const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
++  const s = clean(setting);
++  // Stored settings arrive in any case ("auto", "AUTO", " system "): treating
++  // only exact "Auto" as automatic resolved the language to "auto", which has
++  // no native voice pool, so the bot went silent.
++  const raw = !s || /^(auto|system|default)$/i.test(s) ? clean(userLanguage) : aliases[s] || s;
++  const code = raw.toLowerCase().split(/[-_]/)[0];
++  return /^[a-z]{2,3}$/.test(code) ? code : "en";
+ }
+@@ -44,4 +50,32 @@
+ 
+ export function prefersVoiceReply(origin?: string, text = "") {
+   return origin === "recording" && Boolean(text.trim()) && !/```/.test(text) && text.length <= 5000;
+ }
++
++/** Edit-bot voice choice: a displayed name resolves to the catalogue UUID
++ *  plus the name to display; a name outside the catalogue never saves a
++ *  fake voice (caller keeps the stored one). */
++export function resolveVoiceChoice(choice: string, voices: Voice[]): { id: string; name: string } | null {
++  const wanted = (choice || "").trim().toLowerCase();
++  if (!wanted || wanted === "not set" || wanted === "auto" || wanted === "automatic") return null;
++  const hit = voices.find((v) => v.id === choice.trim()) || voices.find((v) => v.name.trim().toLowerCase() === wanted);
++  return hit ? { id: hit.id, name: hit.name } : null;
++}
++
++/** A raw catalogue UUID never displays as a voice name. */
++export function displayVoiceName(settings: Pick<AgentVoiceSettings, "voice" | "voiceName">): string {
++  if (settings.voiceName?.trim()) return settings.voiceName.trim();
++  const voice = (settings.voice || "").trim();
++  if (!voice || voice === "Not set") return "Default";
++  return /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(voice) ? "Custom voice" : voice;
++}
++
++export function voiceLanguageCode(label: string): string {
++  if (/^(auto|system|default|automatic)$/i.test((label || "").trim())) return "auto";
++  return resolveLanguage(label, "en");
++}
++
++export function voiceLanguageLabel(code: string): string {
++  const labels: Record<string, string> = { ar: "العربية", en: "English", fr: "Français", es: "Español", de: "Deutsch", auto: "Automatic" };
++  return labels[voiceLanguageCode(code)] || code;
++}
+diff --git a/src/lib/audio/agentVoice.test.ts b/src/lib/audio/agentVoice.test.ts
+--- a/src/lib/audio/agentVoice.test.ts
++++ b/src/lib/audio/agentVoice.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, it, expect } from "vitest";
+-import { assignAgentVoices, resolveVoice, prefersVoiceReply, voicesForLanguage } from "./agentVoice";
++import { assignAgentVoices, displayVoiceName, resolveLanguage, resolveVoice, resolveVoiceChoice, prefersVoiceReply, voiceLanguageCode, voiceLanguageLabel, voicesForLanguage } from "./agentVoice";
+ import { buildTranscript } from "../agentsky/transcript";
+ const voices = [{ id: "1", name: "One", language: "en" }, { id: "2", name: "Two", language: "ar" }, { id: "3", name: "Three", language: "es" }];
+ const settings = { voice: "Not set", language: "Auto", speed: 1 };
+@@ -38,5 +38,20 @@
+   it("preserves recording identity through history reconstruction", () => {
+     const turns = buildTranscript([{ id: "msg", type: "user.message", voiceOrigin: "recording", recordingId: "audio-id", content: [{ type: "text", text: "Hello" }] }], "en", false);
+     expect(turns[0]).toMatchObject({ type: "user", voiceOrigin: "recording", recordingId: "audio-id" });
+   });
++  it("voice/language: labels resolve to UUID + codes, UUID never displays raw", () => {
++    const uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
++    expect(resolveVoiceChoice("Liora", [{ id: uuid, name: "Liora", language: "ar" }])).toEqual({ id: uuid, name: "Liora" });
++    expect(resolveVoiceChoice("Ghost", [{ id: uuid, name: "Liora", language: "ar" }])).toBeNull();
++    expect(displayVoiceName({ voice: uuid })).toBe("Custom voice");
++    expect(displayVoiceName({ voice: uuid, voiceName: "Liora" })).toBe("Liora");
++    expect(displayVoiceName({ voice: "Not set" })).toBe("Default");
++    expect(voiceLanguageCode("العربية")).toBe("ar");
++    expect(voiceLanguageCode("English")).toBe("en");
++    expect(voiceLanguageCode("Français")).toBe("fr");
++    expect(voiceLanguageLabel("ar")).toBe("العربية");
++    expect(voiceLanguageLabel("fr")).toBe("Français");
++    expect(resolveLanguage(" AUTO ", "ar-EG")).toBe("ar");
++    expect(resolveLanguage("system", "fr-FR")).toBe("fr");
++  });
+ });
+diff --git a/src/pages/agent/hub/hubStorage.ts b/src/pages/agent/hub/hubStorage.ts
+--- a/src/pages/agent/hub/hubStorage.ts
++++ b/src/pages/agent/hub/hubStorage.ts
+@@ -12,7 +12,8 @@
+ export type VoiceSettings = {
+   voice: string;
+   speed: number;
+   language: string;
++  voiceName?: string;
+ };
+ 
+ export type HubLocalState = {
+diff --git a/src/pages/agent/hub/VoiceControls.tsx b/src/pages/agent/hub/VoiceControls.tsx
+--- a/src/pages/agent/hub/VoiceControls.tsx
++++ b/src/pages/agent/hub/VoiceControls.tsx
+@@ -40,13 +40,13 @@
+   const [error, setError] = useState("");
+   const [retry, setRetry] = useState(0);
+   useEffect(() => { let active = true; setError(""); getVoices().then((v) => { if (active) { setVoices(v); setError(""); if (!v.length) toast("Voice preview isn't set up yet — no voices are available.", { id: "voice-preview-empty" }); } }).catch((e) => { if (active) { setError(e.message); toast.error("Voice preview isn't configured right now.", { id: "voice-preview-error", description: "Voices couldn't be loaded. Try again later." }); } }); return () => { active = false; }; }, [retry]);
+-  const languages = [...new Set(["ar", "en", ...voices.map((v) => v.language)])].sort();
++  const languages = [...new Set(["ar", "en", "fr", ...voices.map((v) => v.language)])].sort();
+   const ar = false; // English-only interface
+   const language = resolveLanguage(value.language, typeof navigator !== "undefined" ? localStorage.getItem("ceyo_language") || navigator.language : "en");
+   const visibleVoices = voicesForLanguage(voices, language);
+   return <div className="cx-voice-settings">
+-    <label>{ar ? "اللغة" : "Language"}<ChoiceList label="Voice language" value={value.language} onChange={language => onChange({ ...value, language, voice: "Not set" })} options={[{ value: "Auto", label: ar ? "تلقائي" : "Automatic" }, ...languages.map(l => ({ value: l, label: new Intl.DisplayNames([ar ? "ar" : "en"], { type: "language" }).of(l) || l }))]} /></label>
+-    <label>{ar ? "الصوت" : "Voice"}<ChoiceList label="Voice" value={visibleVoices.some(v => v.id === value.voice) ? value.voice : "Not set"} onChange={voice => onChange({ ...value, voice })} options={[{ value: "Not set", label: ar ? "تلقائي" : "Automatic" }, ...visibleVoices.map(v => ({ value: v.id, label: v.name }))]} /></label>
++    <label>{ar ? "اللغة" : "Language"}<ChoiceList label="Voice language" value={value.language} onChange={language => onChange({ ...value, language, voice: "Not set", voiceName: undefined })} options={[{ value: "Auto", label: ar ? "تلقائي" : "Automatic" }, ...languages.map(l => ({ value: l, label: new Intl.DisplayNames([ar ? "ar" : "en"], { type: "language" }).of(l) || l }))]} /></label>
++    <label>{ar ? "الصوت" : "Voice"}<ChoiceList label="Voice" value={visibleVoices.some(v => v.id === value.voice) ? value.voice : "Not set"} onChange={voice => onChange({ ...value, voice, voiceName: visibleVoices.find(v => v.id === voice)?.name })} options={[{ value: "Not set", label: ar ? "تلقائي" : "Automatic" }, ...visibleVoices.map(v => ({ value: v.id, label: v.name }))]} /></label>
+     {!error && voices.length > 0 && visibleVoices.length === 0 && <span role="status">{ar ? "لا توجد أصوات متاحة لهذه اللغة" : "No voices available for this language"}</span>}
+     {error && <><span role="alert">{error}</span><Button variant="ghost" size="icon" aria-label="Retry voice catalogue" onClick={() => setRetry((n) => n + 1)}><RotateCcw size={16} /></Button></>}
+   </div>;
+diff --git a/src/pages/agent/hub/HubPanels.tsx b/src/pages/agent/hub/HubPanels.tsx
+--- a/src/pages/agent/hub/HubPanels.tsx
++++ b/src/pages/agent/hub/HubPanels.tsx
+@@ -8,6 +8,7 @@
+ import { toast } from "sonner";
+ import { fileToAvatar, writeGroupAvatar } from "./chatPrefs";
+ import { MemoryBank, SkillsList } from "./BotBrain";
++import { VoiceSettingsFields } from "./VoiceControls";
+ import {
+   Bot,
+   Camera,
+@@ -90,8 +91,8 @@
+   const start = initial ? lookFor(initial) : { shape: "landing-ceyo", hex: "#ffffff" };
+   const [name, setName] = useState(initial?.name || "");
+   const [shape, setShape] = useState(start.shape);
+   const [hex, setHex] = useState(start.hex);
+-  const v = voice;
++  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(voice);
+   const [description, setDescription] = useState(initial?.description || "");
+   const [prompt, setPrompt] = useState(initial?.prompt || "");
+   const ar = false;
+@@ -105,7 +106,7 @@
+       prompt: prompt.trim() || `You are ${n}, a Ceyo agent. Be helpful, clear and concise. Reply in the user's language.`,
+       color: agentColorFor(hex),
+       category,
+-      voice: v,
++      voice: voiceSettings,
+       look,
+     });
+   };
+@@ -125,5 +126,6 @@
+         {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
+         <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
++        {initial && <VoiceSettingsFields value={voiceSettings} onChange={setVoiceSettings} />}
+         {!initial && <div className="ceyo-desktop-only ceyo-create-suggestions">
+           <h2>Suggestions</h2>
+           <button type="button" onClick={() => { setName("Night Shift"); setDescription("Works overnight and preps your morning digest."); setPrompt("You are Night Shift, a Ceyo agent. Work overnight on the user's projects and prepare a clear morning digest with results, blockers and next steps."); }}><span className="ceyo-suggestion-mark"><MoonStar size={20} /></span><span><strong>Night Shift</strong><small>Works overnight and preps your morning digest</small></span></button>
+diff --git a/src/components/chat/integrations/IntegrationRow.tsx b/src/components/chat/integrations/IntegrationRow.tsx
+--- a/src/components/chat/integrations/IntegrationRow.tsx
++++ b/src/components/chat/integrations/IntegrationRow.tsx
+@@ -55,12 +55,17 @@
+   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : undefined;
+ }
+ 
+-/** Remote sources, if any: empty when a local glyph exists (the common
+- *  case), otherwise the single official-domain favicon. */
++/** Remote sources, if any: empty when a local glyph exists (the common
++ *  case), otherwise the provider logo first, then the catalogue-domain
++ *  favicon as fallback. Junk logo URLs are rejected, never probed. */
+ export function logoSources(item: Integration): string[] {
+   if (brandIconFor(item.app || item.id)) return [];
++  const sources: string[] = [];
++  const logoUrl = (item.logoUrl || "").trim();
++  if (/^https:\/\/[^\s"'<>]+$/i.test(logoUrl)) sources.push(logoUrl);
+   const domain = integrationDomain(item);
+-  return domain ? [`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`] : [];
++  if (domain) sources.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`);
++  return [...new Set(sources)];
+ }
+ export function resolvedLogoSource(item: Integration): string | undefined {
+   return logoSources(item)[0];
+@@ -76,12 +80,14 @@
+ 
+ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, priority = false }: { item: Integration; size?: number; priority?: boolean }) {
+   const Glyph = brandIconFor(item.app || item.id);
+-  const src = Glyph ? undefined : resolvedLogoSource(item);
++  const sources = Glyph ? [] : logoSources(item);
++  const [srcIdx, setSrcIdx] = useState(0);
++  const src = sources[srcIdx];
+   const [loaded, setLoaded] = useState(false);
+-  const [failed, setFailed] = useState(false);
+-  useEffect(() => { setLoaded(false); setFailed(false); }, [item.app]);
+-  const showImg = !!src && !failed;
++  useEffect(() => { setLoaded(false); setSrcIdx(0); }, [item.app]);
++  const showImg = !!src;
+   const bleed = showImg; // square app-icon favicon fills the tile
++  const advance = () => { setLoaded(false); setSrcIdx((i) => i + 1); };
+   return (
+     <span
+       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden"
+@@ -106,10 +111,10 @@
+           style={{ inset: 0, width: "100%", height: "100%", objectFit: "cover", background: "transparent", opacity: loaded ? 1 : 0 }}
+           onLoad={(e) => {
+             // Tiny placeholder favicons stretch blurry; keep the letter tile.
+-            if (e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalWidth <= 16) { setFailed(true); return; }
++            if (e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalWidth <= 16) { advance(); return; }
+             setLoaded(true);
+           }}
+-          onError={() => setFailed(true)}
++          onError={advance}
+         />
+       )}
+     </span>
+diff --git a/src/components/chat/integrations/IntegrationRow.test.tsx b/src/components/chat/integrations/IntegrationRow.test.tsx
+--- a/src/components/chat/integrations/IntegrationRow.test.tsx
++++ b/src/components/chat/integrations/IntegrationRow.test.tsx
+@@ -33,5 +33,16 @@
+     fireEvent.error(screen.getByAltText("Some New App"));
+     expect(screen.queryByAltText("Some New App")).toBeNull();
+     expect(screen.getByText("S")).toBeInTheDocument();
+   });
++  it("provider logo first, catalogue-domain fallback, junk rejected", () => {
++    const withLogo = { ...unknown, logoUrl: "https://cdn.example.com/logo.png" } as Integration;
++    expect(logoSources(withLogo)).toEqual([
++      "https://cdn.example.com/logo.png",
++      "https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128",
++    ]);
++    expect(logoSources({ ...unknown, logoUrl: "not a url" } as Integration)).toEqual([
++      "https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128",
++    ]);
++    expect(logoSources({ ...unknown, domain: "not a domain" } as Integration)).toEqual([]);
++  });
+ });
