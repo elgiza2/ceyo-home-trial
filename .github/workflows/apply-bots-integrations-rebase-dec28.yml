@@ -14,8 +14,8 @@ jobs:
           ref: publish/ceyo-bots-integrations-rebase-dec28
       - name: Apply patch and remove patch + workflow
         run: |
-          git apply --check bots-integrations-rebase.patch
-          git apply bots-integrations-rebase.patch
+          patch -p1 --fuzz=3 --batch --forward < bots-integrations-rebase.patch
+          if find . -name '*.rej' -o -name '*.orig' | grep -q .; then echo 'Rejects found'; find . -name '*.rej' -o -name '*.orig'; exit 1; fi
           rm bots-integrations-rebase.patch .github/workflows/apply-bots-integrations-rebase-dec28.yml
           git status --porcelain
           changed=$(git status --porcelain | cut -c4- | sort)
