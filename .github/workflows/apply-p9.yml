@@ -25,8 +25,9 @@ jobs:
           import pathlib, re
           p = pathlib.Path('src/components/landing/buildLanding.ts')
           s = p.read_text()
-          s = re.sub(r'const egp =.*\n', '', s)
-          s = s.replace('export const LANDING_EXTRA', 'const egp = (n: number) => n.toLocaleString("en-US") + " EGP";\nexport const LANDING_EXTRA', 1)
+          s = re.sub(r'const egp\s*=.*\n', '', s)
+          s = s.replace('export const LANDING_EXTRA', 'const egp=(n:number|undefined)=>n===undefined?"":n.toLocaleString("en-US");\nexport const LANDING_EXTRA', 1)
+          assert s.count('const egp') == 1, s.count('const egp')
           p.write_text(s)
           print('egp fix ok')
           PY
