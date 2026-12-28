@@ -1,0 +1,30 @@
+name: Apply Taply Blockers Patch (temporary)
+on:
+  push:
+    branches: [publish/taply-blockers-dec28]
+    paths: ['.github/workflows/apply-taply-blockers.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/taply-blockers-dec28
+      - name: Apply patch and clean up
+        run: |
+          set -e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git apply --check taply-blockers.patch
+          git apply taply-blockers.patch
+          rm taply-blockers.patch .github/workflows/apply-taply-blockers.yml
+          echo 'Changed files:'
+          git status --porcelain
+          count=$(git status --porcelain | wc -l)
+          echo "count=$count"
+          if [ "$count" -ne 5 ]; then echo 'Expected exactly 5 changed paths (3 patched + patch + workflow deletions)'; exit 1; fi
+          git add -A
+          git commit -m 'fix(taply): publish blockers patch'
+          git push origin HEAD:publish/taply-blockers-dec28
