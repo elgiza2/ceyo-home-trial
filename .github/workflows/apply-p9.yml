@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          python3 -c "import json,subprocess;v=json.load(open('node_modules/lightningcss/package.json'))['version'];subprocess.run(['npm','install','--no-save','--ignore-scripts','lightningcss-linux-arm64-gnu@'+v,'@tonconnect/ui'])"
+          npm install --no-save --ignore-scripts @tonconnect/ui
           npx tsc --noEmit > /tmp/tsc.log 2>&1 || true
           cat /tmp/tsc.log
           if grep -E 'buildLanding|refundPage|p9PricingGuard|__root' /tmp/tsc.log; then echo 'TSC errors in P9 files'; exit 1; fi
