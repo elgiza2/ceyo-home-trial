@@ -129,6 +129,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [plusOpen, setPlusOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false); // Dec28: back opens side menu, no homepage
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   // Idle warm-up of likely next hops only (profile + panels + chat), well
   // after first paint: a 4s forced idle deadline fired while the home list
@@ -280,8 +281,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       const key = itemKey(chatTarget.kind, chatTarget.id);
       updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
     }
-    backToPrevious(() => go({}, true));
-  }, [go, chatTarget, updateLocal]);
+    setDrawerOpen(true);
+  }, [chatTarget, updateLocal]);
 
   // A chat that no longer exists (deleted bot/group, stale link) drops back to the home list.
   useEffect(() => {
@@ -298,8 +299,15 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     if (chosen) next.session = chosen;
     const key = itemKey(kind, id);
     updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
+    setDrawerOpen(false);
     go(next, replace);
   }, [go, local.groups, ws.sessions, updateLocal]);
+
+  // Dec28 Hamza: app always opens on primary bot; homepage deleted.
+  useEffect(() => {
+    if (demo || !ws.ready || !storageReady || !primary || chatTarget || profileTarget || editTarget || newKind || params.get("people")) return;
+    openChat("bot", primary.id, true, undefined, true);
+  }, [demo, ws.ready, storageReady, primary, chatTarget, profileTarget, editTarget, newKind, params, openChat]);
 
   // Assistant/widget prompts continue the same bot thread.
   const phonePrompt = useRef<boolean | null>(null);
@@ -471,7 +479,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   };
 
   const listContent = (
-    <aside className="hub-home" aria-label={ar ? "البوتات والجروبات" : "Bots and groups"}>
+    <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} aria-label={ar ? "البوتات والجروبات" : "Bots and groups"}>
       <header className="hub-home-header">
         <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
         <div className="hub-plus-wrap" ref={plusRef}>
@@ -555,6 +563,10 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           <Settings size={18} />
         </button>
       </nav>
+      <div className="hub-drawer-bottom">
+        <button type="button" className="hub-integrations-pill" aria-label={ar ? "التكاملات" : "Integrations"} onClick={() => nav("/settings/apps")}><span className="hub-integrations-cluster"><Plus size={16} /><span>N</span><span>31</span><span>△</span></span></button>
+        <button type="button" className="hub-workspace-btn" onClick={() => nav("/settings")}><span>{(myProfile?.displayName || "Ceyo")} Work</span><span className="hub-workspace-avatar">{(myProfile?.displayName || "C W").split(" ").map((w) => w[0]).slice(0,2).join("").toUpperCase()}</span></button>
+      </div>
       <div className="hub-home-bottom">
         <div className="hub-apps-wrap">
           <div className="hub-subscription-tools">
@@ -625,7 +637,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const contentOpen = content !== null;
 
   return (
-    <div className="agent-hub" data-first-screen-ready={ws.ready && storageReady} data-content-open={contentOpen} dir={ar ? "rtl" : "ltr"}>
+    <div className={"agent-hub" + (drawerOpen ? " drawer-open" : "")} data-first-screen-ready={ws.ready && storageReady} data-content-open={contentOpen} dir={ar ? "rtl" : "ltr"}>
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       {listContent}
       <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label={ar ? "جارٍ التحميل" : "Loading"}><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <section className="ceyo-desktop-welcome"><div aria-hidden="true">{primary && <BotAvatar agent={primary} size={104} state="idle" />}</div><h1>{primary ? (ar ? `اتكلم مع ${primary.name}` : `Chat with ${primary.name}`) : "Ceyo"}</h1><p className="ceyo-desktop-welcome-sub">{ar ? "اختار بوت أو مجموعة من القائمة، أو ابدأ مع البوت الأساسي." : "Pick a bot or group from the list, or start with your main bot."}</p>{primary && <Button variant="neutral" className="ceyo-desktop-start" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</Button>}{" "}<Button variant="ghost" onClick={() => go({ new: "bot" })}><Plus size={18} />{ar ? "بوت جديد" : "New bot"}</Button></section>}</Suspense></main>

@@ -48,7 +48,7 @@ export default function DocsPage() {
     : DOCS;
 
   return (
-    <div className="agent-hub ceyo-page ceyo-docs" data-no-translate>
+    <div className="agent-hub ceyo-page ceyo-docs" data-no-translate style={{background:"#1c1c1e",color:"#fff",colorScheme:"dark",minHeight:"100dvh"}}>
       <header className="ceyo-top">
         <button type="button" className="gx-round" aria-label="Back" onClick={() => backToPrevious(() => nav("/", { replace: true }))}>
           <ChevronLeft size={20} />

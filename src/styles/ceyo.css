@@ -993,3 +993,9 @@ html[data-theme="light"] .cx-handoff-head b{color:#111}
 .agent-hub.ceyo-page.ceyo-docs,.agent-hub.ceyo-page.ceyo-docs .ceyo-scroll{background:#1c1c1e!important;color:#fff!important;color-scheme:dark}
 .ceyo-docs .cx-md,.ceyo-docs .cx-md p,.ceyo-docs .cx-md li,.ceyo-docs h1,.ceyo-docs h2,.ceyo-docs h3,.ceyo-docs .ceyo-top{color:#fff!important}
 .ceyo-docs .cx-md p,.ceyo-docs .cx-md li{color:rgba(255,255,255,.88)!important}
+
+/* P10 docs root-cause: light theme vars (--st-bg white) leaked into docs top/scroll */
+.agent-hub.ceyo-page.ceyo-docs{--st-bg:#1c1c1e;--st-card:#2c2c2e;--st-ink:#fff;--st-muted:rgba(255,255,255,.72);--ceyo-page-bg:#1c1c1e;background:#1c1c1e!important;color:#fff!important;color-scheme:dark}
+.ceyo-docs .ceyo-top,.ceyo-docs .ceyo-scroll,.ceyo-docs .ceyo-docs-nav{background:#1c1c1e!important;color:#fff!important}
+.ceyo-docs .cx-md a{color:#7dd3fc!important}.ceyo-docs .cx-md code{background:#2c2c2e!important;color:#fff!important}
+.ceyo-docs .cx-md pre{background:#111!important;color:#fff!important}.ceyo-docs .cx-md :is(th,td){color:#fff!important;border-color:rgba(255,255,255,.16)!important}
