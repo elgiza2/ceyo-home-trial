@@ -1,0 +1,39 @@
+name: voice-control-diag-dec28
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: kcrssdgsefhpzoidlhhm
+    steps:
+      - name: Diagnose Voice Control checkout order
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, sys
+          tok=os.environ['SUPABASE_ACCESS_TOKEN']; ref=os.environ['REF']
+          def run(label, sql):
+              req=urllib.request.Request(f'https://api.supabase.com/v1/projects/{ref}/database/query',
+                  data=json.dumps({'query':sql}).encode(),
+                  headers={'Authorization':f'Bearer {tok}','Content-Type':'application/json'}, method='POST')
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as r:
+                      body=r.read().decode(); print(label, r.status, body[:6000], flush=True); return json.loads(body)
+              except urllib.error.HTTPError as e:
+                  print(label, 'HTTP', e.code, e.read().decode()[:6000], flush=True); sys.exit(1)
+          run('order', """select o.id, o.plan, o.amount_egp, o.currency, o.usd_price, o.status, o.created_at, o.updated_at,
+              left(o.user_id::text,8) as uid_prefix, u.email as owner_email
+            from public.voice_payment_orders o left join auth.users u on u.id=o.user_id
+            where o.id='ceyo_vc_a2d19d08bf6d46e5961a4b81ec1bf6db';""")
+          run('recent-orders', """select o.id, o.plan, o.amount_egp, o.status, o.created_at, u.email as owner_email
+            from public.voice_payment_orders o left join auth.users u on u.id=o.user_id
+            order by o.created_at desc limit 10;""")
+          run('candidate-users', """select email, created_at, last_sign_in_at from auth.users
+            where lower(email) in ('mrelgizas@gmail.com','hamza@ceyo.si','hello@ceyo.si','elgizanewio@gmail.com','support@megsyai.com')
+            order by created_at;""")
+          run('entitlements', """select e.plan, e.status, e.period_end, u.email as owner_email
+            from public.voice_plan_entitlements e left join auth.users u on u.id=e.user_id limit 10;""")
+          PY
