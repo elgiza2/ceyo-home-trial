@@ -122,38 +122,64 @@ export type CheckoutParams = {
   usd: number;
 };
 
+export type CheckoutParamsResult =
+  | { kind: "ok"; params: CheckoutParams }
+  | { kind: "not_found" }
+  | { kind: "wrong_account"; ownerEmailMasked: string }
+  | { kind: "not_payable"; status: string };
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return "";
+  return `${local.slice(0, 2)}***@${domain}`;
+}
+
 /**
  * GET /api/native/voice-control/checkout?order=<id> — payment parameters for
- * the web checkout page. Owner only, pending orders only: a paid/failed or
- * foreign order is indistinguishable from missing (404), so order ids cannot
- * be probed and a settled order can never be paid again from this page.
+ * the web checkout page. Owner only, pending orders only. A foreign order
+ * returns wrong_account (with only a masked owner email) so the page can
+ * tell the buyer to switch accounts instead of a misleading "not found"
+ * (Dec 28: the owner's phone was signed in with a different Ceyo account).
+ * A settled order can never be paid again from this page.
  */
 export async function getVoiceControlCheckoutParams(
   userId: string,
   orderId: string,
   origin: string,
-): Promise<CheckoutParams | null> {
-  if (!/^ceyo_vc_[0-9a-f]{32}$/.test(orderId)) return null;
+): Promise<CheckoutParamsResult> {
+  if (!/^ceyo_vc_[0-9a-f]{32}$/.test(orderId)) return { kind: "not_found" };
   const { data: order } = await db()
     .from("voice_payment_orders")
     .select("id,user_id,plan,amount_egp,currency,usd_price,status")
     .eq("id", orderId)
     .maybeSingle();
-  if (!order || order.user_id !== userId || order.status !== "pending") return null;
+  if (!order) return { kind: "not_found" };
+  if (order.user_id !== userId) {
+    let ownerEmailMasked = "";
+    try {
+      const { data } = await supabaseAdmin.auth.admin.getUserById(order.user_id);
+      ownerEmailMasked = maskEmail(data?.user?.email || "");
+    } catch { /* masked email is a hint only */ }
+    return { kind: "wrong_account", ownerEmailMasked };
+  }
+  if (order.status !== "pending") return { kind: "not_payable", status: String(order.status) };
   const { merchantId, apiKey } = await kashierKeys();
   const amount = Number(order.amount_egp);
   const hash = await hmacHex(apiKey, `/?payment=${merchantId}.${orderId}.${amount}.${order.currency}`);
   return {
-    version: 1,
-    orderId,
-    merchantId,
-    amount,
-    currency: order.currency,
-    hash,
-    endpoint: KASHIER_FEP,
-    redirect: `${origin}/voice-control/checkout?order=${orderId}&done=1`,
-    webhookUrl: `${origin}/api/public/voice-control-kashier-webhook`,
-    plan: order.plan,
-    usd: Number(order.usd_price),
+    kind: "ok",
+    params: {
+      version: 1,
+      orderId,
+      merchantId,
+      amount,
+      currency: order.currency,
+      hash,
+      endpoint: KASHIER_FEP,
+      redirect: `${origin}/voice-control/checkout?order=${orderId}&done=1`,
+      webhookUrl: `${origin}/api/public/voice-control-kashier-webhook`,
+      plan: order.plan,
+      usd: Number(order.usd_price),
+    },
   };
 }
