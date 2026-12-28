@@ -68,6 +68,8 @@ import {
 } from "./session";
 import { voiceTurnHeaders, voiceTurnSecret } from "./voiceTurnSign";
 import { looksLikePhoneCommand } from "../ceyo/phoneFastPath";
+import { PHONE_CONTROL_INSTRUCTIONS, isVoiceControlMetadata } from "./phoneControl";
+import { attachPhoneControl } from "./phoneControlTool";
 
 /** Reply-always guard: a clear phone command must never end in silence
  * because the duplex model neither delegated nor spoke. */
@@ -363,14 +365,26 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
   // routes every substantive request to our signed voice-turn endpoint
   // (main bot memory/tools/storage); the model owns only conversation.
   // Group calls keep the pipeline (member voices in turn).
-  const useLive = useTurnEndpoint && !meta.groupId;
-  stats.voiceModel = useLive ? duplexModelForEnv(process.env) : "pipeline";
+  // Voice Control sessions run the pipeline with the Inference LLM as
+  // primary: it is the only LLM that can call the worker-registered
+  // phone_control tool. Ordinary calls are untouched.
+  const voiceControl = isVoiceControlMetadata(meta);
+  const useLive = useTurnEndpoint && !meta.groupId && !voiceControl;
+  // Voice Control: the server validated the requested duplex model against
+  // the plan allowlist before minting; parseDispatchMetadata re-checks the
+  // allowlist, so a metadata model here is always a known GPT-Live slug.
+  const duplexModel = meta.voiceControl?.model || duplexModelForEnv(process.env);
+  stats.voiceModel = useLive ? duplexModel : "pipeline";
   if (useLive) {
     const session = new voice.AgentSession({
       llm: new inference.DuplexModel({
         // Default gpt-live-1.1 (LiveKit Inference); CEYO_GPT_LIVE_MODEL can
         // switch to gpt-live-1.2 the moment LiveKit Inference lists it.
-        model: duplexModelForEnv(process.env),
+        model: duplexModel,
+        // Duplex voice is an OpenAI voice name; Cartesia catalogue voices
+        // (meta.voiceId / voiceControl.voiceId) only apply on the pipeline
+        // TTS path below. Mapping plan voices onto duplex voices is an
+        // open product decision — do not pass a Cartesia UUID here.
         voice: "marin",
         modelOptions: { delegation: "client" },
       }),
@@ -387,6 +401,9 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
           model: meta.ttsModel,
           voice: meta.voiceId && !meta.voiceId.includes(":") ? meta.voiceId : undefined,
           language: meta.language,
+          // Voice Control speaking speed (Cartesia option; clamped 0.75-1.25
+          // server-side and again in parseDispatchMetadata).
+          ...(meta.voiceControl ? { modelOptions: { speed: meta.voiceControl.speed } } : {}),
         }),
         new inference.TTS({ model: LIVEKIT_TTS_FALLBACK_MODEL, language: meta.language }),
       ];
@@ -401,7 +418,7 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
     }),
     llm: new llm.FallbackAdapter({
       llms: [
-        ...(useTurnEndpoint ? [turnLlm] : []),
+        ...(useTurnEndpoint && !voiceControl ? [turnLlm] : []),
         new inference.LLM({ model: LIVEKIT_LLM_MODEL }),
         new inference.LLM({ model: LIVEKIT_LLM_FALLBACK_MODEL }),
       ],
@@ -425,6 +442,8 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
 export default defineAgent({
   entry: async (ctx: JobContext) => {
     const meta = parseDispatchMetadata(ctx.job.metadata);
+    // Null on ordinary calls: no tool, no data listener, no change.
+    const phone = attachPhoneControl(ctx.room as never, meta);
     const stats: CallStats = { turns: 0, ttsChars: 0, startedAt: Date.now() };
     const { session, turnLlm, useLive } = buildSession(meta, stats);
     // Live small talk answered directly by GPT-Live (not delegated) still
@@ -538,7 +557,9 @@ export default defineAgent({
     }, meta.maxSeconds * 1000);
 
     const agent = new CleanSpeechAgent({
-      instructions: useLive ? buildLiveInstructions(meta) : buildCallInstructions(meta),
+      instructions: (useLive ? buildLiveInstructions(meta) : buildCallInstructions(meta))
+        + (phone ? `\n${PHONE_CONTROL_INSTRUCTIONS}` : ""),
+      ...(phone ? { tools: { phone_control: phone.tool } } : {}),
     });
     // Group call voices: switch the agent TTS to the speaking member, say
     // the sentence, wait for playout — members never talk over each other.
@@ -642,6 +663,7 @@ export default defineAgent({
       console.error("[ceyo-voice-agent] session failed", error);
       throw error;
     } finally {
+      phone?.dispose();
       clearPhoneWatchdog();
       clearInterval(taskTimer);
       clearTimeout(maxTimer);
