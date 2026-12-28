@@ -1,0 +1,28 @@
+name: Apply bots integrations rebase dec28
+on:
+  push:
+    branches: [publish/ceyo-bots-integrations-rebase-dec28]
+    paths: [.github/workflows/apply-bots-integrations-rebase-dec28.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-bots-integrations-rebase-dec28
+      - name: Apply patch and remove patch + workflow
+        run: |
+          git apply --check bots-integrations-rebase.patch
+          git apply bots-integrations-rebase.patch
+          rm bots-integrations-rebase.patch .github/workflows/apply-bots-integrations-rebase-dec28.yml
+          git status --porcelain
+          changed=$(git status --porcelain | cut -c4- | sort)
+          expected=$(printf '%s\n' '.github/workflows/apply-bots-integrations-rebase-dec28.yml' 'bots-integrations-rebase.patch' 'src/components/chat/integrations/IntegrationRow.test.tsx' 'src/components/chat/integrations/IntegrationRow.tsx' 'src/lib/audio/agentVoice.test.ts' 'src/lib/audio/agentVoice.ts' 'src/pages/agent/hub/HubPanels.tsx' 'src/pages/agent/hub/VoiceControls.tsx' 'src/pages/agent/hub/hubStorage.ts' | sort)
+          if [ "$changed" != "$expected" ]; then echo 'Unexpected changed files:'; echo "$changed"; echo 'Expected:'; echo "$expected"; exit 1; fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m 'Fix bot voice/language editing and integration logos (rebased on current main)'
+          git push origin HEAD:publish/ceyo-bots-integrations-rebase-dec28
