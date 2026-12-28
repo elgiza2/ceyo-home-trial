@@ -1,0 +1,27 @@
+name: apply-ceyo-batch-dec28
+on:
+  push:
+    branches: [publish/ceyo-batch-dec28]
+    paths: ['.github/workflows/apply-ceyo-batch-dec28.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-batch-dec28
+          fetch-depth: 0
+      - name: Apply batch patch
+        run: |
+          set -e
+          git apply --check batch.patch
+          git apply batch.patch
+          rm batch.patch .github/workflows/apply-ceyo-batch-dec28.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Apply Ceyo batch (dec28): ladder, manual refund, first-paint, UTM, pricing/SEO"
+          git push origin HEAD:publish/ceyo-batch-dec28
