@@ -49,6 +49,23 @@ export function isKnownPath(path: string): boolean {
 const notFound = () =>
   new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Page not found — Ceyo</title></head><body style=\"margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;padding:64px 24px\"><h1>Page not found</h1><p>That page does not exist. <a style=\"color:#ffb59d\" href=\"/\">Ceyo home</a> · <a style=\"color:#ffb59d\" href=\"/pricing\">Pricing</a> · <a style=\"color:#ffb59d\" href=\"/docs\">Docs</a></p></body></html>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
 
+
+/** Honest root surfaces for booking/agentkit (Dec 28): these hosts used to
+ *  fall through to the generic /auth?mode=signup screen. No fake product:
+ *  booking explains bookings happen through a Ceyo bot; agentkit points at
+ *  the real docs/developers pages. */
+const subdomainSurface = (surface: string) => {
+  const booking = surface === "booking";
+  const title = booking ? "Booking with Ceyo" : "Ceyo Agent Kit";
+  const body = booking
+    ? "<p>Ceyo bots can help you plan and make bookings in chat — tell your bot what you need, approve the details, and it handles the rest in the apps you connect.</p><p>There is no separate booking checkout on this page yet.</p>"
+    : "<p>Build and verify Ceyo agents with the real documentation and developer pages. There is no separate agent-verification product on this page yet.</p>";
+  const links = booking
+    ? '<a href="https://web.ceyo.si/welcome">Start with Ceyo</a> · <a href="https://ceyo.si/pricing">Pricing</a> · <a href="https://ceyo.si/docs">Docs</a>'
+    : '<a href="https://ceyo.si/docs">Docs</a> · <a href="https://ceyo.si/docs/get-started">Get started</a> · <a href="https://web.ceyo.si/welcome">Start with Ceyo</a>';
+  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} — Ceyo</title></head><body style="margin:0;background:#fff;color:#111;font-family:system-ui,sans-serif;padding:64px 24px;max-width:640px"><h1>${title}</h1>${body}<p>${links}</p></body></html>`, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
+};
+
 export async function landingHostResponse(request: Request): Promise<Response | null> {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const { url, host } = requestHostOrigin(request);
@@ -86,6 +103,10 @@ export async function landingHostResponse(request: Request): Promise<Response | 
       const { findDoc } = await import("@/pages/docs/catalogue");
       if (!findDoc(slug)) return notFound();
     }
+  }
+  if (surface === "booking" || surface === "agentkit") {
+    if (path === "/") return subdomainSurface(surface);
+    return Response.redirect(`https://${host}/`, 302);
   }
   if (surface !== "landing") return null;
   // Duplicate-domain canonicalisation: ceyo.app serves the exact same landing

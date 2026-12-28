@@ -96,14 +96,14 @@ describe("gift-card page", () => {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-describe("gift-card Egypt price lock (v2, Dec 24)", () => {
+describe("gift-card billing region (Dec 28)", () => {
   const quoteFetch = (byTier: Record<string, unknown>, status = 200) =>
     vi.fn(async (_url: string, init: { body: string }) => {
       const tier = JSON.parse(init.body).tier as string;
       return Response.json(byTier[tier] ?? {}, { status });
     });
 
-  it("Egyptian display never shows EGP\s1,078: fixed 350/1,050/2,100 and buy blocked on a US quote", async () => {
+  it("Egypt region shows fixed 350/1,050/2,100 and buy enabled", async () => {
     pinTimeZone("Africa/Cairo");
     vi.stubGlobal("fetch", quoteFetch({
       plus: { amount: 1078, currency: "EGP", country: "US" },
@@ -116,16 +116,16 @@ describe("gift-card Egypt price lock (v2, Dec 24)", () => {
     expect(screen.getByRole("button", { name: /Ceyo Ultra EGP\s2,100/ })).toBeTruthy();
     expect(document.body.textContent).not.toContain("1,078");
     expect(document.body.textContent).not.toContain("$20");
-    await waitFor(() => expect(screen.getByRole("button", { name: /Buy gift card/ })).toBeDisabled());
-    expect(screen.getByText(/couldn't confirm your country/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Buy gift card/ })).toBeEnabled());
+    expect(document.body.textContent).not.toContain("couldn't confirm your country");
   });
 
-  it("Egyptian display shows fixed EGP and blocks buy when the quote fails (503)", async () => {
+  it("Egypt region shows fixed EGP and buy stays enabled when quote fails", async () => {
     pinTimeZone("Africa/Cairo");
     vi.stubGlobal("fetch", quoteFetch({}, 503));
     renderPage();
     expect(screen.getByRole("button", { name: /Ceyo Plus EGP\s350/ })).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole("button", { name: /Buy gift card · EGP\s350/ })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /Buy gift card · EGP\s350/ })).toBeEnabled());
   });
 
   it("confirmed Egypt quote shows fixed EGP yearly prices with no currency mix", async () => {
@@ -142,15 +142,15 @@ describe("gift-card Egypt price lock (v2, Dec 24)", () => {
     expect(document.body.textContent).not.toContain("$");
   });
 
-  it("non-Egypt EGP quotes price every tier in EGP, never mixed with USD buttons", async () => {
+  it("global region prices gift tiers in USD", async () => {
+    pinTimeZone("America/New_York");
     vi.stubGlobal("fetch", quoteFetch({
-      plus: { amount: 1078, currency: "EGP", country: "US" },
-      pro: { amount: 3234, currency: "EGP", country: "US" },
-      ultra: { amount: 6468, currency: "EGP", country: "US" },
+      plus: { amount: 20, currency: "USD", country: "US" },
+      pro: { amount: 60, currency: "USD", country: "US" },
+      ultra: { amount: 120, currency: "USD", country: "US" },
     }));
     renderPage();
-    expect(await screen.findByRole("button", { name: /Buy gift card · EGP\s1,078/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /Ceyo Pro EGP\s3,234/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Ceyo Ultra EGP\s6,468/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Buy gift card · \$20/ })).toBeEnabled();
+    expect(document.body.textContent).toContain("Prices in USD");
   });
 });

@@ -2,17 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { convertDisplayPrice, currencyForCountry } from "@/lib/payments/localPrices";
 import { discountPercentForPrices, egyptPriceOf, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
-import { countryFromTimeZone, methodsFor } from "@/lib/payments/regions";
+import { methodsFor } from "@/lib/payments/regions";
+import { useBillingRegion, type BillingRegion } from "@/lib/payments/billingRegion";
 import { getAuthState } from "@/lib/authStore";
 import { isPlayApp } from "@/lib/native/playBilling";
 
 type Quote = { country: string; provider?: string; methods?: string[]; amount: number; currency: string; usd?: number; fullAmount?: number; fullUsd?: number; discountPercent?: number; introEligible?: boolean; firstMonthUsd?: number | null; introStep?: number | null; introUsd?: number | null; ladderUsd?: number[] | null; approximate?: boolean };
-async function quote(tier: Tier, interval: BillingInterval, signal: AbortSignal): Promise<Quote> {
+async function quote(tier: Tier, interval: BillingInterval, signal: AbortSignal, region: BillingRegion): Promise<Quote> {
   const { data } = await supabase.auth.getSession();
   const response = await fetch("/api/billing", {
     method: "POST", signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` },
-    body: JSON.stringify({ action: "quote", tier, interval, platform: isPlayApp() ? "google_play" : "web", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }),
+    body: JSON.stringify({ action: "quote", tier, interval, region, platform: isPlayApp() ? "google_play" : "web", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }),
   });
   const result = await response.json();
   if (!response.ok || !Number.isFinite(result.amount) || !/^[A-Z]{3}$/.test(result.currency) || !/^[A-Z]{2}$/.test(result.country)) throw new Error("Local price is unavailable");
@@ -21,11 +22,13 @@ async function quote(tier: Tier, interval: BillingInterval, signal: AbortSignal)
 
 export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   const owner = getAuthState().userId;
-  const monthly = useQuery({ queryKey: ["plan-price", owner, tier, "monthly"], queryFn: ({ signal }) => quote(tier, "monthly", signal), staleTime: 60_000, retry: 1 });
-  const yearly = useQuery({ queryKey: ["plan-price", owner, tier, "yearly"], queryFn: ({ signal }) => quote(tier, "yearly", signal), enabled: hasYearly, staleTime: 60_000, retry: 1 });
-  const tzCountry = countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-  const displayCountry = tzCountry ?? monthly.data?.country ?? null;
-  const currency = displayCountry ? currencyForCountry(displayCountry) : null;
+  const [region] = useBillingRegion();
+  const monthly = useQuery({ queryKey: ["plan-price", owner, tier, "monthly", region], queryFn: ({ signal }) => quote(tier, "monthly", signal, region), staleTime: 60_000, retry: 1 });
+  const yearly = useQuery({ queryKey: ["plan-price", owner, tier, "yearly", region], queryFn: ({ signal }) => quote(tier, "yearly", signal, region), enabled: hasYearly, staleTime: 60_000, retry: 1 });
+  // Global = USD, Egypt = EGP (Dec 28). No other display currency, no
+  // checkout pause when IP-country detection fails.
+  const displayCountry = region === "EG" ? "EG" : (monthly.data?.country && monthly.data.country !== "EG" ? monthly.data.country : "US");
+  const currency = region === "EG" ? "EGP" : "USD";
   const needsConversion = !!currency && currency !== monthly.data?.currency;
   const rates = useQuery({
     queryKey: ["display-exchange-rates", "USD"], enabled: needsConversion, staleTime: 15 * 60_000, retry: 1,
@@ -86,7 +89,7 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
     // Egypt lock on error (v2): no USD fallback for an Egyptian display and
     // checkout stays disabled (ready: false, error: true) until a quote
     // succeeds — the fixed EGP price is shown, never charged from here.
-    if (egyptDisplay && egyptMonthly !== null) return { monthly: egyptMonthly, fullMonthly: egyptMonthly, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: hasYearly ? egyptYearly : null, currency: "EGP", country: "EG", methods: methodsFor("EG"), provider: monthly.data?.provider ?? null, approximate: false, error: true, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    if (egyptDisplay && egyptMonthly !== null) return { monthly: egyptMonthly, fullMonthly: egyptMonthly, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: hasYearly ? egyptYearly : null, currency: "EGP", country: "EG", methods: methodsFor("EG"), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: true, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
     const m = priceOf(tier, "monthly"), y = hasYearly ? priceOf(tier, "yearly") : null;
     if (m !== null) return { monthly: m, fullMonthly: m, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: y, currency: "USD", country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: !hasYearly || y !== null, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
   }

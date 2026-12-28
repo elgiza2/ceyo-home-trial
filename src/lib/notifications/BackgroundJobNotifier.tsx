@@ -48,6 +48,8 @@ export default function BackgroundJobNotifier() {
     let messageChannel: ReturnType<typeof supabase.channel> | null = null;
     let timer: number | undefined;
     let realtimeLive = false;
+    // Per-channel state (Dec 28): one dead channel must trigger polling even if jobs is live.
+    const channelLive = { jobs: false, runs: false, messages: false };
     let lastSweepAt = 0;
 
     const announceJob = async (row: any) => {
@@ -104,7 +106,7 @@ export default function BackgroundJobNotifier() {
     const sweep = async () => {
       if (!userId || cancelled) return;
       const since = new Date(Date.now() - 10 * 60_000).toISOString();
-      const [jobs, runs] = await Promise.all([
+      const [jobs, runs, msgs] = await Promise.all([
         supabase
           .from("agent_jobs" as any)
           .select("id,status,result,error,conversation_id,updated_at")
@@ -118,8 +120,21 @@ export default function BackgroundJobNotifier() {
           .eq("user_id", userId)
           .gte("updated_at", since)
           .limit(20),
+        supabase
+          .from("messages" as any)
+          .select("id,role,bot_id,content,metadata,created_at")
+          .eq("user_id", userId)
+          .eq("role", "assistant")
+          .gte("created_at", since)
+          .limit(20),
       ]);
       if (cancelled) return;
+      (msgs.data as any[] | null)?.forEach((row) => {
+        if (!row?.id || row.metadata?.incomplete || seen.current.has(`msg:${row.id}`)) return;
+        seen.current.add(`msg:${row.id}`);
+        const text = previewText(row.content || "");
+        if (text) showSystemNotification({ id: `msg:${row.id}`, title: "Ceyo", body: text, onClickUrl: row.bot_id ? "/?chat=" + encodeURIComponent("bot:" + row.bot_id) : "/" });
+      });
       (jobs.data as any[] | null)?.forEach(announceJob);
       (runs.data as any[] | null)?.forEach(announceRun);
     };
@@ -160,7 +175,7 @@ export default function BackgroundJobNotifier() {
           { event: "UPDATE", schema: "public", table: "agent_jobs", filter: `user_id=eq.${userId}` },
           (payload) => announceJob(payload.new),
         )
-        .subscribe((status) => { realtimeLive = status === "SUBSCRIBED"; });
+        .subscribe((status) => { channelLive.jobs = status === "SUBSCRIBED"; realtimeLive = channelLive.jobs && channelLive.runs && channelLive.messages; });
 
       runChannel = supabase
         .channel(`long-runs-notify-${userId}-${instanceId}`)
@@ -169,10 +184,11 @@ export default function BackgroundJobNotifier() {
           { event: "UPDATE", schema: "public", table: "agent_routine_runs", filter: `user_id=eq.${userId}` },
           (payload) => announceRun(payload.new),
         )
-        .subscribe();
+        .subscribe((status) => { channelLive.runs = status === "SUBSCRIBED"; realtimeLive = channelLive.jobs && channelLive.runs && channelLive.messages; });
 
       // New messages from people and finished bot replies become system notifications (web only;
       // the Android app receives the same events as phone pushes from the server).
+      if (hasPhoneAssistant()) channelLive.messages = true;
       if (!hasPhoneAssistant()) {
         const names = new Map<string, string>();
         const personName = async (id: string) => {
@@ -207,7 +223,7 @@ export default function BackgroundJobNotifier() {
             if (!text) return;
             void botName(row.bot_id ?? null).then((title) => showSystemNotification({ id: `msg:${row.id}`, title, body: text, onClickUrl: row.bot_id ? "/?chat=" + encodeURIComponent("bot:" + row.bot_id) : "/" }));
           })
-          .subscribe();
+          .subscribe((status) => { channelLive.messages = status === "SUBSCRIBED"; realtimeLive = channelLive.jobs && channelLive.runs && channelLive.messages; });
       }
 
       // Realtime is the fast path; polling is only a fallback for a dropped

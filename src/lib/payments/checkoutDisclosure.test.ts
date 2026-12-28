@@ -18,7 +18,7 @@ describe("checkout disclosure guards", () => {
     const page = read("../../pages/ceyo/GiftCardsPage.tsx");
     expect(page).toContain('quotes[plan.id]?.currency === "EGP"');
     expect(page).toContain("invalidateEffectivePlan()");
-    expect(page).toContain("Charged in Egyptian pounds (EGP) through Kashier");
+    expect(page).toContain("Kashier charges the EGP equivalent");
   });
 
   it("discount shows as strikethrough regular price plus percent, no offer text (Dec 23)", () => {
@@ -61,19 +61,17 @@ describe("checkout disclosure guards", () => {
     expect(html).toContain(".chat{width:calc(100% - 24px)");
   });
 
-  it("Egypt lock v2: checkout/gift fail closed on unconfirmed country, server 503s without a header", () => {
+  it("billing region: checkout never pauses on unknown country (Dec 28)", () => {
     const sheet = read("../../components/billing/CheckoutSheet.tsx");
     const page = read("../../pages/ceyo/GiftCardsPage.tsx");
     const billing = read("../../routes/api/billing.ts");
-    // Display lock + disabled payment on mismatch; timezone never charges.
-    expect(sheet).toContain("quoteMismatch");
-    expect(sheet).toContain("egyptPriceOf(tier, interval)");
-    expect(page).toContain("countryBlocked");
-    expect(page).toContain("egyptPriceOf(id, interval)");
-    // Server: no silent US fallback for web quote/checkout.
-    expect(billing).toContain("class CountryUnconfirmed");
-    expect(billing).toContain("requireCountry(request)");
-    expect(billing).not.toContain('return "US";\n}');
+    expect(sheet).toContain("Global · USD");
+    expect(sheet).toContain("Egypt · EGP");
+    expect(sheet).toContain('wallet={region === "EG"}');
+    expect(sheet).not.toContain("couldn't confirm your country");
+    expect(page).not.toContain("couldn't confirm your country");
+    expect(billing).toContain("resolveRegion");
+    expect(billing).not.toContain("CountryUnconfirmed");
   });
 
   it("cancel SQL clears the flag when a later purchase extends the period", () => {

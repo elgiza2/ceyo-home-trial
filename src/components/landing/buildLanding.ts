@@ -35,7 +35,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
     tblTitle: "Compare plans", tblPrice: "Price", tblBots: "Bots", tblOneBot: "1 bot", tblNoBotLimit: "No fixed bot limit",
     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
     tblIntro: "Intro pricing", tblIntroPlus: `$${INTRO_LADDER_USD[0]} → $${INTRO_LADDER_USD[1]} → $${INTRO_LADDER_USD[2]}*`, tblShodi: "Shodi Plus included", tblFree: "Free",
-    tblNote: `*Web checkout charges the EGP equivalent of the current intro step, shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
+    tblNote: `*In Egypt, web checkout charges the EGP equivalent of the current intro step, shown before you pay; outside Egypt prices are in USD and Kashier charges the EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
     note: `Prices in USD. In Egypt, Plus is EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month, Pro EGP ${(EGYPT_PLAN_PRICES_EGP.pro.monthly ?? 0).toLocaleString("en-US")}/month and Ultra EGP ${(EGYPT_PLAN_PRICES_EGP.ultra.monthly ?? 0).toLocaleString("en-US")}/month from month four, paid locally by card or Vodafone Cash; intro steps are charged as the EGP equivalent of the current step, shown before you pay. Every plan is also available yearly, without the intro discount — in Egypt EGP ${(EGYPT_PLAN_PRICES_EGP.plus.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.pro.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.ultra.yearly ?? 0).toLocaleString("en-US")} a year for Plus/Pro/Ultra. Cancel anytime.`,
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
     choose: "Start free",
@@ -172,7 +172,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     const L = ar ? prof.ar : prof.en;
     const h = ar ? `Ceyo لـ${L.who} في ${cname}` : `Ceyo for ${L.who.toLowerCase()} in ${cname}`;
     const uses = L.uses.map((u, i) => `<li>${orb(colors[i % colors.length], 26)}<span>${esc(u)}</span></li>`).join("");
-    const sec = `<section class="section" id="local"><div class="wrap local-grid reveal"><figure class="local-photo"><img src="${esc(prof.img)}" alt="${esc(prof.place)}, ${esc(cname)}" width="1200" height="630" loading="eager"><figcaption>${esc(prof.place)} · ${esc(L.city)}</figcaption></figure><div><h2>${esc(h)}</h2><ul class="local-uses">${uses}</ul><a class="btn" href="${esc(o.appLink("/welcome"))}">${esc(values.startCta ?? "Start")}</a></div></div></section>`;
+    const sec = `<section class="section" id="local"><div class="wrap local-grid reveal"><figure class="local-photo"><img src="${esc(prof.img)}" alt="${esc(cname)}" width="1200" height="630" loading="eager"><figcaption>${esc(L.city)}</figcaption></figure><div><h2>${esc(h)}</h2><ul class="local-uses">${uses}</ul><a class="btn" href="${esc(o.appLink("/welcome"))}">${esc(values.startCta ?? "Start")}</a></div></div></section>`;
     html = html.replace('<section class="triptych"', `${sec}<section class="triptych"`);
   }
 

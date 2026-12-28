@@ -31,15 +31,16 @@ describe("routineWordCount", () => {
   });
 });
 
-describe("routineTitleInput (exactly 4 words)", () => {
+describe("routineTitleInput (at most 8 words, Dec 28)", () => {
   it("accepts a 4-word title", () => {
     expect(routineTitleInput.parse("Morning news briefing please")).toBe("Morning news briefing please");
   });
-  it("rejects a 3-word title", () => {
-    expect(() => routineTitleInput.parse("Morning news briefing")).toThrow("Routine title must be exactly 4 words");
+  it("accepts short and longer titles without truncation", () => {
+    expect(routineTitleInput.parse("Morning news briefing")).toBe("Morning news briefing");
+    expect(routineTitleInput.parse("Morning news briefing please now")).toBe("Morning news briefing please now");
   });
-  it("rejects a 5-word title", () => {
-    expect(() => routineTitleInput.parse("Morning news briefing please now")).toThrow("Routine title must be exactly 4 words");
+  it("rejects a title over 8 words", () => {
+    expect(() => routineTitleInput.parse("one two three four five six seven eight nine")).toThrow("at most 8 words");
   });
   it("rejects an empty title", () => {
     expect(() => routineTitleInput.parse("")).toThrow();
@@ -52,15 +53,13 @@ describe("routineTitleInput (exactly 4 words)", () => {
   });
 });
 
-describe("routineGoalInput (exactly 6 words)", () => {
+describe("routineGoalInput (full goal, never truncated, Dec 28)", () => {
   it("accepts a 6-word goal", () => {
     expect(routineGoalInput.parse("Send me the top headlines daily")).toBe("Send me the top headlines daily");
   });
-  it("rejects a 5-word goal", () => {
-    expect(() => routineGoalInput.parse("Send me the top headlines")).toThrow("Routine description must be exactly 6 words");
-  });
-  it("rejects a 7-word goal", () => {
-    expect(() => routineGoalInput.parse("Send me the top headlines every morning")).toThrow("Routine description must be exactly 6 words");
+  it("keeps the full goal at any length", () => {
+    expect(routineGoalInput.parse("Send me the top headlines")).toBe("Send me the top headlines");
+    expect(routineGoalInput.parse("Send me the top headlines every morning and summarise them in Arabic")).toContain("summarise them in Arabic");
   });
   it("rejects an empty goal", () => {
     expect(() => routineGoalInput.parse("")).toThrow();

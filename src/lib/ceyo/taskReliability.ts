@@ -256,7 +256,7 @@ export function toolEvidenceCategory(name: string): EvidenceCategory {
   if (/^(send_thing|message_person|dispatch_webhook|phone_call|call_user)$/.test(n) || /^(send|message)_/.test(n)) return "send";
   if (/^(publish_website|host_telegram_bot)$/.test(n) || /^(publish|deploy|post)_/.test(n)) return "publish";
   if (/^(book|reserve|order|buy|purchase)_/.test(n) || /^(book|reserve)$/.test(n)) return "book";
-  if (/^(save_file|export_file|generate_pdf|generate_image|file_editor|create_document)$/.test(n) || /^(save|export|write)_/.test(n)) return "file";
+  if (/^(save_file|export_file|generate_pdf|generate_image|create_document)$/.test(n)) return "file"; // file_editor/run_code only write the sandbox — not Library evidence (Dec 28)
   if (n === "calculate") return "calculate";
   if (/^(web_search|news_search|read_url|read_file|read_vault|list_|find_|get_|fetch_|search_|wikipedia|weather|news_feed|deep_research|github_search|stackoverflow_search|arxiv_search|hacker_news|dictionary|exchange_rate|crypto_price|current_time|qr_code|wallet_overview|book_search|air_quality|country_info|public_holidays|web_archive|ip_lookup|dns_lookup|package_info|github_repo)/.test(n)) return "search";
   // Acting on the world (connected apps, sites, code, desktop): a real
@@ -299,6 +299,15 @@ export function classifyToolResult(
   const trimmed = text.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try { parsed = JSON.parse(trimmed); } catch { parsed = null; }
+  }
+  // A saved-file tool only proves a Library file when its result carries
+  // the openable ceyo.file payload with an id (Dec 28: sandbox-only files
+  // were claimed as saved to Library and were absent there).
+  if (["save_file", "export_file", "generate_pdf"].includes(name)) {
+    const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+    if (!obj || obj.type !== "ceyo.file" || typeof obj.id !== "string" || !obj.id) {
+      return { evidence: false, category, reason: "no_library_file" };
+    }
   }
   if (parsed && typeof parsed === "object") {
     const obj = parsed as Record<string, unknown>;
@@ -415,7 +424,7 @@ const CLAIM_PATTERNS: { category: ClaimCategory; re: RegExp }[] = [
   { category: "send", re: /(تم الإرسال|تم الارسال|أرسلت|ارسلت|بعتها|بعته|بعتّه|بعت الرسالة|بعت الإيميل|بعت الايميل|وصلت الرسالة|message (?:was )?sent|email (?:was )?sent|i sent|sent it|sent the (?:message|email)|it'?s sent)/i },
   { category: "publish", re: /(تم النشر|نشرتها|نشرته|الموقع (?:بقى )?(?:لايف|شغال|منشور)|الصفحة (?:بقت )?(?:لايف|منشورة)|site is live|website is live|it'?s live|now live|published|deployed)/i },
   { category: "book", re: /(تم الحجز|حجزت|تم الشراء|اشتريت|طلبته|طلبتها|تم الطلب|booked|booking (?:is )?confirmed|reservation (?:is )?confirmed|ordered it|purchased)/i },
-  { category: "file", re: /(الملف جاهز|جهزت الملف|عملت الملف|حفظت الملف|تم حفظ الملف|تم إنشاء الملف|تم انشاء الملف|أنشأت ملف|انشأت ملف|قمت بإنشاء ملف|قمت بانشاء ملف|إنشاء ملف تقرير|file is ready|saved the file|created the file|pdf is ready)/i },
+  { category: "file", re: /(الملف جاهز|جهزت الملف|عملت الملف|حفظت الملف|تم حفظ الملف|تم إنشاء الملف|تم انشاء الملف|أنشأت ملف|انشأت ملف|قمت بإنشاء ملف|قمت بانشاء ملف|إنشاء ملف تقرير|file is ready|saved the file|created the file|pdf is ready|saved (?:it )?(?:to|in) (?:the )?library|in your library|حفظته في المكتبة|حفظتها في المكتبة|موجود في المكتبة|في مكتبتك)/i },
   // Live Dec 15: "الناتج من التشغيل هو 1060" and "تم إنشاء تذكير وروتين"
   // shipped with NO tool event — neither phrasing matched the old patterns.
   { category: "code_run", re: /(الناتج من التشغيل|ناتج التشغيل|شغّلت الكود|شغلت الكود|نفّذت الكود|نفذت الكود|تم تشغيل الكود|الكود اشتغل|output of running|i ran the code|ran the code|code (?:ran|executed)|execution (?:output|result) is)/i },
@@ -511,6 +520,9 @@ export function completionGate(input: {
       // was saved.
       if (category === "code_run") return !ok.some((r) => r.name === "run_code");
       if (category === "routine") return !ok.some((r) => ["create_routine", "update_routine", "set_routine_active", "call_user"].includes(r.name));
+      // File/Library claims: only a verified ceyo.file result proves it;
+      // generic "action" (run_code, file_editor) never does (Dec 28).
+      if (category === "file") return !ok.some((r) => ["save_file", "export_file", "generate_pdf"].includes(r.name) && recordCategory(r) === "file");
       // Live Dec 15 quiz: show_card delivered the card in this chat, then
       // the final "I sent you the quiz" was gate-replaced with "I haven't
       // done anything". An in-chat card/image IS the delivery a send

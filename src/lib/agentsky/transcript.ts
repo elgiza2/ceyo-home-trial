@@ -21,7 +21,7 @@ export type Card =
   | { kind: "media"; id: string; media: MediaPayload }
   | { kind: "video"; id: string; proposal: VideoProposal }
   | { kind: "question"; id: string; question: string; options: string[]; allowFreeText: boolean; answered: boolean }
-  | { kind: "task"; id: string; title: string; dueAt: string | null; taskKind: string }
+  | { kind: "task"; id: string; title: string; dueAt: string | null; taskKind: string; status?: string }
   | { kind: "plan"; id: string; title: string; steps: { title: string; status: string; explicit?: boolean }[] }
   | { kind: "file"; id: string; name: string; url?: string; content?: string; mime?: string; size?: number }
   | { kind: "service-action"; id: string; data: ServiceAction }
@@ -672,8 +672,12 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         // Routine saved or rescheduled from chat → a card with its next run time.
         if (f.ok && typeof f.result === "string" && /"next_run_at"/.test(f.result)) {
           let r: any = null; try { r = JSON.parse(f.result); } catch { /* not a routine result */ }
-          if (r && (r.saved === true || r.updated === true) && typeof r.next_run_at === "string" && typeof r.title === "string")
-            t.cards.push({ kind: "task", id: f.callId, title: r.title, dueAt: r.next_run_at, taskKind: "routine" });
+          if (r && (r.saved === true || r.updated === true) && typeof r.title === "string" && (typeof r.next_run_at === "string" || typeof r.active === "boolean")) {
+            const status = typeof r.state === "string" ? r.state : r.active === false ? "paused" : "scheduled";
+            const card = { kind: "task" as const, id: `routine:${r.id || f.callId}`, title: r.title, dueAt: typeof r.next_run_at === "string" ? r.next_run_at : null, taskKind: "routine", status };
+            const i = t.cards.findIndex((c) => c.id === card.id);
+            if (i >= 0) t.cards[i] = card; else t.cards.push(card);
+          }
         }
         if (p?.type === "megsy.file" && p.url) {
           const card: Card = { kind: "file", id: `file:${p.name}`, name: String(p.name), url: String(p.url), mime: p.mime, size: p.size };

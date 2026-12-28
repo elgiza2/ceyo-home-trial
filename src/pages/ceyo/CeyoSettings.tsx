@@ -38,6 +38,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, introLadderForTier, priceOf } from "@/lib/payments/plans";
+import { useBillingRegion } from "@/lib/payments/billingRegion";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -502,6 +503,7 @@ function Plans({ nav }: { nav: Nav }) {
   const yearly = wantYearly && hasYearly;
   const interval = yearly ? "yearly" : "monthly";
   const localPrices = useLocalPlanPrices(p.id, hasYearly);
+  const [billingRegion, setBillingRegion] = useBillingRegion();
   // Saving badge for the SELECTED plan in the DISPLAYED currency only
   // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
   // 10,500 vs 1,050x12 is ~17%).
@@ -534,6 +536,10 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-row paywall-row-tier" aria-hidden key={p.id}>{p.name.toUpperCase().split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
         </h1>
         <p className="paywall-tagline">{tagline}</p>
+        {web && <div role="group" aria-label={ar ? "منطقة الدفع" : "Billing region"} style={{ display: "flex", gap: 8, justifyContent: "center", margin: "8px 0" }}>
+          <button type="button" aria-pressed={billingRegion === "GLOBAL"} className="paywall-link" style={{ opacity: billingRegion === "GLOBAL" ? 1 : 0.55, fontWeight: billingRegion === "GLOBAL" ? 700 : 400 }} onClick={() => setBillingRegion("GLOBAL")}>Global · USD</button>
+          <button type="button" aria-pressed={billingRegion === "EG"} className="paywall-link" style={{ opacity: billingRegion === "EG" ? 1 : 0.55, fontWeight: billingRegion === "EG" ? 700 : 400 }} onClick={() => setBillingRegion("EG")}>Egypt · EGP</button>
+        </div>}
         <div className="paywall-tabs" role="tablist" aria-label="Plans" style={{ "--i": tab, "--n": PLANS.length } as CSSProperties}>
           <span className="paywall-tabs-pill" aria-hidden />
           {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" tabIndex={i === tab ? 0 : -1} onClick={() => chooseTab(i)} onKeyDown={(e) => { const next = e.key === "ArrowRight" ? (i + (ar ? -1 : 1) + PLANS.length) % PLANS.length : e.key === "ArrowLeft" ? (i + (ar ? 1 : -1) + PLANS.length) % PLANS.length : e.key === "Home" ? 0 : e.key === "End" ? PLANS.length - 1 : null; if (next !== null) { e.preventDefault(); chooseTab(next); requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()); } }}>{x.name}</button>)}
@@ -597,7 +603,8 @@ function Plans({ nav }: { nav: Nav }) {
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           {localPrices.methods?.length > 0 && <p className="paywall-fine">{ar ? `طرق الدفع عندك: ${localPrices.methods.map((m) => m === "Card" ? "بطاقة" : m === "Vodafone Cash" ? "فودافون كاش" : m).join(" · ")}` : `Your payment methods: ${localPrices.methods.join(" · ")}`}</p>}
-          {web && localPrices.provider === "kashier" && localPrices.country && localPrices.country !== "EG" && <p className="paywall-fine">{ar ? "الدفع بالبطاقة وبيتخصم بالجنيه المصري (EGP) عن طريق Kashier؛ المبلغ النهائي بيظهر وقت الدفع." : "Card payment is charged in Egyptian pounds (EGP) through Kashier; final amount at checkout."}</p>}
+          {web && billingRegion === "GLOBAL" && <p className="paywall-fine">{ar ? "الأسعار بالدولار. Kashier بيخصم البطاقة بما يعادلها بالجنيه المصري، والمبلغ بالجنيه بيظهر قبل الدفع." : "Prices in USD. Kashier charges your card the EGP equivalent; the exact EGP amount is shown before you pay."}</p>}
+          {web && billingRegion === "EG" && <p className="paywall-fine">{ar ? "في مصر الدفع بالجنيه بالبطاقة أو فودافون كاش عن طريق Kashier." : "In Egypt, pay in EGP by card or Vodafone Cash through Kashier."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
             <a href="/terms">{ar ? "الشروط" : "Terms"}</a><span aria-hidden>·</span>

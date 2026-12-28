@@ -478,3 +478,14 @@ html[data-theme="light"] .agent-hub {
 .hub-bot-avatar:has(.hub-bot-img){background:none;border-radius:0}.hub-bot-shape{display:block;animation:hub-bot-float 3.2s ease-in-out infinite}.hub-bot-img{display:block;object-fit:contain;animation:hub-bot-float 3.2s ease-in-out infinite}
 @keyframes hub-bot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
 @media (prefers-reduced-motion:reduce){.hub-bot-img,.hub-bot-shape{animation:none}}
+
+/* P4 phone home: name once, clean actions (Dec 28 screenshot) */
+.hub-primary-copy{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}
+.hub-primary-copy>strong{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:600;line-height:1.25}
+.hub-primary-preview{max-width:100%;overflow:hidden;color:var(--hub-muted);font-size:13px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.hub-primary-time{margin-top:4px;color:var(--hub-muted);font-size:13px;line-height:1.3}
+.hub-primary-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:-18px 6px 28px}
+.hub-primary-action{min-height:44px;padding:11px 20px;border:1px solid var(--hub-line-strong);border-radius:999px;background:var(--hub-surface-soft);color:var(--hub-ink);font-size:14px;font-weight:600;cursor:pointer}
+.hub-primary-action-main{background:var(--hub-ink);color:var(--hub-bg);border-color:transparent}
+.hub-primary-action:active{transform:scale(.97)}
+.hub-workspace-error button{min-height:40px;padding:8px 14px;margin-inline-end:8px;border:1px solid var(--hub-line-strong);border-radius:999px}

@@ -210,7 +210,7 @@ describe("requestHostOrigin", () => {
 
 describe("domain constants", () => {
   it("DOMAINS maps the surfaces", () => {
-    expect(DOMAINS).toEqual({ landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si", computer: "computer.ceyo.si" });
+    expect(DOMAINS).toEqual({ landing: "ceyo.si", web: "web.ceyo.si", android: "app.ceyo.si", telegram: "telegram.ceyo.si", api: "api.ceyo.si", startups: "startups.ceyo.si", computer: "computer.ceyo.si", booking: "booking.ceyo.si", agentkit: "agentkit.ceyo.si" });
   });
   it("LANDING_HOSTS lists the landing hosts", () => {
     expect([...LANDING_HOSTS]).toEqual(["ceyo.si", "ceyo.app", "matra.ceyo.app"]);

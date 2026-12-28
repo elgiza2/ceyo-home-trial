@@ -138,9 +138,9 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   // price an Egyptian buyer would be overcharged at (Plus EGP 1,078 vs
   // fixed 350). Callers pass the platform IP-country header value only;
   // the browser timezone is never trusted for charging.
-  if (!/^[A-Z]{2}$/.test(country.toUpperCase()) || country.toUpperCase() === "XX") {
-    throw new PaymentsUnavailable("Country could not be confirmed");
-  }
+  // Unknown country never pauses checkout (Dec 28): it is Global, priced
+  // from the USD catalogue and charged by Kashier at the EGP equivalent.
+  if (!/^[A-Z]{2}$/.test(country.toUpperCase()) || country.toUpperCase() === "XX") country = "US";
   const usd = priceOf(tier, interval);
   if (usd === null) throw new Error("This plan is not available");
   const { merchantId, apiKey } = await keys();
