@@ -34,15 +34,15 @@ jobs:
               print('fx fallback', e)
           amount=math.ceil(5*rate)
           print('rate', rate, 'amount_egp', amount)
-          users=run('find-owner', """select id, email from auth.users where lower(email) in ('mrelgizas@gmail.com','hamza@ceyo.si','hello@ceyo.si') order by created_at;""")
+          users=run('find-owner', """select id, email from auth.users where lower(email) in ('mrelgizas@gmail.com','hamza@ceyo.si','hello@ceyo.si') order by case lower(email) when 'mrelgizas@gmail.com' then 0 when 'hamza@ceyo.si' then 1 else 2 end, created_at;""")
           if not users:
               print('owner user not found'); sys.exit(1)
           uid=users[0]['id']
           existing=run('existing-pending', f"""select id, amount_egp, plan, status, created_at from public.voice_payment_orders where user_id='{uid}' and plan='voice' and status='pending' order by created_at desc limit 1;""")
           if existing:
               print('REUSE_ORDER', json.dumps(existing[0])); sys.exit(0)
-          created=run('create-order', f"""insert into public.voice_payment_orders (id, user_id, plan, amount_egp, currency, status)
-            values ('ceyo_vc_' || replace(gen_random_uuid()::text,'-',''), '{uid}', 'voice', {amount}, 'EGP', 'pending')
+          created=run('create-order', f"""insert into public.voice_payment_orders (id, user_id, plan, amount_egp, currency, usd_price, status)
+            values ('ceyo_vc_' || replace(gen_random_uuid()::text,'-',''), '{uid}', 'voice', {amount}, 'EGP', 5, 'pending')
             returning id, amount_egp, plan, status, created_at;""")
           print('CREATED_ORDER', json.dumps(created[0]))
           PY
