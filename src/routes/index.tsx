@@ -34,7 +34,7 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", background: "#000000", color: "#fff", padding: "48px 24px", fontFamily: "system-ui, sans-serif" }}>
+    <main style={{ minHeight: "100dvh", background: "#ffffff", color: "#111111", padding: "48px 24px", fontFamily: "system-ui, 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', sans-serif" }}>
       <h1>Fire your chatbot. Hire a crew.</h1>
       <p>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,

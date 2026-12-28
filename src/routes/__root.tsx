@@ -31,7 +31,8 @@ html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"
 const THEME_BOOT_SCRIPT = `
 (function(){try{
   var h=document.documentElement,m=localStorage.getItem("megsy_theme")||"dark",p=location.pathname;
-  var t=/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
+  var landingHost=(location.hostname==="ceyo.si"||location.hostname==="www.ceyo.si")&&!/^\\/(auth|welcome|settings|chat|bots|groups)(\\/|$)/.test(p);
+  var t=landingHost?"light":/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
   h.setAttribute("data-theme",t);
   h.classList.toggle("dark",t==="dark");
   h.classList.toggle("light",t==="light");

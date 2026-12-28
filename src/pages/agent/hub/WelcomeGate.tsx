@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { WelcomeTour } from "./WelcomeTour";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { hasSeenWelcome, signupPathFromSearch, welcomeRedirect } from "@/lib/welcomeGate";
+import { captureAttribution } from "@/lib/analytics/attribution";
+import { COOKIES_ACCEPTED_EVENT } from "@/lib/analytics/consent";
 
 /** A cached session hint (last user id / stored token), not proof of sign-in:
  *  an expired or revoked session leaves both behind, and treating the hint
@@ -32,6 +34,12 @@ export function WelcomeGate() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    // /welcome does not load the SPA observability boot, so capture
+    // campaign attribution here (consent-gated inside) and again if the
+    // visitor accepts cookies on this page.
+    captureAttribution();
+    const onAccept = () => captureAttribution();
+    window.addEventListener(COOKIES_ACCEPTED_EVENT, onAccept);
     const search = window.location.search;
     let decided = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,7 +52,7 @@ export function WelcomeGate() {
       setShow(true);
     };
     const auth = getAuthState();
-    if (auth.resolved) { decide(!!auth.userId); return; }
+    if (auth.resolved) { decide(!!auth.userId); return () => window.removeEventListener(COOKIES_ACCEPTED_EVENT, onAccept); }
     // Unresolved: subscribe (this also bootstraps auth on the standalone
     // /welcome route). A real session that lands late still goes home —
     // or to the chosen plan — instead of staying on the tour.
@@ -60,7 +68,7 @@ export function WelcomeGate() {
       // No cached session: guest entry must not wait on a slow session read.
       decide(false);
     }
-    return () => { unsub(); if (timer) clearTimeout(timer); };
+    return () => { window.removeEventListener(COOKIES_ACCEPTED_EVENT, onAccept); unsub(); if (timer) clearTimeout(timer); };
   }, []);
 
   if (!show) return null;

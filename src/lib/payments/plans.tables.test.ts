@@ -115,15 +115,15 @@ describe("playProductId / playGiftProductId", () => {
 describe("firstMonthPriceUsd", () => {
   it.each([
     [20, true, 1],
-    [60, true, 1],
-    [120, true, 1],
+    [60, true, 5],
+    [120, true, 10],
     [20, false, 20],
     [60, false, 60],
     [120, false, 120],
   ])("firstMonthPriceUsd(%s, %s) = %s", (full, eligible, expected) => {
     expect(firstMonthPriceUsd(full as number, eligible as boolean)).toBe(expected);
   });
-  it.each([[20, 95], [60, 98], [120, 99], [1, 0]])(
+  it.each([[20, 95], [60, 92], [120, 92], [1, 0]])(
     "firstMonthDiscountPercent(%s) = %s", (full, expected) => {
       expect(firstMonthDiscountPercent(full as number)).toBe(expected);
     });

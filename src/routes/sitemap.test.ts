@@ -43,9 +43,10 @@ describe("sitemap.xml", () => {
   // scripts/seo-sync-live-guides.py) + 96 marketing/doc URLs. Publishing
   // must reproduce that set exactly until a reviewed keep/merge/delete
   // pass records drops in docs/seo/sitemap-drop-allowlist.txt.
-  it("reproduces the synced live sitemap (696 URLs, 600 guides)", () => {
+  it("reproduces the synced live sitemap (697 URLs incl /refund, 600 guides)", () => {
     expect(guidePages).toHaveLength(600);
-    expect(locs).toHaveLength(696);
+    expect(locs).toHaveLength(697);
+    expect(locs).toContain("https://ceyo.si/refund");
     const perDay = new Map<string, number>();
     for (const g of guidePages) perDay.set(g.date, (perDay.get(g.date) ?? 0) + 1);
     expect([...perDay.entries()].sort()).toEqual([

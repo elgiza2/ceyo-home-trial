@@ -129,7 +129,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "¿Es gratis?",
-     "a": "Sí — empieza gratis con un bot, sin tarjeta. Los planes mensuales cuestan $1 el primer mes, $2 el segundo y $6 el tercero, luego el precio regular desde el cuarto mes. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras."
+     "a": "Sí — empieza gratis con un bot, sin tarjeta. Precios de introducción mensuales: Plus $1/$2/$6, Pro $5/$10/$18 y Ultra $10/$20/$36 los tres primeros meses, luego el precio regular desde el cuarto mes. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras."
     },
     {
      "q": "¿Puede manejar un proyecto completo?",
@@ -143,7 +143,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planes para tu próximo proyecto",
-   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras. Los planes mensuales cuestan $1 el primer mes, $2 el segundo y $6 el tercero, luego el precio regular desde el cuarto mes.",
+   "plansBody": "Empieza gratis con un bot, sin tarjeta. Los planes de pago eliminan el límite de un bot: Plus $20, Pro $60 y Ultra $120 al mes, y solo Ultra aumenta el límite de uso diario. Cancela cuando quieras. Precios de introducción mensuales: Plus $1/$2/$6, Pro $5/$10/$18 y Ultra $10/$20/$36 los tres primeros meses, luego el precio regular desde el cuarto mes.",
    "featPlus": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
    "featPro": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes",
    "featUltra": "Más bots y equipos, sin límite fijo de bots · {m} minutos de navegador al mes · Mayor límite de uso diario",
@@ -168,7 +168,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "Empezar gratis",
    "dailyTokens": "",
    "pricingEyebrow": "Planes y plan gratuito",
-   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis, sin tarjeta. Los planes mensuales cuestan $1 el primer mes, $2 el segundo y $6 el tercero, luego el precio regular desde el cuarto mes. Cancela cuando quieras.",
+   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis, sin tarjeta. Precios de introducción mensuales: Plus $1/$2/$6, Pro $5/$10/$18 y Ultra $10/$20/$36 los tres primeros meses, luego el precio regular desde el cuarto mes. Cancela cuando quieras.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots personales de IA para personas y equipos en {c}. Navegan por la web, escribe código y sigue trabajando mientras tu teléfono está apagado.",
    "title": "Ceyo — Tus bots personales y chats de grupo",
@@ -331,7 +331,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Это бесплатно?",
-     "a": "Да — начните бесплатно с одним ботом, без карты. Месячные тарифы: $1 за первый месяц, $2 за второй и $6 за третий, далее обычная цена с четвёртого месяца. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время."
+     "a": "Да — начните бесплатно с одним ботом, без карты. Вводные месячные цены: Plus $1/$2/$6, Pro $5/$10/$18 и Ultra $10/$20/$36 первые три месяца, далее обычная цена с четвёртого месяца. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время."
     },
     {
      "q": "Может ли Ceyo взять целый проект?",
@@ -345,7 +345,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Тарифы для вашего следующего проекта",
-   "plansBody": "Начните бесплатно с одним ботом, без карты. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время. Месячные тарифы: $1 за первый месяц, $2 за второй и $6 за третий, далее обычная цена с четвёртого месяца.",
+   "plansBody": "Начните бесплатно с одним ботом, без карты. Платные тарифы снимают лимит в одного бота: Plus — $20, Pro — $60, Ultra — $120 в месяц, и только Ultra повышает дневной лимит использования. Отмена в любое время. Вводные месячные цены: Plus $1/$2/$6, Pro $5/$10/$18 и Ultra $10/$20/$36 первые три месяца, далее обычная цена с четвёртого месяца.",
    "featPlus": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
    "featPro": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц",
    "featUltra": "Больше ботов и команд, без фиксированного лимита ботов · {m} минут браузера в месяц · Выше дневной лимит использования",
@@ -370,7 +370,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "Начать бесплатно",
    "dailyTokens": "",
    "pricingEyebrow": "Тарифы и бесплатный план",
-   "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно, без карты. Месячные тарифы: $1 за первый месяц, $2 за второй и $6 за третий, далее обычная цена с четвёртого месяца. Отмена в любое время.",
+   "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно, без карты. Вводные месячные цены: Plus $1/$2/$6, Pro $5/$10/$18 и Ultra $10/$20/$36 первые три месяца, далее обычная цена с четвёртого месяца. Отмена в любое время.",
    "inCountry": "Ceyo в {c}",
    "countryBody": "Личные ИИ-боты для людей и команд в {c}. Они работают в интернете, пишет код и продолжает работу, пока ваш телефон выключен.",
    "title": "Ceyo — ваши личные боты и групповые чаты",
@@ -533,7 +533,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "É grátis?",
-     "a": "Sim — comece grátis com um robô, sem cartão. Os planos mensais custam US$ 1 no primeiro mês, US$ 2 no segundo e US$ 6 no terceiro, depois o preço regular a partir do quarto mês. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser."
+     "a": "Sim — comece grátis com um robô, sem cartão. Preços mensais de introdução: Plus US$ 1/2/6, Pro US$ 5/10/18 e Ultra US$ 10/20/36 nos três primeiros meses, depois o preço regular a partir do quarto mês. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser."
     },
     {
      "q": "Ele consegue lidar com um projeto inteiro?",
@@ -547,7 +547,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planos para o seu próximo projeto",
-   "plansBody": "Comece grátis com um robô, sem cartão. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser. Os planos mensais custam US$ 1 no primeiro mês, US$ 2 no segundo e US$ 6 no terceiro, depois o preço regular a partir do quarto mês.",
+   "plansBody": "Comece grátis com um robô, sem cartão. Os planos pagos removem o limite de um robô: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês, e só o Ultra aumenta o limite de uso diário. Cancele quando quiser. Preços mensais de introdução: Plus US$ 1/2/6, Pro US$ 5/10/18 e Ultra US$ 10/20/36 nos três primeiros meses, depois o preço regular a partir do quarto mês.",
    "featPlus": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
    "featPro": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês",
    "featUltra": "Mais robôs e equipes, sem limite fixo de robôs · {m} minutos de navegador por mês · Limite de uso diário maior",
@@ -572,7 +572,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "Começar grátis",
    "dailyTokens": "",
    "pricingEyebrow": "Planos e plano grátis",
-   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis, sem cartão. Os planos mensais custam US$ 1 no primeiro mês, US$ 2 no segundo e US$ 6 no terceiro, depois o preço regular a partir do quarto mês. Cancele quando quiser.",
+   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis, sem cartão. Preços mensais de introdução: Plus US$ 1/2/6, Pro US$ 5/10/18 e Ultra US$ 10/20/36 nos três primeiros meses, depois o preço regular a partir do quarto mês. Cancele quando quiser.",
    "inCountry": "Ceyo em {c}",
    "countryBody": "Robôs de IA pessoais para pessoas e times em {c}. Eles navegam na web, escreve código e continua trabalhando enquanto seu celular está desligado.",
    "title": "Ceyo — Seus robôs pessoais e chats de grupo",
@@ -735,7 +735,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Est-ce gratuit ?",
-     "a": "Oui — commencez gratuitement avec un bot, sans carte. Les forfaits mensuels coûtent 1 $ le premier mois, 2 $ le deuxième et 6 $ le troisième, puis le prix régulier dès le quatrième mois. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment."
+     "a": "Oui — commencez gratuitement avec un bot, sans carte. Prix mensuels de lancement : Plus 1/2/6 $, Pro 5/10/18 $ et Ultra 10/20/36 $ les trois premiers mois, puis le prix régulier dès le quatrième mois. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment."
     },
     {
      "q": "Peut-il gérer un projet entier ?",
@@ -749,7 +749,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Forfaits pour votre prochain projet",
-   "plansBody": "Commencez gratuitement avec un bot, sans carte. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment. Les forfaits mensuels coûtent 1 $ le premier mois, 2 $ le deuxième et 6 $ le troisième, puis le prix régulier dès le quatrième mois.",
+   "plansBody": "Commencez gratuitement avec un bot, sans carte. Les forfaits payants suppriment la limite d'un bot : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois, et seul Ultra augmente la limite d'utilisation quotidienne. Annulez à tout moment. Prix mensuels de lancement : Plus 1/2/6 $, Pro 5/10/18 $ et Ultra 10/20/36 $ les trois premiers mois, puis le prix régulier dès le quatrième mois.",
    "featPlus": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
    "featPro": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois",
    "featUltra": "Plus de bots et d'équipes, sans limite fixe de bots · {m} minutes de navigateur par mois · Limite d'utilisation quotidienne plus élevée",
@@ -774,7 +774,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "Commencer gratuitement",
    "dailyTokens": "",
    "pricingEyebrow": "Forfaits et offre gratuite",
-   "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement, sans carte. Les forfaits mensuels coûtent 1 $ le premier mois, 2 $ le deuxième et 6 $ le troisième, puis le prix régulier dès le quatrième mois. Annulez à tout moment.",
+   "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement, sans carte. Prix mensuels de lancement : Plus 1/2/6 $, Pro 5/10/18 $ et Ultra 10/20/36 $ les trois premiers mois, puis le prix régulier dès le quatrième mois. Annulez à tout moment.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots IA personnels pour les particuliers et les équipes en {c}. Ils naviguent sur le web, écrit du code et continue de travailler pendant que votre téléphone est éteint.",
    "title": "Ceyo — Vos bots personnels et conversations de groupe",
@@ -937,7 +937,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "免费吗？",
-     "a": "是的——免费开始使用一个机器人，无需银行卡。月度套餐第一个月 1 美元、第二个月 2 美元、第三个月 6 美元，之后从第四个月起按常规价格收费。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。"
+     "a": "是的——免费开始使用一个机器人，无需银行卡。月度入门价：Plus 1/2/6 美元、Pro 5/10/18 美元、Ultra 10/20/36 美元（前三个月），之后从第四个月起按常规价格收费。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。"
     },
     {
      "q": "它能处理整个项目吗？",
@@ -951,7 +951,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "为你的下一个项目选择套餐",
-   "plansBody": "免费开始使用一个机器人，无需银行卡。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。月度套餐第一个月 1 美元、第二个月 2 美元、第三个月 6 美元，之后从第四个月起按常规价格收费。",
+   "plansBody": "免费开始使用一个机器人，无需银行卡。付费计划取消一个机器人的限制：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元，且只有 Ultra 会提高每日使用额度。随时取消。月度入门价：Plus 1/2/6 美元、Pro 5/10/18 美元、Ultra 10/20/36 美元（前三个月），之后从第四个月起按常规价格收费。",
    "featPlus": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
    "featPro": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间",
    "featUltra": "更多机器人和团队，无固定机器人数量限制 · 每月 {m} 分钟浏览器时间 · 每日使用额度更高",
@@ -976,7 +976,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "免费开始",
    "dailyTokens": "",
    "pricingEyebrow": "套餐与免费计划",
-   "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始，无需银行卡。月度套餐第一个月 1 美元、第二个月 2 美元、第三个月 6 美元，之后从第四个月起按常规价格收费。随时取消。",
+   "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始，无需银行卡。月度入门价：Plus 1/2/6 美元、Pro 5/10/18 美元、Ultra 10/20/36 美元（前三个月），之后从第四个月起按常规价格收费。随时取消。",
    "inCountry": "Ceyo 在 {c}",
    "countryBody": "面向 {c} 的个人和团队打造的专属 AI 机器人。它们能浏览网页、编写代码，即使手机关机也能持续工作。",
    "title": "Ceyo — 你的专属机器人与群聊",
@@ -1049,7 +1049,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     "tri2Value": "आप सोते वक़्त",
     "tri2Tag0": "हर कुछ मिनटों में",
     "tri2Tag1": "रोज़",
-    "tri2Tag2": "haftana",
+    "tri2Tag2": "हर हफ़्ते",
     "tri2Title": "खुद से काम करता है",
     "tri2Body": "बॉट काम दोहराते हैं और आपको नतीजा लाते हैं।",
     "storyTitle": "एक बॉट क्या-क्या कर सकता है",
@@ -1108,7 +1108,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     {
      "color": "aurora",
      "title": "रोज़ रात-दिन काम करता है",
-     "body": "रूटिन्स से बॉट काम हर कुछ मिनटों में, रोज़ या haftana दोहराते हैं और आपकी चैट में रिपोर्ट करते हैं।"
+     "body": "रूटिन्स से बॉट काम हर कुछ मिनटों में, रोज़ या हर हफ़्ते दोहराते हैं और आपकी चैट में रिपोर्ट करते हैं।"
     },
     {
      "color": "mint",
@@ -1127,7 +1127,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "क्या बॉट तब भी काम कर सकता है जब मैं ऐप में नहीं हूँ?",
-     "a": "हाँ। रूटिन्स की मदद से बॉट किसी काम को हर कुछ मिनटों में, रोज़ या haftana दोहरा सकता है और नतीजा आपकी चैट में भेज सकता है।"
+     "a": "हाँ। रूटिन्स की मदद से बॉट किसी काम को हर कुछ मिनटों में, रोज़ या हर हफ़्ते दोहरा सकता है और नतीजा आपकी चैट में भेज सकता है।"
     },
     {
      "q": "क्या Ceyo मेरे passwords को जानता है?",
@@ -1139,7 +1139,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "क्या यह निःशुल्क है?",
-     "a": "हाँ — एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। मासिक प्लान पहले महीने $1, दूसरे महीने $2 और तीसरे महीने $6 के हैं, फिर चौथे महीने से नियमित कीमत। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें।"
+     "a": "हाँ — एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। मासिक परिचय कीमतें: Plus $1/$2/$6, Pro $5/$10/$18 और Ultra $10/$20/$36 पहले तीन महीने, फिर चौथे महीने से नियमित कीमत। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें।"
     },
     {
      "q": "क्या यह पूरा project संभाल सकता है?",
@@ -1153,7 +1153,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "आपके अगले प्रोजेक्ट के लिए प्लान",
-   "plansBody": "एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें। मासिक प्लान पहले महीने $1, दूसरे महीने $2 और तीसरे महीने $6 के हैं, फिर चौथे महीने से नियमित कीमत।",
+   "plansBody": "एक बॉट के साथ मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान एक बॉट की सीमा हटाते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह, और सिर्फ़ Ultra रोज़ की उपयोग सीमा बढ़ाता है। कभी भी रद्द करें। मासिक परिचय कीमतें: Plus $1/$2/$6, Pro $5/$10/$18 और Ultra $10/$20/$36 पहले तीन महीने, फिर चौथे महीने से नियमित कीमत।",
    "featPlus": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
    "featPro": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट",
    "featUltra": "ज़्यादा बॉट और टीमें, बॉट की कोई तय सीमा नहीं · हर महीने {m} ब्राउज़र मिनट · रोज़ की उपयोग सीमा ज़्यादा",
@@ -1178,7 +1178,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "निःशुल्क शुरू करें",
    "dailyTokens": "",
    "pricingEyebrow": "प्लान और निःशुल्क योजना",
-   "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। मासिक प्लान पहले महीने $1, दूसरे महीने $2 और तीसरे महीने $6 के हैं, फिर चौथे महीने से नियमित कीमत। कभी भी रद्द करें।",
+   "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। मासिक परिचय कीमतें: Plus $1/$2/$6, Pro $5/$10/$18 और Ultra $10/$20/$36 पहले तीन महीने, फिर चौथे महीने से नियमित कीमत। कभी भी रद्द करें।",
    "inCountry": "{c} में Ceyo",
    "countryBody": "{c} के लोगों और टीमों के लिए व्यक्तिगत एआई बॉट। वे वेब पर ब्राउज़ करते हैं, कोड लिखता है और आपके फोन बंद हो जाने के बाद भी काम करता रहता है।",
    "title": "Ceyo — आपके व्यक्तिगत बॉट और समूह चैट",
@@ -1341,7 +1341,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Ücretsiz mi?",
-     "a": "Evet — bir botla ücretsiz başla, kart gerekmez. Aylık planlar birinci ay $1, ikinci ay $2 ve üçüncü ay $6, ardından dördüncü aydan itibaren normal fiyat. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et."
+     "a": "Evet — bir botla ücretsiz başla, kart gerekmez. Aylık giriş fiyatları: Plus $1/$2/$6, Pro $5/$10/$18 ve Ultra $10/$20/$36 ilk üç ay, ardından dördüncü aydan itibaren normal fiyat. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et."
     },
     {
      "q": "Tam bir projeyi üstlenebilir mi?",
@@ -1355,7 +1355,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Bir sonraki projen için planlar",
-   "plansBody": "Bir botla ücretsiz başla, kart gerekmez. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et. Aylık planlar birinci ay $1, ikinci ay $2 ve üçüncü ay $6, ardından dördüncü aydan itibaren normal fiyat.",
+   "plansBody": "Bir botla ücretsiz başla, kart gerekmez. Ücretli planlar bir bot sınırını kaldırır: Plus ayda $20, Pro $60, Ultra $120 ve günlük kullanım sınırını yalnızca Ultra yükseltir. İstediğin zaman iptal et. Aylık giriş fiyatları: Plus $1/$2/$6, Pro $5/$10/$18 ve Ultra $10/$20/$36 ilk üç ay, ardından dördüncü aydan itibaren normal fiyat.",
    "featPlus": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
    "featPro": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası",
    "featUltra": "Daha fazla bot ve ekip, sabit bot sınırı yok · ayda {m} tarayıcı dakikası · Daha yüksek günlük kullanım sınırı",
@@ -1380,7 +1380,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "Ücretsiz başla",
    "dailyTokens": "",
    "pricingEyebrow": "Planlar ve ücretsiz plan",
-   "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla, kart gerekmez. Aylık planlar birinci ay $1, ikinci ay $2 ve üçüncü ay $6, ardından dördüncü aydan itibaren normal fiyat. İstediğin zaman iptal et.",
+   "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla, kart gerekmez. Aylık giriş fiyatları: Plus $1/$2/$6, Pro $5/$10/$18 ve Ultra $10/$20/$36 ilk üç ay, ardından dördüncü aydan itibaren normal fiyat. İstediğin zaman iptal et.",
    "inCountry": "{c} İçin Ceyo",
    "countryBody": "İnsanlar ve ekipler için kişisel yapay zeka botları: {c}. İnternette gezinirler, kod yazar ve telefonun kapalıyken çalışmaya devam eder.",
    "title": "Ceyo — Kişisel Botların ve Grup Sohbetlerin",
@@ -1543,7 +1543,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Ist es kostenlos?",
-     "a": "Ja — starte kostenlos mit einem Bot, ohne Karte. Monatstarife kosten $1 im ersten Monat, $2 im zweiten und $6 im dritten, danach gilt ab dem vierten Monat der reguläre Preis. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar."
+     "a": "Ja — starte kostenlos mit einem Bot, ohne Karte. Monatliche Einführungspreise: Plus $1/$2/$6, Pro $5/$10/$18 und Ultra $10/$20/$36 in den ersten drei Monaten, danach gilt ab dem vierten Monat der reguläre Preis. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar."
     },
     {
      "q": "Kann es ein ganzes Projekt übernehmen?",
@@ -1557,7 +1557,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Preispakete für dein nächstes Projekt",
-   "plansBody": "Starte kostenlos mit einem Bot, ohne Karte. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar. Monatstarife kosten $1 im ersten Monat, $2 im zweiten und $6 im dritten, danach gilt ab dem vierten Monat der reguläre Preis.",
+   "plansBody": "Starte kostenlos mit einem Bot, ohne Karte. Bezahlte Pläne heben das Ein-Bot-Limit auf: Plus $20, Pro $60 und Ultra $120 im Monat, und nur Ultra erhöht das tägliche Nutzungslimit. Jederzeit kündbar. Monatliche Einführungspreise: Plus $1/$2/$6, Pro $5/$10/$18 und Ultra $10/$20/$36 in den ersten drei Monaten, danach gilt ab dem vierten Monat der reguläre Preis.",
    "featPlus": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
    "featPro": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat",
    "featUltra": "Mehr Bots und Teams, kein festes Bot-Limit · {m} Browser-Minuten im Monat · Höheres tägliches Nutzungslimit",
@@ -1582,7 +1582,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
    "choose": "Kostenlos starten",
    "dailyTokens": "",
    "pricingEyebrow": "Preispakete und kostenloser Plan",
-   "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten, ohne Karte. Monatstarife kosten $1 im ersten Monat, $2 im zweiten und $6 im dritten, danach gilt ab dem vierten Monat der reguläre Preis. Jederzeit kündbar.",
+   "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten, ohne Karte. Monatliche Einführungspreise: Plus $1/$2/$6, Pro $5/$10/$18 und Ultra $10/$20/$36 in den ersten drei Monaten, danach gilt ab dem vierten Monat der reguläre Preis. Jederzeit kündbar.",
    "inCountry": "Ceyo in {c}",
    "countryBody": "Persönliche KI-Bots für Menschen und Teams in {c}. Sie surfen im Web, schreibt Code und arbeitet weiter, während dein Telefon ausgeschaltet ist.",
    "title": "Ceyo — Deine persönlichen Bots und Gruppenchats",

@@ -33,6 +33,13 @@ describe("welcome gate", () => {
       .toBe("/auth?mode=signup&utm_source=qa&utm_medium=external&utm_campaign=dec27&fbclid=Ab_1-2");
   });
 
+  it("signed-in welcome redirect keeps attribution, drops junk", () => {
+    expect(welcomeRedirect({ signedIn: true, seen: true, search: "?utm_source=x&fbclid=y&next=/evil" }))
+      .toBe("/?utm_source=x&fbclid=y");
+    expect(welcomeRedirect({ signedIn: true, seen: true, search: "?plan=pro&utm_source=x" }))
+      .toBe("/settings/plans?plan=pro&utm_source=x");
+  });
+
   it("seen flag round-trips through both keys", () => {
     const s = mem();
     expect(hasSeenWelcome(s)).toBe(false);

@@ -255,12 +255,11 @@ const useAuthSession = () => {
           const meta = readMetaBrowserIds();
           const guard = `ceyo_attribution_recorded:${userId}`;
           if (meta.consent && sessionStorage.getItem(guard) !== "1") {
-            sessionStorage.setItem(guard, "1");
             void fetch("/api/billing", {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
               body: JSON.stringify({ action: "record_attribution", attribution: readAttribution() ?? undefined, meta }),
-            }).catch(() => undefined);
+            }).then((res) => { if (res.ok) sessionStorage.setItem(guard, "1"); }).catch(() => undefined);
           }
         } catch { /* attribution must never break sign-in */ }
       }
