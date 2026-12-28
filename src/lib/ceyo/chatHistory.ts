@@ -84,6 +84,7 @@ export function normalizeChatHistory(rows: { id?: string; role: string; content:
     list.push({ role: "user", content: "Continue the task from where it stopped. Don't repeat finished steps.", metadata: null });
   }
   const lastUser = list.map((r) => r.role).lastIndexOf("user");
+  const latestImageRow = list.map((r,i)=>r.role==="user"&&Array.isArray((r.metadata as {images?:unknown}|null)?.images)&&((r.metadata as {images:unknown[]}).images.length>0)?i:-1).filter(i=>i>=0).pop() ?? -1;
   return list.map((row, i) => {
     const actionResult = (row.metadata as { action_result?: unknown } | null)?.action_result;
     if (row.role === "assistant" && typeof actionResult === "string") {
@@ -93,7 +94,7 @@ export function normalizeChatHistory(rows: { id?: string; role: string; content:
     if (row.role === "assistant") return { role: row.role, content: opts.speakerLabels ? labelSpeakers(row.content) : row.content.replace(/\[\[speaker:[^\]]*\]\]/g, "").trim(), metadata: row.metadata };
     const images = (row.metadata as { images?: unknown } | null)?.images;
     const pics = Array.isArray(images) ? images.filter((u): u is string => typeof u === "string" && /^(data:image\/|https:)/.test(u)).slice(0, 4) : [];
-    if (i === lastUser && pics.length) return { role: row.role, content: [{ type: "text", text: row.content }, ...pics.map((url) => ({ type: "image_url", image_url: { url } }))] as unknown as string, metadata: row.metadata };
+    if (i === latestImageRow && pics.length) return { role: row.role, content: [{ type: "text", text: row.content }, ...pics.map((url) => ({ type: "image_url", image_url: { url } }))] as unknown as string, metadata: row.metadata };
     return { role: row.role, content: pics.length ? `${row.content}\n[${pics.length} photo(s) attached earlier]` : row.content, metadata: row.metadata };
   });
 }

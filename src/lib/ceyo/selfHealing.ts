@@ -87,7 +87,9 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
     // itself is protected, older tool/assistant bulk can still drop.
     return lastUser;
   };
-  // Embedded data URLs (photos/files) are never useful as base64 text and
+  const latestImageIdx = () => messages.map((m, i) => Array.isArray(m.content) && (m.content as any[]).some((x: any) => typeof x?.image_url?.url === 'string' && x.image_url.url.startsWith('data:')) ? i : -1).filter((i) => i >= 0).pop() ?? -1;
+let kept = 0;
+// Embedded data URLs (photos/files) are never useful as base64 text and
   // can be 500k chars in one message: strip them everywhere, including
   // the last user message (its words stay verbatim).
   for (let i = 0; i < messages.length; i++) {
@@ -96,7 +98,7 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
     else if (Array.isArray(m.content)) {
       messages[i] = { ...m, content: (m.content as any[]).map((part) => {
         const url = part?.image_url?.url;
-        return typeof url === "string" && url.startsWith("data:") && url.length > 4000
+        if (typeof url === "string" && url.startsWith("data:") && url.length > 4000) { if (i === latestImageIdx() && kept < 4 && url.length <= 2_500_000) { kept++; return part; } return { type: "text", text: "[photo omitted to fit context]" }; } return typeof url === "string" && url.length < 0
           ? { type: "text", text: "[photo omitted to fit context]" } : part;
       }) as never };
     }
@@ -128,7 +130,7 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
       // Photo parts: keep small https images, drop huge data URLs to a note.
       const parts = (m.content as any[]).map((p) => {
         const url = p?.image_url?.url;
-        if (typeof url === "string" && url.length > 4000 && i !== lastUserIdx0) return { type: "text", text: "[photo omitted to fit context]" };
+        if (typeof url === "string" && url.length > 4000 && i !== latestImageIdx()) return { type: "text", text: "[photo omitted to fit context]" };
         if (typeof p?.text === "string") return { ...p, text: shortenText(p.text, head, tail) };
         return p;
       });
@@ -164,7 +166,7 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
     const dropIdx = new Set<number>();
     const protect = protectedFrom();
     for (let i = 0; i < messages.length && excess > 0; i++) {
-      if (messages[i].role === "system" || i === keepUser || i >= protect) continue;
+      if (messages[i].role === "system" || i === keepUser || i >= protect || i === latestImageIdx()) continue;
       dropIdx.add(i);
       excess -= sizes[i] ?? 0;
     }
@@ -196,7 +198,7 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
     if (messages[i].role === "user" && i !== lastUserIdx()) shorten(i, 1000, 200);
   }
   while (size() > budget && messages.filter((m) => m.role === "user").length > 2) {
-    const idx = messages.findIndex((m) => m.role === "user");
+    const idx = messages.findIndex((m, i) => m.role === "user" && i !== latestImageIdx());
     if (idx < 0 || idx === lastUserIdx()) break;
     messages.splice(idx, 1);
     dropOrphanTools(messages);
