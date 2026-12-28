@@ -1,0 +1,214 @@
+diff --git a/src/components/billing/CheckoutSheet.tsx b/src/components/billing/CheckoutSheet.tsx
+index 9cde7c7..d9445c6 100644
+--- a/src/components/billing/CheckoutSheet.tsx
++++ b/src/components/billing/CheckoutSheet.tsx
+@@ -366,12 +366,12 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
+       <div className="cbox-wrap">
+         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" disabled={busy} onClick={requestClose}><X /></Button>
+         {state === "idle" && <div className="cbox" role="group" aria-label="Billing region" style={{ display: "flex", gap: 8, padding: "10px 14px" }}>
+-          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setQuote(null); setChosen(false); setMethod("card"); }}>Global · USD</Button>
+-          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setQuote(null); setChosen(false); setMethod("card"); }}>Egypt · EGP</Button>
++          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setQuote(null); setChosen(false); setMethod("card"); setCard({ number: "", name: "", exp: "", cvv: "" }); setPhone(""); setError(""); setFrame(""); setCheck(""); }}>Global · USD</Button>
++          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setQuote(null); setChosen(false); setMethod("card"); setCard({ number: "", name: "", exp: "", cvv: "" }); setPhone(""); setError(""); setFrame(""); setCheck(""); }}>Egypt · EGP</Button>
+         </div>}
+         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuote(null); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
+-        <CheckoutBox name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
+-          kashier={androidBilling ? false : quote ? kashier : null} wallet={region === "EG"} busy={busy} error={error} heading={heading}
++        <CheckoutBox key={region} name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
++          kashier={androidBilling ? false : kashier} wallet={region === "EG"} busy={busy} error={error} heading={heading}
+           onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
+           note={state === "idle" || state === "loading" ? disclosureNote : undefined}
+           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>
+diff --git a/src/components/landing/buildLanding.ts b/src/components/landing/buildLanding.ts
+index d1d9cb8..dffeaf1 100644
+--- a/src/components/landing/buildLanding.ts
++++ b/src/components/landing/buildLanding.ts
+@@ -35,7 +35,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
+     tblTitle: "Compare plans", tblPrice: "Price", tblBots: "Bots", tblOneBot: "1 bot", tblNoBotLimit: "No fixed bot limit",
+     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
+     tblIntro: "Intro pricing", tblIntroPlus: `$${INTRO_LADDER_USD[0]} → $${INTRO_LADDER_USD[1]} → $${INTRO_LADDER_USD[2]}*`, tblShodi: "Shodi Plus included", tblFree: "Free",
+-    tblNote: `*In Egypt, web checkout charges the EGP equivalent of the current intro step, shown before you pay; outside Egypt prices are in USD and Kashier charges the EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
++    tblNote: `*In Egypt, web checkout charges the EGP equivalent of the current intro step, shown before you pay; outside Egypt prices are in USD and Kashier charges your card the EGP equivalent of the USD price, with the exact EGP amount shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
+     note: `Prices in USD. In Egypt, Plus is EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month, Pro EGP ${(EGYPT_PLAN_PRICES_EGP.pro.monthly ?? 0).toLocaleString("en-US")}/month and Ultra EGP ${(EGYPT_PLAN_PRICES_EGP.ultra.monthly ?? 0).toLocaleString("en-US")}/month from month four, paid locally by card or Vodafone Cash; intro steps are charged as the EGP equivalent of the current step, shown before you pay. Every plan is also available yearly, without the intro discount — in Egypt EGP ${(EGYPT_PLAN_PRICES_EGP.plus.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.pro.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.ultra.yearly ?? 0).toLocaleString("en-US")} a year for Plus/Pro/Ultra. Cancel anytime.`,
+     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
+     choose: "Subscribe",
+@@ -57,7 +57,7 @@ export const LANDING_EXTRA: Record<string, Extra> = {
+     tblTitle: "قارن الباقات", tblPrice: "السعر", tblBots: "البوتات", tblOneBot: "بوت واحد", tblNoBotLimit: "من غير حد ثابت لعدد البوتات",
+     tblBrowser: "دقائق التصفح / شهر", tblDaily: "حد الاستخدام اليومي", tblStandard: "الأساسي", tblHigher: "أعلى",
+     tblIntro: "أسعار البداية", tblIntroPlus: `${INTRO_LADDER_USD[0]} ← ${INTRO_LADDER_USD[1]} ← ${INTRO_LADDER_USD[2]} دولار*`, tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
+-    tblNote: `*في مصر، الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع؛ وبره مصر الأسعار بالدولار وKashier بيخصم ما يعادلها بالجنيه وبيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.`,
++    tblNote: `*في مصر، الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع؛ وبره مصر الأسعار بالدولار وKashier بيخصم من البطاقة ما يعادل السعر بالدولار بالجنيه المصري، والمبلغ بالجنيه بالظبط بيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.`,
+     note: `الأسعار بالدولار، وفي مصر Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع، وتدفع محليًا بالبطاقة أو فودافون كاش؛ وخطوات البداية بتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي من غير خصم البداية. الغِ في أي وقت.`,
+     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
+     choose: "اشترك",
+diff --git a/src/lib/ceyo/agentLoop.server.ts b/src/lib/ceyo/agentLoop.server.ts
+index bee289e..6a2f9ad 100644
+--- a/src/lib/ceyo/agentLoop.server.ts
++++ b/src/lib/ceyo/agentLoop.server.ts
+@@ -1702,9 +1702,10 @@ async function runLoopCore(
+     if (verifyFinal) verified = true;
+     const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
+     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
+-    messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages. Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
++    messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages.${userPhotos ? " The user attached image(s) to the latest message and they ARE included in this request: look at them and answer about their actual contents. Never say no image was attached, and never generate a representative/substitute image unless the user explicitly asked to draw/edit one." : ""} Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
+     const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? tools.filter((t: any) => !opts.disabledTools?.has(t?.function?.name)) : [...allTools, ...activated])
+-      .filter((t: any) => !plainConversation || !["update_plan","start_background_task","start_long_task"].includes(t?.function?.name));
++      .filter((t: any) => !plainConversation || !["update_plan","start_background_task","start_long_task"].includes(t?.function?.name))
++      .filter((t: any) => !(userPhotos && t?.function?.name === "generate_image" && !/draw|paint|design|generate|edit (this|the) (image|photo|picture)|ارسم|صمم|عدل الصورة/i.test(lastUserText)));
+     const thisStepVerifies = verifyPending;
+     // Force show_card once search data exists (quiz: immediately). Dropped
+     // permanently for the run if a provider 400s on it (see error path).
+@@ -1819,7 +1820,7 @@ async function runLoopCore(
+           messages.splice(0, messages.length,
+             { role: "system", content: sys },
+             { role: "system", content: "" },
+-            { role: "user", content: `[Earlier conversation recap — continue the task from here, do not repeat finished steps]\n${recap}\n\nLatest message: ${lastUserText || "Continue."}` });
++            { role: "user", content: userPhotos && Array.isArray(lastUser?.content) ? [{ type: "text", text: `[Earlier conversation recap — continue the task from here, do not repeat finished steps]\n${recap}\n\nLatest message: ${lastUserText || "Continue."}` }, ...lastUser.content.filter((p: any) => p?.type === "image_url")] as never : `[Earlier conversation recap — continue the task from here, do not repeat finished steps]\n${recap}\n\nLatest message: ${lastUserText || "Continue."}` });
+           forceFallback = true;
+           modelShift++;
+           console.warn("[agentLoop] fresh-context retry after provider rejection", res.status);
+diff --git a/src/lib/ceyo/chatHistory.ts b/src/lib/ceyo/chatHistory.ts
+index 653ae0e..41c5bf3 100644
+--- a/src/lib/ceyo/chatHistory.ts
++++ b/src/lib/ceyo/chatHistory.ts
+@@ -77,7 +77,7 @@ export function normalizeChatHistory(rows: { id?: string; role: string; content:
+   });
+   const list = [...rows].reverse().filter((row) => {
+     const meta = row.metadata as { incomplete?: boolean } | null;
+-    return row.content && !meta?.incomplete && ["user", "assistant"].includes(row.role);
++    return (row.content || (Array.isArray((row.metadata as {images?:unknown}|null)?.images) && ((row.metadata as {images:unknown[]}).images.length>0))) && !meta?.incomplete && ["user", "assistant"].includes(row.role);
+   });
+   // A resumed reply: the last thing is the cut-off progress, so ask to carry on from it.
+   if (list.length && list[list.length - 1].role === "assistant" && (list[list.length - 1].metadata as { interrupted?: boolean } | null)?.interrupted) {
+diff --git a/src/lib/ceyo/p7Fixes.test.ts b/src/lib/ceyo/p7Fixes.test.ts
+new file mode 100644
+index 0000000..7d804cb
+--- /dev/null
++++ b/src/lib/ceyo/p7Fixes.test.ts
+@@ -0,0 +1,42 @@
++import { describe, expect, it } from "vitest";
++import { readFileSync } from "node:fs";
++import { compactMessages } from "./selfHealing";
++import { normalizeChatHistory } from "./chatHistory";
++const read = (p: string) => readFileSync(p, "utf8");
++describe("P7 final fixes", () => {
++  it("docs excluded from light override, dark forced", () => {
++    const s = read("src/styles/ceyo-light.css");
++    expect(s).toContain(":not(.ceyo-docs)");
++    expect(s).toContain('html[data-theme="light"] .agent-hub.ceyo-page.ceyo-docs');
++    expect(read("src/styles/agent-hub.css")).toContain('.agent-hub:not(.ceyo-docs)');
++  });
++  it("latest image survives compaction under tiny budget", () => {
++    const img = "data:image/jpeg;base64," + "A".repeat(50000);
++    const msgs: any[] = [
++      { role: "system", content: "s" },
++      { role: "user", content: "x".repeat(20000) },
++      { role: "assistant", content: "y".repeat(20000) },
++      { role: "user", content: [{ type: "text", text: "what is this" }, { type: "image_url", image_url: { url: img } }] },
++    ];
++    compactMessages(msgs, 12000, 2);
++    expect(JSON.stringify(msgs)).toContain("data:image/jpeg;base64,AAAA");
++  });
++  it("image-only message reaches history as image_url", () => {
++    const out = normalizeChatHistory([{ role: "user", content: "", created_at: "2026-12-28T00:00:00Z", metadata: { images: ["data:image/jpeg;base64,AAA"] } }]);
++    expect(JSON.stringify(out)).toContain("image_url");
++  });
++  it("no substitute generation, PDF text inline", () => {
++    expect(read("src/lib/ceyo/agentLoop.server.ts")).toContain("never generate a representative/substitute image");
++    expect(read("src/pages/agent/hub/HubChat.tsx")).toContain("Document text:");
++  });
++  it("checkout remounts on region, kashier immediate", () => {
++    const s = read("src/components/billing/CheckoutSheet.tsx");
++    expect(s).toContain("<CheckoutBox key={region}");
++    expect(s).toContain("kashier={androidBilling ? false : kashier}");
++  });
++  it("pro contrast + refund Kashier + footnote", () => {
++    expect(read("src/styles/plans-paywall.css")).toContain('.ceyo-paywall[data-tier="pro"] .paywall-card .paywall-fine{color:#14240a');
++    expect(read("src/lib/seo/refundPage.server.ts")).toContain("processed by Kashier");
++    expect(read("src/components/landing/buildLanding.ts")).toContain("exact EGP amount shown before you pay");
++  });
++});
+diff --git a/src/lib/ceyo/selfHealing.ts b/src/lib/ceyo/selfHealing.ts
+index 95ea2c5..9b767d5 100644
+--- a/src/lib/ceyo/selfHealing.ts
++++ b/src/lib/ceyo/selfHealing.ts
+@@ -138,7 +138,7 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS,
+       // Photo parts: keep small https images, drop huge data URLs to a note.
+       const parts = (m.content as any[]).map((p) => {
+         const url = p?.image_url?.url;
+-        if (typeof url === "string" && url.length > 4000) return { type: "text", text: "[photo omitted to fit context]" };
++        if (typeof url === "string" && url.length > 4000 && i !== lastUserIdx0) return { type: "text", text: "[photo omitted to fit context]" };
+         if (typeof p?.text === "string") return { ...p, text: shortenText(p.text, head, tail) };
+         return p;
+       });
+diff --git a/src/lib/seo/refundPage.server.ts b/src/lib/seo/refundPage.server.ts
+index 9683325..cda9450 100644
+--- a/src/lib/seo/refundPage.server.ts
++++ b/src/lib/seo/refundPage.server.ts
+@@ -38,7 +38,7 @@ export const REFUND_PAGE_HTML = `<!DOCTYPE html>
+ <ul>
+ <li>There is <strong>no automatic refund and no in-app refund button</strong>. Refund requests are reviewed manually by email — sending a request does not guarantee a refund, and we do not promise a decision or payment timeline on this page.</li>
+ <li>To request a refund, email <a href="mailto:hello@ceyo.si">hello@ceyo.si</a> from your account email with: the purchase date, the payment provider or store you paid through, the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.</li>
+-<li>If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it.</li>
++<li>If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it. Web payments are processed by Kashier (card or Vodafone Cash in Egypt; outside Egypt prices are in USD and Kashier charges the EGP equivalent shown before you pay); approved refunds for Kashier payments are returned through Kashier to the original card or Vodafone Cash wallet.</li>
+ <li>If you bought through Google Play or another store/provider, that store&rsquo;s refund process and rules apply to that purchase; we cannot refund a store charge directly, but email us and we will tell you exactly where to request it.</li>
+ <li>For other refund or withdrawal requests, the purchase terms shown when you paid and the mandatory consumer law that applies to you govern the outcome. This page does not create a blanket &ldquo;no refunds&rdquo; rule and does not shorten any statutory rights you have.</li>
+ </ul>
+diff --git a/src/pages/agent/hub/HubChat.tsx b/src/pages/agent/hub/HubChat.tsx
+index 6ad1428..d2288bf 100644
+--- a/src/pages/agent/hub/HubChat.tsx
++++ b/src/pages/agent/hub/HubChat.tsx
+@@ -221,7 +221,7 @@ function ComposerInner({
+       const refs: string[] = [];
+       for (const doc of documents) {
+         const saved = await saveDocument(doc);
+-        refs.push(`Attached document: ${doc.name}; read_file id=${saved.id}. Read its actual contents before answering.`);
++        refs.push(`Attached document: ${doc.name}; read_file id=${saved.id}. Read its actual contents before answering.\nDocument text:\n${doc.content.slice(0, 6000)}`);
+       }
+       const value = [typed || (images.length ? (ar ? "شوف الصورة دي" : "Look at this image") : ""), ...refs].filter(Boolean).join("\n\n");
+       onSend(replyTo ? `> ${replyTo.slice(0, 200).replace(/\n/g, " ")}\n\n${value}` : value, {}, images);
+diff --git a/src/styles/agent-hub.css b/src/styles/agent-hub.css
+index 40ce386..4097457 100644
+--- a/src/styles/agent-hub.css
++++ b/src/styles/agent-hub.css
+@@ -428,7 +428,7 @@
+ .hub-apps-menu button+button{border-top:0;margin-top:2px}
+ 
+ /* Light theme: same layout, white surfaces and dark ink. */
+-html[data-theme="light"] .agent-hub {
++html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
+   --hub-bg: oklch(1 0 0);
+   --hub-surface: oklch(0.94 0 0);
+   --hub-surface-raised: oklch(0.9 0 0);
+diff --git a/src/styles/ceyo-light.css b/src/styles/ceyo-light.css
+index 72212de..738f589 100644
+--- a/src/styles/ceyo-light.css
++++ b/src/styles/ceyo-light.css
+@@ -22,8 +22,13 @@ html[data-theme="light"] .gx-create {
+   --ceyo-danger: #e0382d;
+   color-scheme: light;
+ }
+-html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page),
+-html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page) .ceyo-scroll { background: #ffffff !important; color: #1c1c1e; }
++html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page):not(.ceyo-docs),
++html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page):not(.ceyo-docs) .ceyo-scroll { background: #ffffff !important; color: #1c1c1e; }
++/* Docs stay dark in both themes (white markdown text); specificity beats the light page rule above. */
++html[data-theme="light"] .agent-hub.ceyo-page.ceyo-docs,
++html[data-theme="light"] .agent-hub.ceyo-page.ceyo-docs .ceyo-scroll { background:#1c1c1e !important; color:#fff !important; color-scheme:dark; }
++html[data-theme="light"] .ceyo-docs .cx-md,html[data-theme="light"] .ceyo-docs .cx-md p,html[data-theme="light"] .ceyo-docs .cx-md li,html[data-theme="light"] .ceyo-docs .ceyo-top,html[data-theme="light"] .ceyo-docs h1,html[data-theme="light"] .ceyo-docs h2,html[data-theme="light"] .ceyo-docs h3{color:#fff !important}
++html[data-theme="light"] .ceyo-docs .cx-md p,html[data-theme="light"] .ceyo-docs .cx-md li{color:rgba(255,255,255,.86) !important}
+ html[data-theme="light"] .ceyo-row,
+ html[data-theme="light"] .ceyo-row-label strong { color: #1c1c1e; }
+ html[data-theme="light"] .ceyo-page .ceyo-bottom-search { background: #ffffff; }
+diff --git a/src/styles/plans-paywall.css b/src/styles/plans-paywall.css
+index 63756e9..c2546fd 100644
+--- a/src/styles/plans-paywall.css
++++ b/src/styles/plans-paywall.css
+@@ -88,6 +88,7 @@
+ 
+ .ceyo-paywall .paywall-foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(6px,1.5dvh,18px) 4px 0;margin-bottom:auto;text-align:center;flex:none}
+ .ceyo-paywall .paywall-fine{margin:0;font-size:13px;line-height:1.5;color:var(--subscription-muted)}
++.ceyo-paywall[data-tier="pro"] .paywall-card .paywall-fine{color:#14240a;font-weight:600}
+ .ceyo-paywall .paywall-link{border:0;background:transparent;padding:4px 10px;color:var(--subscription-ink);font:500 14px/1.3 var(--pw-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+ .ceyo-paywall .paywall-link:disabled{opacity:.5}
+ .ceyo-paywall .paywall-inline{padding:0;font-size:inherit}
