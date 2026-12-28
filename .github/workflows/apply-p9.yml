@@ -1,0 +1,67 @@
+name: apply-p9
+on:
+  push:
+    branches: [publish/ceyo-p9-fix-dec28]
+    paths: ['.github/workflows/apply-p9.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-p9-fix-dec28
+          fetch-depth: 0
+      - name: Apply and verify exact files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f p9.patch
+          git apply --ignore-whitespace --check p9.patch || patch -p1 --ignore-whitespace --fuzz=3 --dry-run < p9.patch
+          git apply --ignore-whitespace p9.patch || patch -p1 --ignore-whitespace --fuzz=3 < p9.patch
+          find . -name '*.rej' -delete
+          find . -name '*.orig' -delete
+          rm p9.patch .github/workflows/apply-p9.yml
+          git diff --stat
+          git status --porcelain
+          actual="$(git status --porcelain | cut -c4- | grep -Ev '^(p9[.]patch|[.]github/workflows/apply-p9[.]yml|src/routeTree[.]gen[.]ts)$' | sort)"
+          expected="$(printf '%s\n' \
+            public/llms-full.txt \
+            public/llms.txt \
+            src/components/landing/buildLanding.ts \
+            src/content/refund-policy.md \
+            src/lib/payments/p9PricingGuard.test.ts \
+            src/lib/seo/refundPage.server.ts \
+            src/routes/__root.tsx | sort)"
+          echo "ACTUAL:"; echo "$actual"
+          echo "EXPECTED:"; echo "$expected"
+          test "$actual" = "$expected"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify tests and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          python3 -c "import json,subprocess;v=json.load(open('node_modules/lightningcss/package.json'))['version'];subprocess.run(['npm','install','--no-save','--ignore-scripts','lightningcss-linux-arm64-gnu@'+v,'@tonconnect/ui'])"
+          npx tsc --noEmit > /tmp/tsc.log 2>&1 || true
+          cat /tmp/tsc.log
+          if grep -E 'buildLanding|refundPage|p9PricingGuard|__root' /tmp/tsc.log; then echo 'TSC errors in P9 files'; exit 1; fi
+          echo 'No tsc errors in P9 files'
+          npm test -- --run src/lib/payments/p9PricingGuard.test.ts
+          npm run build
+      - name: Commit applied patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout -- package.json package-lock.json || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "fix(ceyo): apply P9 fixes"
+          git push origin HEAD:publish/ceyo-p9-fix-dec28
