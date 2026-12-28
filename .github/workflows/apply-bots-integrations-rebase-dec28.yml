@@ -16,7 +16,10 @@ jobs:
         run: |
           python3 - <<'PY'
           import re
-          lines=open('bots-integrations-rebase.patch').read().split('\n')
+          raw=open('bots-integrations-rebase.patch').read()
+          raw=raw.replace('@@ -44,4 +50,32 @@','@@ -45,4 +51,32 @@')
+          raw=raw.replace('@@ -38,5 +38,20 @@','@@ -44,5 +44,20 @@')
+          lines=raw.split('\n')
           out=[]; old=new=0
           for line in lines:
               m=re.match(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@',line)
