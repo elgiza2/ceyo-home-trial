@@ -4,12 +4,12 @@ import { z } from "zod";
 
 /**
  * POST /api/native/voice-control/session (API v1)
- * Auth: Bearer Supabase. Requires an active Voice Control subscription
- * (402 subscription_required otherwise). No minute quota exists.
- * Preferences are validated against the server-known plan; speaking speed
- * is pro-only and clamps to 0.75-1.25. Returns the voice-session fields
- * plus plan and the validated preferences. Unknown extra fields are
- * stripped, never trusted.
+ * Auth: Bearer Supabase. Active paid subscription: no minute quota.
+ * Otherwise the free plan: 3 server-counted calls/day, 2-minute cap,
+ * one basic voice/model forced server-side (429 free_limit_reached when
+ * today's free calls are used up). Preferences are validated against
+ * the server-known plan; speaking speed is pro-only. Unknown extra
+ * fields are stripped, never trusted.
  */
 const bodySchema = z.object({
   client: z.object({
@@ -47,6 +47,7 @@ async function handle(request: Request) {
     language: result.language,
     plan: result.plan,
     preferences: result.preferences,
+    freeCallsRemainingToday: result.freeCallsRemainingToday,
   }, { headers: noStore });
 }
 
