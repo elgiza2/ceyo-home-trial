@@ -20,7 +20,6 @@ jobs:
           set -euo pipefail
           test -f p8.patch
           patch -p1 --ignore-whitespace --fuzz=3 < p8.patch || true
-          grep -n latestImageIdx src/lib/ceyo/selfHealing.ts || true
           python3 <<'PY'
           import pathlib, re
           p = pathlib.Path('src/lib/ceyo/selfHealing.ts')
@@ -28,15 +27,24 @@ jobs:
           s = re.sub(r'.*const latestImageIdx =.*\n', '', s)
           anchor = '// Embedded data URLs'
           assert anchor in s
-          definition = "const latestImageIdx = messages.map((m, i) => Array.isArray(m.content) && (m.content as any[]).some((x: any) => typeof x?.image_url?.url === 'string' && x.image_url.url.startsWith('data:')) ? i : -1).filter((i) => i >= 0).pop() ?? -1;\nlet kept = 0;\n"
+          definition = "const latestImageIdx = () => messages.map((m, i) => Array.isArray(m.content) && (m.content as any[]).some((x: any) => typeof x?.image_url?.url === 'string' && x.image_url.url.startsWith('data:')) ? i : -1).filter((i) => i >= 0).pop() ?? -1;\nlet kept = 0;\n"
           s = s.replace(anchor, definition + anchor, 1)
           old = 'return typeof url === "string" && url.startsWith("data:") && url.length > 4000'
-          assert old in s, 'ternary anchor missing'
-          s = s.replace(old, 'if (typeof url === "string" && url.startsWith("data:") && url.length > 4000) { if (i === latestImageIdx && kept < 4 && url.length <= 2_500_000) { kept++; return part; } return { type: "text", text: "[photo omitted to fit context]" }; } return typeof url === "string" && url.length < 0', 1)
-          s = s.replace('lastUserIdx0', 'latestImageIdx')
+          assert old in s
+          s = s.replace(old, 'if (typeof url === "string" && url.startsWith("data:") && url.length > 4000) { if (i === latestImageIdx() && kept < 4 && url.length <= 2_500_000) { kept++; return part; } return { type: "text", text: "[photo omitted to fit context]" }; } return typeof url === "string" && url.length < 0', 1)
+          s = s.replace('lastUserIdx0', 'latestImageIdx()')
+          s = s.replace('i === keepUser || i >= protect', 'i === keepUser || i >= protect || i === latestImageIdx()')
+          s = s.replace('messages.findIndex((m) => m.role === "user")', 'messages.findIndex((m, i) => m.role === "user" && i !== latestImageIdx())')
           assert 'lastUserIdx0' not in s
           p.write_text(s)
-          print('selfHealing fix-up ok')
+          h = pathlib.Path('src/pages/agent/hub/HubChat.tsx')
+          t = h.read_text()
+          print([line for line in t.splitlines() if 'readTextAttachment' in line or 'saveDocument' in line])
+          t = t.replace('import { saveDocument }', 'import { parseDocumentAttachment, saveDocument }')
+          t = t.replace('.map(readTextAttachment)', '.map((f) => parseDocumentAttachment(f))')
+          assert 'parseDocumentAttachment(f)' in t, 'HubChat wiring failed'
+          h.write_text(t)
+          print('fix-up ok')
           PY
           grep -n latestImageIdx src/lib/ceyo/selfHealing.ts
           find . -name '*.rej' -delete
@@ -50,6 +58,7 @@ jobs:
             src/lib/ceyo/p8Fixes.test.ts \
             src/lib/ceyo/resources.ts \
             src/lib/ceyo/selfHealing.ts \
+            src/pages/agent/hub/HubChat.tsx \
             src/pages/docs/StaticDocsDoc.tsx \
             src/styles/ceyo.css | sort)"
           echo "ACTUAL:"; echo "$actual"
@@ -66,7 +75,7 @@ jobs:
           npm ci --ignore-scripts
           npx tsc --noEmit > /tmp/tsc.log 2>&1 || true
           cat /tmp/tsc.log
-          if grep -E 'chatHistory|ceyo/resources|selfHealing|StaticDocsDoc|p8Fixes' /tmp/tsc.log; then echo 'TSC errors in P8 files'; exit 1; fi
+          if grep -E 'chatHistory|ceyo/resources|selfHealing|StaticDocsDoc|p8Fixes|HubChat' /tmp/tsc.log; then echo 'TSC errors in P8 files'; exit 1; fi
           echo 'No tsc errors in P8 files'
           npm test -- --run src/lib/ceyo/p8Fixes.test.ts
           npm run build
