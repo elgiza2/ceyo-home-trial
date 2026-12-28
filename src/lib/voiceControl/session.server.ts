@@ -37,6 +37,57 @@ export type StartVoiceControlInput = {
   preferences?: { voiceId?: unknown; model?: unknown; speed?: unknown };
 };
 
+/**
+ * A brand-new Taply/Voice-Control user has no Ceyo primary bot yet, and
+ * startVoiceSession refuses with 409 primary_bot_missing — after the
+ * free-call claim, so the failed attempt also burned one of the 3 daily
+ * free calls. Ensure the primary bot BEFORE any claim/audit row: reuse
+ * an owned bot when one exists, otherwise create the default bot (same
+ * shape as the Telegram auto-account path) and point the profile at it.
+ * Race-safe: the profile update only lands while primary_bot_id is
+ * still null; a concurrent winner is re-read and used. Returns false
+ * only when the bot truly could not be ensured (caller fails closed
+ * before claiming, so no free call is burned).
+ */
+async function ensurePrimaryBot(userId: string): Promise<boolean> {
+  const { data: profile } = await db()
+    .from("profiles").select("primary_bot_id").eq("id", userId).maybeSingle();
+  if (profile?.primary_bot_id) {
+    const { data: bot } = await db()
+      .from("bots").select("id").eq("id", profile.primary_bot_id).eq("owner_id", userId).maybeSingle();
+    if (bot) return true;
+    // Dangling primary_bot_id: fall through and repair it below.
+  }
+  const { data: owned } = await db()
+    .from("bots").select("id").eq("owner_id", userId)
+    .order("created_at", { ascending: true }).limit(1);
+  let botId = owned?.[0]?.id as string | undefined;
+  if (!botId) {
+    const { data: created, error } = await db()
+      .from("bots")
+      .insert({ owner_id: userId, name: "Ceyo", instructions: "", look: {} })
+      .select("id").single();
+    if (error || !created?.id) return false;
+    botId = created.id as string;
+  }
+  if (!profile) {
+    const { error } = await db().from("profiles")
+      .upsert({ id: userId, primary_bot_id: botId }, { onConflict: "id" });
+    if (error) return false;
+    return true;
+  }
+  const { data: updated } = await db().from("profiles")
+    .update({ primary_bot_id: botId })
+    .eq("id", userId)
+    .or(`primary_bot_id.is.null,primary_bot_id.eq.${profile.primary_bot_id ?? "00000000-0000-0000-0000-000000000000"}`)
+    .select("primary_bot_id");
+  if (updated?.length) return true;
+  // Lost a race: another request set a primary bot first — use theirs.
+  const { data: after } = await db()
+    .from("profiles").select("primary_bot_id").eq("id", userId).maybeSingle();
+  return Boolean(after?.primary_bot_id);
+}
+
 export async function startVoiceControlSession(request: Request, input: StartVoiceControlInput) {
   const { authenticate } = await import("@/lib/ceyo/auth.server");
   const auth = await authenticate(request).catch(() => null);
@@ -51,6 +102,12 @@ export async function startVoiceControlSession(request: Request, input: StartVoi
   if (!gate.ok) {
     const f = gate as Extract<SessionGate, { ok: false }>;
     return fail(f.status, f.code, f.message);
+  }
+
+  // Before ANY free-call claim or audit row (see ensurePrimaryBot):
+  // a new user without a primary bot must not 409 or burn a free call.
+  if (!(await ensurePrimaryBot(auth.userId))) {
+    return fail(503, "usage_unavailable", "Voice Control is unavailable right now. Please try again.");
   }
 
   const languageHint = typeof input.languageHint === "string" ? input.languageHint.slice(0, 20) : "";

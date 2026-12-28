@@ -417,6 +417,10 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
       ],
     }),
     llm: new llm.FallbackAdapter({
+      // Voice Control: generating the next phone_control step from a
+      // snapshot regularly takes >5s; the adapter default abort +
+      // fallback churn stalled follow-up commands (~60s observed).
+      ...(voiceControl ? { attemptTimeout: 15 } : {}),
       llms: [
         ...(useTurnEndpoint && !voiceControl ? [turnLlm] : []),
         new inference.LLM({ model: LIVEKIT_LLM_MODEL }),

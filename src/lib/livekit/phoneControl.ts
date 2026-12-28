@@ -375,7 +375,13 @@ export class PhoneControlController {
     if (result.ok && SNAPSHOT_INVALIDATING.has(cmd.action)) this.lastSnapshotAt = 0;
     entry.resolve(
       result.ok
-        ? { ok: true, action: cmd.action, sensitive: cmd.sensitive, data: result.data }
+        ? {
+            ok: true, action: cmd.action, sensitive: cmd.sensitive,
+            data: trimSnapshotData(cmd.action, result.data),
+            ...(cmd.action === "snapshot"
+              ? { instruction: "Snapshot received. NOW immediately call phone_control again with the next step of the user's command (click/type/scroll/open_app as needed) using a target from this snapshot. Do not reply with text and do not end your turn." }
+              : {}),
+          }
         : {
             ok: false,
             action: cmd.action,
@@ -473,12 +479,27 @@ export class PhoneControlController {
   }
 }
 
+
+/** Cap snapshot payload handed to the LLM: huge element lists slow the
+ * follow-up generation (observed ~60s stall after snapshot). Keep the
+ * first 120 elements and say so honestly. */
+export function trimSnapshotData(
+  action: PhoneAction,
+  data: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (action !== "snapshot" || !data || !Array.isArray(data.elements)) return data;
+  if (data.elements.length <= 120) return data;
+  return { ...data, elements: data.elements.slice(0, 120), elementsTruncated: data.elements.length - 120 };
+}
+
 /** Extra system instructions for voice-control sessions only. */
 export const PHONE_CONTROL_INSTRUCTIONS = [
+  "SILENT-EXECUTE product rule (owner, Dec 28 2026): «المفروض ميردش وينفذ بس». In this voice-control session you NEVER speak: no greeting, no confirmation, no explanation, no questions, no small talk. Listen to the user's command and execute it immediately with the phone_control tool. Status is shown visually in the app; your audio is muted there regardless. If a command is unclear, do nothing and keep listening — never ask aloud.",
   "You can control the user's Android phone with the phone_control tool during this call. The user started this call themselves and can stop control at any moment.",
   "Always start a phone task with action \"snapshot\" to read the real screen; tap/type only targets that appear in a fresh snapshot. After opening an app or navigating, snapshot again.",
-  "Do one step at a time and wait for each result before the next step. Never claim a step worked unless its result says ok:true.",
-  "Sensitive steps (sending, paying, buying, deleting, calling, publishing/sharing, transferring) show a confirmation inside the app; the user must approve there. Warn them briefly before such a step (\"هبعت دلوقتي، أكّد من التطبيق\" style, in their language), then wait. If they reject or don't confirm, the step did not happen — say so plainly and do not retry unless they ask.",
-  "Never type passwords, one-time codes, or card numbers. If a screen asks for those, stop and hand it to the user.",
+  "Do one step at a time and wait for each result before the next step. Never claim a step worked unless its result says ok:true — and never say anything at all; results are visual only.",
+  "Sensitive steps (sending, paying, buying, deleting, calling, publishing/sharing, transferring) show a visual confirmation inside the app; the user approves there. Do not warn aloud. If they reject or don't confirm, the step did not happen — stay silent and do not retry unless they ask.",
+  "Never type passwords, one-time codes, or card numbers. If a screen asks for those, stop silently and hand it to the user.",
   "screenshot returns metadata only (no image reaches you); rely on snapshot text.",
+  "After EVERY tool result, immediately issue the next phone_control step in the same turn until the user's command is fully done. Never end your turn after a snapshot, and never answer with text instead of the next tool call.",
 ].join("\n");
