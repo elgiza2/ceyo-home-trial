@@ -38,7 +38,7 @@ const PUBLIC_SECTION = /^\/(docs|compare|countries|guides|en|ar|es|fr|de|pt|ru|t
  *  navigates to in-app (a refresh there must not 404: /gallery, /control,
  *  /integrations, /usage, /build …) and the legacy screens this file
  *  already treated as known. Anything else is an invented URL. */
-const APP_PATH = /^\/(auth|chat|settings|welcome|onboarding|library|agent|agents|bots|groups|people|oauth|invite|preview|document|documents|appsumo|redeem|link|computer|developers|startups|v1|billing|profile|search|notifications|routines|tasks|voice|call|gift-cards|index|g|landing|login|signin|signup|register|reset-password|wallet|referrals|referral|support|help|connected|control|gallery|media|images|videos|cinema|megsy|workspace|build|usage|integrations|apps|mfa|change-password|change-email|accept-invite|switch-account)(\/|$)/;
+const APP_PATH = /^\/(auth|chat|settings|welcome|onboarding|library|agent|agents|bots|groups|people|oauth|invite|preview|document|documents|appsumo|redeem|link|computer|developers|startups|v1|billing|profile|search|notifications|routines|tasks|voice|call|gift-cards|index|g|landing|login|signin|signup|register|reset-password|wallet|referrals|referral|support|help|connected|control|voice-control|gallery|media|images|videos|cinema|megsy|workspace|build|usage|integrations|apps|mfa|change-password|change-email|accept-invite|switch-account)(\/|$)/;
 
 /** True for every path that is a real page, app screen or asset/API path.
  *  False means invented: on production/deployment hosts it must 404. */
