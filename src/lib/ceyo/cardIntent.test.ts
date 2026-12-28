@@ -39,4 +39,8 @@ describe("static answer rejection + rescue", () => {
     expect(card?.questions).toHaveLength(2);
     expect(card?.questions?.[0].choices).toEqual(["القاهرة", "الجيزة", "الإسكندرية"]);
   });
+  it("quiz intent only on explicit request (Dec 28 unprompted-quiz gate)", () => {
+    expect(detectCardIntent("احسب 17 في 6 ولخص في جملة")).toBeNull();
+    expect(detectCardIntent("اعمل لي كويز")).toMatchObject({ kind: "quiz" });
+  });
 });
