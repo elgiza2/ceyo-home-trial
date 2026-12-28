@@ -1,0 +1,58 @@
+name: apply-p8
+on:
+  push:
+    branches: [publish/ceyo-p8-fix-dec28]
+    paths: ['.github/workflows/apply-p8.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-p8-fix-dec28
+          fetch-depth: 0
+      - name: Apply and verify exact files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f p8.patch
+          git apply --check p8.patch
+          git apply p8.patch
+          rm p8.patch .github/workflows/apply-p8.yml
+          git status --porcelain
+          actual="$(git status --porcelain | cut -c4- | grep -Ev '^(p8[.]patch|[.]github/workflows/apply-p8[.]yml)$' | sort)"
+          expected="$(printf '%s\n' \
+            src/lib/ceyo/chatHistory.ts \
+            src/lib/ceyo/p8Fixes.test.ts \
+            src/lib/ceyo/resources.ts \
+            src/lib/ceyo/selfHealing.ts \
+            src/pages/docs/StaticDocsDoc.tsx \
+            src/styles/ceyo.css | sort)"
+          echo "ACTUAL:"; echo "$actual"
+          echo "EXPECTED:"; echo "$expected"
+          test "$actual" = "$expected"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify tests and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx tsc --noEmit
+          npm test -- --run src/lib/ceyo/p8Fixes.test.ts
+          npm run build
+      - name: Commit applied patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "fix(ceyo): apply P8 fixes"
+          git push origin HEAD:publish/ceyo-p8-fix-dec28
