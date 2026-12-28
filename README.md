@@ -93,3 +93,5 @@ free ‏500k/يوم أعلى من Plus الاسمي، والكود بيرفع ا
 
 ## Rollback
 كود: overlay نقي، ارجع لنسخ الحزمة اللي قبلها. SMTP/حدود: أعد قيم `--check` المحفوظة قبل التغيير؛ إطفاء Custom SMTP بيرجع لحد 2 إيميل/ساعة فده آخر حل. Kill-switch: شيل env الـpause وredeploy. Turnstile لو اتفعّل غلط: اقفل captcha من Dashboard فورًا.
+
+<!-- redeploy p7 71ba7ff -->
