@@ -11,7 +11,7 @@ import "@/styles/ceyo.css";
 
 export function StaticDocsDoc({ doc }: { doc: DocEntry | undefined }) {
   return (
-    <div className="agent-hub ceyo-page ceyo-docs" data-no-translate>
+    <div className="agent-hub ceyo-page ceyo-docs" data-no-translate style={{background:"#1c1c1e",color:"#fff",colorScheme:"dark",minHeight:"100dvh"}}>
       <header className="ceyo-top">
         <a className="gx-round" aria-label="Ceyo home" href="/">‹</a>
         <span>Docs</span>
@@ -26,11 +26,11 @@ export function StaticDocsDoc({ doc }: { doc: DocEntry | undefined }) {
       </nav>
       <div className="ceyo-scroll">
         {doc ? (
-          <main className="cx-md">
+          <main className="cx-md" style={{color:"#fff"}}>
             <Markdown remarkPlugins={[remarkGfm]}>{doc.source}</Markdown>
           </main>
         ) : (
-          <main className="cx-md">
+          <main className="cx-md" style={{color:"#fff"}}>
             <h1>Page not found</h1>
             <p>That docs page does not exist. Start with the <a href="/docs">docs overview</a>.</p>
           </main>

@@ -96,6 +96,8 @@ import { Route as CountriesIndexRouteImport } from './routes/countries.index'
 import { Route as CountriesSlugRouteImport } from './routes/countries.$slug'
 import { Route as DeIndexRouteImport } from './routes/de.index'
 import { Route as DeCountryRouteImport } from './routes/de.$country'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnCountryRouteImport } from './routes/en.$country'
 import { Route as EsIndexRouteImport } from './routes/es.index'
@@ -608,6 +610,16 @@ const DeCountryRoute = DeCountryRouteImport.update({
   path: '/de/$country',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsSlugRoute = DocsSlugRouteImport.update({
+  id: '/docs/$slug',
+  path: '/docs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnIndexRoute = EnIndexRouteImport.update({
   id: '/en/',
   path: '/en/',
@@ -1061,6 +1073,7 @@ export interface FileRoutesByFullPath {
   '/compare/$tool': typeof CompareToolRoute
   '/countries/$slug': typeof CountriesSlugRoute
   '/de/$country': typeof DeCountryRoute
+  '/docs/$slug': typeof DocsSlugRoute
   '/en/$country': typeof EnCountryRoute
   '/es/$country': typeof EsCountryRoute
   '/fr/$country': typeof FrCountryRoute
@@ -1077,6 +1090,7 @@ export interface FileRoutesByFullPath {
   '/compare/': typeof CompareIndexRoute
   '/countries/': typeof CountriesIndexRoute
   '/de/': typeof DeIndexRoute
+  '/docs/': typeof DocsIndexRoute
   '/en/': typeof EnIndexRoute
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
@@ -1221,6 +1235,7 @@ export interface FileRoutesByTo {
   '/compare/$tool': typeof CompareToolRoute
   '/countries/$slug': typeof CountriesSlugRoute
   '/de/$country': typeof DeCountryRoute
+  '/docs/$slug': typeof DocsSlugRoute
   '/en/$country': typeof EnCountryRoute
   '/es/$country': typeof EsCountryRoute
   '/fr/$country': typeof FrCountryRoute
@@ -1237,6 +1252,7 @@ export interface FileRoutesByTo {
   '/compare': typeof CompareIndexRoute
   '/countries': typeof CountriesIndexRoute
   '/de': typeof DeIndexRoute
+  '/docs': typeof DocsIndexRoute
   '/en': typeof EnIndexRoute
   '/es': typeof EsIndexRoute
   '/fr': typeof FrIndexRoute
@@ -1382,6 +1398,7 @@ export interface FileRoutesById {
   '/compare/$tool': typeof CompareToolRoute
   '/countries/$slug': typeof CountriesSlugRoute
   '/de/$country': typeof DeCountryRoute
+  '/docs/$slug': typeof DocsSlugRoute
   '/en/$country': typeof EnCountryRoute
   '/es/$country': typeof EsCountryRoute
   '/fr/$country': typeof FrCountryRoute
@@ -1398,6 +1415,7 @@ export interface FileRoutesById {
   '/compare/': typeof CompareIndexRoute
   '/countries/': typeof CountriesIndexRoute
   '/de/': typeof DeIndexRoute
+  '/docs/': typeof DocsIndexRoute
   '/en/': typeof EnIndexRoute
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
@@ -1544,6 +1562,7 @@ export interface FileRouteTypes {
     | '/compare/$tool'
     | '/countries/$slug'
     | '/de/$country'
+    | '/docs/$slug'
     | '/en/$country'
     | '/es/$country'
     | '/fr/$country'
@@ -1560,6 +1579,7 @@ export interface FileRouteTypes {
     | '/compare/'
     | '/countries/'
     | '/de/'
+    | '/docs/'
     | '/en/'
     | '/es/'
     | '/fr/'
@@ -1704,6 +1724,7 @@ export interface FileRouteTypes {
     | '/compare/$tool'
     | '/countries/$slug'
     | '/de/$country'
+    | '/docs/$slug'
     | '/en/$country'
     | '/es/$country'
     | '/fr/$country'
@@ -1720,6 +1741,7 @@ export interface FileRouteTypes {
     | '/compare'
     | '/countries'
     | '/de'
+    | '/docs'
     | '/en'
     | '/es'
     | '/fr'
@@ -1864,6 +1886,7 @@ export interface FileRouteTypes {
     | '/compare/$tool'
     | '/countries/$slug'
     | '/de/$country'
+    | '/docs/$slug'
     | '/en/$country'
     | '/es/$country'
     | '/fr/$country'
@@ -1880,6 +1903,7 @@ export interface FileRouteTypes {
     | '/compare/'
     | '/countries/'
     | '/de/'
+    | '/docs/'
     | '/en/'
     | '/es/'
     | '/fr/'
@@ -2025,6 +2049,7 @@ export interface RootRouteChildren {
   CompareToolRoute: typeof CompareToolRoute
   CountriesSlugRoute: typeof CountriesSlugRoute
   DeCountryRoute: typeof DeCountryRoute
+  DocsSlugRoute: typeof DocsSlugRoute
   EnCountryRoute: typeof EnCountryRoute
   EsCountryRoute: typeof EsCountryRoute
   FrCountryRoute: typeof FrCountryRoute
@@ -2041,6 +2066,7 @@ export interface RootRouteChildren {
   CompareIndexRoute: typeof CompareIndexRoute
   CountriesIndexRoute: typeof CountriesIndexRoute
   DeIndexRoute: typeof DeIndexRoute
+  DocsIndexRoute: typeof DocsIndexRoute
   EnIndexRoute: typeof EnIndexRoute
   EsIndexRoute: typeof EsIndexRoute
   FrIndexRoute: typeof FrIndexRoute
@@ -2711,6 +2737,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs/': {
+      id: '/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/$slug': {
+      id: '/docs/$slug'
+      path: '/docs/$slug'
+      fullPath: '/docs/$slug'
+      preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/': {
       id: '/en/'
       path: '/en'
@@ -3322,6 +3362,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompareToolRoute: CompareToolRoute,
   CountriesSlugRoute: CountriesSlugRoute,
   DeCountryRoute: DeCountryRoute,
+  DocsSlugRoute: DocsSlugRoute,
   EnCountryRoute: EnCountryRoute,
   EsCountryRoute: EsCountryRoute,
   FrCountryRoute: FrCountryRoute,
@@ -3338,6 +3379,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompareIndexRoute: CompareIndexRoute,
   CountriesIndexRoute: CountriesIndexRoute,
   DeIndexRoute: DeIndexRoute,
+  DocsIndexRoute: DocsIndexRoute,
   EnIndexRoute: EnIndexRoute,
   EsIndexRoute: EsIndexRoute,
   FrIndexRoute: FrIndexRoute,

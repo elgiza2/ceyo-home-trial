@@ -988,3 +988,8 @@ html[data-theme="light"] .cx-handoff-head b{color:#111}
 .ceyo-docs-nav{display:flex;flex-wrap:wrap;gap:8px 18px;padding:6px 18px 14px}
 .ceyo-docs-nav a{color:rgba(255,255,255,.78);text-decoration:none;font-size:14px;padding:6px 2px}
 .ceyo-docs-nav a[aria-current="page"]{color:#fff;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+
+/* P8 docs readable regardless theme/cache order */
+.agent-hub.ceyo-page.ceyo-docs,.agent-hub.ceyo-page.ceyo-docs .ceyo-scroll{background:#1c1c1e!important;color:#fff!important;color-scheme:dark}
+.ceyo-docs .cx-md,.ceyo-docs .cx-md p,.ceyo-docs .cx-md li,.ceyo-docs h1,.ceyo-docs h2,.ceyo-docs h3,.ceyo-docs .ceyo-top{color:#fff!important}
+.ceyo-docs .cx-md p,.ceyo-docs .cx-md li{color:rgba(255,255,255,.88)!important}

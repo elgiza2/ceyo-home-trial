@@ -70,7 +70,7 @@ import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
 import { SecureLoginCard } from "@/components/agent/SecureLoginCard";
 import { ComputerCard } from "@/components/agent/ComputerCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
-import { saveDocument } from "@/lib/ceyo/resources";
+import { parseDocumentAttachment, saveDocument } from "@/lib/ceyo/resources";
 import { toast as notify } from "sonner";
 import { Button } from "@/components/ui/button";
 import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
@@ -214,7 +214,7 @@ function ComposerInner({
     try {
       const pics = files.filter((f) => f.type.startsWith("image/"));
       const images = await Promise.all(pics.map(imageToDataUrl));
-      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map(readTextAttachment));
+      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map((f) => parseDocumentAttachment(f)));
       const refs: string[] = [];
       for (const doc of documents) {
         const saved = await saveDocument(doc);
