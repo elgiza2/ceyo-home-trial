@@ -218,7 +218,7 @@ function ComposerInner({
       const refs: string[] = [];
       for (const doc of documents) {
         const saved = await saveDocument(doc);
-        refs.push(`Attached document: ${doc.name}; read_file id=${saved.id}. Read its actual contents before answering.`);
+        refs.push(`Attached document: ${doc.name}; read_file id=${saved.id}. Read its actual contents before answering.\nDocument text:\n${doc.content.slice(0, 6000)}`);
       }
       const value = [typed || (images.length ? (ar ? "شوف الصورة دي" : "Look at this image") : ""), ...refs].filter(Boolean).join("\n\n");
       onSend(replyTo ? `> ${replyTo.slice(0, 200).replace(/\n/g, " ")}\n\n${value}` : value, {}, images);

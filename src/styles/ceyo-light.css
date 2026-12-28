@@ -22,8 +22,13 @@ html[data-theme="light"] .gx-create {
   --ceyo-danger: #e0382d;
   color-scheme: light;
 }
-html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page),
-html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page) .ceyo-scroll { background: #ffffff !important; color: #1c1c1e; }
+html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page):not(.ceyo-docs),
+html[data-theme="light"] .ceyo-page:not(.ceyo-plans):not(.subscription-page):not(.ceyo-docs) .ceyo-scroll { background: #ffffff !important; color: #1c1c1e; }
+/* Docs stay dark in both themes (white markdown text); specificity beats the light page rule above. */
+html[data-theme="light"] .agent-hub.ceyo-page.ceyo-docs,
+html[data-theme="light"] .agent-hub.ceyo-page.ceyo-docs .ceyo-scroll { background:#1c1c1e !important; color:#fff !important; color-scheme:dark; }
+html[data-theme="light"] .ceyo-docs .cx-md,html[data-theme="light"] .ceyo-docs .cx-md p,html[data-theme="light"] .ceyo-docs .cx-md li,html[data-theme="light"] .ceyo-docs .ceyo-top,html[data-theme="light"] .ceyo-docs h1,html[data-theme="light"] .ceyo-docs h2,html[data-theme="light"] .ceyo-docs h3{color:#fff !important}
+html[data-theme="light"] .ceyo-docs .cx-md p,html[data-theme="light"] .ceyo-docs .cx-md li{color:rgba(255,255,255,.86) !important}
 html[data-theme="light"] .ceyo-row,
 html[data-theme="light"] .ceyo-row-label strong { color: #1c1c1e; }
 html[data-theme="light"] .ceyo-page .ceyo-bottom-search { background: #ffffff; }
