@@ -128,7 +128,7 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS, 
       // Photo parts: keep small https images, drop huge data URLs to a note.
       const parts = (m.content as any[]).map((p) => {
         const url = p?.image_url?.url;
-        if (typeof url === "string" && url.length > 4000) return { type: "text", text: "[photo omitted to fit context]" };
+        if (typeof url === "string" && url.length > 4000 && i !== lastUserIdx0) return { type: "text", text: "[photo omitted to fit context]" };
         if (typeof p?.text === "string") return { ...p, text: shortenText(p.text, head, tail) };
         return p;
       });

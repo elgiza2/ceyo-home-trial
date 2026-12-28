@@ -428,7 +428,7 @@
 .hub-apps-menu button+button{border-top:0;margin-top:2px}
 
 /* Light theme: same layout, white surfaces and dark ink. */
-html[data-theme="light"] .agent-hub {
+html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
   --hub-bg: oklch(1 0 0);
   --hub-surface: oklch(0.94 0 0);
   --hub-surface-raised: oklch(0.9 0 0);

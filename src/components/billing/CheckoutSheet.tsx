@@ -366,12 +366,12 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       <div className="cbox-wrap">
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" disabled={busy} onClick={requestClose}><X /></Button>
         {state === "idle" && <div className="cbox" role="group" aria-label="Billing region" style={{ display: "flex", gap: 8, padding: "10px 14px" }}>
-          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setQuote(null); setChosen(false); setMethod("card"); }}>Global · USD</Button>
-          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setQuote(null); setChosen(false); setMethod("card"); }}>Egypt · EGP</Button>
+          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setQuote(null); setChosen(false); setMethod("card"); setCard({ number: "", name: "", exp: "", cvv: "" }); setPhone(""); setError(""); setFrame(""); setCheck(""); }}>Global · USD</Button>
+          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setQuote(null); setChosen(false); setMethod("card"); setCard({ number: "", name: "", exp: "", cvv: "" }); setPhone(""); setError(""); setFrame(""); setCheck(""); }}>Egypt · EGP</Button>
         </div>}
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuote(null); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
-        <CheckoutBox name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
-          kashier={androidBilling ? false : quote ? kashier : null} wallet={region === "EG"} busy={busy} error={error} heading={heading}
+        <CheckoutBox key={region} name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
+          kashier={androidBilling ? false : kashier} wallet={region === "EG"} busy={busy} error={error} heading={heading}
           onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
           note={state === "idle" || state === "loading" ? disclosureNote : undefined}
           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>

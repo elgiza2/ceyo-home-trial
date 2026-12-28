@@ -77,7 +77,7 @@ export function normalizeChatHistory(rows: { id?: string; role: string; content:
   });
   const list = [...rows].reverse().filter((row) => {
     const meta = row.metadata as { incomplete?: boolean } | null;
-    return row.content && !meta?.incomplete && ["user", "assistant"].includes(row.role);
+    return (row.content || (Array.isArray((row.metadata as {images?:unknown}|null)?.images) && ((row.metadata as {images:unknown[]}).images.length>0))) && !meta?.incomplete && ["user", "assistant"].includes(row.role);
   });
   // A resumed reply: the last thing is the cut-off progress, so ask to carry on from it.
   if (list.length && list[list.length - 1].role === "assistant" && (list[list.length - 1].metadata as { interrupted?: boolean } | null)?.interrupted) {
