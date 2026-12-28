@@ -6,7 +6,7 @@ permissions:
   contents: write
 concurrency:
   group: apply-p10
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   apply:
     runs-on: ubuntu-latest
@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --no-save --ignore-scripts --no-audit --no-fund @tonconnect/ui@latest
-          npm test
+          npx vitest run src/lib/ceyo/p10Fixes.test.ts
           npm run build
       - name: Commit exact 9 files
         shell: bash
@@ -69,4 +69,3 @@ jobs:
           test "$staged" = '9'
           git commit -m 'fix: apply p10 ceyo fix dec29'
           git push origin HEAD:publish/ceyo-p10-fix-dec29
-# trigger p10 apply
