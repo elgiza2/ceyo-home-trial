@@ -19,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           test -f p8.patch
-          git apply --check p8.patch
-          git apply p8.patch
+          git apply --ignore-whitespace --check p8.patch
+          git apply --ignore-whitespace p8.patch
           rm p8.patch .github/workflows/apply-p8.yml
           git status --porcelain
           actual="$(git status --porcelain | cut -c4- | grep -Ev '^(p8[.]patch|[.]github/workflows/apply-p8[.]yml)$' | sort)"
