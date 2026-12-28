@@ -3,19 +3,23 @@
  * no I/O). Everything the client sends is untrusted: plan/price are only
  * ever read from this server catalogue, never from a request body.
  *
- * Pricing (owner decision, Dec 28 2026): Kashier only, NO minute quota.
+ * Pricing (owner decisions, Dec 28 2026): Kashier only for paid plans.
+ *   free  = $0        = phone control + one basic voice + basic model,
+ *                       3 calls/day, 2-minute technical cap per call
+ *                       (owner order Dec 28 11:35: «نسخه مجانيه بسيطه»).
  *   voice = $5/month  = phone control + basic voices/models
  *   pro   = $10/month = phone control + all voices/models + speaking
  *                       speed + priority (catalogue copy; see APPLY.md)
- * There is deliberately no monthly minute limit, no minute balance, and
- * nothing to decrement or display. The only duration bound is the
- * technical per-call session cap below (operational protection, the same
- * ceiling every Ceyo voice call already has) — it is not a quota and
- * must not be marketed as minutes. Cost exposure of unlimited calling is
- * documented in APPLY.md; it is an owner decision, not enforced here.
+ * Paid plans have NO minute quota, no minute balance, and nothing to
+ * decrement or display. Only the free plan is metered, and only by
+ * calls/day (server-counted, see voice_claim_free_call) — the app shows
+ * calls remaining today, never minutes as a balance. Cost exposure of
+ * unlimited paid calling is documented in APPLY.md.
  */
 
 export type VoiceControlPlanId = "voice" | "pro";
+/** Plan the server actually serves a user on: paid entitlement or free. */
+export type EffectivePlanId = "free" | VoiceControlPlanId;
 export type VoiceTier = "basic" | "pro";
 
 export type VoiceControlPlan = {
@@ -38,7 +42,15 @@ export const PERIOD_DAYS = 30;
  * the user simply starts a new call; it is never a balance.
  */
 export const SESSION_CAP_SECONDS = 30 * 60;
+/** Free plan limits (server-enforced; the client is never trusted). */
+export const FREE_CALLS_PER_DAY = 3;
+export const FREE_SESSION_CAP_SECONDS = 2 * 60;
 export const SPEED = { min: 0.75, max: 1.25, default: 1 } as const;
+
+export function freeCallsRemaining(usedToday: number): number {
+  const used = Number.isFinite(usedToday) ? Math.max(0, Math.floor(usedToday)) : FREE_CALLS_PER_DAY;
+  return Math.max(0, FREE_CALLS_PER_DAY - used);
+}
 
 export function isPlanId(value: unknown): value is VoiceControlPlanId {
   return value === "voice" || value === "pro";
@@ -128,13 +140,25 @@ export type PreferenceResult =
  * always sends the field still works); pro speed clamps to 0.75–1.25.
  */
 export function validatePreferences(
-  plan: VoiceControlPlanId,
+  plan: EffectivePlanId,
   prefs: { voiceId?: unknown; model?: unknown; speed?: unknown } | null | undefined,
   env: Record<string, string | undefined>,
   languageHint?: string,
 ): PreferenceResult {
   const p = prefs ?? {};
   const arabic = (languageHint || "").toLowerCase().startsWith("ar");
+  if (plan === "free") {
+    // Free is forced server-side to one basic voice (by language), the
+    // basic model and default speed — whatever the client asks for.
+    return {
+      ok: true,
+      preferences: {
+        voiceId: arabic ? DEFAULT_ARABIC_VOICE_ID : DEFAULT_VOICE_ID,
+        model: MODEL_DEFAULT,
+        speed: SPEED.default,
+      },
+    };
+  }
   const voiceId = typeof p.voiceId === "string" && p.voiceId ? p.voiceId : arabic ? DEFAULT_ARABIC_VOICE_ID : DEFAULT_VOICE_ID;
   const voice = voiceById(voiceId);
   if (!voice) return { ok: false, status: 400, code: "voice_not_found", message: "Unknown voice" };
@@ -174,19 +198,34 @@ export function isEntitlementActive(ent: EntitlementState, now: Date): boolean {
 }
 
 export type SessionGate =
-  | { ok: true; plan: VoiceControlPlanId; maxSeconds: number }
-  | { ok: false; status: 402; code: "subscription_required"; message: string };
+  | { ok: true; plan: EffectivePlanId; maxSeconds: number }
+  | { ok: false; status: 429; code: "free_limit_reached"; message: string };
+
+/** Plan served right now: active paid entitlement wins, otherwise free. */
+export function effectivePlan(ent: EntitlementState, now: Date): EffectivePlanId {
+  return isEntitlementActive(ent, now) && ent ? ent.plan : "free";
+}
 
 /**
- * Gate for POST /session: an active subscription is the whole check.
- * No balance is read or decremented; maxSeconds is the technical
- * per-call session cap only.
+ * Gate for POST /session. Active paid subscription: no quota, technical
+ * session cap only. No/expired subscription: the free plan — allowed
+ * while today's server-counted free calls are under FREE_CALLS_PER_DAY,
+ * with the free per-call cap. The authoritative count/claim is atomic in
+ * SQL (voice_claim_free_call); `freeCallsUsedToday` here is the read-side
+ * mirror used for entitlement display and tests.
  */
-export function sessionGate(ent: EntitlementState, now: Date): SessionGate {
-  if (!isEntitlementActive(ent, now) || !ent) {
-    return { ok: false, status: 402, code: "subscription_required", message: "Voice Control needs an active subscription" };
+export function sessionGate(ent: EntitlementState, now: Date, freeCallsUsedToday = 0): SessionGate {
+  const plan = effectivePlan(ent, now);
+  if (plan !== "free") return { ok: true, plan, maxSeconds: SESSION_CAP_SECONDS };
+  if (freeCallsRemaining(freeCallsUsedToday) <= 0) {
+    return {
+      ok: false,
+      status: 429,
+      code: "free_limit_reached",
+      message: "You used your 3 free calls today. Upgrade to Voice ($5/month) for unlimited calls.",
+    };
   }
-  return { ok: true, plan: ent.plan, maxSeconds: SESSION_CAP_SECONDS };
+  return { ok: true, plan: "free", maxSeconds: FREE_SESSION_CAP_SECONDS };
 }
 
 /* ------------------------------------------------------------------ */
@@ -309,7 +348,13 @@ export function simulateGrant(state: SimState, orderId: string, now: Date): { st
 /** Entitlement wire payload fields (catalogue part), shared by routes/tests. */
 export function cataloguePayload(env: Record<string, string | undefined>) {
   return {
-    plans: PLANS.map((p) => ({ id: p.id, usd: p.usd })),
+    plans: [{ id: "free" as const, usd: 0 }, ...PLANS.map((p) => ({ id: p.id, usd: p.usd }))],
+    free: {
+      callsPerDay: FREE_CALLS_PER_DAY,
+      sessionCapSeconds: FREE_SESSION_CAP_SECONDS,
+      voiceIds: [DEFAULT_ARABIC_VOICE_ID, DEFAULT_VOICE_ID],
+      modelId: MODEL_DEFAULT,
+    },
     voices: VOICES.map((v) => ({ id: v.id, name: v.name, language: v.language, tier: v.tier })),
     models: modelsForEnv(env),
     speed: { min: SPEED.min, max: SPEED.max, default: SPEED.default },
