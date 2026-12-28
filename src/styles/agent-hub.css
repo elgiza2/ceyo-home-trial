@@ -489,3 +489,5 @@ html[data-theme="light"] .agent-hub {
 .hub-primary-action-main{background:var(--hub-ink);color:var(--hub-bg);border-color:transparent}
 .hub-primary-action:active{transform:scale(.97)}
 .hub-workspace-error button{min-height:40px;padding:8px 14px;margin-inline-end:8px;border:1px solid var(--hub-line-strong);border-radius:999px}
+
+.hub-flat-rows,.hub-category-rows{padding-bottom:96px}

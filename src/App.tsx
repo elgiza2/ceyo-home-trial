@@ -217,6 +217,7 @@ const useAuthSession = () => {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setCurrentUserId(data.session?.user?.id ?? null)).catch(() => {});
     const unsubscribe = subscribeAuthEvents((event, session) => {
       const userId = session?.user?.id || null;
       const lastUserId = localStorage.getItem("megsy_last_user_id");

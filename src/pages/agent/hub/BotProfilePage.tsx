@@ -59,6 +59,7 @@ export interface BotProfilePageProps {
   onSaveMorning?: (settings: MorningSettings) => Promise<boolean>;
   onTestMorning?: () => Promise<string>;
   onSetAutoExtract?: (enabled: boolean) => Promise<boolean>;
+  onSaveSoul?: (prompt: string) => Promise<boolean>;
 }
 
 export function BotProfilePage(props: BotProfilePageProps) {
@@ -71,6 +72,8 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const [shareOpen, setShareOpen] = useState(props.initialShareOpen ?? false);
   const [loaded, setLoaded] = useState<BotProfileData | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [soulDraft, setSoulDraft] = useState(agent.prompt);
+  const [soulBusy, setSoulBusy] = useState(false);
   const [notify, setNotify] = useState(() => {
     try { return localStorage.getItem(`ceyo_bot_notify:${agent.id}`) !== "0"; } catch { return true; }
   });
@@ -329,13 +332,18 @@ export function BotProfilePage(props: BotProfilePageProps) {
         {L("This is how your bot behaves: its personality and the instructions it follows. Only you can see or change it.",
            "دي طريقة تصرف البوت بتاعك: شخصيته والتعليمات اللي بيمشي عليها. إنت بس اللي تقدر تشوفها وتغيّرها.")}
       </p>
-      {agent.prompt.trim()
-        ? <div className="bp-persona" dir="auto">{agent.prompt}</div>
-        : empty(L("No instructions yet", "لسه مفيش تعليمات"),
-            L("Edit the bot to give it a personality.", "عدّل البوت عشان تديله شخصية."))}
+      <label className="bp-explain" htmlFor="bp-soul-editor">{L("Personality & instructions (SOUL)", "الشخصية والتعليمات (SOUL)")}</label>
+      <textarea id="bp-soul-editor" className="cx-field cx-area" dir="auto" rows={8} maxLength={8000}
+        value={soulDraft} onChange={(e) => setSoulDraft(e.target.value)}
+        placeholder={L("How should this bot behave and talk?", "ازاي البوت يتصرف ويتكلم؟")}
+        aria-label={L("Personality and instructions", "الشخصية والتعليمات")} />
       <div className="bp-actions" style={{ marginTop: 16 }}>
-        <button type="button" className="bp-btn" data-variant="pink" onClick={onEdit}>
-          <Pencil size={16} />{L("Edit personality", "تعديل الشخصية")}
+        <button type="button" className="bp-btn" data-variant="pink" disabled={soulBusy || soulDraft === agent.prompt}
+          onClick={async () => { if (!props.onSaveSoul) { onEdit(); return; } setSoulBusy(true);
+            const ok = await props.onSaveSoul(soulDraft.trim()).catch(() => false); setSoulBusy(false);
+            if (ok) toast.success(L("Personality saved", "اتحفظت الشخصية"));
+            else toast.error(L("Could not save personality", "معرفناش نحفظ الشخصية")); }}>
+          <Pencil size={16} />{soulBusy ? "…" : L("Save personality", "حفظ الشخصية")}
         </button>
       </div>
     </>

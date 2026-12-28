@@ -282,7 +282,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const egyptLocked = tzEgypt && egyptFixed !== null && (!quote || gift || interval !== "monthly" || !quote.introEligible);
   const total = androidBilling ? `$${usd}` : egyptLocked ? money(egyptFixed as number, "EGP") : quote ? money(quote.amount, quote.currency) : `$${usd}`;
   const busy = state === "loading";
-  const kashier = quote?.provider === "kashier";
+  const kashier = !androidBilling; // Kashier-only web: never flash disabled/no-Vodafone while quote loads
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const requestClose = () => { if (state !== "loading") onClose(); };
   requestCloseRef.current = requestClose;
@@ -299,13 +299,13 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // fixed EGP 350 is -85%); the server/USD-ladder percent (-95%) must
   // never sit next to an EGP pair.
   const badgePercent = introStep && quote ? discountPercentForPrices(quote.fullAmount, quote.amount) : 0;
-  const discountNote = badgePercent > 0 ? <p className="cbox-note cbox-discount" role="note" dir="auto"><s>{regularPrice}</s> <strong dir="ltr">-{badgePercent}%</strong> <strong>{total}</strong></p> : null;
+  const discountNote = badgePercent > 0 && !(region === "EG" && quote?.currency !== "EGP") && !(region !== "EG" && quote?.currency === "EGP") ? <p className="cbox-note cbox-discount" role="note" dir="auto"><s>{regularPrice}</s> <strong dir="ltr">-{badgePercent}%</strong> <strong>{total}</strong></p> : null;
   // Explicit month-four price before any payment step: Egypt's fixed
   // EGP 350/1,050/2,100, otherwise the regular USD catalogue price.
-  const egyptRegular = quote?.country === "EG" || tzEgypt ? egyptPriceOf(tier, "monthly") : null;
+  const egyptRegular = tzEgypt ? egyptPriceOf(tier, "monthly") : null;
   const monthFourPrice = egyptRegular !== null ? money(egyptRegular, "EGP") : `$${priceOf(tier, "monthly") ?? usd}`;
   const ladderEgp = quote?.ladderEgp?.length === 3 ? quote.ladderEgp : null;
-  const ladderNote = !gift && interval === "monthly" && quote ? (
+  const ladderNote = !gift && interval === "monthly" && quote && (region === "EG" ? quote.currency === "EGP" : quote.currency !== "EGP") ? (
     <p className="cbox-note" role="note" dir="auto">{region === "EG" && ladderEgp
       ? (ar ? `الشهر الأول ${money(ladderEgp[0], "EGP")}، والثاني ${money(ladderEgp[1], "EGP")}، والثالث ${money(ladderEgp[2], "EGP")}، ومن الشهر الرابع ${monthFourPrice}/شهر. الغِ في أي وقت.`
         : `Month one ${money(ladderEgp[0], "EGP")}, month two ${money(ladderEgp[1], "EGP")}, month three ${money(ladderEgp[2], "EGP")}, then ${monthFourPrice}/month from month four. Cancel anytime.`)
@@ -366,8 +366,8 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       <div className="cbox-wrap">
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" disabled={busy} onClick={requestClose}><X /></Button>
         {state === "idle" && <div className="cbox" role="group" aria-label="Billing region" style={{ display: "flex", gap: 8, padding: "10px 14px" }}>
-          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setChosen(false); setMethod("card"); }}>Global · USD</Button>
-          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setChosen(false); }}>Egypt · EGP</Button>
+          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setQuote(null); setChosen(false); setMethod("card"); }}>Global · USD</Button>
+          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setQuote(null); setChosen(false); setMethod("card"); }}>Egypt · EGP</Button>
         </div>}
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuote(null); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
         <CheckoutBox name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
