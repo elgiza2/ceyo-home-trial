@@ -42,6 +42,7 @@ import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StartupsRouteImport } from './routes/startups'
 import { Route as SubscriptionTermsRouteImport } from './routes/subscription-terms'
+import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
 import { Route as TelegramPayRouteImport } from './routes/telegram-pay'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -336,6 +337,11 @@ const StartupsRoute = StartupsRouteImport.update({
 const SubscriptionTermsRoute = SubscriptionTermsRouteImport.update({
   id: '/subscription-terms',
   path: '/subscription-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubscriptionsRoute = SubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TelegramPayRoute = TelegramPayRouteImport.update({
@@ -1023,6 +1029,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/telegram-pay': typeof TelegramPayRoute
   '/templates': typeof TemplatesRoute
   '/terms': typeof TermsRoute
@@ -1185,6 +1192,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/telegram-pay': typeof TelegramPayRoute
   '/templates': typeof TemplatesRoute
   '/terms': typeof TermsRoute
@@ -1348,6 +1356,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/telegram-pay': typeof TelegramPayRoute
   '/templates': typeof TemplatesRoute
   '/terms': typeof TermsRoute
@@ -1512,6 +1521,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/startups'
     | '/subscription-terms'
+    | '/subscriptions'
     | '/telegram-pay'
     | '/templates'
     | '/terms'
@@ -1674,6 +1684,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/startups'
     | '/subscription-terms'
+    | '/subscriptions'
     | '/telegram-pay'
     | '/templates'
     | '/terms'
@@ -1836,6 +1847,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/startups'
     | '/subscription-terms'
+    | '/subscriptions'
     | '/telegram-pay'
     | '/templates'
     | '/terms'
@@ -1999,6 +2011,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StartupsRoute: typeof StartupsRoute
   SubscriptionTermsRoute: typeof SubscriptionTermsRoute
+  SubscriptionsRoute: typeof SubscriptionsRoute
   TelegramPayRoute: typeof TelegramPayRoute
   TemplatesRoute: typeof TemplatesRoute
   TermsRoute: typeof TermsRoute
@@ -2357,6 +2370,13 @@ declare module '@tanstack/react-router' {
       path: '/subscription-terms'
       fullPath: '/subscription-terms'
       preLoaderRoute: typeof SubscriptionTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subscriptions': {
+      id: '/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/subscriptions'
+      preLoaderRoute: typeof SubscriptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/telegram-pay': {
@@ -3312,6 +3332,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StartupsRoute: StartupsRoute,
   SubscriptionTermsRoute: SubscriptionTermsRoute,
+  SubscriptionsRoute: SubscriptionsRoute,
   TelegramPayRoute: TelegramPayRoute,
   TemplatesRoute: TemplatesRoute,
   TermsRoute: TermsRoute,
