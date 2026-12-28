@@ -37,9 +37,27 @@ async function handleGet(request: Request) {
   const orderId = new URL(request.url).searchParams.get("order") || "";
   const { getVoiceControlCheckoutParams } = await import("@/lib/voiceControl/checkout.server");
   try {
-    const params = await getVoiceControlCheckoutParams(auth.userId, orderId, new URL(request.url).origin);
-    if (!params) return error(404, "order_not_found", "This order was not found or is no longer payable");
-    return Response.json(params, { headers: noStore });
+    const result = await getVoiceControlCheckoutParams(auth.userId, orderId, new URL(request.url).origin);
+    if (result.kind === "not_found") return error(404, "order_not_found", "This order was not found. Start again from the app.");
+    if (result.kind === "wrong_account") {
+      return Response.json(
+        {
+          version: NATIVE_API_VERSION,
+          error: {
+            code: "order_wrong_account",
+            message: "This checkout belongs to a different Ceyo account. Sign in with the account this checkout was created for, then open this link again.",
+            ownerEmailMasked: result.ownerEmailMasked,
+          },
+        },
+        { status: 403, headers: noStore },
+      );
+    }
+    if (result.kind === "not_payable") {
+      return error(409, "order_not_payable", result.status === "paid"
+        ? "This order was already paid. Your plan activates automatically — do not pay again."
+        : "This order is no longer payable. Start again from the app.");
+    }
+    return Response.json(result.params, { headers: noStore });
   } catch {
     return error(503, "payments_unavailable", "Payments are unavailable right now. Please try again later.");
   }
