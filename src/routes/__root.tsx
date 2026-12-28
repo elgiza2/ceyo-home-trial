@@ -46,6 +46,7 @@ const THEME_BOOT_SCRIPT = `
 }catch(e){}})();
 `;
 
+const CRITICAL_STYLE = `html{background:#0a0a0a;color:#f5f0ea}html.light{background:#faf7f2;color:#17130f}body{margin:0;background:inherit;color:inherit;font-family:"Readex Pro","Cairo","Noto Sans Arabic","Segoe UI",system-ui,sans-serif}*{box-sizing:border-box}`;
 const GARAMOND_STYLE = `
 @font-face {
   font-family: "ITC Garamond Std Narrow"; font-weight: 300; font-style: normal; font-display: swap;
@@ -426,6 +427,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: CONSENT_GATED_TRACKING_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: ENTRY_RECOVERY_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{ __html: CRITICAL_STYLE }} />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
         <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
         <style dangerouslySetInnerHTML={{ __html: GARAMOND_STYLE }} />
         <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SCRIPT }} />
