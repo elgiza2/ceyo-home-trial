@@ -69,3 +69,4 @@ jobs:
           test "$staged" = '9'
           git commit -m 'fix: apply p10 ceyo fix dec29'
           git push origin HEAD:publish/ceyo-p10-fix-dec29
+# trigger p10 apply
