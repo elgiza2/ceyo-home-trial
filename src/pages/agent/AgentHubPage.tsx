@@ -486,15 +486,14 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         {primary ? (
           <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>
             <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star" title={ar ? "البوت الأساسي" : "Main bot"} aria-label={ar ? "البوت الأساسي" : "Main bot"}><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
-            <span className="hub-primary-copy"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong><span className="hub-primary-preview">{latestFor(primary.id)?.title || (ar ? "ابدأ محادثة" : "Start a conversation")}</span></span>
+            <span className="hub-primary-copy"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong>{latestFor(primary.id)?.title && latestFor(primary.id)?.title !== primary.name && <span className="hub-primary-preview">{latestFor(primary.id)?.title}</span>}</span>
             <time className="hub-primary-time" dir="auto">{relativeTime(latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt, lang)}</time>
           </button>
         ) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
         {primary && ws.ready && !demo && directoryAgents.length <= 1 && (
-          <div className="hub-workspace-error">
-            <p>{ar ? "ابدأ بأول مهمة مع بوتك الأساسي، أو اعمل بوت متخصص جديد." : "Start your first task with your main bot, or create a specialist bot."}</p>
-            <button type="button" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</button>{" "}
-            <button type="button" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New bot"}</button>
+          <div className="hub-primary-actions">
+            <button type="button" className="hub-primary-action hub-primary-action-main" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</button>
+            <button type="button" className="hub-primary-action" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New bot"}</button>
           </div>
         )}
 
