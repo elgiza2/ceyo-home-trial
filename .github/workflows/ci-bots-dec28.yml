@@ -1,0 +1,31 @@
+name: Tests bots dec28
+on:
+  push:
+    branches: [publish/ceyo-bots-integrations-rebase-dec28]
+    paths: [.github/workflows/ci-bots-dec28.yml]
+permissions:
+  contents: write
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-bots-integrations-rebase-dec28
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Tests
+        run: npm test
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Remove CI workflow after pass
+        run: |
+          rm .github/workflows/ci-bots-dec28.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m 'Remove temporary tests workflow after pass'
+          git push origin HEAD:publish/ceyo-bots-integrations-rebase-dec28
