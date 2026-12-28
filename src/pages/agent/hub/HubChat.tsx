@@ -45,6 +45,7 @@ import { calls } from "@/lib/calls/callStore";
 import { HoldToRecord } from "./HoldToRecord";
 import { VoiceMessage, MorningVoiceMessage } from "./VoiceControls";
 import { FilePreview } from "./FilePreview";
+import { displayUserText } from "./attachmentDisplay";
 import { MediaLightbox } from "@/components/agent/MediaLightbox";
 import { MediaCreator } from "./MediaCreator";
 import "@/styles/chat-previews.css";
@@ -1039,7 +1040,7 @@ export function HubChat({
                       <div data-no-translate className="cx-bubble cx-bubble-user" data-hit={hit} data-select={selectable === b.key} data-deleted={b.deleted || undefined} data-failed={b.delivery === "failed" || undefined} dir="auto" {...handlers}>
                         {b.deleted ? <span className="cx-deleted">{ar ? "الرسالة دي اتحذفت" : "This message was deleted"}</span> : <>
                         {b.partIndex === 0 && Array.isArray(b.turn.images) && b.turn.images.length > 0 && <span className="cx-user-images">{b.turn.images.map((src: string, k: number) => <button key={k} type="button" className="cx-user-image-btn" aria-label={ar ? "عرض الصورة بالحجم الكامل" : "View image full size"} onClick={() => setUserImageLightbox({ url: src, name: ar ? "صورة" : "Image" })}><RevealImage src={src} alt="" borderRadius={12} /></button>)}</span>}
-                        {b.turn.voiceOrigin === "recording" && b.turn.recordingId ? <VoiceMessage own text={b.text} recordingId={b.turn.recordingId} agentId={agent.id} agentIds={agentIds} settings={voiceSettings} ar={ar} /> : b.text.startsWith("> ") ? (() => { const [quote, ...rest] = b.text.split("\n\n"); return <><span className="cx-quote">{quote.slice(2)}</span><Highlight text={rest.join("\n\n")} q={q} /></>; })() : <CollapsibleText text={b.text} ar={ar}><Highlight text={b.text} q={q} /></CollapsibleText>}
+                        {b.turn.voiceOrigin === "recording" && b.turn.recordingId ? <VoiceMessage own text={b.text} recordingId={b.turn.recordingId} agentId={agent.id} agentIds={agentIds} settings={voiceSettings} ar={ar} /> : b.text.startsWith("> ") ? (() => { const [quote, ...rest] = b.text.split("\n\n"); return <><span className="cx-quote">{quote.slice(2)}</span><Highlight text={displayUserText(rest.join("\n\n"), ar)} q={q} /></>; })() : <CollapsibleText text={displayUserText(b.text, ar)} ar={ar}><Highlight text={displayUserText(b.text, ar)} q={q} /></CollapsibleText>}
                         {b.edited && <small className="cx-edited">{ar ? "اتعدلت" : "Edited"}</small>}
                         {reaction && <em className="cx-reaction">{reaction}</em>}
                         </>}

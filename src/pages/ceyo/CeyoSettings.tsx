@@ -457,7 +457,8 @@ function useCardBilling() {
   const owner = getAuthState().userId;
   return useQuery({ queryKey: ["card-billing", owner], enabled: Boolean(owner), staleTime: 0, queryFn: async () => {
     const { data, error } = await supabase.rpc("my_card_billing");
-    if (error) throw error;
+    // Fail soft: a billing-display RPC error must never break Plans.
+    if (error) return null;
     return (data ?? null) as CardBilling;
   } });
 }

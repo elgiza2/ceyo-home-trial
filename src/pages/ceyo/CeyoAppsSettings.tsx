@@ -200,6 +200,11 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const accountLabel = (account: IntegrationAccount) =>
     account.label && !/^[a-z0-9_]+-[a-z0-9]{6,}$/i.test(account.label) ? account.label : detail?.name || account.label;
   const isConnected = (item: Integration) => !!(connected[item.app] || connected[canonicalAppSlug(item.app)]);
+  // One source of truth: counter and Connected tab both derive from the
+  // catalogue rows that are really connected (ACTIVE account). Counting
+  // raw accounts showed 7/10 while the tab was empty (INITIATED/EXPIRED
+  // leftovers and non-catalogue apps are not connected apps).
+  const connectedAppsList = catalog.filter((item) => isConnected(item));
 
   const head = (title: string, back: () => void) => (
     <div className="cn-head">
@@ -226,7 +231,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     [catalog, connectedKey]);
   const qWords = q.split(/[\s_-]+/).filter(Boolean);
   const pool = useMemo(() => sortedCatalog.filter((item) =>
-    (!q || qWords.every((w) => (searchText.get(item.id) || "").includes(w))) && (tab === "available" || isConnected(item))),
+    (!q || qWords.every((w) => (searchText.get(item.id) || "").includes(w))) && (tab === "available" || connectedAppsList.some((c) => c.id === item.id))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sortedCatalog, q, tab, connectedKey, searchText]);
   useEffect(() => {
@@ -370,7 +375,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     {head("Connectors", () => backToPrevious(() => nav("/settings", { replace: true })))}
     <div className="cn-scroll" ref={scrollRef} onScroll={(e) => { homeScrollRef.current = e.currentTarget.scrollTop; }}>
       {searchBox}
-      <p className="cn-count">{accounts.length}/10 connected</p><div className="cn-segment" role="tablist" aria-label="Connector filter">
+      <p className="cn-count">{connectedAppsList.length}/10 connected</p><div className="cn-segment" role="tablist" aria-label="Connector filter">
         <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
         <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
       </div>

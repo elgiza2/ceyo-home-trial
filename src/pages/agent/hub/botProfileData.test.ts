@@ -14,19 +14,19 @@ const act = (status: string, msAgo = 0): ActivityItem => ({
 
 describe("deriveLiveStatus — derived from real state only", () => {
   it("running job = working, even with older finished work", () => {
-    expect(deriveLiveStatus({ activity: [act("completed"), act("running")], approvals: [] }).status).toBe("working");
+    expect(deriveLiveStatus({ activity: [act("completed"), act("running")], approvals: [] }, now).status).toBe("working");
   });
   it("waiting for the user = thinking with an honest detail", () => {
-    const live = deriveLiveStatus({ activity: [act("waiting_user")], approvals: [] });
+    const live = deriveLiveStatus({ activity: [act("waiting_user")], approvals: [] }, now);
     expect(live).toEqual({ status: "thinking", detailKey: "waitingYou" });
   });
   it("internally queued task reads as working; pending approval = thinking", () => {
-    expect(deriveLiveStatus({ activity: [act("queued")], approvals: [] }).status).toBe("working");
+    expect(deriveLiveStatus({ activity: [act("queued")], approvals: [] }, now).status).toBe("working");
     expect(deriveLiveStatus({ activity: [], approvals: [{ id: "1", title: "x", detail: "", at: iso(0), status: "pending" }] }))
       .toEqual({ status: "thinking", detailKey: "waitingApproval" });
   });
   it("nothing active = available (never claims work)", () => {
-    expect(deriveLiveStatus({ activity: [act("completed"), act("failed")], approvals: [] }).status).toBe("available");
+    expect(deriveLiveStatus({ activity: [act("completed"), act("failed")], approvals: [] }, now).status).toBe("available");
     expect(deriveLiveStatus(EMPTY_PROFILE_DATA).status).toBe("available");
   });
 });
