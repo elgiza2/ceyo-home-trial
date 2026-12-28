@@ -8,11 +8,13 @@
  * and skips the Ceyo chat-usage gate for voice-control calls (the paid
  * subscription is the gate).
  *
- * No minute quota exists anywhere in this flow: the server checks an
- * active subscription, validates preferences against the plan, records
- * an audit row, and only then mints the LiveKit token. Nothing is
- * decremented at start or end; session/end only closes the room and
- * marks the audit row ended (idempotent).
+ * Paid plans have no minute quota anywhere in this flow. Users without
+ * an active paid subscription are served on the free plan: the server
+ * atomically claims one of today's 3 free calls in SQL
+ * (voice_claim_free_call, advisory-locked per user) and caps the call at
+ * 2 minutes before any LiveKit token is minted, so the app cannot
+ * self-activate or exceed the limit. Session/end only closes the room
+ * and marks the audit row ended (idempotent).
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getEntitlementRow, rowToState } from "./entitlement.server";
@@ -41,7 +43,9 @@ export async function startVoiceControlSession(request: Request, input: StartVoi
   if (!auth) return fail(401, "unauthorized", "Please sign in");
 
   const ent = rowToState(await getEntitlementRow(auth.userId));
-  const gate = sessionGate(ent, new Date());
+  // Read-side gate (paid vs free + cap). For free users the authoritative
+  // daily-limit check is the atomic claim below, not this read.
+  const gate = sessionGate(ent, new Date(), 0);
   // Extract<> casts: the repo tsconfig (strict: false) disables
   // discriminated-union narrowing, so variant fields need explicit types.
   if (!gate.ok) {
@@ -57,17 +61,38 @@ export async function startVoiceControlSession(request: Request, input: StartVoi
   }
   const preferences: VoicePreferences = validated.preferences;
 
-  // Audit row BEFORE minting the token, so session/end can verify
-  // ownership. If the SQL has not been applied this insert fails and the
-  // endpoint fails closed (no token without a server-side record).
+  // Server-side record BEFORE minting the token, so session/end can
+  // verify ownership. Free users atomically claim one of today's calls
+  // (voice_claim_free_call inserts the audit row under a per-user lock;
+  // over-limit claims insert nothing). Paid users get a plain audit row.
+  // If the SQL has not been applied this fails closed (no token without
+  // a server-side record).
   const sessionId = crypto.randomUUID();
-  const { error: insertError } = await db().from("voice_usage_sessions").insert({
-    id: sessionId,
-    user_id: auth.userId,
-    plan: gate.plan,
-    state: "active",
-  });
-  if (insertError) return fail(503, "usage_unavailable", "Voice Control is unavailable right now. Please try again.");
+  let freeCallsRemainingToday: number | null = null;
+  if (gate.plan === "free") {
+    const { data: claim, error: claimError } = await db().rpc("voice_claim_free_call", {
+      p_user: auth.userId,
+      p_session: sessionId,
+    });
+    if (claimError) return fail(503, "usage_unavailable", "Voice Control is unavailable right now. Please try again.");
+    const row = Array.isArray(claim) ? claim[0] : claim;
+    if (!row?.allowed) {
+      return fail(
+        429,
+        "free_limit_reached",
+        "You used your 3 free calls today. Upgrade to Voice ($5/month) for unlimited calls.",
+      );
+    }
+    freeCallsRemainingToday = typeof row.remaining === "number" ? row.remaining : null;
+  } else {
+    const { error: insertError } = await db().from("voice_usage_sessions").insert({
+      id: sessionId,
+      user_id: auth.userId,
+      plan: gate.plan,
+      state: "active",
+    });
+    if (insertError) return fail(503, "usage_unavailable", "Voice Control is unavailable right now. Please try again.");
+  }
 
   const { startVoiceSession } = await import("@/lib/livekit/voiceSession.server");
   const result = await startVoiceSession(request, {
@@ -79,8 +104,7 @@ export async function startVoiceControlSession(request: Request, input: StartVoi
       ttsModel: "cartesia/sonic-3.6",
       model: preferences.model,
       speed: preferences.speed,
-      // Technical per-call session cap only (same ceiling as every Ceyo
-      // call); not a quota and never displayed as minutes.
+      // Paid: technical per-call cap. Free: 2-minute free-plan cap.
       maxSeconds: gate.maxSeconds,
       plan: gate.plan,
     },
@@ -109,6 +133,7 @@ export async function startVoiceControlSession(request: Request, input: StartVoi
     language: result.language,
     plan: gate.plan,
     preferences,
+    freeCallsRemainingToday,
   };
 }
 
