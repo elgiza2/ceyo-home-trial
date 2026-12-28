@@ -1,0 +1,191 @@
+diff --git a/public/llms-full.txt b/public/llms-full.txt
+index 800137e..bb3fcaa 100644
+--- a/public/llms-full.txt
++++ b/public/llms-full.txt
+@@ -4,7 +4,7 @@
+ 
+ Ceyo gives every user personal bots organized in group chats. A main bot can create specialist bots and split a project between them; bots work in a cloud workspace for each conversation and task, browse the web, write and run code, create files and media, connect to apps such as Gmail, Slack, Shopify, Notion and GitHub where a connection is available (each connection needs the owner to approve the account, and some apps need the owner's own API key), remember what matters, repeat tasks on a schedule, and talk by text or by voice in the app. Sensitive actions wait for the user's approval.
+ 
+-Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time — Plus 120, Pro 300 and Ultra 600 browser minutes a month — and only Ultra raises the daily usage allowance: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four; in Egypt, web checkout charges the EGP equivalent of the current step, shown before you pay; outside Egypt prices are in USD and Kashier charges the EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Cancel anytime. Refunds are reviewed manually, case by case, by email at hello@ceyo.si; there is no automatic refund. Prices are in USD, except in Egypt where plans are fixed local prices paid through Kashier by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Outside Egypt, prices are in USD; Kashier charges your card the EGP equivalent of the USD price, shown before you pay.
++Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time — Plus 120, Pro 300 and Ultra 600 browser minutes a month — and only Ultra raises the daily usage allowance: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four; in Egypt the fixed local prices below apply from month four (Plus EGP 350, Pro EGP 1,050, Ultra EGP 2,100 a month; yearly EGP 3,500/10,500/21,000) paid through Kashier by card or Vodafone Cash, with the exact EGP amount shown before you pay; outside Egypt prices are in USD and Kashier charges the exact EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Cancel anytime. Refunds are reviewed manually, case by case, by email at hello@ceyo.si; there is no automatic refund. Prices are in USD, except in Egypt where plans are fixed local prices paid through Kashier by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Outside Egypt, prices are in USD; Kashier charges your card the EGP equivalent of the USD price, shown before you pay.
+ 
+ Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from Egypt. Ceyo is owned and operated by Megsy LLC. The web app is at https://web.ceyo.si and Ceyo also works in Telegram. The Android app is available as a direct APK download from ceyo.si; it is not on Google Play yet. A Windows app (EXE) is also available from ceyo.si. There is no iOS, macOS or Linux app today; on those devices use the web app.
+ 
+@@ -45,7 +45,7 @@ Ceyo is a place to create personal AI bots, chat with them alone or in groups, a
+ A chatbot answers while you talk to it. Ceyo bots plan a project, split it between specialists, browse websites themselves, run code, create files and repeat tasks on a schedule — then report back in chat or Telegram.
+ 
+ **Is Ceyo free?**
+-Yes — free to start with one bot, no card needed, with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time (Plus 120, Pro 300, Ultra 600 browser minutes a month), and only Ultra raises the daily usage allowance: Plus $20, Pro $60, Ultra $120 a month, also available yearly. In Egypt the fixed local prices are Plus EGP 350, Pro EGP 1,050 and Ultra EGP 2,100 a month. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four (EGP equivalent of the current step at web checkout, shown before you pay). Yearly plans and gift cards are not discounted. Cancel anytime.
++Yes — free to start with one bot, no card needed, with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time (Plus 120, Pro 300, Ultra 600 browser minutes a month), and only Ultra raises the daily usage allowance: Plus $20, Pro $60, Ultra $120 a month, also available yearly. In Egypt the fixed local prices are Plus EGP 350, Pro EGP 1,050 and Ultra EGP 2,100 a month. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four (Egypt fixed EGP 350/1,050/2,100 from month four; exact EGP amount shown before you pay). Yearly plans and gift cards are not discounted. Cancel anytime.
+ 
+ **Can a bot work when I'm not in the app, or my phone is off?**
+ Yes. Bots work in the cloud, not on your phone, so routines and long tasks keep running around the clock. Results arrive in your chat or in Telegram.
+diff --git a/public/llms.txt b/public/llms.txt
+index 139e529..20cfb00 100644
+--- a/public/llms.txt
++++ b/public/llms.txt
+@@ -4,7 +4,7 @@
+ 
+ Ceyo gives every user personal bots organized in group chats. A main bot can create specialist bots and split a project between them; bots work in a cloud workspace for each conversation and task, browse the web, write and run code, create files and media, connect to apps such as Gmail, Slack, Shopify, Notion and GitHub where a connection is available (each connection needs the owner to approve the account, and some apps need the owner's own API key), remember what matters, repeat tasks on a schedule, and talk by text or by voice in the app. Sensitive actions wait for the user's approval.
+ 
+-Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time — Plus 120, Pro 300 and Ultra 600 browser minutes a month — and only Ultra raises the daily usage allowance: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four; in Egypt, web checkout charges the EGP equivalent of the current step, shown before you pay; outside Egypt prices are in USD and Kashier charges the EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Cancel anytime. Refunds are reviewed manually, case by case, by email at hello@ceyo.si; there is no automatic refund. Prices are in USD, except in Egypt where plans are fixed local prices paid through Kashier by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Outside Egypt, prices are in USD; Kashier charges your card the EGP equivalent of the USD price, shown before you pay.
++Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time — Plus 120, Pro 300 and Ultra 600 browser minutes a month — and only Ultra raises the daily usage allowance: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four; in Egypt the fixed local prices below apply from month four (Plus EGP 350, Pro EGP 1,050, Ultra EGP 2,100 a month; yearly EGP 3,500/10,500/21,000) paid through Kashier by card or Vodafone Cash, with the exact EGP amount shown before you pay; outside Egypt prices are in USD and Kashier charges the exact EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted. Cancel anytime. Refunds are reviewed manually, case by case, by email at hello@ceyo.si; there is no automatic refund. Prices are in USD, except in Egypt where plans are fixed local prices paid through Kashier by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Outside Egypt, prices are in USD; Kashier charges your card the EGP equivalent of the USD price, shown before you pay.
+ 
+ Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from Egypt. Ceyo is owned and operated by Megsy LLC. The web app is at https://web.ceyo.si and Ceyo also works in Telegram. The Android app is available as a direct APK download from ceyo.si; it is not on Google Play yet. A Windows app (EXE) is also available from ceyo.si. There is no iOS, macOS or Linux app today; on those devices use the web app.
+ 
+diff --git a/src/components/landing/buildLanding.ts b/src/components/landing/buildLanding.ts
+index dffeaf1..5d9f466 100644
+--- a/src/components/landing/buildLanding.ts
++++ b/src/components/landing/buildLanding.ts
+@@ -36,10 +36,10 @@ export const LANDING_EXTRA: Record<string, Extra> = {
+     tblBrowser: "Browser minutes / month", tblDaily: "Daily usage allowance", tblStandard: "Standard", tblHigher: "Higher",
+     tblIntro: "Intro pricing", tblIntroPlus: `$${INTRO_LADDER_USD[0]} → $${INTRO_LADDER_USD[1]} → $${INTRO_LADDER_USD[2]}*`, tblShodi: "Shodi Plus included", tblFree: "Free",
+     tblNote: `*In Egypt, web checkout charges the EGP equivalent of the current intro step, shown before you pay; outside Egypt prices are in USD and Kashier charges your card the EGP equivalent of the USD price, with the exact EGP amount shown before you pay. Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.`,
+-    note: `Prices in USD. In Egypt, Plus is EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month, Pro EGP ${(EGYPT_PLAN_PRICES_EGP.pro.monthly ?? 0).toLocaleString("en-US")}/month and Ultra EGP ${(EGYPT_PLAN_PRICES_EGP.ultra.monthly ?? 0).toLocaleString("en-US")}/month from month four, paid locally by card or Vodafone Cash; intro steps are charged as the EGP equivalent of the current step, shown before you pay. Every plan is also available yearly, without the intro discount — in Egypt EGP ${(EGYPT_PLAN_PRICES_EGP.plus.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.pro.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.ultra.yearly ?? 0).toLocaleString("en-US")} a year for Plus/Pro/Ultra. Cancel anytime.`,
++    note: `Prices in USD. In Egypt, Plus is EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}/month, Pro EGP ${(EGYPT_PLAN_PRICES_EGP.pro.monthly ?? 0).toLocaleString("en-US")}/month and Ultra EGP ${(EGYPT_PLAN_PRICES_EGP.ultra.monthly ?? 0).toLocaleString("en-US")}/month from month four, paid locally by card or Vodafone Cash; intro steps are charged as the EGP equivalent of the current step, shown before you pay. Every plan is also available yearly, without the intro discount — in Egypt EGP ${(EGYPT_PLAN_PRICES_EGP.plus.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.pro.yearly ?? 0).toLocaleString("en-US")}/${(EGYPT_PLAN_PRICES_EGP.ultra.yearly ?? 0).toLocaleString("en-US")} a year for Plus/Pro/Ultra. Cancel anytime.`,
+     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
+     choose: "Subscribe",
+-    pricingEyebrow: "Plans and free plan", pricingBody: `See everything Ceyo bots can do and pick a plan. Free to start, no card. In Egypt, pay locally through Kashier by card or Vodafone Cash — Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four. Cancel anytime.`,
++    pricingEyebrow: "Plans and free plan", pricingBody: `See everything Ceyo bots can do and pick a plan. Free to start, no card. In Egypt, pay locally through Kashier by card or Vodafone Cash — Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four. Cancel anytime.`,
+     inCountry: "Ceyo in {c}",
+     countryBody: "Personal AI bots for people and teams in {c}. They browse the web, write code in a cloud workspace and keep working while your phone is off.",
+     title: "Ceyo — Personal AI Bots That Do Whole Projects", pricingTitle: "Ceyo Pricing — Plans and free plan",
+@@ -58,10 +58,10 @@ export const LANDING_EXTRA: Record<string, Extra> = {
+     tblBrowser: "دقائق التصفح / شهر", tblDaily: "حد الاستخدام اليومي", tblStandard: "الأساسي", tblHigher: "أعلى",
+     tblIntro: "أسعار البداية", tblIntroPlus: `${INTRO_LADDER_USD[0]} ← ${INTRO_LADDER_USD[1]} ← ${INTRO_LADDER_USD[2]} دولار*`, tblShodi: "يشمل شودى Plus", tblFree: "مجاني",
+     tblNote: `*في مصر، الدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع؛ وبره مصر الأسعار بالدولار وKashier بيخصم من البطاقة ما يعادل السعر بالدولار بالجنيه المصري، والمبلغ بالجنيه بالظبط بيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم. Plus وPro بيضيفوا بوتات ووقت تصفح، وUltra بس هي اللي بترفع حد الاستخدام اليومي.`,
+-    note: `الأسعار بالدولار، وفي مصر Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع، وتدفع محليًا بالبطاقة أو فودافون كاش؛ وخطوات البداية بتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي من غير خصم البداية. الغِ في أي وقت.`,
++    note: `الأسعار بالدولار، وفي مصر Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع، وتدفع محليًا بالبطاقة أو فودافون كاش؛ وخطوات البداية بتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. كل الباقات متاحة كمان باشتراك سنوي من غير خصم البداية. الغِ في أي وقت.`,
+     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
+     choose: "اشترك",
+-    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: `اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة. وفي مصر تدفع محليًا عن طريق Kashier بالبطاقة أو فودافون كاش — Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع. الغِ في أي وقت.`,
++    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: `اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا من غير بطاقة. وفي مصر تدفع محليًا عن طريق Kashier بالبطاقة أو فودافون كاش — Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع. الغِ في أي وقت.`,
+     inCountry: "Ceyo في {c}",
+     countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. بتتصفح النت وتكتب كود في مساحة شغل سحابية وتكمل شغلها حتى وموبايلك مقفول.",
+     title: "Ceyo — روبوتاتك الشخصية ومجموعاتك", pricingTitle: "أسعار Ceyo — الباقات والباقة المجانية",
+@@ -77,6 +77,7 @@ const fill = (v: string, k: string, x: string | number) => v.split(`{${k}}`).joi
+  *  handwritten amounts: {egpPlus} is Egypt's fixed Plus price from
+  *  plans.ts. Applied to every extra/copy string so no surface can drift
+  *  from the catalogue. */
++const egp=(n:number|undefined)=> (n??0).toLocaleString("en-US");
+ const priceFill = (v: string) => fill(v, "egpPlus", EGYPT_PLAN_PRICES_EGP.plus.monthly ?? "");
+ 
+ export function buildLandingHtml(o: LandingOptions): string {
+@@ -119,8 +120,8 @@ export function buildLandingHtml(o: LandingOptions): string {
+     // free plan is capped at one bot); tiers differ in monthly browser
+     // minutes, and only Ultra raises the daily usage allowance.
+     const feat = fill((t as Extra)[`feat${name}`] ?? LANDING_EXTRA.en[`feat${name}`], "m", BROWSER_MINUTE_LIMITS[tier]);
+-    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${eg.monthly} جنيه` : `EGP ${eg.monthly}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه في السنة` : `or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
+-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(ar ? `في مصر: ${eg.monthly} جنيه/شهر أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه/سنة` : `In Egypt: EGP ${eg.monthly}/month or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
++    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${egp(eg.monthly)} جنيه` : `EGP ${egp(eg.monthly)}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه في السنة` : `or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
++    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(ar ? `في مصر: ${egp(eg.monthly)} جنيه/شهر أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه/سنة` : `In Egypt: EGP ${egp(eg.monthly)}/month or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
+   }).join("");
+   // Honest difference table from the same catalogue constants as the cards:
+   // free is one bot + 30 browser minutes; paid plans remove the bot cap and
+@@ -129,7 +130,7 @@ export function buildLandingHtml(o: LandingOptions): string {
+   const L = (k: string) => (t as Extra)[k] ?? LANDING_EXTRA.en[k];
+   const priceCell = (tier: "free" | "plus" | "pro" | "ultra") =>
+     tier === "free" ? esc(L("tblFree"))
+-    : egypt ? esc(ar ? `${EGYPT_PLAN_PRICES_EGP[tier].monthly} جنيه${t.month}` : `EGP ${EGYPT_PLAN_PRICES_EGP[tier].monthly}${t.month}`)
++    : egypt ? esc(ar ? `${egp(EGYPT_PLAN_PRICES_EGP[tier].monthly)} جنيه${t.month}` : `EGP ${egp(EGYPT_PLAN_PRICES_EGP[tier].monthly)}${t.month}`)
+     : `$${PLAN_PRICES[tier].monthly}${esc(t.month)}`;
+   const tiers = ["free", "plus", "pro", "ultra"] as const;
+   const tierName = (tier: (typeof tiers)[number]) => tier === "free" ? esc(L("tblFree")) : tier[0].toUpperCase() + tier.slice(1);
+@@ -148,9 +149,9 @@ export function buildLandingHtml(o: LandingOptions): string {
+   // Egypt's page states the fixed local prices everywhere — cards, intro and
+   // FAQ (visible + JSON-LD) — never the USD catalogue prices.
+   const egyptPlansBody = ar
+-    ? `ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع — وUltra بس هي اللي بترفع حد الاستخدام اليومي. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
+-    : `Free to start with one bot, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four — only Ultra raises the daily usage allowance. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.`;
+-  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر من الشهر الرابع. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month from month four. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
++    ? `ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع — وUltra بس هي اللي بترفع حد الاستخدام اليومي. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
++    : `Free to start with one bot, no card. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four — only Ultra raises the daily usage allowance. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.`;
++  const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
+   const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
+ 
+   let html = template
+diff --git a/src/content/refund-policy.md b/src/content/refund-policy.md
+index ded2879..ff91869 100644
+--- a/src/content/refund-policy.md
++++ b/src/content/refund-policy.md
+@@ -6,13 +6,12 @@ This page explains refunds for paid Ceyo plans and credits bought from **Megsy L
+ 
+ ## Refunds — in plain words
+ - There is **no automatic refund and no in-app refund button**. Refund requests are reviewed manually by email — sending a request does not guarantee a refund, and we do not promise a decision or payment timeline on this page.
+-- To request a refund, email [hello@ceyo.si](mailto:hello@ceyo.si) from your account email with: the purchase date, the payment provider or store you paid through, the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.
++- To request a refund, email [hello@ceyo.si](mailto:hello@ceyo.si) from your account email with: the purchase date, Kashier, the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.
+ - If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it. Web payments are processed by Kashier (card or Vodafone Cash in Egypt); approved refunds for Kashier payments are returned through Kashier to the original card or Vodafone Cash wallet.
+-- If you bought through Google Play or another store/provider, that store's refund process and rules apply to that purchase; we cannot refund a store charge directly, but email us and we will tell you exactly where to request it.
+ - For other refund or withdrawal requests, the purchase terms shown when you paid and the mandatory consumer law that applies to you govern the outcome. This page does not create a blanket "no refunds" rule and does not shorten any statutory rights you have.
+ 
+ ## Cancelling is separate from a refund
+-Cancelling stops the next renewal; the period you already paid for keeps working until it ends. How to cancel for web, Google Play and manual/crypto payments is explained in the [Subscription Terms](/subscription-terms).
++Cancelling stops the next renewal; the period you already paid for keeps working until it ends. How to cancel a Kashier web subscription is explained in the [Subscription Terms](/subscription-terms).
+ 
+ ## Contact
+ Billing and refund questions: Megsy LLC — [hello@ceyo.si](mailto:hello@ceyo.si)
+diff --git a/src/lib/payments/p9PricingGuard.test.ts b/src/lib/payments/p9PricingGuard.test.ts
+new file mode 100644
+index 0000000..ed134f9
+--- /dev/null
++++ b/src/lib/payments/p9PricingGuard.test.ts
+@@ -0,0 +1,5 @@
++import {readFileSync} from "node:fs";import {describe,expect,it} from "vitest";import {PLAN_PRICES,EGYPT_PLAN_PRICES_EGP,INTRO_LADDER_USD_BY_TIER} from "./plans";
++describe("P9 approved pricing single source",()=>{it("constants exact",()=>{expect(INTRO_LADDER_USD_BY_TIER).toEqual({plus:[1,2,6],pro:[5,10,18],ultra:[10,20,36]});expect(PLAN_PRICES).toEqual({plus:{monthly:20,yearly:199},pro:{monthly:60,yearly:599},ultra:{monthly:120,yearly:999}});expect(EGYPT_PLAN_PRICES_EGP).toEqual({plus:{monthly:350,yearly:3500},pro:{monthly:1050,yearly:10500},ultra:{monthly:2100,yearly:21000}});});
++it.each(["public/llms.txt","public/llms-full.txt","src/content/subscription-terms.md"])("%s approved, no wrong ladder",f=>{const s=readFileSync(f,"utf8");expect(s).toContain("$1/$2/$6");expect(s).not.toMatch(/Plus \$5\/\$10\/\$20|\$200\/year|EGP 1050(?!\d)/);expect(s).toContain("1,050");});
++it("refund Kashier only manual",()=>{const s=readFileSync("src/lib/seo/refundPage.server.ts","utf8");expect(s).toContain("Kashier");expect(s).not.toMatch(/Google Play|manual\/crypto/);});
++it("root critical Arabic font",()=>{const s=readFileSync("src/routes/__root.tsx","utf8");expect(s).toContain("CRITICAL_STYLE");expect(s).toContain("family=Cairo");});});
+diff --git a/src/lib/seo/refundPage.server.ts b/src/lib/seo/refundPage.server.ts
+index cda9450..ff00a61 100644
+--- a/src/lib/seo/refundPage.server.ts
++++ b/src/lib/seo/refundPage.server.ts
+@@ -20,10 +20,10 @@ export const REFUND_PAGE_HTML = `<!DOCTYPE html>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Refund Policy — Ceyo · Megsy LLC</title>
+-<meta name="description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, store purchases and your statutory rights.">
++<meta name="description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, Kashier payments and your statutory rights.">
+ <link rel="canonical" href="https://ceyo.si/refund">
+ <meta property="og:title" content="Refund Policy — Ceyo">
+-<meta property="og:description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, store purchases and your statutory rights.">
++<meta property="og:description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, Kashier payments and your statutory rights.">
+ <meta property="og:type" content="website">
+ <meta property="og:url" content="https://ceyo.si/refund">
+ <style>body{margin:0;background:#000;color:#f5f0ea;font-family:system-ui,-apple-system,sans-serif;line-height:1.65}main{max-width:760px;margin:0 auto;padding:48px 24px 72px}a{color:#ffb59d}h1{font-size:2rem;line-height:1.2}h2{margin-top:2em}nav a{margin-right:16px}</style>
+@@ -37,13 +37,12 @@ export const REFUND_PAGE_HTML = `<!DOCTYPE html>
+ <h2>Refunds — in plain words</h2>
+ <ul>
+ <li>There is <strong>no automatic refund and no in-app refund button</strong>. Refund requests are reviewed manually by email — sending a request does not guarantee a refund, and we do not promise a decision or payment timeline on this page.</li>
+-<li>To request a refund, email <a href="mailto:hello@ceyo.si">hello@ceyo.si</a> from your account email with: the purchase date, the payment provider or store you paid through, the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.</li>
++<li>To request a refund, email <a href="mailto:hello@ceyo.si">hello@ceyo.si</a> from your account email with: the purchase date, Kashier, the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.</li>
+ <li>If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it. Web payments are processed by Kashier (card or Vodafone Cash in Egypt; outside Egypt prices are in USD and Kashier charges the EGP equivalent shown before you pay); approved refunds for Kashier payments are returned through Kashier to the original card or Vodafone Cash wallet.</li>
+-<li>If you bought through Google Play or another store/provider, that store&rsquo;s refund process and rules apply to that purchase; we cannot refund a store charge directly, but email us and we will tell you exactly where to request it.</li>
+ <li>For other refund or withdrawal requests, the purchase terms shown when you paid and the mandatory consumer law that applies to you govern the outcome. This page does not create a blanket &ldquo;no refunds&rdquo; rule and does not shorten any statutory rights you have.</li>
+ </ul>
+ <h2>Cancelling is separate from a refund</h2>
+-<p>Cancelling stops the next renewal; the period you already paid for keeps working until it ends. How to cancel for web, Google Play and manual/crypto payments is explained in the <a href="/subscription-terms">Subscription Terms</a>.</p>
++<p>Cancelling stops the next renewal; the period you already paid for keeps working until it ends. How to cancel a Kashier web subscription is explained in the <a href="/subscription-terms">Subscription Terms</a>.</p>
+ <h2>Contact</h2>
+ <p>Billing and refund questions: Megsy LLC — <a href="mailto:hello@ceyo.si">hello@ceyo.si</a></p>
+ </main>
+diff --git a/src/routes/__root.tsx b/src/routes/__root.tsx
+index c2cfd66..4a4fc21 100644
+--- a/src/routes/__root.tsx
++++ b/src/routes/__root.tsx
+@@ -46,6 +46,7 @@ const THEME_BOOT_SCRIPT = `
+ }catch(e){}})();
+ `;
+ 
++const CRITICAL_STYLE = `html{background:#0a0a0a;color:#f5f0ea}html.light{background:#faf7f2;color:#17130f}body{margin:0;background:inherit;color:inherit;font-family:"Readex Pro","Cairo","Noto Sans Arabic","Segoe UI",system-ui,sans-serif}*{box-sizing:border-box}`;
+ const GARAMOND_STYLE = `
+ @font-face {
+   font-family: "ITC Garamond Std Narrow"; font-weight: 300; font-style: normal; font-display: swap;
+@@ -426,6 +427,8 @@ function RootShell({ children }: { children: ReactNode }) {
+         <script dangerouslySetInnerHTML={{ __html: CONSENT_GATED_TRACKING_SCRIPT }} />
+         <script dangerouslySetInnerHTML={{ __html: ENTRY_RECOVERY_SCRIPT }} />
+         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
++        <style dangerouslySetInnerHTML={{ __html: CRITICAL_STYLE }} />
++        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
+         <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
+         <style dangerouslySetInnerHTML={{ __html: GARAMOND_STYLE }} />
+         <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SCRIPT }} />
