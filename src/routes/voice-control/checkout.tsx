@@ -40,13 +40,14 @@ type OrderParams = {
   usd: number;
 };
 
-type Phase = "loading" | "signin" | "ready" | "paying" | "confirming" | "active" | "error";
+type Phase = "loading" | "signin" | "wrong_account" | "ready" | "paying" | "confirming" | "active" | "error";
 
-async function bearer(): Promise<{ token: string; userId: string } | null> {
+async function bearer(): Promise<{ token: string; userId: string; email: string } | null> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token || "";
   const userId = data.session?.user?.id || "";
-  return token && userId ? { token, userId } : null;
+  const email = data.session?.user?.email || "";
+  return token && userId ? { token, userId, email } : null;
 }
 
 function VoiceControlCheckout() {
@@ -54,6 +55,8 @@ function VoiceControlCheckout() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [params, setParams] = useState<OrderParams | null>(null);
   const [message, setMessage] = useState("");
+  const [currentEmail, setCurrentEmail] = useState("");
+  const [ownerEmailMasked, setOwnerEmailMasked] = useState("");
   const [card, setCard] = useState({ number: "", name: "", exp: "", cvv: "" });
   const polling = useRef(false);
 
@@ -104,14 +107,21 @@ function VoiceControlCheckout() {
         }
         return;
       }
+      if (!cancelled) setCurrentEmail(auth.email);
       const res = await fetch(`/api/native/voice-control/checkout?order=${encodeURIComponent(orderId)}`, {
         headers: { Authorization: `Bearer ${auth.token}` },
       }).catch(() => null);
-      const json = (await res?.json().catch(() => null)) as (OrderParams & { error?: { message?: string } }) | null;
+      const json = (await res?.json().catch(() => null)) as
+        (OrderParams & { error?: { code?: string; message?: string; ownerEmailMasked?: string } }) | null;
       if (cancelled) return;
       if (!res?.ok || !json || json.error) {
+        if (json?.error?.code === "order_wrong_account") {
+          setOwnerEmailMasked(json.error.ownerEmailMasked || "");
+          setPhase("wrong_account");
+          return;
+        }
         setPhase("error");
-        setMessage(json?.error?.message || "This order was not found or is no longer payable. Start again from the app.");
+        setMessage(json?.error?.message || "This order was not found. Start again from the app.");
         return;
       }
       setParams(json);
@@ -191,10 +201,43 @@ function VoiceControlCheckout() {
       {phase === "loading" ? <p className="mt-8 text-sm text-muted-foreground">Loading your order…</p> : null}
 
       {phase === "signin" ? (
-        <p className="mt-8 text-sm leading-relaxed text-muted-foreground">
-          Sign in to Ceyo on the web with the same account you use in the app, then open this
-          checkout link again. Your order stays pending until you pay.
-        </p>
+        <div className="mt-8">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Sign in to Ceyo on the web with the same account you use in the app, then open this
+            checkout link again. Your order stays pending until you pay.
+          </p>
+          <a
+            href="/auth"
+            className="mt-4 block rounded-lg bg-foreground px-4 py-3 text-center text-sm font-medium text-background"
+          >
+            Sign in to Ceyo
+          </a>
+        </div>
+      ) : null}
+
+      {phase === "wrong_account" ? (
+        <div className="mt-8">
+          <p className="text-sm leading-relaxed">
+            This checkout belongs to a different Ceyo account
+            {ownerEmailMasked ? <> (<strong>{ownerEmailMasked}</strong>)</> : null}.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            You are signed in as <strong>{currentEmail || "another account"}</strong>. Sign out,
+            sign in with the account above, then open this same link again — the order is still
+            pending and payable, nothing was charged.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void supabase.auth.signOut().then(() => {
+                window.location.href = "/auth";
+              });
+            }}
+            className="mt-4 w-full rounded-lg bg-foreground px-4 py-3 text-sm font-medium text-background"
+          >
+            Sign out and switch account
+          </button>
+        </div>
       ) : null}
 
       {phase === "active" ? (
