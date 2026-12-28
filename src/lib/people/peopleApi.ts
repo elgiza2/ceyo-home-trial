@@ -155,7 +155,9 @@ export const peopleApi = {
     check(await db.from("people_blocks").delete().eq("blocker_id", me).eq("blocked_id", userId));
   },
   markRead: async (threadId: string, until: string) => {
-    check(await db.rpc("mark_people_read", { p_thread: threadId, p_until: until }));
+    // Fail soft: read receipts must never break the chat (RPC fix ships
+    // in migration 20261228100000; until applied this stays silent).
+    await db.rpc("mark_people_read", { p_thread: threadId, p_until: until });
     window.dispatchEvent(new Event("ceyo-people-changed"));
   },
   /** Each member's last read time; empty when the server has no read receipts yet. */

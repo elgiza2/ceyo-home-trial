@@ -100,7 +100,18 @@ const iso = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v
 const WORKING = new Set(["running"]);
 const THINKING = new Set(["queued", "tracked", "tracked_waiting", "waiting_user"]);
 
-export function deriveLiveStatus(data: Pick<BotProfileData, "activity" | "approvals">): { status: LiveStatus; detailKey: string } {
+/** Active rows older than this with no update are dead, not working:
+ * live jobs heartbeat updated_at, so a Dec-15 "running" row must never
+ * keep the profile stuck on Working. */
+export const STALE_ACTIVE_MS = 30 * 60_000;
+export function isStaleActive(status: string, at: string, now = Date.now()): boolean {
+  if (!WORKING.has(status) && !THINKING.has(status) && status !== "started") return false;
+  const t = Date.parse(at);
+  return !Number.isNaN(t) && now - t > STALE_ACTIVE_MS;
+}
+
+export function deriveLiveStatus(data: Pick<BotProfileData, "activity" | "approvals">, now = Date.now()): { status: LiveStatus; detailKey: string } {
+  data = { ...data, activity: data.activity.filter((a) => !isStaleActive(a.status, a.at, now)) };
   const running = data.activity.find((a) => WORKING.has(a.status));
   if (running) return { status: "working", detailKey: "workingOn" };
   const waiting = data.activity.find((a) => a.status === "waiting_user" || a.status === "tracked_waiting");
@@ -124,7 +135,7 @@ export function activityFromJobs(rows: Row[], botId: string, primary: boolean): 
       title: clip(r.goal) || "—",
       detail: clip((r.progress as Row | null)?.label ?? r.waiting_detail ?? "", 100),
       at: iso(r.updated_at) || iso(r.created_at) || new Date(0).toISOString(),
-      status: String(r.status || ""),
+      status: isStaleActive(String(r.status || ""), iso(r.updated_at) || iso(r.created_at) || "") ? "interrupted" : String(r.status || ""),
       kind: "job" as const,
     }));
 }
@@ -137,7 +148,7 @@ export function activityFromTeamItems(rows: Row[], botId: string): ActivityItem[
       title: clip(r.slice) || "—",
       detail: "",
       at: iso(r.updated_at) || iso(r.created_at) || new Date(0).toISOString(),
-      status: r.status === "done" ? "completed" : String(r.status || ""),
+      status: r.status === "done" ? "completed" : isStaleActive(String(r.status || ""), iso(r.updated_at) || iso(r.created_at) || "") ? "interrupted" : String(r.status || ""),
       kind: "team" as const,
     }));
 }
@@ -264,6 +275,7 @@ const STATUS_LABELS: Record<string, [string, string]> = {
   completed_partial: ["Partly done", "خلص جزئيًا"],
   partial: ["Partly done", "خلص جزئيًا"],
   failed: ["Failed", "فشل"],
+  interrupted: ["Interrupted", "اتقطع"],
   cancelled: ["Cancelled", "اتلغى"],
   pending: ["Waiting for approval", "مستني موافقتك"],
   approved: ["Approved", "اتوافق عليه"],
