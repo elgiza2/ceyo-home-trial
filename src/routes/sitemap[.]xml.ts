@@ -4,7 +4,7 @@ import guidePages from "@/components/guides/pages.json";
 import { canonicalOrigin, requestHostOrigin } from "@/config/domains";
 
 /** Company and legal pages, also public and crawlable. */
-const DOC_PATHS = ["/about", "/research", "/advisors", "/news", "/contact", "/terms", "/privacy", "/subscription-terms", "/cookies", "/security",
+const DOC_PATHS = ["/about", "/research", "/advisors", "/news", "/contact", "/terms", "/privacy", "/subscription-terms", "/refund", "/cookies", "/security",
   "/docs", "/docs/get-started", "/docs/bots", "/docs/chat-and-collaboration", "/docs/computer-and-apps",
   "/docs/skills-routines-and-automations", "/docs/mobile", "/docs/shared-bots", "/docs/teams-and-enterprises"];
 

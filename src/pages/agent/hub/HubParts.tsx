@@ -97,7 +97,7 @@ export const BotAvatar = memo(function BotAvatar({
       data-agent-color={agent.color}
       data-look={resolved.shape}
       style={shapeStyle(resolved) as import("react").CSSProperties}
-      aria-label={agent.name}
+      aria-hidden="true"
     >
       {img
         ? <>

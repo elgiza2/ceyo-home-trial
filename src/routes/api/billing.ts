@@ -26,6 +26,10 @@ const Body = z.discriminatedUnion("action", [
   // Self-serve cancellation of a paid web subscription (see
   // src/lib/payments/cancelSubscription.ts for the honest state machine).
   z.object({ action: z.literal("cancel_subscription") }),
+  // Signup attribution write (App.tsx on SIGNED_IN). Handler below;
+  // profiles.attribution column ships in docs/sql/20261224-user-attribution.sql
+  // (not applied live yet) — fail-soft until then.
+  z.object({ action: z.literal("record_attribution"), attribution, meta: z.object({ consent: z.boolean().optional(), fbp: z.string().max(200).nullable().optional(), fbc: z.string().max(200).nullable().optional() }).optional() }),
 ]);
 
 /** Store sanitized attribution on the order. The attribution column ships
@@ -167,11 +171,28 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const { restorePlayPurchase } = await import("@/lib/payments/googlePlay.server");
           return Response.json(await restorePlayPurchase(auth.userId, i.purchaseToken));
         }
+        case "record_attribution": {
+          try {
+            const { sanitizeAttributionRecord } = await import("@/lib/analytics/attribution");
+            const { sanitizeMetaBrowserIds } = await import("@/lib/analytics/metaCapi.server");
+            const record = sanitizeAttributionRecord(i.attribution);
+            const meta = sanitizeMetaBrowserIds(i.meta ?? {});
+            if (record || meta.fbp || meta.fbc) {
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const db = supabaseAdmin as any;
+              const { data: existing } = await db.from("profiles").select("attribution").eq("id", auth.userId).maybeSingle();
+              const prev = sanitizeAttributionRecord(existing?.attribution);
+              const merged = record ? { first: prev?.first ?? record.first, last: record.last, consent: true, ...meta } : { ...(prev ?? {}), consent: true, ...meta };
+              await db.from("profiles").update({ attribution: merged }).eq("id", auth.userId);
+            }
+          } catch { /* attribution must never break sign-in; column may not exist yet */ }
+          return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+        }
         case "start_trial": {
           // Cancelled Dec 23, 2026 — always reject, on every platform,
           // without touching any RPC. The intro ladder ($1/$2/$6)
           // replaces the trial.
-          throw new Error("The free trial is no longer available. Your first three paid months are $1, $2 and $6.");
+          throw new Error("The free trial is no longer available. Intro pricing applies to your first three paid months.");
         }
         case "cancel_trial": {
           if (i.platform !== "web") throw new Error("The free trial is available on the web");

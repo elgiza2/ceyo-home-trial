@@ -7,6 +7,8 @@
  * Welcome go straight to signup; signed-in users go home untouched.
  */
 
+import { attributionQueryString } from "./analytics/attribution";
+
 export const WELCOME_SEEN_KEY = "ceyo.welcome.v1";
 export const WELCOME_SEEN_LEGACY_KEY = "megsy_seen_welcome_v2";
 
@@ -43,7 +45,10 @@ export function plansPathFromSearch(search: string | URLSearchParams): string | 
   return `/settings/plans?${out.toString()}`;
 }
 
-/** Only allowlisted signup params survive the Welcome hop (plan/interval/ref). */
+/** Only allowlisted signup params survive the Welcome hop
+ * (plan/interval/ref + sanitized campaign attribution). Dropping
+ * utm params / fbclid here killed ad attribution for first-time visitors:
+ * params rode landing -> /welcome, then vanished before /auth capture. */
 export function signupPathFromSearch(search: string | URLSearchParams): string {
   const q = typeof search === "string" ? new URLSearchParams(search) : search;
   const out = new URLSearchParams({ mode: "signup" });
@@ -53,15 +58,11 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
   if (interval && INTERVALS.has(interval)) out.set("interval", interval);
   const ref = q.get("ref");
   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
-  // Attribution must survive /welcome -> /auth or marketing measurement
-  // dies at the last step. Allowlisted keys, bounded values only.
-  for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid"]) {
-    const v = q.get(k);
-    if (v && /^[\w.\-~%+/=]{1,200}$/.test(v)) out.set(k, v);
-  }
   // Land on the chosen plan after auth instead of dropping it at signup.
   const plans = plansPathFromSearch(q);
   if (plans) out.set("redirect", plans);
+  const attribution = attributionQueryString(q);
+  if (attribution) for (const [k, v] of new URLSearchParams(attribution)) out.set(k, v);
   return `/auth?${out.toString()}`;
 }
 
@@ -71,7 +72,12 @@ export function welcomeRedirect(opts: {
   seen: boolean;
   search: string | URLSearchParams;
 }): string | null {
-  if (opts.signedIn) return plansPathFromSearch(opts.search) ?? "/";
+  if (opts.signedIn) {
+    const base = plansPathFromSearch(opts.search) ?? "/";
+    const attribution = attributionQueryString(opts.search);
+    if (!attribution) return base;
+    return `${base}${base.includes("?") ? "&" : "?"}${attribution}`;
+  }
   if (opts.seen) return signupPathFromSearch(opts.search);
   return null;
 }

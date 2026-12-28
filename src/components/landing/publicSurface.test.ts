@@ -31,6 +31,20 @@ describe("llms.txt / llms-full.txt (AI-facing public copy)", () => {
     // No duplicated platform sentence back to back (intro + FAQ may each mention it once).
     expect(t).not.toContain("on iPhone, open web.ceyo.si in your browser. A Windows app");
     expect(t).not.toContain("writes and runs code");
+    // Refund frozen Dec 28, 2026: manual case-by-case by email, no
+    // automatic/14-day guarantee; Kashier only, no Stripe/Dodo offer.
+    expect(t).toContain("Refunds are reviewed manually, case by case, by email at hello@ceyo.si; there is no automatic refund.");
+    expect(t).not.toMatch(/14-day|14 day|money-back|Stripe|Dodo/i);
+    expect(t).toContain("not on Google Play yet");
+  });
+  it("refund policy + subscription terms: one manual version, hello@ceyo.si", () => {
+    for (const f of ["src/content/refund-policy.md", "src/content/subscription-terms.md"]) {
+      const t = read(f);
+      expect(t, f).toContain("reviewed manually by email");
+      expect(t, f).toContain("hello@ceyo.si");
+      expect(t, f).not.toMatch(/14-day|14 day|money-back|support@ceyo\.si/i);
+    }
+    expect(read("src/content/refund-policy.md")).toContain("Last updated: December 24, 2026");
   });
 });
 

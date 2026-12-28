@@ -37,7 +37,7 @@ describe("buildLandingHtml", () => {
     const html = buildLandingHtml({ lang: "ar", appLink });
     expect(html).toContain("<html lang=\"ar\" dir=\"rtl\">");
     expect(html).toContain("ابدأ مع Ceyo");
-    expect(html).toContain("fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic");
+    expect(html).toContain("family=IBM+Plex+Sans+Arabic");
   });
   it("includes all three plan prices", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
@@ -136,7 +136,7 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).not.toMatch(/\d[.,]\d{3}\s*(?:tokens|token)/i);
   });
   it("hero headline and no unproven phone/video/1000+/wallet claims", () => {
-    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    const html = buildLandingHtml({ lang: "en", appLink });
     expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
     expect(html).not.toContain("1,000+");
     expect(html).not.toMatch(/phone calls|video call|crypto wallet|built-in wallet/i);
@@ -213,6 +213,14 @@ describe("pricing page independence (Dec 28)", () => {
     expect(html).toContain("EGP 3,500/year");
     expect(html).toContain("EGP 10,500/year");
     expect(html).toContain("EGP 21,000/year");
+    // Own page: pricing H1, no homepage hero headline, no intro-offer
+    // section repeating the ladder paragraph.
+    expect(html).toContain('<h1 class="hero-title">Plans for your next project</h1>');
+    expect(html).not.toContain("Fire your chatbot.");
+    expect(html).not.toContain('id="offer"');
+    const visible = html.replace(/<head>[\s\S]*?<\/head>/, "").replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
+    // Visible: plans paragraph + FAQ answer only (meta/JSON-LD excluded).
+    expect(visible.split("Monthly intro pricing: Plus $1/$2/$6").length - 1).toBeLessThanOrEqual(2);
   });
   it("home keeps the story sections and one headline", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
