@@ -1,0 +1,442 @@
+diff --git a/src/lib/ceyo/content.ts b/src/lib/ceyo/content.ts
+index c8f6412..1bedbcc 100644
+--- a/src/lib/ceyo/content.ts
++++ b/src/lib/ceyo/content.ts
+@@ -162,7 +162,7 @@ export function validateVaultDetail(kind: string, detail: string) {
+ }
+ export async function readTextAttachment(file: File) {
+   if (file.size > 100000) throw new Error(`${file.name}: maximum text file size is 100 KB`);
+-  if (!/\.(txt|md|csv|json|js|ts|tsx|jsx|py|html|css|xml|yaml|yml|log|sql)$/i.test(file.name)) throw new Error(`${file.name}: use a text, code, CSV or JSON file; image, video and PDF analysis is not connected`);
++  if (!/\.(txt|md|csv|json|js|ts|tsx|jsx|py|html|css|xml|yaml|yml|log|sql)$/i.test(file.name)) throw new Error(`${file.name}: this file type is not supported yet. Send a PDF, Word, Excel, PowerPoint, text, code, CSV or JSON file.`);
+   const parsed = documentInput.parse({ name: file.name, mime: file.type || "text/plain", content: await file.text() });
+   if (!parsed.name || !parsed.mime || !parsed.content) throw new Error("Empty document");
+   return { name: parsed.name, mime: parsed.mime, content: parsed.content };
+diff --git a/src/lib/ceyo/p3Fixes.test.ts b/src/lib/ceyo/p3Fixes.test.ts
+new file mode 100644
+index 0000000..6c36bd0
+--- /dev/null
++++ b/src/lib/ceyo/p3Fixes.test.ts
+@@ -0,0 +1,35 @@
++import { describe, expect, it } from "vitest";
++import { planPeopleReplies } from "@/lib/people/mentions";
++import { compactMessages } from "./selfHealing";
++import { isTextLikeFile } from "@/lib/previewFile";
++import { readTextAttachment } from "./content";
++
++describe("P3 reviewer fixes", () => {
++  it("single-bot group always replies, even to a plain statement", () => {
++    expect(planPeopleReplies("وصلت البيت", [{ name: "Helper" }]).bots).toHaveLength(1);
++    expect(planPeopleReplies("وصلت البيت", [{ name: "A" }, { name: "B" }]).bots).toEqual([]);
++  });
++
++  it("last user photo survives compaction; older photos are stripped", () => {
++    const img = "data:image/jpeg;base64," + "A".repeat(50_000);
++    const msgs: any[] = [
++      { role: "user", content: [{ type: "text", text: "old" }, { type: "image_url", image_url: { url: img } }] },
++      { role: "assistant", content: "ok" },
++      { role: "user", content: [{ type: "text", text: "شوف الصورة" }, { type: "image_url", image_url: { url: img } }] },
++    ];
++    compactMessages(msgs);
++    expect(JSON.stringify(msgs[0])).not.toContain("base64,AAAA");
++    expect(JSON.stringify(msgs[2])).toContain("base64,AAAA");
++  });
++
++  it("py/txt are text-like for preview", () => {
++    expect(isTextLikeFile("script.py", "text/x-python")).toBe(true);
++    expect(isTextLikeFile("notes.txt", "")).toBe(true);
++    expect(isTextLikeFile("photo.png", "image/png")).toBe(false);
++  });
++
++  it("unsupported attachment error no longer claims PDF is not connected", async () => {
++    await expect(readTextAttachment(new File(["x"], "clip.mp4"))).rejects.toThrow(/PDF/);
++    await expect(readTextAttachment(new File(["x"], "clip.mp4"))).rejects.not.toThrow(/not connected/);
++  });
++});
+diff --git a/src/lib/ceyo/selfHealing.test.ts b/src/lib/ceyo/selfHealing.test.ts
+index 225cf11..1315584 100644
+--- a/src/lib/ceyo/selfHealing.test.ts
++++ b/src/lib/ceyo/selfHealing.test.ts
+@@ -89,11 +89,13 @@ describe("huge stored history regression (Dec 12 poisoned conversation)", () =>
+       { role: "user", content: [{ type: "text", text: "كمل" }, { type: "image_url", image_url: { url: "data:image/png;base64," + "B".repeat(500_000) } }] },
+     ];
+     compactMessages(msgs, 40_000, 5);
+-    const historySize = msgs.filter((m: any) => m.role !== "system").reduce((n: number, m: any) => n + JSON.stringify(m).length, 0);
++    // Text budget excludes the last user photo: it is the current request and
++    // must reach the vision model (Dec 28 PNG), not be stripped as context.
++    const historySize = msgs.filter((m: any) => m.role !== "system").reduce((n: number, m: any) => n + JSON.stringify(m, (k, v) => (k === "url" && typeof v === "string" && v.startsWith("data:image/") ? "" : v)).length, 0);
+     const systemSize = msgs.filter((m: any) => m.role === "system").reduce((n: number, m: any) => n + JSON.stringify(m).length, 0);
+     expect(historySize).toBeLessThanOrEqual(40_000);
+     expect(systemSize).toBeLessThanOrEqual(48_100);
+-    expect(JSON.stringify(msgs)).not.toContain("base64,BBBB");
++    expect(JSON.stringify(msgs)).toContain("data:image/png;base64,BBBB");
+     expect(JSON.stringify(msgs)).not.toContain("orphan");
+     expect(JSON.stringify(msgs)).toContain("كمل");
+     dropOrphanTools(msgs);
+diff --git a/src/lib/ceyo/selfHealing.ts b/src/lib/ceyo/selfHealing.ts
+index dbb170b..95ea2c5 100644
+--- a/src/lib/ceyo/selfHealing.ts
++++ b/src/lib/ceyo/selfHealing.ts
+@@ -29,7 +29,12 @@ export function createFailureTracker() {
+  *  count too. Counting them as ~0 let a 641k-char request pass a 40k budget
+  *  and every provider rejected the same conversation forever (Dec 12). */
+ export function messageSize(m: Msg): number {
+-  try { return JSON.stringify(m).length; } catch { return typeof m.content === "string" ? m.content.length : 2000; }
++  try {
++    // A data-URL photo counts as a bounded vision input (~8k chars of
++    // budget), not its full base64 length: counting it whole made
++    // compaction strip/drop around the current request's photo.
++    return JSON.stringify(m, (k, v) => (k === "url" && typeof v === "string" && v.startsWith("data:image/") ? "data:image/…" + "x".repeat(8000) : v)).length;
++  } catch { return typeof m.content === "string" ? m.content.length : 2000; }
+ }
+ export const messagesSize = (messages: Msg[]) => messages.reduce((n, m) => n + messageSize(m), 0);
+ 
+@@ -87,17 +92,22 @@ export function compactMessages(messages: Msg[], budget = HISTORY_BUDGET_CHARS,
+     // itself is protected, older tool/assistant bulk can still drop.
+     return lastUser;
+   };
+-  // Embedded data URLs (photos/files) are never useful as base64 text and
+-  // can be 500k chars in one message: strip them everywhere, including
+-  // the last user message (its words stay verbatim).
++  // Embedded data URLs in OLD messages are stripped (base64 text is useless
++  // and huge), but the LAST user message's photos are the current request:
++  // stripping them left the vision model with "[photo omitted]" and it
++  // answered that no image arrived (live Dec 28 PNG). Keep up to 4 of them,
++  // each capped, so the model actually sees the attachment.
++  const lastUserIdx0 = messages.map((m, i) => (m.role === "user" ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
+   for (let i = 0; i < messages.length; i++) {
+     const m = messages[i];
+     if (typeof m.content === "string" && m.content.includes("base64,")) messages[i] = { ...m, content: stripDataBlobs(m.content) };
+     else if (Array.isArray(m.content)) {
++      let kept = 0;
+       messages[i] = { ...m, content: (m.content as any[]).map((part) => {
+         const url = part?.image_url?.url;
+-        return typeof url === "string" && url.startsWith("data:") && url.length > 4000
+-          ? { type: "text", text: "[photo omitted to fit context]" } : part;
++        if (typeof url !== "string" || !url.startsWith("data:") || url.length <= 4000) return part;
++        if (i === lastUserIdx0 && kept < 4 && url.length <= 2_500_000) { kept++; return part; }
++        return { type: "text", text: "[photo omitted to fit context]" };
+       }) as never };
+     }
+   }
+diff --git a/src/lib/computer/browserTasks.server.ts b/src/lib/computer/browserTasks.server.ts
+index e600417..ae52c66 100644
+--- a/src/lib/computer/browserTasks.server.ts
++++ b/src/lib/computer/browserTasks.server.ts
+@@ -36,7 +36,7 @@ export async function startBrowserTask(input: BrowserTaskInput): Promise<string
+     const since = new Date(Date.now() - RECENT_MS).toISOString();
+     let query = client.from("agent_browser_tasks")
+       .select("id").eq("user_id", input.userId).eq("bot_id", input.botId).eq("host", input.host)
+-      .gte("updated_at", since).order("updated_at", { ascending: false }).limit(1);
++      .eq("status", "running").gte("updated_at", since).order("updated_at", { ascending: false }).limit(1);
+     query = input.conversationId ? query.eq("conversation_id", input.conversationId) : query.is("conversation_id", null);
+     const { data: recent } = await query;
+     const now = new Date().toISOString();
+@@ -68,6 +68,6 @@ export async function finishBrowserTask(id: string | null, userId: string, ok: b
+     const client = await db();
+     await client.from("agent_browser_tasks")
+       .update({ status: ok ? "completed" : "failed", updated_at: new Date().toISOString() })
+-      .eq("id", id).eq("user_id", userId);
++      .eq("id", id).eq("user_id", userId).eq("status", "running");
+   } catch { /* fail-soft */ }
+ }
+diff --git a/src/lib/errors.ts b/src/lib/errors.ts
+index 7fb2ba4..8f9c3d2 100644
+--- a/src/lib/errors.ts
++++ b/src/lib/errors.ts
+@@ -1,8 +1,7 @@
+ // Centralized error reporting + user-facing message sanitization.
+ // - Strips internal provider names from any error before showing it to users.
+ // - Sends the original (still sanitized) error to the `report-error` edge
+-//   function which logs it for the admin and (best-effort) emails them.
+-import { supabase } from "@/integrations/supabase/client";
++//   route (/api/report-error) which logs it server-side.
+ 
+ const PROVIDER_PATTERNS: Array<[RegExp, string]> = [
+   [/lovable\s*ai\s*gateway/gi, "the service"],
+@@ -125,15 +124,17 @@ export async function reportError(error: unknown, opts: ReportErrorOptions): Pro
+   try {
+     const message = sanitizeErrorMessage(error);
+     const raw = error instanceof Error && error.stack ? sanitizeErrorMessage(error.stack) : null;
+-    await supabase.functions.invoke("report-error", {
+-      body: {
++    await fetch("/api/report-error", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
+         source: opts.source,
+         route: opts.route ?? (typeof window !== "undefined" ? window.location.pathname : null),
+         message,
+         raw_error: raw,
+         context: opts.context ?? {},
+         user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+-      },
++      }),
+     });
+   } catch {
+     // never let reporting itself throw
+diff --git a/src/lib/people/mentions.ts b/src/lib/people/mentions.ts
+index ebcb9b3..aa5d558 100644
+--- a/src/lib/people/mentions.ts
++++ b/src/lib/people/mentions.ts
+@@ -38,6 +38,11 @@ export type PeopleReplyPlan<T> = { bots: T[]; need: ReturnType<typeof peopleRepl
+ export function planPeopleReplies<T extends { name: string }>(text: string, bots: T[], seed = 0): PeopleReplyPlan<T> {
+   const named = mentionedBots(text, bots);
+   if (named.length) return { bots: named.slice(0, MAX_GROUP_REPLIES), need: "mentioned" };
++  // A group with ONE bot is that bot's chat: it always answers (the empty
++  // state promises "every bot will reply"). Need-based silence only applies
++  // to multi-bot groups where people talk to each other (live Dec 28: a new
++  // single-bot group never replied to a plain statement).
++  if (bots.length === 1 && text.trim()) return { bots, need: "ask" };
+   const need = peopleReplyNeed(text);
+   if (!bots.length || need === "none") return { bots: [], need };
+   const start = Math.abs(seed) % bots.length;
+diff --git a/src/lib/previewFile.ts b/src/lib/previewFile.ts
+index e981d6b..5868531 100644
+--- a/src/lib/previewFile.ts
++++ b/src/lib/previewFile.ts
+@@ -7,13 +7,25 @@ export type PreviewFileData =
+   | { kind: "binary"; url: string; mime: string; name: string }
+   | { kind: "text"; content: string; mime: string; name: string };
+ 
++const TEXT_EXT = /\.(txt|md|markdown|csv|json|xml|ya?ml|log|sql|py|js|jsx|ts|tsx|css|scss|html?|svg|sh|rb|go|rs|java|c|cpp|h|php|toml|ini|env)$/i;
++export function isTextLikeFile(name: string, mime?: string): boolean {
++  const m = (mime || "").trim().toLowerCase().split(";")[0].trim();
++  return m.startsWith("text/") || ["application/json", "application/xml", "application/csv", "application/javascript", "application/x-python", "image/svg+xml"].includes(m) || TEXT_EXT.test(name || "");
++}
++
+ /** Load a saved file by its document/artifact id. Binary artifacts win;
+  *  otherwise the agent_documents row supplies the text. Returns null when
+  *  the id resolves to nothing (e.g. a "file:<name>" pseudo-id from a chat
+  *  card). The caller owns the object URL and must revoke it on unmount. */
+ export async function loadPreviewFile(id: string, fallbackName: string): Promise<PreviewFileData | null> {
+   const artifact = await loadArtifact(id).catch(() => null);
+-  if (artifact) return { kind: "binary", url: URL.createObjectURL(artifact.blob), mime: artifact.mime, name: artifact.name || fallbackName };
++  if (artifact) {
++    const name = artifact.name || fallbackName;
++    // Text/code artifacts (.py/.txt from the bot) rendered as empty binary:
++    // decode them so the preview page shows the actual contents.
++    if (isTextLikeFile(name, artifact.mime)) return { kind: "text", content: await artifact.blob.text(), mime: artifact.mime || "text/plain", name };
++    return { kind: "binary", url: URL.createObjectURL(artifact.blob), mime: artifact.mime, name };
++  }
+   const { data, error } = await supabase.from("agent_documents").select("content,mime,name").eq("id", id).maybeSingle();
+   if (error || !data) return null;
+   return { kind: "text", content: data.content ?? "", mime: data.mime || "text/plain", name: data.name || fallbackName };
+diff --git a/src/pages/agent/AgentHubPage.tsx b/src/pages/agent/AgentHubPage.tsx
+index a064679..87330fb 100644
+--- a/src/pages/agent/AgentHubPage.tsx
++++ b/src/pages/agent/AgentHubPage.tsx
+@@ -102,8 +102,10 @@ function relativeTime(iso: string | undefined, lang: HubLang) {
+ function parseTarget(value: string | null): { kind: "bot" | "group"; id: string } | null {
+   if (!value) return null;
+   const [kind, ...rest] = value.split(":");
+-  const id = rest.join(":");
+-  return (kind === "bot" || kind === "group") && id ? { kind, id } : null;
++  const id = rest.join(":").trim();
++  // Deleted-bot / stale links can carry id "null"/"undefined": treat as no
++  // target (home list) instead of crashing on a null id.
++  return (kind === "bot" || kind === "group") && id && id !== "null" && id !== "undefined" ? { kind, id } : null;
+ }
+ 
+ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
+@@ -111,7 +113,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
+   const rawWs = demo
+     ? { ready: true, error: null, agents: DEMO_AGENTS, tier: "pro" as const, models: [], sessions: DEMO_SESSIONS }
+     : live;
+-  const safeAgents = useMemo(() => dedupeById((rawWs.agents || []).filter((a): a is AgentInfo => !!a && typeof a.id === "string")), [rawWs.agents]);
++  const safeAgents = useMemo(() => dedupeById((rawWs.agents || []).filter((a): a is AgentInfo => !!a && typeof a.id === "string" && !!a.id && a.id !== "null" && a.id !== "undefined")), [rawWs.agents]);
+   const safeSessions = useMemo(() => sortSessions((rawWs.sessions || []).filter((x) => !!x && typeof x.id === "string")), [rawWs.sessions]);
+   const ws = { ...rawWs, agents: safeAgents, sessions: safeSessions };
+   const lang = "en" as HubLang;
+diff --git a/src/pages/agent/hub/HubChat.tsx b/src/pages/agent/hub/HubChat.tsx
+index fb14669..6ad1428 100644
+--- a/src/pages/agent/hub/HubChat.tsx
++++ b/src/pages/agent/hub/HubChat.tsx
+@@ -3,7 +3,7 @@ import { userErrorText } from "@/lib/errors";
+ import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
+ import { useSwipeReply } from "@/hooks/useSwipeReply";
+ import { shouldUseExternalBrowser } from "@/lib/native/externalBrowser";
+-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
++import { Children, cloneElement, isValidElement, lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+ import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
+ import { RevealImage } from "@/components/chat/RevealImage";
+ import { appCopyRestricted } from "@/lib/appInteractionPolicy";
+@@ -70,7 +70,7 @@ import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
+ import { SecureLoginCard } from "@/components/agent/SecureLoginCard";
+ import { ComputerCard } from "@/components/agent/ComputerCard";
+ import { readTextAttachment } from "@/lib/ceyo/content";
+-import { saveDocument } from "@/lib/ceyo/resources";
++import { parseDocumentAttachment, saveDocument } from "@/lib/ceyo/resources";
+ import { toast as notify } from "sonner";
+ import { Button } from "@/components/ui/button";
+ import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
+@@ -214,7 +214,10 @@ function ComposerInner({
+     try {
+       const pics = files.filter((f) => f.type.startsWith("image/"));
+       const images = await Promise.all(pics.map(imageToDataUrl));
+-      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map(readTextAttachment));
++      const documents = await Promise.all(files.filter((f) => !f.type.startsWith("image/")).map((f) =>
++        /\.(pdf|docx|xlsx|xls|pptx)$/i.test(f.name) || f.type === "application/pdf"
++          ? parseDocumentAttachment(f)
++          : readTextAttachment(f)));
+       const refs: string[] = [];
+       for (const doc of documents) {
+         const saved = await saveDocument(doc);
+@@ -910,7 +913,26 @@ export function HubChat({
+   const usagePercent = demo ? null : usage.percent;
+   const showUsageNote = shouldWarnUsage(usagePercent) && !usageDismissed;
+   const chatError = s.error || lastAgent?.error;
+-  const decorateAnswer = useCallback((children: ReactNode) => mentionify(children, group, agents), [group, agents]);
++  const decorateAnswer = useCallback((children: ReactNode) => {
++    const mentioned = mentionify(children, group, agents);
++    if (!q) return mentioned;
++    // Find-in-chat highlight INSIDE the formatted markdown (the old path
++    // swapped the whole answer for raw text: markdown/tables/code broke).
++    const mark = (node: ReactNode): ReactNode => {
++      if (typeof node === "string") {
++        if (!node.toLowerCase().includes(q.toLowerCase())) return node;
++        return node.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig"))
++          .map((part, i) => (part.toLowerCase() === q.toLowerCase() ? <mark key={i}>{part}</mark> : part));
++      }
++      if (Array.isArray(node)) return node.map((child, i) => <span key={i}>{mark(child)}</span>);
++      if (isValidElement(node)) {
++        const props = node.props as { children?: ReactNode };
++        return props.children !== undefined ? cloneElement(node, undefined, Children.map(props.children, mark)) : node;
++      }
++      return node;
++    };
++    return mark(mentioned);
++  }, [group, agents, q]);
+   const sendAnswer = useCallback((text: string) => { void s.send(text); }, [s.send]);
+   // Stable composer props so memo(Composer) can skip stream-frame renders.
+   const liveRef = useRef({ sessionId, demo, group, agents, agent, s, startConversation });
+@@ -1091,9 +1113,7 @@ export function HubChat({
+                         ) : b.text && (
+                           <div className="cx-bubble-wrap">
+                             <div data-no-translate className="cx-bubble cx-bubble-agent" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
+-                              {q ? <p><Highlight text={b.text} q={q} /></p> : (
+-                                <FormattedAnswer text={b.text} decorate={decorateAnswer} onSend={sendAnswer} />
+-                              )}
++                              <FormattedAnswer text={b.text} decorate={decorateAnswer} onSend={sendAnswer} />
+                               {b.turn.running && isLastAgent && <span className="cx-stream-caret" aria-hidden />}
+                               {reaction && <em className="cx-reaction">{reaction}</em>}
+                               {b.foldedAcks ? <small className="cx-edited">{ar ? `و${b.foldedAcks} تأكيد مكرر مطوي` : `${b.foldedAcks} duplicate confirmations folded`}</small> : null}
+@@ -1341,7 +1361,9 @@ function imageToDataUrl(file: File): Promise<string> {
+       if (!context) { URL.revokeObjectURL(url); reject(new Error(`${file.name}: image unavailable`)); return; }
+       context.drawImage(img, 0, 0, c.width, c.height);
+       URL.revokeObjectURL(url);
+-      resolve(file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.8));
++      // Always JPEG: a 1024px PNG data URL can exceed 500k chars and providers
++      // reject/strip it, so the bot never saw the photo (live Dec 28).
++      resolve(c.toDataURL("image/jpeg", 0.85));
+     };
+     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`${file.name}: could not read this image`)); };
+     img.src = url;
+diff --git a/src/pages/agent/hub/HubPanels.tsx b/src/pages/agent/hub/HubPanels.tsx
+index c38ff37..eaa7535 100644
+--- a/src/pages/agent/hub/HubPanels.tsx
++++ b/src/pages/agent/hub/HubPanels.tsx
+@@ -93,7 +93,7 @@ export function AgentForm({
+   const v = voice;
+   const [description, setDescription] = useState(initial?.description || "");
+   const [prompt, setPrompt] = useState(initial?.prompt || "");
+-  const ar = false;
++  const ar = lang === "ar";
+   const look = { shape, hex };
+   const ok = name.trim().length >= 2 && !busy;
+   const submit = () => {
+@@ -115,6 +115,10 @@ export function AgentForm({
+       <div className="gx-create-body">
+         <div className="gx-create-preview"><BotAvatar agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} /></div>
+         <input className="gx-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
++        <p className="st-field-label">{ar ? "الشخصية والتعليمات (SOUL)" : "Personality & instructions (SOUL)"}</p>
++        <textarea className="cx-field cx-area" dir="auto" rows={5} maxLength={8000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={ar ? "ازاي البوت يتصرف ويتكلم؟ اكتب شخصيته والتعليمات اللي يمشي عليها…" : "How should this bot behave and talk? Write its personality and the instructions it follows…"} aria-label={ar ? "الشخصية والتعليمات" : "Personality and instructions"} />
++        <p className="st-field-label">{ar ? "وصف قصير" : "Short description"}</p>
++        <input className="gx-name" maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={ar ? "بيعمل ايه البوت ده؟" : "What does this bot do?"} aria-label={ar ? "وصف قصير" : "Short description"} />
+         {title !== "" && <p className="st-field-label">{ar ? "الشكل" : "Shape"}</p>}
+         <div className="gx-shapes">{BOT_SHAPES.map((s) => (
+           <button type="button" key={s.id} aria-label={s.id} data-active={shape === s.id} onClick={() => setShape(s.id)}>
+diff --git a/src/pages/ceyo/FilePreviewPage.tsx b/src/pages/ceyo/FilePreviewPage.tsx
+index f99fcdc..82183c3 100644
+--- a/src/pages/ceyo/FilePreviewPage.tsx
++++ b/src/pages/ceyo/FilePreviewPage.tsx
+@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Code2, Download, Eye, RotateCcw } from "luci
+ import { Button } from "@/components/ui/button";
+ import { useSmartBack } from "@/hooks/useSmartBack";
+ import { useUserLang } from "@/lib/authI18n";
+-import { loadPreviewFile, type PreviewFileData } from "@/lib/previewFile";
++import { isTextLikeFile, loadPreviewFile, type PreviewFileData } from "@/lib/previewFile";
+ import { downloadSavedFile } from "@/lib/computer/artifactClient";
+ import { PreviewGlassBar, previewBarButtonClass } from "@/components/agent/PreviewGlassBar";
+ import { DocumentText } from "./DocumentText";
+@@ -68,7 +68,7 @@ export default function FilePreviewPage() {
+         const blobMime = state.mime || blob.type || "application/octet-stream";
+         // Text files fetched by URL rendered blank as "binary" (no content
+         // for the <pre>/iframe branches); decode them into the text kind.
+-        next = /^(text\/|application\/(json|xml|csv)|image\/svg\+xml)/i.test(blobMime) || /\.(txt|md|csv|json|html?|svg)$/i.test(state.name || "")
++        next = isTextLikeFile(state.name || "", blobMime)
+           ? { kind: "text", content: await blob.text(), mime: blobMime, name: state.name || "File" }
+           : { kind: "binary", url: URL.createObjectURL(blob), mime: blobMime, name: state.name || "File" };
+       } else if (state?.content !== undefined) {
+diff --git a/src/routes/api/agent.$.ts b/src/routes/api/agent.$.ts
+index 6cbc0d2..3a44765 100644
+--- a/src/routes/api/agent.$.ts
++++ b/src/routes/api/agent.$.ts
+@@ -49,7 +49,7 @@ function contentOf(body: any): Content[] {
+   const out: Content[] = [];
+   if (text) out.push({ type: "text", text });
+   for (const url of images)
+-    if (typeof url === "string" && /^https:\/\//.test(url))
++    if (typeof url === "string" && (/^https:\/\//.test(url) || (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(url) && url.length <= 2_500_000)))
+       out.push({ type: "image", source: { type: "url", url } });
+   return out;
+ }
+diff --git a/src/routes/api/report-error.ts b/src/routes/api/report-error.ts
+new file mode 100644
+index 0000000..688b7a3
+--- /dev/null
++++ b/src/routes/api/report-error.ts
+@@ -0,0 +1,29 @@
++import { createFileRoute } from "@tanstack/react-router";
++
++/** Client error reports. Same-origin route (the old Supabase edge function
++ * `report-error` was never deployed, so every report 404'd with a CORS
++ * error in the console). Logs a bounded, sanitized line server-side and
++ * always answers 204 — reporting must never break the page. */
++const clip = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : null);
++
++export const Route = createFileRoute("/api/report-error")({
++  server: {
++    handlers: {
++      POST: async ({ request }: { request: Request }) => {
++        try {
++          const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
++          if (body) {
++            console.error("[client-error]", JSON.stringify({
++              source: clip(body.source, 80),
++              route: clip(body.route, 200),
++              message: clip(body.message, 500),
++              raw_error: clip(body.raw_error, 2000),
++              user_agent: clip(body.user_agent, 300),
++            }));
++          }
++        } catch { /* never fail a report */ }
++        return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
++      },
++    },
++  },
++});
+diff --git a/src/styles/chat-previews.css b/src/styles/chat-previews.css
+index 6357a71..1ec3eaa 100644
+--- a/src/styles/chat-previews.css
++++ b/src/styles/chat-previews.css
+@@ -26,8 +26,8 @@
+ .cx-formatted-answer ul,.cx-formatted-answer ol{padding-inline-start:24px;margin:10px 0}.cx-formatted-answer li{margin:5px 0}
+ .cx-formatted-answer pre{max-width:100%;overflow-x:auto;padding:12px;background:var(--cv-pricing-panel);border-radius:6px;white-space:pre;font-size:13px}
+ .cx-formatted-answer pre,.cx-formatted-answer code{direction:ltr;text-align:left;unicode-bidi:isolate}
+-.cx-answer-table{width:100%;max-width:100%;overflow-x:auto;margin:14px 0;border:1px solid var(--cv-line);border-radius:6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+-.cx-answer-table table{width:max-content;min-width:100%;border-collapse:collapse;font-size:14px}.cx-answer-table th,.cx-answer-table td{padding:10px 12px;text-align:start;border-bottom:1px solid var(--cv-line);min-width:88px;max-width:220px;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
++.cx-answer-table{width:100%;max-width:100%;box-sizing:border-box;overflow-x:auto;margin:14px 0;border:1px solid var(--cv-line);border-radius:6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
++.cx-answer-table table{width:max-content;min-width:100%;border-collapse:collapse;font-size:14px}.cx-answer-table th,.cx-answer-table td{padding:10px 12px;text-align:start;border-bottom:1px solid var(--cv-line);min-width:64px;max-width:220px;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+ .cx-answer-table th{background:var(--cv-pricing-panel);font-weight:600}.cx-answer-table tr:last-child td{border-bottom:0}
+ .cx-visual-widget{display:block;width:100%;max-width:100%;height:revert;border:1px solid var(--cv-line);border-radius:8px;background:var(--cv-panel);margin:14px 0}
+ 
