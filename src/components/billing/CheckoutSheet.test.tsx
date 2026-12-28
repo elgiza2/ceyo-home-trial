@@ -60,6 +60,7 @@ const quoteFetch = (quote: Record<string, unknown>, status = 200) =>
   vi.fn(async () => Response.json(quote, { status }));
 
 beforeEach(() => {
+  localStorage.clear();
   vi.clearAllMocks();
   pinTimeZone("Africa/Cairo");
 });
@@ -69,17 +70,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("CheckoutSheet Egypt price lock (v2, Dec 24)", () => {
-  it("Egyptian display + US FX quote (EGP 1,078): no 1,078 shown, methods disabled, country message", async () => {
+describe("CheckoutSheet billing region (Dec 28)", () => {
+  it("Egypt region: card + Vodafone Cash enabled, no country pause", async () => {
     vi.stubGlobal(
       "fetch",
       quoteFetch({
         country: "US",
+        region: "GLOBAL",
         provider: "kashier",
         methods: ["Card"],
-        amount: 1078,
-        currency: "EGP",
-        fullAmount: 1078,
+        amount: 20,
+        currency: "USD",
+        fullAmount: 20,
+        chargeAmount: 1078,
+        chargeCurrency: "EGP",
         discountPercent: 0,
         introEligible: false,
       }),
@@ -92,13 +96,12 @@ describe("CheckoutSheet Egypt price lock (v2, Dec 24)", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(
-      (await screen.findAllByText(/couldn't confirm your country/)).length,
-    ).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain("1,078");
-    expect(document.body.textContent).not.toContain("$20");
-    expect(screen.getByRole("button", { name: /^Card/ })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /Vodafone Cash/ })).toBeNull();
+    const card = await screen.findByRole("button", { name: /^Card/ });
+    await waitFor(() => expect(card).toBeEnabled());
+    expect(screen.getByRole("button", { name: /Vodafone Cash/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Global · USD/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Egypt · EGP/ })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("couldn't confirm your country");
   });
 
   it("confirmed Egypt quote: card + Vodafone Cash, total is fixed EGP 350", async () => {
@@ -167,11 +170,11 @@ describe("CheckoutSheet Egypt price lock (v2, Dec 24)", () => {
     expect(document.body.textContent).toContain("350");
   });
 
-  it("quote error (503 country unconfirmed): methods stay disabled, no USD total", async () => {
+  it("quote error: retry shown, region switcher still available", async () => {
     vi.stubGlobal(
       "fetch",
       quoteFetch(
-        { error: "We couldn't confirm your country, so checkout is paused." },
+        { error: "Quote unavailable" },
         503,
       ),
     );
@@ -186,9 +189,8 @@ describe("CheckoutSheet Egypt price lock (v2, Dec 24)", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Card/ })).toBeDisabled();
-    expect(document.body.textContent).not.toContain("199");
-    expect(document.body.textContent).not.toContain("$");
+    expect(screen.getByRole("button", { name: /Global · USD/ })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("couldn't confirm your country");
   });
 
   it("non-Egypt Kashier quote keeps the disclosed EGP charge (no Egypt lock)", async () => {
@@ -197,11 +199,14 @@ describe("CheckoutSheet Egypt price lock (v2, Dec 24)", () => {
       "fetch",
       quoteFetch({
         country: "US",
+        region: "GLOBAL",
         provider: "kashier",
         methods: ["Card"],
-        amount: 1078,
-        currency: "EGP",
-        fullAmount: 1078,
+        amount: 20,
+        currency: "USD",
+        fullAmount: 20,
+        chargeAmount: 1078,
+        chargeCurrency: "EGP",
         discountPercent: 0,
         introEligible: false,
       }),
@@ -218,8 +223,8 @@ describe("CheckoutSheet Egypt price lock (v2, Dec 24)", () => {
     await waitFor(() => expect(card).toBeEnabled());
     fireEvent.click(card);
     expect(
-      await screen.findByRole("button", { name: /Subscribe · EGP\s1,078/ }),
+      await screen.findByRole("button", { name: /Subscribe · \$20\.00/ }),
     ).toBeTruthy();
-    expect(screen.getByText(/Charged in Egyptian pounds/)).toBeTruthy();
+    expect(screen.getByText(/Prices are in USD\. Kashier charges/)).toBeTruthy();
   });
 });

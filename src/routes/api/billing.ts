@@ -9,9 +9,9 @@ const attribution = z.object({
   last: z.record(z.string(), z.unknown()),
 }).optional();
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
-  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution }),
-  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution }),
+  z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false), region: z.enum(["EG", "GLOBAL"]).optional() }),
+  z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution, region: z.enum(["EG", "GLOBAL"]).optional() }),
+  z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution, region: z.enum(["EG", "GLOBAL"]).optional() }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
   z.object({ action: z.literal("dodo"), ...plan, country: z.string().max(2).default(""), attribution }),
   z.object({ action: z.literal("dodo_check"), orderId: z.string().min(5).max(80) }),
@@ -63,14 +63,17 @@ function countryOf(request: Request): string | null {
   return null;
 }
 
-/** 503 with a country-confirmation message; never a guessed-country price. */
-class CountryUnconfirmed extends Error {
-  constructor() { super("We couldn't confirm your country, so checkout is paused. Please check your connection and try again."); }
-}
-function requireCountry(request: Request): string {
-  const country = countryOf(request);
-  if (!country) throw new CountryUnconfirmed();
-  return country;
+/** Resolve billing region without ever pausing checkout (Dec 28):
+ * explicit user switcher choice wins; else IP-country header; else
+ * Africa/Cairo timezone -> Egypt; else Global (USD prices, Kashier card
+ * charged at the disclosed EGP equivalent). Unknown country is Global,
+ * never a 503. */
+function resolveRegion(request: Request, region?: string, tz = ""): { region: "EG" | "GLOBAL"; country: string } {
+  const header = countryOf(request);
+  if (region === "EG") return { region: "EG", country: "EG" };
+  if (region === "GLOBAL") return { region: "GLOBAL", country: header && header !== "EG" ? header : "US" };
+  if (header === "EG" || tz === "Africa/Cairo") return { region: "EG", country: "EG" };
+  return { region: "GLOBAL", country: header ?? "US" };
 }
 
 /** Signed-in billing: Kashier Direct API (Egypt card/Vodafone Cash in fixed EGP;
@@ -101,7 +104,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // and charges its own price, never Kashier FX), so they keep a
           // US display default; every web quote fails closed without a
           // confirmed country (egypt-v2, kept in the Dec 24 merge).
-          const country = i.platform === "google_play" ? countryOf(request) ?? "US" : requireCountry(request);
+          const { region, country } = i.platform === "google_play" ? { region: "GLOBAL" as const, country: countryOf(request) ?? "US" } : resolveRegion(request, i.region, i.tz);
           const fullUsd = priceOf(i.tier, i.interval) ?? 0;
           const provider = i.gift ? "kashier" : providerFor(country);
           // Intro ladder (Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36) for the first three paid monthly
@@ -115,9 +118,15 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const introUsd = introStepUsd(introStep, i.tier);
           const introEligible = introStep !== null;
           const usd = introLadderPriceUsd(fullUsd, introStep, i.tier);
-          const egypt = country === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
-          const fullAmount = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const local = { amount: provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : fullAmount) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
+          const egypt = region === "EG" ? egyptPriceOf(i.tier, i.interval) : null;
+          // Display currency is single and honest: Egypt = EGP fixed,
+          // Global = USD catalogue. Kashier still charges EGP, so the
+          // exact EGP charge is returned separately for disclosure.
+          const chargeFull = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
+          const chargeAmount = provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : chargeFull) : usd;
+          const fullAmount = region === "EG" ? chargeFull : fullUsd;
+          const local = { amount: region === "EG" ? chargeAmount : usd, currency: region === "EG" ? "EGP" : "USD" };
+          const ladderEgp = await Promise.all(introLadderForTier(i.tier).map((v) => k.usdToEgpCached(v)));
           // Badge percent from the actual charged pair in one currency:
           // Egypt step ~EGP 54 vs fixed EGP 350 is -85%, not the USD
           // ladder's -95% ($1 vs $20).
@@ -125,14 +134,14 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
           // Egypt-only in both cases.
-          const methods = i.gift ? (country === "EG" ? ["Card", "Vodafone Cash"] : ["Card"]) : methodsFor(country);
+          const methods = region === "EG" ? ["Card", "Vodafone Cash"] : ["Card"];
           // introStep/introUsd/ladderUsd are the ladder contract;
           // introEligible + firstMonthUsd (= current step price) stay
           // for copy/UI files not yet migrated.
-          return Response.json({ country, provider, methods, usd, fullUsd, fullAmount, discountPercent, introStep, introUsd, ladderUsd: [...introLadderForTier(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          return Response.json({ country, region, provider, methods, usd, fullUsd, fullAmount, chargeAmount, chargeCurrency: provider === "kashier" ? "EGP" : "USD", ladderEgp, discountPercent, introStep, introUsd, ladderUsd: [...introLadderForTier(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
-          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, requireCountry(request));
+          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, resolveRegion(request, i.region, i.tz).country);
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -140,8 +149,8 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // Vodafone Cash is an Egyptian wallet: the quote never offers it
           // outside Egypt, and the server must not accept it there either
           // (a direct API call bypassed the UI and sent an R2P abroad).
-          const country = requireCountry(request);
-          if (country !== "EG") throw new Error("Vodafone Cash is available in Egypt only. Please pay by card.");
+          const { region, country } = resolveRegion(request, i.region, i.tz);
+          if (region !== "EG") throw new Error("Vodafone Cash is available in Egypt only. Switch billing region to Egypt or pay by card.");
           const order = await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift, country);
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
@@ -240,10 +249,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       }
     } catch (e) {
       const off = e instanceof k.PaymentsUnavailable;
-      const unconfirmed = e instanceof CountryUnconfirmed;
       return Response.json(
-        { error: unconfirmed ? (e as Error).message : off ? "Payments are not available right now" : (e as Error).message.slice(0, 200) },
-        { status: off || unconfirmed ? 503 : 400, headers: { "cache-control": "no-store" } },
+        { error: off ? "Payments are not available right now" : (e as Error).message.slice(0, 200) },
+        { status: off ? 503 : 400, headers: { "cache-control": "no-store" } },
       );
     }
   },

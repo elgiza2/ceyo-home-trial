@@ -149,8 +149,8 @@ describe("useLocalPlanPrices", () => {
   it("queries the monthly and yearly quotes with the owner and tier", () => {
     renderHook(() => useLocalPlanPrices("pro", true));
     const keys = mockQuery.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey);
-    expect(keys).toContainEqual(["plan-price", "user-1", "pro", "monthly"]);
-    expect(keys).toContainEqual(["plan-price", "user-1", "pro", "yearly"]);
+    expect(keys).toContainEqual(["plan-price", "user-1", "pro", "monthly", "EG"]);
+    expect(keys).toContainEqual(["plan-price", "user-1", "pro", "yearly", "EG"]);
   });
 
   it("does not enable the yearly query when the yearly toggle is off", () => {
@@ -195,7 +195,7 @@ describe("useLocalPlanPrices", () => {
   );
 
   it.each([["plus", 350, 3500], ["pro", 1050, 10500], ["ultra", 2100, 21000]] as const)(
-    "Egypt %s shows fixed EGP %s/%s on quote error, ready:false, no USD fallback",
+    "Egypt %s shows fixed EGP %s/%s on quote error, ready:true (never pauses)",
     (tier, monthly, yearly) => {
       mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) =>
         queryKey[0] === "plan-price" ? queryState({ isError: true }) : queryState({}));
@@ -203,8 +203,8 @@ describe("useLocalPlanPrices", () => {
       expect(result.current.monthly).toBe(monthly);
       expect(result.current.yearly).toBe(yearly);
       expect(result.current.currency).toBe("EGP");
-      expect(result.current.error).toBe(true);
-      expect(result.current.ready).toBe(false);
+      expect(result.current.error).toBe(false);
+      expect(result.current.ready).toBe(true);
     },
   );
 

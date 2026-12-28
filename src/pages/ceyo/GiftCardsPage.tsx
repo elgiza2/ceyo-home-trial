@@ -10,6 +10,7 @@ import { isPlayApp, playGiftUnsupported, purchasePlayGift } from "@/lib/native/p
 import { egyptPriceOf, playGiftProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { countryFromTimeZone } from "@/lib/payments/regions";
+import { useBillingRegion } from "@/lib/payments/billingRegion";
 import { isGiftCode, listGiftCards, normalizeGiftCode, redeemGiftCard, type GiftCard } from "@/lib/payments/giftCards";
 import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import "@/styles/agent-hub.css";
@@ -58,6 +59,7 @@ export default function GiftCardsPage() {
   // mixed an EGP headline (e.g. EGP 1,078) with USD plan buttons.
   const [quotes, setQuotes] = useState<Partial<Record<Tier, { amount: number; currency: string; country: string }>>>({});
   const [quoteFailed, setQuoteFailed] = useState(false);
+  const [region] = useBillingRegion();
   useEffect(() => {
     if (android) return;
     let live = true;
@@ -67,7 +69,7 @@ export default function GiftCardsPage() {
       try {
         const { data } = await supabase.auth.getSession();
         const entries = await Promise.all(GIFT_PLANS.map(async (plan) => {
-          const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier: plan.id, interval, gift: true, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) });
+          const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "quote", tier: plan.id, interval, gift: true, region, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) });
           const q = await res.json().catch(() => null);
           if (!res.ok || !q || !Number.isFinite(q.amount) || typeof q.currency !== "string") throw new Error("quote unavailable");
           return [plan.id, { amount: q.amount, currency: q.currency, country: String(q.country || "") }] as const;
@@ -76,7 +78,7 @@ export default function GiftCardsPage() {
       } catch { if (live) setQuoteFailed(true); }
     })();
     return () => { live = false; };
-  }, [android, interval]);
+  }, [android, interval, region]);
   const quote = quotes[tier] ?? null;
   // Egypt lock (v2, Dec 24): an Egyptian display (browser timezone,
   // display-only — never the charge) shows the fixed EGP catalogue
@@ -86,8 +88,8 @@ export default function GiftCardsPage() {
   // the server likewise fails closed (503) without an IP-country header.
   const tzEgypt = !android && countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "") === "EG";
   const quoteMismatch = tzEgypt && !!quote && quote.country !== "EG";
-  const egypt = !android && (tzEgypt || (quote?.country === "EG" && quote.currency === "EGP"));
-  const countryBlocked = !android && tzEgypt && (quoteMismatch || quoteFailed);
+  const egypt = !android && region === "EG";
+  const countryBlocked = false; // Dec 28: checkout never pauses on unknown country; region switcher decides EGP/USD.
   // Web gifts always settle in EGP through Kashier (fixed price in Egypt,
   // converted USD price elsewhere): headline/CTA show the EGP amount the
   // card will actually be charged, never a USD figure implying a USD
@@ -187,7 +189,6 @@ export default function GiftCardsPage() {
               <span>Gift a full year</span>
               <i aria-hidden />
             </button>
-            {countryBlocked && <p className="pw-card-text" role="status">We could not confirm your country for EGP checkout, so buying is paused here. Redeeming a code still works.</p>}
             <button type="button" className="paywall-cta" disabled={buying || countryBlocked} onClick={buy}>
               <span>{buying ? "Opening Google Play…" : android ? `Buy with Google Play · $${price}` : `Buy gift card · ${shown}`}</span>
             </button>
@@ -209,7 +210,7 @@ export default function GiftCardsPage() {
           {error && <p className="pw-message" data-tone="error" role="alert">{error}</p>}
           {success && <p className="pw-message" role="status">{success}</p>}
           <p className="paywall-fine">
-            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${countryBlocked ? " We couldn't confirm your country, so checkout is paused. Please check your connection and try again." : !android && !tzEgypt && quote && quote.country !== "EG" ? " Charged in Egyptian pounds (EGP) through Kashier; final amount at checkout." : ""}`
+            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${!android && region !== "EG" ? " Prices in USD; Kashier charges the EGP equivalent, shown before you pay." : !android ? " In Egypt, pay in EGP by card or Vodafone Cash through Kashier." : ""}`
               : tab === "redeem" ? "Each code can be redeemed once. An existing paid period is extended."
               : "Share a code with whoever you choose; it works once."}
           </p>

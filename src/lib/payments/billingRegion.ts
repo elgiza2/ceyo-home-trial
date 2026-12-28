@@ -1,0 +1,33 @@
+import { useEffect, useState } from "react";
+/** Manual billing-region choice (Dec 28): checkout never pauses because
+ * IP-country detection failed. Default: Egypt timezone -> Egypt (EGP,
+ * card + Vodafone Cash); everyone else -> Global (USD prices, card via
+ * Kashier charged at the disclosed EGP equivalent). The user can switch
+ * in Plans and in the checkout dialog; the choice is sent to the server
+ * quote/order so display and charge always agree. */
+export type BillingRegion = "EG" | "GLOBAL";
+const KEY = "ceyo_billing_region";
+const EVENT = "ceyo-billing-region";
+export function defaultBillingRegion(): BillingRegion {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved === "EG" || saved === "GLOBAL") return saved;
+  } catch { /* private mode */ }
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone === "Africa/Cairo" ? "EG" : "GLOBAL";
+  } catch { return "GLOBAL"; }
+}
+export function setBillingRegion(region: BillingRegion) {
+  try { localStorage.setItem(KEY, region); } catch { /* ignore */ }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: region }));
+}
+export function useBillingRegion(): [BillingRegion, (r: BillingRegion) => void] {
+  const [region, setRegion] = useState<BillingRegion>(() => defaultBillingRegion());
+  useEffect(() => {
+    const on = (e: Event) => setRegion((e as CustomEvent<BillingRegion>).detail);
+    window.addEventListener(EVENT, on);
+    return () => window.removeEventListener(EVENT, on);
+  }, []);
+  return [region, (r) => { setRegion(r); setBillingRegion(r); }];
+}
+export const regionCurrency = (region: BillingRegion) => (region === "EG" ? "EGP" : "USD");
