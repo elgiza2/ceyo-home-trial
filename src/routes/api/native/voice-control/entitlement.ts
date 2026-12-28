@@ -15,9 +15,13 @@ async function handle(request: Request) {
       { status: 401, headers: noStore },
     );
   }
-  const { getEntitlementRow, entitlementPayload } = await import("@/lib/voiceControl/entitlement.server");
-  const row = await getEntitlementRow(auth.userId);
-  return Response.json(entitlementPayload(row, process.env), { headers: noStore });
+  const { getEntitlementRow, getFreeCallsUsedToday, entitlementPayload } =
+    await import("@/lib/voiceControl/entitlement.server");
+  const [row, freeUsed] = await Promise.all([
+    getEntitlementRow(auth.userId),
+    getFreeCallsUsedToday(auth.userId).catch(() => 0),
+  ]);
+  return Response.json(entitlementPayload(row, process.env, new Date(), freeUsed), { headers: noStore });
 }
 
 export const Route = createFileRoute("/api/native/voice-control/entitlement")({ server: { handlers: {
