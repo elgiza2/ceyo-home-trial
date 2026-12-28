@@ -14,8 +14,26 @@ jobs:
           ref: publish/ceyo-bots-integrations-rebase-dec28
       - name: Apply patch and remove patch + workflow
         run: |
-          patch -p1 --fuzz=3 --batch --forward < bots-integrations-rebase.patch
-          if find . -name '*.rej' -o -name '*.orig' | grep -q .; then echo 'Rejects found'; find . -name '*.rej' -o -name '*.orig'; exit 1; fi
+          python3 - <<'PY'
+          import re
+          lines=open('bots-integrations-rebase.patch').read().split('\n')
+          out=[]; old=new=0
+          for line in lines:
+              m=re.match(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@',line)
+              if m:
+                  old=int(m.group(2) or 1); new=int(m.group(4) or 1); out.append(line); continue
+              if old>0 or new>0:
+                  if line=='':
+                      out.append(' '); old-=1; new-=1; continue
+                  if line.startswith('+'): new-=1
+                  elif line.startswith('-'): old-=1
+                  elif line.startswith('\\'): pass
+                  else: old-=1; new-=1
+              out.append(line)
+          open('bots-integrations-rebase.patch','w').write('\n'.join(out))
+          PY
+          git apply --check --whitespace=nowarn bots-integrations-rebase.patch
+          git apply --whitespace=nowarn bots-integrations-rebase.patch
           rm bots-integrations-rebase.patch .github/workflows/apply-bots-integrations-rebase-dec28.yml
           git status --porcelain
           changed=$(git status --porcelain | cut -c4- | sort)
