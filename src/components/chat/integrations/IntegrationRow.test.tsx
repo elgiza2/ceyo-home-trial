@@ -41,4 +41,15 @@ describe("IntegrationLogo local brand icons", () => {
     expect(screen.queryByAltText("Some New App")).toBeNull();
     expect(screen.getByText("S")).toBeInTheDocument();
   });
+  it("provider logo first, catalogue-domain fallback, junk rejected", () => {
+    const withLogo = { ...unknown, logoUrl: "https://cdn.example.com/logo.png" } as Integration;
+    expect(logoSources(withLogo)).toEqual([
+      "https://cdn.example.com/logo.png",
+      "https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128",
+    ]);
+    expect(logoSources({ ...unknown, logoUrl: "not a url" } as Integration)).toEqual([
+      "https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128",
+    ]);
+    expect(logoSources({ ...unknown, domain: "not a domain" } as Integration)).toEqual([]);
+  });
 });

@@ -9,6 +9,7 @@ import { loadArtifact } from "@/lib/computer/artifactClient";
 import { toast } from "sonner";
 import { fileToAvatar, writeGroupAvatar } from "./chatPrefs";
 import { MemoryBank, SkillsList } from "./BotBrain";
+import { VoiceSettingsFields } from "./VoiceControls";
 import {
   Bot,
   Camera,
@@ -90,7 +91,7 @@ export function AgentForm({
   const [name, setName] = useState(initial?.name || "");
   const [shape, setShape] = useState(start.shape);
   const [hex, setHex] = useState(start.hex);
-  const v = voice;
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(voice);
   const [description, setDescription] = useState(initial?.description || "");
   const [prompt, setPrompt] = useState(initial?.prompt || "");
   const ar = false;
@@ -105,7 +106,7 @@ export function AgentForm({
       prompt: prompt.trim() || `You are ${n}, a Ceyo agent. Be helpful, clear and concise. Reply in the user's language.`,
       color: agentColorFor(hex),
       category,
-      voice: v,
+      voice: voiceSettings,
       look,
     });
   };
@@ -123,6 +124,7 @@ export function AgentForm({
         ))}</div>
         {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
         <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
+        {initial && <VoiceSettingsFields value={voiceSettings} onChange={setVoiceSettings} />}
         {!initial && <div className="ceyo-desktop-only ceyo-create-suggestions">
           <h2>Suggestions</h2>
           <button type="button" onClick={() => { setName("Night Shift"); setDescription("Works overnight and preps your morning digest."); setPrompt("You are Night Shift, a Ceyo agent. Work overnight on the user's projects and prepare a clear morning digest with results, blockers and next steps."); }}><span className="ceyo-suggestion-mark"><MoonStar size={20} /></span><span><strong>Night Shift</strong><small>Works overnight and preps your morning digest</small></span></button>

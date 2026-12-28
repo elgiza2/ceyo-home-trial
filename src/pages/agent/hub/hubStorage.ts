@@ -13,6 +13,7 @@ export type VoiceSettings = {
   voice: string;
   speed: number;
   language: string;
+  voiceName?: string;
 };
 
 export type HubLocalState = {

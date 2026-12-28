@@ -47,11 +47,16 @@ export function integrationDomain(item: Integration): string | undefined {
 }
 
 /** Remote sources, if any: empty when a local glyph exists (the common
- *  case), otherwise the single official-domain favicon. */
+ *  case), otherwise the provider logo first, then the catalogue-domain
+ *  favicon as fallback. Junk logo URLs are rejected, never probed. */
 export function logoSources(item: Integration): string[] {
   if (brandIconFor(item.app || item.id)) return [];
+  const sources: string[] = [];
+  const logoUrl = (item.logoUrl || "").trim();
+  if (/^https:\/\/[^\s"'<>]+$/i.test(logoUrl)) sources.push(logoUrl);
   const domain = integrationDomain(item);
-  return domain ? [`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`] : [];
+  if (domain) sources.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`);
+  return [...new Set(sources)];
 }
 export function resolvedLogoSource(item: Integration): string | undefined {
   return logoSources(item)[0];
@@ -76,12 +81,14 @@ export function prefetchIntegrationIcons(items: Integration[], limit = 24) {
 
 export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, priority = false }: { item: Integration; size?: number; priority?: boolean }) {
   const Glyph = brandIconFor(item.app || item.id);
-  const src = Glyph ? undefined : resolvedLogoSource(item);
+  const sources = Glyph ? [] : logoSources(item);
+  const [srcIdx, setSrcIdx] = useState(0);
+  const src = sources[srcIdx];
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setLoaded(false); setFailed(false); }, [item.app]);
-  const showImg = !!src && !failed;
+  useEffect(() => { setLoaded(false); setSrcIdx(0); }, [item.app]);
+  const showImg = !!src;
   const bleed = showImg; // square app-icon favicon fills the tile
+  const advance = () => { setLoaded(false); setSrcIdx((i) => i + 1); };
   return (
     <span
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden"
@@ -108,10 +115,10 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, 
           style={{ inset: 0, width: "100%", height: "100%", objectFit: "cover", background: "transparent", opacity: loaded ? 1 : 0 }}
           onLoad={(e) => {
             // Tiny placeholder favicons stretch blurry; keep the letter tile.
-            if (e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalWidth <= 16) { setFailed(true); return; }
+            if (e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalWidth <= 16) { advance(); return; }
             setLoaded(true);
           }}
-          onError={() => setFailed(true)}
+          onError={advance}
         />
       )}
     </span>

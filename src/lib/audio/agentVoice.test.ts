@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { assignAgentVoices, resolveVoice, prefersVoiceReply, voicesForLanguage } from "./agentVoice";
+import { assignAgentVoices, displayVoiceName, resolveLanguage, resolveVoice, resolveVoiceChoice, prefersVoiceReply, voiceLanguageCode, voiceLanguageLabel, voicesForLanguage } from "./agentVoice";
 import { buildTranscript } from "../agentsky/transcript";
 const voices = [{ id: "1", name: "One", language: "en" }, { id: "2", name: "Two", language: "ar" }, { id: "3", name: "Three", language: "es" }];
 const settings = { voice: "Not set", language: "Auto", speed: 1 };
@@ -44,5 +44,20 @@ describe("agent voice rules", () => {
   it("preserves recording identity through history reconstruction", () => {
     const turns = buildTranscript([{ id: "msg", type: "user.message", voiceOrigin: "recording", recordingId: "audio-id", content: [{ type: "text", text: "Hello" }] }], "en", false);
     expect(turns[0]).toMatchObject({ type: "user", voiceOrigin: "recording", recordingId: "audio-id" });
+  });
+  it("voice/language: labels resolve to UUID + codes, UUID never displays raw", () => {
+    const uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    expect(resolveVoiceChoice("Liora", [{ id: uuid, name: "Liora", language: "ar" }])).toEqual({ id: uuid, name: "Liora" });
+    expect(resolveVoiceChoice("Ghost", [{ id: uuid, name: "Liora", language: "ar" }])).toBeNull();
+    expect(displayVoiceName({ voice: uuid })).toBe("Custom voice");
+    expect(displayVoiceName({ voice: uuid, voiceName: "Liora" })).toBe("Liora");
+    expect(displayVoiceName({ voice: "Not set" })).toBe("Default");
+    expect(voiceLanguageCode("العربية")).toBe("ar");
+    expect(voiceLanguageCode("English")).toBe("en");
+    expect(voiceLanguageCode("Français")).toBe("fr");
+    expect(voiceLanguageLabel("ar")).toBe("العربية");
+    expect(voiceLanguageLabel("fr")).toBe("Français");
+    expect(resolveLanguage(" AUTO ", "ar-EG")).toBe("ar");
+    expect(resolveLanguage("system", "fr-FR")).toBe("fr");
   });
 });
