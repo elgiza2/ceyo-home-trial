@@ -73,8 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          npm install --no-save --ignore-scripts @tonconnect/ui
-          python3 -c "import json,subprocess;v=json.load(open('node_modules/lightningcss/package.json'))['version'];subprocess.run(['npm','install','--no-save','--ignore-scripts','lightningcss-linux-arm64-gnu@'+v])"
+          python3 -c "import json,subprocess;v=json.load(open('node_modules/lightningcss/package.json'))['version'];subprocess.run(['npm','install','--no-save','--ignore-scripts','lightningcss-linux-arm64-gnu@'+v,'@tonconnect/ui'])"
           npx tsc --noEmit > /tmp/tsc.log 2>&1 || true
           cat /tmp/tsc.log
           if grep -E 'chatHistory|ceyo/resources|selfHealing|StaticDocsDoc|p8Fixes|HubChat' /tmp/tsc.log; then echo 'TSC errors in P8 files'; exit 1; fi
