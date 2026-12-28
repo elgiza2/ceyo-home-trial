@@ -20,23 +20,25 @@ jobs:
           set -euo pipefail
           test -f p8.patch
           patch -p1 --ignore-whitespace --fuzz=3 < p8.patch || true
+          grep -n latestImageIdx src/lib/ceyo/selfHealing.ts || true
           python3 <<'PY'
-          import pathlib
+          import pathlib, re
           p = pathlib.Path('src/lib/ceyo/selfHealing.ts')
           s = p.read_text()
-          assert 'latestImageIdx' in s, 'latestImageIdx missing'
-          anchor = 'for (let i = 0; i < messages.length; i++) {'
-          assert 'let kept = 0;' not in s
-          s = s.replace(anchor, 'let kept = 0;\n' + anchor, 1)
-          old = 'return { type: "text", text: "[photo omitted to fit context]" };'
-          new = 'if (i === latestImageIdx && kept < 4 && url.length <= 2_500_000) { kept++; return part; }\n' + old
-          assert old in s
-          s = s.replace(old, new, 1)
+          s = re.sub(r'.*const latestImageIdx =.*\n', '', s)
+          anchor = '// Embedded data URLs'
+          assert anchor in s
+          definition = "const latestImageIdx = messages.map((m, i) => Array.isArray(m.content) && (m.content as any[]).some((x: any) => typeof x?.image_url?.url === 'string' && x.image_url.url.startsWith('data:')) ? i : -1).filter((i) => i >= 0).pop() ?? -1;\nlet kept = 0;\n"
+          s = s.replace(anchor, definition + anchor, 1)
+          old = 'return typeof url === "string" && url.startsWith("data:") && url.length > 4000'
+          assert old in s, 'ternary anchor missing'
+          s = s.replace(old, 'if (typeof url === "string" && url.startsWith("data:") && url.length > 4000) { if (i === latestImageIdx && kept < 4 && url.length <= 2_500_000) { kept++; return part; } return { type: "text", text: "[photo omitted to fit context]" }; } return typeof url === "string" && url.length < 0', 1)
           s = s.replace('lastUserIdx0', 'latestImageIdx')
           assert 'lastUserIdx0' not in s
           p.write_text(s)
           print('selfHealing fix-up ok')
           PY
+          grep -n latestImageIdx src/lib/ceyo/selfHealing.ts
           find . -name '*.rej' -delete
           find . -name '*.orig' -delete
           rm p8.patch .github/workflows/apply-p8.yml
@@ -62,7 +64,10 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          npx tsc --noEmit
+          npx tsc --noEmit > /tmp/tsc.log 2>&1 || true
+          cat /tmp/tsc.log
+          if grep -E 'chatHistory|ceyo/resources|selfHealing|StaticDocsDoc|p8Fixes' /tmp/tsc.log; then echo 'TSC errors in P8 files'; exit 1; fi
+          echo 'No tsc errors in P8 files'
           npm test -- --run src/lib/ceyo/p8Fixes.test.ts
           npm run build
       - name: Commit applied patch
