@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          npm install --no-save --ignore-scripts "lightningcss-linux-arm64-gnu@$(node -p \"require('./node_modules/lightningcss/package.json').version\")" || true
+          python3 -c "import json,subprocess;v=json.load(open('node_modules/lightningcss/package.json'))['version'];subprocess.run(['npm','install','--no-save','--ignore-scripts','lightningcss-linux-arm64-gnu@'+v])"
           npx tsc --noEmit > /tmp/tsc.log 2>&1 || true
           cat /tmp/tsc.log
           if grep -E 'chatHistory|ceyo/resources|selfHealing|StaticDocsDoc|p8Fixes|HubChat' /tmp/tsc.log; then echo 'TSC errors in P8 files'; exit 1; fi
@@ -84,6 +84,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git checkout -- package.json package-lock.json || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
