@@ -372,6 +372,7 @@ export function HubChat({
   const swipeReply = useSwipeReply<string>((text) => setReplyTo(text.replace(/^> [^\n]*\n\n/, "").slice(0, 200)));
   const [selectable, setSelectable] = useState<string | null>(null);
   const [reactions, setReactions] = useState<Record<string, string>>({});
+  const [moreReactions, setMoreReactions] = useState(false);
   const [pinOverrides, setPinOverrides] = useState<Record<string, boolean>>({});
   const [userImageLightbox, setUserImageLightbox] = useState<{ url: string; name: string } | null>(null);
   const press = useRef<number | null>(null);
@@ -1190,26 +1191,31 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => { const w = Math.min(252, window.innerWidth - 24); const h = sheet.role === "user" ? 372 : 276; const above = sheetAnchor.top - h - 10; return { position: "fixed" as const, width: w, left: Math.max(12, Math.min(sheet.role === "user" ? sheetAnchor.right - w : sheetAnchor.left, window.innerWidth - w - 12)), top: above >= 12 ? above : Math.max(12, Math.min(sheetAnchor.bottom + 10, window.innerHeight - h - 12)) }; })() : undefined}>
+          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => { const w = Math.min(360, window.innerWidth - 24); const top = sheetAnchor.top - 66; return { position: "fixed" as const, width: w, left: Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12)), top: top >= 12 ? top : Math.min(sheetAnchor.bottom + 10, window.innerHeight - 340) }; })() : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
               {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (
                 <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setSheet(null); }}>{e}</button>
               ))}
+              <button type="button" className="cx-reaction-more" aria-label="More reactions" aria-expanded={moreReactions} onClick={() => setMoreReactions((v) => !v)}>+</button>
             </div>
+            {moreReactions && (
+              <div className="cx-sheet-reactions cx-sheet-reactions-more" role="group" aria-label="More reactions">
+                {["🔥", "👏", "🎉", "💯", "🤔", "👀", "✅", "⭐"].map((e) => (
+                  <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setSheet(null); }}>{e}</button>
+                ))}
+              </div>
+            )}
             <div className="cx-sheet-group">
               {sheet.messageId && !demo && <button type="button" className="cx-sheet-extra" onClick={() => void togglePin(sheet)}>{sheet.pinned ? <PinOff size={20} /> : <Pin size={20} />}{sheet.pinned ? (ar ? "إلغاء التثبيت" : "Unpin") : (ar ? "تثبيت" : "Pin")}</button>}
               <button type="button" onClick={() => { setReplyTo(sheet.text); setSheet(null); }}><Reply size={20} />{ar ? "رد" : "Reply"}</button>
               <button type="button" className="cx-sheet-extra" onClick={() => { onMarkUnread?.(); setSheet(null); setToast({ title: ar ? "اتعلمت غير مقروءة" : "Marked as unread" }); }}><MessageSquareDot size={20} />{ar ? "علّمها غير مقروءة" : "Mark as unread"}</button>
-            </div>
-            <div className="cx-sheet-group">
               <button type="button" onClick={() => void copy(sheet.text, ar ? "اتنسخت" : "Copied")}><Copy size={20} />{ar ? "نسخ" : "Copy"}</button>
               {!appCopyRestricted() && <button type="button" onClick={() => { setSelectable(sheet.key); setSheet(null); }}><TextCursor size={20} />{ar ? "تحديد" : "Select"}</button>}
               <button type="button" onClick={async () => { const text = sheet.text; setSheet(null); try { if (navigator.share) await navigator.share({ text }); else await copy(text, ar ? "اتنسخت" : "Copied"); } catch { /* user cancelled share */ } }}><Share2 size={20} />{ar ? "مشاركة" : "Share"}</button>
               {!appCopyRestricted() && <button type="button" className="cx-sheet-extra" onClick={() => void copy(sheet.turnId, ar ? "اتنسخ رقم الطلب" : "Request ID copied")}><Copy size={20} />{ar ? "نسخ رقم الطلب" : "Copy Request ID"}</button>}
-            </div>
             {canMutateOwnMessage({ role: sheet.role, deleted: sheet.deleted, failed: sheet.delivery === "failed", messageId: sheet.messageId }) && !demo && (
-              <div className="cx-sheet-group">
+              <>
                 <button type="button" onClick={() => { setEditing(sheet); setEditText(sheet.text); setSheet(null); }}><Pencil size={20} />{ar ? "تعديل" : "Edit"}</button>
                 <button type="button" data-danger="true" onClick={async () => {
                   const target = sheet;
@@ -1218,8 +1224,9 @@ export function HubChat({
                   if (!(await askConfirm({ title: ar ? "تحذف الرسالة دي؟" : "Delete this message?", body: ar ? "هتتشال من الشات ومش هتتحسب في كلام البوت بعد كده." : "It will be removed from the chat and no longer count in later replies.", confirm: ar ? "حذف" : "Delete", danger: true }))) return;
                   try { await s.deleteMessage(target.messageId); } catch { setToast({ title: ar ? "الحذف ما كملش" : "Could not delete", tone: "error" }); }
                 }}><Trash2 size={20} />{ar ? "حذف" : "Delete"}</button>
-              </div>
+              </>
             )}
+            </div>
             <div className="cx-sheet-group cx-sheet-extra" hidden={sheet.role === "user"}>
               <button type="button" onClick={() => { const target = { messageId: sheet.messageId, botId: (sheet.speaker || agent).id, sessionId, excerpt: sheet.text }; setSheet(null); reportContent?.(target); }}><Flag size={20} />{ar ? "إبلاغ" : "Report"}</button>
             </div>

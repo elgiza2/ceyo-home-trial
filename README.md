@@ -1,3 +1,13 @@
+# Ceyo — Grok+Instagram profile, connector screenshots, press menu, message sizes (29 Dec 2026)
+
+## Current work
+Owner: bot profile merges Grok Bot with Instagram; integrations exactly like his connector screenshots; user-message press menu like his screenshot; adjust chat message sizes. Profile: Grok centered hero (avatar/name/description/status) + Instagram gradient ring, Activity/Routines/Memories stats, Edit bot/Share profile, highlights, then Grok grouped cards (Bot setup, Voice, Alerts). Integrations: big title, pill Search, Available/Connected segmented tabs, Featured card (description left, big icon right), Productivity/Social/etc. sections with See all, grouped #2c2c2e cards, icon+name+blue View rows; detail centered icon/name/description, Accounts card with initial avatars + ... disconnect menu + blue Add new account, Read/Write/Background permission cards (Allow/Ask/Deny), red Disconnect card. Groups profile gets the same treatment (centered ring avatar, member count, grouped cards). Press menu: wide reactions pill (7 reactions + plus for more) above the message, one 244px card Reply/Copy/Select/Share (+Edit/Delete for own messages). Messages: 16px, 11x16 padding, 24px radius, user max 78%, agent fit-content max 88%. Real connect/disconnect/permissions/multi-account and message actions unchanged.
+
+## Verification
+- Vitest: CeyoAppsSettings + BotProfilePage 13 passed, GroupDetails 6 passed. `npm run build` OK. Pending: ceyo-review deploy + owner phone verdict.
+
+---
+
 # Ceyo — Instagram UI integrations/profile/long-press (29 Dec 2026)
 
 ## Current work
