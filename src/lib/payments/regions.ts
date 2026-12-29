@@ -3,17 +3,24 @@ import type { BillingInterval, Tier } from "./plans";
 
 export type WebProvider = "kashier" | "dodo";
 
-/** Dodo Payments is paused: every web country pays through Kashier until the owner re-enables it.
- * While paused there is NO international/USD web checkout: non-Egypt buyers get
- * Kashier card only, charged in EGP at the converted USD price, and the UI must
- * say so. Vodafone Cash is an Egyptian wallet (01xxxxxxxxx) — Egypt only, never
- * offered to other countries. Re-enabling Dodo also needs pro_yearly/ultra_yearly
- * products (missing below), a gift path, and the $1 first-month offer
- * (currently Kashier/Play only); do not flip this flag alone. */
-export const DODO_ENABLED = false;
+/** Owner decision Dec 29, 2026: Kashier for the Arab world, Dodo Payments
+ * for the rest of the world. Vodafone Cash is an Egyptian wallet
+ * (01xxxxxxxxx) — Egypt only, never offered to other Arab countries.
+ * Dodo yearly Pro/Ultra products are still missing below, so those two
+ * checkouts fail closed with an honest unavailable message until the
+ * products exist in the Dodo account; monthly plans and Plus yearly run. */
+export const DODO_ENABLED = true;
 
-/** Egypt pays through Kashier (card + Vodafone Cash in EGP); everyone else through Dodo Payments when enabled. */
-export const providerFor = (country: string): WebProvider => (!DODO_ENABLED || country.toUpperCase() === "EG" ? "kashier" : "dodo");
+/** Arab League countries billed through Kashier. */
+export const ARAB_COUNTRIES = new Set([
+  "EG", "SA", "AE", "KW", "QA", "BH", "OM", "JO", "LB", "SY", "IQ", "YE",
+  "PS", "SD", "LY", "TN", "DZ", "MA", "MR", "SO", "DJ", "KM",
+]);
+export const isArabCountry = (country: string): boolean => ARAB_COUNTRIES.has(country.toUpperCase());
+
+/** Arab world -> Kashier; rest of world -> Dodo Payments. */
+export const providerFor = (country: string): WebProvider =>
+  isArabCountry(country) ? "kashier" : "dodo";
 
 const LOCAL: Record<string, string[]> = {
   IN: ["UPI", "RuPay"], BR: ["Pix"], NL: ["iDEAL"], BE: ["Bancontact"], AT: ["EPS"], PT: ["Multibanco"],
@@ -25,13 +32,13 @@ const EURO = ["DE", "FR", "IT", "ES", "IE", "FI", "LU", "GR", "SK", "SI", "EE", 
 /** Methods shown to the user for their country (Dodo also filters live on its own page). */
 export function methodsFor(country: string): string[] {
   const c = country.toUpperCase();
-  if (c === "EG") return ["Card", "Vodafone Cash"];
-  // Dodo paused: Kashier card is the only real web method outside Egypt.
-  // Never promise Vodafone Cash or Dodo local wallets (UPI/Pix/…) here.
-  if (!DODO_ENABLED) return ["Card"];
+  if (c === "EG") return ["Vodafone Cash", "Card"];
+  // Other Arab countries: Kashier card (charged in EGP, disclosed).
+  // Never promise Vodafone Cash or local wallets Kashier has not enabled.
+  if (isArabCountry(c)) return ["Card"];
   const local = LOCAL[c] ?? (EURO.includes(c) ? ["Klarna", "Satispay"] : []);
   const wallets = c === "IN" ? ["Apple Pay"] : ["Apple Pay", "Google Pay"];
-  return ["Card", ...wallets, ...local];
+  return [...local, ...wallets, "Card"];
 }
 
 /** Dodo product ids created in the live Dodo account for each sold plan. */

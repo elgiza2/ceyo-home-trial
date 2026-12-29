@@ -70,34 +70,31 @@ describe("price matrix: Egypt (EG)", () => {
 });
 
 describe("price matrix: non-Egypt (US)", () => {
-  // Dodo is paused (regions.ts DODO_ENABLED=false), so the approved USD
-  // amounts are NOT what a non-Egypt web buyer is charged today: the
-  // charge is EGP at live FX through Kashier. The USD-equivalent is
-  // correct in every cell; the currency is the documented failure
-  // against the approved USD catalogue until an international
-  // provider is re-enabled.
+  // Owner Dec 29, 2026: Kashier for the Arab world, Dodo for the rest.
+  // A US buyer is charged the approved USD catalogue through Dodo.
   for (const tier of TIERS) {
     for (const month of MONTHS) {
       it(`US ${tier} monthly month ${month === 4 ? "4+" : month} (USD-equivalent, charged EGP)`, () => {
         const r = resolve("US", tier, "monthly", month);
         const approvedUsd = month <= 3 ? [1, 2, 6][month - 1] : USD_MONTHLY[tier];
-        expect(r.provider).toBe("kashier");
-        expect(r.currency).toBe("EGP"); // FAIL vs approved USD — known, disclosed in checkout
-        expect(r.amount).toBe(ceilEgp(approvedUsd));
+        expect(r.provider).toBe("dodo");
+        expect(r.currency).toBe("USD");
+        expect(r.amount).toBe(approvedUsd);
       });
       it(`US ${tier} yearly (intro month ${month} never discounts yearly)`, () => {
         const r = resolve("US", tier, "yearly", month);
-        expect(r.currency).toBe("EGP"); // FAIL vs approved USD — see above
-        expect(r.amount).toBe(ceilEgp(USD_YEARLY[tier]));
+        expect(r.currency).toBe("USD");
+        expect(r.amount).toBe(USD_YEARLY[tier]);
       });
     }
   }
 });
 
 describe("price matrix guards", () => {
-  it("intro month 2 is the EGP 108 cell at the pinned rate, every tier and country", () => {
-    for (const country of ["EG", "US"]) for (const tier of TIERS) {
-      expect(resolve(country, tier, "monthly", 2).amount).toBe(108);
+  it("intro month 2 is EGP 108 in Egypt and $2 through Dodo abroad", () => {
+    for (const tier of TIERS) {
+      expect(resolve("EG", tier, "monthly", 2).amount).toBe(108);
+      expect(resolve("US", tier, "monthly", 2).amount).toBe(2);
     }
   });
   it("unknown tier/interval resolve to null, never a rogue price", () => {

@@ -293,7 +293,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const egyptLocked = tzEgypt && egyptFixed !== null && (!quote || gift || interval !== "monthly" || !quote.introEligible);
   const total = androidBilling ? `$${usd}` : egyptLocked ? money(egyptFixed as number, "EGP") : quote ? money(quote.amount, quote.currency) : `$${usd}`;
   const busy = state === "loading";
-  const kashier = !androidBilling; // Kashier-only web: never flash disabled/no-Vodafone while quote loads
+  const kashier = !androidBilling && quote?.provider !== "dodo"; // Arab=Kashier, rest=Dodo (server quote decides)
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const requestClose = () => { if (state !== "loading") onClose(); };
   requestCloseRef.current = requestClose;
@@ -354,7 +354,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       {egpChargeNote}
       {noDiscountNote}
       {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
-      <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
+      <p className="cbox-security"><ShieldCheck /> Secure payment via {quote?.provider === "dodo" ? "Dodo Payments" : "Kashier"}</p>
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
@@ -382,7 +382,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         </div>}
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuote(null); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
         <CheckoutBox key={region} name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
-          kashier={androidBilling ? false : kashier} wallet={region === "EG"} busy={busy} error={error} heading={heading}
+          kashier={androidBilling ? false : kashier} wallet={region === "EG"} methods={quote?.methods} busy={busy} error={error} heading={heading}
           onBack={state === "paid" || state === "waiting" || state === "loading" || androidBilling ? undefined : reset}
           note={state === "idle" || state === "loading" ? disclosureNote : undefined}
           onPay={(m) => { setError(""); setChosen(true); if (m === "google_pay" || !kashier) void payDodo(); else setMethod(m === "wallet" ? "wallet" : "card"); }}>
