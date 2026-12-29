@@ -78,3 +78,10 @@ html .cbox-screen .cbox .cbox-field input { width: 100%; min-width: 0; height: 4
 .cbox-billing h3{font-size:15px;font-weight:600;margin:0}
 html .cbox-screen .cbox button.cbox-cta-light{height:56px;background:var(--cbox-surface) !important;color:var(--cbox-ink) !important;-webkit-text-fill-color:var(--cbox-ink) !important;border:1.5px solid var(--cbox-ink);font-size:16px}
 html .cbox-screen .cbox button.cbox-cta-light *{color:var(--cbox-ink) !important}
+
+/* Full checkout page (owner Dec 30): same Configure your plan box as its
+   own page, not a sheet/modal over pricing. */
+.cbox-screen.cbox-page{position:static;inset:auto;min-height:100dvh;align-items:flex-start;background:var(--cbox-soft);padding:max(16px,env(safe-area-inset-top)) 12px max(24px,env(safe-area-inset-bottom))}
+html body section.cbox-screen.cbox-page[role="dialog"]{background:var(--cbox-soft) !important}
+.cbox-page .cbox-wrap{max-height:none;overflow:visible;box-shadow:none}
+@media (min-width:640px){.cbox-screen.cbox-page{align-items:flex-start;padding-top:48px}}

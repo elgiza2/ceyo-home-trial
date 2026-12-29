@@ -95,6 +95,7 @@ function buildPhoneControlTool(controller: PhoneControlController) {
 export function attachPhoneControl(
   room: PhoneControlRoom,
   meta: unknown,
+  opts?: { onUserText?: (text: string) => void },
 ): PhoneControlAttachment | null {
   if (!isVoiceControlMetadata(meta)) return null;
   const controller = new PhoneControlController({
@@ -106,6 +107,16 @@ export function attachPhoneControl(
   });
   const onData = (payload: Uint8Array, _participant?: unknown, _kind?: unknown, topic?: string) => {
     if (topic !== PHONE_CONTROL_TOPIC) return;
+    // Typed commands arrive as {type:"user_text"} on the same topic.
+    // Without this they were silently dropped: the controller only
+    // understands command results. Route them into the agent turn.
+    try {
+      const msg = JSON.parse(new TextDecoder().decode(payload)) as { type?: string; text?: string };
+      if (msg.type === "user_text" && typeof msg.text === "string" && msg.text.trim()) {
+        opts?.onUserText?.(msg.text.trim().slice(0, 2000));
+        return;
+      }
+    } catch { /* not JSON: fall through to the controller */ }
     controller.handleData(payload);
   };
   room.on("dataReceived", onData);

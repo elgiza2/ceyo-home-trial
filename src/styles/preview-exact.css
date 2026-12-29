@@ -1269,3 +1269,18 @@ html.light .cx-sheet.cx-press-menu .cx-sheet-group button,html[data-theme="light
 .cx-sheet.cx-press-menu .cx-sheet-group button svg{width:20px !important;height:20px !important;order:0 !important}
 .cx-sheet.cx-press-menu .cx-sheet-group button[data-danger="true"]{color:#ff453a !important}
 .cx-sheet.cx-press-menu .cx-sheet-extra{display:none !important}
+
+/* Specificity fix: old html:not(.light) .cx-sheet layers pin bottom/left
+   with !important and beat plain .cx-sheet rules, stretching the press
+   menu top-to-bottom. This scoped rule outranks them and takes the
+   message-anchored position from CSS vars. */
+html:not(.light) .cx-sheet.cx-press-menu[data-role],
+html.light .cx-sheet.cx-press-menu[data-role],
+html[data-theme="light"] .cx-sheet.cx-press-menu[data-role]{
+  position:fixed !important;
+  left:var(--cx-sheet-left,12px) !important; top:var(--cx-sheet-top,auto) !important;
+  right:auto !important; bottom:auto !important;
+  width:min(252px,calc(100vw - 24px)) !important;
+  height:auto !important; min-height:0 !important; max-height:calc(100dvh - 24px) !important;
+  overflow:hidden !important;
+}

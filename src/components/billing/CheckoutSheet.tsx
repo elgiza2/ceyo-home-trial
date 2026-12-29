@@ -50,7 +50,7 @@ const money = (amount: number, currency: string) => {
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 
 /** `gift`: paid orders create a code, never a purchaser subscription. Monthly subscriptions use the intro ladder ($1 month one, $2 month two, $6 month three, then the regular price from month four) when the server quote says introEligible; the full ladder is disclosed below before payment. Yearly plans and gift cards are not discounted. */
-export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void }) {
+export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid, page = false }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void; page?: boolean }) {
   const usd = priceOf(tier, interval) ?? 0;
   const ar = useUserLang().startsWith("ar");
   const native = playApi();
@@ -59,7 +59,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const [quote, setQuote] = useState<Quote | null>(null);
   // Billing region (Dec 28): manual switcher, never paused on unknown
   // country. Egypt = EGP + Vodafone Cash; Global = USD + card.
-  const [region, setRegion] = useBillingRegion();
+  const [region] = useBillingRegion(); // auto-detected (timezone/URL), no manual currency switcher (owner Dec 30)
   const tzEgypt = !androidBilling && region === "EG";
   const egyptFixed = egyptPriceOf(tier, interval);
   const [chosen, setChosen] = useState(false);
@@ -104,6 +104,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   }, [tier, interval, gift, quote]);
 
   useEffect(() => {
+    if (page) return; // full page: normal document scroll, no modal lock
     const previous = document.body.style.overflow;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") requestCloseRef.current(); };
     document.body.style.overflow = "hidden";
@@ -377,14 +378,10 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   );
   // Android shows only Google Play's own sheet while paying; success above is Ceyo's page.
   if (androidBilling) return null;
-  return createPortal(
-    <section className="cbox-screen" dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
+  const screen = (
+    <section className={page ? "cbox-screen cbox-page" : "cbox-screen"} dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <div className="cbox-wrap">
         <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" title="Close" disabled={busy} onClick={requestClose}><X /></Button>
-        {state === "idle" && <div className="cbox" role="group" aria-label="Billing region" style={{ display: "flex", gap: 8, padding: "10px 14px" }}>
-          <Button variant="ghost" type="button" aria-pressed={region === "GLOBAL"} className="cbox-cta" style={{ opacity: region === "GLOBAL" ? 1 : 0.55 }} onClick={() => { setRegion("GLOBAL"); setQuote(null); setChosen(false); setMethod("card"); setCard({ number: "", name: "", exp: "", cvv: "" }); setPhone(""); setError(""); setFrame(""); setCheck(""); }}>Global · USD</Button>
-          <Button variant="ghost" type="button" aria-pressed={region === "EG"} className="cbox-cta" style={{ opacity: region === "EG" ? 1 : 0.55 }} onClick={() => { setRegion("EG"); setQuote(null); setChosen(false); setMethod("card"); setCard({ number: "", name: "", exp: "", cvv: "" }); setPhone(""); setError(""); setFrame(""); setCheck(""); }}>Egypt · EGP</Button>
-        </div>}
         {!quote && error && state === "idle" && <div className="cbox" role="alert"><p className="cbox-error">{userErrorText(error)}</p><Button variant="ghost" type="button" className="cbox-cta" onClick={() => { setError(""); setQuote(null); setQuoteAttempt((v) => v + 1); }}>Try again</Button></div>}
         <CheckoutBox key={region} name={`Ceyo ${name}`} subtitle={gift ? `One-time gift card · ${interval === "yearly" ? "1 year" : "1 month"}` : interval === "yearly" ? "Yearly subscription" : "Monthly subscription"} total={total}
           kashier={androidBilling ? false : kashier} wallet={region === "EG"} methods={quote?.methods} busy={busy} error={error} heading={heading}
@@ -394,8 +391,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
           {chosen || androidBilling || state === "paid" ? content : undefined}
         </CheckoutBox>
       </div>
-    </section>, document.body
+    </section>
   );
+  return page ? screen : createPortal(screen, document.body);
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="cbox-field"><span>{label}</span>{children}</label>;

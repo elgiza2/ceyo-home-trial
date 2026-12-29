@@ -56,16 +56,19 @@ export type HttpEgressInput = {
 
 /** Why this http_request needs approval before it leaves, or null. */
 export function httpEgressReason(input: HttpEgressInput): string | null {
-  const method = String(input.method || "GET").toUpperCase();
+  const method = String(input.method || "GET").trim().toUpperCase();
   if (method !== "GET") return `${method} request to an external site.`;
-  // Plain GET to Ceyo's own domains is not external egress (owner Dec 30:
-  // opening ceyo.si itself demanded approval and then failed). Data-
-  // carrying shapes (query/headers/long path) still gate below.
+  // A plain read GET has no payload channel (owner Dec 30: opening
+  // ceyo.si itself demanded approval and then failed): no query, no
+  // long/data-like path, only benign headers -> runs directly even
+  // after a sensitive read. Data-carrying shapes still gate below.
   try {
-    const own = new URL(input.url);
-    const host = own.hostname.toLowerCase();
-    const plain = !own.search && !Object.keys(input.headers ?? {}).some((h) => h.trim()) && own.pathname.length <= 120;
-    if (plain && (host === "ceyo.si" || host.endsWith(".ceyo.si"))) return null;
+    const u = new URL(input.url);
+    const benign = new Set(["accept", "accept-language", "user-agent", "content-type"]);
+    const plain = !u.search && u.pathname.length <= 120
+      && !u.pathname.split("/").some((seg) => seg.length >= 40 && /^[A-Za-z0-9+_=-]+$/.test(seg))
+      && Object.keys(input.headers ?? {}).every((h) => benign.has(h.trim().toLowerCase()));
+    if (plain) return null;
   } catch { /* fall through to the taint rule */ }
   if (input.tainted) {
     return "This request goes to an external site after private data (vault, memory, documents, messages or a signed-in page) was read in this task, so it could carry that data out.";

@@ -128,8 +128,10 @@ async function keys() {
     const merchantId = typeof data.KASHIER_MERCHANT_ID === "string" ? data.KASHIER_MERCHANT_ID.trim() : "";
     const apiKey = typeof data.KASHIER_PAYMENT_API_KEY === "string" ? data.KASHIER_PAYMENT_API_KEY.trim() : "";
     if (merchantId && apiKey) return { merchantId, apiKey };
+    // Exactly one present = broken Vault config; both absent (RPC returns
+    // both keys with null values) falls through to the provider pool.
+    if (merchantId || apiKey) throw new PaymentsUnavailable("Kashier Vault configuration is incomplete");
   }
-  if (data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length) throw new PaymentsUnavailable("Kashier Vault configuration is incomplete");
   const [merchantId, apiKey] = await Promise.all([getProviderKey("kashier_merchant_id"), getProviderKey("kashier_api_key")]);
   if (!merchantId?.trim() || !apiKey?.trim()) throw new PaymentsUnavailable("Kashier is not configured");
   return { merchantId: merchantId.trim(), apiKey: apiKey.trim() };

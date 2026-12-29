@@ -99,8 +99,8 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     const card = await screen.findByRole("button", { name: /^Card/ });
     await waitFor(() => expect(card).toBeEnabled());
     expect(screen.getByRole("button", { name: /Vodafone Cash/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /Global · USD/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Egypt · EGP/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Global · USD/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Egypt · EGP/ })).toBeNull();
     expect(document.body.textContent).not.toContain("couldn't confirm your country");
   });
 
@@ -189,7 +189,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Global · USD/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Global · USD/ })).toBeNull();
     expect(document.body.textContent).not.toContain("couldn't confirm your country");
   });
 

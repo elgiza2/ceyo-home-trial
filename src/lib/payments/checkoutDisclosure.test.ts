@@ -10,7 +10,7 @@ describe("checkout disclosure guards", () => {
   it("gift checkout is a one-time code purchase, never a subscription", () => {
     const sheet = read("../../components/billing/CheckoutSheet.tsx");
     expect(sheet).toContain("One-time gift card");
-    expect(sheet).toContain('gift ? "Buy gift card" : "Subscribe"');
+    expect(sheet).toContain("Buy gift card"); expect(sheet).toContain("Agree, Subscribe & Pay");
     expect(sheet).toContain("invalidateEffectivePlan()");
   });
 
@@ -49,7 +49,8 @@ describe("checkout disclosure guards", () => {
     expect(sheet).toContain("egyptPriceOf(tier, \"monthly\")");
     expect(sheet).toContain("from month four");
     expect(sheet).toContain("من الشهر الرابع");
-    expect(settings).toContain("${regularMonthly}/month from month four");
+    // Owner deleted the offer line from Plans (Dec 30); month-four disclosure lives in checkout before payment.
+    expect(settings).not.toContain("from month four");
     // Disclosure renders before choosing a payment method.
     expect(box).toContain("note?: ReactNode");
     expect(box.indexOf("{note}")).toBeLessThan(box.indexOf("cbox-option"));
@@ -65,8 +66,8 @@ describe("checkout disclosure guards", () => {
     const sheet = read("../../components/billing/CheckoutSheet.tsx");
     const page = read("../../pages/ceyo/GiftCardsPage.tsx");
     const billing = read("../../routes/api/billing.ts");
-    expect(sheet).toContain("Global · USD");
-    expect(sheet).toContain("Egypt · EGP");
+    expect(sheet).not.toContain("Global · USD");
+    expect(sheet).not.toContain("Egypt · EGP");
     expect(sheet).toContain('wallet={region === "EG"}');
     expect(sheet).not.toContain("couldn't confirm your country");
     expect(page).not.toContain("couldn't confirm your country");

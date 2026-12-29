@@ -19,7 +19,6 @@ import "@/styles/subscriptions.css";
 import "@/styles/plans-paywall.css";
 import "@/styles/paywall-extras.css";
 
-const CheckoutSheet = lazy(() => import("@/components/billing/CheckoutSheet").then((module) => ({ default: module.CheckoutSheet })));
 const GIFT_PLANS: { id: Tier; name: string }[] = [{ id: "plus", name: "Ceyo Plus" }, { id: "pro", name: "Ceyo Pro" }, { id: "ultra", name: "Ceyo Ultra" }];
 const TABS = [{ id: "buy", label: "Buy" }, { id: "redeem", label: "Redeem" }, { id: "cards", label: "My cards" }] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -128,7 +127,7 @@ export default function GiftCardsPage() {
       if (!/cancel/i.test(message)) setError(playGiftUnsupported(reason) ? UPDATE_APP : message);
     } finally { setBuying(false); }
   };
-  const buy = () => { setError(""); if (android) void buyWithPlay(); else if (!countryBlocked) setCheckout(true); };
+  const buy = () => { setError(""); if (android) void buyWithPlay(); else if (!countryBlocked) window.location.assign(`/checkout?tier=${tier}&interval=${interval}&gift=1`); };
 
   const redeem = async () => {
     setError(""); setSuccess("");
@@ -216,7 +215,6 @@ export default function GiftCardsPage() {
           </p>
         </footer>
       </div>
-      {checkout && !android && <Suspense fallback={null}><CheckoutSheet gift tier={tier} name={selected.name} interval={interval} onClose={() => setCheckout(false)} onPaid={() => void loadCards()} /></Suspense>}
     </div>
   );
 }

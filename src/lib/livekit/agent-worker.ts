@@ -446,8 +446,19 @@ function buildSession(meta: LivekitCallMetadata, stats: CallStats) {
 export default defineAgent({
   entry: async (ctx: JobContext) => {
     const meta = parseDispatchMetadata(ctx.job.metadata);
+    // Typed commands ({type:"user_text"} on the phone_control topic)
+    // become agent turns. Queue until the session has started; the
+    // silent-execute instructions still govern the turn (execute with
+    // phone_control, never speak a confirmation).
+    let typedSession: { generateReply: (o: { userInput: string }) => unknown } | null = null;
+    const typedQueue: string[] = [];
+    const runTyped = (text: string) => {
+      if (!typedSession) { typedQueue.push(text); return; }
+      try { typedSession.generateReply({ userInput: text }); }
+      catch (error) { console.error("[ceyo-voice-agent] typed command failed", error); }
+    };
     // Null on ordinary calls: no tool, no data listener, no change.
-    const phone = attachPhoneControl(ctx.room as never, meta);
+    const phone = attachPhoneControl(ctx.room as never, meta, { onUserText: runTyped });
     const stats: CallStats = { turns: 0, ttsChars: 0, startedAt: Date.now() };
     const { session, turnLlm, useLive } = buildSession(meta, stats);
     // Live small talk answered directly by GPT-Live (not delegated) still
@@ -590,6 +601,8 @@ export default defineAgent({
     console.log(`[ceyo-voice-agent] call language=${meta.language} live=${useLive} model=${useLive ? duplexModelForEnv(process.env) : LIVEKIT_STT_MODEL} reason=${realCallReason(meta.reason)}`);
     try {
       await session.start({ agent, room: ctx.room, outputOptions: { queueSizeMs: 1000 } });
+      typedSession = session as never;
+      for (const queued of typedQueue.splice(0)) runTyped(queued);
       if (useLive) {
         // Client delegation: GPT-Live hands substantive work here; we run
         // the main bot through the signed endpoint and feed sentences back

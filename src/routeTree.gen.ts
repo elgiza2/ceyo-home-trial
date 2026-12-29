@@ -24,6 +24,7 @@ import { Route as AiAssistantThatDoesTasksRouteImport } from './routes/ai-assist
 import { Route as AiTeamForSolopreneursRouteImport } from './routes/ai-team-for-solopreneurs'
 import { Route as AppsumoRouteImport } from './routes/appsumo'
 import { Route as CeyoVsChatgptRouteImport } from './routes/ceyo-vs-chatgpt'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ControlRouteImport } from './routes/control'
@@ -260,6 +261,11 @@ const AppsumoRoute = AppsumoRouteImport.update({
 const CeyoVsChatgptRoute = CeyoVsChatgptRouteImport.update({
   id: '/ceyo-vs-chatgpt',
   path: '/ceyo-vs-chatgpt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectedRoute = ConnectedRouteImport.update({
@@ -1091,6 +1097,7 @@ export interface FileRoutesByFullPath {
   '/ai-team-for-solopreneurs': typeof AiTeamForSolopreneursRoute
   '/appsumo': typeof AppsumoRoute
   '/ceyo-vs-chatgpt': typeof CeyoVsChatgptRoute
+  '/checkout': typeof CheckoutRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/control': typeof ControlRoute
@@ -1267,6 +1274,7 @@ export interface FileRoutesByTo {
   '/ai-team-for-solopreneurs': typeof AiTeamForSolopreneursRoute
   '/appsumo': typeof AppsumoRoute
   '/ceyo-vs-chatgpt': typeof CeyoVsChatgptRoute
+  '/checkout': typeof CheckoutRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/control': typeof ControlRoute
@@ -1444,6 +1452,7 @@ export interface FileRoutesById {
   '/ai-team-for-solopreneurs': typeof AiTeamForSolopreneursRoute
   '/appsumo': typeof AppsumoRoute
   '/ceyo-vs-chatgpt': typeof CeyoVsChatgptRoute
+  '/checkout': typeof CheckoutRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/control': typeof ControlRoute
@@ -1622,6 +1631,7 @@ export interface FileRouteTypes {
     | '/ai-team-for-solopreneurs'
     | '/appsumo'
     | '/ceyo-vs-chatgpt'
+    | '/checkout'
     | '/connected'
     | '/contact'
     | '/control'
@@ -1798,6 +1808,7 @@ export interface FileRouteTypes {
     | '/ai-team-for-solopreneurs'
     | '/appsumo'
     | '/ceyo-vs-chatgpt'
+    | '/checkout'
     | '/connected'
     | '/contact'
     | '/control'
@@ -1974,6 +1985,7 @@ export interface FileRouteTypes {
     | '/ai-team-for-solopreneurs'
     | '/appsumo'
     | '/ceyo-vs-chatgpt'
+    | '/checkout'
     | '/connected'
     | '/contact'
     | '/control'
@@ -2151,6 +2163,7 @@ export interface RootRouteChildren {
   AiTeamForSolopreneursRoute: typeof AiTeamForSolopreneursRoute
   AppsumoRoute: typeof AppsumoRoute
   CeyoVsChatgptRoute: typeof CeyoVsChatgptRoute
+  CheckoutRoute: typeof CheckoutRoute
   ConnectedRoute: typeof ConnectedRoute
   ContactRoute: typeof ContactRoute
   ControlRoute: typeof ControlRoute
@@ -2415,6 +2428,13 @@ declare module '@tanstack/react-router' {
       path: '/ceyo-vs-chatgpt'
       fullPath: '/ceyo-vs-chatgpt'
       preLoaderRoute: typeof CeyoVsChatgptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connected': {
@@ -3576,6 +3596,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiTeamForSolopreneursRoute: AiTeamForSolopreneursRoute,
   AppsumoRoute: AppsumoRoute,
   CeyoVsChatgptRoute: CeyoVsChatgptRoute,
+  CheckoutRoute: CheckoutRoute,
   ConnectedRoute: ConnectedRoute,
   ContactRoute: ContactRoute,
   ControlRoute: ControlRoute,

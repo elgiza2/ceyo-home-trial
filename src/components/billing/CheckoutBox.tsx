@@ -1,13 +1,21 @@
 /** White bottom payment box (summary → payment methods), matching the user's checkout screenshots. */
 import { useState, type ReactNode } from "react";
 import { BrandGhost } from "@/components/brand/BrandGhost";
-import { ArrowLeft, Check, ChevronRight, CreditCard, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CreditCard, Loader2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BRAND_MARKS } from "@/lib/payments/brandMarks";
 
 export type BoxMethod = "card" | "wallet" | "google_pay";
 
-const Mark = ({ k }: { k: "visa" | "mastercard" | "googlepay" | "vodafone" }) => {
+type MarkKey = "visa" | "mastercard" | "googlepay" | "applepay" | "vodafone" | "paypal" | "klarna" | "afterpay" | "pix" | "alipay" | "wechat" | "cashapp" | "revolut" | "kakaotalk" | "naver" | "americanexpress";
+/** Real brand mark per server-quoted local method name. */
+const METHOD_MARKS: Record<string, MarkKey> = {
+  "Apple Pay": "applepay", "Google Pay": "googlepay", "Vodafone Cash": "vodafone",
+  PayPal: "paypal", Klarna: "klarna", Afterpay: "afterpay", Pix: "pix",
+  "Alipay HK": "alipay", Alipay: "alipay", "WeChat Pay": "wechat",
+  "Cash App Pay": "cashapp", "Revolut Pay": "revolut", "Kakao Pay": "kakaotalk", "Naver Pay": "naver",
+};
+const Mark = ({ k }: { k: MarkKey }) => {
   if (k === "vodafone") return <svg viewBox="0 0 24 24" className="cbox-mark-svg"><circle cx="12" cy="12" r="11" fill="#E60000" /><path fill="#fff" d="M12.6 5.2c2.3-.6 4.4.2 5 .6-1.8.1-3.5 1.4-3.5 3.6 2 .5 3.4 2 3.4 4.2 0 2.7-2.3 4.9-5.2 4.9-3.3 0-5.7-2.7-5.7-6 0-3.6 2.5-6.5 6-7.3z" /></svg>;
   if (k === "mastercard") return <svg viewBox="0 0 32 20" className="cbox-mark-svg cbox-mark-wide"><circle cx="11" cy="10" r="8" fill="#EB001B" /><circle cx="21" cy="10" r="8" fill="#F79E1B" fillOpacity=".95" /></svg>;
   const m = BRAND_MARKS[k];
@@ -42,16 +50,17 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
       </div>
       {note}
       <p className="cbox-note" role="note">Pay with</p>
-      {(methods ?? []).filter((m) => m !== "Card" && m !== "Vodafone Cash" && m !== "Google Pay").map((m) => (
-        <Button key={m} variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><span><b>{m}</b><small>Local payment method</small></span></Button>
+      {(methods ?? []).filter((m) => m !== "Card" && m !== "Vodafone Cash" && m !== "Google Pay" && m !== "Apple Pay").map((m) => (
+        <Button key={m} variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}>{METHOD_MARKS[m] ? <Tile k={METHOD_MARKS[m]} /> : <span className="cbox-tile"><Wallet /></span>}<span><b>{m}</b><small>Local payment method</small></span></Button>
       ))}
       {kashier && wallet ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("wallet")}><Tile k="vodafone" /><span><b>Vodafone Cash</b><small>Approve the payment on your phone</small></span>{method === "wallet" && <Check className="cbox-check" />}</Button>
-      ) : !kashier && kashier !== null ? (
-        <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><Tile k="googlepay" /><span><b>Google Pay</b><small>Pay with your Google account</small></span>{method === "google_pay" && <Check className="cbox-check" />}</Button>
-      ) : null}
+      ) : !kashier && kashier !== null ? (<>
+        {(methods ?? []).includes("Apple Pay") && <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><Tile k="applepay" /><span><b>Apple Pay</b><small>Pay with Apple Pay</small></span></Button>}
+        {(methods ?? []).includes("Google Pay") && <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><Tile k="googlepay" /><span><b>Google Pay</b><small>Pay with your Google account</small></span>{method === "google_pay" && <Check className="cbox-check" />}</Button>}
+      </>) : null}
       <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
-      <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("card")}><span className="cbox-tile"><CreditCard /></span><span><b>Card</b><small>Visa or Mastercard</small></span><span className="cbox-marks"><Tile k="mastercard" /><Tile k="visa" /></span></Button>
+      <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("card")}><span className="cbox-tile"><CreditCard /></span><span><b>Card</b><small>Visa or Mastercard</small></span><span className="cbox-marks"><Tile k="visa" /><Tile k="mastercard" /><Tile k="americanexpress" /></span></Button>
       {error && <p role="alert" className="cbox-error">{error}</p>}
       <p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
       <p className="cbox-security">Secure payment via {kashier ? "Kashier" : "Dodo Payments"}</p>
@@ -75,7 +84,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
       <Button variant="ghost" type="button" className="cbox-cta" disabled={busy || kashier === null} onClick={() => method ? onPay(method) : setView("methods")}>
         {busy ? <Loader2 className="cbox-spin" /> : "Subscribe"}
       </Button></>}
-      <div className="cbox-brands"><Tile k="visa" /><Tile k="mastercard" />{kashier && wallet ? <Tile k="vodafone" /> : kashier === false ? <Tile k="googlepay" /> : null}</div>
+      <div className="cbox-brands"><Tile k="visa" /><Tile k="mastercard" /><Tile k="americanexpress" />{kashier && wallet ? <Tile k="vodafone" /> : kashier === false ? <><Tile k="applepay" /><Tile k="googlepay" /></> : null}</div>
     </div>
   );
 }

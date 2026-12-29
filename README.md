@@ -1,3 +1,14 @@
+# Ceyo — Checkout page, no currency switcher, press-menu/GET/Kashier fixes (30 Dec 2026)
+
+## Current work
+Owner: delete the Global/Egypt currency buttons everywhere (Plans, checkout, landing pricing — region is auto-detected only); checkout is a full separate page at /checkout (Configure your plan, local methods first with real brand marks: Vodafone Cash, Apple Pay, Google Pay, Visa/Mastercard/Amex, PayPal/Klarna/Pix/Alipay/WeChat/Cash App/Revolut/Kakao/Naver per country), not a sheet/modal; Plans/Gift/Developers navigate to it (Android keeps Google Play). Also publishing the pending local fixes: press-menu CSS specificity (small menu above the message), plain read GET to any site without approval, Kashier key fallback when Vault is empty, LiveKit typed commands. Production is mrelgizas-5673/ceyo (ceyo-sigma.vercel.app) behind Cloudflare Worker ceyo-proxy.
+
+## Verification
+- Build succeeds, publish guard OK. Vitest: CheckoutBox + p12Fixes + regions 11/11, checkoutDisclosure 7/7, CheckoutSheet passed in combined run.
+- Pending: live proof on domains (checkout page, no currency buttons, press menu mobile), Dodo webhook registration + secret in Supabase/Vault, Kashier dashboard confirmation, config-status ready (TELEGRAM_ADMIN_IDS), real payment by owner only.
+
+---
+
 # Ceyo — Owner five fixes (30 Dec 2026)
 
 ## Current work

@@ -41,7 +41,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf } from "@/lib/payments/plans";
-import { useBillingRegion } from "@/lib/payments/billingRegion";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -500,7 +499,6 @@ function Plans({ nav }: { nav: Nav }) {
   const yearly = wantYearly && hasYearly;
   const interval = yearly ? "yearly" : "monthly";
   const localPrices = useLocalPlanPrices(p.id, hasYearly);
-  const [billingRegion, setBillingRegion] = useBillingRegion();
   // Saving badge for the SELECTED plan in the DISPLAYED currency only
   // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
   // 10,500 vs 1,050x12 is ~17%).
@@ -529,10 +527,6 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-row paywall-row-brand" aria-hidden>{"CEYO".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
           <span className="paywall-row paywall-row-tier" aria-hidden key={p.id}>{p.name.toUpperCase().split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
         </h1>
-        {web && <div role="group" aria-label={ar ? "منطقة الدفع" : "Billing region"} style={{ display: "flex", gap: 8, justifyContent: "center", margin: "8px 0" }}>
-          <button type="button" aria-pressed={billingRegion === "GLOBAL"} className="paywall-link" style={{ opacity: billingRegion === "GLOBAL" ? 1 : 0.55, fontWeight: billingRegion === "GLOBAL" ? 700 : 400 }} onClick={() => setBillingRegion("GLOBAL")}>Global · USD</button>
-          <button type="button" aria-pressed={billingRegion === "EG"} className="paywall-link" style={{ opacity: billingRegion === "EG" ? 1 : 0.55, fontWeight: billingRegion === "EG" ? 700 : 400 }} onClick={() => setBillingRegion("EG")}>Egypt · EGP</button>
-        </div>}
         <div className="paywall-tabs" role="tablist" aria-label="Plans" style={{ "--i": tab, "--n": PLANS.length } as CSSProperties}>
           <span className="paywall-tabs-pill" aria-hidden />
           {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" tabIndex={i === tab ? 0 : -1} onClick={() => chooseTab(i)} onKeyDown={(e) => { const next = e.key === "ArrowRight" ? (i + (ar ? -1 : 1) + PLANS.length) % PLANS.length : e.key === "ArrowLeft" ? (i + (ar ? 1 : -1) + PLANS.length) % PLANS.length : e.key === "Home" ? 0 : e.key === "End" ? PLANS.length - 1 : null; if (next !== null) { e.preventDefault(); chooseTab(next); requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()); } }}>{x.name}</button>)}
@@ -578,7 +572,7 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
+          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => web ? window.location.assign(`/checkout?tier=${p.id}&interval=${interval}`) : setPaying(true)}>
             <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>

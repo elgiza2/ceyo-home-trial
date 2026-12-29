@@ -9,8 +9,8 @@ describe("P12",()=>{
  it("sign in, toggles, kashier, refund faq, unified subscribe",()=>{
   for(const mode of [undefined,"pricing"] as const){const h=buildLandingHtml({lang:"en",mode,appLink});
    expect(h).toContain("Sign in"); expect(h).toContain("https://web.ceyo.si/auth?mode=signin");
-   expect(h).toContain('data-set-interval="yearly"'); expect(h).toContain('data-set-region="eg"');
-   expect(h).toContain("Global · USD"); expect(h).toContain("Egypt · EGP");
+   expect(h).toContain('data-set-interval="yearly"'); expect(h).not.toContain("data-set-region");
+   expect(h).not.toContain("Global · USD"); expect(h).not.toContain("Egypt · EGP");
    expect(h).toContain("Payments via Kashier"); expect(h).toContain("What is the refund policy?");
    expect(h).toContain("reviewed manually, case by case");
    expect(h).toContain("web.ceyo.si/welcome?plan=plus&amp;interval=monthly&amp;region=global");

@@ -1208,14 +1208,14 @@ export function HubChat({
               // side (user = right), fully above it when it fits, else
               // below, always clamped inside the viewport.
               const w = Math.min(252, window.innerWidth - 24);
-              const h = moreReactions ? 142 : 104; // small strip: reactions row + icon row
+              const h = moreReactions ? 126 : 92; // small strip: reactions row + icon row
               const left = sheet.role === "user"
                 ? Math.max(12, Math.min(sheetAnchor.right - w, window.innerWidth - w - 12))
                 : Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12));
               const above = sheetAnchor.top - h - 8;
               const top = above >= 12 ? above
                 : Math.max(12, Math.min(sheetAnchor.bottom + 8, window.innerHeight - h - 12));
-              return { position: "fixed" as const, width: w, left, top, bottom: "auto" as const, right: "auto" as const, height: "auto" as const };
+              return { position: "fixed" as const, width: w, left, top, bottom: "auto" as const, right: "auto" as const, height: "auto" as const, ["--cx-sheet-left" as string]: `${left}px`, ["--cx-sheet-top" as string]: `${top}px` };
             })() : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
