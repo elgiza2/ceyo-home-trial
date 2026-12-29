@@ -534,3 +534,17 @@
   html:not(.light) .cx-pop-row i { width: 38px; height: 38px; border-radius: 50%; background: #2c2c30; display: grid; place-items: center; font-style: normal; flex: none; }
   html:not(.light) .cx-pop-row:active { background: rgba(255,255,255,.07); }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: Replying to above composer, You replied to above message,
+     question card with dotted-border choices */
+  html:not(.light) .cx-reply-chip { margin: 0 2px 8px; padding: 10px 12px; border-radius: 16px; background: #1c1c1f; border: 1px solid rgba(255,255,255,.08); font-size: 14px; }
+  html:not(.light) .cx-replied-label { display: block; font-size: 12px; opacity: .75; margin-bottom: 2px; }
+  html:not(.light) .cx-quote { display: block; opacity: .8; font-size: 14px; margin-bottom: 6px; }
+  html:not(.light) .cx-card { border-radius: 20px; padding: 14px; background: #171719; border: 1px solid rgba(255,255,255,.08); }
+  html:not(.light) .cx-card-title { font-size: 16px; font-weight: 650; margin-bottom: 10px; }
+  html:not(.light) .cx-choices { display: flex; flex-direction: column; gap: 8px; }
+  html:not(.light) .cx-choice { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border-radius: 14px; background: transparent; border: 1.5px dotted rgba(255,255,255,.35); color: #fff; font-size: 15px; text-align: left; }
+  html:not(.light) .cx-choice[data-picked="true"] { border-style: solid; border-color: #0a84ff; background: rgba(10,132,255,.14); }
+  html:not(.light) .cx-choice-n { width: 24px; height: 24px; border-radius: 50%; background: #2c2c30; display: grid; place-items: center; font-size: 13px; flex: none; }
+}
