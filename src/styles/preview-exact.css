@@ -822,3 +822,131 @@
     width: 40px; height: 40px; font-size: 21px;
   }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: full Instagram UI pass — chat, drawer, menus.
+     Pure black, #262626 surfaces, #363636 hairlines, IG gradient own
+     bubble, blue accents, no glass, no shadows, no edges on headers. */
+  html:not(.light) body,
+  html:not(.light) .cx-chat,
+  html:not(.light) .hub-content,
+  html:not(.light) .hub-home,
+  html:not(.light) .bp-page { background: #000 !important; }
+  html:not(.light) .cx-chat,
+  html:not(.light) .hub-home {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* Chat header: floating, transparent; only bot pill keeps clean bg. */
+  html:not(.light) .cx-chat .cx-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html:not(.light) .cx-head .cx-circle { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff; }
+  html:not(.light) .cx-title-pill {
+    background: #262626 !important; border: 0 !important; box-shadow: none !important;
+    text-shadow: none !important; color: #fff; font-weight: 600;
+  }
+  html:not(.light) .cx-title-pill img,
+  html:not(.light) .cx-title-pill .hub-bot-avatar {
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #000, 0 0 0 4px #d62976;
+  }
+
+  /* Messages: IG bubbles, sized by content. */
+  html:not(.light) .cx-column { gap: 6px; padding-bottom: 108px; }
+  html:not(.light) .cx-bubble {
+    width: fit-content; padding: 9px 13px; border: 0 !important;
+    border-radius: 22px !important; font-size: 15.5px; line-height: 1.4;
+    box-shadow: none !important;
+  }
+  html:not(.light) .cx-bubble-user {
+    max-width: 82%; color: #fff !important;
+    background: linear-gradient(135deg, #7b2ff7 0%, #d62976 55%, #fa7e1e 130%) !important;
+    background-image: linear-gradient(135deg, #7b2ff7 0%, #d62976 55%, #fa7e1e 130%) !important;
+  }
+  html:not(.light) .cx-bubble-agent {
+    max-width: 92%; background: #262626 !important; color: #fff;
+  }
+  html:not(.light) .cx-row-agent .cx-agent-body { width: fit-content; max-width: 92%; }
+  html:not(.light) .cx-reaction { background: #262626; border: 2px solid #000; }
+  html:not(.light) .cx-replied-label, html:not(.light) .cx-quote { color: #a8a8a8; }
+  html:not(.light) .cx-quote { border-bottom-color: rgba(255,255,255,.18); }
+
+  /* Cards inside chat follow the same surface. */
+  html:not(.light) .cx-card,
+  html:not(.light) .cx-link-card,
+  html:not(.light) .chat-file-preview {
+    background: #262626 !important; border: 1px solid #363636 !important;
+    box-shadow: none !important;
+  }
+  html:not(.light) .cx-choice { background: #363636; color: #fff; border-radius: 14px; }
+  html:not(.light) .cx-choice[data-picked="true"] { background: #0095f6; }
+  html:not(.light) .cx-working-text, html:not(.light) .cx-shimmer {
+    background: linear-gradient(100deg, #a8a8a8 30%, #fff 50%, #a8a8a8 70%);
+    background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
+  }
+
+  /* Composer: IG pill, solid #262626, glued to the bottom. */
+  html:not(.light) .cx-chat .cx-composer-wrap {
+    background: #000 !important; border: 0 !important; box-shadow: none !important;
+    padding: 6px 10px calc(env(safe-area-inset-bottom, 0px) + 6px) !important;
+  }
+  html:not(.light) .cx-chat .cx-composer {
+    background: #262626 !important; background-image: none !important;
+    border: 1px solid #363636 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    border-radius: 28px !important; min-height: 50px;
+  }
+  html:not(.light) .cx-chat .cx-composer[data-multiline] { border-radius: 24px !important; }
+  html:not(.light) .cx-composer textarea { color: #fff; font-size: 15.5px; }
+  html:not(.light) .cx-composer textarea::placeholder { color: #a8a8a8; }
+  html:not(.light) .cx-composer .cx-circle {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff;
+  }
+  html:not(.light) .cx-composer .cx-send { background: #d62976 !important; color: #fff !important; }
+  html:not(.light) .cx-composer-wrap:has(.cx-files) .cx-files,
+  html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-reply-chip {
+    background: #262626 !important; border: 1px solid #363636 !important; border-bottom: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Menus: one #262626 card, reactions pill under, no glass/shadow. */
+  html:not(.light) .cx-plus-pop,
+  html:not(.light) .hub-plus-menu,
+  html:not(.light) .cx-sheet-group,
+  html:not(.light) .cx-sheet-reactions,
+  html:not(.light) .chat-file-menu,
+  html:not(.light) .hub-row-menu {
+    background: #262626 !important; border: 1px solid #363636 !important;
+    box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  html:not(.light) .cx-sheet-group:nth-of-type(2) { border-bottom: 0 !important; }
+  html:not(.light) .cx-sheet-group:nth-of-type(3) { border-top: 0 !important; }
+  html:not(.light) .cx-pop-row i, html:not(.light) .hub-plus-menu button { color: #fff; }
+  html:not(.light) .cx-sheet-scrim { background: rgba(0,0,0,.6) !important; }
+
+  /* Drawer: IG list on pure black. */
+  html:not(.light) .hub-drawer-title { font-size: 22px; font-weight: 700; color: #fff; }
+  html:not(.light) .hub-home-header .hub-icon-button {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff;
+  }
+  html:not(.light) .hub-home .hub-list-row { border-radius: 14px; margin-bottom: 2px; }
+  html:not(.light) .hub-home .hub-list-row[data-active="true"] { background: #262626 !important; }
+  html:not(.light) .hub-row-preview { color: #a8a8a8 !important; }
+  html:not(.light) .hub-row-pin { color: #a8a8a8; }
+  html:not(.light) .hub-integrations-capsule,
+  html:not(.light) .hub-drawer-user,
+  html:not(.light) .hub-drawer-star {
+    background: #262626 !important; background-image: none !important;
+    border: 0 !important; box-shadow: none !important; color: #fff;
+  }
+  html:not(.light) .hub-drawer-star { color: #0095f6 !important; }
+  html:not(.light) .hub-drawer-star svg,
+  html:not(.light) .hub-drawer-star .subscription-star-loader {
+    color: #0095f6; filter: none !important; transform: translateY(-3px);
+  }
+  html:not(.light) .hub-app-icon { border-color: #262626; }
+  html:not(.light) .hub-integrations-chev { color: #a8a8a8; }
+
+  /* Bot profile header: no background or edges. */
+  html:not(.light) .bp-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html:not(.light) .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff; }
+}
