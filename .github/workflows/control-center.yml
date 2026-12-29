@@ -5,8 +5,9 @@ on:
     # summer EEST=UTC+3, so each Cairo window fires at two UTC times and the
     # server gate + unique scheduled row keep exactly one run per module/day.
     # Reliability 05:00, Observability 05:30, Quality 06:00, Backup 06:30,
-    # FinOps 07:00, Privacy 07:30, Product 08:00, Consolidated 09:00.
-    - cron: '0,30 2,3,4,5,6,7 * * *'
+    # FinOps 07:00, Privacy 07:30, Product 08:00, Consolidated 09:00,
+    # Ecosystem 09:30-12:30, Ecosystem report 13:00 (after safe fixes).
+    - cron: '0,30 2,3,4,5,6,7,8,9,10,11 * * *'
     # Quality smoke every 6 hours (server dedupes the daily full audit).
     - cron: '15 0,6,12,18 * * *'
   workflow_dispatch:

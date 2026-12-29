@@ -6,6 +6,7 @@ type Module = {
   id: string; name: string; status: string; score: number | null;
   detail: string; lastRunAt: string | null; nextRunAt: string;
   findings: { problem: string; evidence: string; risk: string; status: string }[];
+  fixes?: string[];
 };
 type Status = {
   modules: Module[];
@@ -116,6 +117,11 @@ function ControlCenterPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-neutral-500">{m.detail}</p>
+                  {(m.fixes?.length ?? 0) > 0 && (
+                    <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                      Safe fixes applied: {m.fixes!.join("; ")}
+                    </p>
+                  )}
                   <p className="mt-1 text-xs text-neutral-400">
                     {m.lastRunAt ? `Last ${new Date(m.lastRunAt).toLocaleString()} · ` : "No verified run · "}
                     Next {new Date(m.nextRunAt).toLocaleString()}
