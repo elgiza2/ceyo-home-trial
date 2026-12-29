@@ -113,6 +113,10 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain('"lowPrice":350');
     expect(html).toContain('"priceCurrency":"EGP"');
   });
+  it("pricing page does not rewrite the region from /api/public/geo", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).not.toContain("/api/public/geo");
+  });
   it("styled landing nav and footer include Docs", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
     expect(html).toContain('href="/docs"');

@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { platformCountry } from "@/lib/payments/platformCountry";
 
 /**
  * Visitor country from the edge request headers. Used to pick the local
@@ -7,8 +6,18 @@ import { platformCountry } from "@/lib/payments/platformCountry";
  * set to en-US, etc.). No personal data is returned — just the ISO country.
  */
 function countryFromRequest(request: Request): string | null {
-  // Same trust rules as checkout: never honour a browser-supplied country.
-  return platformCountry(request);
+  const h = request.headers;
+  const candidates = [
+    h.get("cf-ipcountry"),
+    h.get("x-vercel-ip-country"),
+    h.get("x-country-code"),
+    h.get("x-geo-country"),
+    h.get("fastly-client-country"),
+  ];
+  for (const c of candidates) {
+    if (c && /^[A-Za-z]{2}$/.test(c) && c.toUpperCase() !== "XX") return c.toUpperCase();
+  }
+  return null;
 }
 
 export const Route = createFileRoute("/api/public/geo")({

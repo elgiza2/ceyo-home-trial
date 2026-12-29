@@ -1,3 +1,18 @@
+# Ceyo — Egypt region hotfix (29 Dec 2026)
+
+## Current work
+Hotfix for the #58 country lock. On ceyo.si, Vercel overwrites `cf-ipcountry` / `x-vercel-ip-country`, so `/api/public/geo` returned US for Egyptian visitors and checkout dropped EGP / Vodafone Cash.
+
+- Restored the pre-#58 billing region rules: explicit `region=EG` or `Africa/Cairo` still charges Egypt when the platform country cannot be trusted.
+- Restored pre-#58 `/api/public/geo` header order, Cairo default display, and landing pricing that does not rewrite region from geo.
+- Left the rest of #58 in place: Sarvam, Docs, auth redirect, CAPI, deploy waste, prices.
+
+## Verification
+- Related Vitest: billing, geo, billing region, plan prices, landing, checkout, gift cards, P12.
+- `node scripts/publish-guard.mjs` and `bun run build`.
+
+---
+
 # Ceyo — launch fixes + Sarvam agents (29 Dec 2026)
 
 ## Current work

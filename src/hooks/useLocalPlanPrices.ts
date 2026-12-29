@@ -27,11 +27,8 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   const yearly = useQuery({ queryKey: ["plan-price", owner, tier, "yearly", region], queryFn: ({ signal }) => quote(tier, "yearly", signal, region), enabled: hasYearly, staleTime: 60_000, retry: 1 });
   // Global = USD, Egypt = EGP (Dec 28). No other display currency, no
   // checkout pause when IP-country detection fails.
-  // After the server quote arrives, follow the charged region so a browser
-  // Egypt toggle cannot keep showing EGP 350 when checkout will charge Global.
-  const chargedEg = monthly.data ? monthly.data.country === "EG" && monthly.data.currency === "EGP" : region === "EG";
-  const displayCountry = chargedEg ? "EG" : (monthly.data?.country && monthly.data.country !== "EG" ? monthly.data.country : "US");
-  const currency = chargedEg ? "EGP" : "USD";
+  const displayCountry = region === "EG" ? "EG" : (monthly.data?.country && monthly.data.country !== "EG" ? monthly.data.country : "US");
+  const currency = region === "EG" ? "EGP" : "USD";
   const needsConversion = !!currency && currency !== monthly.data?.currency;
   const rates = useQuery({
     queryKey: ["display-exchange-rates", "USD"], enabled: needsConversion, staleTime: 15 * 60_000, retry: 1,
