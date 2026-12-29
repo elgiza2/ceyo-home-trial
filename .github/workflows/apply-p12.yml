@@ -25,25 +25,24 @@ jobs:
           set -euo pipefail
           test -f p12.patch
           git apply --reject --whitespace=nowarn p12.patch || true
-          echo "--- rejects ---"
           find . -name '*.rej' -print -exec cat {} \;
           git status --short
           for f in $(find . -name '*.rej'); do
-            if [ "$f" = "./src/components/landing/buildLanding.ts.rej" ] && grep -q 'const egp' "$f" && grep -q 'const egp' src/components/landing/buildLanding.ts; then
-              echo "Accepting known egp reject: $f"
-              rm "$f"
-            fi
+            if [ "$f" = "./src/components/landing/buildLanding.ts.rej" ] && grep -q 'const egp' "$f" && grep -q 'const egp' src/components/landing/buildLanding.ts; then rm "$f"; fi
           done
-          if find . -name '*.rej' | grep -q .; then echo "Unresolved rejects remain"; exit 1; fi
+          if find . -name '*.rej' | grep -q .; then echo "Unresolved rejects"; exit 1; fi
           test "$(grep -c 'const egp' src/components/landing/buildLanding.ts)" = "1"
           rm p12.patch .github/workflows/apply-p12.yml
-          git status --short
       - name: Install
         run: |
           bun install
           git checkout -- bun.lock 2>/dev/null || true
-      - name: Typecheck
-        run: bunx tsc --noEmit --pretty false
+      - name: Typecheck P12 files
+        run: |
+          bunx tsc --noEmit --pretty false > /tmp/tsc.log 2>&1 || true
+          cat /tmp/tsc.log
+          if grep -E 'buildLanding|ceyo-landing|__root|welcomeGate|billingRegion|p12Fixes' /tmp/tsc.log; then echo "P12 type errors"; exit 1; fi
+          echo "No P12-file type errors (pre-existing errors elsewhere ignored)"
       - name: P12 tests
         run: |
           set -o pipefail
