@@ -2,6 +2,7 @@ import { cachedOwner } from "@/lib/offlineCache";
 import { useEffect, useRef, useState, useTransition, useDeferredValue } from "react";
 import { Routes, Navigate, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import PageTransition from "@/components/common/PageTransition";
+import { BootShell } from "@/components/common/BootShell";
 import { useTrackInAppNavigation } from "@/hooks/useSmartBack";
 import { pathForZone } from "@/lib/zoneRouting";
 import { prefetchNextHop } from "@/lib/nextHop";
@@ -10,7 +11,7 @@ import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore
 
 /** No loading screens: while a cold chunk downloads the themed background
  * stays painted and the previous page is kept by DeferredRoutes in-app. */
-export const LazyFallback = () => <div className="min-h-dvh bg-background" aria-hidden />;
+export const LazyFallback = () => <BootShell />;
 
 // Route rendering with a deferred location. While the next route's lazy chunk
 // (or data) is still loading, React keeps the PREVIOUS page painted instead of

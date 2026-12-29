@@ -1,6 +1,7 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { showsLanding, surfaceFor } from "@/config/domains";
+import { BootShell } from "@/components/common/BootShell";
 const DevelopersPage = lazy(() => import("./developers").then((m) => ({ default: m.DevelopersPage })));
 const StartupsPage = lazy(() => import("./startups").then((m) => ({ default: m.StartupsPage })));
 
@@ -18,9 +19,9 @@ const CeyoLanding = lazy(() => landingModule ?? import("@/components/landing/Cey
 
 function Home() {
   const landing = isLanding;
-  if (isApi) return <Suspense fallback={<BootSkeleton />}><DevelopersPage /></Suspense>;
-  if (isStartups) return <Suspense fallback={<BootSkeleton />}><StartupsPage /></Suspense>;
-  return <Suspense fallback={landing ? <StaticHomeSeo /> : <BootSkeleton />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
+  if (isApi) return <Suspense fallback={<BootShell />}><DevelopersPage /></Suspense>;
+  if (isStartups) return <Suspense fallback={<BootShell />}><StartupsPage /></Suspense>;
+  return <Suspense fallback={landing ? <StaticHomeSeo /> : <BootShell />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
 }
 
 /**
@@ -34,7 +35,7 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", width: "100%", boxSizing: "border-box", background: "#ffffff", color: "#171717", padding: "48px 24px", fontFamily: "'Readex Pro', Cairo, 'Noto Sans Arabic', system-ui, sans-serif" }}>
+    <main className="static-home" style={{ minHeight: "100dvh", width: "100%", boxSizing: "border-box", background: "#ffffff", color: "#171717", padding: "48px 24px", fontFamily: "'Readex Pro', Cairo, 'Noto Sans Arabic', system-ui, sans-serif" }}>
      <div style={{ maxWidth: 1120, margin: "0 auto" }}>
       <h1 style={{ fontSize: "clamp(34px, 6vw, 64px)", lineHeight: 1.08, margin: "0 0 18px", fontWeight: 650, letterSpacing: "-.02em" }}>Fire your chatbot. Hire a crew.</h1>
       <p style={{ fontSize: 18, lineHeight: 1.65, color: "#5f5f5f", maxWidth: 720 }}>
@@ -64,10 +65,6 @@ function StaticHomeSeo() {
 function HomeRoute() {
   const page = <StaticHomeSeo />;
   return <ClientOnly fallback={page}><Home /></ClientOnly>;
-}
-
-function BootSkeleton() {
-  return <div aria-hidden style={{ minHeight: "100dvh", background: "#000" }} />;
 }
 
 export const Route = createFileRoute("/")({

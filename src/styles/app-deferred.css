@@ -1,0 +1,5 @@
+/* Sheets never needed for the first painted frame (deferred.css says so
+   itself: research reports, settings desktop, glass extras). Loaded on idle
+   after the app mounts (src/lib/SpaApp.tsx) instead of blocking first paint
+   in app-lazy.css — ~116KB less CSS before the chat can appear. */
+@import "./deferred.css";
