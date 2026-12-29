@@ -112,3 +112,29 @@ html[data-theme="light"] .cn-head{background:#f4f3f0}
 .cn-docs-btn{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:10px 18px;border-radius:999px;background:#262628;color:#f2f0ec;font-size:14.5px;font-weight:500;text-decoration:none}
 html[data-theme="light"] .cn-count{color:#8a877f}
 html[data-theme="light"] .cn-docs-btn{background:#e9e7e2;color:#232220}
+
+/* Hamza Dec 29: clean divider lines between every button/element on the
+   integrations app screen, one unified color system (dark + light).
+   Connectors accent = blue; surfaces/borders shared with the app. */
+.cn-page{--cn-accent:#0a84ff;--cn-line:rgba(255,255,255,.07);background:#000}
+.cn-head{background:#000}
+.cn-card{background:#161618;border:1px solid var(--cn-line)}
+.cn-row + .cn-row::before,.cn-perm-row + .cn-perm-row::before,.cn-card > .cn-row + .cn-perm-row::before,.cn-card > .cn-perm-row + .cn-row::before{background:var(--cn-line);left:72px;right:18px}
+.cn-perm-row + .cn-perm-row::before{left:18px}
+.cn-connect-big{background:var(--cn-accent);color:#fff}
+.cn-link,.cn-add,.cn-note a{color:var(--cn-accent)}
+.cn-search,.cn-segment{background:#161618;border:1px solid var(--cn-line)}
+.cn-segment button[data-active="true"]{background:#26262b;color:#fff}
+.cn-round{background:#161618;border:1px solid var(--cn-line)}
+.cn-disconnect button{background:#161618;border:1px solid var(--cn-line)}
+.cn-oauth input{background:#161618;border-color:var(--cn-line)}
+.cn-menu{background:#1c1c1f;border:1px solid var(--cn-line)}
+html[data-theme="light"] .cn-page{--cn-accent:#0071e3;--cn-line:rgba(0,0,0,.07);background:#f5f5f7}
+html[data-theme="light"] .cn-head{background:#f5f5f7}
+html[data-theme="light"] .cn-card{background:#fff;border-color:var(--cn-line)}
+html[data-theme="light"] .cn-row + .cn-row::before,html[data-theme="light"] .cn-perm-row + .cn-perm-row::before,html[data-theme="light"] .cn-card > .cn-row + .cn-perm-row::before,html[data-theme="light"] .cn-card > .cn-perm-row + .cn-row::before{background:var(--cn-line)}
+html[data-theme="light"] .cn-connect-big{background:var(--cn-accent);color:#fff}
+html[data-theme="light"] .cn-link,html[data-theme="light"] .cn-add,html[data-theme="light"] .cn-note a{color:var(--cn-accent)}
+html[data-theme="light"] .cn-search,html[data-theme="light"] .cn-segment,html[data-theme="light"] .cn-round,html[data-theme="light"] .cn-disconnect button{background:#fff;border-color:var(--cn-line)}
+html[data-theme="light"] .cn-segment button[data-active="true"]{background:#e8e8ed;color:#1d1d1f}
+html[data-theme="light"] .cn-menu{background:#fff;border-color:var(--cn-line)}
