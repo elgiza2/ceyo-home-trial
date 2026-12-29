@@ -4,6 +4,8 @@ export type PendingCheckout = {
   interval: string;
   email?: string;
   gift?: boolean;
+  orderId?: string;
+  check?: "" | "db" | "wallet" | "dodo";
   savedAt: number;
   [key: string]: unknown;
 };

@@ -228,7 +228,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Vault" sub="Saved labels and contact info on this device" onClick={() => nav("/settings/vault")} />
       </Group>
       <Group>
-        <Row label={ar ? "اربح" : "Earn"} sub={ar ? "كل 5 أصحاب يشتركوا بـ1$ = 15 يوم مجانًا وبعدها رصيد 10$ لحد 250$" : "Every 5 friends paying $1 = 15 free days, then $10 credit up to $250"} onClick={() => nav("/settings/referrals")} />
+        <Row label={ar ? "اربح" : "Earn"} sub={ar ? "كل 5 أصحاب ياخدوا العرض = 15 يوم مجانًا وبعدها رصيد 10$ لحد 250$" : "Every 5 friends who take the offer = 15 free days, then $10 credit up to $250"} onClick={() => nav("/settings/referrals")} />
       </Group>
       <Group><Row label="Connect apps" sub="Search plugins" onClick={() => nav("/settings/apps")} /></Group>
       <Group title="Agent">
@@ -1551,15 +1551,15 @@ function Referrals({ nav }: { nav: Nav }) {
           <span className="paywall-row paywall-row-tier" aria-hidden>{"$250".split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
         </h1>
         <p className="paywall-tagline">{ar
-          ? "كل 5 أصحاب يشتركوا بـ1$ من رابطك = مكافأة: أول مرتين 15 يوم مجانًا، وبعدها رصيد استخدام 10$ كل مرة، لحد 250$"
-          : "Every 5 friends who pay the $1 subscription with your link = a reward: 15 free days twice, then $10 usage credit each time, up to $250"}</p>
+          ? "كل 5 أصحاب ياخدوا العرض من رابطك = مكافأة: أول مرتين 15 يوم مجانًا، وبعدها رصيد استخدام 10$ كل مرة، لحد 250$"
+          : "Every 5 friends who take the offer with your link = a reward: 15 free days twice, then $10 usage credit each time, up to $250"}</p>
         <section className="paywall-card" aria-label={ar ? "اربح" : "Earn"}>
           {q.isPending ? <p className="pw-card-text" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
             : q.isError ? <><p className="pw-card-text" role="alert">{ar ? "تعذّر تحميل تقدمك" : "Could not load your progress"}</p><button type="button" className="paywall-cta" onClick={() => void q.refetch()}><span>{ar ? "حاول تاني" : "Try again"}</span></button></>
             : <>
               <div className="pw-stats">
-                <div><strong>{inStep}/{per}</strong><span>{ar ? "إحالات مدفوعة في المرحلة دي" : "Paid referrals this stage"}</span></div>
-                <div><strong>{paid}</strong><span>{ar ? "إحالات مدفوعة كلها" : "Total paid referrals"}</span></div>
+                <div><strong>{inStep}/{per}</strong><span>{ar ? "إحالات العرض في المرحلة دي" : "Offer referrals this stage"}</span></div>
+                <div><strong>{paid}</strong><span>{ar ? "إحالات العرض كلها" : "Total offer referrals"}</span></div>
               </div>
               <div aria-hidden style={{ display: "flex", gap: 8, justifyContent: "center", margin: "14px 0" }}>
                 {Array.from({ length: per }, (_, i) => (
@@ -1568,7 +1568,7 @@ function Referrals({ nav }: { nav: Nav }) {
               </div>
               <p className="pw-card-text">{claimable > 0
                 ? (ar ? `مبروك! مكافأتك جاهزة: ${rewardText(claimed + 1)}` : `Your reward is ready: ${rewardText(claimed + 1)}`)
-                : (ar ? `فاضل ${remaining} ${remaining === 1 ? "صاحب يشترك" : "أصحاب يشتركوا"} بـ1$ على مكافأتك الجاية: ${rewardText(nextStage)}` : `${remaining} more ${remaining === 1 ? "friend" : "friends"} paying $1 to your next reward: ${rewardText(nextStage)}`)}</p>
+                : (ar ? `فاضل ${remaining} ${remaining === 1 ? "صاحب ياخد" : "أصحاب ياخدوا"} العرض على مكافأتك الجاية: ${rewardText(nextStage)}` : `${remaining} more ${remaining === 1 ? "friend" : "friends"} taking the offer to your next reward: ${rewardText(nextStage)}`)}</p>
               <div className="pw-stats">
                 <div><strong>{q.data.credit_claimed_usd}$</strong><span>{ar ? "رصيد أخدته" : "Credit earned"}</span></div>
                 <div><strong>{q.data.credit_cap_usd}$</strong><span>{ar ? "الحد الأقصى" : "Maximum"}</span></div>
@@ -1578,7 +1578,7 @@ function Referrals({ nav }: { nav: Nav }) {
                 ? <button type="button" className="paywall-cta" disabled={claiming} onClick={() => void claim()}><span>{claiming ? (ar ? "بيتفعّل…" : "Claiming…") : (ar ? "فعّل المكافأة" : "Claim reward")}</span></button>
                 : <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "شارك الرابط" : "Share link"}</span></button>}
               {!q.data.live && <p className="pw-card-text">{ar ? "تفعيل المكافآت بيجهز دلوقتي — تقدمك ورابطك شغالين، والمطالبة هتفتح أول ما يجهز." : "Reward claiming is being switched on — your progress and link work, claiming opens as soon as it is ready."}</p>}
-              <p className="pw-card-text">{ar ? "الإحالة بتتحسب بس لما صاحبك يدفع اشتراك 1$ فعلًا، مرة واحدة لكل شخص، ومينفعش تحيل نفسك." : "A referral counts only when your friend actually pays the $1 subscription, once per person. You cannot refer yourself."}</p>
+              <p className="pw-card-text">{ar ? "الإحالة بتتحسب بس لما صاحبك ياخد العرض فعلًا، مرة واحدة لكل شخص، ومينفعش تحيل نفسك." : "A referral counts only when your friend actually takes the offer, once per person. You cannot refer yourself."}</p>
             </>}
         </section>
       </div>
