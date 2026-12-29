@@ -4,7 +4,7 @@ import { BOT_SHAPES } from "./botLooks";
 import { BotAvatar } from "./HubParts";
 
 describe("live bot avatars (owner-approved preview v22)", () => {
-  it("renders the nine approved bots with their own body + original eyes layers and badge", () => {
+  it("renders the nine approved bots with their own body + original eyes layers, no badge outside chat", () => {
     const { container } = render(
       <div>
         {BOT_SHAPES.map((s) => (
@@ -20,7 +20,7 @@ describe("live bot avatars (owner-approved preview v22)", () => {
     expect(eyes[0]).toBe("/brand/characters/live/ceyo-eyes.webp");
     expect(new Set(bodies).size).toBe(9);
     expect(new Set(eyes).size).toBe(9);
-    expect(container.querySelectorAll(".hub-live-badge")).toHaveLength(9);
+    expect(container.querySelectorAll(".hub-live-badge")).toHaveLength(0);
     expect(container.textContent).not.toContain("Aurora");
   });
 
@@ -31,14 +31,27 @@ describe("live bot avatars (owner-approved preview v22)", () => {
     expect(aurora.container.querySelector(".hub-live-bot")?.getAttribute("data-look")).toBe("shodi-stargazer");
   });
 
-  it("working state shows the expanded Working badge; small avatars have no badge", () => {
-    const { container } = render(<BotAvatar agent={{ name: "w", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={112} state="tool" />);
+  it("badge + sleep only while working inside chat; plain picker only blinks", () => {
+    const { container } = render(<BotAvatar agent={{ name: "w", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={112} state="tool" context="chat" />);
     expect(container.querySelector(".hub-live-bot")?.getAttribute("data-live-mode")).toBe("working");
     expect(container.querySelector(".hub-live-bot")?.className).toContain("show-badge");
     expect(container.querySelector(".hub-live-badge-txt")?.textContent).toBe("Working");
     const small = render(<BotAvatar agent={{ name: "s", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={24} />);
     expect(small.container.querySelector(".hub-live-badge")).toBeNull();
     expect(small.container.querySelector(".hub-live-eyes-img")).toBeTruthy();
+    // Outside chat: working shows no badge, sleeping never sleeps.
+    const outside = render(<BotAvatar agent={{ name: "o", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={112} state="tool" />);
+    expect(outside.container.querySelector(".hub-live-badge")).toBeNull();
+    const sleepy = render(<BotAvatar agent={{ name: "z", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={112} state="sleeping" />);
+    expect(sleepy.container.querySelector(".hub-live-bot")?.getAttribute("data-live-mode")).not.toBe("sleep");
+    const chatSleep = render(<BotAvatar agent={{ name: "c", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={54} state="sleeping" context="chat" />);
+    expect(chatSleep.container.querySelector(".hub-live-bot")?.getAttribute("data-live-mode")).toBe("sleep");
+    // Create picker: plain, idle, no badge, eyes (blink) only.
+    const plain = render(<BotAvatar agent={{ name: "p", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={96} state="tool" context="plain" />);
+    expect(plain.container.querySelector(".hub-live-bot")?.getAttribute("data-live-mode")).toBe("idle");
+    expect(plain.container.querySelector(".hub-live-bot")?.className).toContain("hub-live-plain");
+    expect(plain.container.querySelector(".hub-live-badge")).toBeNull();
+    expect(plain.container.querySelector(".hub-live-eyes-img")).toBeTruthy();
   });
 });
 

@@ -48,12 +48,17 @@ export const BotAvatar = memo(function BotAvatar({
   state = "idle",
   className = "",
   look,
+  context,
 }: {
   agent: Pick<AgentInfo, "name" | "color" | "isDefault" | "look"> & { id?: string };
   size?: number;
   state?: OrbState;
   className?: string;
   look?: BotLook;
+  /** "chat": badge + sleep only here, while working inside the chat.
+   *  "plain": create/edit picker — clean, no additions/interactions,
+   *  blinking only. Default (everywhere else): no badge, no sleep. */
+  context?: "chat" | "plain";
 }) {
   const [, force] = useState(0);
   useEffect(() => { const f = () => force((n) => n + 1); window.addEventListener("ceyo-bot-look", f); return () => window.removeEventListener("ceyo-bot-look", f); }, []);
@@ -64,28 +69,33 @@ export const BotAvatar = memo(function BotAvatar({
   const tintTable = img ? botTintTable(resolved.hex, shapeLuminance(resolved.shape)) : null;
   const tintId = `cc-tint-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const seed = liveHash(agent.id || agent.name || resolved.shape);
-  const fixed = STATE_MODE[state];
-  const cycle = !fixed && size >= 40 && !reducedMotion();
-  const [step, setStep] = useState(seed % LIVE_SEQ.length);
-  const [override, setOverride] = useState<LiveBotMode | null>(state === "hello" ? "happy" : null);
+  const plain = context === "plain";
+  const inChat = context === "chat";
+  const seq = inChat ? LIVE_SEQ : LIVE_SEQ.filter((x) => x.mode !== "sleep");
+  const fixedRaw = STATE_MODE[state];
+  const fixed = plain ? undefined : (!inChat && fixedRaw === "sleep" ? undefined : fixedRaw);
+  const cycle = !plain && !fixed && size >= 40 && !reducedMotion();
+  const [step, setStep] = useState(seed % seq.length);
+  const [override, setOverride] = useState<LiveBotMode | null>(!plain && state === "hello" ? "happy" : null);
   const [spin, setSpin] = useState(0);
   const [dragging, setDragging] = useState(false);
   const stageRef = useRef<HTMLSpanElement>(null);
   const press = useRef<{ id: number; x: number; y: number; moved: boolean; long: boolean; timer: number; lastTap: number }>({ id: -1, x: 0, y: 0, moved: false, long: false, timer: 0, lastTap: 0 });
-  const interactive = size >= 54 && !!live;
-  const mode: LiveBotMode = override || fixed || (cycle ? LIVE_SEQ[step].mode : "idle");
+  const interactive = !plain && size >= 54 && !!live;
+  const mode: LiveBotMode = plain ? "idle" : (override || fixed || (cycle ? seq[step % seq.length].mode : "idle"));
 
   // Autonomous mode cycle, phase-offset per bot so a list never moves in
   // lockstep. Paused while an interaction override is showing.
   useEffect(() => {
     if (!cycle || override) return;
-    const t = window.setTimeout(() => setStep((s) => (s + 1) % LIVE_SEQ.length), LIVE_SEQ[step].ms + (seed % 450));
+    const t = window.setTimeout(() => setStep((s) => (s + 1) % seq.length), seq[step % seq.length].ms + (seed % 450));
     return () => window.clearTimeout(t);
-  }, [cycle, override, step, seed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cycle, override, step, seed, inChat]);
 
   // A tapped bot makes its neighbours look at it (preview v21/v22).
   useEffect(() => {
-    if (size < 40) return;
+    if (plain || size < 40) return;
     const onReact = (e: Event) => {
       const from = (e as CustomEvent<string>).detail;
       if (!from || from === (agent.id || agent.name) || fixed) return;
@@ -94,7 +104,7 @@ export const BotAvatar = memo(function BotAvatar({
     };
     window.addEventListener("ceyo-bot-react", onReact);
     return () => window.removeEventListener("ceyo-bot-react", onReact);
-  }, [size, agent.id, agent.name, fixed, seed]);
+  }, [plain, size, agent.id, agent.name, fixed, seed]);
 
   useEffect(() => {
     if (state !== "hello") return;
@@ -114,7 +124,7 @@ export const BotAvatar = memo(function BotAvatar({
     press.current = { ...press.current, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, long: false };
     window.clearTimeout(press.current.timer);
     press.current.timer = window.setTimeout(() => {
-      if (!press.current.moved) { press.current.long = true; setOverride("sleep"); }
+      if (!press.current.moved) { press.current.long = true; setOverride(inChat ? "sleep" : "pop"); }
     }, 560);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLSpanElement>) => {
@@ -151,11 +161,13 @@ export const BotAvatar = memo(function BotAvatar({
   };
   const onPointerLeave = () => { if (interactive && press.current.id < 0) setStage(0, 0, 0, true); };
 
-  const showBadge = !!live && size >= 40;
-  const badgeOpen = interactive && (dragging || mode === "working" || mode === "happy");
+  // Badge above the head only inside the chat, only while working.
+  const workingNow = mode === "working" || mode === "thinking" || (mode === "happy" && fixed === "happy");
+  const showBadge = inChat && !!live && size >= 28 && workingNow;
+  const badgeOpen = showBadge;
   return (
     <span
-      className={`hub-bot-avatar hub-live-bot m-${mode} ${dragging ? "dragging" : ""} ${badgeOpen ? "show-badge" : ""} ${agent.isDefault && !look ? "hub-primary-orb" : ""} ${className}`}
+      className={`hub-bot-avatar hub-live-bot ${plain ? "hub-live-plain" : ""} m-${mode} ${dragging ? "dragging" : ""} ${badgeOpen ? "show-badge" : ""} ${agent.isDefault && !look ? "hub-primary-orb" : ""} ${className}`}
       data-agent-color={agent.color}
       data-look={resolved.shape}
       data-live-mode={mode}
