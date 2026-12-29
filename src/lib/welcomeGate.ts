@@ -57,12 +57,12 @@ export function plansPathFromSearch(search: string | URLSearchParams): string | 
   const q = typeof search === "string" ? new URLSearchParams(search) : search;
   const plan = q.get("plan");
   if (!plan || !PLANS.has(plan)) return null;
-  const out = new URLSearchParams({ plan });
+  const out = new URLSearchParams({ tier: plan });
   const interval = normalizeInterval(q.get("interval"));
   if (interval) out.set("interval", interval);
-  const region = normalizeRegion(q.get("region"));
-  if (region) out.set("region", region);
-  return `/settings/plans?${out.toString()}`;
+  // Separate full checkout page (owner Dec 30): old /welcome?plan= links
+  // land on /checkout, not back on the pricing sheet.
+  return `/checkout?${out.toString()}`;
 }
 
 /** Only allowlisted signup params survive the Welcome hop

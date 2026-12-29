@@ -35,10 +35,10 @@ describe("AppRoutes — route tree", () => {
     expect(paths.sort()).toEqual([
       "*", "/",
       "/about", "/agents", "/auth", "/auth/callback/:provider", "/auth/mfa",
-      "/advisors", "/chat", "/computer", "/contact", "/cookies", "/docs", "/docs/:slug",
+      "/advisors", "/billing/checkout", "/chat", "/checkout", "/computer", "/contact", "/cookies", "/docs", "/docs/:slug",
       "/g/:username", "/help", "/index", "/invite/:token", "/landing", "/library", "/appsumo", "/redeem",
       "/library/preview/:id", "/link/whatsapp", "/login", "/oauth/authorize", "/onboarding", "/privacy", "/refund",
-      "/news", "/referral", "/referrals", "/register", "/research", "/reset-password",
+      "/news", "/referral", "/referral/:code", "/referrals", "/register", "/research", "/reset-password",
       "/security", "/settings", "/settings/:section", "/settings/:section/:sub",
       "/settings/apps", "/settings/apps/:appId", "/settings/apps/:appId/permissions",
       "/settings/apps/category/:slug", "/settings/change-email",

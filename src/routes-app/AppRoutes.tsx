@@ -29,6 +29,7 @@ const WelcomeGate = lazy(() => import("@/pages/agent/hub/WelcomeGate").then((m) 
 const CeyoAppsSettings = lazy(() => import("@/pages/ceyo/CeyoAppsSettings"));
 const CeyoSettings = lazy(() => import("@/pages/ceyo/CeyoSettings"));
 const GiftCardsPage = lazy(() => import("@/pages/ceyo/GiftCardsPage"));
+const CheckoutPage = lazy(() => import("@/pages/ceyo/CheckoutPage"));
 const AppSumoRedeemPage = lazy(() => import("@/pages/ceyo/AppSumoRedeemPage"));
 const ComputerPage = lazy(() => import("@/pages/ceyo/ComputerPage"));
 
@@ -85,7 +86,11 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/settings/apps/:appId/permissions" element={guard(<CeyoAppsSettings />)} />
     <Route path="/agents" element={<Navigate to="/" replace />} />
     <Route path="/wallet" element={<Navigate to="/settings/plans" replace />} />
-    <Route path="/billing/checkout" element={<Navigate to="/settings/plans" replace />} />
+    {/* Separate full checkout page (owner Dec 30): /checkout must exist in
+        this SPA router too — it only lived in the TanStack tree, so
+        Subscribe taps on web.ceyo.si matched "*" and bounced home. */}
+    <Route path="/checkout" element={guard(<CheckoutPage />)} />
+    <Route path="/billing/checkout" element={<Navigate to="/checkout" replace />} />
     <Route path="/referrals" element={<Navigate to="/settings/referrals" replace />} />
     <Route path="/referral" element={<Navigate to="/settings/referrals" replace />} />
     <Route path="/referral/:code" element={<InvitePage />} />

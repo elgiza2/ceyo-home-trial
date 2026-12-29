@@ -13,7 +13,7 @@ describe("P12",()=>{
    expect(h).not.toContain("Global · USD"); expect(h).not.toContain("Egypt · EGP");
    expect(h).toContain("Payments via Kashier"); expect(h).toContain("What is the refund policy?");
    expect(h).toContain("reviewed manually, case by case");
-   expect(h).toContain("web.ceyo.si/welcome?plan=plus&amp;interval=monthly&amp;region=global");
+   expect(h).toContain("web.ceyo.si/checkout?tier=plus&amp;interval=monthly");
    expect(h).toContain("$199"); expect(h).toContain("EGP 21,000"); expect(h).not.toContain("//ceyo.si/welcome");
   }});
  it("arabic + egypt default region eg",()=>{
@@ -21,7 +21,7 @@ describe("P12",()=>{
  });
  it("region survives welcome hop",()=>{
   expect(signupPathFromSearch("?plan=plus&interval=yearly&region=eg")).toContain("region=eg");
-  expect(plansPathFromSearch("?plan=plus&interval=yearly&region=eg")).toBe("/settings/plans?plan=plus&interval=yearly&region=eg");
+  expect(plansPathFromSearch("?plan=plus&interval=yearly&region=eg")).toBe("/checkout?tier=plus&interval=yearly");
   expect(read("src/lib/payments/billingRegion.ts")).toContain('get("region")');
  });
  it("no grey band/skeleton, arabic fonts first paint",()=>{

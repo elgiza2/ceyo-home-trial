@@ -1,3 +1,14 @@
+# Ceyo — Separate checkout page actually reachable (30 Dec 2026)
+
+## Current work
+Owner reported no separate payment page. Root cause: /checkout existed only in the TanStack route tree; the web app SPA router (src/routes-app/AppRoutes.tsx) had no /checkout route, so Subscribe taps on web.ceyo.si matched "*" and bounced home, and landing pricing Subscribe still linked to /welcome?plan=... Fix: CheckoutPage added to the SPA router at /checkout (guarded, Configure your plan full page, tier/interval/gift from URL, plan= alias), /billing/checkout redirects to /checkout, landing pricing + $1 CTAs link straight to /checkout?tier=...&interval=monthly, and old /welcome?plan= links land on /checkout via welcomeGate. Final link: https://web.ceyo.si/checkout?tier=plus&interval=monthly
+
+## Verification
+- Vitest targeted: AppRoutes + welcomeGate + buildLanding + p11Fixes + p12Fixes + WelcomeGate 85/85. tsc --noEmit clean.
+- Pending: production publish to mrelgizas-5673/ceyo + live mobile proof, real payment by owner only.
+
+---
+
 # Ceyo — Checkout page, no currency switcher, press-menu/GET/Kashier fixes (30 Dec 2026)
 
 ## Current work

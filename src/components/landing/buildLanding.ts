@@ -114,8 +114,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     const p = PLAN_PRICES[tier];
     const eg = EGYPT_PLAN_PRICES_EGP[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
-    const region = egypt ? "eg" : "global";
-    const href = o.appLink(`/welcome?plan=${tier}&interval=monthly&region=${region}`);
+    const href = o.appLink(`/checkout?tier=${tier}&interval=monthly`); // Subscribe opens the separate checkout page directly (owner Dec 30), never /welcome or a sheet
     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
     const feat = fill((t as Extra)[`feat${name}`] ?? LANDING_EXTRA.en[`feat${name}`], "m", BROWSER_MINUTE_LIMITS[tier]);
     const price = (cls: string, txt: string) => `<p class="price ${cls}">${esc(txt)}<span>${cls.includes("yearly") ? (ar ? "/سنة" : "/year") : t.month}</span></p>`;
@@ -252,7 +251,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   const marketing = `<section class="section mkt" id="offer"><div class="wrap">
     <div class="story-heading reveal"><p class="label">${esc(mkt.ladderEyebrow)}</p><h2>${esc(mkt.ladderTitle)}</h2><p>${esc(mkt.ladderBody)}</p></div>
     <div class="mkt-ladder reveal">${ladderSteps}</div>
-    <div class="actions mkt-actions"><a class="btn" href="${esc(o.appLink("/welcome?plan=plus&interval=monthly"))}">${esc(mkt.startDollar)}</a><a class="btn ghost" href="${esc(o.appLink("/welcome"))}">${esc(mkt.freeStart)}</a></div>
+    <div class="actions mkt-actions"><a class="btn" href="${esc(o.appLink("/checkout?tier=plus&interval=monthly"))}">${esc(mkt.startDollar)}</a><a class="btn ghost" href="${esc(o.appLink("/welcome"))}">${esc(mkt.freeStart)}</a></div>
   </div></section>
   <section class="section band mkt" id="before-after"><div class="wrap">
     <div class="story-heading reveal"><h2>${esc(mkt.baTitle)}</h2><p>${esc(mkt.baBody)}</p></div>
@@ -264,7 +263,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   </div></section>
   <section class="section band mkt" id="comment-ceyo"><div class="wrap"><div class="center reveal">
     <h2>${esc(mkt.commentTitle)}</h2><p>${esc(mkt.commentBody)}</p>
-    <div class="actions"><a class="btn" href="${esc(o.appLink("/welcome?plan=plus&interval=monthly"))}">${esc(mkt.commentCta)}</a></div>
+    <div class="actions"><a class="btn" href="${esc(o.appLink("/checkout?tier=plus&interval=monthly"))}">${esc(mkt.commentCta)}</a></div>
   </div></div></section>`;
   const mktCss = ".mkt-ladder{display:flex;align-items:stretch;gap:14px;flex-wrap:wrap;margin-top:8px}.mkt-step{flex:1;min-width:150px;border:1px solid var(--line);border-radius:20px;padding:28px;background:var(--paper)}.mkt-step small{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}.mkt-step strong{font-size:44px;font-weight:500}.mkt-arrow{align-self:center;font-size:24px;color:var(--muted)}[dir=rtl] .mkt-arrow{transform:scaleX(-1)}.mkt-actions{justify-content:flex-start}.mkt-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.mkt-ba{border:1px solid var(--line);border-radius:24px;padding:34px;background:var(--paper)}.mkt-ba h3{font-size:25px;font-weight:500;margin-bottom:20px}.mkt-ba ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}.mkt-ba li{font-size:17px;line-height:1.6;color:var(--muted);padding-inline-start:26px;position:relative}.mkt-ba li:before{content:'—';position:absolute;inset-inline-start:0}.mkt-ba.is-after{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}.mkt-ba.is-after li{color:inherit;opacity:.85}.mkt-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.mkt-exec{border-top:1px solid var(--ink);padding-top:24px}.mkt-exec span{font-size:14px;color:var(--muted)}.mkt-exec h3{font-size:22px;font-weight:500;margin:18px 0 12px}.mkt-exec p{font-size:16px;line-height:1.65;color:var(--muted)}@media(max-width:900px){.mkt-grid,.mkt-steps{grid-template-columns:1fr}.mkt-step strong{font-size:34px}}";
   html = html.replace("</style>", `${mktCss}</style>`)

@@ -15,11 +15,11 @@ describe("welcome gate", () => {
   it("returning guest who finished Welcome goes straight to signup, keeping plan/ref", () => {
     expect(welcomeRedirect({ signedIn: false, seen: true, search: "" })).toBe("/auth?mode=signup");
     expect(welcomeRedirect({ signedIn: false, seen: true, search: "?plan=ultra&interval=yearly&ref=abc_1" }))
-      .toBe("/auth?mode=signup&plan=ultra&interval=yearly&ref=abc_1&redirect=%2Fsettings%2Fplans%3Fplan%3Dultra%26interval%3Dyearly");
+      .toBe("/auth?mode=signup&plan=ultra&interval=yearly&ref=abc_1&redirect=%2Fcheckout%3Ftier%3Dultra%26interval%3Dyearly");
   });
 
   it("signed-in users are unaffected", () => {
-    expect(welcomeRedirect({ signedIn: true, seen: false, search: "?plan=pro" })).toBe("/settings/plans?plan=pro");
+    expect(welcomeRedirect({ signedIn: true, seen: false, search: "?plan=pro" })).toBe("/checkout?tier=pro");
     expect(welcomeRedirect({ signedIn: true, seen: true, search: "" })).toBe("/");
   });
 
@@ -37,7 +37,7 @@ describe("welcome gate", () => {
     expect(welcomeRedirect({ signedIn: true, seen: true, search: "?utm_source=x&fbclid=y&next=/evil" }))
       .toBe("/?utm_source=x&fbclid=y");
     expect(welcomeRedirect({ signedIn: true, seen: true, search: "?plan=pro&utm_source=x" }))
-      .toBe("/settings/plans?plan=pro&utm_source=x");
+      .toBe("/checkout?tier=pro&utm_source=x");
   });
 
   it("normalizes region=egypt/EG to canonical eg instead of dropping it", () => {
@@ -48,7 +48,7 @@ describe("welcome gate", () => {
     expect(signupPathFromSearch("?plan=plus&interval=annual&region=EG"))
       .toContain("region=eg");
     expect(plansPathFromSearch("?plan=pro&interval=month&region=Egypt"))
-      .toBe("/settings/plans?plan=pro&interval=monthly&region=eg");
+      .toBe("/checkout?tier=pro&interval=monthly");
   });
 
   it("seen flag round-trips through both keys", () => {

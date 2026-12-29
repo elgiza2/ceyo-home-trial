@@ -11,8 +11,8 @@ describe("P11", () => {
   it("annual interval survives auth hop as yearly", () => {
     expect(normalizeInterval("annual")).toBe("yearly");
     expect(signupPathFromSearch("?plan=pro&interval=annual")).toContain("interval=yearly");
-    expect(signupPathFromSearch("?plan=pro&interval=annual")).toContain(encodeURIComponent("/settings/plans?plan=pro&interval=yearly"));
-    expect(plansPathFromSearch("?plan=ultra&interval=annual")).toBe("/settings/plans?plan=ultra&interval=yearly");
+    expect(signupPathFromSearch("?plan=pro&interval=annual")).toContain(encodeURIComponent("/checkout?tier=pro&interval=yearly"));
+    expect(plansPathFromSearch("?plan=ultra&interval=annual")).toBe("/checkout?tier=ultra&interval=yearly");
     expect(read("src/components/landing/buildLanding.ts")).toContain("interval=yearly");
   });
   it("subscriptions platform redirect + public path", () => {

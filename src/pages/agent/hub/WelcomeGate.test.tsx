@@ -86,7 +86,7 @@ describe("WelcomeGate", () => {
     localStorage.setItem("sb-x-auth-token", "{}");
     render(<WelcomeGate />);
     act(() => listener?.(signedIn));
-    expect(replace).toHaveBeenCalledWith("/settings/plans?plan=pro&interval=monthly");
+    expect(replace).toHaveBeenCalledWith("/checkout?tier=pro&interval=monthly");
   });
 
   it("a hung session read falls back to the guest decision instead of blanking", () => {
