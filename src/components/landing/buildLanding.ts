@@ -114,15 +114,15 @@ export function buildLandingHtml(o: LandingOptions): string {
     const p = PLAN_PRICES[tier];
     const eg = EGYPT_PLAN_PRICES_EGP[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
-    const href = o.appLink(`/welcome?plan=${tier}&interval=monthly`);
-    const annualHref = o.appLink(`/welcome?plan=${tier}&interval=yearly`);
+    const region = egypt ? "eg" : "global";
+    const href = o.appLink(`/welcome?plan=${tier}&interval=monthly&region=${region}`);
     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
-    // Honest per-tier line: paid plans have no fixed bot cap in code (only the
-    // free plan is capped at one bot); tiers differ in monthly browser
-    // minutes, and only Ultra raises the daily usage allowance.
     const feat = fill((t as Extra)[`feat${name}`] ?? LANDING_EXTRA.en[`feat${name}`], "m", BROWSER_MINUTE_LIMITS[tier]);
-    if (egypt) return `<article class="price-plan"><h3>${name}</h3><p class="price">${ar ? `${egp(eg.monthly)} جنيه` : `EGP ${egp(eg.monthly)}`}<span>${t.month}</span></p><p class="annual">${esc(ar ? `أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه في السنة` : `or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year, billed annually`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a> <a class="btn ghost" href="${esc(annualHref)}" aria-label="${esc(t.choose)} — ${name} annual">${ar ? "سنوي" : "Annual"}</a></article>`;
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><p class="annual">${esc(ar ? `في مصر: ${egp(eg.monthly)} جنيه/شهر أو ${(eg.yearly ?? 0).toLocaleString("en-US")} جنيه/سنة` : `In Egypt: EGP ${egp(eg.monthly)}/month or EGP ${(eg.yearly ?? 0).toLocaleString("en-US")}/year`)}</p><p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a> <a class="btn ghost" href="${esc(annualHref)}" aria-label="${esc(t.choose)} — ${name} annual">${ar ? "سنوي" : "Annual"}</a></article>`;
+    const price = (cls: string, txt: string) => `<p class="price ${cls}">${esc(txt)}<span>${cls.includes("yearly") ? (ar ? "/سنة" : "/year") : t.month}</span></p>`;
+    return `<article class="price-plan" data-tier="${tier}"><h3>${name}</h3>`
+      + price("pv pv-global-monthly", `$${p.monthly}`) + price("pv pv-global-yearly", `$${p.yearly}`)
+      + price("pv pv-eg-monthly", ar ? `${egp(eg.monthly)} جنيه` : `EGP ${egp(eg.monthly)}`) + price("pv pv-eg-yearly", ar ? `${egp(eg.yearly)} جنيه` : `EGP ${egp(eg.yearly)}`)
+      + `<p class="annual">${esc(feat)}</p><p class="annual">${esc(shodi)}</p><a class="btn subscribe-btn" data-tier="${tier}" href="${esc(href)}" aria-label="${esc(t.choose)} — ${name}">${esc(t.choose)}</a></article>`;
   }).join("");
   // Honest difference table from the same catalogue constants as the cards:
   // free is one bot + 30 browser minutes; paid plans remove the bot cap and
@@ -153,7 +153,13 @@ export function buildLandingHtml(o: LandingOptions): string {
     ? `ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع — وUltra بس هي اللي بترفع حد الاستخدام اليومي. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
     : `Free to start with one bot, no card. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four — only Ultra raises the daily usage allowance. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps.`;
   const faqList = copy.faqs.map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
+  faqList.push(ar ? { q: "إيه سياسة الاسترداد؟", a: "الاسترداد بيتراجع يدويًا حالة بحالة. ابعت لنا على hello@ceyo.si وهنراجع طلبك، ولو اتوافق عليه بيرجع عن طريق Kashier لنفس وسيلة الدفع (بطاقة أو فودافون كاش)." } : { q: "What is the refund policy?", a: "Refunds are reviewed manually, case by case. Email hello@ceyo.si and we will review your request; approved refunds go back through Kashier to the original payment method (card or Vodafone Cash)." });
   const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
+
+  values.signInLink = `<a class="btn ghost small" href="${esc(o.appLink("/auth?mode=signin"))}">${ar ? "تسجيل الدخول" : "Sign in"}</a>`;
+  values.defaultRegion = egypt ? "eg" : "global";
+  values.kashierNote = ar ? "الدفع عن طريق Kashier: في مصر بالبطاقة أو فودافون كاش بالجنيه، وبره مصر بالدولار وبيظهر المبلغ بالجنيه بالظبط قبل الدفع." : "Payments via Kashier: in Egypt by card or Vodafone Cash in EGP; outside Egypt in USD, with the exact EGP amount shown before you pay.";
+  values.pricingControls = `<div class="pricing-controls" role="group" aria-label="${ar ? "فترة الاشتراك والمنطقة" : "Billing period and region"}"><div class="seg" role="group" aria-label="${ar ? "شهري أو سنوي" : "Monthly or yearly"}"><button type="button" data-set-interval="monthly" aria-pressed="true">${ar ? "شهري" : "Monthly"}</button><button type="button" data-set-interval="yearly" aria-pressed="false">${ar ? "سنوي" : "Yearly"}</button></div><div class="seg" role="group" aria-label="Global / Egypt"><button type="button" data-set-region="global" aria-pressed="${egypt ? "false" : "true"}">Global · USD</button><button type="button" data-set-region="eg" aria-pressed="${egypt ? "true" : "false"}">${ar ? "مصر · جنيه" : "Egypt · EGP"}</button></div></div>`;
 
   let html = template
     .replace("<h1>Ceyo</h1>", lang === "en" ? '<h1 class="hero-title">Fire your chatbot.<br>Hire a crew.</h1>' : "<h1>Ceyo</h1>")
@@ -274,7 +280,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   html = html
     .replace("{{orbCss}}", `<style>${orbCss}</style>`)
     .replace("{{heroEyebrowTag}}", values.heroEyebrowTag)
-    .replace("{{storyRows}}", rows).replace("{{pricingRows}}", pricing).replace("{{pricingTable}}", pricingTable).replace("{{faqRows}}", faqs)
+    .replace("{{signInLink}}", values.signInLink).replace("{{pricingControls}}", values.pricingControls).replace("{{kashierNote}}", esc(values.kashierNote)).replace("{{defaultRegion}}", values.defaultRegion).replace("{{storyRows}}", rows).replace("{{pricingRows}}", pricing).replace("{{pricingTable}}", pricingTable).replace("{{faqRows}}", faqs)
     .replace(/\{\{(\w+)\}\}/g, (_, k: string) => esc(values[k] ?? ""))
     .replace('<html lang="en">', `<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">`);
 
@@ -304,5 +310,8 @@ export function buildLandingHtml(o: LandingOptions): string {
     ];
     head += ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("");
   }
+  const p12Css = ".pricing-controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:0 0 28px}.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:var(--paper)}.seg button{border:0;background:transparent;padding:10px 18px;border-radius:999px;font-size:14px;min-height:44px;color:var(--muted)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}.pv{display:none}#pricing-grid[data-region=global][data-interval=monthly] .pv-global-monthly,#pricing-grid[data-region=global][data-interval=yearly] .pv-global-yearly,#pricing-grid[data-region=eg][data-interval=monthly] .pv-eg-monthly,#pricing-grid[data-region=eg][data-interval=yearly] .pv-eg-yearly{display:block}";
+  const p12Js = `<script>(function(){var g=document.getElementById("pricing-grid");if(!g)return;function sync(){document.querySelectorAll("[data-set-interval]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.setInterval===g.dataset.interval))});document.querySelectorAll("[data-set-region]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.setRegion===g.dataset.region))});document.querySelectorAll(".subscribe-btn").forEach(function(a){try{var u=new URL(a.href);u.searchParams.set("interval",g.dataset.interval);u.searchParams.set("region",g.dataset.region);a.href=u.toString()}catch(e){}})}document.querySelectorAll("[data-set-interval]").forEach(function(b){b.addEventListener("click",function(){g.dataset.interval=b.dataset.setInterval;sync()})});document.querySelectorAll("[data-set-region]").forEach(function(b){b.addEventListener("click",function(){g.dataset.region=b.dataset.setRegion;sync()})});sync()})();</` + `script>`;
+  html = html.replace("</style>", p12Css + "</style>").replace("</body>", p12Js + "</body>");
   return html.replace("<title>Ceyo</title>", head);
 }
