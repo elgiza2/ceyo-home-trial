@@ -950,3 +950,43 @@
   html:not(.light) .bp-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
   html:not(.light) .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff; }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: drawer star exactly centered — one clean blue star,
+     no offset, no double lift, no shadow. */
+  html:not(.light) .hub-drawer-star {
+    display: grid !important; place-items: center !important;
+    padding: 0 !important; line-height: 0 !important;
+  }
+  html:not(.light) .hub-drawer-star .subscription-star-loader {
+    position: relative !important; display: block !important;
+    width: 26px !important; height: 26px !important;
+    overflow: visible !important; transform: none !important;
+    filter: none !important; color: #0095f6 !important;
+  }
+  html:not(.light) .hub-drawer-star .subscription-star-flow {
+    position: static !important; inset: auto !important;
+    display: block !important; width: 26px !important; height: 26px !important;
+    transform: none !important; filter: none !important; color: #0095f6 !important;
+  }
+
+  /* Hamza Dec 29: + menu smaller and clean. */
+  html:not(.light) .cx-plus-pop {
+    width: 196px !important; min-width: 196px !important;
+    padding: 6px !important; border-radius: 20px !important;
+    bottom: calc(100% + 10px) !important;
+  }
+  html:not(.light) .cx-plus-pop .cx-pop-row {
+    min-height: 44px !important; gap: 12px !important;
+    padding: 6px 12px !important; border-radius: 14px !important;
+    font-size: 15px !important;
+  }
+  html:not(.light) .cx-plus-pop .cx-pop-row svg { width: 18px !important; height: 18px !important; }
+  html:not(.light) .hub-plus-menu {
+    width: 184px !important; min-width: 184px !important;
+    padding: 6px !important; border-radius: 20px !important;
+  }
+  html:not(.light) .hub-plus-menu button {
+    padding: 10px 14px !important; font-size: 15px !important; border-radius: 14px !important;
+  }
+}
