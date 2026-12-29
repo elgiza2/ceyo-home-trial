@@ -1231,3 +1231,41 @@ html.light .cx-column { padding-bottom: 8px; }
   html.light .cx-sheet-group button[data-danger="true"], html[data-theme="light"] .cx-sheet-group button[data-danger="true"] { color: #ff3b30 !important; }
   .cx-sheet .cx-sheet-extra { display: none !important; }
 }
+
+/* Owner Dec 30: long-press menu is ONE small rounded rectangle directly
+   above the message, content-height only — never a full-height sheet.
+   Definitive layer for both themes and every width. */
+.cx-sheet.cx-press-menu{
+  position:fixed !important; bottom:auto !important; right:auto !important;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  width:min(252px,calc(100vw - 24px)) !important;
+  display:flex !important; flex-direction:column !important; gap:2px !important;
+  padding:6px !important; border-radius:24px !important; overflow:hidden !important;
+  background:#262626 !important; border:1px solid #363636 !important; box-shadow:none !important;
+}
+html.light .cx-sheet.cx-press-menu,html[data-theme="light"] .cx-sheet.cx-press-menu{background:#fff !important;border-color:rgba(0,0,0,.08) !important}
+.cx-sheet.cx-press-menu .cx-grip{display:none !important}
+.cx-sheet.cx-press-menu .cx-sheet-reactions{
+  order:0 !important; width:100% !important; margin:0 !important; padding:2px 4px !important;
+  background:transparent !important; border:0 !important; border-radius:0 !important;
+  display:flex !important; justify-content:space-between !important; align-items:center !important;
+}
+.cx-sheet.cx-press-menu .cx-sheet-reactions button{
+  width:28px !important; height:32px !important; padding:0 !important; border:0 !important;
+  background:transparent !important; font-size:19px !important; display:grid !important; place-items:center !important;
+}
+.cx-sheet.cx-press-menu .cx-sheet-group{
+  order:1 !important; width:100% !important; margin:0 !important; padding:4px 2px 2px !important;
+  background:transparent !important; border:0 !important; border-top:1px solid #363636 !important; border-radius:0 !important;
+  display:flex !important; flex-direction:row !important; justify-content:space-around !important; overflow:visible !important;
+}
+html.light .cx-sheet.cx-press-menu .cx-sheet-group,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-sheet-group{border-top-color:rgba(0,0,0,.08) !important}
+.cx-sheet.cx-press-menu .cx-sheet-group button{
+  width:40px !important; min-height:40px !important; height:40px !important; padding:0 !important;
+  border:0 !important; border-radius:14px !important; background:transparent !important;
+  display:grid !important; place-items:center !important; font-size:0 !important; color:#fff !important;
+}
+html.light .cx-sheet.cx-press-menu .cx-sheet-group button,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-sheet-group button{color:#111 !important}
+.cx-sheet.cx-press-menu .cx-sheet-group button svg{width:20px !important;height:20px !important;order:0 !important}
+.cx-sheet.cx-press-menu .cx-sheet-group button[data-danger="true"]{color:#ff453a !important}
+.cx-sheet.cx-press-menu .cx-sheet-extra{display:none !important}

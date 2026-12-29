@@ -21,6 +21,7 @@ import {
   LibraryPage,
   FilePreviewPage,
   WhatsAppLinkPage,
+  InvitePage,
 } from "./lazyPages";
 
 const OnboardingPage = lazy(() => import("@/pages/onboarding/OnboardingPage"));
@@ -87,6 +88,7 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/billing/checkout" element={<Navigate to="/settings/plans" replace />} />
     <Route path="/referrals" element={<Navigate to="/settings/referrals" replace />} />
     <Route path="/referral" element={<Navigate to="/settings/referrals" replace />} />
+    <Route path="/referral/:code" element={<InvitePage />} />
     <Route path="/settings" element={guard(<CeyoSettings />)} />
     <Route path="/settings/gift-cards" element={guard(<GiftCardsPage />)} />
     {/* Public: AppSumo buyers redeem before they have an account. */}

@@ -20,6 +20,11 @@ export const SECRET_PROVIDER: Record<string, string> = {
   MEGSY_API_KEY: "megsy",
   TELEGRAM_BOT_TOKEN: "telegram",
   KASHIER_MERCHANT_ID: "kashier_merchant_id",
+  // Dodo key is stored as provider "dodo" (owner Dec 29, 2026).
+  DODO_PAYMENTS_API_KEY: "dodo",
+  DODO_API_KEY: "dodo",
+  DODO_PAYMENTS_WEBHOOK_KEY: "dodo_webhook_secret",
+  DODO_WEBHOOK_SECRET: "dodo_webhook_secret",
   KASHIER_PAYMENT_API_KEY: "kashier_api_key",
   KASHIER_API_KEY: "kashier_api_key",
   LIVEKIT_URL: "livekit_url",

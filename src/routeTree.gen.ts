@@ -148,6 +148,7 @@ import { Route as ApiPublicCeyoJobsRouteImport } from './routes/api/public/ceyo-
 import { Route as ApiPublicCeyoRoutinesRouteImport } from './routes/api/public/ceyo-routines'
 import { Route as ApiPublicConfigStatusRouteImport } from './routes/api/public/config-status'
 import { Route as ApiPublicControlCenterRouteImport } from './routes/api/public/control-center'
+import { Route as ApiPublicDodoWebhookRouteImport } from './routes/api/public/dodo-webhook'
 import { Route as ApiPublicFxRouteImport } from './routes/api/public/fx'
 import { Route as ApiPublicGeoRouteImport } from './routes/api/public/geo'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
@@ -883,6 +884,11 @@ const ApiPublicControlCenterRoute = ApiPublicControlCenterRouteImport.update({
   path: '/api/public/control-center',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDodoWebhookRoute = ApiPublicDodoWebhookRouteImport.update({
+  id: '/api/public/dodo-webhook',
+  path: '/api/public/dodo-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFxRoute = ApiPublicFxRouteImport.update({
   id: '/api/public/fx',
   path: '/api/public/fx',
@@ -1209,6 +1215,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
   '/api/public/control-center': typeof ApiPublicControlCenterRoute
+  '/api/public/dodo-webhook': typeof ApiPublicDodoWebhookRoute
   '/api/public/fx': typeof ApiPublicFxRoute
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1384,6 +1391,7 @@ export interface FileRoutesByTo {
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
   '/api/public/control-center': typeof ApiPublicControlCenterRoute
+  '/api/public/dodo-webhook': typeof ApiPublicDodoWebhookRoute
   '/api/public/fx': typeof ApiPublicFxRoute
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1560,6 +1568,7 @@ export interface FileRoutesById {
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
   '/api/public/control-center': typeof ApiPublicControlCenterRoute
+  '/api/public/dodo-webhook': typeof ApiPublicDodoWebhookRoute
   '/api/public/fx': typeof ApiPublicFxRoute
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1737,6 +1746,7 @@ export interface FileRouteTypes {
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
     | '/api/public/control-center'
+    | '/api/public/dodo-webhook'
     | '/api/public/fx'
     | '/api/public/geo'
     | '/api/public/health'
@@ -1912,6 +1922,7 @@ export interface FileRouteTypes {
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
     | '/api/public/control-center'
+    | '/api/public/dodo-webhook'
     | '/api/public/fx'
     | '/api/public/geo'
     | '/api/public/health'
@@ -2087,6 +2098,7 @@ export interface FileRouteTypes {
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
     | '/api/public/control-center'
+    | '/api/public/dodo-webhook'
     | '/api/public/fx'
     | '/api/public/geo'
     | '/api/public/health'
@@ -2263,6 +2275,7 @@ export interface RootRouteChildren {
   ApiPublicCeyoRoutinesRoute: typeof ApiPublicCeyoRoutinesRoute
   ApiPublicConfigStatusRoute: typeof ApiPublicConfigStatusRoute
   ApiPublicControlCenterRoute: typeof ApiPublicControlCenterRoute
+  ApiPublicDodoWebhookRoute: typeof ApiPublicDodoWebhookRoute
   ApiPublicFxRoute: typeof ApiPublicFxRoute
   ApiPublicGeoRoute: typeof ApiPublicGeoRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
@@ -3272,6 +3285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicControlCenterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/dodo-webhook': {
+      id: '/api/public/dodo-webhook'
+      path: '/api/public/dodo-webhook'
+      fullPath: '/api/public/dodo-webhook'
+      preLoaderRoute: typeof ApiPublicDodoWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fx': {
       id: '/api/public/fx'
       path: '/api/public/fx'
@@ -3680,6 +3700,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCeyoRoutinesRoute: ApiPublicCeyoRoutinesRoute,
   ApiPublicConfigStatusRoute: ApiPublicConfigStatusRoute,
   ApiPublicControlCenterRoute: ApiPublicControlCenterRoute,
+  ApiPublicDodoWebhookRoute: ApiPublicDodoWebhookRoute,
   ApiPublicFxRoute: ApiPublicFxRoute,
   ApiPublicGeoRoute: ApiPublicGeoRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,

@@ -70,3 +70,11 @@ html .cbox-screen .cbox .cbox-field input { width: 100%; min-width: 0; height: 4
 @media (max-width: 360px) { .cbox { padding: 18px 14px; } .cbox-price { font-size: 14px; } .cbox-plan b { font-size: 16px; } }
 @media (min-width: 640px) { .cbox-screen { align-items: center; } }
 @media (prefers-reduced-motion: reduce) { .cbox-spin { animation: none; } }
+.cbox-or{display:flex;align-items:center;gap:12px;margin:14px 0 4px;color:var(--cbox-muted);font-size:12px;font-weight:600;letter-spacing:.08em}
+.cbox-or::before,.cbox-or::after{content:"";flex:1;border-top:1px solid var(--cbox-line)}
+.cbox-terms{font-size:12px;line-height:1.6;color:var(--cbox-muted);margin:14px 0 0}
+.cbox-terms a{color:inherit;text-decoration:underline}
+.cbox-billing{display:grid;gap:12px;border-top:1px solid var(--cbox-line);padding-top:16px}
+.cbox-billing h3{font-size:15px;font-weight:600;margin:0}
+html .cbox-screen .cbox button.cbox-cta-light{height:56px;background:var(--cbox-surface) !important;color:var(--cbox-ink) !important;-webkit-text-fill-color:var(--cbox-ink) !important;border:1.5px solid var(--cbox-ink);font-size:16px}
+html .cbox-screen .cbox button.cbox-cta-light *{color:var(--cbox-ink) !important}

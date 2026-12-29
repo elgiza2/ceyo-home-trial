@@ -131,7 +131,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     expect(screen.getByRole("button", { name: /Vodafone Cash/ })).toBeEnabled();
     fireEvent.click(card);
     expect(
-      await screen.findByRole("button", { name: /Subscribe · EGP\s350/ }),
+      await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain("$20");
   });
@@ -165,7 +165,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     await waitFor(() => expect(card).toBeEnabled());
     fireEvent.click(card);
     expect(
-      await screen.findByRole("button", { name: /Subscribe · EGP\s54/ }),
+      await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
     expect(document.body.textContent).toContain("350");
   });
@@ -223,7 +223,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     await waitFor(() => expect(card).toBeEnabled());
     fireEvent.click(card);
     expect(
-      await screen.findByRole("button", { name: /Subscribe · \$20\.00/ }),
+      await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
     expect(screen.getByText(/Prices are in USD\. Kashier charges/)).toBeTruthy();
   });

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/legacyClient";
-import { discountPercentForPrices, egyptPriceOf, playGiftProductId, playProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
+import { discountPercentForPrices, egyptPriceOf, introLadderEgpForTier, playGiftProductId, playProductId, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { useBillingRegion } from "@/lib/payments/billingRegion";
 import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
 import { invalidateEffectivePlan } from "@/lib/effectivePlan";
@@ -66,6 +66,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const [method, setMethod] = useState<"card" | "wallet">("card");
   const [card, setCard] = useState({ number: "", name: "", exp: "", cvv: "" });
   const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
   const [frame, setFrame] = useState("");
   const [orderId, setOrderId] = useState("");
   const [check, setCheck] = useState<"" | "db" | "wallet" | "dodo">("");
@@ -315,7 +316,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // EGP 350/1,050/2,100, otherwise the regular USD catalogue price.
   const egyptRegular = tzEgypt ? egyptPriceOf(tier, "monthly") : null;
   const monthFourPrice = egyptRegular !== null ? money(egyptRegular, "EGP") : `$${priceOf(tier, "monthly") ?? usd}`;
-  const ladderEgp = quote?.ladderEgp?.length === 3 ? quote.ladderEgp : null;
+  const ladderEgp = quote?.ladderEgp?.length === 3 ? quote.ladderEgp : region === "EG" ? introLadderEgpForTier(tier) : null;
   const ladderNote = !gift && interval === "monthly" && quote && (region === "EG" ? quote.currency === "EGP" : quote.currency !== "EGP") ? (
     <p className="cbox-note" role="note" dir="auto">{region === "EG" && ladderEgp
       ? (ar ? `الشهر الأول ${money(ladderEgp[0], "EGP")}، والثاني ${money(ladderEgp[1], "EGP")}، والثالث ${money(ladderEgp[2], "EGP")}، ومن الشهر الرابع ${monthFourPrice}/شهر. الغِ في أي وقت.`
@@ -330,7 +331,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // international (Dodo/USD) checkout is paused — say it before card entry,
   // never let the USD catalogue price imply a USD charge.
   const egpChargeNote = kashier && quote && region !== "EG" ? <p className="cbox-note" role="note">Prices are in USD. Kashier charges your card in Egyptian pounds (EGP){quote.chargeAmount ? `: ${money(quote.chargeAmount, "EGP")}` : ""} — the EGP equivalent of {total}. Your bank converts it to your currency.</p> : null;
-  const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
+  const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "New payment method";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
   ) : state === "waiting" ? (
@@ -342,7 +343,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   ) : androidBilling ? (
     <><p className="cbox-note" role="note">Subscribe with Google Play. Google Play confirms your exact price and charge date before you subscribe, and renews automatically at {total} per {interval === "yearly" ? "year" : "month"} until cancelled.</p>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payPlay()}>{busy ? <Loader2 className="cbox-spin" /> : "Subscribe with Google Play"}</Button></>
   ) : !kashier ? (
-    <>{noDiscountNote}{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button></>
+    <>{noDiscountNote}{errorBox}<Button variant="ghost" className="cbox-cta cbox-cta-light" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : gift ? `Buy gift card · ${total}` : "Agree, Subscribe & Pay"}</Button></>
   ) : method === "card" ? (
     <form onSubmit={(e) => { e.preventDefault(); void payCard(); }} className="cbox-form">
       <Field label={ar ? "رقم البطاقة" : "Card number"}><input required inputMode="numeric" autoComplete="cc-number" dir="ltr" value={card.number.replace(/(.{4})/g, "$1 ").trim()} onChange={(e) => setCard({ ...card, number: digits(e.target.value, 19) })} placeholder="1234 5678 9012 3456" /></Field>
@@ -351,16 +352,20 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         <Field label={ar ? "تاريخ الانتهاء" : "Expiry"}><input required inputMode="numeric" autoComplete="cc-exp" value={card.exp.replace("/", " / ")} onChange={(e) => { const d = digits(e.target.value, 4); setCard({ ...card, exp: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }); }} placeholder="MM / YY" /></Field>
         <Field label="CVV"><input required type="password" inputMode="numeric" autoComplete="cc-csc" value={card.cvv} onChange={(e) => setCard({ ...card, cvv: digits(e.target.value, 4) })} placeholder="•••" /></Field>
       </div>
+      <div className="cbox-billing"><h3>{ar ? "بيانات الفوترة" : "Billing information"}</h3>
+        <Field label={ar ? "الدولة" : "Country"}><input readOnly aria-label="Billing country" value={quote?.country === "EG" || region === "EG" ? "Egypt" : (quote?.country || "Global")} /></Field>
+        <Field label={ar ? "العنوان (اختياري)" : "Address (optional)"}><input autoComplete="street-address" aria-label="Billing address (optional)" value={address} onChange={(e) => setAddress(e.target.value.slice(0, 160))} placeholder={ar ? "اختياري" : "Optional"} /></Field>
+      </div>
       {egpChargeNote}
       {noDiscountNote}
-      {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
-      <p className="cbox-security"><ShieldCheck /> Secure payment via {quote?.provider === "dodo" ? "Dodo Payments" : "Kashier"}</p>
+      {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta cbox-cta-light">{busy ? <Loader2 className="cbox-spin" /> : gift ? `Buy gift card · ${total}` : "Agree, Subscribe & Pay"}</Button>
+      <p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p><p className="cbox-security"><ShieldCheck /> Secure payment via {quote?.provider === "dodo" ? "Dodo Payments" : "Kashier"}</p>
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
       <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 13))} placeholder="01x xxxx xxxx" /></Field>
       {noDiscountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
-      <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `${gift ? "Buy gift card" : "Subscribe"} · ${total}`}</Button>
+      <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta cbox-cta-light">{busy ? <Loader2 className="cbox-spin" /> : gift ? `Buy gift card · ${total}` : "Agree, Subscribe & Pay"}</Button>
     </form>
   );
   if (typeof document === "undefined") return null;

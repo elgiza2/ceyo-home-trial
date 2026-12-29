@@ -17,3 +17,4 @@ export const AgentHubPage = lazy(() => import("@/pages/agent/AgentHubPage"));
 export const LibraryPage = lazy(() => import("@/pages/ceyo/LibraryPage"));
 export const FilePreviewPage = lazy(() => import("@/pages/ceyo/FilePreviewPage"));
 export const WhatsAppLinkPage = lazy(() => import("@/pages/ceyo/WhatsAppLinkPage"));
+export const InvitePage = lazy(() => import("@/pages/referral/InvitePage"));

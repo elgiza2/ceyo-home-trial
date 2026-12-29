@@ -58,6 +58,15 @@ export type HttpEgressInput = {
 export function httpEgressReason(input: HttpEgressInput): string | null {
   const method = String(input.method || "GET").toUpperCase();
   if (method !== "GET") return `${method} request to an external site.`;
+  // Plain GET to Ceyo's own domains is not external egress (owner Dec 30:
+  // opening ceyo.si itself demanded approval and then failed). Data-
+  // carrying shapes (query/headers/long path) still gate below.
+  try {
+    const own = new URL(input.url);
+    const host = own.hostname.toLowerCase();
+    const plain = !own.search && !Object.keys(input.headers ?? {}).some((h) => h.trim()) && own.pathname.length <= 120;
+    if (plain && (host === "ceyo.si" || host.endsWith(".ceyo.si"))) return null;
+  } catch { /* fall through to the taint rule */ }
   if (input.tainted) {
     return "This request goes to an external site after private data (vault, memory, documents, messages or a signed-in page) was read in this task, so it could carry that data out.";
   }

@@ -50,8 +50,11 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
       ) : !kashier && kashier !== null ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><Tile k="googlepay" /><span><b>Google Pay</b><small>Pay with your Google account</small></span>{method === "google_pay" && <Check className="cbox-check" />}</Button>
       ) : null}
+      <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
       <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("card")}><span className="cbox-tile"><CreditCard /></span><span><b>Card</b><small>Visa or Mastercard</small></span><span className="cbox-marks"><Tile k="mastercard" /><Tile k="visa" /></span></Button>
       {error && <p role="alert" className="cbox-error">{error}</p>}
+      <p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
+      <p className="cbox-security">Secure payment via {kashier ? "Kashier" : "Dodo Payments"}</p>
     </div>
   );
 

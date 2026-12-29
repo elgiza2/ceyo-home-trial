@@ -1,3 +1,14 @@
+# Ceyo — Owner five fixes (30 Dec 2026)
+
+## Current work
+Pricing page: plan tagline and the offer line above the card removed (owner order, nothing else changed). Checkout: Configure your plan, local methods first (Egypt Vodafone Cash first), OR, Card, New payment method, Billing information with country + optional address, terms, big white Agree, Subscribe & Pay, secure-payment line, no saved cards. Root cause of "Payments are not available right now" for Global: Dodo key lookup searched provider "dodo_payments_api_key" while the key is stored as provider "dodo" in Supabase provider_api_keys — mapping added (keys stay in Supabase/Vault only). Dodo webhook endpoint /api/public/dodo-webhook added (Standard Webhooks signature, secret from provider_api_keys "dodo_webhook_secret"/Vault, settlement re-verifies with Dodo); Kashier webhook already existed per-order. Referral: share link now opens the approved invite page /referral/:code (original live bots, inviter first name from ref-visit, Get your first month for $1, $1/$2/$6 then $20, attribution stored + carried into signup). Long-press menu: definitive cx-press-menu layer — one small rounded rectangle directly above the message, content-height only, reactions + icon row, tap outside closes. Bot: plain GET to ceyo.si/*.ceyo.si no longer demands external-site approval after a sensitive read (data-carrying shapes still gate).
+
+## Verification
+- tsc --noEmit clean. Vitest: egressPolicy + secrets 21/21; CheckoutSheet Egypt test passes alone (full-file runs hit slow-environment timeouts).
+- Pending: production publish to mrelgizas-5673/ceyo + live proof per item, Dodo/Kashier dashboard webhook registration, real payment by owner only.
+
+---
+
 # Ceyo — Full cleanup & launch readiness (29 Dec 2026)
 
 ## Current work

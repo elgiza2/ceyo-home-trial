@@ -105,3 +105,45 @@ export async function confirmDodo(userId: string, orderId: string) {
   }
   return { status: "pending" };
 }
+
+/** Dodo webhook (Standard Webhooks): HMAC-SHA256 over
+ * "{webhook-id}.{webhook-timestamp}.{raw body}" with the base64-decoded
+ * secret after the whsec_ prefix. Secret lives in Supabase
+ * provider_api_keys (provider "dodo_webhook_secret") / Vault, never env
+ * in the repo. Settlement re-asks Dodo via confirmDodo, so a forged or
+ * replayed event can never activate a plan by itself. */
+export async function verifyDodoWebhook(raw: string, headers: Headers, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): Promise<boolean> {
+  const id = headers.get("webhook-id") || headers.get("svix-id") || "";
+  const ts = headers.get("webhook-timestamp") || headers.get("svix-timestamp") || "";
+  const sigHeader = headers.get("webhook-signature") || headers.get("svix-signature") || "";
+  if (!id || !/^\d+$/.test(ts) || !sigHeader || !secret) return false;
+  if (Math.abs(nowSeconds - Number(ts)) > 300) return false;
+  const keyB64 = secret.startsWith("whsec_") ? secret.slice(6) : secret;
+  let keyBytes: Uint8Array;
+  try { keyBytes = Uint8Array.from(atob(keyB64), (c) => c.charCodeAt(0)); } catch { return false; }
+  const key = await crypto.subtle.importKey("raw", keyBytes as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${raw}`));
+  const expected = btoa(String.fromCharCode(...new Uint8Array(sig)));
+  return sigHeader.split(/\s+/).some((part) => {
+    const [version, value] = part.split(",");
+    if (version !== "v1" || !value || value.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < value.length; i++) diff |= value.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff === 0;
+  });
+}
+
+export async function handleDodoWebhook(raw: string, headers: Headers): Promise<{ ok: boolean; status: number }> {
+  const { poolSecret } = await import("@/lib/keys/secrets.server");
+  const secret = (await poolSecret("DODO_PAYMENTS_WEBHOOK_KEY")) || (await poolSecret("DODO_WEBHOOK_SECRET"));
+  if (!secret) return { ok: false, status: 503 };
+  if (!(await verifyDodoWebhook(raw, headers, secret))) return { ok: false, status: 401 };
+  let event: { type?: string; data?: { metadata?: { order_id?: string } } };
+  try { event = JSON.parse(raw); } catch { return { ok: false, status: 400 }; }
+  const orderId = event.data?.metadata?.order_id;
+  if (event.type === "payment.succeeded" && typeof orderId === "string" && orderId) {
+    const { data: order } = await db().from("payment_orders").select("user_id").eq("id", orderId).maybeSingle();
+    if (order?.user_id) await confirmDodo(order.user_id, orderId);
+  }
+  return { ok: true, status: 200 };
+}

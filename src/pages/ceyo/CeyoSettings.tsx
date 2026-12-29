@@ -40,7 +40,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, introLadderEgpForTier, introLadderForTier, priceOf } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf } from "@/lib/payments/plans";
 import { useBillingRegion } from "@/lib/payments/billingRegion";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
@@ -435,11 +435,6 @@ const PLANS = [
   { id: "ultra", name: "Ultra" },
 ] as const;
 
-const PLAN_TAGLINES: Record<(typeof PLANS)[number]["id"], { en: string; ar: string }> = {
-  plus: { en: "Your own team of bots, working in a cloud workspace.", ar: "فريق بوتات خاص بيك، بيشتغل في مساحة شغل سحابية." },
-  pro: { en: "Hand over whole projects and let your bots finish them.", ar: "سلّم مشاريع كاملة وسيب البوتات تخلّصها." },
-  ultra: { en: "Delegate everything to a team that keeps working.", ar: "سيب كل حاجة على فريق بيفضل شغال." },
-};
 /** Usage each plan gets compared with Plus, from the EFFECTIVE daily caps
  * (dailyTokenLimitForPlan floors paid plans at the free cap, so raw caps
  * would overstate Pro/Ultra multipliers on the paywall). */
@@ -520,11 +515,8 @@ function Plans({ nav }: { nav: Nav }) {
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
   // when available; otherwise the published ladder text is the fallback.
-  const ladderUsd = localPrices.ladderUsd?.length === 3 ? localPrices.ladderUsd : [...introLadderForTier(p.id)];
   const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
-  const introUsd = localPrices.introUsd ?? (introStep ? ladderUsd[introStep - 1] : null);
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
-  const tagline = PLAN_TAGLINES[p.id][ar ? "ar" : "en"];
   // The paywall's display face loads only when this page opens.
   useEffect(() => { loadPaywallFont(); }, []);
   return (
@@ -537,7 +529,6 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-row paywall-row-brand" aria-hidden>{"CEYO".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
           <span className="paywall-row paywall-row-tier" aria-hidden key={p.id}>{p.name.toUpperCase().split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
         </h1>
-        <p className="paywall-tagline">{tagline}</p>
         {web && <div role="group" aria-label={ar ? "منطقة الدفع" : "Billing region"} style={{ display: "flex", gap: 8, justifyContent: "center", margin: "8px 0" }}>
           <button type="button" aria-pressed={billingRegion === "GLOBAL"} className="paywall-link" style={{ opacity: billingRegion === "GLOBAL" ? 1 : 0.55, fontWeight: billingRegion === "GLOBAL" ? 700 : 400 }} onClick={() => setBillingRegion("GLOBAL")}>Global · USD</button>
           <button type="button" aria-pressed={billingRegion === "EG"} className="paywall-link" style={{ opacity: billingRegion === "EG" ? 1 : 0.55, fontWeight: billingRegion === "EG" ? 700 : 400 }} onClick={() => setBillingRegion("EG")}>Egypt · EGP</button>
@@ -546,11 +537,6 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-tabs-pill" aria-hidden />
           {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" tabIndex={i === tab ? 0 : -1} onClick={() => chooseTab(i)} onKeyDown={(e) => { const next = e.key === "ArrowRight" ? (i + (ar ? -1 : 1) + PLANS.length) % PLANS.length : e.key === "ArrowLeft" ? (i + (ar ? 1 : -1) + PLANS.length) % PLANS.length : e.key === "Home" ? 0 : e.key === "End" ? PLANS.length - 1 : null; if (next !== null) { e.preventDefault(); chooseTab(next); requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()); } }}>{x.name}</button>)}
         </div>
-        {!yearly && <p className="paywall-offer" dir="auto">{localPrices.currency === "EGP"
-          ? (ar ? `أول شهر ${introLadderEgpForTier(p.id)[0]} جنيه (${ladderUsd[0]} دولار)، الثاني ${introLadderEgpForTier(p.id)[1]}، الثالث ${introLadderEgpForTier(p.id)[2]}، وبعدين ${regularMonthly}/شهر. الغِ في أي وقت.`
-            : `First month EGP ${introLadderEgpForTier(p.id)[0]} ($${ladderUsd[0]}), then EGP ${introLadderEgpForTier(p.id)[1]}, then EGP ${introLadderEgpForTier(p.id)[2]}, then ${regularMonthly}/month. Cancel anytime.`)
-          : (ar ? `أول شهر ${ladderUsd[0]} دولار، الثاني ${ladderUsd[1]}، الثالث ${ladderUsd[2]}، وبعدين ${regularMonthly}/شهر. الغِ في أي وقت.`
-            : `First month $${ladderUsd[0]}, then $${ladderUsd[1]}, then $${ladderUsd[2]}, then ${regularMonthly}/month. Cancel anytime.`)}</p>}
         <section
           id="subscription-details" className="paywall-card" role="tabpanel" aria-label={p.name}
           onPointerDown={(e) => { if (e.pointerType !== "mouse" && !swipeX.current) swipeX.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: null, dx: 0 }; }}
@@ -1493,7 +1479,7 @@ function Referrals({ nav }: { nav: Nav }) {
       };
     },
   });
-  const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
+  const link = q.data ? `${window.location.origin}/referral/${q.data.code}` : "";
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); toast.success(ar ? "تم نسخ الرابط" : "Link copied"); }
     catch { toast.error(ar ? "تعذّر النسخ" : "Could not copy"); }

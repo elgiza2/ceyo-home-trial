@@ -28,6 +28,9 @@ describe("httpEgressReason: data-carrying GET is gated, plain GET is not", () =>
   it("non-GET is always gated; taint gates even a plain GET", () => {
     expect(httpEgressReason({ url: "https://api.example.com/x", method: "POST" })).toMatch(/POST/);
     expect(httpEgressReason({ url: "https://api.example.com/x", tainted: true })).toMatch(/private data/);
+    expect(httpEgressReason({ url: "https://ceyo.si/", tainted: true })).toBeNull();
+    expect(httpEgressReason({ url: "https://web.ceyo.si/settings/plans", tainted: true })).toBeNull();
+    expect(httpEgressReason({ url: "https://ceyo.si/?q=secret", tainted: true })).toMatch(/private data/);
   });
 });
 

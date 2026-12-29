@@ -1202,7 +1202,7 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => {
+          <div className="cx-sheet cx-press-menu" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => {
               // Anchored to the message like Instagram DM, inside the app:
               // same width for reactions + card, aligned to the message
               // side (user = right), fully above it when it fits, else

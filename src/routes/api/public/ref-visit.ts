@@ -14,10 +14,18 @@ export const Route = createFileRoute("/api/public/ref-visit")({
         if (!code) return Response.json({ ok: false }, { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as any;
-        const { data: m } = await db.from("referral_marketers").select("code").eq("code", code).maybeSingle();
+        const { data: m } = await db.from("referral_marketers").select("code,owner_id").eq("code", code).maybeSingle();
         if (!m) return Response.json({ ok: false }, { status: 404 });
         await db.from("referral_events").insert({ code, event: "visit" });
-        return Response.json({ ok: true });
+        // Invite page shows who invited them: first name only, never
+        // email/username/code. Marketer rows (no owner) stay generic.
+        let inviterName: string | null = null;
+        if (m.owner_id) {
+          const { data: profile } = await db.from("profiles").select("display_name").eq("id", m.owner_id).maybeSingle();
+          const first = typeof profile?.display_name === "string" ? profile.display_name.trim().split(/\s+/)[0] : "";
+          if (first) inviterName = first.slice(0, 40);
+        }
+        return Response.json({ ok: true, inviterName });
       },
     },
   },
