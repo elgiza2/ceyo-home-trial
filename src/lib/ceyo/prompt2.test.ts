@@ -34,6 +34,7 @@ describe("agentPrompt", () => {
   it("requires fresh live status text before actions", () => {
     expect(prompt).toContain("Live status: before each tool/action");
     expect(prompt).toContain("never reuse fixed/canned status sentences");
+    expect(prompt).toContain("maximum 3 words, never end it with an ellipsis");
   });
   it("includes the core working rules", () => {
     expect(prompt).toContain("Never write tool calls as text or JSON; call the tool.");
