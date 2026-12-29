@@ -45,12 +45,12 @@ function renderPage(over: Record<string, unknown> = {}) {
 }
 
 describe("BotProfilePage phase 6", () => {
-  it("header: close left, share right, name once, derived working status", () => {
+  it("header: close left, no share button, name once, derived working status", () => {
     const { container } = renderPage();
     const head = container.querySelector(".bp-head")!;
     expect(head.getAttribute("dir")).toBe("ltr");
     expect(within(head as HTMLElement).getByRole("button", { name: "Close" })).toBeTruthy();
-    expect(within(head as HTMLElement).getByRole("button", { name: "Share identity card" })).toBeTruthy();
+    expect(within(head as HTMLElement).queryByRole("button", { name: /Share/ })).toBeNull();
     expect(screen.getAllByRole("heading", { name: "Layla" })).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("Working");
     expect(screen.getByText("Today")).toBeTruthy();
@@ -114,15 +114,6 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getByRole("switch", { name: "Automatic memory" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("share card carries name + public description, never persona or memory", () => {
-    renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Share identity card" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Fitness coach")).toBeTruthy();
-    expect(dialog.textContent).not.toContain("SECRET PERSONA");
-    expect(dialog.textContent).not.toContain("بيحب الجري");
-    expect(dialog.textContent).not.toContain("bot-a");
-  });
 
   it("Arabic renders RTL with Arabic tab labels and status", () => {
     const { container } = renderPage({ langOverride: "ar" });

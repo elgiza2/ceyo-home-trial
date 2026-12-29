@@ -126,7 +126,9 @@ export async function loadBotProfileData(botId: string, primary: boolean): Promi
   );
   const browser = [
     ...(projection?.browserSession ?? []),
-    ...browserFromRows(note("browser", browserTasks, []), botId),
+    // agent_browser_tasks is optional/fail-soft: a missing table or
+    // RLS denial means "no browser tasks yet", never a Retry error.
+    ...browserFromRows(browserTasks ?? [], botId),
   ].filter((item, i, all) => !(item.id === "browser:session" && all.some((x) => x.status === "running" && x.id !== item.id)));
   const memoryRows = note("memory", memories, []);
   const botRows = note("bot", botRow, []);

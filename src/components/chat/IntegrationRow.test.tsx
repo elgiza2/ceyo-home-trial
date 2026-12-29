@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import IntegrationRow, { IntegrationLogo, integrationDomain, logoSources } from "./integrations/IntegrationRow";
+import IntegrationRow, { IntegrationLogo } from "./integrations/IntegrationRow";
 import type { Integration } from "@/lib/integrationsData";
 
 const item = (over: Partial<Integration> = {}): Integration => ({
@@ -20,29 +20,11 @@ describe("IntegrationLogo", () => {
     expect(span.style.width).toBe("24px");
     expect(span.style.height).toBe("24px");
   });
-  it("favicon error falls back to the letter tile (no chain)", () => {
+  it("unknown app gets the clean letter tile, no remote image", () => {
     const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app" });
-    render(<IntegrationLogo item={app} />);
-    fireEvent.error(screen.getByAltText("Some New App"));
-    expect(screen.queryByAltText("Some New App")).toBeNull();
-    expect(screen.getByText("S")).toBeInTheDocument();
-  });
-});
-
-describe("favicon fallback icons", () => {
-  it("facebook renders its local glyph", () => {
-    const fb = item({ id: "facebook", app: "facebook", name: "Facebook", domain: "facebook.com", pipedreamSlug: "facebook" });
-    const { container } = render(<IntegrationLogo item={fb} size={40} />);
-    expect(container.querySelector("[data-brand-icon]")).toBeTruthy();
+    const { container } = render(<IntegrationLogo item={app} />);
     expect(container.querySelector("img")).toBeNull();
-  });
-  it("favicon sources fill the tile (square app icon)", () => {
-    const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app" });
-    const { container } = render(<IntegrationLogo item={app} size={40} />);
-    const tile = container.firstChild as HTMLElement;
-    const img = screen.getByAltText("Some New App");
-    expect(tile.dataset.fullBleed).toBe("true");
-    expect(img.style.objectFit).toBe("cover");
+    expect(screen.getByText("S")).toBeInTheDocument();
   });
 });
 
@@ -84,29 +66,3 @@ describe("wrong-icon fixes (local glyphs, Dec 23 2026)", () => {
   });
 });
 
-describe("favicon from official website domain (owner Dec 12 03:38)", () => {
-  it("unknown app uses its catalogue website domain, not a name guess", () => {
-    const app = item({ id: "some_new_app", app: "some_new_app", name: "Some New App", domain: "somenewapp.example.com", pipedreamSlug: "some_new_app", logoUrl: undefined });
-    expect(integrationDomain(app)).toBe("somenewapp.example.com");
-    const sources = logoSources(app);
-    expect(sources).toContain("https://www.google.com/s2/favicons?domain=somenewapp.example.com&sz=128");
-    expect(sources).toHaveLength(1);
-  });
-  it("curated domain beats parent-company catalogue domain (jira)", () => {
-    const jira = item({ id: "jira", app: "jira", name: "Jira", domain: "atlassian.com", pipedreamSlug: "jira" });
-    expect(integrationDomain(jira)).toBe("jira.atlassian.com");
-  });
-  it("no domain anywhere -> no favicon sources, letter tile only", () => {
-    const app = item({ id: "mystery", app: "mystery", name: "Mystery", domain: undefined, pipedreamSlug: "mystery", logoUrl: undefined });
-    expect(integrationDomain(app)).toBeUndefined();
-    expect(logoSources(app).some((x) => x.includes("favicons") || x.includes("favicon.ico"))).toBe(false);
-  });
-  it("broken-logo apps resolve a real favicon domain (stripe/productboard/opentable)", () => {
-    for (const [slug, domain] of [["stripe", "stripe.com"], ["productboard", "productboard.com"], ["open_table", "opentable.com"]] as const) {
-      const app = item({ id: slug, app: slug, name: slug, domain: undefined, pipedreamSlug: slug, logoUrl: `https://logos.composio.dev/api/${slug}` });
-      expect(integrationDomain(app)).toBe(domain);
-      // stripe has a local glyph; the rest resolve one favicon from the domain
-      if (slug !== "stripe") expect(logoSources(app)).toContain(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
-    }
-  });
-});

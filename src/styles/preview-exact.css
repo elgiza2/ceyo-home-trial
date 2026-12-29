@@ -1091,3 +1091,61 @@ html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-composer { border-rad
   html:not(.light) .pp-group-action { width: 100% !important; background: #161618 !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; color: #fff !important; padding: 13px 14px !important; margin: 6px 0 !important; }
   html:not(.light) .pp-control-row i[data-on="true"] { background: #30d158 !important; }
 }
+
+/* Hamza Dec 29: user-message press menu felt foreign/outside the app.
+   One in-app unit: reactions pill and action card share the exact same
+   width and #262626 surface as the chat, aligned to the message side,
+   compact rows. Final layer. */
+@media (max-width: 860px) {
+  html:not(.light) .cx-sheet { width: auto !important; }
+  html:not(.light) .cx-sheet-scrim { background: rgba(0,0,0,.45) !important; backdrop-filter: blur(4px) !important; }
+  html:not(.light) .cx-sheet-reactions {
+    width: 100% !important; margin: 0 0 8px !important; padding: 5px 12px !important;
+    background: #262626 !important; border: 1px solid #363636 !important;
+    border-radius: 999px !important; box-sizing: border-box !important;
+  }
+  html:not(.light) .cx-sheet-reactions button { width: 28px !important; height: 36px !important; font-size: 21px !important; }
+  html:not(.light) .cx-sheet-reactions .cx-reaction-more { font-size: 22px !important; }
+  html:not(.light) .cx-sheet-group {
+    width: 100% !important; background: #262626 !important;
+    border: 1px solid #363636 !important; border-radius: 22px !important;
+    padding: 4px 0 !important; box-sizing: border-box !important;
+  }
+  html:not(.light) .cx-sheet-group button {
+    min-height: 48px !important; padding: 8px 16px !important;
+    font-size: 15.5px !important; font-weight: 500 !important;
+  }
+  html:not(.light) .cx-sheet-group button svg { width: 20px !important; height: 20px !important; }
+  html:not(.light) .cx-sheet-group button + button { border-top: 1px solid #363636 !important; }
+}
+
+/* Hamza Dec 29: swiping the chat aside showed black instead of the menu.
+   Two drawer models conflicted (sliding panel vs under-chat surface).
+   One model only: the menu is a full surface UNDER the chat, always
+   painted, and the chat card shifts over it with --drawer-p. */
+@media (max-width: 860px) {
+  html:not(.light) .agent-hub .hub-home {
+    position: fixed !important; inset: 0 !important;
+    width: 100% !important; max-width: none !important; height: 100dvh !important;
+    z-index: 1 !important; display: flex !important; flex-direction: column !important;
+    background: #000 !important; color: #fff !important;
+    visibility: visible !important; opacity: 1 !important;
+    transform: none !important; transition: none !important;
+    contain: none !important; box-shadow: none !important; border: 0 !important;
+  }
+  html:not(.light) .agent-hub .hub-home-header,
+  html:not(.light) .agent-hub .hub-home-scroll,
+  html:not(.light) .agent-hub .hub-drawer-bottom {
+    width: min(78vw, 330px) !important; box-sizing: border-box !important;
+    visibility: visible !important; opacity: 1 !important;
+  }
+  html:not(.light) .agent-hub .hub-content {
+    position: relative !important; z-index: 2 !important;
+    transform: translate3d(calc(var(--drawer-p, 0) * min(78vw, 330px)), 0, 0) scale(calc(1 - var(--drawer-p, 0) * .04)) !important;
+    border-radius: calc(var(--drawer-p, 0) * 28px) !important;
+  }
+  html:not(.light) .agent-hub.drawer-dragging .hub-content { transition: none !important; }
+  html:not(.light) .agent-hub.drawer-anim .hub-content {
+    transition: transform .38s cubic-bezier(.22,1,.36,1), border-radius .38s cubic-bezier(.22,1,.36,1) !important;
+  }
+}

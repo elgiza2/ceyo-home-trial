@@ -4,7 +4,7 @@
  *  broken + lag). Apps without a brand glyph use the letter tile. */
 import type { IconType } from "react-icons";
 import {
-  SiAftership, SiAircall, SiAirtable, SiAnthropic, SiArlo, SiAsana,
+  SiAftership, SiCaldotcom, SiFlydotio, SiKit, SiAircall, SiAirtable, SiAnthropic, SiArlo, SiAsana,
   SiAutodesk, SiBasecamp, SiBaserow, SiBetterstack, SiBigcommerce, SiBitbucket,
   SiBitly, SiBluesky, SiBox, SiBrevo, SiBrex, SiBuildkite,
   SiBuymeacoffee, SiCalendly, SiCampaignmonitor, SiChartmogul, SiCircle, SiCircleci,
@@ -96,6 +96,11 @@ export const BRAND_ICONS: Record<string, IconType> = {
   wix: SiWix, woocommerce: SiWoocommerce, wordpress: SiWordpress, xendit: SiXendit,
   youtube: SiYoutube, zapier: SiZapier, zendesk: SiZendesk, zerotier: SiZerotier,
   zoho: SiZoho, zoom: SiZoom,
+  // Catalogue aliases -> same Simple Icons glyph (one library only).
+  whatsappbusiness: SiWhatsapp, facebookpages: SiFacebook,
+  instagrambusiness: SiInstagram, youtubedataapi: SiYoutube,
+  shopifydeveloperapp: SiShopify, convertkit: SiKit,
+  calcom: SiCaldotcom, fly: SiFlydotio, x: SiX,
 };
 
 export function brandIconFor(app: string): IconType | undefined {

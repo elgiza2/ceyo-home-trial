@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "luc
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
-import { IntegrationLogo, prefetchIntegrationIcons } from "@/components/chat/integrations/IntegrationRow";
+import { IntegrationLogo } from "@/components/chat/integrations/IntegrationRow";
 import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { backToPrevious } from "@/hooks/useSmartBack";
@@ -234,15 +234,6 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     (!q || qWords.every((w) => (searchText.get(item.id) || "").includes(w))) && (tab === "available" || connectedAppsList.some((c) => c.id === item.id))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sortedCatalog, q, tab, connectedKey, searchText]);
-  useEffect(() => {
-    const popular = [
-      ...FEATURED_SLUGS.map((slug) => catalog.find((i) => integrationSlug(i.app) === slug)).filter((i): i is Integration => !!i),
-      ...catalog.filter((i) => isConnected(i)),
-      ...pool.slice(0, 18),
-    ];
-    prefetchIntegrationIcons([...new Map(popular.map((i) => [i.app, i])).values()]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, connectedKey]);
   const featured = useMemo(() => FEATURED_SLUGS
     .map((slug) => catalog.find((i) => integrationSlug(i.app) === slug))
     .filter((i): i is Integration => !!i), [catalog]);

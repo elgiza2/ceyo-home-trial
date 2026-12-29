@@ -1191,7 +1191,22 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => { const w = Math.min(360, window.innerWidth - 24); const top = sheetAnchor.top - 66; return { position: "fixed" as const, width: w, left: Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12)), top: top >= 12 ? top : Math.min(sheetAnchor.bottom + 10, window.innerHeight - 340) }; })() : undefined}>
+          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => {
+              // Anchored to the message like Instagram DM, inside the app:
+              // same width for reactions + card, aligned to the message
+              // side (user = right), fully above it when it fits, else
+              // below, always clamped inside the viewport.
+              const w = Math.min(264, window.innerWidth - 24);
+              const rows = sheet.role === "user" ? 6 : 4;
+              const h = 48 + 8 + rows * 48;
+              const left = sheet.role === "user"
+                ? Math.max(12, Math.min(sheetAnchor.right - w, window.innerWidth - w - 12))
+                : Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12));
+              const above = sheetAnchor.top - h - 8;
+              const top = above >= 12 ? above
+                : Math.max(12, Math.min(sheetAnchor.bottom + 8, window.innerHeight - h - 12));
+              return { position: "fixed" as const, width: w, left, top };
+            })() : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
               {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (
