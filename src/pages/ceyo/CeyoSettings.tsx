@@ -228,8 +228,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Vault" sub="Saved labels and contact info on this device" onClick={() => nav("/settings/vault")} />
       </Group>
       <Group>
-        <Row label={ar ? "اربح" : "Earn"} sub={ar ? "اكسب 50٪ من اشتراكات أصحابك" : "Earn 50% of friends' subscriptions"} onClick={() => nav("/settings/referrals")} />
-        <Row label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"} sub={ar ? "5 إحالات = شهر Plus مجانًا" : "5 referrals = a free Plus month"} onClick={() => nav("/settings/free-subscription")} />
+        <Row label={ar ? "اربح" : "Earn"} sub={ar ? "كل 5 أصحاب يشتركوا بـ1$ = 15 يوم مجانًا وبعدها رصيد 10$ لحد 250$" : "Every 5 friends paying $1 = 15 free days, then $10 credit up to $250"} onClick={() => nav("/settings/referrals")} />
       </Group>
       <Group><Row label="Connect apps" sub="Search plugins" onClick={() => nav("/settings/apps")} /></Group>
       <Group title="Agent">
@@ -1466,93 +1465,40 @@ function Feedback({ nav }: { nav: Nav }) {
   );
 }
 
-type ReferralSummary = { code: string; percent: number; signups: number; paid: number; earnings: { currency: string; total: number; share: number }[] };
+type ReferralProgress = {
+  code: string; signups: number; paid_referrals: number; per_reward: number;
+  earned_stages: number; claimed_stages: number; claimable_stages: number;
+  credit_claimed_usd: number; credit_cap_usd: number; live: boolean;
+};
 
+/** ONE referral system, one page (Hamza Dec 29): a referral counts only
+ *  when the invited person pays the $1 intro subscription. Every 5 paid
+ *  referrals = 15 free days (twice), then $10 real usage credit per 5,
+ *  capped at $250 per user. No 50% system, no separate free page. */
 function Referrals({ nav }: { nav: Nav }) {
   const ar = useUserLang().startsWith("ar");
   const q = useQuery({
-    queryKey: ["my-referral-summary", getAuthState().userId],
-    // No retry: a missing RPC (PGRST202) will not appear on a second
-    // attempt; the error state below is the graceful fallback.
+    queryKey: ["my-referral-progress", getAuthState().userId],
     retry: false,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("my_referral_summary");
-      if (error) throw error;
-      const d = data as ReferralSummary | null;
-      if (!d || typeof d.code !== "string" || !Array.isArray(d.earnings)) throw new Error("Malformed referral summary");
-      return d;
-    },
-  });
-  const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link); toast.success(ar ? "تم نسخ الرابط" : "Link copied"); }
-    catch { toast.error(ar ? "تعذّر النسخ" : "Could not copy"); }
-  };
-  const share = async () => {
-    const text = ar ? "جرّب Ceyo من الرابط ده" : "Try Ceyo with my link";
-    if (navigator.share) { try { await navigator.share({ title: "Ceyo", text, url: link }); } catch { /* dismissed */ } }
-    else void copy();
-  };
-  const pct = q.data?.percent ?? 50;
-  const numberFormat = new Intl.NumberFormat(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 });
-  useEffect(() => { loadPaywallFont(); }, []);
-  return (
-    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier="pro" dir={ar ? "rtl" : "ltr"}>
-      <div className="paywall-scroll">
-        <header className="paywall-top">
-          <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}><PhCaretLeft weight="bold" /></button>
-        </header>
-        <h1 className="paywall-mark" aria-label={ar ? `اكسب ${pct}٪ من الإحالة` : `Earn ${pct}% with referrals`} dir="ltr">
-          <span className="paywall-row paywall-row-brand" aria-hidden>{"EARN".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
-          <span className="paywall-row paywall-row-tier" aria-hidden>{`${pct}%`.split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
-        </h1>
-        <p className="paywall-tagline">{ar ? `شارك رابطك واكسب ${pct}٪ من اشتراكات أصحابك` : `Share your link and earn ${pct}% of your friends' subscriptions`}</p>
-        <section className="paywall-card" aria-label={ar ? "اربح" : "Earn"}>
-          {q.isPending ? <p className="pw-card-text" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
-            : q.isError ? <><p className="pw-card-text" role="alert">{ar ? "تعذّر تحميل الإحالة" : "Could not load referrals"}</p><button type="button" className="paywall-cta" onClick={() => void q.refetch()}><span>{ar ? "حاول تاني" : "Try again"}</span></button></>
-            : <>
-              <div>
-                <p className="pw-caption">{ar ? "أرباحك" : "Your earnings"}</p>
-                <div className="pw-earnings">{q.data.earnings.length ? q.data.earnings.map((earning) => <p className="paywall-price" key={earning.currency}><strong>{numberFormat.format(earning.share)}</strong><span>&nbsp;{earning.currency}</span></p>) : <p className="paywall-price"><strong>0</strong></p>}</div>
-              </div>
-              <div className="pw-stats"><div><strong>{numberFormat.format(q.data.signups)}</strong><span>{ar ? "تسجيلات" : "Sign-ups"}</span></div><div><strong>{numberFormat.format(q.data.paid)}</strong><span>{ar ? "اشتراكات مدفوعة" : "Paid subscriptions"}</span></div></div>
-              <div className="pw-link-row" aria-label={ar ? "رابط الإحالة" : "Referral link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
-              <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "مشاركة الرابط" : "Share link"}</span></button>
-            </>}
-        </section>
-        <footer className="paywall-foot">
-          {q.data && <button type="button" className="paywall-link" onClick={() => window.open("https://t.me/Ceyois", "_blank", "noopener")}>{ar ? "طلب صرف الأرباح" : "Request payout"}</button>}
-        </footer>
-      </div>
-    </div>
-  );
-}
-
-type FreeProgress = { code: string; signups: number; per_month: number; earned_months: number; claimed_months: number; claimable_months: number };
-
-function FreeSubscription({ nav }: { nav: Nav }) {
-  const ar = useUserLang().startsWith("ar");
-  const q = useQuery({
-    queryKey: ["free-referral-progress", getAuthState().userId],
-    retry: false,
-    queryFn: async (): Promise<FreeProgress> => {
-      const { data, error } = await supabase.rpc("my_free_referral_progress");
+    queryFn: async (): Promise<ReferralProgress> => {
+      const { data, error } = await supabase.rpc("my_referral_progress");
       if (!error) {
-        const d = data as FreeProgress | null;
-        // Validate shape: a null/malformed payload must land in the
-        // error state, not crash the success branch below.
-        if (!d || typeof d.code !== "string" || typeof d.signups !== "number" || typeof d.claimable_months !== "number") throw new Error("Malformed referral progress");
-        return { ...d, per_month: d.per_month > 0 ? d.per_month : 5, claimed_months: d.claimed_months ?? 0, earned_months: d.earned_months ?? 0 };
+        const d = data as Omit<ReferralProgress, "live"> | null;
+        if (!d || typeof d.code !== "string" || typeof d.paid_referrals !== "number") throw new Error("Malformed referral progress");
+        return { ...d, per_reward: d.per_reward > 0 ? d.per_reward : 5, live: true };
       }
-      // RPC ships in docs/sql/20261223-referral-free-plus.sql; until it is
-      // applied live PostgREST 404s (PGRST202) and the page died with
-      // "Could not load your progress". Fall back to the referral summary
-      // that already exists live: ladder + share link work, claiming
-      // stays unavailable (claimable 0) until the SQL lands.
+      // RPC ships in docs/sql/20261229-referral-unified.sql; until it is
+      // applied live, show the real paid count + share link from the
+      // existing summary and keep claiming honestly unavailable.
       const { data: summary, error: summaryError } = await supabase.rpc("my_referral_summary");
-      const s = summary as { code: string; signups: number } | null;
+      const s = summary as { code: string; signups: number; paid: number } | null;
       if (summaryError || !s || typeof s.code !== "string") throw error;
-      return { code: s.code, signups: s.signups ?? 0, per_month: 5, earned_months: Math.floor((s.signups ?? 0) / 5), claimed_months: 0, claimable_months: 0 };
+      return {
+        code: s.code, signups: s.signups ?? 0, paid_referrals: s.paid ?? 0,
+        per_reward: 5, earned_stages: Math.floor((s.paid ?? 0) / 5),
+        claimed_stages: 0, claimable_stages: 0,
+        credit_claimed_usd: 0, credit_cap_usd: 250, live: false,
+      };
     },
   });
   const link = q.data ? `${window.location.origin}/auth?mode=signup&ref=${q.data.code}` : "";
@@ -1566,53 +1512,73 @@ function FreeSubscription({ nav }: { nav: Nav }) {
     else void copy();
   };
   const [claiming, setClaiming] = useState(false);
-  // Synchronous twin: state alone lets a same-tick double tap claim twice.
   const claimGuardRef = useRef(false);
   const claim = async () => {
     if (claimGuardRef.current) return;
     claimGuardRef.current = true;
     setClaiming(true);
     try {
-      const { data, error } = await supabase.rpc("claim_free_referral_month");
+      const { data, error } = await supabase.rpc("claim_referral_reward");
       if (error) { toast.error(ar ? "تعذّر التفعيل، حاول تاني" : "Could not claim, try again"); return; }
-      if ((data as { ok?: boolean })?.ok) toast.success(ar ? "اتفعّل شهر Plus مجانًا" : "Free Plus month activated");
-      else toast.error(ar ? "الشهر المجاني مش جاهز لسه — كمّل الإحالات وحاول تاني" : "Your free month is not ready yet — finish the referrals and try again");
+      const d = data as { ok?: boolean; kind?: string; free_days?: number; credit_usd?: number; reason?: string } | null;
+      if (d?.ok && d.kind === "credit") toast.success(ar ? `اتضاف رصيد ${d.credit_usd}$ لحسابك` : `$${d.credit_usd} credit added to your account`);
+      else if (d?.ok) toast.success(ar ? `اتفعّل ${d.free_days} يوم مجانًا` : `${d.free_days} free days activated`);
+      else if (d?.reason === "cap_reached") toast.error(ar ? "وصلت للحد الأقصى 250$" : "You reached the $250 cap");
+      else toast.error(ar ? "المكافأة مش جاهزة لسه — الإحالة بتتحسب لما صاحبك يشترك بـ1$" : "Reward not ready yet — a referral counts when your friend pays the $1 subscription");
       void q.refetch();
     } catch { toast.error(ar ? "تعذّر التفعيل، حاول تاني" : "Could not claim, try again"); }
     finally { claimGuardRef.current = false; setClaiming(false); }
   };
-  const per = q.data?.per_month ?? 5;
-  const inStep = q.data ? q.data.signups % per : 0;
-  const remaining = per - inStep;
   useEffect(() => { loadPaywallFont(); }, []);
+  const per = q.data?.per_reward ?? 5;
+  const paid = q.data?.paid_referrals ?? 0;
+  const inStep = paid % per;
+  const remaining = per - inStep;
+  const claimed = q.data?.claimed_stages ?? 0;
+  const claimable = q.data?.claimable_stages ?? 0;
+  const nextStage = claimed + claimable + 1;
+  const rewardText = (stage: number) => stage <= 2
+    ? (ar ? "15 يوم مجانًا" : "15 free days")
+    : (ar ? "رصيد استخدام 10$" : "$10 usage credit");
   return (
     <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier="plus" dir={ar ? "rtl" : "ltr"}>
       <div className="paywall-scroll">
         <header className="paywall-top">
           <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}><PhCaretLeft weight="bold" /></button>
         </header>
-        <h1 className="paywall-mark" aria-label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"} dir="ltr">
-          <span className="paywall-row paywall-row-brand" aria-hidden>{"FREE".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
-          <span className="paywall-row paywall-row-tier" aria-hidden>{"PLUS".split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
+        <h1 className="paywall-mark" aria-label={ar ? "اربح" : "Earn"} dir="ltr">
+          <span className="paywall-row paywall-row-brand" aria-hidden>{"EARN".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
+          <span className="paywall-row paywall-row-tier" aria-hidden>{"$250".split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
         </h1>
-        <p className="paywall-tagline">{ar ? "كل 5 أصحاب يسجلوا من رابطك ويكملوا التسجيل = شهر Plus مجانًا" : "Every 5 friends who sign up with your link and finish onboarding = a free Plus month"}</p>
-        <section className="paywall-card" aria-label={ar ? "احصل على اشتراك مجاني" : "Get a free subscription"}>
+        <p className="paywall-tagline">{ar
+          ? "كل 5 أصحاب يشتركوا بـ1$ من رابطك = مكافأة: أول مرتين 15 يوم مجانًا، وبعدها رصيد استخدام 10$ كل مرة، لحد 250$"
+          : "Every 5 friends who pay the $1 subscription with your link = a reward: 15 free days twice, then $10 usage credit each time, up to $250"}</p>
+        <section className="paywall-card" aria-label={ar ? "اربح" : "Earn"}>
           {q.isPending ? <p className="pw-card-text" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
             : q.isError ? <><p className="pw-card-text" role="alert">{ar ? "تعذّر تحميل تقدمك" : "Could not load your progress"}</p><button type="button" className="paywall-cta" onClick={() => void q.refetch()}><span>{ar ? "حاول تاني" : "Try again"}</span></button></>
             : <>
-              <div className="pw-stats"><div><strong>{inStep}/{per}</strong><span>{ar ? "في السلم الحالي" : "In this ladder"}</span></div><div><strong>{q.data.claimed_months}</strong><span>{ar ? "شهور مجانية أخدتها" : "Free months claimed"}</span></div></div>
+              <div className="pw-stats">
+                <div><strong>{inStep}/{per}</strong><span>{ar ? "إحالات مدفوعة في المرحلة دي" : "Paid referrals this stage"}</span></div>
+                <div><strong>{paid}</strong><span>{ar ? "إحالات مدفوعة كلها" : "Total paid referrals"}</span></div>
+              </div>
               <div aria-hidden style={{ display: "flex", gap: 8, justifyContent: "center", margin: "14px 0" }}>
                 {Array.from({ length: per }, (_, i) => (
                   <span key={i} style={{ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center", fontWeight: 700, background: i < inStep ? "var(--brand-action, #ff5a1f)" : "transparent", color: i < inStep ? "#fff" : "inherit", border: "2px solid var(--brand-action, #ff5a1f)", transform: `translateY(${i * -4}px)` }}>{i + 1}</span>
                 ))}
               </div>
-              <p className="pw-card-text">{q.data.claimable_months > 0
-                ? (ar ? "مبروك! شهرك المجاني جاهز" : "Your free month is ready")
-                : (ar ? `فاضل ${remaining} ${remaining === 1 ? "صاحب" : "أصحاب"} على شهرك المجاني` : `${remaining} more ${remaining === 1 ? "friend" : "friends"} to your free month`)}</p>
+              <p className="pw-card-text">{claimable > 0
+                ? (ar ? `مبروك! مكافأتك جاهزة: ${rewardText(claimed + 1)}` : `Your reward is ready: ${rewardText(claimed + 1)}`)
+                : (ar ? `فاضل ${remaining} ${remaining === 1 ? "صاحب يشترك" : "أصحاب يشتركوا"} بـ1$ على مكافأتك الجاية: ${rewardText(nextStage)}` : `${remaining} more ${remaining === 1 ? "friend" : "friends"} paying $1 to your next reward: ${rewardText(nextStage)}`)}</p>
+              <div className="pw-stats">
+                <div><strong>{q.data.credit_claimed_usd}$</strong><span>{ar ? "رصيد أخدته" : "Credit earned"}</span></div>
+                <div><strong>{q.data.credit_cap_usd}$</strong><span>{ar ? "الحد الأقصى" : "Maximum"}</span></div>
+              </div>
               <div className="pw-link-row" aria-label={ar ? "رابط المشاركة" : "Share link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
-              {q.data.claimable_months > 0
-                ? <button type="button" className="paywall-cta" disabled={claiming} onClick={() => void claim()}><span>{ar ? "فعّل الشهر المجاني" : "Claim free month"}</span></button>
+              {claimable > 0
+                ? <button type="button" className="paywall-cta" disabled={claiming} onClick={() => void claim()}><span>{claiming ? (ar ? "بيتفعّل…" : "Claiming…") : (ar ? "فعّل المكافأة" : "Claim reward")}</span></button>
                 : <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "شارك الرابط" : "Share link"}</span></button>}
+              {!q.data.live && <p className="pw-card-text">{ar ? "تفعيل المكافآت بيجهز دلوقتي — تقدمك ورابطك شغالين، والمطالبة هتفتح أول ما يجهز." : "Reward claiming is being switched on — your progress and link work, claiming opens as soon as it is ready."}</p>}
+              <p className="pw-card-text">{ar ? "الإحالة بتتحسب بس لما صاحبك يدفع اشتراك 1$ فعلًا، مرة واحدة لكل شخص، ومينفعش تحيل نفسك." : "A referral counts only when your friend actually pays the $1 subscription, once per person. You cannot refer yourself."}</p>
             </>}
         </section>
       </div>
@@ -1635,7 +1601,7 @@ export default function CeyoSettings() {
     case "feedback": return <Feedback nav={nav} />;
     case "report-content": return <ReportContentInfo nav={nav} />;
     case "referrals": return <Referrals nav={nav} />;
-    case "free-subscription": return <FreeSubscription nav={nav} />;
+    case "free-subscription": return <Referrals nav={nav} />;
     case "vault": return <Vault_ nav={nav} />;
 
     case "devices": return <Devices nav={nav} />;
