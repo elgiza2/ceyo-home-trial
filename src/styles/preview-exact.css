@@ -705,3 +705,58 @@
   }
   html:not(.light) .chat-unsupported strong { font-size: 15px; font-weight: 500; color: #a8a8a8; }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: + menu and message-press menu, reference shape exactly. */
+  html:not(.light) .cx-composer .cx-plus-wrap { position: relative !important; }
+  html:not(.light) .cx-plus-pop {
+    position: absolute !important; left: 0 !important; right: auto !important;
+    bottom: calc(100% + 14px) !important; z-index: 400 !important;
+    width: 236px !important; min-width: 236px !important; padding: 8px !important;
+    border-radius: 26px !important; background: #262626 !important;
+    border: 1px solid #363636 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    animation: none !important;
+  }
+  html:not(.light) .cx-plus-pop .cx-pop-row {
+    display: flex; align-items: center; gap: 16px; width: 100% !important;
+    min-height: 54px; padding: 8px 14px !important; border-radius: 18px !important;
+    background: transparent !important; color: #fff !important; font-size: 17px !important;
+  }
+  html:not(.light) .cx-plus-pop .cx-pop-row i {
+    width: auto !important; height: auto !important; border-radius: 0 !important;
+    background: transparent !important; color: #fff !important; display: inline-flex;
+  }
+  html:not(.light) .cx-plus-pop .cx-pop-row:active { background: rgba(255,255,255,.08) !important; }
+  html:not(.light) .cx-plus-pop .cx-pop-recent { display: none !important; }
+  html:not(.light) .hub-plus-menu {
+    width: 208px; min-width: 208px; padding: 8px; border-radius: 24px;
+    background: #262626 !important; border: 1px solid #363636 !important;
+    box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  html:not(.light) .hub-plus-menu button { padding: 13px 14px; border-radius: 16px; font-size: 16px; color: #fff; }
+
+  html:not(.light) .cx-bubble {
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+    touch-action: pan-y;
+  }
+  html:not(.light) .cx-sheet-scrim { z-index: 390 !important; }
+  html:not(.light) .cx-sheet {
+    z-index: 400 !important; animation: none !important;
+    left: 12px !important; right: auto !important;
+    width: min(330px, calc(100vw - 24px)) !important;
+    background: transparent !important; border: 0 !important; padding: 0 !important;
+    overflow: visible !important;
+  }
+  html:not(.light) .cx-sheet-group {
+    background: #262626 !important; border: 1px solid #363636 !important;
+    border-radius: 26px !important; padding: 8px !important; margin-bottom: 8px;
+  }
+  html:not(.light) .cx-sheet-group button { min-height: 54px; font-size: 17px; padding: 10px 14px; }
+  html:not(.light) .cx-sheet-extra { display: none !important; }
+  html:not(.light) .cx-sheet-reactions {
+    order: 2; margin-top: 0; padding: 8px 10px !important;
+    background: #262626 !important; border: 1px solid #363636 !important; border-radius: 999px !important;
+  }
+  html:not(.light) .cx-sheet-reactions button { width: 44px; height: 44px; font-size: 24px; }
+}
