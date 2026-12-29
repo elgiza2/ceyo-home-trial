@@ -1,5 +1,4 @@
 import { getCachedUser } from "@/lib/cachedUser";
-import { SquaresFour as PhSquaresFour, Crown as PhCrown, Gift as PhGift, Ticket as PhTicket, Books as PhBooks } from "@phosphor-icons/react";
 import { useMyProfile } from "@/lib/profile/myProfile";
 import { askConfirm, askText } from "@/components/common/CeyoConfirm";
 import { toast } from "sonner";
@@ -22,7 +21,6 @@ import {
   Loader2,
   Plus,
   Search,
-  MoreHorizontal,
   Monitor,
   Plug,
   Library,
@@ -481,7 +479,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const listContent = (
     <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label={ar ? "البوتات والجروبات" : "Bots and groups"} aria-hidden={!drawerOpen}>
       <header className="hub-home-header">
-        <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
+        <h2 className="hub-drawer-title">{ar ? "البوتات" : "Bots"}</h2>
         <div className="hub-plus-wrap" ref={plusRef}>
           <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label={ar ? "إنشاء" : "Create"} onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={22} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New Bot"}</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>{ar ? "جروب جديد" : "New Group"}</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>{ar ? "رسالة لشخص" : "New Message"}</button></div>}
@@ -491,21 +489,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <button type="button" className="ceyo-desktop-only ceyo-desktop-search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>{ar ? "بحث" : "Search"}</span></button>
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
-        {primary ? (
-          <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>
-            <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star" title={ar ? "البوت الأساسي" : "Main bot"} aria-label={ar ? "البوت الأساسي" : "Main bot"}><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
-            <span className="hub-primary-copy"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong>{latestFor(primary.id)?.title && latestFor(primary.id)?.title !== primary.name && <span className="hub-primary-preview">{latestFor(primary.id)?.title}</span>}</span>
-            <time className="hub-primary-time" dir="auto">{relativeTime(latestFor(primary.id)?.updatedAt || latestFor(primary.id)?.createdAt, lang)}</time>
-          </button>
-        ) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
-        {primary && ws.ready && !demo && directoryAgents.length <= 1 && (
-          <div className="hub-primary-actions">
-            <button type="button" className="hub-primary-action hub-primary-action-main" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</button>
-            <button type="button" className="hub-primary-action" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New bot"}</button>
-          </div>
-        )}
-
-        
+        {primary ? renderBotRow(primary) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
         {!demo && (peopleReady || params.get("people")) && <Suspense fallback={null}><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></Suspense>}
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
@@ -564,31 +548,14 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         </button>
       </nav>
       <div className="hub-drawer-bottom">
-        <button type="button" className="hub-integrations-pill" aria-label={ar ? "التكاملات" : "Integrations"} onClick={() => nav("/settings/apps")}><span className="hub-integrations-cluster"><Plus size={16} /><span>N</span><span>31</span><span>△</span></span></button>
-        <button type="button" className="hub-workspace-btn" onClick={() => nav("/settings")}><span>{(myProfile?.displayName || "Ceyo")} Work</span><span className="hub-workspace-avatar">{(myProfile?.displayName || "C W").split(" ").map((w) => w[0]).slice(0,2).join("").toUpperCase()}</span></button>
-      </div>
-      <div className="hub-home-bottom">
-        <div className="hub-apps-wrap">
-          <div className="hub-subscription-tools">
-            <Button variant="ghost" size="icon" className="hub-subscription-star" aria-label={ar ? "الاشتراكات" : "Subscriptions"} title={ar ? "الاشتراكات" : "Subscriptions"} onClick={() => { setAppsOpen(false); nav("/settings/plans"); }}><SubscriptionStar/></Button>
-            <HubIconButton label={ar ? "المزيد" : "More"} className="hub-apps-btn" active={appsOpen} onClick={() => { setPlusOpen(false); setAppsOpen((open) => !open); }}><MoreHorizontal size={22} strokeWidth={1.8} /></HubIconButton>
-          </div>
-          {appsOpen && <div className="hub-backdrop" onPointerDown={() => setAppsOpen(false)} />}
-          {appsOpen && (
-            <div className="hub-menu hub-apps-menu" role="menu">
-              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/library"); }}><span className="hub-menu-glyph" data-tone="amber"><PhBooks size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "المكتبة" : "Library"}</span></button>
-              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/apps"); }}><span className="hub-menu-glyph" data-tone="blue"><PhSquaresFour size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "التكاملات" : "Integrations"}</span></button>
-              {!demo && (
-                <>
-                  <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/plans"); }}><span className="hub-menu-glyph" data-tone="lime"><PhCrown size={17} weight="fill" /></span><span className="hub-menu-label">Ceyo Pro</span></button>
-                  <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/referrals"); }}><span className="hub-menu-glyph" data-tone="pink"><PhGift size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "اكسب Pro" : "Win Pro"}</span></button>
-                  <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/gift-cards"); }}><span className="hub-menu-glyph" data-tone="violet"><PhTicket size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "بطاقات الهدايا" : "Gift cards"}</span></button>
-                </>
-              )}
-            </div>
-          )}
+        <button type="button" className="hub-drawer-user" onClick={() => nav("/settings")} aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
+          <span className="hub-drawer-user-avatar">{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</span>
+          <strong>{myProfile?.displayName || "Ceyo"}</strong>
+        </button>
+        <div className="hub-drawer-bottom-actions">
+          <button type="button" className="hub-integrations-pill" aria-label={ar ? "التكاملات" : "Integrations"} title={ar ? "التكاملات" : "Integrations"} onClick={() => nav("/settings/apps")}><span className="hub-integrations-cluster" aria-hidden="true"><i data-app="gmail">M</i><i data-app="calendar">31</i><i data-app="drive">△</i><i data-app="notion">N</i></span></button>
+          <button type="button" className="hub-drawer-star" aria-label={ar ? "الاشتراك" : "Subscription"} title={ar ? "الاشتراك" : "Subscription"} onClick={() => nav("/settings/plans")}><SubscriptionStar /></button>
         </div>
-        <button type="button" className="hub-search-trigger" onClick={() => setSearchOpen(true)}><Search size={18} /><span>{ar ? "بحث" : "Search"}</span></button>
       </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
       {rowMenu && (() => {
@@ -641,7 +608,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       {listContent}
       {drawerOpen && <button type="button" className="hub-drawer-scrim" aria-label={ar ? "إغلاق القائمة" : "Close menu"} aria-controls="hub-drawer" aria-expanded="true" onClick={() => setDrawerOpen(false)} />}
-      <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label={ar ? "جارٍ التحميل" : "Loading"}><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <section className="ceyo-desktop-welcome"><div aria-hidden="true">{primary && <BotAvatar agent={primary} size={104} state="idle" />}</div><h1>{primary ? (ar ? `اتكلم مع ${primary.name}` : `Chat with ${primary.name}`) : "Ceyo"}</h1><p className="ceyo-desktop-welcome-sub">{ar ? "اختار بوت أو مجموعة من القائمة، أو ابدأ مع البوت الأساسي." : "Pick a bot or group from the list, or start with your main bot."}</p>{primary && <Button variant="neutral" className="ceyo-desktop-start" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</Button>}{" "}<Button variant="ghost" onClick={() => go({ new: "bot" })}><Plus size={18} />{ar ? "بوت جديد" : "New bot"}</Button></section>}</Suspense></main>
+      <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label={ar ? "جارٍ التحميل" : "Loading"}><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <div className="hub-primary-skeleton" role="status" aria-label={ar ? "جارٍ فتح البوت الأساسي" : "Opening your main bot"}><Loader2 size={24} className="animate-spin" aria-hidden /></div>}</Suspense></main>
       {(activeAgent || primary) && <aside className="ceyo-desktop-inspector" aria-label={ar ? "البوت والروتين" : "Bot and routines"}>
         <div className="ceyo-inspector-head"><BotAvatar agent={(activeAgent || primary)!} size={42} /><span><strong>{(activeGroup?.name || (activeAgent || primary)!.name)}</strong><small>{ar ? "كمبيوتر البوت والروتين" : "Bot computer and routines"}</small></span></div>
         <div className="ceyo-inspector-screen"><Monitor size={30} /><p>{ar ? "لما البوت يستخدم الكمبيوتر أو المتصفح، خطواته وشاشته بيظهروا في كروت جوه الشات — مش في اللوحة دي." : "When your bot uses its computer or browser, its steps and screen appear as cards inside the chat — not in this panel."}</p></div>
