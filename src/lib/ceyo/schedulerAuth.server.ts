@@ -16,6 +16,7 @@ const GITHUB_WORKFLOW_REF_PREFIXES = [
   "elgiza2/cosmic-momentum-compass/.github/workflows/agent-routines.yml@",
   "elgiza2/cosmic-momentum-compass/.github/workflows/perf-guardian.yml@",
   "elgiza2/cosmic-momentum-compass/.github/workflows/security-guardian.yml@",
+  "elgiza2/cosmic-momentum-compass/.github/workflows/control-center.yml@",
 ];
 
 type Jwk = JsonWebKey & { kid?: string };

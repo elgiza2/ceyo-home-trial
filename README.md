@@ -6,6 +6,15 @@ Owner approved building Ceyo Security Guardian and publishing despite the projec
 ## Verification
 - Vitest security guardian 5/5 + perf guardian 4/4 pass. Production build succeeds.
 - Pending: merge, ceyo-review deploy + live check, migration applied on production Supabase for history persistence, owner verdict.
+---
+
+# Ceyo — Reliability Guardian + Control Center (29 Dec 2026)
+
+## Current work
+Reliability Guardian: daily 05:00 Africa/Cairo audit (synthetic surface/health/auth-guard checks, DB/queue/agent table probes, stuck-job detection, incidents, bounded-retry recovery, owner dashboard at /reliability-guardian). Control Center: unified registry + Cairo windows (Performance 03:00, Security 04:00, Reliability 05:00, Observability 05:30, Quality 06:00, Backup 06:30, FinOps 07:00, Privacy 07:30, Product 08:00, consolidated 09:00) via one GitHub Actions OIDC workflow, centralized deduped alerts, change-management records, owner dashboard at /control-center. Unknown/unavailable is never shown as healthy; backup/restore and provider billing are honestly unverified from inside the app. Migration 20261229200000 (reliability/control runs+state+changes, RLS service-only) is in code, not applied to production — history persists only after owner-approved application. Scheduled runs start once this reaches the production deployment the workflow targets (web.ceyo.si).
+
+## Verification
+- Guardian logic tests 13/13 (registry windows/DST, status derivation, alert dedupe, reliability scoring/incidents, control aggregation), build succeeded. Pending: merge, ceyo-review deploy + owner verdict, migration application approval, first scheduled cycle on production.
 
 ---
 
