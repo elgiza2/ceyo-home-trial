@@ -2,6 +2,7 @@ import { grepCodeScript, codeOutlineScript, gitScript, gitActions, zipProjectScr
 import { liveStreamReady, safeVisibleLength } from "./liveStream";
 import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
 import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
+import { imagesAreInlineData, messagesHaveImages, messagesLookArabic, sarvamModelsFor, sarvamReasoningEffort } from "@/lib/models/sarvamRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerAttemptTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
@@ -416,7 +417,7 @@ function withoutProviderExtras(body: string, providerName?: string): string {
     // (kilo/llm7/pollinations) and every other compat provider 400/422 on
     // reasoning_effort, which used to kill the whole rotation and surface
     // as "حصل عطل مؤقت" even though healthy fallbacks sat behind them.
-    const keepReasoning = reasoning_effort && (providerName === "gemini" || providerName === "groq" || providerName === "openrouter");
+    const keepReasoning = reasoning_effort && (providerName === "gemini" || providerName === "groq" || providerName === "openrouter" || providerName === "sarvam");
     // Meta Model API gets the same sanitized tool schemas as Gemini: routed models
     // reject the same JSON-schema keywords, and the placeholder property
     // keeps no-argument tools valid everywhere. Tools + tool_choice pass.
@@ -426,10 +427,37 @@ function withoutProviderExtras(body: string, providerName?: string): string {
     // Compat lanes cap output far below the agent's 8192 (Cloudflare
     // Workers AI rejects >4096 outright, keyless lanes far less) and a
     // 400 there used to burn the whole rotation. Meta/Gemini keep 8192.
-    const cappedMaxTokens = providerName === "meta" || providerName === "gemini"
+    const cappedMaxTokens = providerName === "meta" || providerName === "gemini" || providerName === "sarvam"
       ? max_tokens
       : Math.min(typeof max_tokens === "number" ? max_tokens : 4096, 4096);
     return JSON.stringify({ model, messages, tools: sentTools, stream, temperature, max_tokens: cappedMaxTokens, tool_choice, ...(keepReasoning ? { reasoning_effort } : {}) });
+  } catch { return body; }
+}
+
+function providerNameSafe(key: CerebrasKey): string {
+  return key.name ?? key.provider ?? "cerebras";
+}
+
+/** Sarvam chain for this request, or empty to skip Sarvam (unsupported images). */
+function sarvamChainForBody(parsed: Record<string, unknown> | null, fallback: string[]): string[] {
+  const messages = parsed?.messages;
+  if (messagesHaveImages(messages) && !imagesAreInlineData(messages)) return [];
+  const chain = sarvamModelsFor({
+    role: messagesHaveImages(messages) ? "vision" : "fast",
+    hasImages: messagesHaveImages(messages),
+    arabic: messagesLookArabic(messages),
+  });
+  return chain.length ? chain : fallback;
+}
+
+function withSarvamReasoning(body: string, model: string): string {
+  try {
+    const parsed = JSON.parse(body) as Record<string, unknown>;
+    const effort = sarvamReasoningEffort(model, typeof parsed.reasoning_effort === "string" ? parsed.reasoning_effort : undefined);
+    if (effort) parsed.reasoning_effort = effort;
+    else delete parsed.reasoning_effort;
+    parsed.model = model;
+    return JSON.stringify(parsed);
   } catch { return body; }
 }
 
@@ -528,7 +556,9 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     const hit = bodyVariants.get(cacheKey);
     if (hit !== undefined) return hit;
     const variant = coarena
-      ? withModel(compat ? withoutProviderExtras(body, providerName) : body, model)
+      ? (providerName === "sarvam"
+        ? withSarvamReasoning(withoutProviderExtras(body, "sarvam"), model)
+        : withModel(compat ? withoutProviderExtras(body, providerName) : body, model))
       : withModel(body, model);
     bodyVariants.set(cacheKey, variant);
     return variant;
@@ -570,7 +600,16 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // CoArena and the free OpenAI-compatible providers share one path: own URL, own model chain, move on when busy.
     const compat = typeof key !== "string" && key.provider === "compat";
     const coarena = typeof key !== "string" && (key.provider === "coarena" || compat);
-    const models = compat && key.models?.length ? key.models : coarenaChain;
+    const models = compat && key.models?.length
+      ? (providerNameSafe(key) === "sarvam" ? sarvamChainForBody(parsedBody, key.models) : key.models)
+      : coarenaChain;
+    if (compat && providerNameSafe(key) === "sarvam" && models.length === 0) {
+      if (keyCursor + 1 < keys.length) { keyCursor++; modelCursor = 0; cerebrasModelCursor = 0; continue; }
+      const untried = firstUntried();
+      if (untried >= 0) { keyCursor = untried; continue; }
+      throw allDown("Sarvam cannot take this request (remote image URLs); no fallback provider left");
+    }
+    if (modelCursor >= models.length) modelCursor = 0;
     const url = compat && key.url ? key.url : coarena ? COARENA_URL : CEREBRAS_URL;
     noteTried(compat ? ((key as CerebrasKey).name ?? "compat") : coarena ? "coarena" : "cerebras");
     let res: Response;
@@ -582,7 +621,11 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     const attemptMs = providerAttemptTimeoutMs(providerName, streaming, remainingMs, untriedCount);
     const fetchCtl = fetchSignal(signal, attemptMs);
     try {
-      res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: variantBody(providerName, compat, coarena, coarena ? models[modelCursor] : cerebrasChain[cerebrasModelCursor]) });
+      res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: {
+        Authorization: `Bearer ${credential}`,
+        "Content-Type": "application/json",
+        ...(providerName === "sarvam" ? { "api-subscription-key": credential } : {}),
+      }, body: variantBody(providerName, compat, coarena, coarena ? models[modelCursor] : cerebrasChain[cerebrasModelCursor]) });
     } catch (error) {
       fetchCtl.done();
       // Connection drops ("fetch failed") must not end the reply: open the
@@ -624,16 +667,24 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // 400/422 (unknown/retired model id) must advance the model chain, while
     // a request-shaped 400 must not rotate keys or models.
     let detail = "";
-    if (coarena || res.status === 400 || res.status === 402 || res.status === 404 || res.status === 422) {
+    if (coarena || res.status === 400 || res.status === 402 || res.status === 404 || res.status === 422 || (providerName === "sarvam" && res.status === 429)) {
       detail = (await readProviderErrorBody(res)).slice(0, 500);
     }
     const modelError = isModelError(res.status, detail);
+    // Sarvam 402 / insufficient-credit is account-wide (0 credits today).
+    // Trying the other Sarvam models would stall every reply; cool the key
+    // and fall through to Meta/Cerebras/free providers immediately.
+    const sarvamQuotaDead = providerName === "sarvam" && (
+      res.status === 402
+      || /insufficient[_ ]?(quota|credits?)|quota[_ ]exceeded|credits? exhausted|no credits?/i.test(detail)
+    );
     // A busy specialist model: try the next model in its chain on the same key
     // before leaving the provider — quotas are per-model on Groq/Gemini, so a
     // 429/402 on one model often still answers on the next. A rejected key
     // (401/403) fails every model, and a 5xx is provider-wide: both rotate
     // straight to the next provider instead of burning another attempt here.
     const advanceModel = coarena && modelCursor + 1 < models.length
+      && !sarvamQuotaDead
       && ((failure !== "invalid_key" && failure !== "temporary"
         && (failure !== "request_error" || res.status === 404 || modelError))
         // A model-shaped 403/5xx (e.g. Ember-only outage) still tries
@@ -643,9 +694,12 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // try the other Cerebras model on this key before abandoning it.
     const advanceCerebrasModel = !coarena && cerebrasModelCursor + 1 < cerebrasChain.length
       && (res.status === 404 || res.status === 402 || modelError);
-    if (typeof key !== "string" && failure !== "request_error" && (!advanceModel || failure === "exhausted")) void markCerebrasFailure(key, res.status, failure, after).catch(() => {});
+    const failStatus = sarvamQuotaDead ? 402 : res.status;
+    const failKind = sarvamQuotaDead ? "exhausted" : failure;
+    if (typeof key !== "string" && failKind !== "request_error" && (!advanceModel || failKind === "exhausted")) void markCerebrasFailure(key, failStatus, failKind, after).catch(() => {});
     // CoArena is a separate primary provider: on any non-request failure fall through to the next key (Cerebras) instead of waiting.
-    if (coarena) console.warn(`[${compat ? (key as CerebrasKey).name : "coarena"}] ${models[modelCursor]} ${res.status}, falling back: ${detail.slice(0, 200)}`);
+    const safeDetail = (typeof key !== "string" && key.api_key ? detail.split(key.api_key).join("[redacted]") : detail).slice(0, 200);
+    if (coarena) console.warn(`[${compat ? (key as CerebrasKey).name : "coarena"}] ${models[modelCursor]} ${res.status}, falling back: ${safeDetail}`);
     if (advanceModel) {
       await res.body?.cancel().catch(() => {});
       modelCursor++;
@@ -1774,7 +1828,11 @@ async function runLoopCore(
         ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined)
         : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
       if (!res.ok || !res.body) {
-        const detail = (await readProviderErrorBody(res)).slice(0, 300);
+        let detail = (await readProviderErrorBody(res)).slice(0, 300);
+        for (const poolKey of usableKeys) {
+          const secret = typeof poolKey === "string" ? poolKey : poolKey.api_key;
+          if (secret) detail = detail.split(secret).join("[redacted]");
+        }
         console.error(`[agentLoop] provider ${res.status} step ${step} toolsUsed ${toolsUsed}: ${detail}`);
         if (thisStepVerifies && verifyDraft && !signal.aborted) return verifyDraftFallback();
         // A rejected request mid-task (context too large after browser DOM

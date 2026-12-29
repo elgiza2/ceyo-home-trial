@@ -63,7 +63,13 @@ export function WelcomeGate() {
     });
     if (hasCachedSession()) {
       // Possibly signed in: wait for the real answer, but only so long.
-      timer = setTimeout(() => decide(false), WELCOME_AUTH_WAIT_MS);
+      // A hung read must not send a still-signed-in visitor to signup.
+      timer = setTimeout(() => {
+        const latest = getAuthState();
+        if (latest.resolved) { decide(!!latest.userId); return; }
+        const to = welcomeRedirect({ signedIn: true, seen: true, search });
+        if (to) window.location.replace(to);
+      }, WELCOME_AUTH_WAIT_MS);
     } else {
       // No cached session: guest entry must not wait on a slow session read.
       decide(false);

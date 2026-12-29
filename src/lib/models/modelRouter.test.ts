@@ -31,10 +31,10 @@ describe("model router", () => {
 import { PRIMARY_PROVIDER, PROVIDER_TIER_ORDER, providerTier } from "./modelRouter";
 
 describe("provider tiers", () => {
-  it("CoArena is primary, all others fallback", () => {
-    expect(PRIMARY_PROVIDER).toBe("coarena");
-    expect(PROVIDER_TIER_ORDER.slice(0, 5)).toEqual(["coarena", "meta", "groq", "gemini", "cerebras"]);
-    expect(providerTier("coarena")).toBeLessThan(providerTier("meta"));
+  it("Sarvam is primary when configured, all others fallback", () => {
+    expect(PRIMARY_PROVIDER).toBe("sarvam");
+    expect(PROVIDER_TIER_ORDER.slice(0, 6)).toEqual(["sarvam", "meta", "groq", "gemini", "cerebras", "coarena"]);
+    expect(providerTier("sarvam")).toBeLessThan(providerTier("meta"));
     expect(providerTier("deepseek")).toBeGreaterThan(providerTier("github"));
   });
   it("unknown generic compat providers tier after every known provider", () => {

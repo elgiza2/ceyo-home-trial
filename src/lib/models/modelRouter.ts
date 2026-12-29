@@ -61,6 +61,7 @@ export function modelsFor(role: ModelRole): string[] {
  * known provider without any code change here.
  */
 export const PROVIDER_TIER_ORDER = [
+  "sarvam",
   "meta",
   "groq",
   "gemini",
@@ -87,7 +88,7 @@ export const PROVIDER_TIER_ORDER = [
   "pollinations",
 ] as const;
 
-export const PRIMARY_PROVIDER = "meta";
+export const PRIMARY_PROVIDER = "sarvam";
 
 /** Tier of a provider name; unknown (generic compat) providers go last. */
 export function providerTier(name: string): number {

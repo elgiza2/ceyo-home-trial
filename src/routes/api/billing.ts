@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { platformCountry } from "@/lib/payments/platformCountry";
 
 const plan = { tier: z.enum(["plus", "pro", "ultra"]), interval: z.enum(["monthly", "yearly"]) };
 // Campaign attribution captured client-side after consent; re-sanitized on
@@ -46,33 +47,18 @@ async function persistOrderAttribution(orderId: string, raw: unknown) {
 }
 
 function countryOf(request: Request): string | null {
-  // Pricing country must come from a header the platform overwrites, never
-  // from the client: cf-ipcountry is only trustworthy on our Cloudflare zone
-  // (a direct *.vercel.app hit can spoof it and buy Egypt pricing), and the
-  // browser timezone is client-chosen, so it never decides price.
-  // Fail closed (v2, Dec 24): a missing/unknown header used to fall back
-  // silently to "US", so an Egyptian buyer was quoted and charged the
-  // FX-converted price (Plus EGP 1,078) instead of fixed EGP 350. Unknown
-  // country is now null and web quote/checkout answer 503 asking to
-  // confirm the country — no price is sold on a guessed country.
-  const host = new URL(request.url).hostname.toLowerCase();
-  const onCloudflareZone = host === "ceyo.si" || host.endsWith(".ceyo.si");
-  const h = (onCloudflareZone ? request.headers.get("cf-ipcountry") : null)
-    || request.headers.get("x-vercel-ip-country") || "";
-  if (/^[A-Z]{2}$/.test(h) && h !== "XX") return h;
-  return null;
+  return platformCountry(request);
 }
 
-/** Resolve billing region without ever pausing checkout (Dec 28):
- * explicit user switcher choice wins; else IP-country header; else
- * Africa/Cairo timezone -> Egypt; else Global (USD prices, Kashier card
- * charged at the disclosed EGP equivalent). Unknown country is Global,
- * never a 503. */
-function resolveRegion(request: Request, region?: string, tz = ""): { region: "EG" | "GLOBAL"; country: string } {
+/** Charged region is decided by the platform country, never by a browser
+ * timezone or a spoofable `region=EG` body field. The visitor may still
+ * opt out of Egypt pricing with an explicit Global choice (they then pay
+ * the USD catalogue converted to EGP). Unknown country stays Global so
+ * checkout never pauses. */
+function resolveRegion(request: Request, region?: string, _tz = ""): { region: "EG" | "GLOBAL"; country: string } {
   const header = countryOf(request);
-  if (region === "EG") return { region: "EG", country: "EG" };
   if (region === "GLOBAL") return { region: "GLOBAL", country: header && header !== "EG" ? header : "US" };
-  if (header === "EG" || tz === "Africa/Cairo") return { region: "EG", country: "EG" };
+  if (header === "EG") return { region: "EG", country: "EG" };
   return { region: "GLOBAL", country: header ?? "US" };
 }
 

@@ -182,6 +182,19 @@ const AuthPage = () => {
 
   useEffect(() => forceDarkTheme(), []);
 
+  // A signed-in visitor who opens /auth?mode=signup (landing Start, stale
+  // guest redirect) should go home, not see the create-account form.
+  useEffect(() => {
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (cancelled || !data.session) return;
+      void finishSignIn();
+    }).catch(() => {});
+    return () => { cancelled = true; };
+    // finishSignIn closes over navigate/redirect; run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Restore a pending email-confirmation step after reload/navigation.
   useEffect(() => {
     try {

@@ -33,6 +33,7 @@ vi.mock("@/lib/payments/regions", () => ({
 vi.mock("@/lib/payments/plans", () => ({
   priceOf: mockPriceOf, egyptPriceOf: mockEgyptPriceOf,
   INTRO_LADDER_USD: [1, 2, 6],
+  introLadderForTier: () => [1, 2, 6],
   introStepUsd: (step: number | null) => (step === 1 || step === 2 || step === 3 ? [1, 2, 6][step - 1] : null),
   introLadderPriceUsd: (full: number, step: number | null) => (step ? Math.min([1, 2, 6][step - 1], full) : full),
   discountPercentForPrices: (full: number | null | undefined, amount: number | null | undefined) =>
@@ -137,13 +138,46 @@ describe("POST /api/billing — quote", () => {
     expect((await res.json()).country).toBe("SA");
   });
 
-  it("unknown header + Cairo timezone defaults to Egypt EGP, never pauses", async () => {
+  it("unknown header + Cairo timezone stays Global — timezone cannot buy Egypt prices", async () => {
     const res = await quote({ tz: "Africa/Cairo" }, { "cf-ipcountry": "XX" });
     expect(res.status).toBe(200);
     const body = await res.json();
+    expect(body.region).toBe("GLOBAL");
+    expect(body.currency).toBe("USD");
+    expect(body.methods).toEqual(["Card"]);
+  });
+
+  it("browser region=EG cannot buy Egypt prices when the platform country is US", async () => {
+    const res = await quote({ region: "EG" }, { "cf-ipcountry": "US" });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.region).toBe("GLOBAL");
+    expect(body.country).toBe("US");
+    expect(body.currency).toBe("USD");
+  });
+
+  it("Egypt platform country still charges Egypt when the browser omits region", async () => {
+    mockProviderFor.mockReturnValue("kashier");
+    const res = await quote({}, { "cf-ipcountry": "EG" });
+    const body = await res.json();
     expect(body.region).toBe("EG");
     expect(body.currency).toBe("EGP");
-    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+  });
+
+  it("manual Global choice is honoured for an Egyptian visitor", async () => {
+    const res = await quote({ region: "GLOBAL" }, { "cf-ipcountry": "EG" });
+    const body = await res.json();
+    expect(body.region).toBe("GLOBAL");
+    expect(body.currency).toBe("USD");
+  });
+
+  it("trusts worker-forwarded cf-ipcountry on the deployment alias", async () => {
+    mockProviderFor.mockReturnValue("kashier");
+    const res = await post(Route, { action: "quote", tier: "pro", interval: "monthly" }, {
+      url: "https://ceyo.vercel.app/api/billing",
+      headers: { "x-forwarded-host": "web.ceyo.si", "cf-ipcountry": "EG" },
+    });
+    expect((await res.json()).region).toBe("EG");
   });
 
   it("unknown country defaults to Global USD, never pauses", async () => {
@@ -154,10 +188,10 @@ describe("POST /api/billing — quote", () => {
     expect(body.currency).toBe("USD");
   });
 
-  it("gift quote with Cairo timezone defaults to Egypt", async () => {
+  it("gift quote with Cairo timezone stays Global without an Egypt country header", async () => {
     const res = await quote({ gift: true, tz: "Africa/Cairo" });
     expect(res.status).toBe(200);
-    expect((await res.json()).region).toBe("EG");
+    expect((await res.json()).region).toBe("GLOBAL");
   });
 
   it("google_play display quotes keep working without a country header", async () => {
@@ -177,7 +211,7 @@ describe("POST /api/billing — quote", () => {
     expect(body).toMatchObject({
       country: "US",
       provider: "dodo",
-      methods: ["Card", "Apple Pay"],
+      methods: ["Card"],
       usd: 15,
       fullUsd: 15,
       fullAmount: 15,
@@ -290,18 +324,27 @@ describe("POST /api/billing — actions", () => {
     expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "pro", "yearly", "card", "https://web.ceyo.si", true, "US");
   });
 
-  it("kashier_card with Cairo timezone and no header creates Egypt order", async () => {
+  it("kashier_card with Cairo timezone and no Egypt header charges Global", async () => {
     mockKashier.createKashierOrder.mockResolvedValue({ orderId: "o1" });
     const res = await call({ action: "kashier_card", tier: "plus", interval: "monthly", tz: "Africa/Cairo" });
     expect(res.status).toBe(200);
-    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "plus", "monthly", "card", "https://web.ceyo.si", false, "EG");
+    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith("user-1", "plus", "monthly", "card", "https://web.ceyo.si", false, "US");
   });
 
-  it("kashier_wallet with Cairo timezone and no header works (Egypt)", async () => {
+  it("kashier_wallet with Cairo timezone and no Egypt header is refused", async () => {
     mockKashier.requestKashierWallet.mockResolvedValue({ status: "pending" });
     const res = await call({ action: "kashier_wallet", tier: "plus", interval: "monthly", phone: "01012345678", tz: "Africa/Cairo" });
+    expect(res.status).toBe(400);
+    expect(mockKashier.requestKashierWallet).not.toHaveBeenCalled();
+  });
+
+  it("kashier_card with browser region=EG and US country charges the US country", async () => {
+    mockKashier.createKashierOrder.mockResolvedValue({ orderId: "o1" });
+    const res = await call({ action: "kashier_card", tier: "plus", interval: "monthly", region: "EG" }, { "cf-ipcountry": "US" });
     expect(res.status).toBe(200);
-    expect(mockKashier.requestKashierWallet).toHaveBeenCalled();
+    expect(mockKashier.createKashierOrder).toHaveBeenCalledWith(
+      "user-1", "plus", "monthly", "card", "https://web.ceyo.si", false, "US",
+    );
   });
 
   it("kashier_wallet looks up the caller's email first (Egypt only)", async () => {

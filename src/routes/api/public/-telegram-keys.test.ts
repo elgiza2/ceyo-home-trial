@@ -16,6 +16,7 @@ describe("telegram provider routing", () => {
     expect(normalizeProvider("browserbase")).toBe("browserbase");
     expect(normalizeProvider("hyperbrowser")).toBe("hyperbrowser");
     expect(normalizeProvider("e2b")).toBe("e2b");
+    expect(normalizeProvider("sarvam")).toBe("sarvam");
     expect(normalizeProvider("agentsky")).toBeNull();
   });
 
