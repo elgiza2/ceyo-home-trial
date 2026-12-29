@@ -140,6 +140,8 @@ const CONSENT_GATED_TRACKING_SCRIPT = `(function(){
 })();`;
 
 const DEFERRED_FONTS_SCRIPT = `(function () {
+  var MAIN =
+    "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap";
   var HREF =
     "https://fonts.googleapis.com/css2?family=Inter:wght@700&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600;700&family=Tajawal:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=Google+Sans:wght@500&display=swap";
   var EXTRA =
@@ -151,6 +153,9 @@ const DEFERRED_FONTS_SCRIPT = `(function () {
     document.head.appendChild(l);
   }
   function go() {
+    // Main text fonts start now, async: first paint never waits on Google
+    // Fonts, and swap keeps text visible in the fallback meanwhile.
+    add(MAIN);
     try {
       var c = navigator.connection || {};
       if (c.saveData) return;
@@ -160,8 +165,7 @@ const DEFERRED_FONTS_SCRIPT = `(function () {
     if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 });
     else setTimeout(run, 800);
   }
-  if (document.readyState === "complete") go();
-  else window.addEventListener("load", go, { once: true });
+  go();
 })();`;
 
 const ORG_JSON_LD = JSON.stringify({
@@ -428,7 +432,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: ENTRY_RECOVERY_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: CRITICAL_STYLE }} />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
         <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
         <style dangerouslySetInnerHTML={{ __html: GARAMOND_STYLE }} />
         <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SCRIPT }} />

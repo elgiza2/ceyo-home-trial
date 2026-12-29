@@ -20,6 +20,7 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
     hops: [
       () => import("@/pages/ceyo/CeyoSettings"),
       () => import("@/pages/ceyo/CeyoAppsSettings"),
+      () => import("@/pages/ceyo/LibraryPage"),
     ],
   },
   // Auth → the chat is the only destination after signing in.
@@ -46,6 +47,14 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
       () => import("@/pages/ceyo/CeyoAppsSettings"),
     ],
   },
+  // Welcome → sign-in is the only exit, then the bot home behind it.
+  {
+    match: /^\/welcome(\/|$)/,
+    hops: [
+      () => import("@/pages/auth/AuthPage"),
+      () => import("@/pages/agent/AgentHubPage"),
+    ],
+  },
   // Settings → the data/usage screens people open from the list.
   {
     match: /^\/settings\/?$/,
@@ -61,7 +70,7 @@ type Conn = { saveData?: boolean; effectiveType?: string };
 function budget(): number {
   if (typeof navigator === "undefined") return 0;
   const conn = (navigator as unknown as { connection?: Conn }).connection;
-  if (!conn) return 2;
+  if (!conn) return 3;
   if (conn.saveData) return 0;
   const type = conn.effectiveType ?? "";
   if (/(^|-)2g$/.test(type)) return 0; // too slow to spend bandwidth ahead
@@ -76,8 +85,8 @@ function whenIdle(fn: () => void): void {
     .requestIdleCallback;
   // Generous idle deadline: forcing warm-up at 1.2s made it compete with
   // the current screen's mount on weak CPUs instead of waiting for idle.
-  if (typeof ric === "function") ric(fn, { timeout: 10000 });
-  else setTimeout(fn, 2000);
+  if (typeof ric === "function") ric(fn, { timeout: 1500 });
+  else setTimeout(fn, 300);
 }
 
 /**
@@ -109,5 +118,5 @@ export function prefetchNextHop(pathname: string): void {
       .then(() => whenIdle(step));
   };
   // Give the current screen room to finish painting and settle first.
-  window.setTimeout(() => whenIdle(step), 4000);
+  window.setTimeout(() => whenIdle(step), 600);
 }

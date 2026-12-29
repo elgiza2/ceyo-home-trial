@@ -8,7 +8,7 @@ process.env.SUPABASE_PUBLISHABLE_KEY ??= "sb_publishable_testkey";
 import * as lazyPages from "./lazyPages";
 
 const NAMES = [
-  "SettingsShell", "AuthPage", "OAuthCallbackPage",
+  "AuthPage", "OAuthCallbackPage",
   "OAuthAuthorizePage", "ResetPasswordPage", "ChangeEmailPage", "ChangePasswordPage",
   "TwoFactorPage", "MfaChallengePage", "DeleteAccountPage", "AcceptInvitePage",
   "LegalDocPage", "CompanyPage", "DocsPage", "AgentHubPage", "LibraryPage", "FilePreviewPage", "WhatsAppLinkPage",
@@ -33,7 +33,7 @@ async function resolveLazy(component: unknown): Promise<{ default: unknown }> {
 }
 
 describe("lazyPages", () => {
-  it("exports exactly the nineteen lazy pages", () => {
+  it("exports exactly the eighteen lazy pages", () => {
     expect(Object.keys(lazyPages).sort()).toEqual([...NAMES].sort());
   });
 
@@ -47,12 +47,6 @@ describe("lazyPages", () => {
     const mod = await resolveLazy((lazyPages as Record<string, unknown>)[name]);
     expect(mod.default).toBeDefined();
   }, 30_000);
-
-  it("resolves SettingsShell to the named SettingsShell component", async () => {
-    const mod = await resolveLazy(lazyPages.SettingsShell);
-    expect(typeof mod.default).toBe("function");
-    expect((mod.default as { name?: string }).name).toBe("SettingsShell");
-  });
 
   it("resolves LegalDocPage to a component that accepts a slug prop", async () => {
     const mod = await resolveLazy(lazyPages.LegalDocPage);

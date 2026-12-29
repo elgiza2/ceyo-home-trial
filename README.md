@@ -1,3 +1,13 @@
+# Ceyo — app speed, loading screens removed (29 Dec 2026)
+
+## Current work
+Owner: work on app speed and remove loading screens. Root cause found: the 18-line pass-through SettingsShell was lazy-loaded and gated the whole app behind an extra chunk + skeleton screen; it is now a static import. All visible loading screens removed (boot skeleton, LazyFallback, router pending skeleton, session skeleton, onboarding "One moment", hub spinners, telegram-pay) — themed background only, previous page stays painted in-app via DeferredRoutes. Speed: main text fonts no longer render-blocking (async load with swap, started immediately instead of after window load); next-hop warm-up starts at 600ms with a 1.5s idle deadline (was 4s/10s), budget 3 hops, welcome→auth+hub and home→library added; TanStack router preloads on intent with 30s preload stale time; query staleTime 30s + gcTime 5m; onboarding gate skips the session round-trip for a known account id.
+
+## Verification
+- Vitest routeHelpers + OnboardingGate (both) + lazyPages: 77 tests, updated for no-loading-screen behavior.
+- Pending: production build, ceyo-review deploy + owner phone verdict.
+---
+
 # Ceyo — message press strip empty-box fix, connectors retry (29 Dec 2026)
 
 ## Current work

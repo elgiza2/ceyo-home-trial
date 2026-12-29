@@ -59,12 +59,7 @@ const SpaAppLazy = lazy(async () => {
 });
 
 /** `fallback` stays on screen (e.g. a server-rendered page) until the app has loaded. */
-const BootSkeleton = () => (
-  <div role="status" aria-label="Loading Ceyo" style={{ minHeight: "100dvh", display: "grid", placeContent: "center", gap: 16, background: "#000", color: "#fff", fontFamily: "system-ui,sans-serif", textAlign: "center" }}>
-    <div style={{ fontSize: 28, fontWeight: 700 }}>Ceyo</div>
-    <div style={{ opacity: 0.7 }}>One moment…</div>
-  </div>
-);
+const BootSkeleton = () => <div aria-hidden style={{ minHeight: "100dvh", background: "#000" }} />;
 
 export function SpaMount({ fallback = <BootSkeleton /> }: { fallback?: ReactNode } = {}) {
   const [failed, setFailed] = useState(false);

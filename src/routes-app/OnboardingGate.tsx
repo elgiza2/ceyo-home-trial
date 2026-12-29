@@ -44,10 +44,17 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
     void (async () => {
       let wasOnboarded = false;
       try {
-        const { data, error } = await withTimeout(supabase.auth.getSession());
-        if (error) throw error;
-        const user = data.session?.user;
-        if (!user) { if (active) setState("ok"); return; }
+        // Returning account: the id is already known locally, so read the
+        // profile directly instead of paying a session round-trip first.
+        const knownId = getAuthState().userId || cachedOwner();
+        let userId = knownId;
+        if (!userId) {
+          const { data, error } = await withTimeout(supabase.auth.getSession());
+          if (error) throw error;
+          userId = data.session?.user?.id ?? null;
+        }
+        if (!userId) { if (active) setState("ok"); return; }
+        const user = { id: userId };
         wasOnboarded = isOnboarded(user.id);
         // A cached completion mark renders instantly (initial state), but
         // still verify in the background. Username is Settings-only and
@@ -69,5 +76,5 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   }, [attempt, authUserId]);
   if (state === "setup") return <Navigate to="/onboarding" replace />;
   if (state === "error") return <main className="grid min-h-dvh place-content-center gap-4 bg-background p-6 text-foreground"><p role="alert">مش قادرين نحمّل حسابك دلوقتي. اتأكد من النت وجرّب تاني.</p><Button disabled={retrying} aria-busy={retrying || undefined} onClick={() => setAttempt((value) => value + 1)}>{retrying ? "بنجرّب…" : "جرّب تاني"}</Button></main>;
-  return state === "ok" ? <>{children}</> : <div aria-label="Preparing workspace" role="status" className="grid min-h-dvh place-content-center gap-4 bg-background text-center text-foreground"><div className="text-2xl font-bold">Ceyo</div><div className="h-8 w-8 animate-pulse rounded-full bg-foreground/70 mx-auto" /><p>One moment…</p></div>;
+  return state === "ok" ? <>{children}</> : <div aria-hidden className="min-h-dvh bg-background" />;
 }
