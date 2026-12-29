@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, FileWarning, MoreVertical, RotateCcw, Share2 } from "lucide-react";
+import { Download, MoreHorizontal, Paperclip, RotateCcw, Share2 } from "lucide-react";
+import { SiGoogledrive } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { loadArtifact } from "@/lib/computer/artifactClient";
@@ -167,11 +168,11 @@ export function FilePreview({ id, name, content: supplied, url: suppliedUrl, mim
           <small>{(name.split(".").pop() || "").toUpperCase() === name.toUpperCase() ? "Page" : (name.split(".").pop() || "").toUpperCase()}</small>
         </span>
       </Button>
-      <button type="button" className="chat-file-menu-btn" aria-label="File options" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreVertical size={18} /></button>
+      <button type="button" className="chat-file-menu-btn" aria-label="File options" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></button>
       {menuOpen && (
         <div className="chat-file-menu" role="menu">
           <button type="button" role="menuitem" onClick={async () => { setMenuOpen(false); try { if (navigator.share) await navigator.share({ title: name, text: name }); } catch { /* cancelled */ } }}><Share2 size={17} />Share</button>
-          <a role="menuitem" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Save to Google Drive</a>
+          <a role="menuitem" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}><SiGoogledrive size={17} aria-hidden />Save to Google Drive</a>
           <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void download(); }}><Download size={17} />Download</button>
         </div>
       )}
@@ -252,8 +253,8 @@ export function AttachmentPreview({ file }: { file: File }) {
       </button>
       {unsupported && (
         <div className="chat-unsupported" role="alert">
-          <FileWarning size={28} aria-hidden />
-          <strong>Preview not supported</strong>
+          <span className="chat-unsupported-icon" aria-hidden="true"><Paperclip size={24} /></span>
+          <strong>This file type cannot be previewed</strong>
           <span>{file.name}</span>
           <button type="button" onClick={downloadFile}><Download size={16} />Download</button>
         </div>

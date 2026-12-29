@@ -13,7 +13,6 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronLeft,
-  PanelLeft,
   ChevronUp,
   Clock,
   Copy,
@@ -261,7 +260,7 @@ function ComposerInner({
         </div>
       ))}
       {replyTo && (
-        <div className="cx-reply-chip"><Reply size={14} /><span dir="auto"><strong>{ar ? "بترد على" : "Replying to"}</strong> {replyTo}</span><button type="button" aria-label="Cancel reply" onClick={onCancelReply}><X size={14} /></button></div>
+        <div className="cx-reply-chip"><span dir="auto"><strong>{ar ? "بترد على" : "Replying to"}</strong><span className="cx-reply-chip-text">{replyTo}</span></span><button type="button" aria-label="Cancel reply" onClick={onCancelReply}><X size={14} /></button></div>
       )}
       {mediaCreator && <MediaCreator ar={ar} onClose={() => setMediaCreator(false)} />}
       {drawingOpen && <Suspense fallback={<div role="status" className="sr-only">{ar ? "بيفتح الرسم" : "Opening drawing"}</div>}><DrawingCanvasModal ar={ar} onClose={() => setDrawingOpen(false)} onAttach={(file) => setFiles((current) => [...current, file].slice(0, 6))} /></Suspense>}
@@ -932,7 +931,7 @@ export function HubChat({
   return (
     <section ref={sectionRef} className="cx-chat" data-has-pins={pinnedBubbles.length > 0 || undefined} aria-label={`${title} conversation`}>
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
-        <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "فتح القائمة" : "Open menu"} aria-controls="hub-drawer" onClick={onBack}><PanelLeft size={21} strokeWidth={1.8} /></Button>
+        <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "فتح القائمة" : "Open menu"} aria-controls="hub-drawer" onClick={onBack}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M4 6.5h16" /><path d="M4 12h10" /><path d="M4 17.5h16" /></svg></Button>
         <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile} onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}>
           {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={34} state="idle" />}
           <strong dir="auto">{title}</strong>

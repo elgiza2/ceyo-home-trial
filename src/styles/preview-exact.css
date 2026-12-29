@@ -574,3 +574,134 @@
   html:not(.light) .cx-user-images img { max-width: min(300px, 78vw); max-height: 380px; border-radius: 22px !important; }
   html:not(.light) .chat-file-preview img { border-radius: 0 0 18px 18px; }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29 (remaining-items pass): blue flat star, Instagram composer,
+     drawer motion tuned, integrations capsule fits, reference cards/menus. */
+
+  /* Drawer: chat shifts exactly the drawer width; drawer stays painted
+     under the chat through the whole open/close, no visibility pop. */
+  html:not(.light) .agent-hub .hub-home {
+    visibility: visible !important; opacity: 1 !important;
+    transform: translate3d(calc((1 - var(--drawer-p, 0)) * -4%), 0, 0) !important;
+    transition: transform .38s cubic-bezier(.22,1,.36,1) !important;
+    touch-action: pan-y;
+  }
+  html:not(.light) .agent-hub.drawer-dragging .hub-home { transition: none !important; }
+  html:not(.light) .agent-hub .hub-content {
+    transform: translate3d(calc(var(--drawer-p, 0) * min(78vw, 330px)), 0, 0) scale(calc(1 - var(--drawer-p, 0) * .04)) !important;
+    border-radius: calc(var(--drawer-p, 0) * 28px) !important;
+    transition: transform .38s cubic-bezier(.22,1,.36,1), border-radius .38s cubic-bezier(.22,1,.36,1) !important;
+    touch-action: pan-y;
+  }
+  html:not(.light) .agent-hub.drawer-dragging .hub-content { transition: none !important; }
+  html:not(.light) .hub-drawer-scrim { left: min(78vw, 330px) !important; touch-action: pan-y; }
+
+  /* Integrations capsule: full word, all icons and the chevron fit. */
+  html:not(.light) .hub-integrations-capsule { overflow: hidden; }
+  html:not(.light) .hub-integrations-capsule strong { flex: none; white-space: nowrap; }
+  html:not(.light) .hub-integrations-apps { display: flex; align-items: center; margin-left: auto; flex: none; }
+  html:not(.light) .hub-app-icon { width: 25px; height: 25px; flex: none; overflow: hidden; }
+  html:not(.light) .hub-app-icon svg { width: 14px; height: 14px; display: block; }
+  html:not(.light) .hub-integrations-chev { flex: none; margin-left: 2px; }
+
+  /* Subscription star: clean blue, flat, no shadow anywhere. */
+  html:not(.light) .hub-drawer-star {
+    background: #1a1a1d !important; background-image: none !important;
+    border: 1px solid rgba(255,255,255,.08) !important; color: #0a84ff !important;
+    box-shadow: none !important;
+  }
+  html:not(.light) .hub-drawer-star svg,
+  html:not(.light) .hub-drawer-star .subscription-star-loader,
+  html:not(.light) .hub-drawer-star .subscription-star-flow {
+    filter: none !important; box-shadow: none !important; color: #0a84ff;
+  }
+
+  /* Composer: Instagram style — solid, not glass. No blur, no shadow. */
+  html:not(.light) .cx-chat .cx-composer {
+    background: #262626 !important; background-image: none !important;
+    border: 1px solid #363636 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    border-radius: 28px !important;
+  }
+  html:not(.light) .cx-chat .cx-composer[data-multiline] { border-radius: 24px !important; }
+  html:not(.light) .cx-chat .cx-composer-wrap:has(.cx-files) .cx-files,
+  html:not(.light) .cx-chat .cx-composer-wrap:has(.cx-reply-chip) .cx-reply-chip {
+    background: #262626 !important; border: 1px solid #363636 !important; border-bottom: 0 !important;
+    box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  html:not(.light) .cx-chat .cx-composer .cx-circle {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: #fff !important;
+  }
+  html:not(.light) .cx-chat .cx-composer .cx-send { background: #e1306c !important; color: #fff !important; }
+
+  /* Replying-to card sits inside the composer card, two clean lines. */
+  html:not(.light) .cx-reply-chip {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin: 0 !important; padding: 12px 14px 4px !important;
+    border-radius: 24px 24px 0 0 !important; font-size: 14px; color: #fff;
+  }
+  html:not(.light) .cx-reply-chip > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  html:not(.light) .cx-reply-chip strong { font-weight: 600; color: #a8a8a8; font-size: 13px; }
+  html:not(.light) .cx-reply-chip-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html:not(.light) .cx-reply-chip button { flex: none; background: transparent; border: 0; color: #a8a8a8; padding: 2px; }
+  html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-composer { border-radius: 0 0 28px 28px !important; border-top: 0 !important; }
+  html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-composer[data-multiline] { border-radius: 0 0 24px 24px !important; }
+
+  /* You replied to: quiet label + quoted text above the reply text. */
+  html:not(.light) .cx-replied-label { font-size: 12px; opacity: .85; margin-bottom: 1px; }
+  html:not(.light) .cx-quote {
+    display: block; opacity: .85; font-size: 14px; margin-bottom: 7px;
+    padding-bottom: 7px; border-bottom: 1px solid rgba(255,255,255,.28);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Message long-press menu: floating card + reactions pill under it. */
+  html:not(.light) .cx-sheet-scrim { background: rgba(0,0,0,.45) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html:not(.light) .cx-sheet {
+    position: fixed !important; left: 12px !important; right: 12px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    width: auto !important; max-height: 82dvh; overflow-y: auto;
+    display: flex; flex-direction: column;
+    padding: 8px !important; border-radius: 28px !important;
+    background: #262626 !important; border: 1px solid #363636 !important;
+    box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  html:not(.light) .cx-sheet .cx-grip { display: none !important; }
+  html:not(.light) .cx-sheet-reactions {
+    order: 2; margin-top: 8px; padding: 6px 8px !important;
+    background: #333333; border-radius: 999px;
+  }
+  html:not(.light) .cx-sheet-reactions button { width: 42px; height: 42px; background: transparent !important; font-size: 23px; }
+  html:not(.light) .cx-sheet-group { order: 1; background: transparent !important; border: 0 !important; }
+  html:not(.light) .cx-sheet-group button {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 13px 14px; border: 0; border-radius: 16px;
+    background: transparent; color: #fff; font-size: 16px; text-align: left;
+  }
+  html:not(.light) .cx-sheet-group button:active { background: rgba(255,255,255,.08); }
+
+  /* Link card: big preview on top, title + domain under it. */
+  html:not(.light) .cx-link-card {
+    flex-direction: column; align-items: stretch; gap: 0;
+    width: min(320px, 82vw); max-width: 320px; padding: 0; overflow: hidden;
+    border-radius: 22px; background: #262626; border: 1px solid #363636;
+  }
+  html:not(.light) .cx-link-card-img { width: 100%; height: 150px; border-radius: 0; background: #1c1c1f; }
+  html:not(.light) .cx-link-card-img img { width: 72px; height: 72px; object-fit: contain; }
+  html:not(.light) .cx-link-card-copy { padding: 12px 14px 14px; gap: 3px; }
+  html:not(.light) .cx-link-card-copy strong { font-size: 16px; }
+  html:not(.light) .cx-link-card-copy small { font-size: 13px; color: #a8a8a8; }
+
+  /* File card + unsupported document, reference shape. */
+  html:not(.light) .chat-file-preview { background: #262626; border: 1px solid #363636; border-radius: 22px; }
+  html:not(.light) .chat-file-menu { background: #333333; border: 1px solid #404040; border-radius: 22px; box-shadow: none; min-width: 240px; padding: 8px; }
+  html:not(.light) .chat-file-menu :is(button, a) { padding: 13px 14px; font-size: 16px; border-radius: 14px; }
+  html:not(.light) .chat-unsupported { background: #0a0a0b; border: 0; padding: 36px 18px; gap: 10px; }
+  html:not(.light) .chat-unsupported-icon {
+    width: 56px; height: 56px; border-radius: 50%; background: #262626;
+    display: grid; place-items: center; color: #a8a8a8;
+  }
+  html:not(.light) .chat-unsupported strong { font-size: 15px; font-weight: 500; color: #a8a8a8; }
+}
