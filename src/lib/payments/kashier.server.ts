@@ -314,7 +314,7 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   // fields, a valid signature over harmless fields could be replayed with
   // modified order/status. Amount/currency are then checked against the
   // server-priced order that the signed merchantOrderId pins.
-  const required = ["merchantOrderId", "status"];
+  const required = ["merchantOrderId", "status", "amount", "currency"];
   if (!required.every((k) => signed.includes(k))) return { ok: false as const, status: 401 };
   const pairs = signed.map((k) => [k, String(data[k] ?? "")] as const);
   const candidates = [pairs.map(([k, v]) => `${k}=${v}`).join("&"), pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")];

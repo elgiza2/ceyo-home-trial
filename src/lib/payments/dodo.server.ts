@@ -79,14 +79,14 @@ export async function confirmDodo(userId: string, orderId: string) {
   if (st === "succeeded" && s.payment_id) {
     // Amount/currency pin (Part B audit): a succeeded session for a
     // different amount (stale/cheaper Dodo product, coupon, catalogue
-    // drift) must not settle the server-priced order. Fields are checked
-    // when Dodo returns them; a mismatch keeps the order pending for
+    // drift) must not settle the server-priced order. Fields are mandatory; a mismatch keeps the order pending for
     // review instead of marking it failed (money may have moved).
     const paidCents = s.total_amount === undefined || s.total_amount === null ? null : Number(s.total_amount);
     const paidCurrency = typeof s.currency === "string" && s.currency ? s.currency.toUpperCase() : null;
     if (
-      (paidCents !== null && (!Number.isFinite(paidCents) || Math.round(paidCents) !== Math.round(Number(o.amount) * 100))) ||
-      (paidCurrency !== null && paidCurrency !== String(o.currency ?? "USD").toUpperCase())
+      paidCents === null || paidCurrency === null ||
+      !Number.isFinite(paidCents) || Math.round(paidCents) !== Math.round(Number(o.amount) * 100) ||
+      paidCurrency !== String(o.currency ?? "USD").toUpperCase()
     ) {
       return { status: "pending" };
     }

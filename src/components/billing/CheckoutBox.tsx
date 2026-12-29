@@ -16,10 +16,10 @@ const METHOD_MARKS: Record<string, MarkKey> = {
   "Cash App Pay": "cashapp", "Revolut Pay": "revolut", "Kakao Pay": "kakaotalk", "Naver Pay": "naver",
 };
 const Mark = ({ k }: { k: MarkKey }) => {
-  if (k === "vodafone") return <svg viewBox="0 0 24 24" className="cbox-mark-svg"><circle cx="12" cy="12" r="11" fill="#E60000" /><path fill="#fff" d="M12.6 5.2c2.3-.6 4.4.2 5 .6-1.8.1-3.5 1.4-3.5 3.6 2 .5 3.4 2 3.4 4.2 0 2.7-2.3 4.9-5.2 4.9-3.3 0-5.7-2.7-5.7-6 0-3.6 2.5-6.5 6-7.3z" /></svg>;
   if (k === "mastercard") return <svg viewBox="0 0 32 20" className="cbox-mark-svg cbox-mark-wide"><circle cx="11" cy="10" r="8" fill="#EB001B" /><circle cx="21" cy="10" r="8" fill="#F79E1B" fillOpacity=".95" /></svg>;
   const m = BRAND_MARKS[k];
-  return <svg viewBox="0 0 24 24" className="cbox-mark-svg cbox-mark-wide" role="img" aria-label={m.title}><path d={m.path} fill={`#${m.hex}`} /></svg>;
+  const fill = k === "klarna" || k === "afterpay" ? "#17120F" : `#${m.hex}`;
+  return <svg viewBox="0 0 24 24" className="cbox-mark-svg cbox-mark-wide" role="img" aria-label={m.title}><path d={m.path} fill={fill} /></svg>;
 };
 const Tile = ({ k }: { k: Parameters<typeof Mark>[0]["k"] }) => <span className="cbox-tile"><Mark k={k} /></span>;
 
