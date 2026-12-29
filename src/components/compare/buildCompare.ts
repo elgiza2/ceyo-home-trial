@@ -1,4 +1,4 @@
-import { canonicalOrigin } from "@/config/domains";
+import { requestHostOrigin, canonicalOrigin } from "@/config/domains";
 import { withMarketingTags } from "@/lib/analytics/marketingTags";
 /** Full server-rendered HTML for /compare and /compare/<tool>, in the main landing page's look. */
 import { TOOLS, FEATURE_LABELS, CEYO_FEATURES, type Tool } from "./tools";
@@ -53,11 +53,10 @@ export function compareIndex(origin: string): string {
 }
 
 export function compareResponse(request: Request, slug?: string): Response {
-  const url = new URL(request.url);
-  const fwd = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
-  const origin = canonicalOrigin(fwd || url.host, fwd ? `https://${fwd}` : url.origin);
+  const { host, origin: reqOrigin } = requestHostOrigin(request);
+  const origin = canonicalOrigin(host, reqOrigin);
   let html: string;
   if (slug) { const t = TOOLS.find((x) => x.slug === slug); if (!t) return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Not found — Ceyo</title></head><body><h1>Page not found</h1><p><a href=\"/compare\">All comparisons</a> · <a href=\"/\">Ceyo home</a></p></body></html>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } }); html = comparePage(t, origin); }
   else html = compareIndex(origin);
-  return new Response(withMarketingTags(html), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+  return new Response(withMarketingTags(html), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300", "Vary": "x-forwarded-host" } });
 }

@@ -189,19 +189,19 @@
   }
   html:not(.light) .cx-composer-wrap > * { pointer-events: auto; }
   html:not(.light) .cx-composer {
-    min-height: 54px; padding: 6px; gap: 4px; border-radius: 999px;
-    background: rgba(28,28,30,.92); border: 1px solid rgba(255,255,255,.09); color: #fff;
-    box-shadow: 0 10px 34px rgba(0,0,0,.5);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
+    min-height: 54px; padding: 6px; gap: 4px; border-radius: 28px !important;
+    background: rgba(30,30,33,.95) !important; border: 1px solid rgba(255,255,255,.09) !important; color: #fff;
+    box-shadow: 0 14px 36px rgba(0,0,0,.5) !important;
+    backdrop-filter: none; -webkit-backdrop-filter: none; align-items: flex-end;
   }
-  html:not(.light) .cx-composer textarea { font-size: 16px; color: #fff; }
+  html:not(.light) .cx-composer textarea { font-size: 16px; color: #fff; background: transparent !important; padding: 10px 6px !important; box-shadow: none !important; }
   html:not(.light) .cx-composer textarea::placeholder { color: #8e8e93; }
   html:not(.light) .cx-composer .cx-circle {
     width: 42px; height: 42px; min-width: 42px; border-radius: 50%;
     background: transparent; border: 0; color: #fff;
   }
   html:not(.light) .cx-composer .cx-circle svg { width: 21px; height: 21px; }
-  html:not(.light) .cx-composer .cx-send { background: #0a84ff; color: #fff; }
+  html:not(.light) .cx-composer .cx-send { background: #0a84ff !important; color: #fff !important; }
   html:not(.light) .cx-plus-pop {
     background: #202024; border: 1px solid rgba(255,255,255,.09);
     border-radius: 18px; padding: 6px;
@@ -364,4 +364,11 @@
 }
 @media (min-width: 861px) and (max-width: 1439px) {
   .agent-hub .ceyo-desktop-inspector { display: none; }
+}
+
+@media (max-width: 860px) {
+  html:not(.light) .cn-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8e8e93; margin: 16px 4px 7px; }
+  html:not(.light) .cn-avatar { background: #0a84ff; color: #fff; }
+  html:not(.light) .cn-disconnect-inline { color: #ff453a; background: transparent; border: 0; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+  html:not(.light) .cn-add { color: #0a84ff; }
 }

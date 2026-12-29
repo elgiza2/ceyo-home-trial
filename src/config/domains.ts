@@ -124,7 +124,9 @@ export function webAppUrl(host: string, currentOrigin: string, path: string): st
 }
 
 export function webAppOrigin(host: string, currentOrigin: string): string {
-  return isProductionHost(host) ? `https://${DOMAINS.web}` : currentOrigin;
+  // The deployment alias behind the Cloudflare proxy is production too:
+  // CTAs rendered there must point at web.ceyo.si, never ceyo.vercel.app.
+  return isProductionHost(host) || bare(host) === "ceyo.vercel.app" ? `https://${DOMAINS.web}` : currentOrigin;
 }
 
 /** The one address search engines should index. Every production host points its canonical links here,
