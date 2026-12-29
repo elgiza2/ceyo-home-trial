@@ -1,0 +1,48 @@
+name: apply-p12
+on:
+  push:
+    branches: ["publish/**"]
+    paths: [".github/workflows/apply-p12.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apply-p12-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: startsWith(github.ref, 'refs/heads/publish/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - name: Apply P12 patch
+        run: |
+          set -euo pipefail
+          test -f p12.patch
+          git apply --check --whitespace=nowarn p12.patch
+          git apply --whitespace=nowarn p12.patch
+          rm p12.patch .github/workflows/apply-p12.yml
+          git status --short
+      - name: Install (frozen)
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bunx tsc --noEmit --pretty false
+      - name: P12 tests
+        run: |
+          set -o pipefail
+          bunx vitest run src/lib/ceyo/p12Fixes.test.ts 2>&1 | tee /tmp/p12-test.log
+          grep -q "p12Fixes.test.ts" /tmp/p12-test.log
+      - name: Commit applied patch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "fix: P12 signin toggles refund FAQ Kashier unified subscribe FOUC"
+          git push origin HEAD:${{ github.ref_name }}
