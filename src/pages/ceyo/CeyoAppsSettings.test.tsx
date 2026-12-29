@@ -36,15 +36,14 @@ it("disconnects only the selected account and refreshes the remaining accounts",
   expect(accounts.map((account) => account.id)).toEqual(["personal"]);
 });
 describe("connectors home", () => {
-  it("featured apps have no Connect button; whole row opens detail", async () => {
+  it("clean list: Connected/Available sections, no counter or tabs, row opens detail", async () => {
     api.load.mockImplementation(async () => ({ connectedApps: {}, accounts: [] }));
     render(<MemoryRouter initialEntries={["/settings/apps"]}><CeyoAppsSettings /></MemoryRouter>);
-    const featured = await screen.findByText("Featured");
-    const card = featured.closest(".cn-scroll")?.querySelector(".cn-featured");
-    expect(card).toBeTruthy();
-    expect(card?.textContent).not.toContain("Connect");
-    expect(card?.textContent).not.toContain("View");
-    const rows = card?.querySelectorAll("button.cn-row") || [];
+    expect(await screen.findByText("Integrations")).toBeInTheDocument();
+    expect(screen.getByText("Available")).toBeInTheDocument();
+    expect(screen.queryByText(/\/10 connected/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Featured")).not.toBeInTheDocument();
+    const rows = document.querySelectorAll("button.cn-row");
     expect(rows.length).toBeGreaterThan(0);
     fireEvent.click(rows[0]);
     expect(await screen.findByRole("button", { name: /Connect / })).toBeInTheDocument();
@@ -52,11 +51,11 @@ describe("connectors home", () => {
   it("detail starts at top even when the home list was scrolled", async () => {
     api.load.mockImplementation(async () => ({ connectedApps: {}, accounts: [] }));
     const { container } = render(<MemoryRouter initialEntries={["/settings/apps"]}><CeyoAppsSettings /></MemoryRouter>);
-    const featured = await screen.findByText("Featured");
-    const scroller = featured.closest(".cn-scroll") as HTMLElement;
+    const available = await screen.findByText("Available");
+    const scroller = available.closest(".cn-scroll") as HTMLElement;
     scroller.scrollTop = 900;
     fireEvent.scroll(scroller);
-    const row = scroller.querySelector(".cn-featured button.cn-row") as HTMLElement;
+    const row = scroller.querySelector("button.cn-row") as HTMLElement;
     fireEvent.click(row);
     expect(await screen.findByRole("button", { name: /Connect / })).toBeInTheDocument();
     expect((container.querySelector(".cn-scroll") as HTMLElement).scrollTop).toBe(0);

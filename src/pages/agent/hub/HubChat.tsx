@@ -61,7 +61,7 @@ import "@/styles/composer-sheet.css";
 import "@/styles/chat-comfort.css";
 import { hasFinePointer, isMultiline, isNearBottom, loadDraft, loadScroll, nextPinned, saveDraft, saveScroll, shouldSendOnEnter } from "./chatComfort";
 import { BotAvatar, HubSpinner, type HubLang } from "./HubParts";
-import { readReactions, writeReactions, REACTIONS } from "./chatPrefs";
+import { readReactions } from "./chatPrefs";
 import { AttachMenu } from "./AttachMenu";
 import { IntegrationApprovalCard } from "@/components/agent/IntegrationApprovalCard";
 import { WalletApprovalCard } from "@/components/agent/WalletApprovalCard";
@@ -872,18 +872,6 @@ export function HubChat({
   const cancelPress = () => { if (press.current) { window.clearTimeout(press.current); press.current = null; } };
   pressCancelRef.current = cancelPress;
 
-  const react = (key: string, emoji: string) => {
-    setReactions((cur) => {
-      const next = { ...cur };
-      const adding = next[key] !== emoji;
-      if (adding) next[key] = emoji; else delete next[key];
-      writeReactions(next);
-      const target = bubbles.find((x) => x.key === key);
-      if (adding && target?.role === "agent" && !demo && !s.running) window.setTimeout(() => s.send(`[reacted ${emoji} to: "${target.text.replace(/\s+/g, " ").slice(0, 120)}"]`), 0);
-      return next;
-    });
-    setSheet(null);
-  };
   const copy = async (text: string, label: string) => {
     try { await navigator.clipboard.writeText(text); setToast({ title: label }); }
     catch {
@@ -943,8 +931,8 @@ export function HubChat({
     <section ref={sectionRef} className="cx-chat" data-has-pins={pinnedBubbles.length > 0 || undefined} aria-label={`${title} conversation`}>
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
         <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "فتح القائمة" : "Open menu"} aria-controls="hub-drawer" onClick={onBack}><PanelLeft size={21} strokeWidth={1.8} /></Button>
-        <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile}>
-          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={26} state="idle" />}
+        <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile} onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}>
+          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={34} state="idle" />}
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
@@ -1200,9 +1188,6 @@ export function HubChat({
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
           <div className="cx-sheet" role="dialog" aria-label="Message options">
             <span className="cx-grip" />
-            <div className="cx-emoji-grid">
-              {REACTIONS.map((e) => <button type="button" key={e} data-active={reactions[sheet.key] === e} onClick={() => react(sheet.key, e)}>{e}</button>)}
-            </div>
             <div className="cx-sheet-group">
               {sheet.messageId && !demo && <button type="button" onClick={() => void togglePin(sheet)}>{sheet.pinned ? <PinOff size={20} /> : <Pin size={20} />}{sheet.pinned ? (ar ? "إلغاء التثبيت" : "Unpin") : (ar ? "تثبيت" : "Pin")}</button>}
               <button type="button" onClick={() => { setReplyTo(sheet.text); setSheet(null); }}><Reply size={20} />{ar ? "رد" : "Reply"}</button>
