@@ -6,5 +6,5 @@ describe("P10",()=>{
  it("terms Kashier only",()=>{const t=read("src/content/subscription-terms.md");expect(t).not.toMatch(/Google Play|crypto|Stripe/i);expect(t).toContain("Kashier only")});
  it("annual links + EGP separators",()=>{const t=read("src/components/landing/buildLanding.ts");expect(t).toContain("interval=yearly");expect(t).toContain("egp(eg.monthly)")});
  it("subscriptions redirect",()=>{expect(read("src/routes/subscriptions.tsx")).toContain("/pricing")});
- it("primary bot drawer + bottom bar",()=>{const t=read("src/pages/agent/AgentHubPage.tsx");expect(t).toContain("drawerOpen");expect(t).toContain("hub-integrations-pill");expect(t).toContain("hub-workspace-btn")});
+ it("primary bot drawer + bottom bar",()=>{const t=read("src/pages/agent/AgentHubPage.tsx");expect(t).toContain("drawerOpen");expect(t).toContain("hub-integrations-pill");expect(t).toContain("hub-drawer-user")});
 });

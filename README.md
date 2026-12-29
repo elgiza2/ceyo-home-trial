@@ -1,3 +1,19 @@
+# Ceyo — menu v5 drawer (29 Dec 2026)
+
+## Current work
+Owner-approved menu preview v5 implemented in the real drawer (`AgentHubPage` + `agent-hub.css`); chat design untouched.
+
+- Compact English drawer: top `+` (New Bot/Group/Message) and a small search icon that expands to filter the real bot/group list, `Pinned` primary bot with gold star, real `Bots` list (categories, hidden chats, people kept below).
+- Bottom: Integrations capsule with real colored brand icons (Notion, Google Calendar, Drive, Gmail, WhatsApp, GitHub, Telegram, Discord, `+`; bundled Simple Icons via react-icons, no CDN) opening `/settings/apps`; user capsule with profile photo + first name opening Settings, subscription star beside it opening `/settings/plans`.
+- Interactions: drag chat right opens the drawer following the finger (velocity + position snap, chat shifts/scales/rounds via `--drawer-p`); drag drawer/scrim left, scrim tap, or selecting a bot closes. Message swipe-to-reply unchanged (message rows are excluded from the drawer drag). Long-press bot/group menu: Pin/Unpin, Rename (real `updateAgent`/`saveGroup` via askText), Settings (bot profile), Mark Unread, Move to, Hide, Delete (existing confirm; primary bot has no Delete).
+
+## Verification
+- Vitest: `drawerDrag` (new, 5), `useSwipeReply` (11), P10, P13 — 25 passed. P10's stale `hub-workspace-btn` assertion (already failing on main) updated to `hub-drawer-user`.
+- `node scripts/publish-guard.mjs` OK. `bun run build` OK.
+- Not verified: signed-in phone visual/drag feel (needs a live session on device).
+
+---
+
 # Ceyo — Egypt region hotfix (29 Dec 2026)
 
 ## Current work
