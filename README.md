@@ -6,6 +6,15 @@ Owner: work on app speed and remove loading screens. Root cause found: the 18-li
 ## Verification
 - Vitest routeHelpers + OnboardingGate (both) + lazyPages: 77 tests, updated for no-loading-screen behavior.
 - Pending: production build, ceyo-review deploy + owner phone verdict.
+---
+
+# Ceyo — message press strip empty-box fix, connectors retry (29 Dec 2026)
+
+## Current work
+Owner screenshot: long-press menu rendered as a huge empty box. Root cause: an older sheet rule pinned `bottom:12px !important` while the strip is anchored by inline `top`, stretching it top-to-bottom. Strip is now content-height only (`bottom/right/height:auto`, both themes), extra-reaction row height accounted in anchoring. Connectors unavailable message: catalogue load now auto-retries once and the home error carries a Retry button instead of dead-ending; real Composio catalogue only, no fake apps. Note: on the ceyo-review deployment the server has no provider/service keys, so live catalogue/accounts can still report unavailable there until keys are present in that project's env.
+
+## Verification
+- Pending: tests, build, ceyo-review deploy + owner phone verdict.
 
 ---
 

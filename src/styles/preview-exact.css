@@ -1190,3 +1190,44 @@ html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-composer { border-rad
   html:not(.light) .pp-page .pp-control-row i[data-on="true"] { background: #7d5cff !important; }
 }
 html.light .cx-column { padding-bottom: 80px; }
+
+/* Hamza Dec 29: press strip was a huge empty box — an older sheet rule
+   pinned bottom:12px while the strip is anchored with inline top, so it
+   stretched top-to-bottom. Strip is content-height only, both themes. */
+@media (max-width: 860px) {
+  .cx-sheet {
+    bottom: auto !important; right: auto !important;
+    height: auto !important; min-height: 0 !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow: hidden !important;
+  }
+  html.light .cx-sheet, html[data-theme="light"] .cx-sheet {
+    width: min(252px, calc(100vw - 24px)) !important;
+    padding: 6px !important; border-radius: 24px !important;
+    background: #fff !important; border: 1px solid rgba(0,0,0,.08) !important;
+    display: flex !important; flex-direction: column !important; gap: 2px !important;
+  }
+  html.light .cx-sheet-reactions, html[data-theme="light"] .cx-sheet-reactions {
+    order: 0 !important; width: 100% !important; margin: 0 !important;
+    padding: 2px 4px !important; background: transparent !important; border: 0 !important;
+    display: flex !important; justify-content: space-between !important;
+  }
+  html.light .cx-sheet-reactions button, html[data-theme="light"] .cx-sheet-reactions button {
+    width: 28px !important; height: 32px !important; font-size: 19px !important; background: transparent !important; border: 0 !important;
+  }
+  html.light .cx-sheet-group, html[data-theme="light"] .cx-sheet-group {
+    order: 1 !important; width: 100% !important; margin: 0 !important;
+    padding: 4px 2px 2px !important; background: transparent !important; border: 0 !important;
+    border-top: 1px solid rgba(0,0,0,.08) !important; border-radius: 0 !important;
+    display: flex !important; flex-direction: row !important; justify-content: space-around !important;
+  }
+  html.light .cx-sheet-group button, html[data-theme="light"] .cx-sheet-group button {
+    width: 40px !important; min-height: 40px !important; height: 40px !important;
+    padding: 0 !important; border: 0 !important; border-radius: 14px !important;
+    display: grid !important; place-items: center !important;
+    font-size: 0 !important; color: #111 !important; background: transparent !important;
+  }
+  html.light .cx-sheet-group button svg, html[data-theme="light"] .cx-sheet-group button svg { width: 20px !important; height: 20px !important; }
+  html.light .cx-sheet-group button[data-danger="true"], html[data-theme="light"] .cx-sheet-group button[data-danger="true"] { color: #ff3b30 !important; }
+  .cx-sheet .cx-sheet-extra { display: none !important; }
+}
