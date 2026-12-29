@@ -57,7 +57,6 @@ import { runOnIdle } from "@/lib/lazyOnIdle";
 const loadPeople = () => import("./hub/people/People");
 const loadPanels = () => import("./hub/HubPanels");
 const loadBotProfile = () => import("./hub/BotProfilePage");
-const PeopleSection = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.PeopleSection })));
 const PeopleChat = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.PeopleChat })));
 const NewPeopleChat = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.NewPeopleChat })));
 const AgentForm = lazyWithRetry(() => loadPanels().then((m) => ({ default: m.AgentForm })));
@@ -145,8 +144,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [appsOpen, setAppsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false); // Dec28: back opens side menu, no homepage
-  const [drawerDragging, setDrawerDragging] = useState(false);
-  const [drawerAnim, setDrawerAnim] = useState(false);
   const [drawerQuery, setDrawerQuery] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -155,31 +152,41 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   // Menu v5: --drawer-p (0..1) drives drawer + chat shift/scale/rounding.
   // Written straight to the DOM during a drag so the chat never re-renders
   // per finger move; React state only tracks open/dragging/animating.
+  const drawerRaf = useRef(0);
   const setDrawerP = useCallback((p: number) => {
+    // Coalesce finger moves to one style write per frame; no React
+    // re-render of the chat while dragging (60fps, transform only).
+    if (drawerRaf.current) return;
+    drawerRaf.current = requestAnimationFrame(() => {
+      drawerRaf.current = 0;
+      rootRef.current?.style.setProperty("--drawer-p", String(p));
+    });
+  }, []);
+  const setDrawerPNow = useCallback((p: number) => {
+    if (drawerRaf.current) cancelAnimationFrame(drawerRaf.current);
+    drawerRaf.current = 0;
     rootRef.current?.style.setProperty("--drawer-p", String(p));
   }, []);
   const snapDrawer = useCallback((open: boolean) => {
-    setDrawerDragging(false);
-    setDrawerAnim(true);
-    setDrawerP(open ? 1 : 0);
+    const root = rootRef.current;
+    root?.classList.remove("drawer-dragging");
+    root?.classList.add("drawer-anim");
+    root?.classList.toggle("drawer-closing", !open);
     if (open) setDrawerOpen(true);
-    else {
-      setDrawerOpen(false);
-      setSearchExpanded(false);
-      setDrawerQuery("");
-    }
+    else { setSearchExpanded(false); setDrawerQuery(""); }
+    // Next frame so the transition starts from the finger position.
+    requestAnimationFrame(() => setDrawerPNow(open ? 1 : 0));
     if (drawerAnimTimer.current) window.clearTimeout(drawerAnimTimer.current);
-    drawerAnimTimer.current = window.setTimeout(() => setDrawerAnim(false), 460);
-  }, [setDrawerP]);
+    drawerAnimTimer.current = window.setTimeout(() => {
+      root?.classList.remove("drawer-anim", "drawer-closing");
+      if (!open) setDrawerOpen(false);
+    }, 440);
+  }, [setDrawerPNow]);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   // Idle warm-up of likely next hops only (profile + panels + chat), well
   // after first paint: a 4s forced idle deadline fired while the home list
   // was still mounting on weak CPUs and competed with it (ANR, Dec 22 2026).
   useEffect(() => { if (!demo) runOnIdle(() => { void loadHubChat().catch(() => {}); void loadBotProfile().catch(() => {}); void loadPanels().catch(() => {}); }, 15000); }, [demo]);
-  // People section (chunk + realtime channel + thread fetch) mounts after
-  // first paint, not during it.
-  const [peopleReady, setPeopleReady] = useState(false);
-  useEffect(() => { if (!demo) runOnIdle(() => setPeopleReady(true), 8000); }, [demo]);
   useEffect(() => { try { const saved: unknown = JSON.parse(localStorage.getItem("ceyo_hub_collapsed") || "[]"); if (Array.isArray(saved)) setCollapsed(new Set(saved.filter((v): v is string => typeof v === "string"))); } catch { /* optional preference */ } }, []);
   const toggleCategory = (category: string) => setCollapsed((current) => {
     const next = new Set(current);
@@ -531,9 +538,9 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         }
         if (mode === "chat" ? dx < 0 : dx > 0) { dragRef.current = null; return; }
         drag.locked = true;
-        setDrawerDragging(true);
+        rootRef.current?.classList.add("drawer-dragging");
         if (pressTimer.current) window.clearTimeout(pressTimer.current); // no long-press menu mid-drag
-        setRowMenu(null);
+        if (rowMenu) setRowMenu(null);
         try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* already released */ }
       }
       drag.p = clampDrawerP(drag.startP + dx / drawerWidthPx(window.innerWidth));
@@ -563,7 +570,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <div className={"hub-list-row" + (pinned ? " hub-pinned-row" : "")} key={key} data-active={chatTarget?.kind === "bot" && chatTarget.id === agent.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("bot", agent.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("bot", agent.id)} aria-label={`Open ${agent.name}`}>
           <span className="hub-row-avatar-wrap"><BotAvatar agent={agent} size={38} />{pinned && <Star size={14} className="hub-row-star" fill="currentColor" aria-hidden />}</span>
-          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && !pinned && <Pin size={12} className="hub-pin" />}{agent.name}</strong><time dir="auto">{relativeTime(latest?.updatedAt || latest?.createdAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || agent.description || "Start a conversation"}</span></span>
+          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && !pinned && <Pin size={12} className="hub-pin" />}{agent.name}</strong></span>{!pinned && <span className="hub-row-preview">{agent.description || latest?.title || "Start a conversation"}</span>}</span>
         </button>
         {hidden && <HubIconButton label="Unhide" onClick={() => toggleHidden(key, false)}><EyeOff size={16} /></HubIconButton>}
       </div>
@@ -578,7 +585,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <div className="hub-list-row" key={key} data-active={chatTarget?.kind === "group" && chatTarget.id === group.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("group", group.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("group", group.id)} aria-label={`${ar ? "افتح" : "Open"} ${group.name}`}>
           <GroupRowAvatar label={group.name} portraits={members.map((member) => <BotAvatar key={member.id} agent={member} size={22} />)} />
-          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong><time dir="auto">{relativeTime(latest?.updatedAt || latest?.createdAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || members.map((member) => member.name).join(" · ")}</span></span>
+          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong></span><span className="hub-row-preview">{members.map((member) => member.name).join(" · ")}</span></span>
         </button>
         {hidden && <HubIconButton label={ar ? "إظهار" : "Unhide"} onClick={() => toggleHidden(key, false)}><EyeOff size={16} /></HubIconButton>}
       </div>
@@ -586,7 +593,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   };
 
   const listContent = (
-    <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label="Bots and groups" aria-hidden={!drawerOpen && !drawerDragging} {...drawerDragProps("drawer")}>
+    <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label="Bots and groups" aria-hidden={!drawerOpen} {...drawerDragProps("drawer")}>
       <header className="hub-home-header">
         <div className="hub-plus-wrap" ref={plusRef}>
           <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={22} /></HubIconButton></span>
@@ -637,32 +644,13 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         )}
 
         {ws.ready && (() => {
-          const bots = visibleAgents.filter((agent) => agent.id !== primary?.id && categoryFor("bot", agent.id) === "Unassigned" && !local.hidden.includes(itemKey("bot", agent.id)));
-          const groups = visibleGroups.filter((group) => categoryFor("group", group.id, group) === "Unassigned" && !local.hidden.includes(itemKey("group", group.id)));
+          const bots = visibleAgents.filter((agent) => agent.id !== primary?.id && !local.hidden.includes(itemKey("bot", agent.id)));
+          const groups = visibleGroups.filter((group) => !local.hidden.includes(itemKey("group", group.id)));
           if (!bots.length && !groups.length) return null;
-          const hasSections = [...categories].some((c) => c !== "Unassigned" && (visibleAgents.some((a) => a.id !== primary?.id && categoryFor("bot", a.id) === c && !local.hidden.includes(itemKey("bot", a.id))) || visibleGroups.some((g) => categoryFor("group", g.id, g) === c && !local.hidden.includes(itemKey("group", g.id)))));
-          const rows = <div className="hub-category-rows hub-flat-rows">{sortRows(bots, groups).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>;
-          const unassignedCollapsed = collapsed.has("Unassigned");
-          return hasSections ? <section className="hub-category" data-collapsed={unassignedCollapsed}><button type="button" className="hub-category-title" onClick={(e) => { e.stopPropagation(); toggleCategory("Unassigned"); }} aria-expanded={!unassignedCollapsed}><span>Unassigned</span><ChevronDown size={14} /></button>{!unassignedCollapsed && rows}</section> : rows;
+          return <div className="hub-category-rows hub-flat-rows">{sortRows(bots, groups).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>;
         })()}
 
-        {ws.ready && [...categories].filter((category) => category !== "Unassigned").sort((a, b) => a.localeCompare(b)).map((category) => {
-          const bots = visibleAgents.filter((agent) => agent.id !== primary?.id && categoryFor("bot", agent.id) === category && !local.hidden.includes(itemKey("bot", agent.id)));
-          const groups = visibleGroups.filter((group) => categoryFor("group", group.id, group) === category && !local.hidden.includes(itemKey("group", group.id)));
-          if (!bots.length && !groups.length) return null;
-          const isCollapsed = collapsed.has(category);
-          return (
-            <section className="hub-category" key={category} data-collapsed={isCollapsed}>
-              <button type="button" className="hub-category-title" onClick={(e) => { e.stopPropagation(); toggleCategory(category); }} aria-expanded={!isCollapsed}><span>{category}</span><ChevronDown size={14} /></button>
-              {!isCollapsed && <div className="hub-category-rows">{sortRows(bots, groups).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>}
-            </section>
-          );
-        })}
-
-
         {drawerNoResults && <p className="hub-no-results">No bots match your search.</p>}
-
-        {!drawerQ && !demo && (peopleReady || params.get("people")) && <Suspense fallback={null}><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></Suspense>}
 
         {!drawerQ && local.hidden.length > 0 && (
           <section className="hub-hidden-section">
@@ -770,7 +758,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   return (
     <div
       ref={rootRef}
-      className={"agent-hub" + (drawerOpen ? " drawer-open" : "") + (drawerDragging ? " drawer-dragging" : "") + (drawerAnim ? " drawer-anim" : "")}
+      className={"agent-hub" + (drawerOpen ? " drawer-open" : "")}
       data-first-screen-ready={ws.ready && storageReady}
       data-content-open={contentOpen}
       dir="ltr"
