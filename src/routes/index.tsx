@@ -34,26 +34,29 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", background: "#0a0a0a", color: "#f5f0ea", padding: "48px 24px", maxWidth: 1120, margin: "0 auto", fontFamily: "'Readex Pro', Cairo, 'Noto Sans Arabic', system-ui, sans-serif" }}>
-      <h1>Fire your chatbot. Hire a crew.</h1>
-      <p>
+    <main style={{ minHeight: "100dvh", width: "100%", boxSizing: "border-box", background: "#0a0a0b", color: "#f5f0ea", padding: "48px 24px", fontFamily: "'Readex Pro', Cairo, 'Noto Sans Arabic', system-ui, sans-serif" }}>
+     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
+      <h1 style={{ fontSize: "clamp(34px, 6vw, 64px)", lineHeight: 1.08, margin: "0 0 18px", fontWeight: 650, letterSpacing: "-.02em" }}>Fire your chatbot. Hire a crew.</h1>
+      <p style={{ fontSize: 18, lineHeight: 1.65, color: "#c9c4bb", maxWidth: 720 }}>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
         browse and finish whole projects, with app connections you approve and voice in the app.
         Free to start, no card.
       </p>
-      <p>
+      <p style={{ fontSize: 16, lineHeight: 1.65, color: "#c9c4bb", maxWidth: 720 }}>
         Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for months one to three, then the
         regular price from month four: Plus $20, Pro $60, Ultra $120 a month. In Egypt, plans
         are EGP 350/1,050/2,100 a month for Plus/Pro/Ultra from month four, with the intro months charged at the EGP equivalent. Cancel anytime.
       </p>
-      <nav aria-label="Ceyo">
-        <a href="/pricing">Pricing</a>{" · "}
-        <a href="/docs">Docs</a>{" · "}
-        <a href="/en">English</a>{" · "}
-        <a href="/ar">العربية</a>{" · "}
-        <a href="/about">About</a>{" · "}
-        <a href="/refund">Refund policy</a>
+      <nav aria-label="Ceyo" style={{ display: "flex", flexWrap: "wrap", gap: "10px 18px", marginTop: 28, fontSize: 15 }}>
+        <a style={{ color: "#ffb59d" }} href="https://web.ceyo.si/welcome">Start with Ceyo</a>
+        <a style={{ color: "#ffb59d" }} href="/pricing">Pricing</a>
+        <a style={{ color: "#ffb59d" }} href="/docs">Docs</a>
+        <a style={{ color: "#ffb59d" }} href="/en">English</a>
+        <a style={{ color: "#ffb59d" }} href="/ar" lang="ar">العربية</a>
+        <a style={{ color: "#ffb59d" }} href="/about">About</a>
+        <a style={{ color: "#ffb59d" }} href="/refund">Refund policy</a>
       </nav>
+     </div>
     </main>
   );
 }

@@ -35,7 +35,22 @@ const PLANS = new Set(["plus", "pro", "ultra"]);
 const INTERVALS = new Set(["monthly", "yearly"]);
 /** Landing emits interval=annual; billing canonical is "yearly". Normalize
  * instead of dropping, or annual intent vanishes at the auth hop. */
-export const normalizeInterval = (v: string | null) => v === "annual" ? "yearly" : v && INTERVALS.has(v) ? v : null;
+export const normalizeInterval = (v: string | null) => {
+  const t = (v ?? "").trim().toLowerCase();
+  if (t === "annual" || t === "year" || t === "yearly") return "yearly";
+  if (t === "month" || t === "monthly") return "monthly";
+  return INTERVALS.has(t) ? t : null;
+};
+
+/** Canonical region param is "eg" | "global". Older links emitted
+ *  region=egypt / region=EG and were silently dropped at the welcome hop,
+ *  flipping Egypt visitors to Global pricing. Normalize, never drop. */
+export const normalizeRegion = (v: string | null): "eg" | "global" | null => {
+  const t = (v ?? "").trim().toLowerCase();
+  if (t === "eg" || t === "egypt" || t === "egy") return "eg";
+  if (t === "global" || t === "world" || t === "intl" || t === "international") return "global";
+  return null;
+};
 
 /** Plans page for a chosen paid tier — the plan must survive signup. */
 export function plansPathFromSearch(search: string | URLSearchParams): string | null {
@@ -45,8 +60,8 @@ export function plansPathFromSearch(search: string | URLSearchParams): string | 
   const out = new URLSearchParams({ plan });
   const interval = normalizeInterval(q.get("interval"));
   if (interval) out.set("interval", interval);
-  const region = q.get("region");
-  if (region === "eg" || region === "global") out.set("region", region);
+  const region = normalizeRegion(q.get("region"));
+  if (region) out.set("region", region);
   return `/settings/plans?${out.toString()}`;
 }
 
@@ -61,8 +76,8 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
   if (plan && PLANS.has(plan)) out.set("plan", plan);
   const interval = normalizeInterval(q.get("interval"));
   if (interval) out.set("interval", interval);
-  const region = q.get("region");
-  if (region === "eg" || region === "global") out.set("region", region);
+  const region = normalizeRegion(q.get("region"));
+  if (region) out.set("region", region);
   const ref = q.get("ref");
   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
   // Land on the chosen plan after auth instead of dropping it at signup.

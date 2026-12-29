@@ -236,7 +236,21 @@ const useAuthSession = () => {
       // account created in the last 10 minutes (a real sign-up, not a login).
       if (userId && event === "SIGNED_IN") {
         const createdAt = session?.user?.created_at ? Date.parse(session.user.created_at) : NaN;
-        if (Number.isFinite(createdAt) && Date.now() - createdAt < 10 * 60 * 1000) {
+        // A pending-signup marker (set at signUp in this browser) keeps
+        // CompleteRegistration alive when email confirmation takes longer
+        // than 10 minutes; the 10-minute window remains for OAuth/new
+        // accounts without a marker. Once-guards prevent double counting.
+        let pendingSignup = false;
+        try {
+          const raw = localStorage.getItem("ceyo_pending_signup");
+          if (raw) {
+            const marker = JSON.parse(raw) as { email?: string; at?: number };
+            pendingSignup = !!marker.email && marker.email === (session?.user?.email || "").toLowerCase()
+              && typeof marker.at === "number" && Date.now() - marker.at < 7 * 24 * 60 * 60 * 1000;
+            if (pendingSignup) localStorage.removeItem("ceyo_pending_signup");
+          }
+        } catch { /* marker is best-effort */ }
+        if (pendingSignup || (Number.isFinite(createdAt) && Date.now() - createdAt < 10 * 60 * 1000)) {
           trackTikTokFunnelEvent("CompleteRegistration", {
             eventId: `signup-${userId}`,
             contentId: "account",

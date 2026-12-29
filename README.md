@@ -1,3 +1,17 @@
+# Ceyo — preview v11 exact + FOUC/links/OTP/ads (29 Dec 2026)
+
+## Current work
+Owner-approved preview v11 applied: drawer header Bots + plus on one row with full-width Search bots below; bottom Integrations/user/golden-star buttons rectangular rounded 16, equal 54px; plus menu closes on outside tap or choosing an item; bot live icon (29px, no name) under agent replies; crystal-only snowfall (Snow and Icicles MIT, falling only, no accumulation, reduced-motion/light off); bot profile divider lines start after the icon with consistent blue icon tiles; integrations show per-app account count, Accounts list with direct per-account Disconnect (no dot menu), Add new account. Desktop safeguard: one-row 320px list + chat grid (live check showed drawer across the top / squeezed chat).
+FOUC/links/region: StaticHomeSeo fallback is now a full-width styled dark first paint with canonical web.ceyo.si/welcome Start link; region/interval parsing normalizes egypt/EG/annual/month/year to canonical eg/global + monthly/yearly across welcome, signup, plans and billing region (flipping variants do not exist in this commit — a second/older publisher is the remaining cause, outside-repo).
+OTP/ads: typed 6-digit codes now get a Verify button (8-digit auto-verify kept, paste unchanged); InitiateCheckout waits for the server quote so value/currency are real (catalogue fallback after 3s); CompleteRegistration survives slow email confirmation via a pending-signup marker (7 days, same browser) instead of dying after 10 minutes.
+
+## Verification
+- Vitest: welcomeGate (8) + p12Fixes (4) passed. `npm run guard` OK.
+- `tsc --noEmit`: only pre-existing errors in untouched files.
+- Pending: build, ceyo-review deploy + owner phone verdict, fresh signup/OTP live test, Pixel/CAPI/GA4 live events, real payment (not approved).
+
+---
+
 # Ceyo — drawer/chat polish (29 Dec 2026)
 
 ## Current work

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasSeenWelcome, markWelcomeSeen, signupPathFromSearch, welcomeRedirect } from "./welcomeGate";
+import { hasSeenWelcome, markWelcomeSeen, plansPathFromSearch, signupPathFromSearch, welcomeRedirect } from "./welcomeGate";
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -38,6 +38,17 @@ describe("welcome gate", () => {
       .toBe("/?utm_source=x&fbclid=y");
     expect(welcomeRedirect({ signedIn: true, seen: true, search: "?plan=pro&utm_source=x" }))
       .toBe("/settings/plans?plan=pro&utm_source=x");
+  });
+
+  it("normalizes region=egypt/EG to canonical eg instead of dropping it", () => {
+    expect(signupPathFromSearch("?plan=plus&interval=yearly&region=egypt"))
+      .toContain("region=eg");
+    expect(signupPathFromSearch("?plan=plus&interval=annual&region=EG"))
+      .toContain("interval=yearly");
+    expect(signupPathFromSearch("?plan=plus&interval=annual&region=EG"))
+      .toContain("region=eg");
+    expect(plansPathFromSearch("?plan=pro&interval=month&region=Egypt"))
+      .toBe("/settings/plans?plan=pro&interval=monthly&region=eg");
   });
 
   it("seen flag round-trips through both keys", () => {

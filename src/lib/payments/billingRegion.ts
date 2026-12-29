@@ -9,7 +9,7 @@ export type BillingRegion = "EG" | "GLOBAL";
 const KEY = "ceyo_billing_region";
 const EVENT = "ceyo-billing-region";
 export function defaultBillingRegion(): BillingRegion {
-  try { const r=new URLSearchParams(location.search).get("region"); if(r==="eg") return "EG"; if(r==="global") return "GLOBAL"; } catch {}
+  try { const r=(new URLSearchParams(location.search).get("region")||"").trim().toLowerCase(); if(r==="eg"||r==="egypt"||r==="egy") return "EG"; if(r==="global"||r==="world"||r==="intl") return "GLOBAL"; } catch {}
   try {
     const saved = localStorage.getItem(KEY);
     if (saved === "EG" || saved === "GLOBAL") return saved;
