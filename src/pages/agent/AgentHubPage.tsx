@@ -171,7 +171,11 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   }, []);
   const snapDrawer = useCallback((open: boolean) => {
     const root = rootRef.current;
+    const wasDragging = !!root?.classList.contains("drawer-dragging");
     root?.classList.remove("drawer-dragging");
+    // Tapped open/close must animate from the settled end, not from
+    // wherever a previous drag left --drawer-p (the visible jump).
+    if (!wasDragging) setDrawerPNow(open ? 0 : 1);
     root?.classList.add("drawer-anim");
     root?.classList.toggle("drawer-closing", !open);
     if (open) setDrawerOpen(true);
@@ -517,7 +521,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       if (mode === "chat" ? drawerOpen || !chatTarget : !drawerOpen) return;
       const target = e.target as HTMLElement;
       if (target.closest("input, textarea, select")) return;
-      if (mode === "chat" && target.closest(".cx-row, .pp-row")) return;
+      if (mode === "chat" && e.clientX > 32 && target.closest(".cx-row, .pp-row")) return; // edge swipe opens; swipe-to-reply keeps the rest
       const startP = drawerOpen ? 1 : 0;
       dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, startP, locked: false, lastX: e.clientX, lastT: performance.now(), vel: 0, p: startP };
     },
@@ -655,7 +659,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         <button type="button" className="hub-integrations-pill hub-integrations-capsule" aria-label="Integrations" onClick={() => nav("/settings/apps")}>
           <strong>Integrations</strong>
           <span className="hub-integrations-apps" aria-hidden="true">
-            {DRAWER_INTEGRATIONS.map(({ label, Icon, color }) => (
+            {DRAWER_INTEGRATIONS.slice(0, 4).map(({ label, Icon, color }) => (
               <span className="hub-app-icon" key={label} title={label}><Icon size={17} color={color} /></span>
             ))}
             <span className="hub-app-icon hub-app-plus"><Plus size={15} /></span>

@@ -112,3 +112,14 @@ html[data-theme="light"] .cn-head{background:#f4f3f0}
 .cn-docs-btn{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:10px 18px;border-radius:999px;background:#262628;color:#f2f0ec;font-size:14.5px;font-weight:500;text-decoration:none}
 html[data-theme="light"] .cn-count{color:#8a877f}
 html[data-theme="light"] .cn-docs-btn{background:#e9e7e2;color:#232220}
+
+/* Hamza Dec 29: integrations text complete, icons always visible,
+   header with no background or edges. */
+.cn-head{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.cn-row{align-items:flex-start}
+.cn-row-copy strong{white-space:normal;overflow:visible;text-overflow:clip}
+.cn-row-copy small{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
+.cn-row-state{white-space:nowrap;padding-top:3px}
+.cn-logo{color:inherit!important;font-size:inherit;flex:none;visibility:visible!important;opacity:1!important}
+.cn-logo img,.cn-logo svg{display:block;visibility:visible!important;opacity:1!important}
+.cn-detail-hero p{white-space:normal;overflow:visible}
