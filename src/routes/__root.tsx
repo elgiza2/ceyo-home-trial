@@ -43,10 +43,8 @@ html[data-theme="light"] .ceyo-boot-shell { background: #fff; }
 html[data-theme="light"] .ceyo-boot-menu i, html[data-theme="light"] .ceyo-boot-wave i { background: #1c1c1e; }
 html[data-theme="light"] .ceyo-boot-pill, html[data-theme="light"] .ceyo-boot-composer { background: #f0f0f2; color: #1c1c1e; }
 html[data-theme="light"] .ceyo-boot-name { background: #d8d8dc; }
-/* Server-rendered home copy follows the stored theme: no white/black flip. */
-html[data-theme="dark"] .static-home { background: #000 !important; color: #fff !important; }
-html[data-theme="dark"] .static-home p { color: #a1a1a6 !important; }
-html[data-theme="dark"] .static-home a { color: #fff !important; }
+/* Landing-preview copy is always the light landing surface, never black. */
+.static-home { background: #ffffff !important; color: #171717 !important; }
 @keyframes ceyo-boot { 0%{opacity:.35} 50%{opacity:.7} 100%{opacity:.35} }
 `;
 

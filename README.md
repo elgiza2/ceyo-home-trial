@@ -1,3 +1,13 @@
+# Ceyo — black SEO text page on app/review hosts (29 Dec 2026)
+
+## Current work
+Owner screenshot: ceyo-review `/?chat=…` painted a black page of SEO text ("Fire your chatbot. Hire a crew." + pricing copy + links) instead of the chat. Root cause: the index route's ClientOnly fallback was StaticHomeSeo on every host, and a dark-theme override painted it black; whenever the app chunk was slow to mount, that copy was the page. Landing hosts never reach this route (hostRouting.server.ts serves full landing HTML first), so the fallback is now the BootShell chat frame on app/web/review/telegram hosts, and the SEO copy survives only as the light landing-preview (?landing=1) suspense fallback, never black.
+
+## Verification
+- Pending: tests, build, merge, ceyo-review deploy + owner phone verdict.
+
+---
+
 # Ceyo — black screens, speed, last message above composer (29 Dec 2026)
 
 ## Current work

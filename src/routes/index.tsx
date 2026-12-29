@@ -25,13 +25,11 @@ function Home() {
 }
 
 /**
- * Server-rendered home content (h1 + copy + links) so "/" is never an empty
- * app shell for crawlers or first paint, whichever host the proxy presents.
- * The landing host normally gets the full landing HTML from
- * hostRouting.server.ts; this is the belt-and-braces copy for every other
- * path to "/" (web/app duplicates canonicalise to https://ceyo.si/).
- * ClientOnly swaps it for the real landing/app after mount, same pattern as
- * the legal/company pages — no hydration mismatch, no design change.
+ * Landing-preview first paint only (?landing=1 on a preview host). The real
+ * landing host gets full server HTML from hostRouting.server.ts and never
+ * reaches this route; every app/review host must paint the chat BootShell
+ * instead — painting this SEO copy there showed users a black text page
+ * (owner screenshot, Dec 29) whenever the app chunk was slow to mount.
  */
 function StaticHomeSeo() {
   return (
@@ -63,8 +61,10 @@ function StaticHomeSeo() {
 }
 
 function HomeRoute() {
-  const page = <StaticHomeSeo />;
-  return <ClientOnly fallback={page}><Home /></ClientOnly>;
+  // SSR + pre-mount paint is the chat frame on every host that reaches this
+  // route (app, web, review, telegram). Landing hosts are served full HTML
+  // by hostRouting.server.ts before the router, so no SEO copy is lost.
+  return <ClientOnly fallback={<BootShell />}><Home /></ClientOnly>;
 }
 
 export const Route = createFileRoute("/")({
