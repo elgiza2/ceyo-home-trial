@@ -1,3 +1,24 @@
+# Ceyo — black SEO page removed entirely (29 Dec 2026)
+
+## Current work
+Owner: the black SEO text page still appeared after PR #110. StaticHomeSeo is now deleted from the index route altogether (and its .static-home CSS), so no code path on "/" can paint that copy on any host; every fallback is the BootShell chat frame. The real landing host still gets full server HTML from hostRouting.server.ts. Built client assets verified free of the SEO copy and static-home class.
+
+## Verification
+- domains tests 137/137, build succeeded. Pending: merge, ceyo-review deploy + owner phone verdict (hard refresh).
+
+---
+
+# Ceyo — extreme performance pass (29 Dec 2026)
+
+## Current work
+Owner ordered the extreme-performance mission applied in Ceyo. Baseline: review `/` TTFB 1.02–1.31s from iad1, first paint preloading Company/Docs/Developers/Startups JS+CSS the app home never uses. Fixes: those pages are true lazy route components (head metadata in light modules, SSR trust pages unchanged), Vercel functions pinned to fra1, assets SW + navigation preload on ceyo-review host, Speculation Rules prefetch for /pricing + /welcome, React Query stale 60s/gc 10m/no focus-refetch storm, unused CloudFront preconnect removed. Full audit, numbers and ranked remaining bottlenecks: docs/PERFORMANCE.md.
+
+## Verification
+- Vitest company/docs/developers/registerSW: 34/34 pass. Production build succeeds.
+- Pending: merge, ceyo-review deploy, live preload/TTFB re-measure + owner phone verdict.
+
+---
+
 # Ceyo — black SEO text page on app/review hosts (29 Dec 2026)
 
 ## Current work

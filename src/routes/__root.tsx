@@ -43,8 +43,6 @@ html[data-theme="light"] .ceyo-boot-shell { background: #fff; }
 html[data-theme="light"] .ceyo-boot-menu i, html[data-theme="light"] .ceyo-boot-wave i { background: #1c1c1e; }
 html[data-theme="light"] .ceyo-boot-pill, html[data-theme="light"] .ceyo-boot-composer { background: #f0f0f2; color: #1c1c1e; }
 html[data-theme="light"] .ceyo-boot-name { background: #d8d8dc; }
-/* Landing-preview copy is always the light landing surface, never black. */
-.static-home { background: #ffffff !important; color: #171717 !important; }
 @keyframes ceyo-boot { 0%{opacity:.35} 50%{opacity:.7} 100%{opacity:.35} }
 `;
 
@@ -235,6 +233,10 @@ const ORG_JSON_LD = JSON.stringify({
   ],
 });
 
+const SPECULATION_RULES = JSON.stringify({
+  prefetch: [{ source: "list", urls: ["/pricing", "/welcome"], eagerness: "moderate" }],
+});
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
@@ -358,8 +360,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous",
       },
       { rel: "dns-prefetch", href: "https://kcrssdgsefhpzoidlhhm.supabase.co" },
-      { rel: "preconnect", href: "https://d8j0ntlcm91z4.cloudfront.net", crossOrigin: "anonymous" },
-      { rel: "dns-prefetch", href: "https://d8j0ntlcm91z4.cloudfront.net" },
     ],
   }),
   shellComponent: RootShell,
@@ -459,6 +459,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: DEFERRED_FONTS_SCRIPT }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORG_JSON_LD }} />
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: SPECULATION_RULES }} />
       </head>
       <body>
         {/* No noscript GTM/Meta trackers: without JavaScript there is no

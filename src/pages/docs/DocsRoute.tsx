@@ -1,5 +1,4 @@
 import { SEO_HOST } from "@/config/domains";
-import { StaticDocsDoc } from "./StaticDocsDoc";
 import { docPath, findDoc } from "./catalogue";
 
 /**
@@ -11,12 +10,6 @@ import { docPath, findDoc } from "./catalogue";
  * cannot boot, so nothing here may import the app shell. All links on the
  * page are plain anchors, so navigation still works without the SPA.
  */
-export function docsRouteComponent(slug: string | undefined) {
-  return function DocsRoute() {
-    return <StaticDocsDoc doc={findDoc(slug)} />;
-  };
-}
-
 /** Unique title/description/canonical per docs page; unknown slugs are noindex. */
 export function docsHead(slug: string | undefined) {
   const doc = findDoc(slug);

@@ -11,8 +11,11 @@ export const getRouter = () => {
         // hammer the backend on slow networks. One retry, brief freshness
         // window; explicit per-query options still win.
         retry: 1,
-        staleTime: 30_000,
-        gcTime: 5 * 60_000,
+        staleTime: 60_000,
+        gcTime: 10 * 60_000,
+        // Realtime subscriptions already push changes; refetching every
+        // query on each window focus caused request storms on tab return.
+        refetchOnWindowFocus: false,
       },
     },
   });
