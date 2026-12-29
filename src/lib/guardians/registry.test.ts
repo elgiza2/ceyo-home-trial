@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { GUARDIANS, cairoParts, dedupeAlerts, deriveStatus, nextRunAt } from "./registry";
 import { buildIncidents, buildReliabilityReport, scoreChecks, type CheckResult } from "@/lib/reliability/guardian";
-import { overallScore, overallStatus, type ModuleResult } from "@/lib/control/center";
+import { buildControlReport, overallScore, overallStatus, type ModuleResult } from "@/lib/control/center";
 
 describe("Guardian registry + scheduling", () => {
   it("has the unified Cairo windows in order", () => {
     expect(GUARDIANS.map((g) => `${g.hour}:${String(g.minute).padStart(2, "0")}`)).toEqual([
       "3:00", "4:00", "5:00", "5:30", "6:00", "6:30", "7:00", "7:30", "8:00", "9:00",
+      "9:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00",
     ]);
   });
   it("next run lands on the Cairo window (winter and summer)", () => {
@@ -74,6 +75,21 @@ describe("Control Center aggregation", () => {
   it("overall score averages measured modules only", () => {
     expect(overallScore([mod("healthy", 100), mod("unknown", null), mod("warning", 60)])).toBe(80);
     expect(overallScore([mod("unknown", null)])).toBeNull();
+  });
+  it("after-fix report separates fixes, pending approvals and unknowns", () => {
+    const report = buildControlReport({
+      runDate: "2026-12-29", kind: "scheduled:ecosystem", alerts: [],
+      modules: [
+        { ...mod("warning", 80), fixes: ["transient sitemap probe recovered on safe retry"],
+          findings: [{ problem: "robots change", evidence: "live", risk: "medium", status: "pending-approval" }] },
+        { ...mod("unknown", null), id: "backup", name: "Backup", detail: "not verifiable" },
+      ],
+    });
+    expect(report).toContain("Safe fixes applied automatically");
+    expect(report).toContain("transient sitemap probe recovered");
+    expect(report).toContain("Pending approval (not applied automatically)");
+    expect(report).toContain("Unknown / not measured");
+    expect(report).toContain("Backup: not verifiable");
   });
   it("overall status never calls unknown healthy", () => {
     expect(overallStatus([mod("healthy", 100), mod("healthy", 90)])).toBe("healthy");

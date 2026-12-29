@@ -4,7 +4,9 @@
 
 export type GuardianId =
   | "performance" | "security" | "reliability" | "observability"
-  | "quality" | "backup" | "finops" | "privacy" | "product" | "control";
+  | "quality" | "backup" | "finops" | "privacy" | "product" | "control"
+  | "agent-ops" | "cloud-browser" | "sandbox-tools" | "memory-eval"
+  | "providers" | "seo-technical" | "seo-intelligence" | "ecosystem";
 
 export type GuardianDef = {
   id: GuardianId;
@@ -27,6 +29,17 @@ export const GUARDIANS: GuardianDef[] = [
   { id: "privacy", name: "Privacy & Compliance Guardian", hour: 7, minute: 30, cadence: "Daily audit + weekly deeper review", dashboard: "/control-center" },
   { id: "product", name: "Product Analytics Guardian", hour: 8, minute: 0, cadence: "Daily processing + weekly product report", dashboard: "/control-center" },
   { id: "control", name: "Ceyo Control Center", hour: 9, minute: 0, cadence: "Daily consolidated report", dashboard: "/control-center" },
+  // Autonomous Operations Ecosystem (internal; Hamza gets the report after
+  // safe fixes). Half-hour windows after the morning Guardians so heavy
+  // audits never overlap; consolidated ecosystem report at 13:00 Cairo.
+  { id: "agent-ops", name: "AI Agent & Multi-Agent Operations Guardian", hour: 9, minute: 30, cadence: "Every 24 hours", dashboard: "/control-center" },
+  { id: "cloud-browser", name: "Cloud Computer, Browser & Resource Guardian", hour: 10, minute: 0, cadence: "Every 24 hours + continuous health probes", dashboard: "/control-center" },
+  { id: "sandbox-tools", name: "Sandbox, Isolation & Tool Execution Guardian", hour: 10, minute: 30, cadence: "Every 24 hours", dashboard: "/control-center" },
+  { id: "memory-eval", name: "Agent Memory & AI Evaluation Guardian", hour: 11, minute: 0, cadence: "Every 24 hours", dashboard: "/control-center" },
+  { id: "providers", name: "AI Model & Provider Guardian", hour: 11, minute: 30, cadence: "Every 24 hours", dashboard: "/control-center" },
+  { id: "seo-technical", name: "SEO Technical, Structured Data & International Guardian", hour: 12, minute: 0, cadence: "Every 24 hours", dashboard: "/control-center" },
+  { id: "seo-intelligence", name: "SEO Intelligence Guardian", hour: 12, minute: 30, cadence: "Every 24 hours", dashboard: "/control-center" },
+  { id: "ecosystem", name: "Autonomous Operations Ecosystem Report", hour: 13, minute: 0, cadence: "Daily report after safe fixes", dashboard: "/control-center" },
 ];
 
 export function cairoParts(date = new Date()): { date: string; hour: number; minute: number } {

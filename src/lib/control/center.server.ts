@@ -164,9 +164,17 @@ export async function collectModules(): Promise<{ modules: ModuleResult[]; alert
     });
   }
 
+  // Autonomous Operations Ecosystem: agent/cloud/browser/sandbox/tools/
+  // memory/eval/providers/SEO modules on the same scheduler + dashboard.
+  const { collectEcosystem } = await import("./ecosystem.server");
+  const eco = await collectEcosystem(db);
+  modules.push(...eco.modules);
+  alerts.push(...eco.alerts);
+
+  const scoredModules = modules.filter((m) => m.id !== "ecosystem");
   const control: ModuleResult = {
     ...moduleBase("control"),
-    status: overallStatus(modules), score: overallScore(modules),
+    status: overallStatus(scoredModules), score: overallScore(scoredModules),
     detail: "consolidated from the modules above at collection time",
     lastRunAt: new Date().toISOString(), findings: [],
   };
@@ -197,7 +205,8 @@ export async function controlStatus() {
   }
   return {
     modules, alerts, runs, changes, paused, persisted,
-    overallStatus: overallStatus(modules), overallScore: overallScore(modules),
+    overallStatus: overallStatus(modules.filter((m) => m.id !== "ecosystem" && m.id !== "control")),
+    overallScore: overallScore(modules.filter((m) => m.id !== "ecosystem" && m.id !== "control")),
     schedule: GUARDIANS.map((g) => ({
       id: g.id, name: g.name, cadence: g.cadence,
       window: `${String(g.hour).padStart(2, "0")}:${String(g.minute).padStart(2, "0")} Africa/Cairo`,
