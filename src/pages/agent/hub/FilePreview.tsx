@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { RotateCcw } from "lucide-react";
+import { Download, FileWarning, MoreVertical, RotateCcw, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { loadArtifact } from "@/lib/computer/artifactClient";
@@ -28,6 +28,7 @@ export function FilePreview({ id, name, content: supplied, url: suppliedUrl, mim
   const [content, setContent] = useState(supplied || "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const loadAttempt = useRef(0);
   const lightboxRef = useRef<LoadedMedia | null>(null);
   lightboxRef.current = lightbox;
@@ -166,6 +167,14 @@ export function FilePreview({ id, name, content: supplied, url: suppliedUrl, mim
           <small>{(name.split(".").pop() || "").toUpperCase() === name.toUpperCase() ? "Page" : (name.split(".").pop() || "").toUpperCase()}</small>
         </span>
       </Button>
+      <button type="button" className="chat-file-menu-btn" aria-label="File options" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreVertical size={18} /></button>
+      {menuOpen && (
+        <div className="chat-file-menu" role="menu">
+          <button type="button" role="menuitem" onClick={async () => { setMenuOpen(false); try { if (navigator.share) await navigator.share({ title: name, text: name }); } catch { /* cancelled */ } }}><Share2 size={17} />Share</button>
+          <a role="menuitem" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Save to Google Drive</a>
+          <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void download(); }}><Download size={17} />Download</button>
+        </div>
+      )}
       {binary && image && (
         <button type="button" className="block w-full cursor-pointer" aria-label={`View ${name} full size`} onClick={() => setLightbox({ url: binary.url, mime: binary.mime, ownsUrl: false })}>
           <img className="max-h-44 w-full object-cover" alt={name} src={binary.url} />
@@ -204,6 +213,7 @@ export function AttachmentPreview({ file }: { file: File }) {
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
   const [lightbox, setLightbox] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
   useEffect(() => {
     let active = true;
     if (/^(image|video)\//.test(file.type)) {
@@ -225,6 +235,9 @@ export function AttachmentPreview({ file }: { file: File }) {
       });
       return;
     }
+    setUnsupported(true);
+  };
+  const downloadFile = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
     a.download = file.name;
@@ -237,6 +250,14 @@ export function AttachmentPreview({ file }: { file: File }) {
         <span>{file.name}</span>
         {url ? (file.type.startsWith("video/") ? <video src={url} muted playsInline /> : <img src={url} alt={file.name} />) : null}
       </button>
+      {unsupported && (
+        <div className="chat-unsupported" role="alert">
+          <FileWarning size={28} aria-hidden />
+          <strong>Preview not supported</strong>
+          <span>{file.name}</span>
+          <button type="button" onClick={downloadFile}><Download size={16} />Download</button>
+        </div>
+      )}
       {lightbox && url && (
         <MediaLightbox open onClose={() => setLightbox(false)} name={file.name} url={url} mime={file.type} />
       )}
