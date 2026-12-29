@@ -55,7 +55,7 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getByRole("status").textContent).toContain("Working");
     expect(screen.getByText("Library")).toBeTruthy();
     expect(screen.getAllByText("Routines").length).toBeGreaterThan(0);
-    expect(screen.getByText("Skills")).toBeTruthy();
+    expect(screen.getAllByText("Skills").length).toBeGreaterThan(0);
     expect(screen.queryByText("Coding")).toBeNull();
     expect(screen.queryByText(/Slack/)).toBeNull();
     expect(screen.queryByText(/Meetings/)).toBeNull();
@@ -124,8 +124,8 @@ describe("BotProfilePage phase 6", () => {
     const { container } = renderPage({ langOverride: "ar" });
     expect(container.querySelector(".bp-page")?.getAttribute("dir")).toBe("rtl");
     expect(screen.getByText("المكتبة")).toBeTruthy();
-    expect(screen.getByText("الروتينات")).toBeTruthy();
-    expect(screen.getByText("المهارات")).toBeTruthy();
+    expect(screen.getAllByText("الروتينات").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("المهارات").length).toBeGreaterThan(0);
     expect(screen.getByRole("status").textContent).toContain("شغال");
   });
 

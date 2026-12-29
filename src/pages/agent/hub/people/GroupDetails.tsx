@@ -60,6 +60,7 @@ export function GroupDetails({ thread, members, bots, requests, userId, onClose,
         <Button variant="ghost" className="pp-group-photo" aria-label="Change group photo" disabled={!editing || !owner || busy} onClick={() => file.current?.click()}>{photo ? <img src={photo} alt="Group" /> : <Users size={38} />}{editing && owner && <span className="pp-camera"><Camera size={15} /></span>}</Button>
         <input hidden type="file" accept="image/jpeg,image/png,image/webp" ref={file} onChange={(e) => { const selected = e.target.files?.[0]; e.target.value = ""; if (selected) void run(async () => { if (selected.size > 10 * 1024 * 1024) throw new Error("Choose a photo smaller than 10 MB"); setPhoto(await toAvatar(selected)); }); }} />
         {editing && owner ? <input className="pp-group-name" aria-label="Group name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /> : <h3 dir="auto">{name}</h3>}
+        {!editing && <p className="pp-group-count">{members.length + bots.length} members</p>}
         {editing && owner && photo && <Button variant="link" size="sm" className="pp-remove-photo" onClick={() => setPhoto(null)}>Remove photo</Button>}
       </div>
 

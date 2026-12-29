@@ -29,19 +29,21 @@ it("disconnects only the selected account and refreshes the remaining accounts",
   api.disconnect.mockImplementation(async (_item: unknown, id: string) => { accounts = accounts.filter((account) => account.id !== id); });
   render(<MemoryRouter initialEntries={["/settings/apps/gmail"]}><CeyoAppsSettings /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: "Disconnect work@example.com" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Disconnect" }));
   await waitFor(() => expect(api.disconnect).toHaveBeenCalledWith(expect.objectContaining({ app: "gmail" }), "work"));
   await waitFor(() => expect(screen.queryByText("work@example.com")).not.toBeInTheDocument());
   expect(screen.getByText("personal@example.com")).toBeInTheDocument();
   expect(accounts.map((account) => account.id)).toEqual(["personal"]);
 });
 describe("connectors home", () => {
-  it("clean list: Connected/Available sections, no counter or tabs, row opens detail", async () => {
+  it("connectors home: Available/Connected tabs, Featured + sections, no counter, row opens detail", async () => {
     api.load.mockImplementation(async () => ({ connectedApps: {}, accounts: [] }));
     render(<MemoryRouter initialEntries={["/settings/apps"]}><CeyoAppsSettings /></MemoryRouter>);
     expect(await screen.findByText("Integrations")).toBeInTheDocument();
     expect(screen.getByText("Available")).toBeInTheDocument();
     expect(screen.queryByText(/\/10 connected/)).not.toBeInTheDocument();
-    expect(screen.queryByText("Featured")).not.toBeInTheDocument();
+    expect(screen.getByText("Featured")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Connected" })).toBeInTheDocument();
     const rows = document.querySelectorAll("button.cn-row");
     expect(rows.length).toBeGreaterThan(0);
     fireEvent.click(rows[0]);

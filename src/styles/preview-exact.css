@@ -1426,3 +1426,115 @@ html:not(.light) .cn-connect-big{height:36px!important;border-radius:10px!import
 html:not(.light) .cn-perm-row{min-height:54px!important;padding:8px 0!important}
 html:not(.light) .cn-perm-copy strong{font-size:14.5px!important;font-weight:500!important}
 html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!important;font-size:14.5px!important;font-weight:600!important}
+
+/* Hamza Dec 29 (16:32): bot profile = Grok Bot merged with Instagram;
+   integrations = connector screenshots; user-message press menu like
+   screenshot; chat message sizes adjusted. Final layer. */
+@media (max-width: 860px) {
+  /* --- Bot profile: Grok centered hero + Instagram ring/stats/buttons/highlights --- */
+  html:not(.light) .bp-v5 { background: #000 !important; }
+  html:not(.light) .bp-v5 .bp-head { background: transparent !important; border: 0 !important; }
+  html:not(.light) .bp-v5 .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html:not(.light) .bp-grokig { padding: 0 16px 32px !important; }
+  html:not(.light) .bp-gi-hero { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 6px 0 2px !important; }
+  html:not(.light) .bp-gi-hero .bp-ig-ring { padding: 3px !important; border-radius: 50% !important; background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5) !important; line-height: 0 !important; }
+  html:not(.light) .bp-gi-hero .bp-name { font-size: 26px !important; font-weight: 700 !important; margin: 12px 0 4px !important; }
+  html:not(.light) .bp-gi-hero .bp-desc { color: #a8a8a8 !important; font-size: 14.5px !important; margin: 0 !important; max-width: 320px !important; }
+  html:not(.light) .bp-gi-stats { display: flex !important; justify-content: space-around !important; padding: 16px 8px 4px !important; }
+  html:not(.light) .bp-gi-stats button { background: none !important; border: 0 !important; color: #fff !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 1px !important; }
+  html:not(.light) .bp-gi-stats b { font-size: 17px !important; font-weight: 700 !important; }
+  html:not(.light) .bp-gi-stats span { font-size: 13.5px !important; color: #fff !important; }
+  html:not(.light) .bp-grokig .bp-ig-actions { display: flex !important; gap: 8px !important; padding: 12px 0 4px !important; }
+  html:not(.light) .bp-grokig .bp-ig-btn { flex: 1 !important; height: 36px !important; border: 0 !important; border-radius: 10px !important; background: #262626 !important; color: #fff !important; font-size: 14.5px !important; font-weight: 600 !important; }
+  html:not(.light) .bp-grokig .bp-ig-btn-icon { flex: 0 0 44px !important; display: grid !important; place-items: center !important; }
+  html:not(.light) .bp-grokig .bp-ig-highlights { display: flex !important; gap: 18px !important; padding: 16px 2px 6px !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  html:not(.light) .bp-grokig .bp-ig-highlights button { background: none !important; border: 0 !important; color: #fff !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important; flex: none !important; }
+  html:not(.light) .bp-grokig .bp-ig-hl { width: 62px !important; height: 62px !important; border-radius: 50% !important; border: 1px solid #363636 !important; background: #000 !important; display: grid !important; place-items: center !important; }
+  html:not(.light) .bp-grokig .bp-ig-highlights small { font-size: 12.5px !important; }
+  html:not(.light) .bp-grokig .bp-v5-section { color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 500 !important; margin: 20px 4px 8px !important; }
+  html:not(.light) .bp-grokig .bp-v5-card { background: #262626 !important; border-radius: 20px !important; overflow: hidden !important; }
+  html:not(.light) .bp-grokig .bp-v5-row { padding: 14px 16px !important; font-size: 15.5px !important; }
+  html:not(.light) .bp-grokig .bp-v5-row + .bp-v5-row { border-top: 1px solid rgba(255,255,255,.08) !important; }
+  html:not(.light) .bp-grokig .bp-v5-switch[data-on="true"] { background: #0095f6 !important; }
+
+  /* --- Integrations like connector screenshots --- */
+  html:not(.light) .cn-page { background: #1a1a1a !important; color: #fff !important; }
+  html:not(.light) .cn-scroll { padding: 0 16px 48px !important; }
+  html:not(.light) .cn-title { font-size: 28px !important; font-weight: 700 !important; letter-spacing: -.02em !important; margin: 6px 0 14px !important; }
+  html:not(.light) .cn-search { background: #2c2c2e !important; border-radius: 999px !important; padding: 14px 18px !important; margin: 0 0 14px !important; color: #8e8e93 !important; }
+  html:not(.light) .cn-segment { background: #2c2c2e !important; border-radius: 999px !important; padding: 4px !important; margin: 0 0 6px !important; }
+  html:not(.light) .cn-segment button { color: #fff !important; font-size: 15.5px !important; padding: 11px 0 !important; border-radius: 999px !important; }
+  html:not(.light) .cn-segment button[data-active="true"] { background: #1c1c1e !important; }
+  html:not(.light) .cn-segment button[data-active="false"] { color: #a8a8a8 !important; }
+  html:not(.light) .cn-sec { display: flex !important; align-items: center !important; justify-content: space-between !important; margin: 26px 4px 10px !important; }
+  html:not(.light) .cn-sec h2 { font-size: 19px !important; font-weight: 600 !important; margin: 0 !important; color: #fff !important; }
+  html:not(.light) .cn-sec button { background: none !important; border: 0 !important; color: #a8a8a8 !important; font-size: 15px !important; display: flex !important; align-items: center !important; gap: 2px !important; }
+  html:not(.light) .cn-card { background: #2c2c2e !important; border-radius: 26px !important; overflow: hidden !important; }
+  html:not(.light) .cn-row { min-height: 68px !important; padding: 12px 18px !important; align-items: center !important; gap: 14px !important; }
+  html:not(.light) .cn-row + .cn-row::before { left: 74px !important; right: 18px !important; background: rgba(255,255,255,.09) !important; }
+  html:not(.light) .cn-featured .cn-row { min-height: 86px !important; padding: 16px 18px !important; }
+  html:not(.light) .cn-featured .cn-row + .cn-row::before { left: 18px !important; right: 88px !important; }
+  html:not(.light) .cn-featured .cn-logo { order: 2 !important; }
+  html:not(.light) .cn-row-copy strong { font-size: 16.5px !important; font-weight: 500 !important; }
+  html:not(.light) .cn-row-copy small { color: #a8a8a8 !important; font-size: 14px !important; line-height: 1.4 !important; margin-top: 3px !important; }
+  html:not(.light) .cn-view { color: #0a84ff !important; font-size: 16px !important; flex: none !important; }
+  html:not(.light) .cn-connected-card { margin-top: 16px !important; }
+  html:not(.light) .cn-detail-hero { text-align: center !important; padding: 18px 0 8px !important; }
+  html:not(.light) .cn-detail-hero .cn-logo { margin: 0 auto !important; }
+  html:not(.light) .cn-detail-hero h2 { font-size: 23px !important; font-weight: 700 !important; margin: 14px 0 6px !important; }
+  html:not(.light) .cn-detail-hero p { color: #a8a8a8 !important; font-size: 15px !important; }
+  html:not(.light) .cn-label { color: #a8a8a8 !important; font-size: 14.5px !important; font-weight: 500 !important; margin: 24px 4px 8px !important; }
+  html:not(.light) .cn-perm-row { padding: 15px 18px !important; min-height: 68px !important; }
+  html:not(.light) .cn-perm-row + .cn-perm-row::before,
+  html:not(.light) .cn-card > .cn-perm-row + .cn-row::before { left: 18px !important; right: 18px !important; background: rgba(255,255,255,.09) !important; }
+  html:not(.light) .cn-perm-copy strong { font-size: 16px !important; font-weight: 400 !important; }
+  html:not(.light) .cn-perm-copy small { color: #a8a8a8 !important; font-size: 13.5px !important; }
+  html:not(.light) .cn-avatar { width: 46px !important; height: 46px !important; background: #1c1c1e !important; color: #a8a8a8 !important; font-size: 16px !important; }
+  html:not(.light) .cn-dots { background: none !important; border: 0 !important; color: #a8a8a8 !important; padding: 8px 2px !important; }
+  html:not(.light) .cn-add { color: #0a84ff !important; font-size: 16px !important; font-weight: 400 !important; }
+  html:not(.light) .cn-link { color: #0a84ff !important; font-size: 16px !important; }
+  html:not(.light) .cn-select-btn { color: #a8a8a8 !important; font-size: 16px !important; }
+  html:not(.light) .cn-connect-big { background: #0a84ff !important; color: #fff !important; border-radius: 999px !important; height: 52px !important; font-size: 16px !important; font-weight: 600 !important; }
+  html:not(.light) .cn-disconnect button { background: #2c2c2e !important; color: #ff453a !important; border-radius: 26px !important; padding: 19px 18px !important; font-size: 16.5px !important; text-align: start !important; }
+  html:not(.light) .cn-menu-danger { color: #ff453a !important; }
+
+  /* --- Press menu on user message like screenshot --- */
+  html:not(.light) .cx-sheet { width: min(360px, calc(100vw - 24px)) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; }
+  html:not(.light) .cx-sheet-reactions { width: 100% !important; max-width: none !important; margin: 0 0 10px !important; padding: 8px 14px !important; background: #2c2c2e !important; border: 0 !important; border-radius: 999px !important; display: flex !important; justify-content: space-between !important; align-items: center !important; box-sizing: border-box !important; }
+  html:not(.light) .cx-sheet-reactions button { width: 34px !important; height: 40px !important; font-size: 25px !important; background: transparent !important; border: 0 !important; padding: 0 !important; color: #fff !important; }
+  html:not(.light) .cx-sheet-reactions .cx-reaction-more { font-size: 26px !important; font-weight: 300 !important; color: #fff !important; }
+  html:not(.light) .cx-sheet-group { width: 244px !important; background: #2c2c2e !important; border: 0 !important; border-radius: 24px !important; padding: 6px 0 !important; margin: 0 !important; overflow: hidden !important; }
+  html:not(.light) .cx-sheet-group button { min-height: 52px !important; padding: 8px 18px !important; gap: 16px !important; font-size: 16.5px !important; border-radius: 0 !important; width: 100% !important; color: #fff !important; background: transparent !important; border: 0 !important; display: flex !important; align-items: center !important; text-align: start !important; }
+  html:not(.light) .cx-sheet-group button svg { width: 22px !important; height: 22px !important; flex: none !important; }
+  html:not(.light) .cx-sheet-group button[data-danger="true"] { color: #ff453a !important; }
+  html:not(.light) .cx-sheet .cx-sheet-extra { display: none !important; }
+
+  /* --- Chat message sizes --- */
+  html:not(.light) .cx-bubble { font-size: 16px !important; line-height: 1.5 !important; padding: 11px 16px !important; border-radius: 24px !important; }
+  html:not(.light) .cx-bubble-user { width: fit-content !important; max-width: 78% !important; }
+  html:not(.light) .cx-bubble-agent { width: fit-content !important; max-width: 88% !important; }
+  html:not(.light) .cx-row-agent .cx-agent-body { width: fit-content !important; max-width: 92% !important; }
+}
+
+/* Hamza Dec 29: groups get the same Grok+Instagram profile treatment. */
+@media (max-width: 860px) {
+  html:not(.light) .pp-group-details { background: #000 !important; color: #fff !important; }
+  html:not(.light) .pp-group-details .pp-detail-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html:not(.light) .pp-group-details .pp-detail-icon { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
+  html:not(.light) .pp-group-identity { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 8px 16px 4px !important; }
+  html:not(.light) .pp-group-photo { width: 96px !important; height: 96px !important; border-radius: 50% !important; padding: 3px !important; background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5) !important; color: #fff !important; display: grid !important; place-items: center !important; overflow: hidden !important; }
+  html:not(.light) .pp-group-photo img { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover !important; }
+  html:not(.light) .pp-group-identity h3 { font-size: 25px !important; font-weight: 700 !important; margin: 12px 0 2px !important; }
+  html:not(.light) .pp-group-count { color: #a8a8a8 !important; font-size: 14.5px !important; margin: 0 !important; }
+  html:not(.light) .pp-group-section { padding: 0 16px !important; }
+  html:not(.light) .pp-group-section > h3,
+  html:not(.light) .pp-section-heading h3 { color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 500 !important; margin: 20px 4px 8px !important; }
+  html:not(.light) .pp-section-heading { display: flex !important; justify-content: space-between !important; align-items: center !important; }
+  html:not(.light) .pp-section-heading span { color: #a8a8a8 !important; font-size: 13.5px !important; }
+  html:not(.light) .pp-group-card { background: #262626 !important; border: 0 !important; border-radius: 20px !important; overflow: hidden !important; }
+  html:not(.light) .pp-member-row, html:not(.light) .pp-request-row { padding: 12px 16px !important; }
+  html:not(.light) .pp-member-photo { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: #363636 !important; color: #fff !important; display: grid !important; place-items: center !important; overflow: hidden !important; flex: none !important; }
+  html:not(.light) .pp-member-photo img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  html:not(.light) .pp-group-action { width: 100% !important; background: #262626 !important; border: 0 !important; border-radius: 20px !important; color: #fff !important; padding: 14px 16px !important; margin-bottom: 10px !important; }
+  html:not(.light) .pp-control-row i[data-on="true"] { background: #0095f6 !important; }
+}

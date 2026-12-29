@@ -390,19 +390,13 @@ export function BotProfilePage(props: BotProfilePageProps) {
       {sub ? (
         <div className="bp-panel bp-v5-panel">{subViews[sub]}</div>
       ) : (
-        <div className="bp-v5-main bp-ig">
-          <div className="bp-ig-top">
+        <div className="bp-v5-main bp-grokig">
+          {/* Grok Bot hero (centered avatar/name) merged with Instagram
+              profile (gradient ring, stats, bio, Edit/Share, highlights). */}
+          <div className="bp-gi-hero">
             <div className="bp-ig-ring">
-              <BotAvatar agent={agent} size={82} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
+              <BotAvatar agent={agent} size={92} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
             </div>
-            <div className="bp-ig-stats">
-              <button type="button" onClick={() => setSub("activity")}><b>{data?.activity.length ?? 0}</b><span>{L("Activity", "نشاط")}</span></button>
-              <button type="button" onClick={() => setSub("routines")}><b>{activeRoutines}</b><span>{L("Routines", "روتينات")}</span></button>
-              <button type="button" onClick={() => setSub("memory")}><b>{data?.memoryCount ?? 0}</b><span>{L("Memories", "ذكريات")}</span></button>
-            </div>
-          </div>
-
-          <div className="bp-ig-bio">
             <h1 className="bp-name" dir="auto">{agent.name}</h1>
             {!liveLabel && <p className="bp-desc" dir="auto">{agent.description || (agent.isDefault ? L("Your primary bot", "البوت الأساسي بتاعك") : "")}</p>}
             {liveLabel && <span className="bp-status" data-live={live.status} role="status">{liveLabel}</span>}
@@ -411,6 +405,12 @@ export function BotProfilePage(props: BotProfilePageProps) {
             {liveLabel && props.onStopWork && (
               <button type="button" className="bp-stop" onClick={props.onStopWork}>{L("Stop", "إيقاف")}</button>
             )}
+          </div>
+
+          <div className="bp-ig-stats bp-gi-stats">
+            <button type="button" onClick={() => setSub("activity")}><b>{data?.activity.length ?? 0}</b><span>{L("Activity", "نشاط")}</span></button>
+            <button type="button" onClick={() => setSub("routines")}><b>{activeRoutines}</b><span>{L("Routines", "روتينات")}</span></button>
+            <button type="button" onClick={() => setSub("memory")}><b>{data?.memoryCount ?? 0}</b><span>{L("Memories", "ذكريات")}</span></button>
           </div>
 
           <div className="bp-ig-actions">
@@ -427,11 +427,22 @@ export function BotProfilePage(props: BotProfilePageProps) {
             <button type="button" onClick={() => setSub("approvals")}><span className="bp-ig-hl"><Bell size={26} /></span><small>{L("Approvals", "الموافقات")}</small></button>
           </div>
 
+          <h2 className="bp-v5-section">{L("Bot setup", "إعداد البوت")}</h2>
           <div className="bp-v5-card bp-ig-rows">
             {rowBtn(<Clock3 size={21} />, L("Routines", "الروتينات"), activeRoutines ? L(`${activeRoutines} active`, `${activeRoutines} مفعّل`) : L("No active routine", "لا يوجد روتين مفعّل"), () => setSub("routines"))}
+            {rowBtn(<Sparkles size={21} />, L("Skills", "المهارات"), "", () => setSub("skills"))}
+            {rowBtn(<Star size={21} />, L("Identity", "الهوية"), "", () => setSub("identity"))}
+          </div>
+
+          <h2 className="bp-v5-section">{L("Voice", "الصوت")}</h2>
+          <div className="bp-v5-card bp-ig-rows">
             {rowBtn(null, L("Voice", "الصوت"), agent.voiceSettings?.voiceName || (agent.voiceSettings?.voice && agent.voiceSettings.voice !== "Not set" ? agent.voiceSettings.voice : L("Auto", "تلقائي")), onEdit)}
             {rowBtn(null, L("Speed", "السرعة"), `${agent.voiceSettings?.speed ?? 1}x`, onEdit)}
             {rowBtn(null, L("Language", "اللغة"), agent.voiceSettings?.language || "Auto", onEdit)}
+          </div>
+
+          <h2 className="bp-v5-section">{L("Alerts", "التنبيهات")}</h2>
+          <div className="bp-v5-card bp-ig-rows">
             <button type="button" className="bp-v5-row" role="switch" aria-checked={notify}
               aria-label={L("Notifications", "الإشعارات")}
               onClick={() => setNotify((n) => {

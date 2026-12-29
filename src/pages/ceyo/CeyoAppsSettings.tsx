@@ -1,11 +1,11 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, MoreHorizontal, Search } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
 import { IntegrationLogo, prefetchIntegrationIcons } from "@/components/chat/integrations/IntegrationRow";
-import { FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
+import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import "@/styles/connectors.css";
@@ -22,19 +22,21 @@ const Logo = memo(function Logo({ item, size, large, priority }: { item: Integra
 
 /** Memoised row: defined outside the page so rows (and their logos) do not
  *  remount on every render/keystroke. */
-const ConnectorRow = memo(function ConnectorRow({ item, connected, accountCount = 0, onOpen }: {
+const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, accountCount = 0, onOpen }: {
   item: Integration; connected?: boolean; featured?: boolean; accountCount?: number; onOpen: (app: string) => void;
 }) {
   return (
-    <button type="button" className="cn-row"
+    <button type="button" className={featured ? "cn-row cn-row-featured" : "cn-row"}
       aria-label={connected ? `${item.name}, connected` : item.name}
       onClick={() => onOpen(item.app)}>
-      <Logo item={item} size={40} />
-      <span className="cn-row-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
+      <Logo item={item} size={featured ? 52 : 42} />
+      <span className="cn-row-copy"><strong>{item.name}</strong>
+        {featured ? <small>{item.description}</small>
+          : connected && accountCount > 1 ? <small>{accountCount} accounts</small> : null}
+      </span>
       {item.available === false
         ? <span className="cn-row-state">Unavailable</span>
-        : <span className={connected ? "cn-row-state cn-row-state-on" : "cn-row-state"}>{connected ? (accountCount > 1 ? `${accountCount} accounts` : "Connected") : "Connect"}</span>}
-      <ChevronRight size={16} className="cn-row-chevron" aria-hidden="true" />
+        : !featured && <span className="cn-view">View</span>}
     </button>
   );
 });
@@ -81,6 +83,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const [perms, setPerms] = useState<IntegrationPermissions>({});
   const [autoApprove, setAutoApprove] = useState<string[]>([]);
   const [menuFor, setMenuFor] = useState("");
+  const [tab, setTab] = useState<"available" | "connected">("available");
   const moreRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const homeScrollRef = useRef(0);
@@ -261,14 +264,8 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     return <div className="cn-page">
       {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
-        <div className="cn-detail-hero cn-ig-hero">
-          <div className="cn-ig-top">
-            <Logo item={detail} size={76} large priority />
-            <div className="cn-ig-stats">
-              <span><b>{detailAccounts.length}</b><small>Accounts</small></span>
-              <span><b>{hasAccount ? "On" : "Off"}</b><small>Status</small></span>
-            </div>
-          </div>
+        <div className="cn-detail-hero">
+          <Logo item={detail} size={72} large priority />
           <h2>{detail.name}</h2><p>{detail.description}</p>
           {(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
@@ -279,9 +276,16 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
             {detailAccounts.map((account) => (
               <div className="cn-perm-row" key={account.id}>
                 <span className="cn-avatar" aria-hidden="true">{accountLabel(account).trim()[0]?.toUpperCase() || "?"}</span>
-                <div className="cn-perm-copy"><strong dir="auto">{accountLabel(account)}</strong>
-                  <small>Connected</small></div>
-                <button type="button" className="cn-disconnect-inline" aria-label={`Disconnect ${accountLabel(account)}`} disabled={!!busy} onClick={() => disconnect(detail, account)}><X size={16} />Disconnect</button>
+                <div className="cn-perm-copy"><strong dir="auto">{accountLabel(account)}</strong></div>
+                <span className="cn-menu-wrap">
+                  <button type="button" className="cn-dots" aria-label={`Disconnect ${accountLabel(account)}`} aria-haspopup="menu" aria-expanded={menuFor === account.id} disabled={!!busy} onClick={() => setMenuFor(menuFor === account.id ? "" : account.id)}><MoreHorizontal size={22} /></button>
+                  {menuFor === account.id && <>
+                    <button type="button" className="cn-menu-backdrop" aria-label="Close menu" onClick={() => setMenuFor("")} />
+                    <span className="cn-menu" role="menu">
+                      <button type="button" role="menuitem" className="cn-menu-danger" onClick={() => disconnect(detail, account)}>Disconnect</button>
+                    </span>
+                  </>}
+                </span>
               </div>
             ))}
             {detail.available !== false && (
@@ -293,11 +297,6 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         </> : detail.available !== false && !needsOAuthForm && (
           <button type="button" className="cn-connect-big" disabled={busy === detail.app} onClick={() => void toggle(detail)}>
             {busy === detail.app ? "…" : `Connect ${detail.name}`}
-          </button>
-        )}
-        {hasAccount && detail.available !== false && !needsOAuthForm && (
-          <button type="button" className="cn-connect-big" disabled={busy === detail.app} onClick={() => void toggle(detail)}>
-            {busy === detail.app ? "…" : "Add another account"}
           </button>
         )}
         <p className="cn-label">Read permissions</p>
@@ -337,7 +336,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   // memoised and keyed on the deferred query, so typing/scrolling never
   // re-sorts the catalogue on the main thread.
   const searchBox = (
-    <div className="cn-search"><Search size={19} /><input aria-label="Search connectors" placeholder="Search apps" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} /></div>
+    <div className="cn-search"><Search size={19} /><input aria-label="Search connectors" placeholder="Search" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} /></div>
   );
   // Paginated list (50/page) with infinite scroll; only rendered rows mount
   // logos, and logos lazy-load — the full catalogue never hits the DOM.
@@ -366,19 +365,46 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
 
   const connectedPool = pool.filter((item) => isConnected(item));
   const availablePool = pool.filter((item) => !isConnected(item));
+  const featured = FEATURED_SLUGS
+    .map((slug) => availablePool.find((i) => integrationSlug(i.app) === slug))
+    .filter((i): i is Integration => !!i);
   return <div className="cn-page">
-    {head("Integrations", () => backToPrevious(() => nav("/settings", { replace: true })))}
+    {head("", () => backToPrevious(() => nav("/settings", { replace: true })))}
     <div className="cn-scroll" ref={scrollRef} onScroll={(e) => { homeScrollRef.current = e.currentTarget.scrollTop; }}>
+      <h1 className="cn-title">Integrations</h1>
       {searchBox}
+      <div className="cn-segment" role="tablist" aria-label="Integrations">
+        <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
+        <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
+      </div>
       {error && <p className="cn-note" role="alert">{error}</p>}
-      {connectedPool.length > 0 && <>
-        <p className="cn-sect">Connected</p>
-        <section className="cn-card">{connectedPool.map((item) => (
-          <ConnectorRow key={item.id} item={item} connected accountCount={accountCountFor(item)} onOpen={openApp} />
-        ))}</section>
-      </>}
-      <p className="cn-sect">Available</p>
-      {listWithMore(availablePool, q ? "No apps match your search" : "No apps available")}
+      {q ? listWithMore(tab === "connected" ? connectedPool : availablePool, "No apps match your search")
+        : tab === "connected" ? (
+          connectedPool.length
+            ? <section className="cn-card cn-connected-card">{connectedPool.map((item) => (
+                <ConnectorRow key={item.id} item={item} connected accountCount={accountCountFor(item)} onOpen={openApp} />
+              ))}</section>
+            : <p className="cn-empty">No connected apps yet</p>
+        ) : <>
+          {featured.length > 0 && <>
+            <div className="cn-sec"><h2>Featured</h2></div>
+            <section className="cn-card cn-featured">{featured.map((item) => (
+              <ConnectorRow key={item.id} item={item} featured connected={isConnected(item)} onOpen={openApp} />
+            ))}</section>
+          </>}
+          {CONNECTOR_SECTIONS.map((section) => {
+            const items = availablePool.filter((item) => sectionSlugOf.get(item.id) === section.slug);
+            if (!items.length) return null;
+            return <div key={section.slug}>
+              <div className="cn-sec"><h2>{section.name}</h2>
+                {items.length > 5 && <button type="button" onClick={() => nav(`/settings/apps/category/${section.slug}`)}>See all <ChevronRight size={16} aria-hidden /></button>}
+              </div>
+              <section className="cn-card">{items.slice(0, 5).map((item) => (
+                <ConnectorRow key={item.id} item={item} connected={isConnected(item)} accountCount={accountCountFor(item)} onOpen={openApp} />
+              ))}</section>
+            </div>;
+          })}
+        </>}
     </div>
   </div>;
 }
