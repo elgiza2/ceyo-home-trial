@@ -26,6 +26,7 @@ export async function requestCerebrasChatCompletion(
   fallbackOnly = false,
   onProvider?: (info: ProviderInfo) => void,
   excludeProviders?: ReadonlySet<string>,
+  sarvamRole?: import("@/lib/models/modelRouter").ModelRole,
 ): Promise<Response> {
   // fallbackOnly: skip CoArena and use the Cerebras keys when any exist (retry of an empty reply).
   // Key-pool lookup is a Supabase query with no timeout of its own: a hung
@@ -46,7 +47,7 @@ export async function requestCerebrasChatCompletion(
     : allKeys;
   const keys = kept.length ? kept : allKeys;
   // A live chat must not sit silently for minutes on a rate limit: give up after a minute with a clear message.
-  return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, CHAT_MAX_WAIT_MS, undefined, coarenaModels, onProvider);
+  return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, CHAT_MAX_WAIT_MS, undefined, coarenaModels, onProvider, sarvamRole);
 }
 
 export async function generateCerebrasChatCompletion(

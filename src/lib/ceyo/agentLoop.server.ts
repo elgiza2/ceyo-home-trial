@@ -1,7 +1,7 @@
 import { grepCodeScript, codeOutlineScript, gitScript, gitActions, zipProjectScript } from "@/lib/computer/codeTools";
 import { liveStreamReady, safeVisibleLength } from "./liveStream";
 import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
-import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
+import { isBigTask, modelsFor, pickRole, type ModelRole } from "@/lib/models/modelRouter";
 import { imagesAreInlineData, messagesHaveImages, messagesLookArabic, sarvamModelsFor, sarvamReasoningEffort } from "@/lib/models/sarvamRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerAttemptTimeoutMs, retryBackoffMs } from "./providerFailover";
@@ -439,21 +439,21 @@ function providerNameSafe(key: CerebrasKey): string {
 }
 
 /** Sarvam chain for this request, or empty to skip Sarvam (unsupported images). */
-function sarvamChainForBody(parsed: Record<string, unknown> | null, fallback: string[]): string[] {
+function sarvamChainForBody(parsed: Record<string, unknown> | null, fallback: string[], role: ModelRole = "fast"): string[] {
   const messages = parsed?.messages;
   if (messagesHaveImages(messages) && !imagesAreInlineData(messages)) return [];
   const chain = sarvamModelsFor({
-    role: messagesHaveImages(messages) ? "vision" : "fast",
+    role: messagesHaveImages(messages) ? "vision" : role,
     hasImages: messagesHaveImages(messages),
     arabic: messagesLookArabic(messages),
   });
   return chain.length ? chain : fallback;
 }
 
-function withSarvamReasoning(body: string, model: string): string {
+function withSarvamReasoning(body: string, model: string, role: ModelRole = "fast"): string {
   try {
     const parsed = JSON.parse(body) as Record<string, unknown>;
-    const effort = sarvamReasoningEffort(model, typeof parsed.reasoning_effort === "string" ? parsed.reasoning_effort : undefined);
+    const effort = sarvamReasoningEffort(model, typeof parsed.reasoning_effort === "string" ? parsed.reasoning_effort : undefined, role);
     if (effort) parsed.reasoning_effort = effort;
     else delete parsed.reasoning_effort;
     parsed.model = model;
@@ -532,7 +532,7 @@ function fetchSignal(signal: AbortSignal, ms: number): { signal: AbortSignal; do
  */
 /** Which provider/model actually answered (names only, never keys). */
 export interface ProviderInfo { provider: string; model: string }
-export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: string, signal: AbortSignal, maxWaitMs = 120_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL], onProvider?: (info: ProviderInfo) => void): Promise<Response> {
+export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: string, signal: AbortSignal, maxWaitMs = 120_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL], onProvider?: (info: ProviderInfo) => void, sarvamRole: ModelRole = "fast"): Promise<Response> {
   if (!keys.length) throw new AllProvidersDownError({ providersTried: [], detail: `AI is not configured: no provider keys (key pool ${(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.CEYO_SERVICE_ROLE_KEY) ? "reachable but empty/all cooling down" : "unreachable — SUPABASE_SERVICE_ROLE_KEY/CEYO_SERVICE_ROLE_KEY missing in server secrets"}; no CEREBRAS_API_KEY/COARENA_API_KEY env fallback)` });
   // Chat templates reject system messages anywhere but first; merge them all up front.
   const body = normalizeProviderBody(rawBody);
@@ -557,7 +557,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     if (hit !== undefined) return hit;
     const variant = coarena
       ? (providerName === "sarvam"
-        ? withSarvamReasoning(withoutProviderExtras(body, "sarvam"), model)
+        ? withSarvamReasoning(withoutProviderExtras(body, "sarvam"), model, sarvamRole)
         : withModel(compat ? withoutProviderExtras(body, providerName) : body, model))
       : withModel(body, model);
     bodyVariants.set(cacheKey, variant);
@@ -601,7 +601,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     const compat = typeof key !== "string" && key.provider === "compat";
     const coarena = typeof key !== "string" && (key.provider === "coarena" || compat);
     const models = compat && key.models?.length
-      ? (providerNameSafe(key) === "sarvam" ? sarvamChainForBody(parsedBody, key.models) : key.models)
+      ? (providerNameSafe(key) === "sarvam" ? sarvamChainForBody(parsedBody, key.models, sarvamRole) : key.models)
       : coarenaChain;
     if (compat && providerNameSafe(key) === "sarvam" && models.length === 0) {
       if (keyCursor + 1 < keys.length) { keyCursor++; modelCursor = 0; cerebrasModelCursor = 0; continue; }
@@ -1825,8 +1825,8 @@ async function runLoopCore(
       })();
       stepStartedAt = Date.now();
       res = opts.chatModel
-        ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined)
-        : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
+        ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined, role)
+        : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider, role);
       if (!res.ok || !res.body) {
         let detail = (await readProviderErrorBody(res)).slice(0, 300);
         for (const poolKey of usableKeys) {

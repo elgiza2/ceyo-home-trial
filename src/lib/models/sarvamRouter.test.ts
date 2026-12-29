@@ -13,23 +13,47 @@ describe("sarvam model picks", () => {
     expect(sarvamModelsFor({ role: "fast", hasImages: false, arabic: false })[0]).toBe(SARVAM_MODELS.flagship);
   });
 
-  it("does not lead with sarvam-105b for Arabic", () => {
-    const chain = sarvamModelsFor({ role: "fast", hasImages: false, arabic: true });
-    expect(chain[0]).toBe(SARVAM_MODELS.flash);
-    expect(chain).toContain(SARVAM_MODELS.deepseek);
+  it("leads with sarvam-105b for Arabic and every text role", () => {
+    for (const role of ["fast", "web", "coding", "orchestrator"] as const) {
+      expect(sarvamModelsFor({ role, hasImages: false, arabic: true })).toEqual([
+        SARVAM_MODELS.flagship,
+        SARVAM_MODELS.flash,
+        SARVAM_MODELS.deepseek,
+      ]);
+      expect(sarvamModelsFor({ role, hasImages: false, arabic: false })).toEqual([
+        SARVAM_MODELS.flagship,
+        SARVAM_MODELS.flash,
+        SARVAM_MODELS.deepseek,
+      ]);
+    }
   });
 
-  it("uses a vision model when the turn has photos", () => {
+  it("uses a vision model when the turn has photos or the vision role", () => {
     expect(sarvamModelsFor({ role: "vision", hasImages: true, arabic: false })).toEqual([
+      SARVAM_MODELS.flash,
+      SARVAM_MODELS.deepseek,
+    ]);
+    expect(sarvamModelsFor({ role: "vision", hasImages: false, arabic: true })).toEqual([
       SARVAM_MODELS.flash,
       SARVAM_MODELS.deepseek,
     ]);
   });
 
-  it("maps reasoning_effort onto each model's allowed values", () => {
-    expect(sarvamReasoningEffort(SARVAM_MODELS.flagship, "medium")).toBe("medium");
-    expect(sarvamReasoningEffort(SARVAM_MODELS.flash, "medium")).toBe("high");
-    expect(sarvamReasoningEffort(SARVAM_MODELS.deepseek, "medium")).toBe("high");
+  it("defaults reasoning down even when callers pass medium or low", () => {
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flagship, "medium")).toBe("none");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flagship, "low", "fast")).toBe("none");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flash, "medium")).toBe("low");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.deepseek, "medium")).toBe("none");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.deepseek)).toBe("none");
+  });
+
+  it("raises effort only for an explicit high ask on coding or orchestrator work", () => {
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flagship, "high", "coding")).toBe("medium");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flagship, "high", "orchestrator")).toBe("medium");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flash, "high", "coding")).toBe("low");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.deepseek, "high", "orchestrator")).toBe("low");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flagship, "high", "fast")).toBe("none");
+    expect(sarvamReasoningEffort(SARVAM_MODELS.flash, "high", "web")).toBe("low");
   });
 
   it("detects Arabic user text and inline images", () => {

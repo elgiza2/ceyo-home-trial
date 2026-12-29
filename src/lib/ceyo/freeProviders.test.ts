@@ -89,6 +89,14 @@ describe("free provider failover", () => {
     expect(sent.tools[0].function.parameters.required).toEqual(["query"]);
     expect(Object.keys(sent.tools[1].function.parameters.properties)).toEqual(["_unused"]);
   });
+  it("sends Arabic text to sarvam-105b with reasoning none even when the caller asked for medium", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    await cerebrasRequest([sarvam], JSON.stringify({ model: "x", messages: [{ role: "user", content: "ازيك يا بوت" }], reasoning_effort: "medium" }), new AbortController().signal);
+    const sent = JSON.parse(fetcher.mock.calls[0][1].body);
+    expect(sent.model).toBe("sarvam-105b");
+    expect(sent.reasoning_effort).toBe("none");
+  });
   it("Sarvam 402 skips the rest of the Sarvam chain and falls through at once", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: "insufficient_quota_error", message: "no credits" } }), { status: 402 }))
