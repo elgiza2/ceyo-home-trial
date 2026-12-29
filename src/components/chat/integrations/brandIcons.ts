@@ -101,7 +101,64 @@ export const BRAND_ICONS: Record<string, IconType> = {
   instagrambusiness: SiInstagram, youtubedataapi: SiYoutube,
   shopifydeveloperapp: SiShopify, convertkit: SiKit,
   calcom: SiCaldotcom, fly: SiFlydotio, x: SiX,
+  email: SiResend,
 };
+
+/** Brand color per normalized slug — same normalization as the glyph
+ *  lookup, so "google_sheets" and "googlesheets" resolve identically
+ *  (owner Dec 29 2026: icons still looked broken because color keys
+ *  were written in a different format than the catalogue slugs, so
+ *  most glyphs fell back to black and letter tiles had no color).
+ *  Every curated catalogue app has a color here; glyphs render in it
+ *  on the white tile, letter tiles use it as the tile background. */
+export const BRAND_COLORS: Record<string, string> = {
+  github: "#111111", supabase: "#3ecf8e", email: "#111111", resend: "#111111",
+  telegram: "#26a5e4", googlesheets: "#34a853", googledocs: "#4285f4",
+  googlecalendar: "#4285f4", googleforms: "#7248b9", notion: "#111111",
+  airtable: "#fc636b", airtableoauth: "#fc636b", asana: "#f06a6a",
+  clickup: "#7b68ee", monday: "#ff3d57", todoist: "#e44332",
+  evernote: "#00a82d", obsidian: "#7c3aed", coda: "#f46a54",
+  gmail: "#ea4335", slack: "#611f69", discord: "#5865f2",
+  microsoftteams: "#6264a7", microsoftoutlook: "#0072c6", zoom: "#2d8cff",
+  googlemeet: "#00832d", twilio: "#f22f46", sendgrid: "#1a82e2",
+  mailgun: "#f06b66", crisp: "#1972f5", salesforce: "#00a1e0",
+  pipedrive: "#08a742", convertkit: "#fb6970", kit: "#fb6970",
+  klaviyo: "#111111", activecampaign: "#356ae6", intercom: "#286efa",
+  stripe: "#635bff", paypal: "#003087", shopify: "#95bf47",
+  shopifydeveloperapp: "#95bf47", woocommerce: "#96588a",
+  lemonsqueezy: "#e8a100", googledrive: "#1fa463", dropbox: "#0061ff",
+  microsoftonedrive: "#28a8ea", box: "#0061d5", aws: "#e8890c",
+  jira: "#0052cc", datadog: "#632ca6", postman: "#ff6c37",
+  vercel: "#111111", verceltokenauth: "#111111", netlify: "#00ad9f",
+  fly: "#7b3fe4", railway: "#111111", amplitude: "#1e61f0",
+  posthog: "#f54e00", segment: "#2e9e77", linkedin: "#0a66c2",
+  twitter: "#111111", x: "#111111", facebook: "#1877f2",
+  facebookpages: "#1877f2", youtube: "#ff0000", youtubedataapi: "#ff0000",
+  pinterest: "#bd081c", threads: "#111111", figma: "#f24e1e",
+  webflow: "#4353ff", framer: "#0055ff", canva: "#7d2ae8",
+  zendesk: "#03363d", freshdesk: "#1fa463", acuityscheduling: "#f26822",
+  zapier: "#ff4f00", make: "#6d00cc", n8n: "#ea4b71", ifttt: "#111111",
+  pipedream: "#0e9f6e", activepieces: "#6e41e2", workato: "#2563eb",
+  tray: "#1b3a6b", integrately: "#e85d26", pabbly: "#2d5bff",
+  albato: "#7c3aed", relay: "#111111", boostspace: "#111111",
+  apixdrive: "#2563eb", konnectify: "#6d28d9", cloudflare: "#f38020",
+  typeform: "#262627", square: "#3e4348", bitbucket: "#0052cc",
+  sentry: "#362d59", render: "#00b37e", digitalocean: "#0080ff",
+  googleanalytics: "#e37400", mixpanel: "#7856ff", reddit: "#ff4500",
+  helpscout: "#1292ee", calendly: "#006bff", calcom: "#111111",
+  whatsapp: "#25d366", whatsappbusiness: "#25d366",
+  instagram: "#e4405f", instagrambusiness: "#e4405f",
+  spotify: "#1db954", gitlab: "#fc6d26", hubspot: "#ff7a59",
+  mailchimp: "#c9a227", anthropic: "#d97757", twitch: "#9146ff",
+  tiktok: "#111111", wordpress: "#21759b", linear: "#5e6ad2",
+  linearapp: "#5e6ad2", trello: "#0052cc",
+};
+
+const normalizeSlug = (app: string) => (app || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+export function brandColorFor(app: string): string | undefined {
+  return BRAND_COLORS[normalizeSlug(app)];
+}
 
 export function brandIconFor(app: string): IconType | undefined {
   const key = (app || "").toLowerCase().replace(/[^a-z0-9]/g, "");

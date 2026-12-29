@@ -1,3 +1,14 @@
+# Ceyo — profile swipe animation, integration icon colors fixed (29 Dec 2026)
+
+## Current work
+Owner: animate moving between bot-profile sections, allow sideways swipe between them, and fix integration icons (still broken after the one-library pass). Profile panels now slide in from the direction of travel (tab tap, keyboard, or horizontal swipe on the panel; vertical scroll stays native, RTL mirrored, reduced-motion respected) and the tab capsule cross-fades its active pill. Integration icons: root cause was brand-color keys written in a different slug format than the catalogue (`googlesheets` vs `google_sheets`), so most glyphs fell back to black and letter tiles were plain. Colors now live beside the glyphs in `brandIcons.ts` with the same slug normalization; every curated app (103/103) resolves a brand color — 74 render their Simple Icons glyph in brand color on the white tile, the 29 Simple Icons does not carry (Slack, LinkedIn, Microsoft…) get the same tile in brand color with a white initial, and long-tail apps get a stable palette color. Still one library only, no favicons/provider logos.
+
+## Verification
+- IntegrationRow + BotProfilePage tests 11/11 pass (incl. curated color coverage and swipe direction); production build succeeds.
+- Pending: ceyo-review deploy + owner phone verdict.
+
+---
+
 # Ceyo — old bot profile restored, groups like it, integrations cleaned (29 Dec 2026)
 
 ## Current work
