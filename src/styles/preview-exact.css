@@ -569,3 +569,8 @@
   html:not(.light) .chat-unsupported span { color: #8e8e93; font-size: 13px; word-break: break-all; }
   html:not(.light) .chat-unsupported button { display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; padding: 9px 16px; border: 0; border-radius: 999px; background: #0a84ff; color: #fff; font-weight: 650; }
 }
+@media (max-width: 860px) {
+  /* Hamza Dec 29: attached image = large rounded card */
+  html:not(.light) .cx-user-images img { max-width: min(300px, 78vw); max-height: 380px; border-radius: 22px !important; }
+  html:not(.light) .chat-file-preview img { border-radius: 0 0 18px 18px; }
+}
