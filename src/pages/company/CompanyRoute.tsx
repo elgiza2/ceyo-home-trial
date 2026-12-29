@@ -1,5 +1,5 @@
 import { SEO_HOST } from "@/config/domains";
-import CompanyPage, { COMPANY_PAGES, type CompanySlug } from "./CompanyPages";
+import { COMPANY_PAGES, type CompanySlug } from "./companyMeta";
 
 /**
  * Public company page: the static document only, server-rendered and left
@@ -10,12 +10,6 @@ import CompanyPage, { COMPANY_PAGES, type CompanySlug } from "./CompanyPages";
  * app cannot boot, so nothing here may import the app shell. All links on
  * the page are plain anchors, so navigation still works without the SPA.
  */
-export function companyRouteComponent(slug: CompanySlug) {
-  return function CompanyRoute() {
-    return <CompanyPage slug={slug} />;
-  };
-}
-
 export function companyHead(slug: CompanySlug) {
   const doc = COMPANY_PAGES[slug];
   const title = `${doc.title} — Ceyo`;

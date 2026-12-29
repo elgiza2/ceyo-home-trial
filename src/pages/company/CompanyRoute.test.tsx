@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPANY_PAGES, type CompanySlug } from "./CompanyPages";
-import { companyHead, companyRouteComponent } from "./CompanyRoute";
+import { companyHead } from "./CompanyRoute";
+import { companyRouteComponent } from "./CompanyRoutePage";
 
 // Regression guard: a company route must never import the SPA shell. When
 // legal pages mounted SpaMount over the static document, an app boot/chunk

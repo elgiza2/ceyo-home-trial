@@ -2,8 +2,8 @@ import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { showsLanding, surfaceFor } from "@/config/domains";
 import { BootShell } from "@/components/common/BootShell";
-const DevelopersPage = lazy(() => import("./developers").then((m) => ({ default: m.DevelopersPage })));
-const StartupsPage = lazy(() => import("./startups").then((m) => ({ default: m.StartupsPage })));
+const DevelopersPage = lazy(() => import("@/pages/sites/DevelopersPage").then((m) => ({ default: m.DevelopersPage })));
+const StartupsPage = lazy(() => import("@/pages/sites/StartupsPage").then((m) => ({ default: m.StartupsPage })));
 
 // Landing domains (ceyo.si, ceyo.app) show the landing page; every other host
 // is the Ceyo app. Both are lazy so the landing never downloads the app boot.

@@ -139,7 +139,11 @@
     }
   ],
   "redirects": [
-    { "source": "/subscriptions", "destination": "/pricing", "permanent": false },
+    {
+      "source": "/subscriptions",
+      "destination": "/pricing",
+      "permanent": false
+    },
     {
       "source": "/:path*",
       "has": [
@@ -162,5 +166,8 @@
       "destination": "https://ceyo.app/:path*",
       "permanent": true
     }
+  ],
+  "regions": [
+    "fra1"
   ]
 }

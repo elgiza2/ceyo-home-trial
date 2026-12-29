@@ -233,6 +233,10 @@ const ORG_JSON_LD = JSON.stringify({
   ],
 });
 
+const SPECULATION_RULES = JSON.stringify({
+  prefetch: [{ source: "list", urls: ["/pricing", "/welcome"], eagerness: "moderate" }],
+});
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
@@ -356,8 +360,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous",
       },
       { rel: "dns-prefetch", href: "https://kcrssdgsefhpzoidlhhm.supabase.co" },
-      { rel: "preconnect", href: "https://d8j0ntlcm91z4.cloudfront.net", crossOrigin: "anonymous" },
-      { rel: "dns-prefetch", href: "https://d8j0ntlcm91z4.cloudfront.net" },
     ],
   }),
   shellComponent: RootShell,
@@ -457,6 +459,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: DEFERRED_FONTS_SCRIPT }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORG_JSON_LD }} />
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: SPECULATION_RULES }} />
       </head>
       <body>
         {/* No noscript GTM/Meta trackers: without JavaScript there is no
