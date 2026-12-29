@@ -99,6 +99,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     if (el) el.scrollTop = appId || categorySlug ? 0 : homeScrollRef.current;
   }, [appId, categorySlug]);
   const [catalog, setCatalog] = useState<Integration[]>(catalogCache || []);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;
   useEffect(() => {
@@ -108,14 +109,19 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     // matching live rows; if the live catalogue cannot load, show the
     // honest error instead of fake/extra apps.
     if (!catalogCache) {
-      loadToolkitCatalog(CATALOG)
-        .then((items) => { if (live && items.length) { catalogCache = items; setCatalog(items); } })
-        .catch(() => { if (live) setError("App connections are not available right now. Try again later."); });
+      // One automatic retry: a transient provider/network failure used to
+      // dead-end the whole page on the unavailable message.
+      const load = (triesLeft: number): Promise<void> => loadToolkitCatalog(CATALOG)
+        .then((items) => { if (live && items.length) { catalogCache = items; setCatalog(items); setError(""); } })
+        .catch(() => triesLeft > 0
+          ? new Promise<void>((r) => setTimeout(r, 1200)).then(() => load(triesLeft - 1))
+          : (() => { if (live) setError("App connections are not available right now. Try again later."); })());
+      void load(1);
     }
     loadIntegrationPermissions().then((r) => { if (live) { setPerms(r.permissions as IntegrationPermissions); setAutoApprove(r.autoApproveApps); } }).catch(() => { /* defaults apply */ });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [catalogAttempt]);
   const refresh = async (): Promise<boolean> => {
     try { const state = await loadIntegrationConnections(catalogRef.current); setConnected(state.connectedApps); setAccounts(state.accounts); setError(state.providerWarning || ""); return !state.providerWarning; } catch (e) { setError(e instanceof Error ? e.message : "Could not load accounts"); return false; }
   };
@@ -372,7 +378,9 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
         <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
       </div>
-      {error && <p className="cn-note" role="alert">{error}</p>}
+      {error && <p className="cn-note" role="alert">{error}{" "}
+        <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer", padding: 0 }}
+          onClick={() => { setError(""); setCatalogAttempt((n) => n + 1); void refresh(); }}>Retry</button></p>}
       {searching ? listWithMore(pool, tab === "connected" ? "No connected apps yet" : "No apps match your search") : <>
         {featured.length > 0 && <>
           <div className="cn-sec"><h2>Featured</h2></div>
