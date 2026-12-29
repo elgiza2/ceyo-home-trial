@@ -37,6 +37,10 @@ function NamedLink({ url, label }: { url: URL; label?: ReactNode }) {
   const [iconFailed, setIconFailed] = useState(false);
   // Never fetch arbitrary linked pages: avoids private-network requests and
   // repeated HTML downloads while an answer streams. Use the model's title.
+  if (!named) return <a href={url.href} target="_blank" rel="noopener noreferrer" title={title} className="cx-link-card" data-source-link="">
+    <span className="cx-link-card-img">{iconFailed ? <Globe size={28} aria-hidden /> : <img src={siteIcon(url.hostname)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { const img = e.currentTarget; if (!img.dataset.fb) { img.dataset.fb = "1"; img.src = siteIconFallback(url.hostname, 128); } else setIconFailed(true); }} />}</span>
+    <span className="cx-link-card-copy"><strong dir="auto">{title}</strong><small>{host}</small></span>
+  </a>;
   return <a href={url.href} target="_blank" rel="noopener noreferrer" title={title} className="cx-named-link" data-source-link="">
     {iconFailed ? <Globe size={14} aria-hidden /> : <img src={siteIcon(url.hostname)} alt="" width={16} height={16} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { const img = e.currentTarget; if (!img.dataset.fb) { img.dataset.fb = "1"; img.src = siteIconFallback(url.hostname); } else setIconFailed(true); }} />}
     <span dir="auto">{title}</span><ArrowUpRight size={12} aria-hidden />
