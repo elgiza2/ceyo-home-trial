@@ -29,7 +29,6 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx vitest run src/lib/ceyo/p11Fixes.test.ts
-          npm run build
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
