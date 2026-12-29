@@ -53,17 +53,14 @@ import { runOnIdle } from "@/lib/lazyOnIdle";
 // first paint (home list + chat are). They load on demand, with an idle
 // warm-up for the two most likely next hops (bot profile, create panels)
 // and hover/focus preload on the create button — never all screens at boot.
-const loadPeople = () => import("./hub/people/People");
 const loadPanels = () => import("./hub/HubPanels");
 const loadBotProfile = () => import("./hub/BotProfilePage");
-const PeopleChat = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.PeopleChat })));
-const NewPeopleChat = lazyWithRetry(() => loadPeople().then((m) => ({ default: m.NewPeopleChat })));
 const AgentForm = lazyWithRetry(() => loadPanels().then((m) => ({ default: m.AgentForm })));
 const GroupForm = lazyWithRetry(() => loadPanels().then((m) => ({ default: m.GroupForm })));
 const ProfilePanel = lazyWithRetry(() => loadPanels().then((m) => ({ default: m.ProfilePanel })));
 const SearchOverlay = lazyWithRetry(() => loadPanels().then((m) => ({ default: m.SearchOverlay })));
 const BotProfilePage = lazyWithRetry(() => loadBotProfile().then((m) => ({ default: m.BotProfilePage })));
-const preloadCreate = () => { void loadPanels().catch(() => {}); void loadPeople().catch(() => {}); };
+const preloadCreate = () => { void loadPanels().catch(() => {}); };
 import { EMPTY_PROFILE_DATA } from "./hub/botProfileData";
 import { BotAvatar, GroupRowAvatar, HubIconButton, type HubLang } from "./hub/HubParts";
 import { CrystalSnow } from "./hub/CrystalSnow";
@@ -359,7 +356,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
 
   // Dec28 Hamza: app always opens on primary bot; homepage deleted.
   useEffect(() => {
-    if (demo || !ws.ready || !storageReady || !primary || chatTarget || profileTarget || editTarget || newKind || params.get("people")) return;
+    if (demo || !ws.ready || !storageReady || !primary || chatTarget || profileTarget || editTarget || newKind) return;
     openChat("bot", primary.id, true, undefined, true);
   }, [demo, ws.ready, storageReady, primary, chatTarget, profileTarget, editTarget, newKind, params, openChat]);
 
@@ -604,7 +601,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         <h2 className="hub-drawer-title">Ceyo</h2>
         <div className="hub-plus-wrap" ref={plusRef}>
           <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={20} /></HubIconButton></span>
-          {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>New Group</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>New Message</button></div>}
+          {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "group" })}>New Group</button></div>}
         </div>
       </header>
 
@@ -726,8 +723,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   let content: ReactNode = null;
 
   if (newKind === "bot") content = <AgentForm lang={lang} busy={busy} error={formError} onSubmit={(value) => void saveAgent(value)} onCancel={backHome} />;
-  else if (newKind === "dm" || newKind === "pgroup") content = <NewPeopleChat lang={lang} mode={newKind === "dm" ? "dm" : "group"} agents={directoryAgents} onCancel={backHome} onOpened={(id) => go({ people: id })} />;
-  else if (params.get("people")) content = <PeopleChat key={params.get("people")!} lang={lang} threadId={params.get("people")!} agents={directoryAgents} onBack={backHome} />;
   else if (newKind === "group") content = <GroupForm lang={lang} agents={groupMembersAgents} busy={busy} error={formError} onSubmit={(value) => void saveGroup(value)} onCancel={backHome} />;
   else if (profileTarget?.kind === "bot" && activeAgent) content = <BotProfilePage initialTab={params.get("tab") === "scheduled" ? "scheduled" : undefined} agent={activeAgent} data={demo ? EMPTY_PROFILE_DATA : undefined} onBack={() => backToPrevious(() => chatTarget ? openChat(chatTarget.kind, chatTarget.id, false, selectedSession, true) : go({}, true))} onEdit={() => go({ edit: itemKey("bot", activeAgent.id) })} onSaveSoul={async (prompt) => { const r = await agentApi.updateAgent(activeAgent.id, { name: activeAgent.name, description: activeAgent.description, prompt, color: activeAgent.color, voiceSettings: activeAgent.voiceSettings, look: activeAgent.look }); workspace.updateAgent(r.agent); return true; }} onOpenChat={() => openChat("bot", activeAgent.id)} onMakePrimary={!demo && !activeAgent.isDefault ? () => { void askConfirm({ title: `Make ${activeAgent.name} your primary bot?`, body: "Your other bots and chat history stay saved.", confirm: "Replace" }).then(async (yes) => { if (!yes) return; try { await agentApi.makePrimary(activeAgent.id); await loadWorkspace(true); toast.success("Primary bot updated"); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace primary bot"); } }); } : undefined} onComputer={() => nav("/settings/computer")} onDelete={!activeAgent.isDefault ? () => void deleteBot(activeAgent) : undefined} />;
   else if (profileTarget && activeAgent) content = <ProfilePanel lang={lang} agent={activeAgent} group={activeGroup} agents={ws.agents} sessions={activeSessions} onBack={() => backToPrevious(() => chatTarget ? openChat(chatTarget.kind, chatTarget.id, false, selectedSession, true) : go({}, true))} onEdit={() => go({ edit: itemKey(profileTarget.kind, profileTarget.id) })} onOpenChat={() => openChat(profileTarget.kind, profileTarget.id)} onRename={activeGroup ? (name) => void saveGroup({ name, memberIds: activeGroup.memberIds, category: activeGroup.category || "Unassigned" }, activeGroup) : undefined} onMakePrimary={!demo && !activeGroup && !activeAgent.isDefault ? () => { void askConfirm({ title: `Make ${activeAgent.name} your primary bot?`, body: "Your other bots and chat history stay saved.", confirm: "Replace" }).then(async (yes) => { if (!yes) return; try { await agentApi.makePrimary(activeAgent.id); await loadWorkspace(true); toast.success("Primary bot updated"); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace primary bot"); } }); } : undefined} onComputer={() => nav("/settings/computer")} onDelete={!activeAgent.isDefault ? () => activeGroup ? void deleteGroup(activeGroup) : void deleteBot(activeAgent) : undefined} />;
@@ -755,7 +750,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         <div className="ceyo-inspector-screen"><Monitor size={30} /><p>{ar ? "لما البوت يستخدم الكمبيوتر أو المتصفح، خطواته وشاشته بيظهروا في كروت جوه الشات — مش في اللوحة دي." : "When your bot uses its computer or browser, its steps and screen appear as cards inside the chat — not in this panel."}</p></div>
         <section className="ceyo-inspector-routines"><h2>{ar ? "الروتين" : "Routines"}</h2><p>{ar ? "مهام متكررة البوت ده بينفذها على جدول ثابت." : "Routines are recurring tasks this bot runs on a schedule."}</p><button type="button" onClick={() => go({ profile: itemKey(chatTarget?.kind || "bot", chatTarget?.id || (activeAgent || primary)!.id), tab: "scheduled" })}>{ar ? "عرض أو إنشاء روتين" : "View or create routines"}</button></section>
       </aside>}
-      {searchOpen && <Suspense fallback={null}><SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} onPeople={(id) => go({ people: id })} /></Suspense>}
+      {searchOpen && <Suspense fallback={null}><SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} /></Suspense>}
     </div>
   );
 }

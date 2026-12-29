@@ -19,8 +19,7 @@
   html:not(.light) .agent-hub.drawer-dragging *, html:not(.light) .agent-hub.drawer-anim * {
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   }
-  html:not(.light) .agent-hub.drawer-dragging .hub-content,
-  html:not(.light) .agent-hub.drawer-anim .hub-content { box-shadow: none !important; }
+  html:not(.light) .agent-hub.drawer-dragging .hub-content, html:not(.light) .agent-hub.drawer-anim .hub-content { box-shadow: none !important; }
   html:not(.light) .hub-drawer-scrim { background: transparent; z-index: 3; left: min(78vw, 330px); }
   html:not(.light) .hub-content {
     position: relative; z-index: 2;
@@ -32,9 +31,7 @@
     overflow: hidden;
   }
   html:not(.light) .agent-hub.drawer-dragging .hub-content { transition: none; }
-  html:not(.light) .agent-hub.drawer-open .hub-content,
-  html:not(.light) .agent-hub.drawer-dragging .hub-content,
-  html:not(.light) .agent-hub.drawer-anim .hub-content {
+  html:not(.light) .agent-hub.drawer-open .hub-content, html:not(.light) .agent-hub.drawer-dragging .hub-content, html:not(.light) .agent-hub.drawer-anim .hub-content {
     border-radius: 28px; box-shadow: none;
   }
   html:not(.light) .agent-hub.drawer-anim .hub-content {
@@ -154,7 +151,7 @@
   html:not(.light) .cx-row-agent { display: flex; flex-direction: column; align-items: flex-start; }
   html:not(.light) .cx-row-agent .cx-avatar { display: none !important; }
   html:not(.light) .cx-row-agent .cx-avatar .hub-bot-avatar { width: 29px !important; height: 29px !important; border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,.6); animation: ceyo-bot-alive 2.4s ease-in-out infinite; transform-origin: 50% 85%; }
-  @keyframes ceyo-bot-alive { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5px) scale(1.06); } }
+  @keyframes ceyo-bot-alive { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5px) scale(1.06); } }
   @media (prefers-reduced-motion: reduce) { html:not(.light) .cx-row-agent .cx-avatar .hub-bot-avatar { animation: none; } }
   html:not(.light) .cx-bubble {
     max-width: 82%; padding: 10px 13px; border-radius: 20px;
@@ -215,144 +212,6 @@
   }
   html:not(.light) .cx-pop-row i { color: #0a84ff; display: inline-flex; }
   html:not(.light) .cx-pop-row:active { background: rgba(255,255,255,.08); }
-
-  /* ── Bot profile ─────────────────────────────────────────── */
-  html:not(.light) .bp-page { background: #0a0a0b; color: #fff; }
-  html:not(.light) .bp-head {
-    display: flex; align-items: center; gap: 10px;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px;
-  }
-  html:not(.light) .bp-round {
-    width: 42px; height: 42px; min-width: 42px; border-radius: 50%;
-    background: #1c1c1f; border: 0; color: #fff;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  html:not(.light) .bp-head-title { flex: 1; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-  html:not(.light) .bp-head-group { display: flex; gap: 8px; margin-left: auto; }
-  html:not(.light) .bp-v5-main, html:not(.light) .bp-v5-panel {
-    padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 24px);
-  }
-  html:not(.light) .bp-hero { text-align: center; padding: 14px 0 12px; }
-  html:not(.light) .bp-name { font-size: 24px; font-weight: 700; margin: 10px 0 4px; }
-  html:not(.light) .bp-desc { font-size: 14px; color: #8e8e93; margin: 0; }
-  html:not(.light) .bp-v5-edit {
-    margin-top: 12px; padding: 9px 22px; border-radius: 999px;
-    background: #0a84ff; border: 0; color: #fff; font-size: 15px; font-weight: 650;
-  }
-  html:not(.light) .bp-v5-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
-  html:not(.light) .bp-v5-tile {
-    background: #161618; border: 1px solid rgba(255,255,255,.07); border-radius: 18px;
-    padding: 13px; color: #fff; text-align: left; display: flex; flex-direction: column;
-  }
-  html:not(.light) .bp-v5-tile svg { color: #0a84ff; }
-  html:not(.light) .bp-v5-tile b { font-size: 16px; font-weight: 600; margin-top: 9px; }
-  html:not(.light) .bp-v5-tile small { font-size: 13px; color: #8e8e93; margin-top: 1px; }
-  html:not(.light) .bp-v5-section {
-    font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    color: #8e8e93; margin: 16px 4px 7px;
-  }
-  html:not(.light) .bp-v5-card {
-    background: #161618; border: 1px solid rgba(255,255,255,.07);
-    border-radius: 18px; margin: 6px 0; overflow: hidden;
-  }
-  html:not(.light) .bp-v5-row {
-    display: flex; align-items: center; gap: 11px; width: 100%;
-    padding: 12px 14px; font-size: 16px; position: relative; color: #fff;
-    background: transparent; border: 0; text-align: left;
-  }
-  html:not(.light) .bp-v5-row + .bp-v5-row::before { content: ""; position: absolute; top: 0; left: 58px; right: 14px; height: 1px; background: rgba(255,255,255,.06); }
-  html:not(.light) .bp-v5-row:active, html:not(.light) .bp-v5-tile:active { background: #1f1f22; }
-  html:not(.light) .bp-v5-ric { color: #64b5ff; display: inline-flex; width: 32px; height: 32px; padding: 6px; box-sizing: border-box; border-radius: 9px; background: #0a2a4d; align-items: center; justify-content: center; flex: none; }
-  html:not(.light) .bp-v5-lab { flex: 1; }
-  html:not(.light) .bp-v5-val { font-size: 14px; color: #8e8e93; }
-  html:not(.light) .bp-v5-chev { color: #636368; }
-  html:not(.light) .bp-head-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html:not(.light) .bp-avatar-wrap { display: flex; justify-content: center; }
-  html:not(.light) .bp-v5-tile { min-height: 96px; box-sizing: border-box; }
-  html:not(.light) .bp-v5-tile svg { width: 34px; height: 34px; padding: 7px; box-sizing: border-box; border-radius: 10px; background: #0a2a4d; color: #64b5ff; }
-  html:not(.light) .bp-v5-ric svg { width: 20px; height: 20px; }
-  html:not(.light) .bp-v5-switch {
-    position: relative; flex: none; width: 50px; height: 30px;
-    border-radius: 999px; background: #39393d; transition: background .25s;
-  }
-  html:not(.light) .bp-v5-switch i {
-    position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
-    border-radius: 50%; background: #fff; transition: transform .25s;
-  }
-  html:not(.light) .bp-v5-switch[data-on="true"] { background: #30d158; }
-  html:not(.light) .bp-v5-switch[data-on="true"] i { transform: translateX(20px); }
-
-  /* ── Integrations v2 ─────────────────────────────────────── */
-  html:not(.light) .cn-page { background: #0a0a0b; color: #fff; }
-  html:not(.light) .cn-head {
-    display: flex; align-items: center; gap: 10px; min-height: 40px;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px;
-  }
-  html:not(.light) .cn-round {
-    width: 40px; height: 40px; min-width: 40px; border-radius: 50%;
-    background: #1c1c1f; border: 0; color: #fff;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  html:not(.light) .cn-head h1, html:not(.light) .cn-title {
-    font-size: 21px; font-weight: 700; letter-spacing: -.02em; margin: 0; text-align: left;
-  }
-  html:not(.light) .cn-scroll { padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 24px); }
-  html:not(.light) .cn-search {
-    display: flex; align-items: center; gap: 9px; height: 44px;
-    padding: 0 14px; margin: 0 0 6px; border-radius: 999px;
-    background: #1a1a1d; border: 1px solid rgba(255,255,255,.06); color: #8e8e93;
-  }
-  html:not(.light) .cn-search input {
-    flex: 1; min-width: 0; border: 0; background: transparent; color: #fff;
-    font-size: 16px; outline: none;
-  }
-  html:not(.light) .cn-sect {
-    font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    color: #8e8e93; margin: 16px 4px 7px;
-  }
-  html:not(.light) .cn-card {
-    background: #171719; border: 1px solid rgba(255,255,255,.05);
-    border-radius: 18px; overflow: hidden; margin: 0;
-  }
-  html:not(.light) .cn-row {
-    display: flex; align-items: center; gap: 11px; width: 100%;
-    min-height: 0; padding: 10px 12px; background: transparent; border: 0;
-    color: #fff; text-align: left;
-  }
-  html:not(.light) .cn-row + .cn-row { border-top: 1px solid rgba(255,255,255,.04); }
-  html:not(.light) .cn-row:active { background: rgba(255,255,255,.03); }
-  html:not(.light) .cn-row-copy { flex: 1; min-width: 0; }
-  html:not(.light) .cn-row-copy strong { display: block; font-size: 15.5px; font-weight: 600; }
-  html:not(.light) .cn-row-copy small {
-    display: block; font-size: 12.5px; color: #8e8e93; margin-top: 1px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  html:not(.light) .cn-row-state { font-size: 13px; font-weight: 600; color: #8e8e93; flex: none; }
-  html:not(.light) .cn-row-state-on { color: #30d158; }
-  html:not(.light) .cn-row-chevron { color: #48484a; flex: none; }
-  html:not(.light) .cn-detail-hero { text-align: center; padding: 14px 8px 4px; }
-  html:not(.light) .cn-detail-hero h2 { font-size: 24px; font-weight: 700; margin: 14px 0 4px; }
-  html:not(.light) .cn-detail-hero p {
-    font-size: 14.5px; color: #aeaeb2; line-height: 1.45;
-    max-width: 320px; margin: 0 auto;
-  }
-  html:not(.light) .cn-status {
-    display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 650;
-    padding: 6px 13px; border-radius: 999px; background: #26262b; color: #aeaeb2;
-  }
-  html:not(.light) .cn-status-on { background: #12351f; color: #30d158; }
-  html:not(.light) .cn-connect-big {
-    width: 100%; height: 52px; border-radius: 16px; border: 0;
-    background: #0a84ff; color: #fff; font-size: 16px; font-weight: 700; margin: 18px 0 4px;
-  }
-  html:not(.light) .cn-disconnect { background: #2a1517; color: #ff453a; }
-  html:not(.light) .cn-perm-row {
-    display: flex; align-items: center; gap: 11px; padding: 12px;
-  }
-  html:not(.light) .cn-perm-copy { flex: 1; min-width: 0; }
-  html:not(.light) .cn-perm-copy strong { display: block; font-size: 14.5px; font-weight: 600; }
-  html:not(.light) .cn-perm-copy small { display: block; font-size: 12.5px; color: #8e8e93; margin-top: 1px; }
-  html:not(.light) .cn-note { font-size: 12.5px; color: #636366; text-align: center; margin: 14px 4px 0; }
 }
 
 @media (min-width: 861px) {
@@ -369,52 +228,16 @@
 }
 
 @media (max-width: 860px) {
-  html:not(.light) .cn-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8e8e93; margin: 16px 4px 7px; }
-  html:not(.light) .cn-avatar { background: #0a84ff; color: #fff; }
-  html:not(.light) .cn-disconnect-inline { color: #ff453a; background: transparent; border: 0; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-  html:not(.light) .cn-add { color: #0a84ff; }
-}
-
-@media (max-width: 860px) {
   /* Hamza Dec 29: top header on every page — no background, no borders */
-  html:not(.light) .cx-head, html:not(.light) .cx-sub-head,
-  html:not(.light) .bp-head, html:not(.light) .bp-sub-head,
-  html:not(.light) .cn-head, html:not(.light) .hub-home-header,
-  html:not(.light) .pp-detail-head, html:not(.light) .pp-panel-head,
-  html:not(.light) .amber-settings header.sticky,
-  html:not(.light) [data-app-header], html:not(.light) .app-header {
+  html:not(.light) .cx-head, html:not(.light) .cx-sub-head, html:not(.light) .hub-home-header, html:not(.light) .pp-detail-head, html:not(.light) .pp-panel-head, html:not(.light) .amber-settings header.sticky, html:not(.light) [data-app-header], html:not(.light) .app-header {
     background: transparent !important; border: 0 !important;
     box-shadow: none !important; backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  html:not(.light) .bp-round, html:not(.light) .cn-round,
-  html:not(.light) .hub-home-header .hub-icon-button,
-  html:not(.light) .cx-head .cx-circle, html:not(.light) .cx-sub-head .cx-circle {
+  html:not(.light) .hub-home-header .hub-icon-button, html:not(.light) .cx-head .cx-circle, html:not(.light) .cx-sub-head .cx-circle {
     background: transparent !important; border: 0 !important; box-shadow: none !important;
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   }
-  /* Integrations exactly like preview v11 */
-  html:not(.light) .cn-search { height: 46px; padding: 0 15px; margin: 2px 0 12px; border-color: rgba(255,255,255,.06); }
-  html:not(.light) .cn-sect, html:not(.light) .cn-label { font-size: 13px; margin: 14px 4px 8px; }
-  html:not(.light) .cn-card { background: #171719; border-color: rgba(255,255,255,.06); }
-  html:not(.light) .cn-row { gap: 12px; padding: 11px 13px; }
-  html:not(.light) .cn-row + .cn-row { border-top: 1px solid rgba(255,255,255,.05); }
-  html:not(.light) .cn-logo > span { width: 42px !important; height: 42px !important; border-radius: 12px !important; background: #fff !important; }
-  html:not(.light) .cn-logo-lg > span { width: 76px !important; height: 76px !important; border-radius: 20px !important; }
-  html:not(.light) .cn-row-copy strong { font-size: 16px; }
-  html:not(.light) .cn-row-copy small { font-size: 13px; }
-  html:not(.light) .cn-row-state { font-size: 13.5px; font-weight: 650; color: #0a84ff; }
-  html:not(.light) .cn-row-state-on { color: #30d158; }
-  html:not(.light) .cn-link, html:not(.light) .cn-add, html:not(.light) .cn-note a { color: #0a84ff !important; }
-  html:not(.light) .cn-avatar { width: 38px; height: 38px; font-size: 15px; font-weight: 700; }
-  html:not(.light) .cn-perm-row { gap: 11px; padding: 12px 14px; }
-  html:not(.light) .cn-perm-row + .cn-perm-row { border-top: 1px solid rgba(255,255,255,.05); }
-  html:not(.light) .cn-disconnect { background: transparent; margin-top: 14px; }
-  html:not(.light) .cn-disconnect button {
-    width: 100%; height: 52px; border-radius: 16px; border: 0;
-    background: #3a1714; color: #ff453a; font-size: 16px; font-weight: 700;
-  }
-  html:not(.light) .cn-docs-btn { display: block; margin-top: 10px; color: #0a84ff; font-size: 14px; font-weight: 600; }
 }
 
 @media (max-width: 860px) {
@@ -459,8 +282,7 @@
 @media (max-width: 860px) {
   /* Hamza Dec 29: chat header fully floating — no background/edges anywhere,
      except the bot name + icon pill which keeps its clean background. */
-  html:not(.light) .cx-chat .cx-head::before,
-  html:not(.light) .cx-chat .cx-head::after { content: none !important; background: none !important; }
+  html:not(.light) .cx-chat .cx-head::before, html:not(.light) .cx-chat .cx-head::after { content: none !important; background: none !important; }
   html:not(.light) .cx-chat .cx-head {
     background: transparent !important; background-image: none !important;
     border: 0 !important; box-shadow: none !important;
@@ -491,8 +313,7 @@
   html:not(.light) .hub-drawer-user img, html:not(.light) .hub-drawer-user .hub-drawer-user-avatar { width: 34px; height: 34px; }
   html:not(.light) .hub-drawer-user strong { font-size: 15px; }
   html:not(.light) .hub-drawer-star { width: 46px; height: 46px; min-width: 46px; border-radius: 14px; }
-  html:not(.light) .hub-drawer-star .subscription-star-loader,
-  html:not(.light) .hub-drawer-star .subscription-star-flow { width: 28px; height: 28px; }
+  html:not(.light) .hub-drawer-star .subscription-star-loader, html:not(.light) .hub-drawer-star .subscription-star-flow { width: 28px; height: 28px; }
 }
 
 @media (max-width: 860px) {
@@ -611,9 +432,7 @@
     border: 1px solid rgba(255,255,255,.08) !important; color: #0a84ff !important;
     box-shadow: none !important;
   }
-  html:not(.light) .hub-drawer-star svg,
-  html:not(.light) .hub-drawer-star .subscription-star-loader,
-  html:not(.light) .hub-drawer-star .subscription-star-flow {
+  html:not(.light) .hub-drawer-star svg, html:not(.light) .hub-drawer-star .subscription-star-loader, html:not(.light) .hub-drawer-star .subscription-star-flow {
     filter: none !important; box-shadow: none !important; color: #0a84ff;
   }
 
@@ -625,8 +444,7 @@
     border-radius: 28px !important;
   }
   html:not(.light) .cx-chat .cx-composer[data-multiline] { border-radius: 24px !important; }
-  html:not(.light) .cx-chat .cx-composer-wrap:has(.cx-files) .cx-files,
-  html:not(.light) .cx-chat .cx-composer-wrap:has(.cx-reply-chip) .cx-reply-chip {
+  html:not(.light) .cx-chat .cx-composer-wrap:has(.cx-files) .cx-files, html:not(.light) .cx-chat .cx-composer-wrap:has(.cx-reply-chip) .cx-reply-chip {
     background: #262626 !important; border: 1px solid #363636 !important; border-bottom: 0 !important;
     box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   }
@@ -779,8 +597,7 @@
   html:not(.light) .hub-integrations-chev { width: 15px; height: 15px; margin-left: 1px; }
 
   /* Subscription star sits a little higher in its button. */
-  html:not(.light) .hub-drawer-star svg,
-  html:not(.light) .hub-drawer-star .subscription-star-loader {
+  html:not(.light) .hub-drawer-star svg, html:not(.light) .hub-drawer-star .subscription-star-loader {
     transform: translateY(-3px);
   }
 
@@ -827,13 +644,8 @@
   /* Hamza Dec 29: full Instagram UI pass — chat, drawer, menus.
      Pure black, #262626 surfaces, #363636 hairlines, IG gradient own
      bubble, blue accents, no glass, no shadows, no edges on headers. */
-  html:not(.light) body,
-  html:not(.light) .cx-chat,
-  html:not(.light) .hub-content,
-  html:not(.light) .hub-home,
-  html:not(.light) .bp-page { background: #000 !important; }
-  html:not(.light) .cx-chat,
-  html:not(.light) .hub-home {
+  html:not(.light) body, html:not(.light) .cx-chat, html:not(.light) .hub-content, html:not(.light) .hub-home { background: #000 !important; }
+  html:not(.light) .cx-chat, html:not(.light) .hub-home {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
@@ -844,8 +656,7 @@
     background: #262626 !important; border: 0 !important; box-shadow: none !important;
     text-shadow: none !important; color: #fff; font-weight: 600;
   }
-  html:not(.light) .cx-title-pill img,
-  html:not(.light) .cx-title-pill .hub-bot-avatar {
+  html:not(.light) .cx-title-pill img, html:not(.light) .cx-title-pill .hub-bot-avatar {
     border-radius: 50%;
     box-shadow: 0 0 0 2px #000, 0 0 0 4px #d62976;
   }
@@ -871,9 +682,7 @@
   html:not(.light) .cx-quote { border-bottom-color: rgba(255,255,255,.18); }
 
   /* Cards inside chat follow the same surface. */
-  html:not(.light) .cx-card,
-  html:not(.light) .cx-link-card,
-  html:not(.light) .chat-file-preview {
+  html:not(.light) .cx-card, html:not(.light) .cx-link-card, html:not(.light) .chat-file-preview {
     background: #262626 !important; border: 1px solid #363636 !important;
     box-shadow: none !important;
   }
@@ -902,19 +711,13 @@
     background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff;
   }
   html:not(.light) .cx-composer .cx-send { background: #d62976 !important; color: #fff !important; }
-  html:not(.light) .cx-composer-wrap:has(.cx-files) .cx-files,
-  html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-reply-chip {
+  html:not(.light) .cx-composer-wrap:has(.cx-files) .cx-files, html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-reply-chip {
     background: #262626 !important; border: 1px solid #363636 !important; border-bottom: 0 !important;
     box-shadow: none !important;
   }
 
   /* Menus: one #262626 card, reactions pill under, no glass/shadow. */
-  html:not(.light) .cx-plus-pop,
-  html:not(.light) .hub-plus-menu,
-  html:not(.light) .cx-sheet-group,
-  html:not(.light) .cx-sheet-reactions,
-  html:not(.light) .chat-file-menu,
-  html:not(.light) .hub-row-menu {
+  html:not(.light) .cx-plus-pop, html:not(.light) .hub-plus-menu, html:not(.light) .cx-sheet-group, html:not(.light) .cx-sheet-reactions, html:not(.light) .chat-file-menu, html:not(.light) .hub-row-menu {
     background: #262626 !important; border: 1px solid #363636 !important;
     box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   }
@@ -932,23 +735,16 @@
   html:not(.light) .hub-home .hub-list-row[data-active="true"] { background: #262626 !important; }
   html:not(.light) .hub-row-preview { color: #a8a8a8 !important; }
   html:not(.light) .hub-row-pin { color: #a8a8a8; }
-  html:not(.light) .hub-integrations-capsule,
-  html:not(.light) .hub-drawer-user,
-  html:not(.light) .hub-drawer-star {
+  html:not(.light) .hub-integrations-capsule, html:not(.light) .hub-drawer-user, html:not(.light) .hub-drawer-star {
     background: #262626 !important; background-image: none !important;
     border: 0 !important; box-shadow: none !important; color: #fff;
   }
   html:not(.light) .hub-drawer-star { color: #0095f6 !important; }
-  html:not(.light) .hub-drawer-star svg,
-  html:not(.light) .hub-drawer-star .subscription-star-loader {
+  html:not(.light) .hub-drawer-star svg, html:not(.light) .hub-drawer-star .subscription-star-loader {
     color: #0095f6; filter: none !important; transform: translateY(-3px);
   }
   html:not(.light) .hub-app-icon { border-color: #262626; }
   html:not(.light) .hub-integrations-chev { color: #a8a8a8; }
-
-  /* Bot profile header: no background or edges. */
-  html:not(.light) .bp-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  html:not(.light) .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff; }
 }
 
 @media (max-width: 860px) {
@@ -1011,8 +807,7 @@
   html:not(.light) .cx-chat .cx-head .cx-title-pill {
     border: 0 !important; box-shadow: none !important; outline: none !important;
   }
-  html:not(.light) .cx-chat .cx-head .cx-title-pill .hub-bot-avatar,
-  html:not(.light) .cx-chat .cx-head .cx-title-pill .hub-bot-img {
+  html:not(.light) .cx-chat .cx-head .cx-title-pill .hub-bot-avatar, html:not(.light) .cx-chat .cx-head .cx-title-pill .hub-bot-img {
     border: 0 !important; outline: none !important; box-shadow: none !important;
     background: transparent !important;
   }
@@ -1081,14 +876,10 @@
     width: 100% !important; min-height: 58px !important; height: auto !important;
     padding: 8px 10px !important; border-radius: 18px !important;
   }
-  html:not(.light) .hub-list-row .hub-bot-avatar,
-  html:not(.light) .hub-list-row .hub-bot-img { width: 42px !important; height: 42px !important; flex: none !important; }
+  html:not(.light) .hub-list-row .hub-bot-avatar, html:not(.light) .hub-list-row .hub-bot-img { width: 42px !important; height: 42px !important; flex: none !important; }
   html:not(.light) .hub-row-copy { flex: 1 !important; min-width: 0 !important; }
   html:not(.light) .hub-row-title strong { font-size: 16px !important; font-weight: 600 !important; color: #fff !important; }
-  html:not(.light) .hub-row-preview,
-  html:not(.light) .hub-row-meta,
-  html:not(.light) .hub-row-time,
-  html:not(.light) .hub-row-badge { display: none !important; }
+  html:not(.light) .hub-row-preview, html:not(.light) .hub-row-meta, html:not(.light) .hub-row-time, html:not(.light) .hub-row-badge { display: none !important; }
 }
 
 @media (max-width: 860px) {
@@ -1101,9 +892,7 @@
     background: #000 !important; border: 0 !important; box-shadow: none !important;
     visibility: visible !important; opacity: 1 !important;
   }
-  html:not(.light) .hub-home-header,
-  html:not(.light) .hub-home-scroll,
-  html:not(.light) .hub-drawer-bottom {
+  html:not(.light) .hub-home-header, html:not(.light) .hub-home-scroll, html:not(.light) .hub-drawer-bottom {
     width: min(78vw, 330px) !important; box-sizing: border-box !important; flex: none;
   }
   html:not(.light) .hub-home-scroll { flex: 1 1 auto !important; }
@@ -1160,148 +949,7 @@
   html:not(.light) .cx-sheet-group { order: 1 !important; margin: 0 !important; }
   html:not(.light) .cx-sheet-group + .cx-sheet-group { border-top: 0 !important; }
   html:not(.light) .cx-sheet .cx-sheet-extra { display: none !important; }
-
-  /* Integrations page: Instagram UI — pure black, flat rows, blue Connect. */
-  html:not(.light) .cn-page { background: #000 !important; color: #fff !important; }
-  html:not(.light) .cn-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  html:not(.light) .cn-head h1 { font-size: 17px !important; font-weight: 700 !important; color: #fff !important; }
-  html:not(.light) .cn-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
-  html:not(.light) .cn-search { background: #262626 !important; border: 0 !important; border-radius: 12px !important; color: #a8a8a8 !important; }
-  html:not(.light) .cn-search input { color: #fff !important; }
-  html:not(.light) .cn-search input::placeholder { color: #a8a8a8 !important; }
-  html:not(.light) .cn-segment { background: #262626 !important; border-radius: 12px !important; }
-  html:not(.light) .cn-segment button { color: #a8a8a8 !important; border-radius: 10px !important; }
-  html:not(.light) .cn-segment button[data-active="true"] { background: #363636 !important; color: #fff !important; }
-  html:not(.light) .cn-sect, html:not(.light) .cn-sec h2, html:not(.light) .cn-label {
-    color: #a8a8a8 !important; font-size: 13px !important; font-weight: 600 !important;
-    text-transform: uppercase !important; letter-spacing: .04em !important;
-  }
-  html:not(.light) .cn-card { background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-  html:not(.light) .cn-row { background: transparent !important; border: 0 !important; padding: 10px 2px !important; min-height: 60px !important; }
-  html:not(.light) .cn-row:active { background: #1a1a1a !important; }
-  html:not(.light) .cn-row + .cn-row::before { left: 56px !important; right: 0 !important; background: #262626 !important; }
-  html:not(.light) .cn-row-copy strong { color: #fff !important; font-size: 15px !important; font-weight: 600 !important; }
-  html:not(.light) .cn-row-copy small { color: #a8a8a8 !important; font-size: 13px !important; }
-  html:not(.light) .cn-row-state { color: #0095f6 !important; font-size: 14px !important; font-weight: 600 !important; }
-  html:not(.light) .cn-row-state-on { color: #a8a8a8 !important; }
-  html:not(.light) .cn-row-chevron { color: #a8a8a8 !important; }
-  html:not(.light) .cn-detail-hero h2 { color: #fff !important; }
-  html:not(.light) .cn-detail-hero p, html:not(.light) .cn-note { color: #a8a8a8 !important; }
-  html:not(.light) .cn-connect-big {
-    background: #0095f6 !important; color: #fff !important; border: 0 !important;
-    border-radius: 12px !important; font-weight: 600 !important;
-  }
-  html:not(.light) .cn-disconnect button { background: #262626 !important; color: #ff3040 !important; border-radius: 12px !important; }
-  html:not(.light) .cn-perm-row { background: transparent !important; }
-  html:not(.light) .cn-perm-copy strong { color: #fff !important; }
-  html:not(.light) .cn-perm-copy small { color: #a8a8a8 !important; }
-  html:not(.light) .cn-select-btn {
-    background: #262626 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important;
-  }
-  html:not(.light) .cn-menu { background: #262626 !important; border: 1px solid #363636 !important; border-radius: 18px !important; }
-  html:not(.light) .cn-empty { color: #a8a8a8 !important; }
-  html:not(.light) .cn-link { color: #0095f6 !important; }
 }
-
-/* Hamza Dec 29 (final): Integrations + bot profile rebuilt as clean
-   Instagram UI, and the long-press message menu in Instagram DM style.
-   Pure black, flat rows, #262626 surfaces, #363636 hairlines, blue
-   #0095f6 actions, no glass, no shadows, no crowded cards. */
-html:not(.light) .cn-page { background: #000 !important; color: #fff !important; }
-html:not(.light) .cn-head { background: #000 !important; border: 0 !important; box-shadow: none !important; padding: 10px 8px 6px !important; }
-html:not(.light) .cn-head h1 { font-size: 16px !important; font-weight: 700 !important; color: #fff !important; }
-html:not(.light) .cn-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; width: 40px !important; height: 40px !important; }
-html:not(.light) .cn-scroll { padding: 4px 16px 48px !important; max-width: 560px !important; }
-html:not(.light) .cn-search { background: #262626 !important; border: 0 !important; border-radius: 10px !important; height: 40px !important; padding: 0 12px !important; margin: 6px 0 4px !important; color: #a8a8a8 !important; display: flex !important; align-items: center !important; gap: 8px !important; }
-html:not(.light) .cn-search svg { width: 16px !important; height: 16px !important; flex: none !important; }
-html:not(.light) .cn-search input { background: transparent !important; border: 0 !important; outline: 0 !important; color: #fff !important; font-size: 14px !important; }
-html:not(.light) .cn-search input::placeholder { color: #a8a8a8 !important; }
-html:not(.light) .cn-sect, html:not(.light) .cn-label { color: #a8a8a8 !important; font-size: 13px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; margin: 20px 0 2px !important; }
-html:not(.light) .cn-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
-html:not(.light) .cn-row { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 64px !important; padding: 10px 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; text-align: start !important; }
-html:not(.light) .cn-row:active { background: rgba(255,255,255,.05) !important; }
-html:not(.light) .cn-row + .cn-row::before, html:not(.light) .cn-perm-row + .cn-perm-row::before,
-html:not(.light) .cn-card > .cn-row + .cn-perm-row::before, html:not(.light) .cn-card > .cn-perm-row + .cn-row::before {
-  content: "" !important; position: absolute !important; top: 0 !important; left: 56px !important; right: 0 !important; height: 1px !important; background: #262626 !important; }
-html:not(.light) .cn-logo { flex: none !important; visibility: visible !important; opacity: 1 !important; }
-html:not(.light) .cn-logo > span { width: 44px !important; height: 44px !important; border-radius: 12px !important; background: #fff !important; overflow: hidden !important; }
-html:not(.light) .cn-logo-lg > span { width: 72px !important; height: 72px !important; border-radius: 18px !important; }
-html:not(.light) .cn-row-copy { flex: 1 !important; min-width: 0 !important; }
-html:not(.light) .cn-row-copy strong { display: block !important; color: #fff !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.3 !important; white-space: normal !important; overflow: visible !important; }
-html:not(.light) .cn-row-copy small { display: block !important; color: #a8a8a8 !important; font-size: 13px !important; line-height: 1.35 !important; margin-top: 1px !important; white-space: normal !important; overflow: visible !important; -webkit-line-clamp: unset !important; }
-html:not(.light) .cn-row-chevron { display: none !important; }
-html:not(.light) .cn-row-state { flex: none !important; white-space: nowrap !important; background: #0095f6 !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600 !important; padding: 7px 16px !important; border-radius: 8px !important; }
-html:not(.light) .cn-row-state-on { background: #363636 !important; color: #fff !important; }
-html:not(.light) .cn-detail-hero { text-align: start !important; padding: 14px 0 4px !important; }
-html:not(.light) .cn-detail-hero .cn-logo { margin: 0 !important; }
-html:not(.light) .cn-detail-hero h2 { color: #fff !important; font-size: 20px !important; font-weight: 700 !important; margin: 12px 0 3px !important; }
-html:not(.light) .cn-detail-hero p { color: #a8a8a8 !important; font-size: 14px !important; line-height: 1.45 !important; margin: 0 !important; max-width: none !important; }
-html:not(.light) .cn-status { display: inline-block !important; margin-top: 8px !important; background: #262626 !important; color: #a8a8a8 !important; border: 0 !important; border-radius: 999px !important; padding: 4px 12px !important; font-size: 12.5px !important; font-weight: 600 !important; }
-html:not(.light) .cn-status-on { background: #262626 !important; color: #fff !important; }
-html:not(.light) .cn-docs-btn { display: block !important; margin-top: 8px !important; padding: 0 !important; background: transparent !important; color: #0095f6 !important; font-size: 14px !important; font-weight: 600 !important; text-decoration: none !important; }
-html:not(.light) .cn-connect-big { width: 100% !important; height: 44px !important; margin-top: 16px !important; background: #0095f6 !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; font-size: 15px !important; font-weight: 600 !important; cursor: pointer !important; }
-html:not(.light) .cn-connect-big:disabled { opacity: .5 !important; }
-html:not(.light) .cn-perm-row { position: relative !important; display: flex !important; align-items: center !important; gap: 12px !important; min-height: 56px !important; padding: 10px 0 !important; background: transparent !important; }
-html:not(.light) .cn-perm-copy { flex: 1 !important; min-width: 0 !important; }
-html:not(.light) .cn-perm-copy strong { display: block !important; color: #fff !important; font-size: 15px !important; font-weight: 500 !important; }
-html:not(.light) .cn-perm-copy small { display: block !important; color: #a8a8a8 !important; font-size: 13px !important; margin-top: 1px !important; }
-html:not(.light) .cn-dim .cn-perm-copy strong { color: #a8a8a8 !important; }
-html:not(.light) .cn-avatar { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: #262626 !important; color: #fff !important; font-size: 16px !important; font-weight: 700 !important; display: grid !important; place-items: center !important; flex: none !important; }
-html:not(.light) .cn-select-btn { background: #363636 !important; color: #fff !important; border: 0 !important; border-radius: 8px !important; padding: 7px 12px !important; font-size: 13.5px !important; font-weight: 600 !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; cursor: pointer !important; }
-html:not(.light) .cn-menu { background: #262626 !important; border: 1px solid #363636 !important; border-radius: 16px !important; box-shadow: none !important; padding: 6px !important; }
-html:not(.light) .cn-menu button { color: #fff !important; border-radius: 10px !important; font-size: 14.5px !important; padding: 10px 12px !important; }
-html:not(.light) .cn-disconnect { background: transparent !important; margin-top: 20px !important; }
-html:not(.light) .cn-disconnect button { width: 100% !important; height: 44px !important; background: #262626 !important; color: #ff3040 !important; border: 0 !important; border-radius: 10px !important; font-size: 15px !important; font-weight: 600 !important; text-align: center !important; padding: 0 !important; cursor: pointer !important; }
-html:not(.light) .cn-disconnect-inline { color: #ff3040 !important; background: transparent !important; border: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; cursor: pointer !important; flex: none !important; }
-html:not(.light) .cn-add, html:not(.light) .cn-link, html:not(.light) .cn-note a { color: #0095f6 !important; font-weight: 600 !important; }
-html:not(.light) .cn-note { color: #a8a8a8 !important; font-size: 13px !important; line-height: 1.5 !important; text-align: start !important; margin: 14px 0 0 !important; }
-html:not(.light) .cn-empty { color: #a8a8a8 !important; text-align: center !important; padding: 36px 12px !important; font-size: 14px !important; }
-html:not(.light) .cn-oauth { display: grid !important; gap: 10px !important; margin-top: 14px !important; }
-html:not(.light) .cn-oauth input { background: #262626 !important; border: 1px solid #363636 !important; border-radius: 10px !important; color: #fff !important; padding: 12px 14px !important; font-size: 14.5px !important; outline: 0 !important; }
-
-/* Bot profile: Instagram profile — black, plain header, bio left,
-   gray Edit button, flat setting rows, plain white icons. */
-html:not(.light) .bp-page, html:not(.light) .bp-v5 { background: #000 !important; color: #fff !important; }
-html:not(.light) .bp-head, html:not(.light) .bp-sub-head { background: #000 !important; border: 0 !important; box-shadow: none !important; }
-html:not(.light) .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; width: 40px !important; height: 40px !important; }
-html:not(.light) .bp-head-title { font-size: 16px !important; font-weight: 700 !important; color: #fff !important; }
-html:not(.light) .bp-v5-main, html:not(.light) .bp-v5-panel { max-width: 560px !important; margin: 0 auto !important; padding: 2px 16px 32px !important; }
-html:not(.light) .bp-hero { display: flex !important; flex-direction: column !important; align-items: flex-start !important; text-align: start !important; padding: 10px 0 4px !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
-html:not(.light) .bp-avatar-wrap { display: flex !important; justify-content: flex-start !important; }
-html:not(.light) .bp-name { font-size: 20px !important; font-weight: 700 !important; margin: 12px 0 2px !important; color: #fff !important; }
-html:not(.light) .bp-desc { font-size: 14px !important; color: #fff !important; margin: 0 !important; line-height: 1.45 !important; }
-html:not(.light) .bp-status { background: transparent !important; border: 0 !important; padding: 0 !important; color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 600 !important; }
-html:not(.light) .bp-status-detail { color: #a8a8a8 !important; font-size: 13px !important; margin: 2px 0 0 !important; }
-html:not(.light) .bp-v5-edit { align-self: stretch !important; height: 36px !important; margin-top: 14px !important; background: #363636 !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; font-size: 14.5px !important; font-weight: 600 !important; padding: 0 !important; cursor: pointer !important; }
-html:not(.light) .bp-v5-grid2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 8px 0 4px !important; }
-html:not(.light) .bp-v5-tile { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 8px !important; min-height: 44px !important; padding: 10px !important; background: #262626 !important; border: 0 !important; border-radius: 10px !important; color: #fff !important; cursor: pointer !important; }
-html:not(.light) .bp-v5-tile svg { width: 20px !important; height: 20px !important; padding: 0 !important; background: transparent !important; color: #fff !important; border-radius: 0 !important; }
-html:not(.light) .bp-v5-tile b { font-size: 14.5px !important; font-weight: 600 !important; margin: 0 !important; }
-html:not(.light) .bp-v5-tile small { display: none !important; }
-html:not(.light) .bp-v5-section { color: #a8a8a8 !important; font-size: 13px !important; font-weight: 600 !important; margin: 22px 0 2px !important; }
-html:not(.light) .bp-v5-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
-html:not(.light) .bp-v5-row { position: relative !important; display: flex !important; align-items: center !important; gap: 14px !important; width: 100% !important; min-height: 54px !important; padding: 10px 0 !important; background: transparent !important; border: 0 !important; color: #fff !important; font-size: 15px !important; text-align: start !important; cursor: pointer !important; }
-html:not(.light) .bp-v5-row + .bp-v5-row { border-top: 1px solid #262626 !important; }
-html:not(.light) .bp-v5-row::before { display: none !important; }
-html:not(.light) .bp-v5-row:active, html:not(.light) .bp-v5-tile:active { background: rgba(255,255,255,.05) !important; }
-html:not(.light) .bp-v5-ric { width: 26px !important; height: 26px !important; padding: 0 !important; background: transparent !important; color: #fff !important; border-radius: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; }
-html:not(.light) .bp-v5-ric svg { width: 24px !important; height: 24px !important; }
-html:not(.light) .bp-v5-lab { flex: 1 !important; min-width: 0 !important; font-weight: 500 !important; }
-html:not(.light) .bp-v5-val { color: #a8a8a8 !important; font-size: 14px !important; white-space: nowrap !important; }
-html:not(.light) .bp-v5-chev { color: #a8a8a8 !important; flex: none !important; }
-html:not(.light) .bp-v5-switch { width: 50px !important; height: 30px !important; border-radius: 999px !important; background: #363636 !important; position: relative !important; flex: none !important; }
-html:not(.light) .bp-v5-switch i { position: absolute !important; top: 3px !important; inset-inline-start: 3px !important; width: 24px !important; height: 24px !important; border-radius: 50% !important; background: #fff !important; transition: transform .2s !important; }
-html:not(.light) .bp-v5-switch[data-on="true"] { background: #0095f6 !important; }
-html:not(.light) .bp-v5-switch[data-on="true"] i { transform: translateX(20px) !important; }
-html:not(.light) .bp-v5-note { color: #a8a8a8 !important; font-size: 13px !important; margin: 6px 0 0 !important; line-height: 1.45 !important; }
-html:not(.light) .bp-scrim { background: rgba(0,0,0,.6) !important; }
-html:not(.light) .bp-sheet { background: #262626 !important; color: #fff !important; border-radius: 24px 24px 0 0 !important; box-shadow: none !important; }
-html:not(.light) .bp-v5-sheet button { color: #fff !important; font-size: 15px !important; padding: 14px 16px !important; border-radius: 12px !important; }
-html:not(.light) .bp-share-card { background: #000 !important; border: 0 !important; border-radius: 18px !important; }
-html:not(.light) .bp-btn { background: #363636 !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; }
-html:not(.light) .bp-btn[data-variant="pink"] { background: #0095f6 !important; color: #fff !important; }
-html:not(.light) .bp-row { border-bottom: 1px solid #262626 !important; }
-html:not(.light) .bp-danger { color: #ff3040 !important; }
 
 /* Long-press message menu: Instagram DM — reactions pill above the
    message, one #262626 card, label left / icon right, red Delete. */
@@ -1370,133 +1018,10 @@ html:not(.light) .cx-reply-chip-text {
 html:not(.light) .cx-reply-chip button { flex: none !important; background: transparent !important; border: 0 !important; color: #a8a8a8 !important; padding: 4px !important; cursor: pointer !important; }
 html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-composer { border-radius: 0 0 28px 28px !important; border-top: 0 !important; }
 
-/* Hamza Dec 29: COMPLETE redesign — bot profile = real Instagram profile
-   (avatar+stats row, bio, Edit/Share buttons, story highlights, flat rows)
-   and integrations = Instagram follow-list / app profile. No cards. */
-html:not(.light) .bp-head{padding:max(10px,env(safe-area-inset-top)) 8px 6px!important;justify-content:flex-start!important;gap:2px!important}
-html:not(.light) .bp-head-title{flex:1!important;text-align:start!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.3px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-html:not(.light) .bp-ig{padding:8px 16px 40px!important}
-html:not(.light) .bp-ig-top{display:flex!important;align-items:center!important;gap:20px!important;padding:6px 0 14px!important}
-html:not(.light) .bp-ig-ring{flex:none!important;padding:3px!important;border-radius:50%!important;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)!important;line-height:0!important}
-html:not(.light) .bp-ig-ring>*{border:3px solid #000!important;border-radius:50%!important;overflow:hidden!important}
-html:not(.light) .bp-ig-stats{flex:1!important;display:flex!important;justify-content:space-around!important;text-align:center!important}
-html:not(.light) .bp-ig-stats button{background:none!important;border:0!important;color:#fff!important;display:flex!important;flex-direction:column!important;gap:1px!important;padding:6px 4px!important;cursor:pointer!important;font:inherit!important}
-html:not(.light) .bp-ig-stats b{font-size:17px!important;font-weight:700!important}
-html:not(.light) .bp-ig-stats span{font-size:13px!important;color:#fff!important}
-html:not(.light) .bp-ig-bio{padding:0 0 14px!important}
-html:not(.light) .bp-ig-bio .bp-name{font-size:15px!important;font-weight:700!important;margin:0!important}
-html:not(.light) .bp-ig-bio .bp-desc{font-size:14px!important;line-height:1.45!important;margin:2px 0 0!important;color:#fff!important}
-html:not(.light) .bp-ig-actions{display:flex!important;gap:8px!important}
-html:not(.light) .bp-ig-btn{flex:1!important;height:34px!important;background:#363636!important;color:#fff!important;border:0!important;border-radius:10px!important;font-size:14px!important;font-weight:600!important;cursor:pointer!important;font:inherit!important}
-html:not(.light) .bp-ig-btn:active{background:#262626!important}
-html:not(.light) .bp-ig-btn-icon{flex:0 0 40px!important;display:grid!important;place-items:center!important}
-html:not(.light) .bp-ig-highlights{display:flex!important;gap:18px!important;overflow-x:auto!important;scrollbar-width:none!important;padding:20px 2px 18px!important}
-html:not(.light) .bp-ig-highlights::-webkit-scrollbar{display:none!important}
-html:not(.light) .bp-ig-highlights button{background:none!important;border:0!important;color:#fff!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;padding:0!important;cursor:pointer!important;font:inherit!important;flex:none!important}
-html:not(.light) .bp-ig-hl{width:62px!important;height:62px!important;border-radius:50%!important;border:1.5px solid #363636!important;background:#000!important;display:grid!important;place-items:center!important;color:#fff!important}
-html:not(.light) .bp-ig-highlights small{font-size:12px!important;color:#fff!important;max-width:70px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-html:not(.light) .bp-ig-rows{border-top:1px solid #262626!important;margin-top:2px!important}
-html:not(.light) .bp-ig-idrows{display:flex!important;flex-direction:column!important;gap:0!important;margin-top:8px!important}
-html:not(.light) .bp-ig-idrows .bp-id-card{background:transparent!important;border:0!important;border-bottom:1px solid #262626!important;border-radius:0!important;min-height:0!important;padding:16px 2px!important;color:#fff!important;gap:3px!important}
-html:not(.light) .bp-ig-idrows .bp-id-card::before,html:not(.light) .bp-ig-idrows .bp-id-card::after{display:none!important}
-html:not(.light) .bp-ig-idrows .bp-id-kicker{color:#a8a8a8!important;font-size:11px!important}
-html:not(.light) .bp-ig-idrows .bp-id-card strong{font-size:16px!important}
-html:not(.light) .bp-ig-idrows .bp-id-card small{color:#a8a8a8!important;font-size:13.5px!important;opacity:1!important}
-html:not(.light) .bp-ig-idrows .bp-id-date{color:#a8a8a8!important;margin-top:2px!important}
-html:not(.light) .bp-edit-wide{background:#363636!important;border-radius:10px!important;min-height:36px!important;font-size:14.5px!important}
-/* Integrations: IG follow-list rows, circular logos, pill buttons */
-html:not(.light) .cn-head h1{text-align:start!important;font-size:20px!important;letter-spacing:-.3px!important}
-html:not(.light) .cn-row{min-height:62px!important;gap:14px!important;padding:8px 0!important}
-html:not(.light) .cn-logo>span{border-radius:50%!important;width:46px!important;height:46px!important}
-html:not(.light) .cn-row-copy strong{font-size:14.5px!important;font-weight:600!important}
-html:not(.light) .cn-row-copy small{font-size:13.5px!important;line-height:1.35!important}
-html:not(.light) .cn-row-state{height:32px!important;display:inline-flex!important;align-items:center!important;padding:0 18px!important;border-radius:9px!important;font-size:13.5px!important}
-html:not(.light) .cn-sect{color:#fff!important;font-size:15px!important;font-weight:700!important;margin:22px 0 4px!important}
-html:not(.light) .cn-label{color:#fff!important;font-size:15px!important;font-weight:700!important;margin:24px 0 2px!important}
-html:not(.light) .cn-ig-hero{padding:8px 0 2px!important}
-html:not(.light) .cn-ig-top{display:flex!important;align-items:center!important;gap:20px!important;padding-bottom:14px!important}
-html:not(.light) .cn-ig-hero .cn-logo-lg>span{width:80px!important;height:80px!important;border-radius:50%!important}
-html:not(.light) .cn-ig-stats{flex:1!important;display:flex!important;justify-content:space-around!important;text-align:center!important}
-html:not(.light) .cn-ig-stats span{display:flex!important;flex-direction:column!important;gap:1px!important}
-html:not(.light) .cn-ig-stats b{font-size:17px!important;font-weight:700!important;color:#fff!important}
-html:not(.light) .cn-ig-stats small{font-size:13px!important;color:#fff!important}
-html:not(.light) .cn-ig-hero h2{font-size:15px!important;font-weight:700!important;margin:0!important}
-html:not(.light) .cn-ig-hero p{font-size:14px!important;color:#fff!important;margin-top:2px!important}
-html:not(.light) .cn-connect-big{height:36px!important;border-radius:10px!important;font-size:14.5px!important;margin-top:14px!important}
-html:not(.light) .cn-perm-row{min-height:54px!important;padding:8px 0!important}
-html:not(.light) .cn-perm-copy strong{font-size:14.5px!important;font-weight:500!important}
-html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!important;font-size:14.5px!important;font-weight:600!important}
-
 /* Hamza Dec 29 (16:32): bot profile = Grok Bot merged with Instagram;
    integrations = connector screenshots; user-message press menu like
    screenshot; chat message sizes adjusted. Final layer. */
 @media (max-width: 860px) {
-  /* --- Bot profile: Grok centered hero + Instagram ring/stats/buttons/highlights --- */
-  html:not(.light) .bp-v5 { background: #000 !important; }
-  html:not(.light) .bp-v5 .bp-head { background: transparent !important; border: 0 !important; }
-  html:not(.light) .bp-v5 .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  html:not(.light) .bp-grokig { padding: 0 16px 32px !important; }
-  html:not(.light) .bp-gi-hero { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 6px 0 2px !important; }
-  html:not(.light) .bp-gi-hero .bp-ig-ring { padding: 3px !important; border-radius: 50% !important; background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5) !important; line-height: 0 !important; }
-  html:not(.light) .bp-gi-hero .bp-name { font-size: 26px !important; font-weight: 700 !important; margin: 12px 0 4px !important; }
-  html:not(.light) .bp-gi-hero .bp-desc { color: #a8a8a8 !important; font-size: 14.5px !important; margin: 0 !important; max-width: 320px !important; }
-  html:not(.light) .bp-gi-stats { display: flex !important; justify-content: space-around !important; padding: 16px 8px 4px !important; }
-  html:not(.light) .bp-gi-stats button { background: none !important; border: 0 !important; color: #fff !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 1px !important; }
-  html:not(.light) .bp-gi-stats b { font-size: 17px !important; font-weight: 700 !important; }
-  html:not(.light) .bp-gi-stats span { font-size: 13.5px !important; color: #fff !important; }
-  html:not(.light) .bp-grokig .bp-ig-actions { display: flex !important; gap: 8px !important; padding: 12px 0 4px !important; }
-  html:not(.light) .bp-grokig .bp-ig-btn { flex: 1 !important; height: 36px !important; border: 0 !important; border-radius: 10px !important; background: #262626 !important; color: #fff !important; font-size: 14.5px !important; font-weight: 600 !important; }
-  html:not(.light) .bp-grokig .bp-ig-btn-icon { flex: 0 0 44px !important; display: grid !important; place-items: center !important; }
-  html:not(.light) .bp-grokig .bp-ig-highlights { display: flex !important; gap: 18px !important; padding: 16px 2px 6px !important; overflow-x: auto !important; scrollbar-width: none !important; }
-  html:not(.light) .bp-grokig .bp-ig-highlights button { background: none !important; border: 0 !important; color: #fff !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important; flex: none !important; }
-  html:not(.light) .bp-grokig .bp-ig-hl { width: 62px !important; height: 62px !important; border-radius: 50% !important; border: 1px solid #363636 !important; background: #000 !important; display: grid !important; place-items: center !important; }
-  html:not(.light) .bp-grokig .bp-ig-highlights small { font-size: 12.5px !important; }
-  html:not(.light) .bp-grokig .bp-v5-section { color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 500 !important; margin: 20px 4px 8px !important; }
-  html:not(.light) .bp-grokig .bp-v5-card { background: #262626 !important; border-radius: 20px !important; overflow: hidden !important; }
-  html:not(.light) .bp-grokig .bp-v5-row { padding: 14px 16px !important; font-size: 15.5px !important; }
-  html:not(.light) .bp-grokig .bp-v5-row + .bp-v5-row { border-top: 1px solid rgba(255,255,255,.08) !important; }
-  html:not(.light) .bp-grokig .bp-v5-switch[data-on="true"] { background: #0095f6 !important; }
-
-  /* --- Integrations like connector screenshots --- */
-  html:not(.light) .cn-page { background: #1a1a1a !important; color: #fff !important; }
-  html:not(.light) .cn-scroll { padding: 0 16px 48px !important; }
-  html:not(.light) .cn-title { font-size: 28px !important; font-weight: 700 !important; letter-spacing: -.02em !important; margin: 6px 0 14px !important; }
-  html:not(.light) .cn-search { background: #2c2c2e !important; border-radius: 999px !important; padding: 14px 18px !important; margin: 0 0 14px !important; color: #8e8e93 !important; }
-  html:not(.light) .cn-segment { background: #2c2c2e !important; border-radius: 999px !important; padding: 4px !important; margin: 0 0 6px !important; }
-  html:not(.light) .cn-segment button { color: #fff !important; font-size: 15.5px !important; padding: 11px 0 !important; border-radius: 999px !important; }
-  html:not(.light) .cn-segment button[data-active="true"] { background: #1c1c1e !important; }
-  html:not(.light) .cn-segment button[data-active="false"] { color: #a8a8a8 !important; }
-  html:not(.light) .cn-sec { display: flex !important; align-items: center !important; justify-content: space-between !important; margin: 26px 4px 10px !important; }
-  html:not(.light) .cn-sec h2 { font-size: 19px !important; font-weight: 600 !important; margin: 0 !important; color: #fff !important; }
-  html:not(.light) .cn-sec button { background: none !important; border: 0 !important; color: #a8a8a8 !important; font-size: 15px !important; display: flex !important; align-items: center !important; gap: 2px !important; }
-  html:not(.light) .cn-card { background: #2c2c2e !important; border-radius: 26px !important; overflow: hidden !important; }
-  html:not(.light) .cn-row { min-height: 68px !important; padding: 12px 18px !important; align-items: center !important; gap: 14px !important; }
-  html:not(.light) .cn-row + .cn-row::before { left: 74px !important; right: 18px !important; background: rgba(255,255,255,.09) !important; }
-  html:not(.light) .cn-featured .cn-row { min-height: 86px !important; padding: 16px 18px !important; }
-  html:not(.light) .cn-featured .cn-row + .cn-row::before { left: 18px !important; right: 88px !important; }
-  html:not(.light) .cn-featured .cn-logo { order: 2 !important; }
-  html:not(.light) .cn-row-copy strong { font-size: 16.5px !important; font-weight: 500 !important; }
-  html:not(.light) .cn-row-copy small { color: #a8a8a8 !important; font-size: 14px !important; line-height: 1.4 !important; margin-top: 3px !important; }
-  html:not(.light) .cn-view { color: #0a84ff !important; font-size: 16px !important; flex: none !important; }
-  html:not(.light) .cn-connected-card { margin-top: 16px !important; }
-  html:not(.light) .cn-detail-hero { text-align: center !important; padding: 18px 0 8px !important; }
-  html:not(.light) .cn-detail-hero .cn-logo { margin: 0 auto !important; }
-  html:not(.light) .cn-detail-hero h2 { font-size: 23px !important; font-weight: 700 !important; margin: 14px 0 6px !important; }
-  html:not(.light) .cn-detail-hero p { color: #a8a8a8 !important; font-size: 15px !important; }
-  html:not(.light) .cn-label { color: #a8a8a8 !important; font-size: 14.5px !important; font-weight: 500 !important; margin: 24px 4px 8px !important; }
-  html:not(.light) .cn-perm-row { padding: 15px 18px !important; min-height: 68px !important; }
-  html:not(.light) .cn-perm-row + .cn-perm-row::before,
-  html:not(.light) .cn-card > .cn-perm-row + .cn-row::before { left: 18px !important; right: 18px !important; background: rgba(255,255,255,.09) !important; }
-  html:not(.light) .cn-perm-copy strong { font-size: 16px !important; font-weight: 400 !important; }
-  html:not(.light) .cn-perm-copy small { color: #a8a8a8 !important; font-size: 13.5px !important; }
-  html:not(.light) .cn-avatar { width: 46px !important; height: 46px !important; background: #1c1c1e !important; color: #a8a8a8 !important; font-size: 16px !important; }
-  html:not(.light) .cn-dots { background: none !important; border: 0 !important; color: #a8a8a8 !important; padding: 8px 2px !important; }
-  html:not(.light) .cn-add { color: #0a84ff !important; font-size: 16px !important; font-weight: 400 !important; }
-  html:not(.light) .cn-link { color: #0a84ff !important; font-size: 16px !important; }
-  html:not(.light) .cn-select-btn { color: #a8a8a8 !important; font-size: 16px !important; }
-  html:not(.light) .cn-connect-big { background: #0a84ff !important; color: #fff !important; border-radius: 999px !important; height: 52px !important; font-size: 16px !important; font-weight: 600 !important; }
-  html:not(.light) .cn-disconnect button { background: #2c2c2e !important; color: #ff453a !important; border-radius: 26px !important; padding: 19px 18px !important; font-size: 16.5px !important; text-align: start !important; }
-  html:not(.light) .cn-menu-danger { color: #ff453a !important; }
 
   /* --- Press menu on user message like screenshot --- */
   html:not(.light) .cx-sheet { width: min(360px, calc(100vw - 24px)) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; }
@@ -1527,8 +1052,7 @@ html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!
   html:not(.light) .pp-group-identity h3 { font-size: 25px !important; font-weight: 700 !important; margin: 12px 0 2px !important; }
   html:not(.light) .pp-group-count { color: #a8a8a8 !important; font-size: 14.5px !important; margin: 0 !important; }
   html:not(.light) .pp-group-section { padding: 0 16px !important; }
-  html:not(.light) .pp-group-section > h3,
-  html:not(.light) .pp-section-heading h3 { color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 500 !important; margin: 20px 4px 8px !important; }
+  html:not(.light) .pp-group-section > h3, html:not(.light) .pp-section-heading h3 { color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 500 !important; margin: 20px 4px 8px !important; }
   html:not(.light) .pp-section-heading { display: flex !important; justify-content: space-between !important; align-items: center !important; }
   html:not(.light) .pp-section-heading span { color: #a8a8a8 !important; font-size: 13.5px !important; }
   html:not(.light) .pp-group-card { background: #262626 !important; border: 0 !important; border-radius: 20px !important; overflow: hidden !important; }
@@ -1545,34 +1069,6 @@ html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!
    exactly (grouped #2c2c2e cards on #1a1a1a, square app icons, blue
    View/Add, Allow/Ask, red Disconnect). Final layer. */
 @media (max-width: 860px) {
-  /* --- Old bot profile (v5) --- */
-  html:not(.light) .bp-page, html:not(.light) .bp-v5 { background: #0a0a0b !important; color: #fff !important; }
-  html:not(.light) .bp-head, html:not(.light) .bp-sub-head { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px !important; gap: 10px !important; }
-  html:not(.light) .bp-round { width: 42px !important; height: 42px !important; min-width: 42px !important; border-radius: 50% !important; background: #1c1c1f !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
-  html:not(.light) .bp-head-title { flex: 1 !important; font-size: 20px !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: #fff !important; text-align: start !important; }
-  html:not(.light) .bp-v5-main, html:not(.light) .bp-v5-panel { max-width: none !important; margin: 0 !important; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 24px) !important; }
-  html:not(.light) .bp-hero { display: block !important; text-align: center !important; padding: 14px 0 12px !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
-  html:not(.light) .bp-avatar-wrap { display: flex !important; justify-content: center !important; }
-  html:not(.light) .bp-name { font-size: 24px !important; font-weight: 700 !important; margin: 10px 0 4px !important; color: #fff !important; }
-  html:not(.light) .bp-desc { font-size: 14px !important; color: #8e8e93 !important; margin: 0 !important; line-height: 1.45 !important; }
-  html:not(.light) .bp-v5-edit { align-self: auto !important; height: auto !important; margin-top: 12px !important; padding: 9px 22px !important; border-radius: 999px !important; background: #0a84ff !important; border: 0 !important; color: #fff !important; font-size: 15px !important; font-weight: 650 !important; }
-  html:not(.light) .bp-v5-grid2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 8px 0 !important; }
-  html:not(.light) .bp-v5-tile { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; gap: 0 !important; min-height: 96px !important; padding: 13px !important; background: #161618 !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; color: #fff !important; text-align: left !important; }
-  html:not(.light) .bp-v5-tile svg { width: 34px !important; height: 34px !important; padding: 7px !important; box-sizing: border-box !important; border-radius: 10px !important; background: #0a2a4d !important; color: #64b5ff !important; }
-  html:not(.light) .bp-v5-tile b { font-size: 16px !important; font-weight: 600 !important; margin-top: 9px !important; }
-  html:not(.light) .bp-v5-tile small { display: block !important; font-size: 13px !important; color: #8e8e93 !important; margin-top: 1px !important; }
-  html:not(.light) .bp-v5-section { font-size: 12px !important; font-weight: 700 !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: #8e8e93 !important; margin: 16px 4px 7px !important; }
-  html:not(.light) .bp-v5-card { background: #161618 !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; margin: 6px 0 !important; overflow: hidden !important; }
-  html:not(.light) .bp-v5-row { position: relative !important; display: flex !important; align-items: center !important; gap: 11px !important; width: 100% !important; min-height: 0 !important; padding: 12px 14px !important; font-size: 16px !important; color: #fff !important; background: transparent !important; border: 0 !important; text-align: left !important; }
-  html:not(.light) .bp-v5-row + .bp-v5-row { border-top: 0 !important; }
-  html:not(.light) .bp-v5-row + .bp-v5-row::before { display: block !important; content: "" !important; position: absolute !important; top: 0 !important; left: 58px !important; right: 14px !important; height: 1px !important; background: rgba(255,255,255,.06) !important; }
-  html:not(.light) .bp-v5-ric { width: 32px !important; height: 32px !important; padding: 6px !important; box-sizing: border-box !important; border-radius: 9px !important; background: #0a2a4d !important; color: #64b5ff !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; }
-  html:not(.light) .bp-v5-ric svg { width: 20px !important; height: 20px !important; }
-  html:not(.light) .bp-v5-lab { flex: 1 !important; font-weight: 400 !important; }
-  html:not(.light) .bp-v5-val { font-size: 14px !important; color: #8e8e93 !important; }
-  html:not(.light) .bp-v5-chev { color: #636368 !important; }
-  html:not(.light) .bp-v5-switch { width: 50px !important; height: 30px !important; border-radius: 999px !important; background: #39393d !important; }
-  html:not(.light) .bp-v5-switch[data-on="true"] { background: #30d158 !important; }
 
   /* --- Groups: same old bot-profile style --- */
   html:not(.light) .pp-group-details { background: #0a0a0b !important; color: #fff !important; }
@@ -1594,78 +1090,4 @@ html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!
   html:not(.light) .pp-member-photo img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
   html:not(.light) .pp-group-action { width: 100% !important; background: #161618 !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; color: #fff !important; padding: 13px 14px !important; margin: 6px 0 !important; }
   html:not(.light) .pp-control-row i[data-on="true"] { background: #30d158 !important; }
-
-  /* --- Integrations: connector screenshots, clean --- */
-  html:not(.light) .cn-page { background: #1a1a1a !important; color: #fff !important; }
-  html:not(.light) .cn-head { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 2px !important; min-height: 0 !important; }
-  html:not(.light) .cn-round { width: 46px !important; height: 46px !important; min-width: 46px !important; border-radius: 50% !important; background: #2c2c2e !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
-  html:not(.light) .cn-scroll { padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 48px) !important; max-width: 560px !important; margin: 0 auto !important; box-sizing: border-box !important; }
-  html:not(.light) .cn-title { font-size: 28px !important; font-weight: 700 !important; letter-spacing: -.02em !important; margin: 8px 0 16px !important; color: #fff !important; text-align: start !important; }
-  html:not(.light) .cn-search { display: flex !important; align-items: center !important; gap: 10px !important; height: 54px !important; padding: 0 18px !important; margin: 0 0 14px !important; background: #2c2c2e !important; border: 0 !important; border-radius: 999px !important; color: #8e8e93 !important; box-sizing: border-box !important; }
-  html:not(.light) .cn-search svg { width: 19px !important; height: 19px !important; flex: none !important; }
-  html:not(.light) .cn-search input { flex: 1 !important; min-width: 0 !important; background: transparent !important; border: 0 !important; outline: 0 !important; color: #fff !important; font-size: 16px !important; }
-  html:not(.light) .cn-search input::placeholder { color: #8e8e93 !important; }
-  html:not(.light) .cn-segment { display: flex !important; background: #2c2c2e !important; border: 0 !important; border-radius: 999px !important; padding: 4px !important; margin: 0 0 4px !important; }
-  html:not(.light) .cn-segment button { flex: 1 !important; height: 46px !important; padding: 0 !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #a8a8a8 !important; font-size: 15.5px !important; font-weight: 500 !important; }
-  html:not(.light) .cn-segment button[data-active="true"] { background: #1c1c1e !important; color: #fff !important; }
-  html:not(.light) .cn-sec { display: flex !important; align-items: center !important; justify-content: space-between !important; margin: 28px 4px 10px !important; }
-  html:not(.light) .cn-sec h2 { font-size: 19px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; margin: 0 !important; color: #fff !important; }
-  html:not(.light) .cn-sec button { background: none !important; border: 0 !important; color: #a8a8a8 !important; font-size: 15px !important; display: flex !important; align-items: center !important; gap: 2px !important; padding: 4px 0 !important; }
-  html:not(.light) .cn-label { color: #a8a8a8 !important; font-size: 14.5px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; margin: 26px 4px 8px !important; }
-  html:not(.light) .cn-card { background: #2c2c2e !important; border: 0 !important; border-radius: 26px !important; overflow: hidden !important; margin: 0 !important; box-shadow: none !important; }
-  html:not(.light) .cn-row { position: relative !important; display: flex !important; align-items: center !important; gap: 14px !important; width: 100% !important; min-height: 68px !important; padding: 12px 18px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; color: #fff !important; text-align: start !important; box-sizing: border-box !important; }
-  html:not(.light) .cn-row:active { background: rgba(255,255,255,.04) !important; }
-  html:not(.light) .cn-row + .cn-row { border-top: 0 !important; }
-  html:not(.light) .cn-row + .cn-row::before { content: "" !important; position: absolute !important; top: 0 !important; left: 76px !important; right: 18px !important; height: 1px !important; background: rgba(255,255,255,.09) !important; }
-  html:not(.light) .cn-featured .cn-row { min-height: 88px !important; padding: 16px 18px !important; }
-  html:not(.light) .cn-featured .cn-row + .cn-row::before { left: 18px !important; right: 88px !important; }
-  html:not(.light) .cn-featured .cn-logo { order: 2 !important; margin-left: auto !important; }
-  html:not(.light) .cn-logo { flex: none !important; visibility: visible !important; opacity: 1 !important; line-height: 0 !important; }
-  html:not(.light) .cn-logo > span { width: 44px !important; height: 44px !important; border-radius: 12px !important; background: #fff !important; overflow: hidden !important; display: grid !important; place-items: center !important; }
-  html:not(.light) .cn-featured .cn-logo > span { width: 52px !important; height: 52px !important; border-radius: 14px !important; }
-  html:not(.light) .cn-logo-lg > span { width: 64px !important; height: 64px !important; border-radius: 16px !important; }
-  html:not(.light) .cn-row-copy { flex: 1 !important; min-width: 0 !important; }
-  html:not(.light) .cn-row-copy strong { display: block !important; color: #fff !important; font-size: 16.5px !important; font-weight: 500 !important; line-height: 1.3 !important; white-space: normal !important; overflow: visible !important; }
-  html:not(.light) .cn-row-copy small { display: block !important; color: #a8a8a8 !important; font-size: 14px !important; line-height: 1.4 !important; margin-top: 3px !important; white-space: normal !important; overflow: visible !important; }
-  html:not(.light) .cn-view { color: #0a84ff !important; font-size: 16px !important; font-weight: 400 !important; flex: none !important; }
-  html:not(.light) .cn-row-state { flex: none !important; background: transparent !important; color: #a8a8a8 !important; font-size: 14px !important; font-weight: 500 !important; padding: 0 !important; border-radius: 0 !important; height: auto !important; }
-  html:not(.light) .cn-row-chevron { display: none !important; }
-  html:not(.light) .cn-connected-card { margin-top: 16px !important; }
-  html:not(.light) .cn-detail-hero { text-align: center !important; padding: 20px 0 6px !important; }
-  html:not(.light) .cn-detail-hero .cn-logo { margin: 0 auto !important; display: block !important; width: fit-content !important; }
-  html:not(.light) .cn-detail-hero h2 { color: #fff !important; font-size: 23px !important; font-weight: 700 !important; margin: 14px 0 6px !important; }
-  html:not(.light) .cn-detail-hero p { color: #a8a8a8 !important; font-size: 15px !important; line-height: 1.45 !important; margin: 0 auto !important; max-width: 320px !important; }
-  html:not(.light) .cn-docs-btn { display: block !important; margin-top: 10px !important; color: #0a84ff !important; font-size: 14.5px !important; font-weight: 500 !important; }
-  html:not(.light) .cn-perm-row { position: relative !important; display: flex !important; align-items: center !important; gap: 14px !important; min-height: 68px !important; padding: 14px 18px !important; background: transparent !important; box-sizing: border-box !important; }
-  html:not(.light) .cn-perm-row + .cn-perm-row::before, html:not(.light) .cn-card > .cn-row + .cn-perm-row::before, html:not(.light) .cn-card > .cn-perm-row + .cn-row::before { content: "" !important; position: absolute !important; top: 0 !important; left: 18px !important; right: 18px !important; height: 1px !important; background: rgba(255,255,255,.09) !important; }
-  html:not(.light) .cn-card > .cn-perm-row + .cn-row { min-height: 60px !important; }
-  html:not(.light) .cn-perm-copy { flex: 1 !important; min-width: 0 !important; }
-  html:not(.light) .cn-perm-copy strong { display: block !important; color: #fff !important; font-size: 16px !important; font-weight: 400 !important; line-height: 1.35 !important; }
-  html:not(.light) .cn-perm-copy small { display: block !important; color: #a8a8a8 !important; font-size: 13.5px !important; margin-top: 2px !important; }
-  html:not(.light) .cn-dim .cn-perm-copy strong { color: #a8a8a8 !important; }
-  html:not(.light) .cn-avatar { width: 46px !important; height: 46px !important; border-radius: 50% !important; background: #1c1c1e !important; color: #a8a8a8 !important; font-size: 16px !important; font-weight: 500 !important; display: grid !important; place-items: center !important; flex: none !important; }
-  html:not(.light) .cn-dots { background: none !important; border: 0 !important; color: #a8a8a8 !important; padding: 8px 2px !important; flex: none !important; }
-  html:not(.light) .cn-add { color: #0a84ff !important; font-size: 16px !important; font-weight: 400 !important; }
-  html:not(.light) .cn-link, html:not(.light) .cn-note a { color: #0a84ff !important; font-size: 16px !important; font-weight: 400 !important; }
-  html:not(.light) .cn-select-btn { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 6px 0 6px 12px !important; color: #a8a8a8 !important; font-size: 16px !important; font-weight: 400 !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; flex: none !important; }
-  html:not(.light) .cn-menu { background: #2c2c2e !important; border: 1px solid rgba(255,255,255,.09) !important; border-radius: 18px !important; box-shadow: none !important; padding: 6px !important; }
-  html:not(.light) .cn-menu button { color: #fff !important; font-size: 15px !important; padding: 10px 12px !important; border-radius: 12px !important; }
-  html:not(.light) .cn-menu-danger { color: #ff453a !important; }
-  html:not(.light) .cn-connect-big { width: 100% !important; height: 54px !important; margin-top: 16px !important; background: #0a84ff !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; font-size: 16px !important; font-weight: 600 !important; }
-  html:not(.light) .cn-disconnect { background: transparent !important; margin-top: 16px !important; }
-  html:not(.light) .cn-disconnect button { width: 100% !important; height: auto !important; background: #2c2c2e !important; color: #ff453a !important; border: 0 !important; border-radius: 26px !important; padding: 19px 18px !important; font-size: 16.5px !important; font-weight: 400 !important; text-align: start !important; }
-  html:not(.light) .cn-note { color: #a8a8a8 !important; font-size: 13.5px !important; line-height: 1.5 !important; text-align: start !important; margin: 14px 4px 0 !important; }
-  html:not(.light) .cn-empty { color: #a8a8a8 !important; text-align: center !important; padding: 36px 12px !important; font-size: 15px !important; }
-  html:not(.light) .cn-oauth { display: grid !important; gap: 10px !important; margin-top: 14px !important; }
-  html:not(.light) .cn-oauth input { background: #2c2c2e !important; border: 0 !important; border-radius: 16px !important; color: #fff !important; padding: 14px 16px !important; font-size: 15px !important; outline: 0 !important; }
 }
-
-/* Bot profile calm (Dec 29): like the group profile — centered identity,
-   one quiet grouped card, generous breathing room, no tiles/headings. */
-html:not(.light) .bp-calm .bp-hero { padding: 22px 16px 20px !important; }
-html:not(.light) .bp-calm .bp-name { margin: 14px 0 4px !important; }
-html:not(.light) .bp-calm .bp-v5-edit { margin-top: 16px !important; padding: 9px 26px !important; }
-html:not(.light) .bp-calm .bp-calm-card { margin: 10px 2px 0 !important; border-radius: 20px !important; }
-html:not(.light) .bp-calm .bp-v5-row { padding: 15px 16px !important; gap: 13px !important; }
-html:not(.light) .bp-calm .bp-v5-row + .bp-v5-row::before { left: 61px !important; right: 16px !important; }
-html:not(.light) .bp-calm .bp-v5-note { margin: 14px 6px 0 !important; text-align: center !important; }
