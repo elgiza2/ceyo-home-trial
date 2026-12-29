@@ -262,7 +262,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
         <div className="cn-detail-hero">
-          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p><span className={hasAccount ? "cn-status cn-status-on" : "cn-status"}>{hasAccount ? "Connected" : "Not connected"}</span>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
+          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p><span className={hasAccount ? "cn-status cn-status-on" : "cn-status"}>{hasAccount ? (detailAccounts.length > 1 ? `${detailAccounts.length} accounts connected` : "Connected") : "Not connected"}</span>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
         {error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>
@@ -285,6 +285,11 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         </> : detail.available !== false && !needsOAuthForm && (
           <button type="button" className="cn-connect-big" disabled={busy === detail.app} onClick={() => void toggle(detail)}>
             {busy === detail.app ? "…" : `Connect ${detail.name}`}
+          </button>
+        )}
+        {hasAccount && detail.available !== false && !needsOAuthForm && (
+          <button type="button" className="cn-connect-big" disabled={busy === detail.app} onClick={() => void toggle(detail)}>
+            {busy === detail.app ? "…" : "Add another account"}
           </button>
         )}
         <p className="cn-label">Read permissions</p>
@@ -324,7 +329,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   // memoised and keyed on the deferred query, so typing/scrolling never
   // re-sorts the catalogue on the main thread.
   const searchBox = (
-    <div className="cn-search"><Search size={19} /><input aria-label="Search connectors" placeholder="Search" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} /></div>
+    <div className="cn-search"><Search size={19} /><input aria-label="Search connectors" placeholder="Search apps" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} /></div>
   );
   // Paginated list (50/page) with infinite scroll; only rendered rows mount
   // logos, and logos lazy-load — the full catalogue never hits the DOM.

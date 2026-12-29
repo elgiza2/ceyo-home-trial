@@ -275,8 +275,8 @@ export const EGYPTIAN_PAGES_2: Record<string, string> = {
   "How do I cancel?": "ألغي إزاي؟",
   "Settings → Billing → Manage subscription → Cancel. You keep access until the end of the billing period.":
     "الإعدادات ← الفوترة ← إدارة الاشتراك ← إلغاء. هتفضل مستخدم لحد آخر مدة الفوترة.",
-  "Yes within 14 days for unused credits. Contact our team from Help & Support → Write to a human.":
-    "أيوه خلال 14 يوم للكريدت غير المستخدم. كلّم الفريق من المساعدة والدعم ← اكتب لموظف.",
+  "Refunds are reviewed manually, case by case. Email hello@ceyo.si and we will review your request.":
+    "الاسترداد بيتراجع يدويًا حالة بحالة. ابعت إيميل لـ hello@ceyo.si وهنراجع طلبك.",
   "Settings & Privacy": "الإعدادات والخصوصية",
   "Where do I change my email or password?": "أغيّر الإيميل أو الباسورد منين؟",
   "Settings → Account → Change email / Change password.":

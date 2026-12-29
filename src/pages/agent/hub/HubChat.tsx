@@ -284,7 +284,7 @@ function ComposerInner({
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && shouldSendOnEnter(hasFinePointer())) { e.preventDefault(); submit(); }
           }}
         />
-        <MemoHoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecordingCb} />
+        {!text.trim() && !files.length && <MemoHoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecordingCb} />}
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
         ) : onCall && !listening ? (
@@ -409,7 +409,7 @@ export function HubChat({
         if (!document.hidden) return;
         const step = [...(lastAgent?.steps || [])].reverse().find((item) => item.status === "active");
         const state = orb === "tool" ? "tool" : orb === "talking" ? "talking" : "thinking";
-        const label = ar ? (state === "tool" ? "يعمل" : state === "talking" ? "يكتب…" : "بيفكر") : (state === "tool" ? "Working" : state === "talking" ? "Writing" : "Thinking");
+        const label = ar ? (state === "tool" ? "يعمل" : state === "talking" ? "يكتب" : "بيفكر") : (state === "tool" ? "Working" : state === "talking" ? "Writing" : "Thinking");
         const detail = step?.label || label;
         const key = state + detail;
         if (nativeTurn.current.key !== key) phoneLiveUpdate(label, detail, -1, { name: agent.name, path, state });
@@ -885,7 +885,7 @@ export function HubChat({
     setSheet(null);
   };
 
-  const placeholder = group ? (ar ? "اسأل فريقك…" : "Ask your team…") : ar ? `رسالة لـ ${title}` : `Message ${title}`;
+  const placeholder = group ? (ar ? "اسأل فريقك" : "Ask your team") : ar ? `اسأل ${title}` : `Ask ${title}`;
   const empty = bubbles.length === 0;
   const suggestions = group
     ? (ar ? ["جهزوا خطة الأسبوع مع بعض", "قسموا المهمة دي بينكم", "راجعوا شغلي وقولوا رأيكم", "لخصوا أهم حاجة النهارده"] : ["Plan this week together", "Split this task between you", "Review my work and tell me what you think", "Summarize what matters today"])
@@ -1279,7 +1279,6 @@ function WorkingStatus({ steps, state, ar, groupName, others }: {
   const label = clampStatus(workingLabel(steps, state, tick, ar));
   return (
     <span dir="auto" className="cx-working-text">
-      {groupName && <b>{groupName}{others > 0 && <span className="cx-working-others"> +{others} {ar ? "آخرون" : "others"}</span>} </b>}
       <span key={label} className="cx-shimmer cx-label-swap">{label}</span>
     </span>
   );
