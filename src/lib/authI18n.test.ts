@@ -74,6 +74,12 @@ describe("saved app language", () => {
     expect(translateAuthError({ code: "otp_expired", message: "Token has expired or is invalid" }, "verificationFailed"))
       .toContain("code is wrong, expired");
   });
+  it("never shows a raw JSON parse error from a plain-text Forbidden body", async () => {
+    await setUserLang("en", { syncRemote: false });
+    const out = translateAuthError(new SyntaxError(`Unexpected token 'F', "Forbidden" is not valid JSON`), "couldNotCreate");
+    expect(out).not.toContain("Unexpected token");
+    expect(out).toContain("Couldn't reach the sign-in service");
+  });
   it("uses English and the global zone on a first visit", async () => {
     expect(await initUserLang()).toBe("en");
     expect(document.documentElement.dir).toBe("ltr");

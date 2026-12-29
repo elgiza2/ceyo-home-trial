@@ -5,11 +5,20 @@ import { createFileRoute } from "@tanstack/react-router";
 const ALLOWED = /^(auth|rest|storage|functions)\/v1\//;
 const DROP = new Set(["host", "cookie", "connection", "content-length", "accept-encoding", "origin", "referer"]);
 
+// Relay errors must be JSON in the shape Supabase clients parse (msg), never
+// plain text: a bare "Forbidden" body made supabase-js throw
+// `Unexpected token 'F', "Forbidden" is not valid JSON` in the auth UI.
+function jsonError(status: number, msg: string) {
+  return new Response(JSON.stringify({ code: status, error_code: msg.toLowerCase().replace(/[^a-z]+/g, "_"), msg }), {
+    status, headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
 async function relay({ request, params }: { request: Request; params: { _splat?: string } }) {
   let path = params._splat || "";
-  try { path = decodeURIComponent(path); } catch { return new Response("Not found", { status: 404 }); }
+  try { path = decodeURIComponent(path); } catch { return jsonError(404, "Not found"); }
   if (!ALLOWED.test(path) || path.split("/").some((seg) => seg === ".." || seg === ".") || path.includes("\\")) {
-    return new Response("Not found", { status: 404 });
+    return jsonError(404, "Not found");
   }
   // Browser calls must come from our own origins (native clients send no
   // Origin); a cross-site page must not use this as an open Supabase proxy.
@@ -22,12 +31,13 @@ async function relay({ request, params }: { request: Request; params: { _splat?:
       // apps. Only our exact deployment hosts are allowed.
       const ok = o.hostname === "ceyo.si" || o.hostname.endsWith(".ceyo.si")
         || o.hostname === "localhost" || o.hostname === "127.0.0.1"
-        || o.hostname === "ceyo.vercel.app";
-      if (!ok) return new Response("Forbidden", { status: 403 });
-    } catch { return new Response("Forbidden", { status: 403 }); }
+        || o.hostname === "ceyo.vercel.app"
+        || o.hostname === "ceyo-review-aghh.vercel.app";
+      if (!ok) return jsonError(403, "Forbidden");
+    } catch { return jsonError(403, "Forbidden"); }
   }
   if (Number(request.headers.get("content-length") || 0) > 25 * 1024 * 1024) {
-    return new Response("Payload too large", { status: 413 });
+    return jsonError(413, "Payload too large");
   }
   // Public project URL (already in the browser bundle): the relay must keep
   // working on hosts where only the browser VITE_* vars were configured,

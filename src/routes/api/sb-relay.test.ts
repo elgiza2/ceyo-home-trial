@@ -59,7 +59,8 @@ describe("relay /api/sb/$", () => {
   ])("returns 404 for a disallowed path: %s", async (splat) => {
     const res = await relay("GET", splat);
     expect(res.status).toBe(404);
-    expect(await res.text()).toBe("Not found");
+    expect(res.headers.get("content-type")).toContain("application/json");
+    expect(await res.json()).toMatchObject({ code: 404, msg: "Not found" });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -124,6 +125,9 @@ describe("relay /api/sb/$", () => {
   it("rejects cross-site browser origins and path traversal", async () => {
     const evil = await relay("GET", "rest/v1/bots", { origin: "https://evil.test" });
     expect(evil.status).toBe(403);
+    // JSON, never plain text: supabase-js must not throw a JSON parse error.
+    expect(evil.headers.get("content-type")).toContain("application/json");
+    expect(await evil.json()).toMatchObject({ code: 403, msg: "Forbidden" });
     const trav = await relay("GET", "rest/v1/%2e%2e/%2e%2e/auth/v1/user");
     expect(trav.status).toBe(404);
     expect(fetch).not.toHaveBeenCalled();
@@ -134,5 +138,15 @@ describe("relay /api/sb/$", () => {
     const res = await relay("GET", "auth/v1/user");
     expect(res.status).toBe(401);
     expect(res.statusText).toBe("Unauthorized");
+  });
+});
+
+describe("relay review origin", () => {
+  it("allows the exact ceyo-review deployment origin", async () => {
+    process.env.SUPABASE_URL = "https://backend.supabase.co";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200, headers: { "content-type": "application/json" } })));
+    const res = await relay("POST", "auth/v1/signup", { origin: "https://ceyo-review-aghh.vercel.app", "content-type": "application/json" }, "{}");
+    expect(res.status).toBe(200);
+    vi.unstubAllGlobals();
   });
 });

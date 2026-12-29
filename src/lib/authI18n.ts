@@ -499,6 +499,11 @@ export function translateAuthError(
   if (/timed out|timeout/.test(msg)) {
     return t("providerTimedOut");
   }
+  // A non-JSON error body (e.g. a plain-text "Forbidden" from a proxy/relay)
+  // surfaces from supabase-js as a JSON parse error; never show that raw.
+  if (/unexpected token|not valid json|is not valid json|forbidden|syntaxerror/.test(msg)) {
+    return t("previewProxyBlocked");
+  }
   if (/failed to (send|fetch)|network|load failed|networkerror/.test(msg)) {
     return t("previewProxyBlocked");
   }
