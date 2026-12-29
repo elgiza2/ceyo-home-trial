@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://frontdesk.ceyo.si/sitemap.xml

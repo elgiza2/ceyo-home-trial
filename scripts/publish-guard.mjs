@@ -459,8 +459,22 @@ function checkPublicCopy(root, failures) {
 /* ------------------------------------------------------------------ */
 
 /** Run every check against a repo root. Returns { failures, scannedFiles }. */
+const FORBIDDEN_REPO_PATHS = [
+  "ceyo-go-capi-dec24", "ceyo-ready-capi-dec24", "ceyo-ready-sql-rls-dec24",
+  "docs/trust-surfaces-dec24", "docs/sql-runbook", "evidence",
+  "MERGE-REPORT.md", "SHA256SUMS.txt", "scripts/__pycache__",
+];
+function checkRepoHygiene(root, failures) {
+  for (const rel of FORBIDDEN_REPO_PATHS) {
+    if (existsSync(join(root, rel))) failures.push({check:"repo-hygiene",message:`${rel} is temporary overlay/report clutter and must not return.`});
+  }
+  for (const name of readdirSync(root)) {
+    if (/\.(patch|zip|bak|orig)$/i.test(name)) failures.push({check:"repo-hygiene",message:`${name} is a temporary archive/patch and must not be committed at repo root.`});
+  }
+}
 export function runPublishGuard(root) {
   const failures = [];
+  checkRepoHygiene(root, failures);
   const scannedFiles = checkPublicCopy(root, failures);
   checkRefundRoute(root, failures);
   checkLegalRoute(root, failures);

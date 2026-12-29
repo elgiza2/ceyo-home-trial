@@ -68,10 +68,10 @@ describe("skill library loader", () => {
 
 /** Ceyo's own original playbooks (content-ceyo/), merged over the generated catalogue. */
 describe("ceyo original playbooks", () => {
-  it("adds 10 originals on top of the 353 imported, with no id clash", () => {
-    expect(CEYO_PLAYBOOKS.length).toBe(10);
-    expect(LIBRARY_SKILL_COUNT).toBe(363);
-    expect(LIBRARY_CATALOG.length).toBe(363);
+  it("adds 11 originals on top of the 353 imported, with no id clash", () => {
+    expect(CEYO_PLAYBOOKS.length).toBe(11);
+    expect(LIBRARY_SKILL_COUNT).toBe(364);
+    expect(LIBRARY_CATALOG.length).toBe(364);
     const ids = LIBRARY_CATALOG.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of CEYO_PLAYBOOKS) {
