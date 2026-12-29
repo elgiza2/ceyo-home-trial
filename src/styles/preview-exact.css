@@ -1063,3 +1063,30 @@
     width: fit-content !important; max-width: 85% !important;
   }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: bots list with no crowding — avatar + name only, clean rows. */
+  html:not(.light) .hub-home-scroll { padding: 0 12px 8px !important; }
+  html:not(.light) .hub-section-label {
+    font-size: 12px !important; font-weight: 600 !important; color: #a8a8a8 !important;
+    margin: 14px 6px 6px !important; letter-spacing: .04em !important;
+  }
+  html:not(.light) .hub-list-row {
+    border-radius: 18px !important; margin-bottom: 2px !important; height: auto !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  html:not(.light) .hub-list-row[data-active="true"] { background: #262626 !important; }
+  html:not(.light) .hub-list-row-main {
+    display: flex !important; align-items: center !important; gap: 12px !important;
+    width: 100% !important; min-height: 58px !important; height: auto !important;
+    padding: 8px 10px !important; border-radius: 18px !important;
+  }
+  html:not(.light) .hub-list-row .hub-bot-avatar,
+  html:not(.light) .hub-list-row .hub-bot-img { width: 42px !important; height: 42px !important; flex: none !important; }
+  html:not(.light) .hub-row-copy { flex: 1 !important; min-width: 0 !important; }
+  html:not(.light) .hub-row-title strong { font-size: 16px !important; font-weight: 600 !important; color: #fff !important; }
+  html:not(.light) .hub-row-preview,
+  html:not(.light) .hub-row-meta,
+  html:not(.light) .hub-row-time,
+  html:not(.light) .hub-row-badge { display: none !important; }
+}
