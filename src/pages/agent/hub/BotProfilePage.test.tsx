@@ -54,7 +54,7 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getAllByRole("heading", { name: "Layla" })).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("Working");
     expect(screen.getByText("Library")).toBeTruthy();
-    expect(screen.getByText("Routines")).toBeTruthy();
+    expect(screen.getAllByText("Routines").length).toBeGreaterThan(0);
     expect(screen.getByText("Skills")).toBeTruthy();
     expect(screen.queryByText("Coding")).toBeNull();
     expect(screen.queryByText(/Slack/)).toBeNull();
@@ -63,21 +63,21 @@ describe("BotProfilePage phase 6", () => {
     expect(container.querySelector(".bp-chip")).toBeNull();
     expect(container.querySelector(".bp-progress")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: /Activity/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Activity/ }).at(-1)!);
     expect(screen.getByText("Build my workout plan")).toBeTruthy();
   });
 
   it("more sheet opens activity/approvals/browser/routines panels", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: /Approvals/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Approvals/ }).at(-1)!);
     expect(screen.getByText("Browser action on example.com")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: /Browser tasks/ }));
     expect(screen.getByText("example.com")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    fireEvent.click(screen.getByRole("button", { name: /Routines/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Routines/ })[0]);
     expect(screen.getByText("Morning brief")).toBeTruthy();
     expect(screen.queryByRole("switch", { name: "Morning record" })).toBeNull();
   });
@@ -86,7 +86,7 @@ describe("BotProfilePage phase 6", () => {
   it("empty data shows honest empty states", () => {
     renderPage({ data: EMPTY_PROFILE_DATA });
     expect(screen.getByText("No active routine")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Routines/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Routines/ })[0]);
     expect(screen.getByText("Nothing scheduled")).toBeTruthy();
   });
 

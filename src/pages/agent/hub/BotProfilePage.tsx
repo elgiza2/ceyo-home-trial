@@ -223,7 +223,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const identityPanel = (
     <>
       <button type="button" className="bp-edit-wide" onClick={onEdit}>{L("Edit", "تعديل")}</button>
-      <div className="bp-id-cards">
+      <div className="bp-id-cards bp-ig-idrows">
         <button type="button" className="bp-id-card" data-kind="soul" onClick={() => setSub("soul")}
           aria-label={L("Soul — personality and instructions", "الروح — الشخصية والتعليمات")}>
           <span className="bp-id-kicker">ACCESS WITH CARE</span>
@@ -375,7 +375,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
             <ChevronLeft size={21} />
           </button>
         )}
-        {!sub && <span className="bp-head-title">{L("Bot profile", "الملف الشخصي للبوت")}</span>}
+        {!sub && <span className="bp-head-title" dir="auto">{agent.name}</span>}
         <span className="bp-head-group">
           <button type="button" className="bp-round" aria-label={L("Share identity card", "مشاركة بطاقة التعريف")}
             onClick={() => setShareOpen(true)}>
@@ -390,11 +390,19 @@ export function BotProfilePage(props: BotProfilePageProps) {
       {sub ? (
         <div className="bp-panel bp-v5-panel">{subViews[sub]}</div>
       ) : (
-        <div className="bp-v5-main">
-          <div className="bp-hero">
-            <div className="bp-avatar-wrap">
-              <BotAvatar agent={agent} size={92} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
+        <div className="bp-v5-main bp-ig">
+          <div className="bp-ig-top">
+            <div className="bp-ig-ring">
+              <BotAvatar agent={agent} size={82} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
             </div>
+            <div className="bp-ig-stats">
+              <button type="button" onClick={() => setSub("activity")}><b>{data?.activity.length ?? 0}</b><span>{L("Activity", "نشاط")}</span></button>
+              <button type="button" onClick={() => setSub("routines")}><b>{activeRoutines}</b><span>{L("Routines", "روتينات")}</span></button>
+              <button type="button" onClick={() => setSub("memory")}><b>{data?.memoryCount ?? 0}</b><span>{L("Memories", "ذكريات")}</span></button>
+            </div>
+          </div>
+
+          <div className="bp-ig-bio">
             <h1 className="bp-name" dir="auto">{agent.name}</h1>
             {!liveLabel && <p className="bp-desc" dir="auto">{agent.description || (agent.isDefault ? L("Your primary bot", "البوت الأساسي بتاعك") : "")}</p>}
             {liveLabel && <span className="bp-status" data-live={live.status} role="status">{liveLabel}</span>}
@@ -403,31 +411,27 @@ export function BotProfilePage(props: BotProfilePageProps) {
             {liveLabel && props.onStopWork && (
               <button type="button" className="bp-stop" onClick={props.onStopWork}>{L("Stop", "إيقاف")}</button>
             )}
-            <button type="button" className="bp-v5-edit" onClick={onEdit}>{L("Edit bot", "تعديل البوت")}</button>
           </div>
 
-          <div className="bp-v5-grid2">
-            <button type="button" className="bp-v5-tile" onClick={() => setSub("library")}><Library size={24} /><b>{L("Library", "المكتبة")}</b><small>{L("Files and links", "ملفات وروابط")}</small></button>
-            {props.onComputer && <button type="button" className="bp-v5-tile" onClick={props.onComputer}><Monitor size={24} /><b>{L("Computer", "الكمبيوتر")}</b><small>{L("Live desktop", "سطح مكتب مباشر")}</small></button>}
+          <div className="bp-ig-actions">
+            <button type="button" className="bp-ig-btn" onClick={onEdit}>{L("Edit bot", "تعديل البوت")}</button>
+            <button type="button" className="bp-ig-btn" onClick={() => setShareOpen(true)}>{L("Share profile", "مشاركة الملف")}</button>
+            {props.onOpenChat && <button type="button" className="bp-ig-btn bp-ig-btn-icon" aria-label={L("Message", "رسالة")} onClick={props.onOpenChat}><Share2 size={18} /></button>}
           </div>
 
-          <h3 className="bp-v5-section">{L("Bot setup", "إعداد البوت")}</h3>
-          <div className="bp-v5-card">
-            {rowBtn(<Clock3 size={21} />, L("Routines", "الروتينات"),
-              activeRoutines ? L(`${activeRoutines} active`, `${activeRoutines} مفعّل`) : L("No active routine", "لا يوجد روتين مفعّل"),
-              () => setSub("routines"))}
-            {rowBtn(<Sparkles size={21} />, L("Skills", "المهارات"), "", () => setSub("skills"))}
+          <div className="bp-ig-highlights">
+            <button type="button" onClick={() => setSub("library")}><span className="bp-ig-hl"><Library size={26} /></span><small>{L("Library", "المكتبة")}</small></button>
+            {props.onComputer && <button type="button" onClick={props.onComputer}><span className="bp-ig-hl"><Monitor size={26} /></span><small>{L("Computer", "الكمبيوتر")}</small></button>}
+            <button type="button" onClick={() => setSub("skills")}><span className="bp-ig-hl"><Sparkles size={26} /></span><small>{L("Skills", "المهارات")}</small></button>
+            <button type="button" onClick={() => setSub("identity")}><span className="bp-ig-hl"><Star size={26} /></span><small>{L("Identity", "الهوية")}</small></button>
+            <button type="button" onClick={() => setSub("approvals")}><span className="bp-ig-hl"><Bell size={26} /></span><small>{L("Approvals", "الموافقات")}</small></button>
           </div>
 
-          <h3 className="bp-v5-section">{L("Voice", "الصوت")}</h3>
-          <div className="bp-v5-card">
+          <div className="bp-v5-card bp-ig-rows">
+            {rowBtn(<Clock3 size={21} />, L("Routines", "الروتينات"), activeRoutines ? L(`${activeRoutines} active`, `${activeRoutines} مفعّل`) : L("No active routine", "لا يوجد روتين مفعّل"), () => setSub("routines"))}
             {rowBtn(null, L("Voice", "الصوت"), agent.voiceSettings?.voiceName || (agent.voiceSettings?.voice && agent.voiceSettings.voice !== "Not set" ? agent.voiceSettings.voice : L("Auto", "تلقائي")), onEdit)}
             {rowBtn(null, L("Speed", "السرعة"), `${agent.voiceSettings?.speed ?? 1}x`, onEdit)}
             {rowBtn(null, L("Language", "اللغة"), agent.voiceSettings?.language || "Auto", onEdit)}
-          </div>
-
-          <h3 className="bp-v5-section">{L("Alerts", "التنبيهات")}</h3>
-          <div className="bp-v5-card">
             <button type="button" className="bp-v5-row" role="switch" aria-checked={notify}
               aria-label={L("Notifications", "الإشعارات")}
               onClick={() => setNotify((n) => {
