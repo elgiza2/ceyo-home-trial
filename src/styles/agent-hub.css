@@ -510,3 +510,23 @@ html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
 .hub-integrations-cluster{display:flex;gap:8px;align-items:center;background:#fff;color:#111;border-radius:999px;padding:7px 12px;font-weight:700}
 .hub-workspace-btn{display:flex;gap:10px;align-items:center;background:none;border:0;color:inherit;font-weight:650}
 .hub-workspace-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#3a3a3e;color:#fff}
+
+/* Dec29 Hamza: no in-app homepage — clean side menu only */
+.hub-drawer-title{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.hub-drawer-bottom{border-top:1px solid var(--hub-line)}
+.hub-drawer-user{display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;color:inherit;cursor:pointer;padding:4px}
+.hub-drawer-user strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.hub-drawer-user-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;overflow:hidden;border-radius:50%;background:#3a3a3e;color:#fff;font-weight:700}
+.hub-drawer-user-avatar img{width:100%;height:100%;object-fit:cover}
+.hub-drawer-bottom-actions{display:flex;align-items:center;gap:8px}
+.hub-integrations-cluster i{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;font-style:normal;font-size:11px;font-weight:800;color:#fff}
+.hub-integrations-cluster i[data-app="gmail"]{background:#ea4335}.hub-integrations-cluster i[data-app="calendar"]{background:#4285f4}.hub-integrations-cluster i[data-app="drive"]{background:#34a853}.hub-integrations-cluster i[data-app="notion"]{background:#111}
+.hub-drawer-star{display:grid;place-items:center;width:44px;height:44px;border:1px solid #3a3a3e;border-radius:50%;background:#17171a;color:#ffd60a;cursor:pointer}
+@media (max-width:860px){
+ .agent-hub .hub-home{inset:0 auto 0 0;width:min(86vw,340px);border-inline-end:1px solid #26262a;box-shadow:24px 0 60px rgba(0,0,0,.35)}
+ [dir="rtl"] .agent-hub .hub-home{inset:0 0 0 auto}
+ .agent-hub.drawer-open .hub-content{transform:translateX(24px) scale(.985);border-radius:24px}
+ [dir="rtl"] .agent-hub.drawer-open .hub-content{transform:translateX(-24px) scale(.985)}
+ .hub-home-scroll{padding-bottom:24px}
+ .hub-flat-rows,.hub-category-rows{padding-bottom:12px}
+}

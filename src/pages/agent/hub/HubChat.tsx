@@ -13,6 +13,7 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronLeft,
+  PanelLeft,
   ChevronUp,
   Clock,
   Copy,
@@ -941,7 +942,7 @@ export function HubChat({
   return (
     <section ref={sectionRef} className="cx-chat" data-has-pins={pinnedBubbles.length > 0 || undefined} aria-label={`${title} conversation`}>
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
-        <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "رجوع" : "Back"} onClick={onBack}><ChevronLeft size={22} /></Button>
+        <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "فتح القائمة" : "Open menu"} aria-controls="hub-drawer" onClick={onBack}><PanelLeft size={21} strokeWidth={1.8} /></Button>
         <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile}>
           {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={26} state="idle" />}
           <strong dir="auto">{title}</strong>
