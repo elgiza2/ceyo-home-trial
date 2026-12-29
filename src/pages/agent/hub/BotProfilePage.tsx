@@ -1,17 +1,16 @@
 /**
  * Phase 6 — bot profile page.
  *
- * Clean sheet: close (top-left) / share identity card (top-right), big
+ * Clean sheet: close (top-left), big
  * avatar with edit pencil, name, derived live status, capsule icon tabs
  * (Activity, Approvals, Browser, Scheduled, Identity). Every list is real
  * data for THIS bot only (botProfileLoader + server approvals projection);
- * empty tabs say so honestly. Share carries name + public description
- * only — never instructions or memory. Arabic/English with RTL/LTR.
+ * empty tabs say so honestly. Arabic/English with RTL/LTR.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ChevronLeft, ChevronRight, Copy,
-  Pause, Pencil, Play, Share2, X,
+  ChevronLeft, ChevronRight,
+  Pause, Pencil, Play, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentInfo } from "@/lib/agentsky/client";
@@ -21,7 +20,7 @@ import { BotAvatar } from "./HubParts";
 import { MemoryBank } from "./BotBrain";
 import {
   PROFILE_TABS, deriveLiveStatus, formatDate, formatWhen, groupActivityByDay,
-  isActiveStatus, recurrenceLabel, shareCardText, statusLabel,
+  isActiveStatus, recurrenceLabel, statusLabel,
   type BotProfileData, type ProfileTab, type ScheduledItem,
 } from "./botProfileData";
 import { loadBotProfileData, setAutoExtract, toggleRoutine } from "./botProfileLoader";
@@ -69,7 +68,6 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const L = (en: string, a: string) => (ar ? a : en);
   const [tab, setTab] = useState<ProfileTab>(props.initialTab ?? "activity");
   const [sub, setSub] = useState<"soul" | "memory" | "library" | null>(props.initialSub ?? null);
-  const [shareOpen, setShareOpen] = useState(props.initialShareOpen ?? false);
   const [loaded, setLoaded] = useState<BotProfileData | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [soulDraft, setSoulDraft] = useState(agent.prompt);
@@ -120,21 +118,6 @@ export function BotProfilePage(props: BotProfilePageProps) {
     available: "",
   }[live.detailKey] ?? "";
 
-  const shareText = shareCardText(agent, ar);
-  const copyShare = async () => {
-    try {
-      await navigator.clipboard.writeText(shareText);
-      toast.success(L("Copied", "اتنسخ"));
-    } catch { toast.error(L("Could not copy", "معرفناش ننسخ")); }
-  };
-  const shareCard = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ title: agent.name, text: shareText }); return; }
-      catch { /* user cancelled or unsupported: fall through to copy */ }
-    }
-    await copyShare();
-  };
-
   const onTabKey = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const dir = (e.key === "ArrowRight") !== ar ? 1 : -1;
@@ -154,7 +137,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const tabSources: Record<ProfileTab, string[]> = {
     activity: ["jobs", "team", "updates", "all"],
     approvals: ["approvals", "all"],
-    browser: ["browser", "approvals", "all"],
+    browser: ["browser", "all"],
     scheduled: ["routines", "conversations", "all"],
     identity: ["bot", "memory", "all"],
   };
@@ -385,10 +368,6 @@ export function BotProfilePage(props: BotProfilePageProps) {
         <button type="button" className="bp-round" aria-label={L("Close", "إغلاق")} onClick={onBack}>
           <X size={21} />
         </button>
-        <button type="button" className="bp-round" aria-label={L("Share identity card", "مشاركة بطاقة التعريف")}
-          onClick={() => setShareOpen(true)}>
-          <Share2 size={19} />
-        </button>
       </header>
 
       <div className="bp-hero">
@@ -439,35 +418,6 @@ export function BotProfilePage(props: BotProfilePageProps) {
         </>
       )}
 
-      {shareOpen && (
-        <div className="bp-scrim" onPointerDown={() => setShareOpen(false)}>
-          <div className="bp-sheet" role="dialog" aria-modal="true"
-            aria-label={L("Share identity card", "مشاركة بطاقة التعريف")}
-            onPointerDown={(e) => e.stopPropagation()}>
-            <div className="bp-share-card">
-              <BotAvatar agent={agent} size={84} state="hello" />
-              <strong dir="auto">{agent.name}</strong>
-              <p dir="auto">{shareText.split("\n")[1]}</p>
-              <small>CEYO · ceyo.si</small>
-            </div>
-            <p className="bp-note" style={{ textAlign: "center" }}>
-              {L("Only the name and public description are shared — never instructions or memory.",
-                 "الاسم والوصف العام بس اللي بيتمشاركوا — التعليمات والذاكرة لأ.")}
-            </p>
-            <div className="bp-sheet-actions">
-              <button type="button" className="bp-btn" data-variant="pink" onClick={() => void shareCard()}>
-                <Share2 size={17} />{L("Share", "مشاركة")}
-              </button>
-              <button type="button" className="bp-btn" onClick={() => void copyShare()}>
-                <Copy size={17} />{L("Copy", "نسخ")}
-              </button>
-              <button type="button" className="bp-btn" onClick={() => setShareOpen(false)}>
-                {L("Close", "إغلاق")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

@@ -107,11 +107,17 @@ export const Route = createFileRoute("/api/bot-profile")({
         );
         // Live browser session: agent_browser_contexts is service-only and
         // holds session URLs, so only its liveness is projected here.
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: session } = await supabaseAdmin.from("agent_browser_contexts")
-          .select("bot_id,session_id,session_expires_at,lease_until,updated_at")
-          .eq("bot_id", botId).eq("user_id", auth.userId).maybeSingle()
-          .then((r) => r, () => ({ data: null }));
+        // Fail-soft: without service env (review deploys) there is simply
+        // no live-session row to project — never 500 the whole profile.
+        const session = await (async () => {
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data } = await supabaseAdmin.from("agent_browser_contexts")
+              .select("bot_id,session_id,session_expires_at,lease_until,updated_at")
+              .eq("bot_id", botId).eq("user_id", auth.userId).maybeSingle();
+            return data;
+          } catch { return null; }
+        })();
         const { browserFromSession } = await import("@/pages/agent/hub/botProfileData");
         const browserSession = browserFromSession(
           session ? { ...session, session_id: session.session_id ? "live" : null } : null,
@@ -128,7 +134,7 @@ export const Route = createFileRoute("/api/bot-profile")({
             morning: {
               settings: morningSettingsFromLook(botLook),
               lastDelivery: morningLastDeliveryFromLook(botLook),
-              availability: await morningSourceAvailability(auth.userId),
+              availability: await morningSourceAvailability(auth.userId).catch(() => ({ calendar: false, email: false })),
             },
           },
           { headers: noStore },
