@@ -1143,7 +1143,7 @@ export function HubChat({
                 ? <ConnectAppsCard key={r.id} title={r.question} apps={readConnectApps({ apps: r.options?.length ? r.options.map((o) => ({ id: o.id, name: o.label, description: o.description })) : [r.subject || r.question] })} ar={ar} onAuthorize={(app) => void connectInline(app)} />
                 : <ChoiceCard key={r.id} question={r.question} options={r.options?.length ? r.options.map((o) => o.label) : r.kind === "approval" ? [ar ? "موافق" : "Approve", ar ? "لأ" : "Don't"] : []} allowFreeText={r.allow_free_text || r.kind === "question"} ar={ar} onAnswer={(v) => { s.setRequests((rs) => rs.filter((x) => x.id !== r.id)); s.send(v); }} />
             ))}
-            {bgJob && !activity.length && <div className="cx-working" key="bg"><BotAvatar agent={agent} size={30} state="tool" /><span dir="auto" className="cx-working-text"><span className="cx-shimmer">{ar ? "لسه شغال على مهمتك في الخلفية" : "Still working on your task in the background"}</span></span></div>}
+            {bgJob && !activity.length && <div className="cx-working" key="bg"><BotAvatar agent={agent} size={30} state="tool" /><span dir="auto" className="cx-working-text"><span className="cx-shimmer">{ar ? "لسه شغال عليها" : "Still working"}</span></span></div>}
             {activity.slice(0, 1).map(({ bot, state }) => {
               const lastUserText = [...s.turns].reverse().find((t) => t.type === "user")?.text || "";
               const others = group ? Math.max(0, group.memberIds.filter((id) => id !== bot.id).length) : 0;
@@ -1291,7 +1291,7 @@ function WorkingStatus({ steps, state, ar, groupName, others }: {
     const timer = window.setInterval(() => { if (!document.hidden) setTick((value) => value + 1); }, 1800);
     return () => window.clearInterval(timer);
   }, []);
-  const label = workingLabel(steps, state, tick, ar);
+  const label = clampStatus(workingLabel(steps, state, tick, ar));
   return (
     <span dir="auto" className="cx-working-text">
       {groupName && <b>{groupName}{others > 0 && <span className="cx-working-others"> +{others} {ar ? "آخرون" : "others"}</span>} </b>}
@@ -1369,19 +1369,19 @@ const STEP_WORDS: Record<string, [string, string]> = {
   image: ["Making the image", "بعمل الصورة"],
   video: ["Making the video", "بعمل الفيديو"],
   helper: ["Asking a teammate", "بسأل زميل"],
-  command: ["Running it on the computer", "بشغّلها على الكمبيوتر"],
-  python: ["Running it on the computer", "بشغّلها على الكمبيوتر"],
+  command: ["Running it now", "بشغّلها على الكمبيوتر"],
+  python: ["Running it now", "بشغّلها على الكمبيوتر"],
   code: ["Writing code", "بكتب الكود"],
   edit: ["Editing the file", "بعدّل الملف"],
   file: ["Preparing your file", "بجهّز الملف"],
-  memory: ["Checking what I remember", "بفتكر اللي أعرفه عنك"],
-  email: ["Working in your email", "شغال على الإيميل"],
+  memory: ["Checking my memory", "بفتكر اللي أعرفه"],
+  email: ["Working on email", "شغال على الإيميل"],
   calendar: ["Checking your calendar", "بشوف الكالندر"],
   map: ["Looking at the map", "بشوف الخريطة"],
   data: ["Crunching the numbers", "بحسب الأرقام"],
   task: ["Organizing your request", "برتب طلبك"],
   plan: ["Organizing the project", "برتب المشروع"],
-  ask: ["Preparing a question", "بجهّز سؤال ليك"],
+  ask: ["Preparing a question", "بجهّز سؤال"],
 };
 
 /** Turns a step's concrete label ("Searched for “x”", "فتح amazon.com") into what is happening right now. */
@@ -1393,6 +1393,11 @@ export function liveStepText(label: string, ar: boolean): string {
     : [[/^Searched for/, "Searching for"], [/^Searched the web/, "Searching the web"], [/^Opened /, "Opening "], [/^Read /, "Reading "], [/^Clicked/, "Clicking"], [/^Typed/, "Typing"], [/^Edited /, "Editing "], [/^Started a helper/, "Starting a helper"], [/^Added a task/, "Adding a task"], [/^Looked at/, "Looking at"], [/^Scrolled/, "Scrolling"]];
   for (const [re, to] of rules) if (re.test(l)) return l.replace(re, to);
   return "";
+}
+
+/** Owner rule: status is at most 3 words, never an ellipsis. */
+export function clampStatus(text: string): string {
+  return text.replace(/[.…]+$/u, "").trim().split(/\s+/).slice(0, 3).join(" ");
 }
 
 /** Status line under the avatar: follows what the bot is really doing, in the user's language. */
@@ -1407,6 +1412,6 @@ function workingLabel(steps: { kind: string; label: string; status: string }[], 
   }
   if (state === "talking") return ar ? "بكتب الرد" : "Writing the reply";
   const recent = [...steps].reverse().find((st) => st.status === "done" && st.kind !== "thought");
-  if (recent) return ar ? "براجع اللي لقيته" : "Reviewing what I found";
-  return ar ? "بفكر في طلبك" : "Thinking about your request";
+  if (recent) return ar ? "براجع اللي لقيته" : "Reviewing the findings";
+  return ar ? "بفكر في طلبك" : "Thinking it through";
 }
