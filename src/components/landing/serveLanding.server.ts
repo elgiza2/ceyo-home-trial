@@ -54,7 +54,7 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   // identical for every visitor, so let the CDN serve it and revalidate in
   // the background. Personalised links stay private and short-lived.
   const personalised = Boolean(visitCode || attributionQs || ref);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": personalised ? "private, max-age=300" : "public, max-age=60, s-maxage=60, stale-while-revalidate=300", "Vary": "x-forwarded-host" } });
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": personalised ? "private, max-age=300" : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400", "Vary": "x-forwarded-host" } });
 }
 
 /** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404. */

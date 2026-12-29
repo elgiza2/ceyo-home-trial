@@ -1,3 +1,14 @@
+# Ceyo — root fix: one publisher, speed, fixed prices (29 Dec 2026)
+
+## Current work
+Owner approved items 1-3 (OTP and Kashier test are his later steps). Duplicate Vercel project `cosmic-momentum-compass` (team elgizanewio-8265) paused with preview deployments disabled and always-ignore build step; its alias returns 503, ceyo.si unaffected. Cloudflare DNS for ceyo/www/web/app/telegram verified pointing at the single production Vercel target behind Worker `ceyo-proxy`. StaticHomeSeo first paint now matches the white landing (was black #0a0a0b, the black flash before the light page). Public landing HTML cache strengthened (max-age=300, s-maxage=3600, stale-while-revalidate=86400; personalised links stay private). Prices unchanged from the single catalogue `src/lib/payments/plans.ts` (USD 20/60/120, yearly 199/599/999; Egypt EGP 350/1,050/2,100, yearly 3,500/10,500/21,000; intro ladder Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 then regular from month four); publish guard now also blocks the wrong Egypt catalogue seen live (249/749/1,499 and 2,499/7,499/14,999 next to EGP/جنيه).
+
+## Verification
+- publish-guard OK (298 files). Vitest plans + buildLanding + serveLanding: 72 passed.
+- Pending: build, merge to main (production deploy), live re-checks for flipping/FOUC/prices, owner OTP + Kashier test.
+
+---
+
 # Ceyo — old bot profile restored, groups like it, integrations cleaned (29 Dec 2026)
 
 ## Current work

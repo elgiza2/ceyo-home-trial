@@ -67,6 +67,9 @@ const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".next", "__tests__"]
 
 /** Egypt FX amounts that must never appear next to EGP/جنيه in public copy. */
 export const EGYPT_FX_AMOUNTS = [47, 94, 108, 282, 1078];
+/** Wrong Egypt catalogue seen live Dec 29 (249/749/1,499 monthly,
+ * 2,499/7,499/14,999 yearly) — never publish next to EGP/جنيه. */
+export const EGYPT_WRONG_AMOUNTS = [249, 749, 1499, 2499, 7499, 14999];
 /** Max characters allowed between an FX amount and its currency marker. */
 const FX_MARKER_MAX_GAP = 32;
 
@@ -278,7 +281,7 @@ function findTokenNumbers(text) {
 /* ------------------------------------------------------------------ */
 
 const FX_AMOUNT_PATTERN =
-  /(?<![0-9.,])(?:1[,.]?078|282|108|94|47)(?:\.[0-9]+)?(?![0-9])(?!,[0-9])/g;
+  /(?<![0-9.,])(?:14[,.]?999|7[,.]?499|2[,.]?499|1[,.]?499|1[,.]?078|749|282|249|108|94|47)(?:\.[0-9]+)?(?![0-9])(?!,[0-9])/g;
 const CURRENCY_MARKER_PATTERN = /(?<![A-Za-z])EGP(?![A-Za-z])|جنيه|ج\.م\.?|E£/gi;
 
 function findEgyptFxAmounts(text) {

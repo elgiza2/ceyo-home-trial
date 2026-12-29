@@ -135,6 +135,8 @@ const FX_CONTAMINATIONS = [
   ["arabic digits", "الشهر الأول ٤٧ جنيه."],
   ["decimal amount", "Month one is EGP 47.00."],
   ["json amount field", '"currency": "EGP", "amount": 47'],
+  ["wrong Egypt catalogue monthly", "Plus is EGP 249, Pro EGP 749, Ultra EGP 1,499 a month."],
+  ["wrong Egypt catalogue yearly", "Yearly EGP 2,499/7,499/14,999."],
 ];
 
 for (const [name, copy] of FX_CONTAMINATIONS) {
