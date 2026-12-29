@@ -86,6 +86,14 @@ const DEMO_AGENTS: AgentInfo[] = [
 const DEMO_GROUP: AgentGroup = { id: "demo-group", name: "Trading Lead", coordinatorId: "demo-lead", memberIds: ["demo-main", "demo-analyst", "demo-helper"], category: "Trading", createdAt: "" };
 /** Integrations capsule (menu v5): real brand glyphs bundled via
  *  react-icons (Simple Icons), each in its brand color — no CDN fetch. */
+const SNOW_FLAKES = Array.from({ length: 26 }, (_, i) => ({
+  left: `${(i * 37 + 11) % 100}%`,
+  size: 2 + (i % 3),
+  opacity: 0.25 + (i % 4) * 0.12,
+  duration: `${9 + (i % 7)}s`,
+  delay: `${-(i * 1.7) % 12}s`,
+}));
+
 const DRAWER_INTEGRATIONS = [
   { label: "Notion", Icon: SiNotion, color: "#000000" },
   { label: "Google Calendar", Icon: SiGooglecalendar, color: "#4285f4" },
@@ -152,13 +160,15 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   // Written straight to the DOM during a drag so the chat never re-renders
   // per finger move; React state only tracks open/dragging/animating.
   const drawerRaf = useRef(0);
+  const drawerLatestP = useRef(0);
   const setDrawerP = useCallback((p: number) => {
-    // Coalesce finger moves to one style write per frame; no React
-    // re-render of the chat while dragging (60fps, transform only).
+    // Coalesce finger moves to one style write per frame, always with the
+    // latest position; no React re-render while dragging.
+    drawerLatestP.current = p;
     if (drawerRaf.current) return;
     drawerRaf.current = requestAnimationFrame(() => {
       drawerRaf.current = 0;
-      rootRef.current?.style.setProperty("--drawer-p", String(p));
+      rootRef.current?.style.setProperty("--drawer-p", String(drawerLatestP.current));
     });
   }, []);
   const setDrawerPNow = useCallback((p: number) => {
@@ -709,7 +719,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
               <div className="hub-row-menu-head">{rowName}</div>
               <button type="button" role="menuitem" onClick={() => { updateLocal((c) => ({ ...c, pinned: c.pinned.includes(key) ? c.pinned.filter((k) => k !== key) : [...c.pinned, key] })); close(); }}><Pin size={20} />{local.pinned.includes(key) ? "Unpin" : "Pin"}</button>
               <button type="button" role="menuitem" onClick={() => void renameRow()}><Pencil size={20} />Rename</button>
-              <button type="button" role="menuitem" onClick={() => { close(); snapDrawer(false); go({ profile: key }); }}><Settings size={20} />Settings</button>
               <button type="button" role="menuitem" onClick={() => { updateLocal((c) => ({ ...c, unread: [...new Set([...c.unread, key])] })); close(); }}><MessageSquareDot size={20} />Mark Unread</button>
               <button type="button" role="menuitem" onClick={() => setRowMenu({ ...rowMenu, move: true })}><Folder size={20} />Move to<ChevronRight size={18} className="hub-menu-chev" /></button>
               <button type="button" role="menuitem" onClick={() => { toggleHidden(key, true); close(); }}><EyeOff size={20} />Hide</button>
@@ -749,6 +758,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       onClickCapture={(e) => { if (suppressClickRef.current) { suppressClickRef.current = false; e.preventDefault(); e.stopPropagation(); } }}
     >
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
+      <div className="ceyo-snow" aria-hidden="true">{SNOW_FLAKES.map((f, i) => <span key={i} style={{ left: f.left, width: f.size, height: f.size, opacity: f.opacity, animationDuration: f.duration, animationDelay: f.delay }} />)}</div>
       {listContent}
       {drawerOpen && <button type="button" className="hub-drawer-scrim" aria-label="Close menu" aria-controls="hub-drawer" aria-expanded="true" onClick={() => snapDrawer(false)} {...drawerDragProps("scrim")} />}
       <main className="hub-content" {...drawerDragProps("chat")}><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label="Loading"><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <div className="hub-primary-skeleton" role="status" aria-label="Opening your main bot"><Loader2 size={24} className="animate-spin" aria-hidden /></div>}</Suspense></main>
