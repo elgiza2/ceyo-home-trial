@@ -24,6 +24,29 @@ html[data-theme="dark"] #root { background-color: #000000; }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
 #root:empty::before { content: ""; display: block; margin: 20px; height: 120px; border-radius: 14px; background: transparent; }
+/* Boot shell: chat frame painted instantly, never a black screen. */
+.ceyo-boot-shell { position: fixed; inset: 0; background: #000; }
+.ceyo-boot-head { display: flex; align-items: center; gap: 10px; padding: calc(max(14px, env(safe-area-inset-top)) + 8px) 16px 0; }
+.ceyo-boot-menu { display: flex; flex-direction: column; gap: 5px; padding: 10px 4px; }
+.ceyo-boot-menu i { display: block; height: 2px; width: 20px; border-radius: 2px; background: #fff; }
+.ceyo-boot-menu i:nth-child(2) { width: 14px; }
+.ceyo-boot-pill { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 6px; border-radius: 999px; background: #262626; }
+.ceyo-boot-dot { width: 28px; height: 28px; border-radius: 50%; background: #d62976; }
+.ceyo-boot-name { width: 44px; height: 12px; border-radius: 6px; background: #3a3a3c; }
+.ceyo-boot-composer { position: absolute; left: 16px; right: 16px; bottom: max(14px, env(safe-area-inset-bottom)); height: 52px; border-radius: 26px; background: #262626; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #fff; font-size: 22px; }
+.ceyo-boot-plus::before { content: "+"; }
+.ceyo-boot-wave { display: flex; align-items: center; gap: 3px; }
+.ceyo-boot-wave i { width: 3px; border-radius: 2px; background: #fff; }
+.ceyo-boot-wave i:nth-child(1) { height: 10px; } .ceyo-boot-wave i:nth-child(2) { height: 18px; }
+.ceyo-boot-wave i:nth-child(3) { height: 14px; } .ceyo-boot-wave i:nth-child(4) { height: 8px; }
+html[data-theme="light"] .ceyo-boot-shell { background: #fff; }
+html[data-theme="light"] .ceyo-boot-menu i, html[data-theme="light"] .ceyo-boot-wave i { background: #1c1c1e; }
+html[data-theme="light"] .ceyo-boot-pill, html[data-theme="light"] .ceyo-boot-composer { background: #f0f0f2; color: #1c1c1e; }
+html[data-theme="light"] .ceyo-boot-name { background: #d8d8dc; }
+/* Server-rendered home copy follows the stored theme: no white/black flip. */
+html[data-theme="dark"] .static-home { background: #000 !important; color: #fff !important; }
+html[data-theme="dark"] .static-home p { color: #a1a1a6 !important; }
+html[data-theme="dark"] .static-home a { color: #fff !important; }
 @keyframes ceyo-boot { 0%{opacity:.35} 50%{opacity:.7} 100%{opacity:.35} }
 `;
 

@@ -1,5 +1,6 @@
 /** @doc Sign in / sign up — email, Google and MFA challenge entry. */
 import { forceDarkTheme } from "@/lib/theme";
+import "@/styles/google-signin.css";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { m as motion, AnimatePresence } from "framer-motion";

@@ -1,3 +1,13 @@
+# Ceyo — black screens, speed, last message above composer (29 Dec 2026)
+
+## Current work
+Owner: still black screens and slowness on ceyo-review; last message not directly above the composer. Root causes: (1) boot/lazy fallbacks were empty black divs while ~300KB of app CSS (incl. deferred.css, which is explicitly never needed for first paint) blocked the app mount; (2) composer clearance was stacked three times (scroll padding 110px + column padding 80px + sentinel gap), leaving the last message ~190px above the floating composer. Fixes: BootShell chat frame (header pill + composer pill, theme-aware, inline head CSS) replaces every empty black fallback (index, spaMount, LazyFallback); server home copy follows stored theme (no white/black flip); deferred.css loads on idle after mount (app-deferred.css), settings/billing/auth sheets import with their route chunks — spaBoot CSS 156KB in build output; single composer clearance (scroll padding = safe-area + 62px, column padding 8px) so the last message sits ~8px above the composer.
+
+## Verification
+- Vitest routeHelpers 31/31 pass. Production build succeeds (guard included).
+- Pending: merge, ceyo-review deploy + owner phone verdict.
+
+---
 # Ceyo — app speed, loading screens removed (29 Dec 2026)
 
 ## Current work

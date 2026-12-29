@@ -18,10 +18,10 @@ html:root .cx-chat .cx-title-pill strong { font-size: 15px; font-weight: 600; }
 /* Scroll-to-latest: outside the scroller, so it never changes the list layout */
 html:root .cx-chat .cx-composer-wrap .cx-latest { position: absolute; float: none; margin: 0; inset-inline-end: 14px; inset-inline-start: auto; translate: none; bottom: calc(100% + 10px); z-index: 35; width: 38px; height: 38px; pointer-events: auto; animation: cx-latest-in .16s ease-out; }
 @keyframes cx-latest-in { from { opacity: 0; transform: translateY(6px); } }
-.cx-bottom-sentinel { height: 1px; flex: none; }
+.cx-bottom-sentinel { height: 1px; flex: none; margin-top: -10px; }
 
 /* Room for the notice so the last message is never hidden */
-html:root .cx-chat:has(.cx-ai-notice) .cx-scroll { padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 120px) !important; }
+html:root .cx-chat:has(.cx-ai-notice) .cx-scroll { padding-bottom: calc(env(safe-area-inset-bottom,0px) + 84px) !important; }
 
 /* One-time AI notice under the input: readable, inside the composer area (not clipped by the bottom bar) */
 .cx-ai-notice { display: block; margin: 5px 8px 0; padding: 0; overflow: hidden; color: rgba(255, 255, 255, .62); font-size: 10.5px; line-height: 1.4; text-align: center; white-space: nowrap; text-overflow: ellipsis; pointer-events: auto; }

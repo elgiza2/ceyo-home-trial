@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { BootFailed } from "@/components/common/BootFailed";
+import { BootShell } from "@/components/common/BootShell";
 import { landingRedirect } from "@/config/domains";
 import { captureGroupInvite } from "@/lib/people/inviteState";
 
@@ -59,9 +60,7 @@ const SpaAppLazy = lazy(async () => {
 });
 
 /** `fallback` stays on screen (e.g. a server-rendered page) until the app has loaded. */
-const BootSkeleton = () => <div aria-hidden style={{ minHeight: "100dvh", background: "#000" }} />;
-
-export function SpaMount({ fallback = <BootSkeleton /> }: { fallback?: ReactNode } = {}) {
+export function SpaMount({ fallback = <BootShell /> }: { fallback?: ReactNode } = {}) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
