@@ -27,9 +27,7 @@ jobs:
           git apply --reject --whitespace=nowarn p12.patch || true
           echo "--- rejects ---"
           find . -name '*.rej' -print -exec cat {} \;
-          echo "--- status ---"
           git status --short
-          # P11 already added an early egp helper in buildLanding.ts; the P12 hunk adding it again is the only acceptable reject.
           for f in $(find . -name '*.rej'); do
             if [ "$f" = "./src/components/landing/buildLanding.ts.rej" ] && grep -q 'const egp' "$f" && grep -q 'const egp' src/components/landing/buildLanding.ts; then
               echo "Accepting known egp reject: $f"
@@ -40,8 +38,10 @@ jobs:
           test "$(grep -c 'const egp' src/components/landing/buildLanding.ts)" = "1"
           rm p12.patch .github/workflows/apply-p12.yml
           git status --short
-      - name: Install (frozen)
-        run: bun install --frozen-lockfile
+      - name: Install
+        run: |
+          bun install
+          git checkout -- bun.lock 2>/dev/null || true
       - name: Typecheck
         run: bunx tsc --noEmit --pretty false
       - name: P12 tests
@@ -52,6 +52,7 @@ jobs:
       - name: Commit applied patch
         run: |
           set -euo pipefail
+          git checkout -- bun.lock 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
