@@ -689,3 +689,11 @@ html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
 .hub-live-bot.show-badge .hub-live-dots{display:none}
 .hub-live-bot.show-badge .hub-live-badge-txt{max-width:max(48px,calc(var(--u)*70));opacity:1}
 @media (prefers-reduced-motion:reduce){.hub-live-face,.hub-live-eyes,.hub-live-eyes-img,.hub-live-dots i{animation:none!important}}
+
+/* Owner Dec 29, 2026: bots with no edges anywhere; create/edit picker
+   is plain (blinking only, no additions or interactions). */
+.hub-live-bot,.hub-live-bot .hub-live-body,.hub-live-bot .hub-live-eyes-img{border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+.hub-live-plain .hub-live-face{animation:none!important}
+.agent-hub .gx-create .gx-shapes,.gx-create .gx-shapes{border:0!important;background:transparent!important;box-shadow:none!important}
+.agent-hub .gx-create .gx-shapes button,.gx-create .gx-shapes button{border:0!important;background:transparent!important;box-shadow:none!important;opacity:.55;transition:opacity .2s ease,transform .2s ease}
+.agent-hub .gx-create .gx-shapes button[data-active="true"],.gx-create .gx-shapes button[data-active="true"]{opacity:1;transform:scale(1.12)}

@@ -937,7 +937,7 @@ export function HubChat({
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
         <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "فتح القائمة" : "Open menu"} aria-controls="hub-drawer" onClick={onBack}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M4 6.5h16" /><path d="M4 12h10" /><path d="M4 17.5h16" /></svg></Button>
         <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile} onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}>
-          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={34} state="idle" />}
+          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={34} state="idle" context="chat" />}
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
@@ -980,7 +980,7 @@ export function HubChat({
           <div className="cx-empty">
             {!s.loading && !demo && (
               <div className="cx-suggestions">
-                <BotAvatar agent={agent} size={54} state="idle" />
+                <BotAvatar agent={agent} size={54} state="idle" context="chat" />
                 <p dir="auto">{group ? (ar ? `اسأل ${title} أي حاجة، أو ابدأ بواحدة من دول` : `Ask ${title} anything, or start with one of these`) : (ar ? `أهلا، أنا ${title}. ابدأ بأي حاجة أو اختار اقتراح` : `Hi, I am ${title}. Ask anything, or pick a starter`)}</p>
                 <div className="cx-suggestion-list">
                   {suggestions.map((text) => <button key={text} type="button" dir="auto" onClick={() => sendSuggestion(text)}>{text}</button>)}
@@ -1054,7 +1054,7 @@ export function HubChat({
                     {b.delivery === "sending" && <p className="cx-sending" role="status">{ar ? "بيتبعت" : "Sending"}</p>}
                   </>) : !b.text && !(b.lastPart && b.turn.cards?.length) ? null : (
                     <div className="cx-row cx-row-agent" {...swipeReply(b.text)}>
-                      <div className="cx-avatar">{showAvatar ? <BotAvatar agent={b.speaker || agent} size={29} state="idle" /> : null}</div>
+                      <div className="cx-avatar">{showAvatar ? <BotAvatar agent={b.speaker || agent} size={29} state="idle" context="chat" /> : null}</div>
                       {interrupted ? (
                         <div className="cx-interrupted" role="status">
                           <span>{ar ? "الرد اتقطع." : "The reply was interrupted."}</span>
@@ -1136,13 +1136,13 @@ export function HubChat({
                 ? <ConnectAppsCard key={r.id} title={r.question} apps={readConnectApps({ apps: r.options?.length ? r.options.map((o) => ({ id: o.id, name: o.label, description: o.description })) : [r.subject || r.question] })} ar={ar} onAuthorize={(app) => void connectInline(app)} />
                 : <ChoiceCard key={r.id} question={r.question} options={r.options?.length ? r.options.map((o) => o.label) : r.kind === "approval" ? [ar ? "موافق" : "Approve", ar ? "لأ" : "Don't"] : []} allowFreeText={r.allow_free_text || r.kind === "question"} ar={ar} onAnswer={(v) => { s.setRequests((rs) => rs.filter((x) => x.id !== r.id)); s.send(v); }} />
             ))}
-            {bgJob && !activity.length && <div className="cx-working" key="bg"><BotAvatar agent={agent} size={30} state="tool" /><span dir="auto" className="cx-working-text"><span className="cx-shimmer">{ar ? "لسه شغال عليها" : "Still working"}</span></span></div>}
+            {bgJob && !activity.length && <div className="cx-working" key="bg"><BotAvatar agent={agent} size={30} state="tool" context="chat" /><span dir="auto" className="cx-working-text"><span className="cx-shimmer">{ar ? "لسه شغال عليها" : "Still working"}</span></span></div>}
             {activity.slice(0, 1).map(({ bot, state }) => {
               const lastUserText = [...s.turns].reverse().find((t) => t.type === "user")?.text || "";
               const others = group ? Math.max(0, group.memberIds.filter((id) => id !== bot.id).length) : 0;
               return (
                 <div className="cx-working" key="working">
-                  <BotAvatar agent={bot} size={30} state={state} />
+                  <BotAvatar agent={bot} size={30} state={state} context="chat" />
                   <WorkingStatus
                     steps={lastAgent?.steps || []}
                     state={state}
