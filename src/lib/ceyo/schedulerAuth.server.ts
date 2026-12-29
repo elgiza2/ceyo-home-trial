@@ -12,8 +12,10 @@ import { safeSecretEqual } from "@/lib/securityLog";
 const GITHUB_OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const GITHUB_OIDC_AUDIENCE = "ceyo-scheduler";
 const GITHUB_REPOSITORY = "elgiza2/cosmic-momentum-compass";
-const GITHUB_WORKFLOW_REF_PREFIX =
-  "elgiza2/cosmic-momentum-compass/.github/workflows/agent-routines.yml@";
+const GITHUB_WORKFLOW_REF_PREFIXES = [
+  "elgiza2/cosmic-momentum-compass/.github/workflows/agent-routines.yml@",
+  "elgiza2/cosmic-momentum-compass/.github/workflows/perf-guardian.yml@",
+];
 
 type Jwk = JsonWebKey & { kid?: string };
 let jwksCache: { keys: Jwk[]; expiresAt: number } | null = null;
@@ -58,7 +60,7 @@ async function isGitHubActionsOidcAuthorized(token: string): Promise<boolean> {
       claims.repository !== GITHUB_REPOSITORY ||
       claims.ref !== "refs/heads/main" ||
       typeof claims.workflow_ref !== "string" ||
-      !claims.workflow_ref.startsWith(GITHUB_WORKFLOW_REF_PREFIX) ||
+      !GITHUB_WORKFLOW_REF_PREFIXES.some((prefix) => (claims.workflow_ref as string).startsWith(prefix)) ||
       (claims.event_name !== "schedule" && claims.event_name !== "workflow_dispatch") ||
       typeof claims.exp !== "number" ||
       claims.exp <= nowSeconds ||

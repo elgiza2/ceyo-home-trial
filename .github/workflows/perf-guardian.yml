@@ -1,0 +1,30 @@
+name: Ceyo Performance Guardian
+on:
+  schedule:
+    # 03:00 Africa/Cairo year-round: 01:00 UTC in winter (EET, UTC+2),
+    # 00:00 UTC in summer (EEST, UTC+3). The server gate runs only at
+    # Cairo hour 3 and dedupes by Cairo date, so exactly one run per day.
+    - cron: '0 0 * * *'
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+concurrency:
+  group: ceyo-performance-guardian
+  cancel-in-progress: false
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run daily performance audit
+        env:
+          APP_URL: https://web.ceyo.si
+        run: |
+          TOKEN=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=ceyo-scheduler" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          curl --fail --silent --show-error --max-time 300 --request POST \
+            --header "Authorization: Bearer $TOKEN" \
+            "$APP_URL/api/public/perf-guardian"
