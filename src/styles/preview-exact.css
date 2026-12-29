@@ -1090,3 +1090,115 @@
   html:not(.light) .hub-row-time,
   html:not(.light) .hub-row-badge { display: none !important; }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: drawer like the reference — full black surface under
+     the chat, chat card shifts/scales/rounds over it, no black gap. */
+  html:not(.light) .agent-hub { background: #000 !important; }
+  html:not(.light) .agent-hub .hub-home {
+    width: 100% !important; max-width: none !important;
+    left: 0 !important; right: 0 !important;
+    background: #000 !important; border: 0 !important; box-shadow: none !important;
+    visibility: visible !important; opacity: 1 !important;
+  }
+  html:not(.light) .hub-home-header,
+  html:not(.light) .hub-home-scroll,
+  html:not(.light) .hub-drawer-bottom {
+    width: min(78vw, 330px) !important; box-sizing: border-box !important; flex: none;
+  }
+  html:not(.light) .hub-home-scroll { flex: 1 1 auto !important; }
+  html:not(.light) .agent-hub .hub-content {
+    background: #000 !important;
+    box-shadow: calc(var(--drawer-p, 0) * -18px) 0 44px rgba(0,0,0,.65) !important;
+  }
+
+  /* Integrations capsule: five real brand glyphs from the clean bundled
+     library (Simple Icons), uniform white tiles, no blank/plus tile. */
+  html:not(.light) .hub-integrations-apps { display: flex !important; align-items: center !important; }
+  html:not(.light) .hub-app-icon {
+    width: 24px !important; height: 24px !important; margin-left: -5px !important;
+    background: #fff !important; border: 2px solid #262626 !important;
+    border-radius: 50% !important; overflow: hidden !important; flex: none !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  }
+  html:not(.light) .hub-app-icon:first-child { margin-left: 0 !important; }
+  html:not(.light) .hub-app-icon svg { width: 13px !important; height: 13px !important; display: block !important; }
+
+  /* Group avatar: same 42px footprint as bots, clean ringed members. */
+  html:not(.light) .hub-row-avatars {
+    position: relative !important; width: 42px !important; height: 42px !important; flex: none !important;
+  }
+  html:not(.light) .hub-row-avatar-member {
+    position: absolute !important; width: 27px !important; height: 27px !important;
+    border-radius: 50% !important; overflow: hidden !important;
+    box-shadow: 0 0 0 2px #000 !important; background: #262626 !important;
+    display: grid !important; place-items: center !important;
+  }
+  html:not(.light) .hub-row-avatar-member:nth-child(1) { left: 0 !important; top: 0 !important; z-index: 1 !important; }
+  html:not(.light) .hub-row-avatar-member:nth-child(2) { right: 0 !important; top: 3px !important; z-index: 2 !important; }
+  html:not(.light) .hub-row-avatar-member:nth-child(3) { left: 8px !important; bottom: 0 !important; z-index: 3 !important; }
+  html:not(.light) .hub-row-avatar-member :is(.hub-bot-avatar, .hub-bot-img, svg, img) {
+    width: 27px !important; height: 27px !important; max-width: none !important;
+  }
+  html:not(.light) .hub-row-avatar-more {
+    position: absolute !important; right: 0 !important; bottom: 0 !important; z-index: 4 !important;
+    min-width: 18px !important; height: 18px !important; padding: 0 4px !important;
+    border-radius: 999px !important; background: #363636 !important; color: #fff !important;
+    font-size: 10px !important; font-weight: 700 !important;
+    display: grid !important; place-items: center !important; box-shadow: 0 0 0 2px #000 !important;
+  }
+
+  /* AI/user press menu: reactions on top, one clean card under them,
+     fully inside the viewport, above the composer. */
+  html:not(.light) .cx-sheet {
+    display: flex !important; flex-direction: column !important;
+    width: 220px !important; max-height: calc(100dvh - 24px) !important;
+    overflow: visible !important; z-index: 95 !important;
+  }
+  html:not(.light) .cx-sheet-scrim { z-index: 94 !important; }
+  html:not(.light) .cx-sheet-reactions { order: 0 !important; margin: 0 0 6px !important; }
+  html:not(.light) .cx-sheet-group { order: 1 !important; margin: 0 !important; }
+  html:not(.light) .cx-sheet-group + .cx-sheet-group { border-top: 0 !important; }
+  html:not(.light) .cx-sheet .cx-sheet-extra { display: none !important; }
+
+  /* Integrations page: Instagram UI — pure black, flat rows, blue Connect. */
+  html:not(.light) .cn-page { background: #000 !important; color: #fff !important; }
+  html:not(.light) .cn-head { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html:not(.light) .cn-head h1 { font-size: 17px !important; font-weight: 700 !important; color: #fff !important; }
+  html:not(.light) .cn-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
+  html:not(.light) .cn-search { background: #262626 !important; border: 0 !important; border-radius: 12px !important; color: #a8a8a8 !important; }
+  html:not(.light) .cn-search input { color: #fff !important; }
+  html:not(.light) .cn-search input::placeholder { color: #a8a8a8 !important; }
+  html:not(.light) .cn-segment { background: #262626 !important; border-radius: 12px !important; }
+  html:not(.light) .cn-segment button { color: #a8a8a8 !important; border-radius: 10px !important; }
+  html:not(.light) .cn-segment button[data-active="true"] { background: #363636 !important; color: #fff !important; }
+  html:not(.light) .cn-sect, html:not(.light) .cn-sec h2, html:not(.light) .cn-label {
+    color: #a8a8a8 !important; font-size: 13px !important; font-weight: 600 !important;
+    text-transform: uppercase !important; letter-spacing: .04em !important;
+  }
+  html:not(.light) .cn-card { background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  html:not(.light) .cn-row { background: transparent !important; border: 0 !important; padding: 10px 2px !important; min-height: 60px !important; }
+  html:not(.light) .cn-row:active { background: #1a1a1a !important; }
+  html:not(.light) .cn-row + .cn-row::before { left: 56px !important; right: 0 !important; background: #262626 !important; }
+  html:not(.light) .cn-row-copy strong { color: #fff !important; font-size: 15px !important; font-weight: 600 !important; }
+  html:not(.light) .cn-row-copy small { color: #a8a8a8 !important; font-size: 13px !important; }
+  html:not(.light) .cn-row-state { color: #0095f6 !important; font-size: 14px !important; font-weight: 600 !important; }
+  html:not(.light) .cn-row-state-on { color: #a8a8a8 !important; }
+  html:not(.light) .cn-row-chevron { color: #a8a8a8 !important; }
+  html:not(.light) .cn-detail-hero h2 { color: #fff !important; }
+  html:not(.light) .cn-detail-hero p, html:not(.light) .cn-note { color: #a8a8a8 !important; }
+  html:not(.light) .cn-connect-big {
+    background: #0095f6 !important; color: #fff !important; border: 0 !important;
+    border-radius: 12px !important; font-weight: 600 !important;
+  }
+  html:not(.light) .cn-disconnect button { background: #262626 !important; color: #ff3040 !important; border-radius: 12px !important; }
+  html:not(.light) .cn-perm-row { background: transparent !important; }
+  html:not(.light) .cn-perm-copy strong { color: #fff !important; }
+  html:not(.light) .cn-perm-copy small { color: #a8a8a8 !important; }
+  html:not(.light) .cn-select-btn {
+    background: #262626 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important;
+  }
+  html:not(.light) .cn-menu { background: #262626 !important; border: 1px solid #363636 !important; border-radius: 18px !important; }
+  html:not(.light) .cn-empty { color: #a8a8a8 !important; }
+  html:not(.light) .cn-link { color: #0095f6 !important; }
+}
