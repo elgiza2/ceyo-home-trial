@@ -24,9 +24,7 @@ jobs:
           if find . -name '*.rej' -o -name '*.orig' | grep -q .; then echo 'reject files present'; find . -name '*.rej' -o -name '*.orig'; exit 1; fi
           git status --short
           git diff --stat
-          grep -R -n '860' src | head -20
-          grep -R -n 'StaticHomeSeo' src | head -20
-      - uses: oven-sh/setup-bun@v2
+          - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile || bun install
       - name: Scoped typecheck changed files
         run: |
