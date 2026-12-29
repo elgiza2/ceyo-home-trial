@@ -45,6 +45,8 @@ export function plansPathFromSearch(search: string | URLSearchParams): string | 
   const out = new URLSearchParams({ plan });
   const interval = normalizeInterval(q.get("interval"));
   if (interval) out.set("interval", interval);
+  const region = q.get("region");
+  if (region === "eg" || region === "global") out.set("region", region);
   return `/settings/plans?${out.toString()}`;
 }
 
@@ -59,6 +61,8 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
   if (plan && PLANS.has(plan)) out.set("plan", plan);
   const interval = normalizeInterval(q.get("interval"));
   if (interval) out.set("interval", interval);
+  const region = q.get("region");
+  if (region === "eg" || region === "global") out.set("region", region);
   const ref = q.get("ref");
   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
   // Land on the chosen plan after auth instead of dropping it at signup.
