@@ -26,6 +26,7 @@ import {
   PinOff,
   Reply,
   Search,
+  Share2,
   TextCursor,
   Trash2,
   UserRound,
@@ -666,7 +667,7 @@ export function HubChat({
         if (/^\[reacted \S+ to: /.test(turn.text || "")) return;
         lastAt = turn.at || lastAt;
         const messageId = demo ? undefined : turn.messageId || turn.id;
-        out.push({ key: turn.id, turnId: turn.id, role: "user", text: turn.text, at: turn.at, atMs: turn.at ? Date.parse(turn.at) : undefined, turn, partIndex: 0, lastPart: true, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, delivery: turn.delivery, edited: turn.edited, deleted: turn.deleted });
+        out.push({ key: turn.id, turnId: turn.id, role: "user", text: String(turn.text || "").replace(/\[\[[^\]]*\]\]\s*/g, ""), at: turn.at, atMs: turn.at ? Date.parse(turn.at) : undefined, turn, partIndex: 0, lastPart: true, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, delivery: turn.delivery, edited: turn.edited, deleted: turn.deleted });
         return;
       }
       const parsed = group ? groupTranscript(turn.text || "") : (turn.messages?.length ? turn.messages : [turn.text || ""]).map((text: string) => ({ speaker: "", text }));
@@ -680,6 +681,8 @@ export function HubChat({
         if (part.text.includes("[[react:")) {
           part.text = part.text.replace(/\[\[react:\s*([^\]\s]{1,8})\s*\]\]\s*/g, (_m, e: string) => { if (lastUser) botReacts[lastUser.key] = e; return ""; });
         }
+        // Never show internal markers ([[speaker: …]], [[status: …]], …)
+        if (part.text.includes("[[")) part.text = part.text.replace(/\[\[[^\]]*\]\]\s*/g, "");
       });
       parts.forEach((part, partIndex) => {
         const speaker = group && part.speaker ? agents.find((a) => group.memberIds.includes(a.id) && a.name === part.speaker) : undefined;
@@ -1188,6 +1191,11 @@ export function HubChat({
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
           <div className="cx-sheet" role="dialog" aria-label="Message options">
             <span className="cx-grip" />
+            <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
+              {["❤️", "👍", "😂", "😮", "😢", "🙏"].map((e) => (
+                <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setSheet(null); }}>{e}</button>
+              ))}
+            </div>
             <div className="cx-sheet-group">
               {sheet.messageId && !demo && <button type="button" onClick={() => void togglePin(sheet)}>{sheet.pinned ? <PinOff size={20} /> : <Pin size={20} />}{sheet.pinned ? (ar ? "إلغاء التثبيت" : "Unpin") : (ar ? "تثبيت" : "Pin")}</button>}
               <button type="button" onClick={() => { setReplyTo(sheet.text); setSheet(null); }}><Reply size={20} />{ar ? "رد" : "Reply"}</button>
@@ -1196,6 +1204,7 @@ export function HubChat({
             <div className="cx-sheet-group">
               <button type="button" onClick={() => void copy(sheet.text, ar ? "اتنسخت" : "Copied")}><Copy size={20} />{ar ? "نسخ" : "Copy"}</button>
               {!appCopyRestricted() && <button type="button" onClick={() => { setSelectable(sheet.key); setSheet(null); }}><TextCursor size={20} />{ar ? "تحديد النص" : "Select Text"}</button>}
+              <button type="button" onClick={async () => { const text = sheet.text; setSheet(null); try { if (navigator.share) await navigator.share({ text }); else await copy(text, ar ? "اتنسخت" : "Copied"); } catch { /* user cancelled share */ } }}><Share2 size={20} />{ar ? "مشاركة" : "Share"}</button>
               {!appCopyRestricted() && <button type="button" onClick={() => void copy(sheet.turnId, ar ? "اتنسخ رقم الطلب" : "Request ID copied")}><Copy size={20} />{ar ? "نسخ رقم الطلب" : "Copy Request ID"}</button>}
             </div>
             {canMutateOwnMessage({ role: sheet.role, deleted: sheet.deleted, failed: sheet.delivery === "failed", messageId: sheet.messageId }) && !demo && (

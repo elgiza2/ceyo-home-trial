@@ -494,3 +494,12 @@
   html:not(.light) .hub-drawer-star .subscription-star-loader,
   html:not(.light) .hub-drawer-star .subscription-star-flow { width: 28px; height: 28px; }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: message menu reactions on top; AI bubble sized to its reply */
+  html:not(.light) .cx-sheet-reactions { display: flex; justify-content: space-between; padding: 4px 8px 12px; }
+  html:not(.light) .cx-sheet-reactions button { width: 46px; height: 46px; border: 0; border-radius: 50%; background: #232326; font-size: 22px; display: grid; place-items: center; }
+  html:not(.light) .cx-sheet-reactions button:active { transform: scale(.9); }
+  html:not(.light) .cx-bubble-agent, html:not(.light) .cx-bubble-user { width: fit-content; max-width: 82%; }
+  html:not(.light) .cx-row-agent .cx-agent-body { width: fit-content; max-width: 100%; }
+}
