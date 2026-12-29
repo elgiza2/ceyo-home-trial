@@ -2,10 +2,13 @@
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { isPlayApp, pendingPlayPurchases } from "@/lib/native/playBilling";
 
-/** Returns how many earlier purchases the server confirmed and activated. */
-export async function recoverPlayPurchases(): Promise<number> {
+/** Returns how many earlier purchases the server confirmed and activated.
+ *  Pass a productId to recover only that product (checkout must not treat a
+ *  recovered purchase of a different plan as this plan's success). */
+export async function recoverPlayPurchases(productId?: string): Promise<number> {
   if (!isPlayApp()) return 0;
-  const pending = await pendingPlayPurchases();
+  const all = await pendingPlayPurchases();
+  const pending = productId ? all.filter((p) => p.productId === productId) : all;
   if (!pending.length) return 0;
   const { data } = await supabase.auth.getSession();
   const access = data.session?.access_token;

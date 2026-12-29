@@ -655,7 +655,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <div className="hub-drawer-bottom">
         <button type="button" className="hub-integrations-pill hub-integrations-capsule" aria-label={ar ? "اربح" : "Earn"} onClick={() => nav("/settings/referrals")}>
           <strong>{ar ? "اربح" : "Earn"}</strong>
-          <span className="hub-integrations-apps" aria-hidden="true"><span className="hub-app-icon"><Gift size={17} /></span></span><ChevronRight size={17} className="hub-integrations-chev" aria-hidden />
+          <span className="hub-integrations-apps" aria-hidden="true"><span className="hub-app-icon"><Gift size={17} color="#e11d63" /></span></span><ChevronRight size={17} className="hub-integrations-chev" aria-hidden />
         </button>
         <button type="button" className="hub-integrations-pill hub-integrations-capsule" aria-label="Integrations" onClick={() => nav("/settings/apps")}>
           <strong>Integrations</strong>

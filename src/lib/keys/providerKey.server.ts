@@ -9,7 +9,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { compareCandidateHealth, cooldownMsForStatus, healthBucket } from "../ceyo/providerFailover";
 
-export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble" | "keenable" | "murf" | "futureagi" | "futureagi_secret" | "crusoe" | "livekit" | "langfuse_public" | "langfuse_secret" | "mixpanel";
+export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble" | "keenable" | "murf" | "futureagi" | "futureagi_secret" | "crusoe" | "livekit" | "langfuse_public" | "langfuse_secret" | "mixpanel" | "reducto" | "tavily";
 
 const ENV: Record<KeyProvider, string> = {
   apify: "APIFY_API_KEY",
@@ -35,6 +35,8 @@ const ENV: Record<KeyProvider, string> = {
   langfuse_public: "LANGFUSE_PUBLIC_KEY",
   langfuse_secret: "LANGFUSE_SECRET_KEY",
   mixpanel: "MIXPANEL_TOKEN",
+  reducto: "REDUCTO_API_KEY",
+  tavily: "TAVILY_API_KEY",
 };
 
 function adminDb() {

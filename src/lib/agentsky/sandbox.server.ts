@@ -34,6 +34,11 @@ export async function serverWebFetch(rawUrl: string): Promise<{ ok: boolean; out
   try { parsed = new URL(rawUrl); } catch { return { ok: false, output: "Invalid URL" }; }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
     return { ok: false, output: "Only http/https URLs are allowed" };
+  // Fast private-host rejection; ssrfGuard below still validates DNS and
+  // every redirect hop. A blocked URL must never reach the extractor
+  // fallback either.
+  if (isBlockedHost(parsed.hostname))
+    return { ok: false, output: "Private network addresses are blocked" };
   let last = "";
   try {
     // DNS-validated, redirect-revalidated fetch (ssrfGuard) — never a raw
@@ -50,6 +55,10 @@ export async function serverWebFetch(rawUrl: string): Promise<{ ok: boolean; out
       last = "Page returned almost no text";
     }
   } catch (e: any) {
+    // SSRF guard rejection is terminal: do not hand the URL to the
+    // extractor fallback.
+    if (String(e?.message || e).startsWith("blocked:"))
+      return { ok: false, output: "Private network addresses are blocked" };
     last = `Fetch failed: ${String(e?.message || e).slice(0, 200)}`;
   }
   try {

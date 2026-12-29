@@ -22,7 +22,7 @@ const GITHUB_WORKFLOW_REF_PREFIXES = [
 type Jwk = JsonWebKey & { kid?: string };
 let jwksCache: { keys: Jwk[]; expiresAt: number } | null = null;
 
-function base64UrlToBytes(value: string): Uint8Array {
+function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);

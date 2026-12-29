@@ -21,7 +21,8 @@
     "test:e2e:install": "playwright install chromium",
     "test": "vitest run",
     "test:watch": "vitest",
-    "agent:livekit": "bun src/lib/livekit/agent-worker.ts start"
+    "agent:livekit": "bun src/lib/livekit/agent-worker.ts start",
+    "typecheck": "tsc --noEmit"
   },
   "overrides": {
     "rolldown": "1.2.1",

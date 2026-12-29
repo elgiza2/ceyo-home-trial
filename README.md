@@ -1,3 +1,14 @@
+# Ceyo — Full cleanup & launch readiness (29 Dec 2026)
+
+## Current work
+Internal cleanup pass + honest launch certification in docs/LAUNCH-READINESS.md (verdict NO-GO until production flipping, migrations, OTP and real Kashier payment are proven). TypeScript errors 11 -> 0 (`npm run typecheck` added): reducto/tavily added to the key-pool provider union + env map (their env fallback could never work), pending-checkout type declares orderId/check, Play purchase recovery filters by product (recovering any earlier purchase previously counted as success for the plan being bought; new playRestore tests), scheduler OIDC bytes typed. SSRF fallback hole closed (blocked/private URLs no longer reach the extractor fallback; dead isBlockedHost now used). Dead files removed (zero repo references): InternalBrowserCard, CardPreview, GiftCardArt, verify-vault-glass. Owner fixes: Earn drawer icon was white-on-white, now visible pink; referral copy says friends "take the offer" (ياخدوا العرض), never "pay $1" — counting rule unchanged. ~32 zero-reference dependencies and parked orphans (People, wallet views, MorningRecordCard) documented for separate owner-approved changes, not removed blindly.
+
+## Verification
+- tsc --noEmit clean; targeted vitest 14/14 (playRestore/providerKey/reductoParse/CheckoutSheet); publish guard OK + 39/39.
+- Pending: merge, review deploy (Vercel daily limit), owner phone verdict, migration approvals, production publish + stability proof.
+
+---
+
 # Ceyo — Unified referral system, one page (29 Dec 2026)
 
 ## Current work
