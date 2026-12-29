@@ -481,3 +481,16 @@
     padding: 6px 10px calc(env(safe-area-inset-bottom, 0px) + 6px) !important;
   }
 }
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: drawer bottom buttons smaller and very clean */
+  html:not(.light) .hub-drawer-bottom { gap: 6px; padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 8px); }
+  html:not(.light) .hub-integrations-capsule { height: 46px; padding: 0 12px; border-radius: 14px; }
+  html:not(.light) .hub-drawer-bottom-row { gap: 6px; }
+  html:not(.light) .hub-drawer-user { height: 46px; padding: 5px 12px 5px 6px; border-radius: 14px; gap: 8px; }
+  html:not(.light) .hub-drawer-user img, html:not(.light) .hub-drawer-user .hub-drawer-user-avatar { width: 34px; height: 34px; }
+  html:not(.light) .hub-drawer-user strong { font-size: 15px; }
+  html:not(.light) .hub-drawer-star { width: 46px; height: 46px; min-width: 46px; border-radius: 14px; }
+  html:not(.light) .hub-drawer-star .subscription-star-loader,
+  html:not(.light) .hub-drawer-star .subscription-star-flow { width: 28px; height: 28px; }
+}

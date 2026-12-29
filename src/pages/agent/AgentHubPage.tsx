@@ -597,19 +597,12 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const listContent = (
     <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label="Bots and groups" aria-hidden={!drawerOpen} {...drawerDragProps("drawer")}>
       <header className="hub-home-header">
-        <h2 className="hub-drawer-title">Bots</h2>
+        <h2 className="hub-drawer-title">Ceyo</h2>
         <div className="hub-plus-wrap" ref={plusRef}>
           <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={20} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>New Group</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>New Message</button></div>}
         </div>
       </header>
-      {(
-        <div className="hub-drawer-searchbox">
-          <Search size={18} aria-hidden />
-          <input ref={searchInputRef} value={drawerQuery} onChange={(e) => setDrawerQuery(e.target.value)} placeholder="Search bots" aria-label="Search bots" autoComplete="off" />
-          {drawerQuery && <button type="button" className="hub-drawer-search-clear" aria-label="Clear search" onClick={() => { setDrawerQuery(""); searchInputRef.current?.focus(); }}><X size={15} /></button>}
-        </div>
-      )}
 
       <button type="button" className="ceyo-desktop-only ceyo-desktop-search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>Search</span></button>
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
