@@ -380,3 +380,9 @@ html[data-theme="light"] .bp-v5-card { background: var(--bp-card); }
 .bp-v5 .bp-sub-head .bp-round { margin-inline-start: 2px; flex: none; }
 .bp-v5 .bp-sub-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
 .bp-v5-sheet button { width: 100%; border: 0; background: none; color: var(--bp-ink); padding: 12px 13px; text-align: start; font-size: 16px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+/* Bot profile calm (Dec 29), light theme twin of preview-exact rules. */
+.bp-calm .bp-hero { padding: 22px 16px 20px; }
+.bp-calm .bp-calm-card { margin: 10px 2px 0; border-radius: 20px; }
+.bp-calm .bp-v5-row { padding: 15px 16px; gap: 13px; }
+.bp-calm .bp-v5-note { margin: 14px 6px 0; text-align: center; }

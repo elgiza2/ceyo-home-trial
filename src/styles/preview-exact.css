@@ -1659,3 +1659,13 @@ html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!
   html:not(.light) .cn-oauth { display: grid !important; gap: 10px !important; margin-top: 14px !important; }
   html:not(.light) .cn-oauth input { background: #2c2c2e !important; border: 0 !important; border-radius: 16px !important; color: #fff !important; padding: 14px 16px !important; font-size: 15px !important; outline: 0 !important; }
 }
+
+/* Bot profile calm (Dec 29): like the group profile — centered identity,
+   one quiet grouped card, generous breathing room, no tiles/headings. */
+html:not(.light) .bp-calm .bp-hero { padding: 22px 16px 20px !important; }
+html:not(.light) .bp-calm .bp-name { margin: 14px 0 4px !important; }
+html:not(.light) .bp-calm .bp-v5-edit { margin-top: 16px !important; padding: 9px 26px !important; }
+html:not(.light) .bp-calm .bp-calm-card { margin: 10px 2px 0 !important; border-radius: 20px !important; }
+html:not(.light) .bp-calm .bp-v5-row { padding: 15px 16px !important; gap: 13px !important; }
+html:not(.light) .bp-calm .bp-v5-row + .bp-v5-row::before { left: 61px !important; right: 16px !important; }
+html:not(.light) .bp-calm .bp-v5-note { margin: 14px 6px 0 !important; text-align: center !important; }
