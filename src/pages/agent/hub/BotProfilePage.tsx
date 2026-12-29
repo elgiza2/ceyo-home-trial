@@ -67,6 +67,37 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const ar = props.langOverride ? props.langOverride === "ar" : userLang.startsWith("ar");
   const L = (en: string, a: string) => (ar ? a : en);
   const [tab, setTab] = useState<ProfileTab>(props.initialTab ?? "activity");
+  // Direction of the last tab change, drives the panel slide animation
+  // (owner Dec 29 2026: animate moving between profile sections and
+  // allow swiping sideways between them).
+  const [tabDir, setTabDir] = useState<1 | -1>(1);
+  const goToTab = useCallback((next: ProfileTab) => {
+    setTab((current) => {
+      if (next !== current) {
+        setTabDir(PROFILE_TABS.indexOf(next) > PROFILE_TABS.indexOf(current) ? 1 : -1);
+      }
+      return next;
+    });
+  }, []);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onPanelTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStart.current = t ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onPanelTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    // Swipe left = next section (mirrored in RTL, where tabs run
+    // right-to-left); clamp at both ends instead of wrapping.
+    const step = (dx < 0 ? 1 : -1) * (ar ? -1 : 1);
+    const next = PROFILE_TABS[PROFILE_TABS.indexOf(tab) + step];
+    if (next) goToTab(next);
+  };
   const [sub, setSub] = useState<"soul" | "memory" | "library" | null>(props.initialSub ?? null);
   const [loaded, setLoaded] = useState<BotProfileData | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -122,7 +153,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const dir = (e.key === "ArrowRight") !== ar ? 1 : -1;
     const next = PROFILE_TABS[(PROFILE_TABS.indexOf(tab) + dir + PROFILE_TABS.length) % PROFILE_TABS.length];
-    setTab(next);
+    goToTab(next);
     document.getElementById(`bp-tab-${next}`)?.focus();
   };
 
@@ -391,7 +422,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
       </div>
 
       {sub ? (
-        <div className="bp-panel">
+        <div key={sub} className="bp-panel bp-panel-anim" data-dir="1">
           {sub === "soul" ? soulView : sub === "memory" ? memoryView : libraryView}
         </div>
       ) : (
@@ -401,13 +432,16 @@ export function BotProfilePage(props: BotProfilePageProps) {
               return (
                 <button key={t} id={`bp-tab-${t}`} type="button" role="tab"
                   aria-selected={tab === t} aria-label={TAB_LABELS[t][ar ? 1 : 0]}
-                  data-active={tab === t} onClick={() => setTab(t)}>
+                  data-active={tab === t} onClick={() => goToTab(t)}>
                   {TAB_LABELS[t][ar ? 1 : 0]}
                 </button>
               );
             })}
           </div>
-          <div className="bp-panel" role="tabpanel" aria-label={TAB_LABELS[tab][ar ? 1 : 0]}>
+          <div key={tab} className="bp-panel bp-panel-anim" role="tabpanel"
+            data-dir={tabDir * (ar ? -1 : 1)}
+            aria-label={TAB_LABELS[tab][ar ? 1 : 0]}
+            onTouchStart={onPanelTouchStart} onTouchEnd={onPanelTouchEnd}>
             {failedNote}
             {tab === "activity" && activityPanel}
             {tab === "approvals" && approvalsPanel}

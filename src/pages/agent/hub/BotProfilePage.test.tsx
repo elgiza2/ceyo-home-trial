@@ -125,6 +125,27 @@ describe("BotProfilePage phase 6", () => {
   });
 
 
+  it("swiping sideways on the panel moves between sections with slide direction", () => {
+    const { container } = renderPage();
+    const panel = () => container.querySelector(".bp-panel")!;
+    expect(panel().getAttribute("aria-label")).toBe("Activity");
+    // Swipe left -> next section, panel slides in from the right.
+    fireEvent.touchStart(panel(), { touches: [{ clientX: 300, clientY: 400 }] });
+    fireEvent.touchEnd(panel(), { changedTouches: [{ clientX: 180, clientY: 410 }] });
+    expect(panel().getAttribute("aria-label")).toBe("Approvals");
+    expect(panel().getAttribute("data-dir")).toBe("1");
+    expect(panel().className).toContain("bp-panel-anim");
+    // Swipe right -> back, slides in from the left.
+    fireEvent.touchStart(panel(), { touches: [{ clientX: 120, clientY: 400 }] });
+    fireEvent.touchEnd(panel(), { changedTouches: [{ clientX: 260, clientY: 405 }] });
+    expect(panel().getAttribute("aria-label")).toBe("Activity");
+    expect(panel().getAttribute("data-dir")).toBe("-1");
+    // Mostly-vertical movement is a scroll, not a section swipe.
+    fireEvent.touchStart(panel(), { touches: [{ clientX: 300, clientY: 300 }] });
+    fireEvent.touchEnd(panel(), { changedTouches: [{ clientX: 240, clientY: 520 }] });
+    expect(panel().getAttribute("aria-label")).toBe("Activity");
+  });
+
   it("scheduled row expands and pause calls the toggle", async () => {
     const onToggleRoutine = vi.fn(async () => true);
     renderPage({ initialTab: "scheduled", onToggleRoutine });

@@ -363,3 +363,15 @@ html[data-theme="light"] .bp-danger { color: #c81e1e !important; }
   border-color:var(--bp-line);
 }
 html[data-theme="light"] .bp-tabs button[data-active="true"]{background:#ffffff}
+
+/* Section navigation animation + sideways swipe (owner Dec 29 2026):
+   panels slide in from the direction of travel, the tab capsule
+   cross-fades its active pill, and horizontal swipes on the panel
+   move between sections (vertical scroll stays native). */
+.bp-tabs button{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+.bp-panel{touch-action:pan-y}
+.bp-panel-anim{animation:bpPanelIn .34s cubic-bezier(.22,1,.36,1)}
+.bp-panel-anim[data-dir="-1"]{animation-name:bpPanelInBack}
+@keyframes bpPanelIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bpPanelInBack{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.bp-panel-anim{animation:none}.bp-tabs button{transition:none}}
