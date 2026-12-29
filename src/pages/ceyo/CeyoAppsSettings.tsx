@@ -261,8 +261,16 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     return <div className="cn-page">
       {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
-        <div className="cn-detail-hero">
-          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p><span className={hasAccount ? "cn-status cn-status-on" : "cn-status"}>{hasAccount ? (detailAccounts.length > 1 ? `${detailAccounts.length} accounts connected` : "Connected") : "Not connected"}</span>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
+        <div className="cn-detail-hero cn-ig-hero">
+          <div className="cn-ig-top">
+            <Logo item={detail} size={76} large priority />
+            <div className="cn-ig-stats">
+              <span><b>{detailAccounts.length}</b><small>Accounts</small></span>
+              <span><b>{hasAccount ? "On" : "Off"}</b><small>Status</small></span>
+            </div>
+          </div>
+          <h2>{detail.name}</h2><p>{detail.description}</p>
+          {(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
         {error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>

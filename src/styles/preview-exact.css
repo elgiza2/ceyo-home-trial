@@ -1369,3 +1369,60 @@ html:not(.light) .cx-reply-chip-text {
 }
 html:not(.light) .cx-reply-chip button { flex: none !important; background: transparent !important; border: 0 !important; color: #a8a8a8 !important; padding: 4px !important; cursor: pointer !important; }
 html:not(.light) .cx-composer-wrap:has(.cx-reply-chip) .cx-composer { border-radius: 0 0 28px 28px !important; border-top: 0 !important; }
+
+/* Hamza Dec 29: COMPLETE redesign — bot profile = real Instagram profile
+   (avatar+stats row, bio, Edit/Share buttons, story highlights, flat rows)
+   and integrations = Instagram follow-list / app profile. No cards. */
+html:not(.light) .bp-head{padding:max(10px,env(safe-area-inset-top)) 8px 6px!important;justify-content:flex-start!important;gap:2px!important}
+html:not(.light) .bp-head-title{flex:1!important;text-align:start!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.3px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html:not(.light) .bp-ig{padding:8px 16px 40px!important}
+html:not(.light) .bp-ig-top{display:flex!important;align-items:center!important;gap:20px!important;padding:6px 0 14px!important}
+html:not(.light) .bp-ig-ring{flex:none!important;padding:3px!important;border-radius:50%!important;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)!important;line-height:0!important}
+html:not(.light) .bp-ig-ring>*{border:3px solid #000!important;border-radius:50%!important;overflow:hidden!important}
+html:not(.light) .bp-ig-stats{flex:1!important;display:flex!important;justify-content:space-around!important;text-align:center!important}
+html:not(.light) .bp-ig-stats button{background:none!important;border:0!important;color:#fff!important;display:flex!important;flex-direction:column!important;gap:1px!important;padding:6px 4px!important;cursor:pointer!important;font:inherit!important}
+html:not(.light) .bp-ig-stats b{font-size:17px!important;font-weight:700!important}
+html:not(.light) .bp-ig-stats span{font-size:13px!important;color:#fff!important}
+html:not(.light) .bp-ig-bio{padding:0 0 14px!important}
+html:not(.light) .bp-ig-bio .bp-name{font-size:15px!important;font-weight:700!important;margin:0!important}
+html:not(.light) .bp-ig-bio .bp-desc{font-size:14px!important;line-height:1.45!important;margin:2px 0 0!important;color:#fff!important}
+html:not(.light) .bp-ig-actions{display:flex!important;gap:8px!important}
+html:not(.light) .bp-ig-btn{flex:1!important;height:34px!important;background:#363636!important;color:#fff!important;border:0!important;border-radius:10px!important;font-size:14px!important;font-weight:600!important;cursor:pointer!important;font:inherit!important}
+html:not(.light) .bp-ig-btn:active{background:#262626!important}
+html:not(.light) .bp-ig-btn-icon{flex:0 0 40px!important;display:grid!important;place-items:center!important}
+html:not(.light) .bp-ig-highlights{display:flex!important;gap:18px!important;overflow-x:auto!important;scrollbar-width:none!important;padding:20px 2px 18px!important}
+html:not(.light) .bp-ig-highlights::-webkit-scrollbar{display:none!important}
+html:not(.light) .bp-ig-highlights button{background:none!important;border:0!important;color:#fff!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;padding:0!important;cursor:pointer!important;font:inherit!important;flex:none!important}
+html:not(.light) .bp-ig-hl{width:62px!important;height:62px!important;border-radius:50%!important;border:1.5px solid #363636!important;background:#000!important;display:grid!important;place-items:center!important;color:#fff!important}
+html:not(.light) .bp-ig-highlights small{font-size:12px!important;color:#fff!important;max-width:70px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html:not(.light) .bp-ig-rows{border-top:1px solid #262626!important;margin-top:2px!important}
+html:not(.light) .bp-ig-idrows{display:flex!important;flex-direction:column!important;gap:0!important;margin-top:8px!important}
+html:not(.light) .bp-ig-idrows .bp-id-card{background:transparent!important;border:0!important;border-bottom:1px solid #262626!important;border-radius:0!important;min-height:0!important;padding:16px 2px!important;color:#fff!important;gap:3px!important}
+html:not(.light) .bp-ig-idrows .bp-id-card::before,html:not(.light) .bp-ig-idrows .bp-id-card::after{display:none!important}
+html:not(.light) .bp-ig-idrows .bp-id-kicker{color:#a8a8a8!important;font-size:11px!important}
+html:not(.light) .bp-ig-idrows .bp-id-card strong{font-size:16px!important}
+html:not(.light) .bp-ig-idrows .bp-id-card small{color:#a8a8a8!important;font-size:13.5px!important;opacity:1!important}
+html:not(.light) .bp-ig-idrows .bp-id-date{color:#a8a8a8!important;margin-top:2px!important}
+html:not(.light) .bp-edit-wide{background:#363636!important;border-radius:10px!important;min-height:36px!important;font-size:14.5px!important}
+/* Integrations: IG follow-list rows, circular logos, pill buttons */
+html:not(.light) .cn-head h1{text-align:start!important;font-size:20px!important;letter-spacing:-.3px!important}
+html:not(.light) .cn-row{min-height:62px!important;gap:14px!important;padding:8px 0!important}
+html:not(.light) .cn-logo>span{border-radius:50%!important;width:46px!important;height:46px!important}
+html:not(.light) .cn-row-copy strong{font-size:14.5px!important;font-weight:600!important}
+html:not(.light) .cn-row-copy small{font-size:13.5px!important;line-height:1.35!important}
+html:not(.light) .cn-row-state{height:32px!important;display:inline-flex!important;align-items:center!important;padding:0 18px!important;border-radius:9px!important;font-size:13.5px!important}
+html:not(.light) .cn-sect{color:#fff!important;font-size:15px!important;font-weight:700!important;margin:22px 0 4px!important}
+html:not(.light) .cn-label{color:#fff!important;font-size:15px!important;font-weight:700!important;margin:24px 0 2px!important}
+html:not(.light) .cn-ig-hero{padding:8px 0 2px!important}
+html:not(.light) .cn-ig-top{display:flex!important;align-items:center!important;gap:20px!important;padding-bottom:14px!important}
+html:not(.light) .cn-ig-hero .cn-logo-lg>span{width:80px!important;height:80px!important;border-radius:50%!important}
+html:not(.light) .cn-ig-stats{flex:1!important;display:flex!important;justify-content:space-around!important;text-align:center!important}
+html:not(.light) .cn-ig-stats span{display:flex!important;flex-direction:column!important;gap:1px!important}
+html:not(.light) .cn-ig-stats b{font-size:17px!important;font-weight:700!important;color:#fff!important}
+html:not(.light) .cn-ig-stats small{font-size:13px!important;color:#fff!important}
+html:not(.light) .cn-ig-hero h2{font-size:15px!important;font-weight:700!important;margin:0!important}
+html:not(.light) .cn-ig-hero p{font-size:14px!important;color:#fff!important;margin-top:2px!important}
+html:not(.light) .cn-connect-big{height:36px!important;border-radius:10px!important;font-size:14.5px!important;margin-top:14px!important}
+html:not(.light) .cn-perm-row{min-height:54px!important;padding:8px 0!important}
+html:not(.light) .cn-perm-copy strong{font-size:14.5px!important;font-weight:500!important}
+html:not(.light) .cn-disconnect button{height:36px!important;border-radius:10px!important;font-size:14.5px!important;font-weight:600!important}
