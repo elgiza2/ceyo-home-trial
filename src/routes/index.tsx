@@ -34,7 +34,7 @@ function Home() {
  */
 function StaticHomeSeo() {
   return (
-    <main style={{ minHeight: "100dvh", background: "#ffffff", color: "#111111", padding: "48px 24px", fontFamily: "system-ui, 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', sans-serif" }}>
+    <main style={{ minHeight: "100dvh", background: "#0a0a0a", color: "#f5f0ea", padding: "48px 24px", maxWidth: 1120, margin: "0 auto", fontFamily: "'Readex Pro', Cairo, 'Noto Sans Arabic', system-ui, sans-serif" }}>
       <h1>Fire your chatbot. Hire a crew.</h1>
       <p>
         Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
@@ -66,7 +66,7 @@ function HomeRoute() {
 /** B5: a branded skeleton instead of a black screen while the app or landing chunk loads. */
 function BootSkeleton() {
   return (
-    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 24, background: "#000000", color: "#fff" }}>
+    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 24, background: "#0a0a0a", color: "#fff" }}>
       <style>{`@keyframes ceyo-boot-pulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }`}</style>
       <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: ".02em", animation: "ceyo-boot-pulse 1.6s ease-in-out infinite" }}>Ceyo</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "min(100%, 320px)" }}>

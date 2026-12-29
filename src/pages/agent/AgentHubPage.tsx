@@ -479,7 +479,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   };
 
   const listContent = (
-    <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} aria-label={ar ? "البوتات والجروبات" : "Bots and groups"}>
+    <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label={ar ? "البوتات والجروبات" : "Bots and groups"} aria-hidden={!drawerOpen}>
       <header className="hub-home-header">
         <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
         <div className="hub-plus-wrap" ref={plusRef}>
@@ -640,6 +640,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     <div className={"agent-hub" + (drawerOpen ? " drawer-open" : "")} data-first-screen-ready={ws.ready && storageReady} data-content-open={contentOpen} dir={ar ? "rtl" : "ltr"}>
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       {listContent}
+      {drawerOpen && <button type="button" className="hub-drawer-scrim" aria-label={ar ? "إغلاق القائمة" : "Close menu"} aria-controls="hub-drawer" aria-expanded="true" onClick={() => setDrawerOpen(false)} />}
       <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label={ar ? "جارٍ التحميل" : "Loading"}><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <section className="ceyo-desktop-welcome"><div aria-hidden="true">{primary && <BotAvatar agent={primary} size={104} state="idle" />}</div><h1>{primary ? (ar ? `اتكلم مع ${primary.name}` : `Chat with ${primary.name}`) : "Ceyo"}</h1><p className="ceyo-desktop-welcome-sub">{ar ? "اختار بوت أو مجموعة من القائمة، أو ابدأ مع البوت الأساسي." : "Pick a bot or group from the list, or start with your main bot."}</p>{primary && <Button variant="neutral" className="ceyo-desktop-start" onClick={() => openChat("bot", primary.id)}>{ar ? "ابدأ الشات" : "Start chatting"}</Button>}{" "}<Button variant="ghost" onClick={() => go({ new: "bot" })}><Plus size={18} />{ar ? "بوت جديد" : "New bot"}</Button></section>}</Suspense></main>
       {(activeAgent || primary) && <aside className="ceyo-desktop-inspector" aria-label={ar ? "البوت والروتين" : "Bot and routines"}>
         <div className="ceyo-inspector-head"><BotAvatar agent={(activeAgent || primary)!} size={42} /><span><strong>{(activeGroup?.name || (activeAgent || primary)!.name)}</strong><small>{ar ? "كمبيوتر البوت والروتين" : "Bot computer and routines"}</small></span></div>
