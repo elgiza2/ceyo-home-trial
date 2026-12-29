@@ -1,3 +1,14 @@
+# Ceyo — Security Guardian (29 Dec 2026)
+
+## Current work
+Owner approved building Ceyo Security Guardian and publishing despite the project-code warning. Daily audit at 04:00 Africa/Cairo via GitHub Actions OIDC (security-guardian.yml, server gate + Cairo-date dedupe, pause/resume, run history in security_guardian_runs/state, service-role only RLS). Real checks each run: security headers + clickjacking on ceyo.si/web.ceyo.si, unauthenticated probes of owner/chat APIs, sensitive-file exposure (.env, .git/config, markers only, bodies never stored), secret-pattern scan of public HTML (masked fingerprints, service_role JWT = critical, anon JWT ignored), anonymous RLS read probes on private tables, CORS wildcard+credentials, HTTP->HTTPS, admin API cache-control. Workflow also runs npm audit + gitleaks. Owner-only dashboard /security-guardian (score, severity counts, findings with approve/reject, history, Run Audit/Remediation, pause/resume) and owner API /api/security-guardian. No risky auto-remediation: medium/high findings wait for owner approval. Honest limits: cross-user A/B and AI prompt-injection depth tests are not in the automated cycle; report says so.
+
+## Verification
+- Vitest security guardian 5/5 + perf guardian 4/4 pass. Production build succeeds.
+- Pending: merge, ceyo-review deploy + live check, migration applied on production Supabase for history persistence, owner verdict.
+
+---
+
 # Ceyo — black SEO page removed entirely (29 Dec 2026)
 
 ## Current work
