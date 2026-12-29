@@ -1,7 +1,7 @@
-/** Server-only Dodo Payments: hosted checkout for non-Egypt web users, confirmed by asking Dodo directly. PAUSED: /api/billing refuses the dodo action while DODO_ENABLED=false (regions.ts); this code alone does not make international payment available. */
+/** Server-only Dodo Payments: hosted checkout for non-Arab web users (owner Dec 29, 2026: Kashier for the Arab world, Dodo for the rest), confirmed by asking Dodo directly. */
 import { poolSecret } from "@/lib/keys/secrets.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { priceOf, type BillingInterval, type Tier } from "./plans";
+import { introStepUsd, priceOf, type BillingInterval, type Tier } from "./plans";
 import { DODO_PRODUCTS } from "./regions";
 import { PaymentsUnavailable, trackPaymentCompleted } from "./kashier.server";
 import { runtimeCredential } from "@/lib/ceyo/runtimeCredentials.server";
@@ -19,17 +19,39 @@ async function dodo(path: string, init: RequestInit = {}) {
   return j as Record<string, unknown>;
 }
 
-export async function createDodoCheckout(userId: string, email: string, tier: string, interval: string, country: string, origin: string) {
-  const usd = priceOf(tier, interval);
+export async function createDodoCheckout(userId: string, email: string, tier: string, interval: string, country: string, origin: string, introStep: 0 | 1 | 2 | 3 = 0) {
+  const fullUsd = priceOf(tier, interval);
   const product = DODO_PRODUCTS[`${tier as Tier}_${interval as BillingInterval}`];
-  if (usd === null || !product) throw new Error("This plan is not available");
+  if (fullUsd === null || !product) throw new Error("This plan is not available for your country yet. Please contact hello@ceyo.si.");
+  // Intro ladder first paid month (Plus $1): a one-cycle flat discount
+  // created server-side so Dodo charges exactly the step price. Later
+  // ladder steps need renewal handling; never silently charge full price
+  // under ladder copy — the order amount below is the step price and
+  // confirmDodo pins the paid total to it.
+  const stepUsd = interval === "monthly" ? introStepUsd(introStep, tier) : null;
+  const usd = stepUsd ?? fullUsd;
   const orderId = `ceyo_${crypto.randomUUID().replace(/-/g, "")}`;
   const { error } = await db().from("payment_orders").insert({ id: orderId, user_id: userId, tier, interval, amount: usd, currency: "USD", usd_amount: usd, provider: "dodo", method: "dodo" });
   if (error) throw new Error(error.message);
   let session: Record<string, unknown>;
   try {
+    let discountCodes: string[] | undefined;
+    if (stepUsd !== null && stepUsd < fullUsd) {
+      const discount = await dodo("/discounts", { method: "POST", body: JSON.stringify({
+        type: "flat",
+        amount: Math.round((fullUsd - stepUsd) * 100),
+        currency_options: [{ currency: "USD", amount: Math.round((fullUsd - stepUsd) * 100) }],
+        restricted_to: [product],
+        subscription_cycles: 1,
+        usage_limit: 1,
+        customer_eligibility: "any",
+      }) });
+      if (typeof discount.code !== "string" || !discount.code) throw new Error("Intro offer could not be applied");
+      discountCodes = [discount.code];
+    }
     session = await dodo("/checkouts", { method: "POST", body: JSON.stringify({
       product_cart: [{ product_id: product, quantity: 1 }],
+      ...(discountCodes ? { discount_codes: discountCodes, feature_flags: { allow_discount_code: false } } : {}),
       customer: email ? { email } : undefined,
       billing_address: /^[A-Z]{2}$/.test(country) ? { country } : undefined,
       metadata: { order_id: orderId, user_id: userId },

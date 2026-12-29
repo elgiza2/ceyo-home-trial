@@ -8,29 +8,41 @@ import {
 import { convertDisplayPrice, currencyForCountry, formatLocalPrice } from "./localPrices";
 
 describe("providerFor / DODO_ENABLED", () => {
-  it("Dodo is paused: everyone pays through Kashier", () => {
-    expect(DODO_ENABLED).toBe(false);
+  it("Kashier for the Arab world, Dodo for the rest", () => {
+    expect(DODO_ENABLED).toBe(true);
   });
-  it.each(["EG", "eg", "Eg", "US", "GB", "IN", "SA", "DE", "BR", "", "XX"])(
-    "providerFor(%s) = kashier while Dodo is paused",
+  it.each(["EG", "eg", "Eg", "SA", "AE", "KW", "MA", "DZ"])(
+    "providerFor(%s) = kashier (Arab world)",
     (country) => {
       expect(providerFor(country as string)).toBe("kashier");
+    },
+  );
+  it.each(["US", "GB", "IN", "DE", "BR", "", "XX"])(
+    "providerFor(%s) = dodo (rest of world)",
+    (country) => {
+      expect(providerFor(country as string)).toBe("dodo");
     },
   );
 });
 
 describe("methodsFor", () => {
   it("Egypt sees Card + Vodafone Cash", () => {
-    expect(methodsFor("EG")).toEqual(["Card", "Vodafone Cash"]);
+    expect(methodsFor("EG")).toEqual(["Vodafone Cash", "Card"]);
   });
-  it.each(["US", "GB", "IN", "DE", "BR", "SA"])(
-    "methodsFor(%s) = Card only while Dodo is paused (Vodafone Cash is Egypt-only)",
+  it("methodsFor(SA) = Card only (Vodafone Cash is Egypt-only)", () => {
+    expect(methodsFor("SA")).toEqual(["Card"]);
+  });
+  it.each(["US", "GB", "IN", "DE", "BR"])(
+    "methodsFor(%s) puts Dodo local methods before Card",
     (country) => {
-      expect(methodsFor(country as string)).toEqual(["Card"]);
+      const m = methodsFor(country as string);
+      expect(m[m.length - 1]).toBe("Card");
+      expect(m.length).toBeGreaterThan(1);
+      expect(m).not.toContain("Vodafone Cash");
     },
   );
   it("methodsFor(eg) = Card + Vodafone Cash (case-insensitive Egypt)", () => {
-    expect(methodsFor("eg")).toEqual(["Card", "Vodafone Cash"]);
+    expect(methodsFor("eg")).toEqual(["Vodafone Cash", "Card"]);
   });
 });
 

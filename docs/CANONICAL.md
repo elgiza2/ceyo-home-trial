@@ -25,7 +25,7 @@ Approved Plus / Pro / Ultra prices:
 
 ## Payments and refunds
 
-- Kashier only, including Vodafone Cash where Kashier offers it.
+- Kashier for the Arab world (Vodafone Cash in Egypt only); Dodo Payments for the rest of the world (owner, Dec 29, 2026).
 - Refunds are manual and case-by-case through `hello@ceyo.si`; do not promise an automatic refund or a fixed refund window unless the owner changes this policy.
 - Do not publish internal token allowances.
 

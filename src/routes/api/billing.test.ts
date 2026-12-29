@@ -27,6 +27,7 @@ vi.mock("@/lib/ceyo/auth.server", () => ({ authenticate: mockAuth }));
 vi.mock("@/lib/payments/regions", () => ({
   providerFor: mockProviderFor,
   methodsFor: mockMethodsFor,
+  isArabCountry: (c: string) => ["EG","SA","AE","KW","QA","BH","OM","JO","LB","SY","IQ","YE","PS","SD","LY","TN","DZ","MA","MR","SO","DJ","KM"].includes(c.toUpperCase()),
   countryFromTimeZone: mockCountryFromTz,
   get DODO_ENABLED() { return mockRegions.DODO_ENABLED; },
 }));
@@ -55,7 +56,7 @@ describe("POST /api/billing — auth and validation", () => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue(fakeAuth(makeDb(), "user-1"));
     mockProviderFor.mockReturnValue("dodo");
-    mockMethodsFor.mockReturnValue(["Card"]);
+    mockMethodsFor.mockImplementation((c: string) => c === "EG" ? ["Vodafone Cash", "Card"] : ["Card"]);
     mockCountryFromTz.mockReturnValue("EG");
     mockPriceOf.mockReturnValue(15);
     mockKashier.subscriptionIntroStep.mockResolvedValue(0);
@@ -110,7 +111,7 @@ describe("POST /api/billing — quote", () => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue(fakeAuth(makeDb(), "user-1"));
     mockProviderFor.mockReturnValue("dodo");
-    mockMethodsFor.mockReturnValue(["Card"]);
+    mockMethodsFor.mockImplementation((c: string) => c === "EG" ? ["Vodafone Cash", "Card"] : ["Card"]);
     mockCountryFromTz.mockReturnValue("EG");
     mockPriceOf.mockImplementation((tier: string, interval: string) => (interval === "yearly" ? 120 : 15));
     mockKashier.subscriptionIntroStep.mockResolvedValue(0);
@@ -144,7 +145,7 @@ describe("POST /api/billing — quote", () => {
     const body = await res.json();
     expect(body.region).toBe("EG");
     expect(body.currency).toBe("EGP");
-    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+    expect(body.methods).toEqual(["Vodafone Cash", "Card"]);
   });
 
   it("browser region=EG still buys Egypt prices when the platform country is US", async () => {
@@ -155,7 +156,7 @@ describe("POST /api/billing — quote", () => {
     expect(body.region).toBe("EG");
     expect(body.country).toBe("EG");
     expect(body.currency).toBe("EGP");
-    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+    expect(body.methods).toEqual(["Vodafone Cash", "Card"]);
   });
 
   it("manual Global choice is honoured for an Egyptian visitor", async () => {
@@ -190,13 +191,13 @@ describe("POST /api/billing — quote", () => {
 
   it("returns the dodo quote shape for a non-Egypt country", async () => {
     mockProviderFor.mockReturnValue("dodo");
-    mockMethodsFor.mockReturnValue(["Card", "Apple Pay"]);
+    mockMethodsFor.mockReturnValue(["Apple Pay", "Card"]);
     const res = await quote({}, { "cf-ipcountry": "US" });
     const body = await res.json();
     expect(body).toMatchObject({
       country: "US",
       provider: "dodo",
-      methods: ["Card"],
+      methods: ["Apple Pay", "Card"],
       usd: 15,
       fullUsd: 15,
       fullAmount: 15,
@@ -273,7 +274,7 @@ describe("POST /api/billing — quote", () => {
     const res = await quote({ gift: true }, { "cf-ipcountry": "EG" });
     const body = await res.json();
     expect(body.provider).toBe("kashier");
-    expect(body.methods).toEqual(["Card", "Vodafone Cash"]);
+    expect(body.methods).toEqual(["Vodafone Cash", "Card"]);
     expect(body.currency).toBe("EGP");
     expect(body.amount).toBe(1050);
   });
@@ -370,7 +371,7 @@ describe("POST /api/billing — actions", () => {
     mockDodo.createDodoCheckout.mockResolvedValue({ checkoutUrl: "https://dodo/x" });
     const res = await call({ action: "dodo", tier: "pro", interval: "monthly", country: "us" });
     expect(await res.json()).toEqual({ checkoutUrl: "https://dodo/x" });
-    expect(mockDodo.createDodoCheckout).toHaveBeenCalledWith("user-1", "u@example.com", "pro", "monthly", "US", "https://web.ceyo.si");
+    expect(mockDodo.createDodoCheckout).toHaveBeenCalledWith("user-1", "u@example.com", "pro", "monthly", "US", "https://web.ceyo.si", 0);
   });
 
   it("dodo_check confirms by order id", async () => {

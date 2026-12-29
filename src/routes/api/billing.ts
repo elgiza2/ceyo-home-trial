@@ -73,6 +73,8 @@ function resolveRegion(request: Request, region?: string, tz = ""): { region: "E
   if (region === "EG") return { region: "EG", country: "EG" };
   if (region === "GLOBAL") return { region: "GLOBAL", country: header && header !== "EG" ? header : "US" };
   if (header === "EG" || tz === "Africa/Cairo") return { region: "EG", country: "EG" };
+  // Arab countries keep their real country so providerFor routes them to
+  // Kashier; pricing region stays GLOBAL (USD catalogue, EGP charge).
   return { region: "GLOBAL", country: header ?? "US" };
 }
 
@@ -112,7 +114,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // gifts/yearly never). The current step is verified in the
           // database and fails closed until the ladder SQL is applied —
           // never quote a step price that checkout cannot charge.
-          const step = !i.gift && provider === "kashier" && i.platform !== "google_play"
+          const step = !i.gift && i.platform !== "google_play"
             ? await k.subscriptionIntroStep(auth.userId, i.interval) : 0;
           const introStep = step === 0 ? null : step;
           const introUsd = introStepUsd(introStep, i.tier);
@@ -134,14 +136,17 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // Gift orders settle through Kashier even if Dodo is re-enabled, so
           // their methods never borrow Dodo's local wallets; Vodafone Cash is
           // Egypt-only in both cases.
-          const methods = region === "EG" ? ["Card", "Vodafone Cash"] : ["Card"];
+          const methods = i.gift ? (region === "EG" ? ["Vodafone Cash", "Card"] : ["Card"]) : methodsFor(country);
           // introStep/introUsd/ladderUsd are the ladder contract;
           // introEligible + firstMonthUsd (= current step price) stay
           // for copy/UI files not yet migrated.
           return Response.json({ country, region, provider, methods, usd, fullUsd, fullAmount, chargeAmount, chargeCurrency: provider === "kashier" ? "EGP" : "USD", ladderEgp, discountPercent, introStep, introUsd, ladderUsd: [...introLadderForTier(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
-          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, resolveRegion(request, i.region, i.tz).country);
+          const { isArabCountry } = await import("@/lib/payments/regions");
+          const kCountry = resolveRegion(request, i.region, i.tz).country;
+          if (!i.gift && !isArabCountry(kCountry)) throw new Error("Card payment for your country runs through Dodo Payments. Please use the payment methods shown for your country.");
+          const order = await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift, kCountry);
           await persistOrderAttribution(order.orderId, i.attribution);
           return Response.json(order);
         }
@@ -157,10 +162,16 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
         }
         case "kashier_wallet_check": return Response.json(await k.reconcileKashierWallet(auth.userId, i.orderId));
         case "dodo": {
-          const { DODO_ENABLED } = await import("@/lib/payments/regions");
+          const { DODO_ENABLED, isArabCountry } = await import("@/lib/payments/regions");
           if (!DODO_ENABLED) throw new k.PaymentsUnavailable("Dodo is paused");
+          // Billing country comes from the platform header, never the
+          // client body: an Arab buyer must not reach Dodo, and a
+          // non-Arab buyer must not claim Arab/Kashier pricing.
+          const dCountry = countryOf(request) ?? (/^[A-Za-z]{2}$/.test(i.country) ? i.country.toUpperCase() : "US");
+          if (isArabCountry(dCountry)) throw new Error("Payment for your country runs through Kashier. Please use the payment methods shown for your country.");
           const { createDodoCheckout } = await import("@/lib/payments/dodo.server");
-          const checkout = await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, i.country.toUpperCase(), origin);
+          const dStep = await k.subscriptionIntroStep(auth.userId, i.interval).catch(() => 0 as const);
+          const checkout = await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, dCountry, origin, dStep);
           await persistOrderAttribution(checkout.orderId, i.attribution);
           return Response.json(checkout);
         }

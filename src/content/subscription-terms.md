@@ -12,7 +12,7 @@ These terms apply when you buy a paid plan or credits for Ceyo from **Megsy LLC*
 
 ## 2. Payment
 - Use only a payment method actually enabled in the purchase flow. A link to a store subscription screen is not proof of an active store purchase.
-- Web payment is through Kashier only (card or Vodafone Cash in Egypt); the exact amount is shown before you pay.
+- Web payment is through Kashier in Arab countries (card, or Vodafone Cash in Egypt) and through Dodo Payments elsewhere; the exact amount is shown before you pay.
 - You are responsible for any network or bank fees.
 
 ## 3. How long a plan lasts, and renewal

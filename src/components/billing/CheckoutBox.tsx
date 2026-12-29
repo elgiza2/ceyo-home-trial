@@ -15,8 +15,10 @@ const Mark = ({ k }: { k: "visa" | "mastercard" | "googlepay" | "vodafone" }) =>
 };
 const Tile = ({ k }: { k: Parameters<typeof Mark>[0]["k"] }) => <span className="cbox-tile"><Mark k={k} /></span>;
 
-export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, busy, error, onPay, children, heading, onBack, note }: {
+export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, methods, busy, error, onPay, children, heading, onBack, note }: {
   name: string; subtitle: string; total: string; kashier: boolean | null;
+  /** Server-quoted methods for the billing country, local methods first. */
+  methods?: string[];
   /** Vodafone Cash option: Egypt quotes only. Non-Egypt Kashier buyers see card only. */
   wallet?: boolean;
   busy: boolean; error: string;
@@ -32,8 +34,17 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, bu
 
   if (!children && view === "methods") return (
     <div className="cbox" role="group" aria-label="Payment methods">
-      <div className="cbox-head"><h2>Payment methods</h2></div>
+      <div className="cbox-head"><h2>Configure your plan</h2></div>
+      <div className="cbox-summary">
+        <BrandGhost size={40} className="cbox-logo" />
+        <div className="cbox-plan"><b>{name}</b><small>{subtitle}</small></div>
+        <strong className="cbox-price">{total}</strong>
+      </div>
       {note}
+      <p className="cbox-note" role="note">Pay with</p>
+      {(methods ?? []).filter((m) => m !== "Card" && m !== "Vodafone Cash" && m !== "Google Pay").map((m) => (
+        <Button key={m} variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><span><b>{m}</b><small>Local payment method</small></span></Button>
+      ))}
       {kashier && wallet ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("wallet")}><Tile k="vodafone" /><span><b>Vodafone Cash</b><small>Approve the payment on your phone</small></span>{method === "wallet" && <Check className="cbox-check" />}</Button>
       ) : !kashier && kashier !== null ? (
