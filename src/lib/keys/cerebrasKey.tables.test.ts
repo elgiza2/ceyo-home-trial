@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", "");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
   for (const name of [
-    "CEREBRAS_API_KEY", "COARENA_API_KEY", "META_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY",
+    "SARVAM_API_KEY", "CEREBRAS_API_KEY", "COARENA_API_KEY", "META_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY",
     "OPENROUTER_API_KEY", "MISTRAL_API_KEY", "GITHUB_MODELS_TOKEN",
     "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "XAI_API_KEY", "TOGETHER_API_KEY",
     "FIREWORKS_API_KEY", "SAMBANOVA_API_KEY", "NVIDIA_API_KEY", "HUGGINGFACE_API_KEY",
@@ -158,19 +158,9 @@ describe("getFreeProviderKeys — env only", () => {
     const keys = await getFreeProviderKeys(null);
     expect(keys.filter((k) => k.name === "kilo").map((k) => k.api_key)).toEqual(["kilo-real"]);
   });
-  it("uses SARVAM_API_KEY from env only and never a pool row", async () => {
+  it("uses SARVAM_API_KEY from env when the pool has no Sarvam row", async () => {
     vi.stubEnv("SARVAM_API_KEY", "sarvam-env");
-    const keys = await getFreeProviderKeys({
-      from: () => ({
-        select: () => ({
-          in: () => ({
-            eq: () => ({
-              order: async () => ({ data: [{ id: "p1", api_key: "pool-sarvam", provider: "sarvam" }], error: null }),
-            }),
-          }),
-        }),
-      }),
-    } as never);
+    const keys = await getFreeProviderKeys(null);
     expect(keys.filter((k) => k.name === "sarvam").map((k) => k.api_key)).toEqual(["sarvam-env"]);
     expect(keys[0]?.name).toBe("sarvam");
   });
@@ -243,6 +233,40 @@ describe("getFreeProviderKeys — database rows", () => {
     const keys = await getFreeProviderKeys();
     expect(keys.map((k) => k.name)).toEqual(["groq", "gemini"]);
   });
+  it("reads a platform Sarvam pool row without requiring SARVAM_API_KEY", async () => {
+    fixture.rows = [
+      { id: "s1", api_key: "pool-sarvam", provider: "sarvam", status: "active", cooldown_until: null, failure_count: 0 },
+    ];
+    const keys = await getFreeProviderKeys();
+    expect(keys.filter((k) => k.name === "sarvam")).toEqual([
+      expect.objectContaining({ id: "s1", table: "provider_api_keys", api_key: "pool-sarvam", name: "sarvam" }),
+    ]);
+    expect(keys[0]?.name).toBe("sarvam");
+  });
+  it("lets a healthy Sarvam pool key lead the env fallback", async () => {
+    fixture.rows = [
+      { id: "s1", api_key: "pool-sarvam", provider: "sarvam", status: "active", cooldown_until: null, failure_count: 0 },
+    ];
+    vi.stubEnv("SARVAM_API_KEY", "sarvam-env");
+    const keys = await getFreeProviderKeys();
+    expect(keys.filter((k) => k.name === "sarvam").map((k) => k.api_key)).toEqual(["pool-sarvam", "sarvam-env"]);
+  });
+  it("skips a cooling Sarvam pool key so fallback providers still serve", async () => {
+    fixture.rows = [
+      { id: "s1", api_key: "pool-sarvam", provider: "sarvam", status: "active", cooldown_until: new Date(Date.now() + 60_000).toISOString(), failure_count: 1 },
+      { id: "g1", api_key: "db-gemini", provider: "gemini", status: "active", cooldown_until: null, failure_count: 0 },
+    ];
+    const keys = await getFreeProviderKeys();
+    expect(keys.map((k) => k.name)).toEqual(["gemini"]);
+  });
+  it("ignores a non-platform provider name when loading Sarvam", async () => {
+    fixture.rows = [
+      { id: "u1", api_key: "user-supplied", provider: "user_sarvam", status: "active", cooldown_until: null, failure_count: 0 },
+    ];
+    vi.stubEnv("GEMINI_API_KEY", "gemini-key");
+    const keys = await getFreeProviderKeys();
+    expect(keys.map((k) => k.api_key)).toEqual(["gemini-key"]);
+  });
 });
 
 describe("getCerebrasKeys / getCerebrasFallbackKeys / hasCerebrasKey — env only", () => {
@@ -269,6 +293,16 @@ describe("getCerebrasKeys / getCerebrasFallbackKeys / hasCerebrasKey — env onl
     expect(keys[3]).toMatchObject({ id: "env-coarena", provider: "coarena" });
     expect(keys[2]).toMatchObject({ id: "env", table: "env" });
     expect(keys[1]).toMatchObject({ id: "env-gemini", provider: "compat", name: "gemini", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] });
+  });
+  it("puts a cooling Sarvam pool key behind healthy fallbacks", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://db.example");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key");
+    fixture.rows = [
+      { id: "s1", api_key: "pool-sarvam", provider: "sarvam", status: "active", cooldown_until: new Date(Date.now() + 60_000).toISOString(), failure_count: 1 },
+      { id: "m1", api_key: "db-meta", provider: "meta", status: "active", cooldown_until: null, failure_count: 0 },
+    ];
+    const keys = await getCerebrasKeys();
+    expect(keys.map((k) => k.name)).toEqual(["meta", "sarvam"]);
   });
   it("a Meta Model API pool row leads the rotation", async () => {
     vi.stubEnv("SUPABASE_URL", "https://db.example");

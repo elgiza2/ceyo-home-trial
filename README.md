@@ -6,10 +6,10 @@ One branch batches the remaining launch fixes and Sarvam as the primary agent LL
 - Deploy waste: leftover extract/apply/empty-deploy workflows removed. `agent-routines`, `publish-guard`, and frozen `seo-daily` stay. Vercel `ignoreCommand` skips preview builds and the duplicate `cosmic-momentum-compass` project; production on `ceyo` still builds.
 - Charged Egypt region now follows platform country headers. Browser `region=EG` and Cairo timezone cannot buy Egypt prices. Manual Global remains an opt-out.
 - Landing Docs links, signed-in `/auth` redirect, CAPI Purchase on verified settle, Arabic font fallbacks, cookie-banner gray-band on the landing iframe.
-- Agents call Sarvam when `SARVAM_API_KEY` is set (server env only). Existing Meta/Cerebras/free providers remain the fallback.
+- Agents call Sarvam when a platform `provider_api_keys` row (`provider = sarvam`) or `SARVAM_API_KEY` is present. Existing Meta/Cerebras/free providers remain the fallback. A 402 / empty-credit response cools Sarvam and skips the rest of its model chain.
 
 ## Verification
-- `bunx vitest run` on billing, platform country, landing, auth, welcome, plan prices, Sarvam router, key pool, P12/P13.
+- `bunx vitest run` on billing, platform country, landing, auth, welcome, plan prices, Sarvam router, key pool (including Sarvam pool rows and 402 skip), P12/P13.
 - `node scripts/publish-guard.mjs` OK. `bun run build` OK after restoring `@tonconnect/ui`.
 - Headless Chrome: homepage design, Docs in nav, pricing yearly+Egypt table, Arabic landing, drawer CSS at 360/390.
 

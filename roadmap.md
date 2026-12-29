@@ -3,8 +3,8 @@
 - [x] Skip unneeded Vercel preview builds and the duplicate cosmic-momentum-compass project without blocking ceyo production.
 - [x] Trust platform country for charged Egypt pricing; keep manual Global opt-out.
 - [x] Docs links, signed-in auth redirect, CAPI settle hook, Arabic fonts, landing cookie gray-band.
-- [x] Sarvam primary LLM via SARVAM_API_KEY with existing providers as fallback.
-- [ ] Set SARVAM_API_KEY on Vercel project ceyo and redeploy after the daily limit resets.
+- [x] Sarvam primary LLM via platform `provider_api_keys` (`provider = sarvam`) or `SARVAM_API_KEY`, with existing providers as fallback.
+- [ ] Store the Sarvam key in Supabase `provider_api_keys` (`provider = sarvam`) or via the Telegram key bot `/add_sarvam`. No Vercel env change is required.
 - [ ] Disconnect or ignore Git builds on Vercel project cosmic-momentum-compass if ignoreCommand is not enough.
 - [ ] Confirm P13 is live on ceyo.si after the next successful production deploy.
 

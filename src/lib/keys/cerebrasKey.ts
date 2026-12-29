@@ -3,7 +3,7 @@
  *  Keys live in the shared `provider_api_keys` pool; environment variables
  *  are only a fallback so a deploy can be brought up before rows exist.
  *  Adding a key is a data change, never a code change: insert a pool row
- *  with a known provider name (meta, coarena, cerebras, gemini, groq,
+ *  with a known provider name (sarvam, meta, coarena, cerebras, gemini, groq,
  *  openrouter, mistral, github, cloudflare, zai, megsy, deepseek, openai,
  *  xai, together, fireworks, sambanova, nvidia, huggingface, kilo, llm7,
  *  pollinations) and it joins the rotation. Megsy also needs
@@ -77,8 +77,8 @@ export const SARVAM_URL = "https://api.sarvam.ai/v2/chat/completions";
  */
 export const META_MODELS = ["muse-ember-1.1", "muse-spark-1.3"] as const;
 export const FREE_PROVIDERS = [
-  // Sarvam is primary when SARVAM_API_KEY is set (owner, Dec 29 2026).
-  // Env only — never a pool row, never a VITE_ var. Absent key = skipped.
+  // Sarvam is primary when a platform pool row or SARVAM_API_KEY exists.
+  // Pool first (provider_api_keys.provider = "sarvam"), env fallback. Never a VITE_ var.
   { name: "sarvam", url: SARVAM_URL, env: "SARVAM_API_KEY", models: ["sarvam-105b", "glm5.3-flash", "deepseekv4.1-flash-1214"] },
   { name: "meta", url: META_URL, env: "META_API_KEY", models: [...META_MODELS] },
   { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", env: "GEMINI_API_KEY", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] },
@@ -336,8 +336,7 @@ export async function getFreeProviderKeys(
     if (!url) continue; // e.g. Cloudflare without an account id: skip, never fatal
     const base = { provider: "compat" as const, url, models: providerModels(p), name: p.name };
     const seen = new Set<string>();
-    // Sarvam keys stay in server env only (owner: never the pool, never the client).
-    const poolRows = p.name === "sarvam" ? [] : rows.filter((row) => row.provider === p.name);
+    const poolRows = rows.filter((row) => row.provider === p.name);
     for (const r of poolRows) {
       const key = rowKey(r, base);
       if (!key || seen.has(key.api_key)) continue;

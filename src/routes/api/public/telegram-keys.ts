@@ -20,8 +20,9 @@ export function telegramAdminIds(config: string | undefined): number[] {
   return (config ?? "").split(",").map((v) => v.trim()).filter((v) => /^[1-9]\d*$/.test(v)).map(Number).filter(Number.isSafeInteger);
 }
 
-type ProviderId = "cerebras" | "browserbase" | "hyperbrowser" | "composio" | "e2b" | "pexels" | "pixabay" | "apify" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key";
+type ProviderId = "sarvam" | "cerebras" | "browserbase" | "hyperbrowser" | "composio" | "e2b" | "pexels" | "pixabay" | "apify" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key";
 const PROVIDERS: Record<ProviderId, { label: string; icon: string; use: string }> = {
+  sarvam: { label: "Sarvam", icon: "🧠", use: "ذكاء اصطناعي — المزود الأساسي لردود الوكلاء" },
   cerebras: { label: "Cerebras", icon: "🧠", use: "ذكاء اصطناعي — ردود الوكلاء" },
   browserbase: { label: "Browserbase", icon: "🌐", use: "كمبيوتر — تصفح الويب" },
   hyperbrowser: { label: "Hyperbrowser", icon: "🌐", use: "متصفح — جلسات محفوظة" },
@@ -57,12 +58,18 @@ async function validateKey(p: ProviderId, key: string): Promise<boolean> {
     pixabay: () => fetch(`https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=test&per_page=3`),
     e2b: () => fetch("https://api.e2b.app/sandboxes", { headers: { "X-API-Key": key } }),
     composio: () => fetch("https://backend.composio.dev/api/v3/auth_configs?limit=1", { headers: { "x-api-key": key } }),
+    sarvam: () => fetch("https://api.sarvam.ai/v2/models", { headers: { "api-subscription-key": key, Authorization: `Bearer ${key}` } }),
     apify: () => fetch(`https://api.apify.com/v2/users/me?token=${encodeURIComponent(key)}`),
     telnyx: () => fetch("https://api.telnyx.com/v2/balance", { headers: { Authorization: `Bearer ${key}` } }),
   };
   const check = checks[p];
   if (!check) return true; // no public check endpoint; the pool's failover drops it if rejected
-  try { return (await check()).ok; } catch { return false; }
+  try {
+    const res = await check();
+    // A valid Sarvam key can still 402 while credits are pending; store it and let failover cool the row.
+    if (p === "sarvam") return res.status !== 401 && res.status !== 403;
+    return res.ok;
+  } catch { return false; }
 }
 
 const HELP = [
@@ -73,6 +80,7 @@ const HELP = [
   "/payments — آخر المدفوعات",
   "/marketers — المسوقين وأرباحهم",
   "/keys — مفاتيح المزودين",
+  "<code>/add_sarvam KEY</code> — إضافة مفتاح Sarvam (أو اضغط على المزوّد)",
   "<code>/add_cerebras KEY</code> — إضافة مفتاح (أو اضغط على المزوّد)",
   "/del رقم — حذف مفتاح",
   "",

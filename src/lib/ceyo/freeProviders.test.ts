@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cerebrasRequest } from "./agentLoop.server";
 import type { CerebrasKey } from "@/lib/keys/cerebrasKey";
 
+const sarvam: CerebrasKey = { id: "pool-sarvam", table: "provider_api_keys", api_key: "sk-sarvam", failure_count: 0, provider: "compat", name: "sarvam", url: "https://api.sarvam.ai/v2/chat/completions", models: ["sarvam-105b", "glm5.3-flash", "deepseekv4.1-flash-1214"] };
 const meta: CerebrasKey = { id: "env-meta", table: "env", api_key: "mr", failure_count: 0, provider: "compat", name: "meta", url: "https://api.meta.ai/v1/chat/completions", models: ["muse-spark-1.3"] };
 const gemini: CerebrasKey = { id: "env-gemini", table: "env", api_key: "g", failure_count: 0, provider: "compat", name: "gemini", url: "https://gemini.test/chat", models: ["g-1", "g-2"] };
 const groq: CerebrasKey = { id: "env-groq", table: "env", api_key: "q", failure_count: 0, provider: "compat", name: "groq", url: "https://groq.test/chat", models: ["q-1"] };
@@ -87,6 +88,37 @@ describe("free provider failover", () => {
     expect(sent.tools[0].function.parameters.properties.query).toEqual({ type: "string" });
     expect(sent.tools[0].function.parameters.required).toEqual(["query"]);
     expect(Object.keys(sent.tools[1].function.parameters.properties)).toEqual(["_unused"]);
+  });
+  it("Sarvam 402 skips the rest of the Sarvam chain and falls through at once", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: "insufficient_quota_error", message: "no credits" } }), { status: 402 }))
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    const res = await cerebrasRequest([sarvam, meta], JSON.stringify({ model: "x", messages: [{ role: "user", content: "hello" }] }), new AbortController().signal);
+    expect(res.status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls.map((c) => c[0])).toEqual(["https://api.sarvam.ai/v2/chat/completions", "https://api.meta.ai/v1/chat/completions"]);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).model).toBe("sarvam-105b");
+  });
+  it("Sarvam quota text on 429 also leaves Sarvam instead of trying every model", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response("insufficient_quota: credits exhausted", { status: 429 }))
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    const res = await cerebrasRequest([sarvam, meta], JSON.stringify({ model: "x", messages: [{ role: "user", content: "hello" }] }), new AbortController().signal);
+    expect(res.status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls.at(-1)![0]).toBe("https://api.meta.ai/v1/chat/completions");
+  });
+  it("does not log the Sarvam key when the provider error body echoes it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response("rejected key sk-sarvam", { status: 401 }))
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    await cerebrasRequest([sarvam, meta], JSON.stringify({ model: "x", messages: [{ role: "user", content: "hello" }] }), new AbortController().signal);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain("sk-sarvam");
+    warn.mockRestore();
   });
   it("skips a provider whose key is rejected", async () => {
     // A rejected key fails every model on that provider, so it moves straight

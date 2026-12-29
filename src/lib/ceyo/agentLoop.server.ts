@@ -667,16 +667,24 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // 400/422 (unknown/retired model id) must advance the model chain, while
     // a request-shaped 400 must not rotate keys or models.
     let detail = "";
-    if (coarena || res.status === 400 || res.status === 402 || res.status === 404 || res.status === 422) {
+    if (coarena || res.status === 400 || res.status === 402 || res.status === 404 || res.status === 422 || (providerName === "sarvam" && res.status === 429)) {
       detail = (await readProviderErrorBody(res)).slice(0, 500);
     }
     const modelError = isModelError(res.status, detail);
+    // Sarvam 402 / insufficient-credit is account-wide (0 credits today).
+    // Trying the other Sarvam models would stall every reply; cool the key
+    // and fall through to Meta/Cerebras/free providers immediately.
+    const sarvamQuotaDead = providerName === "sarvam" && (
+      res.status === 402
+      || /insufficient[_ ]?(quota|credits?)|quota[_ ]exceeded|credits? exhausted|no credits?/i.test(detail)
+    );
     // A busy specialist model: try the next model in its chain on the same key
     // before leaving the provider — quotas are per-model on Groq/Gemini, so a
     // 429/402 on one model often still answers on the next. A rejected key
     // (401/403) fails every model, and a 5xx is provider-wide: both rotate
     // straight to the next provider instead of burning another attempt here.
     const advanceModel = coarena && modelCursor + 1 < models.length
+      && !sarvamQuotaDead
       && ((failure !== "invalid_key" && failure !== "temporary"
         && (failure !== "request_error" || res.status === 404 || modelError))
         // A model-shaped 403/5xx (e.g. Ember-only outage) still tries
@@ -686,9 +694,12 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
     // try the other Cerebras model on this key before abandoning it.
     const advanceCerebrasModel = !coarena && cerebrasModelCursor + 1 < cerebrasChain.length
       && (res.status === 404 || res.status === 402 || modelError);
-    if (typeof key !== "string" && failure !== "request_error" && (!advanceModel || failure === "exhausted")) void markCerebrasFailure(key, res.status, failure, after).catch(() => {});
+    const failStatus = sarvamQuotaDead ? 402 : res.status;
+    const failKind = sarvamQuotaDead ? "exhausted" : failure;
+    if (typeof key !== "string" && failKind !== "request_error" && (!advanceModel || failKind === "exhausted")) void markCerebrasFailure(key, failStatus, failKind, after).catch(() => {});
     // CoArena is a separate primary provider: on any non-request failure fall through to the next key (Cerebras) instead of waiting.
-    if (coarena) console.warn(`[${compat ? (key as CerebrasKey).name : "coarena"}] ${models[modelCursor]} ${res.status}, falling back: ${detail.slice(0, 200)}`);
+    const safeDetail = (typeof key !== "string" && key.api_key ? detail.split(key.api_key).join("[redacted]") : detail).slice(0, 200);
+    if (coarena) console.warn(`[${compat ? (key as CerebrasKey).name : "coarena"}] ${models[modelCursor]} ${res.status}, falling back: ${safeDetail}`);
     if (advanceModel) {
       await res.body?.cancel().catch(() => {});
       modelCursor++;
@@ -1817,7 +1828,11 @@ async function runLoopCore(
         ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback, cardToolChoice, noteProvider, excludedProviders, degradedDownRetry ? 2048 : undefined)
         : await cerebrasRequest(usableKeys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), ...(cardToolChoice ? { tool_choice: cardToolChoice } : {}), stream: true, max_tokens: degradedDownRetry ? 2048 : 8192, reasoning_effort: "medium" }), signal, undefined, undefined, chain, noteProvider);
       if (!res.ok || !res.body) {
-        const detail = (await readProviderErrorBody(res)).slice(0, 300);
+        let detail = (await readProviderErrorBody(res)).slice(0, 300);
+        for (const poolKey of usableKeys) {
+          const secret = typeof poolKey === "string" ? poolKey : poolKey.api_key;
+          if (secret) detail = detail.split(secret).join("[redacted]");
+        }
         console.error(`[agentLoop] provider ${res.status} step ${step} toolsUsed ${toolsUsed}: ${detail}`);
         if (thisStepVerifies && verifyDraft && !signal.aborted) return verifyDraftFallback();
         // A rejected request mid-task (context too large after browser DOM
