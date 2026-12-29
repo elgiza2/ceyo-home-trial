@@ -21,9 +21,8 @@ import { subscribeAuthEvents } from "@/lib/authStore";
 import { clearAllSnapshots } from "@/lib/pageSnapshot";
 import { clearPageStates } from "@/lib/pageStateCache";
 
-import { SettingsShell } from "@/routes-app/lazyPages";
+import { SettingsShell } from "@/components/settings/SettingsShell";
 import {
-  LazyFallback,
   DeferredRoutes,
   ScrollToTop,
   InternalLinkInterceptor,
@@ -334,7 +333,7 @@ const App = () => {
                       {(currentUserId || (typeof window !== "undefined" && (window.CeyoVoiceBridge || /[?&](voice|prewarm)=1/.test(window.location.search)))) && <CallHostBoundary />}
                     </Suspense>
 
-                    <Suspense fallback={<LazyFallback />}>
+                    <Suspense fallback={null}>
                       <DesktopAppShell signedIn={Boolean(currentUserId)}>
                       <SettingsShell>
                         {/* Per-screen boundary: one page crashing must not

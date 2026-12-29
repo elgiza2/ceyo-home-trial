@@ -8,24 +8,9 @@ import { prefetchNextHop } from "@/lib/nextHop";
 import { prefetchRoute } from "@/lib/routePrefetch";
 import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore";
 
-/**
- * B5: a branded skeleton for cold loads. In-app navigation keeps the previous
- * page painted via `DeferredRoutes`, so this only ever shows when there is
- * nothing else on screen (reload / first open) — previously a black screen
- * for up to 30s while a route chunk loaded.
- */
-export const LazyFallback = () => (
-  <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background px-6" role="status" aria-label="Loading">
-    <div className="text-2xl font-bold tracking-wide">Ceyo</div>
-    <div className="w-full max-w-sm space-y-3">
-      <div className="ng-shimmer h-5 w-32 rounded bg-muted" />
-      <div className="ng-shimmer h-3 w-full rounded bg-muted/70" />
-      <div className="ng-shimmer h-3 w-4/5 rounded bg-muted/70" />
-      <div className="ng-shimmer h-3 w-3/5 rounded bg-muted/70" />
-    </div>
-    <div className="text-sm text-muted-foreground">One moment…</div>
-  </div>
-);
+/** No loading screens: while a cold chunk downloads the themed background
+ * stays painted and the previous page is kept by DeferredRoutes in-app. */
+export const LazyFallback = () => <div className="min-h-dvh bg-background" aria-hidden />;
 
 // Route rendering with a deferred location. While the next route's lazy chunk
 // (or data) is still loading, React keeps the PREVIOUS page painted instead of
@@ -225,10 +210,7 @@ export const ProtectedRoute = ({ children, guestEntry }: { children: React.React
   if (!state.resolved) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background px-6">
-        <div className="w-full max-w-sm space-y-3" aria-label="Loading your session" role="status">
-          <div className="ng-shimmer h-5 w-32 rounded bg-muted" />
-          <div className="ng-shimmer h-3 w-full rounded bg-muted/70" />
-          <div className="ng-shimmer h-3 w-4/5 rounded bg-muted/70" />
+        <div className="w-full max-w-sm space-y-3">
           {slowAuth && (
             <div className="space-y-3 pt-2 text-center">
               <p role="alert" className="text-sm text-muted-foreground">التحميل طول شوية. اتأكد من النت وجرّب تاني.</p>

@@ -18,7 +18,6 @@ import {
   MessageSquareDot,
   Pin,
   Trash2,
-  Loader2,
   Plus,
   Search,
   Monitor,
@@ -609,7 +608,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
         <div className="hub-section-label">Pinned</div>
-        {primary && matchesDrawer(primary.name, primary.description || "") ? renderBotRow(primary, false, true) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
+        {primary && matchesDrawer(primary.name, primary.description || "") ? renderBotRow(primary, false, true) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
         <div className="hub-section-label">All bots</div>
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
@@ -744,7 +743,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <CrystalSnow />
       {listContent}
       {drawerOpen && <button type="button" className="hub-drawer-scrim" aria-label="Close menu" aria-controls="hub-drawer" aria-expanded="true" onClick={() => snapDrawer(false)} {...drawerDragProps("scrim")} />}
-      <main className="hub-content" {...drawerDragProps("chat")}><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label="Loading"><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <div className="hub-primary-skeleton" role="status" aria-label="Opening your main bot"><Loader2 size={24} className="animate-spin" aria-hidden /></div>}</Suspense></main>
+      <main className="hub-content" {...drawerDragProps("chat")}><Suspense fallback={<div className="hub-primary-skeleton" aria-hidden />}>{content || <div className="hub-primary-skeleton" aria-hidden />}</Suspense></main>
       {(activeAgent || primary) && <aside className="ceyo-desktop-inspector" aria-label={ar ? "البوت والروتين" : "Bot and routines"}>
         <div className="ceyo-inspector-head"><BotAvatar agent={(activeAgent || primary)!} size={42} /><span><strong>{(activeGroup?.name || (activeAgent || primary)!.name)}</strong><small>{ar ? "كمبيوتر البوت والروتين" : "Bot computer and routines"}</small></span></div>
         <div className="ceyo-inspector-screen"><Monitor size={30} /><p>{ar ? "لما البوت يستخدم الكمبيوتر أو المتصفح، خطواته وشاشته بيظهروا في كروت جوه الشات — مش في اللوحة دي." : "When your bot uses its computer or browser, its steps and screen appear as cards inside the chat — not in this panel."}</p></div>

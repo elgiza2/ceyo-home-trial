@@ -48,9 +48,10 @@ describe("OnboardingGate — setup states", () => {
   const renderGate = () =>
     render(<MemoryRouter initialEntries={["/"]}><OnboardingGate><div>Workspace loaded</div></OnboardingGate></MemoryRouter>);
 
-  it("shows the preparing skeleton while checking", () => {
-    renderGate();
-    expect(screen.getByRole("status", { name: "Preparing workspace" })).toBeTruthy();
+  it("paints only the background while checking, no loading screen", () => {
+    const { container } = renderGate();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.textContent).toBe("");
   });
 
   it("renders the children when the profile is already completed", async () => {

@@ -23,11 +23,10 @@ import { LazyFallback, ProtectedRoute, ScrollToTop, InternalLinkInterceptor, Def
 
 describe("LazyFallback", () => {
   afterEach(cleanup);
-  it("shows the branded loading skeleton", () => {
-    render(<LazyFallback />);
-    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
-    expect(screen.getByText("Ceyo")).toBeTruthy();
-    expect(screen.getByText("One moment…")).toBeTruthy();
+  it("paints only the themed background, no loading screen", () => {
+    const { container } = render(<LazyFallback />);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.textContent).toBe("");
   });
 });
 
@@ -93,10 +92,10 @@ describe("ProtectedRoute", () => {
     expect(screen.getByText("Secret page")).toBeTruthy();
   });
 
-  it("shows the session skeleton when unresolved and nothing is cached", () => {
+  it("paints only the background when unresolved and nothing is cached", () => {
     mockAuth.getAuthState.mockReturnValue({ resolved: false, authenticated: false, userId: null });
     renderAt("/");
-    expect(screen.getByRole("status", { name: "Loading your session" })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText("Secret page")).toBeNull();
   });
 
