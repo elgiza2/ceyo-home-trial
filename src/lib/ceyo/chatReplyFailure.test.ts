@@ -36,7 +36,8 @@ describe("shouldAutoRetryChatReply", () => {
     expect(shouldAutoRetryChatReply("fetch failed", [], false)).toBe(true);
     expect(shouldAutoRetryChatReply("No answer was completed", [{ type: "agent.progress" }], false)).toBe(true);
     expect(shouldAutoRetryChatReply("fetch failed", [{ type: "agent.tool_use" }], false)).toBe(false);
-    expect(shouldAutoRetryChatReply("fetch failed", [{ type: "agent.message" }], false)).toBe(false);
+    expect(shouldAutoRetryChatReply("fetch failed", [{ type: "agent.message", parts: [{ type: "text", text: "hi" }] }], false)).toBe(false);
+    expect(shouldAutoRetryChatReply("No answer was completed", [{ type: "agent.message", parts: [{ type: "text", text: "" }] }], false)).toBe(true);
     expect(shouldAutoRetryChatReply("fetch failed", [], true)).toBe(false);
     expect(shouldAutoRetryChatReply(DAILY_LIMIT_MESSAGE, [], false)).toBe(false);
     expect(shouldAutoRetryChatReply("boom", [], false)).toBe(false);

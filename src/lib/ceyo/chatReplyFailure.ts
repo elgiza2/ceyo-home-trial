@@ -116,10 +116,11 @@ const AUTO_RETRY_KINDS = new Set<ChatReplyFailureKind>(["overloaded", "connectio
 
 export function shouldAutoRetryChatReply(
   detail: string,
-  events: readonly { type: string }[],
+  events: readonly { type: string; parts?: readonly { type?: string; text?: string }[] }[],
   aborted: boolean,
 ): boolean {
   if (aborted) return false;
   if (!AUTO_RETRY_KINDS.has(classifyChatReplyFailure(detail))) return false;
-  return !events.some((e) => e.type === "agent.tool_use" || e.type === "agent.tool_result" || e.type === "agent.message");
+  return !events.some((e) => e.type === "agent.tool_use" || e.type === "agent.tool_result"
+    || (e.type === "agent.message" && (e.parts ?? []).some((part) => part.type === "text" && !!part.text?.trim())));
 }

@@ -1386,7 +1386,7 @@ export function clampStatus(text: string): string {
 
 /** Status line under the avatar: follows what the bot is really doing, in the user's language. */
 function workingLabel(steps: { kind: string; label: string; status: string }[], state: string, tick: number, ar: boolean) {
-  const active = [...steps].reverse().find((st) => st.status === "active");
+  const active = [...steps].reverse().find((st) => st.status === "active" && st.kind !== "thought");
   if (active) {
     const exact = liveStepText(active.label, ar);
     if (exact) return exact;

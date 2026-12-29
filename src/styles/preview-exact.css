@@ -7,6 +7,7 @@
 
   /* ── Drawer beneath the chat ─────────────────────────────── */
   html:not(.light) .hub-home {
+    z-index: 0;
     background: #101012; color: #fff;
     width: 78%; max-width: 330px;
     transform: translate3d(calc((1 - var(--drawer-p, 0)) * -6%), 0, 0); will-change: transform, opacity; backface-visibility: hidden;
@@ -20,11 +21,12 @@
   }
   html:not(.light) .agent-hub.drawer-dragging .hub-content,
   html:not(.light) .agent-hub.drawer-anim .hub-content { box-shadow: none !important; }
-  html:not(.light) .hub-drawer-scrim { background: transparent; }
+  html:not(.light) .hub-drawer-scrim { background: transparent; z-index: 3; left: min(78vw, 330px); }
   html:not(.light) .hub-content {
+    position: relative; z-index: 2;
     background: #0a0a0b;
     transform: translate3d(calc(var(--drawer-p, 0) * 78%), 0, 0) scale(calc(1 - var(--drawer-p, 0) * .04));
-    border-radius: 28px; box-shadow: none;
+    border-radius: calc(var(--drawer-p, 0) * 28px); box-shadow: none;
     will-change: transform; backface-visibility: hidden;
     transition: transform .42s cubic-bezier(.22,1,.36,1);
     overflow: hidden;
@@ -150,7 +152,7 @@
   html:not(.light) .cx-author, html:not(.light) .cx-time { display: none; }
   /* v11: bot live icon only, under the reply */
   html:not(.light) .cx-row-agent { display: flex; flex-direction: column; align-items: flex-start; }
-  html:not(.light) .cx-row-agent .cx-avatar { order: 2; display: flex; margin: 1px 0 5px 3px; }
+  html:not(.light) .cx-row-agent .cx-avatar { display: none !important; }
   html:not(.light) .cx-row-agent .cx-avatar .hub-bot-avatar { width: 29px !important; height: 29px !important; border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,.6); animation: ceyo-bot-alive 2.4s ease-in-out infinite; transform-origin: 50% 85%; }
   @keyframes ceyo-bot-alive { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5px) scale(1.06); } }
   @media (prefers-reduced-motion: reduce) { html:not(.light) .cx-row-agent .cx-avatar .hub-bot-avatar { animation: none; } }
@@ -371,4 +373,85 @@
   html:not(.light) .cn-avatar { background: #0a84ff; color: #fff; }
   html:not(.light) .cn-disconnect-inline { color: #ff453a; background: transparent; border: 0; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
   html:not(.light) .cn-add { color: #0a84ff; }
+}
+
+@media (max-width: 860px) {
+  /* Hamza Dec 29: top header on every page — no background, no borders */
+  html:not(.light) .cx-head, html:not(.light) .cx-sub-head,
+  html:not(.light) .bp-head, html:not(.light) .bp-sub-head,
+  html:not(.light) .cn-head, html:not(.light) .hub-home-header,
+  html:not(.light) .pp-detail-head, html:not(.light) .pp-panel-head,
+  html:not(.light) .amber-settings header.sticky,
+  html:not(.light) [data-app-header], html:not(.light) .app-header {
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:not(.light) .bp-round, html:not(.light) .cn-round,
+  html:not(.light) .hub-home-header .hub-icon-button,
+  html:not(.light) .cx-head .cx-circle, html:not(.light) .cx-sub-head .cx-circle {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  /* Integrations exactly like preview v11 */
+  html:not(.light) .cn-search { height: 46px; padding: 0 15px; margin: 2px 0 12px; border-color: rgba(255,255,255,.06); }
+  html:not(.light) .cn-sect, html:not(.light) .cn-label { font-size: 13px; margin: 14px 4px 8px; }
+  html:not(.light) .cn-card { background: #171719; border-color: rgba(255,255,255,.06); }
+  html:not(.light) .cn-row { gap: 12px; padding: 11px 13px; }
+  html:not(.light) .cn-row + .cn-row { border-top: 1px solid rgba(255,255,255,.05); }
+  html:not(.light) .cn-logo > span { width: 42px !important; height: 42px !important; border-radius: 12px !important; background: #fff !important; }
+  html:not(.light) .cn-logo-lg > span { width: 76px !important; height: 76px !important; border-radius: 20px !important; }
+  html:not(.light) .cn-row-copy strong { font-size: 16px; }
+  html:not(.light) .cn-row-copy small { font-size: 13px; }
+  html:not(.light) .cn-row-state { font-size: 13.5px; font-weight: 650; color: #0a84ff; }
+  html:not(.light) .cn-row-state-on { color: #30d158; }
+  html:not(.light) .cn-link, html:not(.light) .cn-add, html:not(.light) .cn-note a { color: #0a84ff !important; }
+  html:not(.light) .cn-avatar { width: 38px; height: 38px; font-size: 15px; font-weight: 700; }
+  html:not(.light) .cn-perm-row { gap: 11px; padding: 12px 14px; }
+  html:not(.light) .cn-perm-row + .cn-perm-row { border-top: 1px solid rgba(255,255,255,.05); }
+  html:not(.light) .cn-disconnect { background: transparent; margin-top: 14px; }
+  html:not(.light) .cn-disconnect button {
+    width: 100%; height: 52px; border-radius: 16px; border: 0;
+    background: #3a1714; color: #ff453a; font-size: 16px; font-weight: 700;
+  }
+  html:not(.light) .cn-docs-btn { display: block; margin-top: 10px; color: #0a84ff; font-size: 14px; font-weight: 600; }
+}
+
+@media (max-width: 860px) {
+  /* AI message exactly like approved preview; no bot icon under replies */
+  html:not(.light) .cx-row-agent .cx-avatar { display: none !important; }
+  html:not(.light) .cx-bubble-agent {
+    max-width: 82%; padding: 10px 13px; border: 0;
+    border-radius: 20px; border-bottom-left-radius: 7px;
+    background: #1d1d20; color: #fff; font-size: 16px; line-height: 1.45;
+    box-shadow: none;
+  }
+  html:not(.light) .cx-bubble-agent > :first-child { margin-top: 0; }
+  html:not(.light) .cx-bubble-agent > :last-child { margin-bottom: 0; }
+}
+@media (max-width: 860px) {
+  html:not(.light) .cx-column { gap: 8px; }
+  html:not(.light) .cx-row-user { display: flex; justify-content: flex-end; }
+  html:not(.light) .cx-row-agent { display: flex; justify-content: flex-start; align-items: flex-start; }
+  html:not(.light) .cx-bubble-user {
+    max-width: 82%; padding: 10px 13px; border: 0;
+    border-radius: 20px; border-bottom-right-radius: 7px;
+    background: #db2777 !important; background-image: none !important;
+    color: #fff !important; font-size: 16px; line-height: 1.45; box-shadow: none;
+  }
+}
+
+@media (max-width: 860px) {
+  html:not(.light) .hub-plus-menu { min-width: 188px; padding: 5px; border-radius: 16px; }
+  html:not(.light) .hub-plus-menu button { padding: 9px 11px; font-size: 15px; }
+  html:not(.light) .cx-plus-pop { padding: 5px; border-radius: 16px; }
+  html:not(.light) .cx-pop-row { width: 188px; padding: 9px 11px; font-size: 15px; }
+}
+@media (max-width: 860px) {
+  html:not(.light) .cx-head .cx-title-pill {
+    background: rgba(28,28,30,.92) !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
 }

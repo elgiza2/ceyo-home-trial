@@ -551,7 +551,7 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
     cur.running = false;
     cur.stopped = cur.stopped || stopped;
     for (const s of cur.steps) if (s.status === "active") s.status = "done";
-    for (const s of cur.steps) if (s.kind === "thought") s.label = reasoningTitle(s.detail || "", lang, true);
+    for (const s of cur.steps) if (s.kind === "thought") s.label = L[lang].thought;
     cur = null;
   };
 
@@ -591,7 +591,7 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         textByStream.set(f.stream, (textByStream.get(f.stream) || "") + f.text);
         textDirty = true;
         // narration ends any open thought
-        for (const s of t.steps) if (s.kind === "thought" && s.status === "active") { s.status = "done"; s.label = reasoningTitle(s.detail || "", lang, true); }
+        for (const s of t.steps) if (s.kind === "thought" && s.status === "active") { s.status = "done"; s.label = L[lang].thought; }
         break;
       }
       case "reasoning": {
@@ -606,12 +606,12 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
           t.steps.push(s);
         }
         s.detail = (s.detail || "") + f.text;
-        s.label = reasoningTitle(s.detail, lang, false);
+        s.label = L[lang].thinking;
         break;
       }
       case "call": {
         const t = agent(undefined, f.id);
-        for (const s of t.steps) if (s.kind === "thought" && s.status === "active") { s.status = "done"; s.label = reasoningTitle(s.detail || "", lang, true); }
+        for (const s of t.steps) if (s.kind === "thought" && s.status === "active") { s.status = "done"; s.label = L[lang].thought; }
         const d = describeTool(f.name, f.args, lang);
         const s: Step = { id: f.id, kind: d.kind, label: d.label, status: "active" };
         callSteps.set(f.callId, s);

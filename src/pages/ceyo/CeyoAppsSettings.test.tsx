@@ -28,7 +28,6 @@ it("disconnects only the selected account and refreshes the remaining accounts",
   api.load.mockImplementation(async () => ({ connectedApps: { gmail: true }, accounts: [...accounts] }));
   api.disconnect.mockImplementation(async (_item: unknown, id: string) => { accounts = accounts.filter((account) => account.id !== id); });
   render(<MemoryRouter initialEntries={["/settings/apps/gmail"]}><CeyoAppsSettings /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole("button", { name: "Account options work@example.com" }));
   fireEvent.click(await screen.findByRole("button", { name: "Disconnect work@example.com" }));
   await waitFor(() => expect(api.disconnect).toHaveBeenCalledWith(expect.objectContaining({ app: "gmail" }), "work"));
   await waitFor(() => expect(screen.queryByText("work@example.com")).not.toBeInTheDocument());
