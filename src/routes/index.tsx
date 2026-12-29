@@ -21,43 +21,7 @@ function Home() {
   const landing = isLanding;
   if (isApi) return <Suspense fallback={<BootShell />}><DevelopersPage /></Suspense>;
   if (isStartups) return <Suspense fallback={<BootShell />}><StartupsPage /></Suspense>;
-  return <Suspense fallback={landing ? <StaticHomeSeo /> : <BootShell />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
-}
-
-/**
- * Landing-preview first paint only (?landing=1 on a preview host). The real
- * landing host gets full server HTML from hostRouting.server.ts and never
- * reaches this route; every app/review host must paint the chat BootShell
- * instead — painting this SEO copy there showed users a black text page
- * (owner screenshot, Dec 29) whenever the app chunk was slow to mount.
- */
-function StaticHomeSeo() {
-  return (
-    <main className="static-home" style={{ minHeight: "100dvh", width: "100%", boxSizing: "border-box", background: "#ffffff", color: "#171717", padding: "48px 24px", fontFamily: "'Readex Pro', Cairo, 'Noto Sans Arabic', system-ui, sans-serif" }}>
-     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
-      <h1 style={{ fontSize: "clamp(34px, 6vw, 64px)", lineHeight: 1.08, margin: "0 0 18px", fontWeight: 650, letterSpacing: "-.02em" }}>Fire your chatbot. Hire a crew.</h1>
-      <p style={{ fontSize: 18, lineHeight: 1.65, color: "#5f5f5f", maxWidth: 720 }}>
-        Ceyo gives you a team of personal AI bots working in a cloud workspace to research, code,
-        browse and finish whole projects, with app connections you approve and voice in the app.
-        Free to start, no card.
-      </p>
-      <p style={{ fontSize: 16, lineHeight: 1.65, color: "#5f5f5f", maxWidth: 720 }}>
-        Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for months one to three, then the
-        regular price from month four: Plus $20, Pro $60, Ultra $120 a month. In Egypt, plans
-        are EGP 350/1,050/2,100 a month for Plus/Pro/Ultra from month four, with the intro months charged at the EGP equivalent. Cancel anytime.
-      </p>
-      <nav aria-label="Ceyo" style={{ display: "flex", flexWrap: "wrap", gap: "10px 18px", marginTop: 28, fontSize: 15 }}>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="https://web.ceyo.si/welcome">Start with Ceyo</a>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="/pricing">Pricing</a>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="/docs">Docs</a>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="/en">English</a>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="/ar" lang="ar">العربية</a>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="/about">About</a>
-        <a style={{ color: "#171717", textDecoration: "underline", textUnderlineOffset: 3 }} href="/refund">Refund policy</a>
-      </nav>
-     </div>
-    </main>
-  );
+  return <Suspense fallback={<BootShell />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
 }
 
 function HomeRoute() {
