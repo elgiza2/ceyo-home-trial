@@ -1,3 +1,13 @@
+# Ceyo — Live bots in the app (29 Dec 2026)
+
+## Current work
+Owner approved preview v22 («ممتاز ضيفهم ف التطبيق بقا بالشكل ده») and approved continuing/publishing despite the project-code warning. The nine approved bots (Ceyo red, Anchor, Challenger, Quietflame, Stargazer, Storyweaver, Sunbeam, Wanderer, Wildcard) are now live in the app everywhere BotAvatar renders (list, chat, profile, create/edit picker, groups, calls): their own original eyes as a separate layer over their own body (public/brand/characters/live/*-body/eyes.webp, extracted from the approved preview — no redrawn/composite eyes, no icons on them, no yellow presence dot), face reactions (blink, working focus, curious wide+glow, thinking tilt, happy, surprise, sleep, look left/right), body modes cycling per bot with phase offsets, and the blue status badge riding the top-left of the head (dots stretch into Working/Done). Large avatars (>=54px) are interactive: tap = happy/Done then Working + neighbours look, double-tap = spin, drag = follows finger and springs back, long-press = sleep then surprise, hover = leans toward cursor. Real state wins over the cycle (tool/talking = working, thinking, done, sleeping, error). Aurora, Shodi and My friend/lavender removed from the roster; saved looks using them (and black Ceyo) map onto approved bots (black -> original red Ceyo). CSS-driven modes (one timer per avatar), reduced-motion respected.
+
+## Verification
+- Vitest botLooks + HubParts 9/9 pass. Pending: production build, merge, ceyo-review deploy + owner phone verdict.
+
+---
+
 # Ceyo — Autonomous Operations Ecosystem (29 Dec 2026)
 
 ## Current work

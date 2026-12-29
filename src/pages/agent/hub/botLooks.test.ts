@@ -8,7 +8,10 @@ describe("bot looks", () => {
     expect(new Set(BOT_SHAPES.map((s) => s.id)).size).toBe(BOT_SHAPES.length);
     const images = BOT_SHAPES.map((s) => s.image).filter(Boolean);
     expect(new Set(images).size).toBe(images.length);
-    expect(BOT_SHAPES.slice(0, 4).map((s) => s.id)).toEqual(["landing-lavender", "landing-ceyo", "landing-aurora", "landing-ceyo-black"]);
+    // Owner-approved nine live bots only (Dec 29, 2026): Aurora, Shodi and
+    // My friend/lavender removed; Ceyo is the original red.
+    expect(BOT_SHAPES.map((s) => s.id)).toEqual(["landing-ceyo", "shodi-anchor", "shodi-challenger", "shodi-quietflame", "shodi-stargazer", "shodi-storyweaver", "shodi-sunbeam", "shodi-wanderer", "shodi-wildcard"]);
+    expect(BOT_SHAPES.every((s) => s.live?.body && s.live?.eyes)).toBe(true);
   });
   it("saved server look wins and colour normalizes to palette", () => {
     expect(lookFor({ id: "x", name: "X", look: { shape: "heart", hex: "#00ff00" } })).toEqual({ shape: "landing-ceyo", hex: "#14c96b" });
@@ -16,10 +19,10 @@ describe("bot looks", () => {
   });
   it("defaults distribute distinct characters and palette colours", () => {
     const looks = Array.from({ length: 60 }, (_, i) => lookFor({ id: `bot-${i}`, name: `Bot ${i}` }));
-    expect(new Set(looks.map((l) => l.shape)).size).toBeGreaterThan(8);
+    expect(new Set(looks.map((l) => l.shape)).size).toBe(9);
     expect(new Set(looks.map((l) => l.hex)).size).toBe(6);
     expect(looks.every((l) => BOT_COLORS.some((c) => c.hex === l.hex))).toBe(true);
-    expect(BOT_SHAPES.length).toBeGreaterThan(8);
+    expect(BOT_SHAPES.length).toBe(9);
   });
 });
 

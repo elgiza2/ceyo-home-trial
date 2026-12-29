@@ -1,48 +1,53 @@
 /** Bot character looks: shape + solid colour, stored on this device per bot id. */
 import type { AgentColor } from "@/lib/agentsky/client";
 
-export type BotShape = { id: string; clip?: string; radius?: string; defaultHex: string; image?: string; /** Median body luminance of the image (measured Dec 23, 2026); anchors exact recoloring. */ lum?: number };
+export type BotShape = { id: string; clip?: string; radius?: string; defaultHex: string; image?: string; /** Median body luminance of the image (measured Dec 23, 2026); anchors exact recoloring. */ lum?: number; /** Live layers from the owner-approved preview v22 (Dec 29, 2026): the bot's own body with its own original eyes as a separate layer, so the face can blink/react without any redrawn or composite eyes. eyeY = eye centre height for blink/expression transforms. */ live?: { body: string; eyes: string; eyeY: string } };
 
-/** First four are the landing-page robots (owner order Dec 23, 2026:
- *  the old cloud/heart/ghost/bolt flat shapes were wrong — the landing
- *  crew takes their place: lavender, Ceyo red, aurora, Ceyo black). */
+/** The nine owner-approved live bots (Dec 29, 2026, preview v22: «ممتاز
+ *  ضيفهم ف التطبيق بقا بالشكل ده»). Aurora, Shodi and My friend/lavender
+ *  were removed by the owner; Ceyo is the original red with white eyes.
+ *  No other characters are offered. */
+const live = (slug: string, eyeY: string) => ({ body: `/brand/characters/live/${slug}-body.webp`, eyes: `/brand/characters/live/${slug}-eyes.webp`, eyeY });
 export const BOT_SHAPES: BotShape[] = [
-  { id: "landing-lavender", defaultHex: "#ffffff" },
-  { id: "landing-ceyo", defaultHex: "#ffffff", image: "/brand/ceyo-char-red.webp", lum: 0.116 },
-  { id: "landing-aurora", defaultHex: "#ffffff" },
-  { id: "landing-ceyo-black", defaultHex: "#ffffff", image: "/brand/ceyo-char.webp", lum: 0.057 },
-  // Shodi HQ characters, alongside the original four (owner order Dec 17).
-  { id: "shodi-shodi", defaultHex: "#ffffff", image: "/brand/characters/shodi-shodi.webp", lum: 0.699 },
-  { id: "shodi-anchor", defaultHex: "#ffffff", image: "/brand/characters/shodi-anchor.webp", lum: 0.635 },
-  { id: "shodi-challenger", defaultHex: "#ffffff", image: "/brand/characters/shodi-challenger.webp", lum: 0.574 },
-  { id: "shodi-quietflame", defaultHex: "#ffffff", image: "/brand/characters/shodi-quietflame.webp", lum: 0.292 },
-  { id: "shodi-stargazer", defaultHex: "#ffffff", image: "/brand/characters/shodi-stargazer.webp", lum: 0.513 },
-  { id: "shodi-storyweaver", defaultHex: "#ffffff", image: "/brand/characters/shodi-storyweaver.webp", lum: 0.459 },
-  { id: "shodi-sunbeam", defaultHex: "#ffffff", image: "/brand/characters/shodi-sunbeam.webp", lum: 0.702 },
-  { id: "shodi-wanderer", defaultHex: "#ffffff", image: "/brand/characters/shodi-wanderer.webp", lum: 0.387 },
-  { id: "shodi-wildcard", defaultHex: "#ffffff", image: "/brand/characters/shodi-wildcard.webp", lum: 0.479 },
+  { id: "landing-ceyo", defaultHex: "#ffffff", image: "/brand/ceyo-char-red.webp", lum: 0.116, live: live("ceyo", "57.4%") },
+  { id: "shodi-anchor", defaultHex: "#ffffff", image: "/brand/characters/shodi-anchor.webp", lum: 0.635, live: live("anchor", "56.2%") },
+  { id: "shodi-challenger", defaultHex: "#ffffff", image: "/brand/characters/shodi-challenger.webp", lum: 0.574, live: live("challenger", "58.1%") },
+  { id: "shodi-quietflame", defaultHex: "#ffffff", image: "/brand/characters/shodi-quietflame.webp", lum: 0.292, live: live("quietflame", "64.6%") },
+  { id: "shodi-stargazer", defaultHex: "#ffffff", image: "/brand/characters/shodi-stargazer.webp", lum: 0.513, live: live("stargazer", "50.2%") },
+  { id: "shodi-storyweaver", defaultHex: "#ffffff", image: "/brand/characters/shodi-storyweaver.webp", lum: 0.459, live: live("storyweaver", "44.7%") },
+  { id: "shodi-sunbeam", defaultHex: "#ffffff", image: "/brand/characters/shodi-sunbeam.webp", lum: 0.702, live: live("sunbeam", "50.2%") },
+  { id: "shodi-wanderer", defaultHex: "#ffffff", image: "/brand/characters/shodi-wanderer.webp", lum: 0.387, live: live("wanderer", "34.7%") },
+  { id: "shodi-wildcard", defaultHex: "#ffffff", image: "/brand/characters/shodi-wildcard.webp", lum: 0.479, live: live("wildcard", "51.3%") },
 ];
 
-/** Removed shapes (incl. the rejected Dec 12 characters) map onto the
- *  original four, so saved bots keep a stable look and never break. */
+/** Removed shapes map onto the approved nine, so saved bots keep a stable
+ *  look and never break: black Ceyo becomes the original red Ceyo,
+ *  Aurora/lavender/Shodi (removed Dec 29, 2026) land on the nearest
+ *  approved character. */
 const LEGACY_SHAPES: Record<string, string> = {
-  // Removed flat shapes (incl. cloud/heart/ghost/bolt, Dec 23) upgrade
-  // onto the landing robots so saved bots keep a stable look.
-  cloud: "landing-lavender", heart: "landing-ceyo", ghost: "landing-aurora", bolt: "landing-ceyo-black",
-  circle: "landing-lavender", square: "landing-lavender", puff: "landing-lavender", drop: "landing-lavender", pill: "landing-lavender",
-  pebble: "landing-lavender", blob: "landing-lavender", arch: "landing-lavender", hexagon: "landing-lavender", egg: "landing-lavender",
-  leaf: "landing-lavender", ticket: "landing-lavender",
+  "landing-ceyo-black": "landing-ceyo",
+  "landing-aurora": "shodi-stargazer",
+  "landing-lavender": "shodi-sunbeam",
+  "shodi-shodi": "shodi-anchor",
+  cloud: "shodi-sunbeam", heart: "landing-ceyo", ghost: "shodi-stargazer", bolt: "landing-ceyo",
+  circle: "shodi-sunbeam", square: "shodi-sunbeam", puff: "shodi-sunbeam", drop: "shodi-sunbeam", pill: "shodi-sunbeam",
+  pebble: "shodi-sunbeam", blob: "shodi-sunbeam", arch: "shodi-sunbeam", hexagon: "shodi-sunbeam", egg: "shodi-sunbeam",
+  leaf: "shodi-sunbeam", ticket: "shodi-sunbeam",
   heart2: "landing-ceyo", flower: "landing-ceyo",
-  moon: "landing-aurora", shield: "landing-aurora",
-  diamond: "landing-ceyo-black", triangle: "landing-ceyo-black", hex: "landing-ceyo-black", octagon: "landing-ceyo-black", cross: "landing-ceyo-black",
-  cat: "landing-lavender", robot: "landing-lavender", sprite: "landing-lavender",
-  owl: "landing-lavender", panda: "landing-lavender", astro: "landing-lavender",
-  nova: "landing-lavender", boba: "landing-lavender", sprout: "landing-lavender",
+  moon: "shodi-stargazer", shield: "shodi-stargazer",
+  diamond: "landing-ceyo", triangle: "landing-ceyo", hex: "landing-ceyo", octagon: "landing-ceyo", cross: "landing-ceyo",
+  cat: "shodi-sunbeam", robot: "shodi-sunbeam", sprite: "shodi-sunbeam",
+  owl: "shodi-sunbeam", panda: "shodi-sunbeam", astro: "shodi-sunbeam",
+  nova: "shodi-sunbeam", boba: "shodi-sunbeam", sprout: "shodi-sunbeam",
 };
 
 export function normalizeBotShape(id: string): string {
   if (BOT_SHAPES.some((shape) => shape.id === id)) return id;
-  return LEGACY_SHAPES[id] || "landing-lavender";
+  return LEGACY_SHAPES[id] || "shodi-sunbeam";
+}
+
+export function shapeLive(id: string): BotShape["live"] {
+  return BOT_SHAPES.find((s) => s.id === normalizeBotShape(id))?.live;
 }
 
 export const BOT_COLORS: { hex: string; agent: AgentColor }[] = [
