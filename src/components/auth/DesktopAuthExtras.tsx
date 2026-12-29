@@ -25,6 +25,7 @@ interface Props {
   isSubmitting: boolean;
   countdown: number;
   onResendOtp: () => void;
+  onVerifyOtp?: () => void;
   onSubmitSetPassword: () => void;
   onSubmitResetPassword: () => void;
   onSubmitForgotPassword: () => void;
@@ -70,7 +71,7 @@ export default function DesktopAuthExtras(p: Props) {
       </header>
 
       <section className="dauth-card">
-        <form className="dauth-form" onSubmit={(e) => { e.preventDefault(); if (!isOtp) submit(); }}>
+        <form className="dauth-form" onSubmit={(e) => { e.preventDefault(); if (isOtp) p.onVerifyOtp?.(); else submit(); }}>
           <span className="dauth-form-logo"><BrandLogo alt="" className="dauth-logo-img" /></span>
           <h1 className="dauth-title">{m.title}</h1>
           <p className="dauth-subtitle">{m.sub(p.email)}</p>
@@ -139,6 +140,12 @@ export default function DesktopAuthExtras(p: Props) {
           {!isOtp && (
             <button type="submit" className="dauth-login" disabled={p.isSubmitting || !ready} aria-busy={p.isSubmitting || undefined}>
               {p.isSubmitting ? authT("checking") : m.cta}
+            </button>
+          )}
+
+          {isOtp && p.otpValues.join("").length >= 6 && (
+            <button type="submit" className="dauth-login" disabled={p.isSubmitting} aria-busy={p.isSubmitting || undefined}>
+              {p.isSubmitting ? authT("verifying") : m.cta}
             </button>
           )}
 

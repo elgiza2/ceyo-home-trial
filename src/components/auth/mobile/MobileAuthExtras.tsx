@@ -20,6 +20,7 @@ interface Props {
   isSubmitting: boolean;
   countdown: number;
   onResendOtp: () => void;
+  onVerifyOtp?: () => void;
   onSubmitSetPassword: () => void;
   region?: "arab" | "global";
   setRegion?: (r: "arab" | "global") => void;
@@ -67,7 +68,7 @@ export default function MobileAuthExtras(p: Props) {
         <p>{m.sub(p.email)}</p>
         {p.error && <p role="alert" aria-live="assertive" className="ceyo-auth-error">{p.error}</p>}
 
-        <form onSubmit={(e) => { e.preventDefault(); if (!isOtp) submit(); }} className="ceyo-auth-form">
+        <form onSubmit={(e) => { e.preventDefault(); if (isOtp) p.onVerifyOtp?.(); else submit(); }} className="ceyo-auth-form">
           {isOtp && (
             <div className="ceyo-otp" role="group" aria-label={authT("verifyEmailTitle")}>
               {p.otpValues.map((v, i) => (
@@ -116,6 +117,12 @@ export default function MobileAuthExtras(p: Props) {
 
           {!isOtp && (
             <button type="submit" className="ceyo-auth-cta" disabled={p.isSubmitting || !ready} aria-busy={p.isSubmitting || undefined}>
+              {p.isSubmitting ? <span className="ceyo-auth-spin" /> : m.cta}
+            </button>
+          )}
+
+          {isOtp && p.otpValues.join("").length >= 6 && (
+            <button type="submit" className="ceyo-auth-cta" disabled={p.isSubmitting} aria-busy={p.isSubmitting || undefined}>
               {p.isSubmitting ? <span className="ceyo-auth-spin" /> : m.cta}
             </button>
           )}

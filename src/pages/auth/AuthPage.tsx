@@ -762,6 +762,7 @@ const AuthPage = () => {
         return;
       }
       if (error) throw error;
+      try { localStorage.setItem("ceyo_pending_signup", JSON.stringify({ email: normalizedEmail, at: Date.now() })); } catch { /* private mode */ }
       if (!data.session) {
         // No session from signUp means email confirmation is required (the
         // confirmation mail was just sent) — except the anti-enumeration
@@ -1101,6 +1102,7 @@ const AuthPage = () => {
           isSubmitting={isSubmitting}
           countdown={countdown}
           onResendOtp={handleResendOtp}
+          onVerifyOtp={() => { const code = otpValues.join(""); if (code.length >= 6) handleVerifyOTP(code); }}
           onSubmitSetPassword={() => handleCreateAccount()}
           onSubmitResetPassword={handleResetPassword}
           onSubmitForgotPassword={handleForgotPassword}

@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, MoreHorizontal, Search, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
@@ -22,8 +22,8 @@ const Logo = memo(function Logo({ item, size, large, priority }: { item: Integra
 
 /** Memoised row: defined outside the page so rows (and their logos) do not
  *  remount on every render/keystroke. */
-const ConnectorRow = memo(function ConnectorRow({ item, connected, onOpen }: {
-  item: Integration; connected?: boolean; featured?: boolean; onOpen: (app: string) => void;
+const ConnectorRow = memo(function ConnectorRow({ item, connected, accountCount = 0, onOpen }: {
+  item: Integration; connected?: boolean; featured?: boolean; accountCount?: number; onOpen: (app: string) => void;
 }) {
   return (
     <button type="button" className="cn-row"
@@ -33,7 +33,7 @@ const ConnectorRow = memo(function ConnectorRow({ item, connected, onOpen }: {
       <span className="cn-row-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
       {item.available === false
         ? <span className="cn-row-state">Unavailable</span>
-        : <span className={connected ? "cn-row-state cn-row-state-on" : "cn-row-state"}>{connected ? "Connected" : "Connect"}</span>}
+        : <span className={connected ? "cn-row-state cn-row-state-on" : "cn-row-state"}>{connected ? (accountCount > 1 ? `${accountCount} accounts` : "Connected") : "Connect"}</span>}
       <ChevronRight size={16} className="cn-row-chevron" aria-hidden="true" />
     </button>
   );
@@ -200,6 +200,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   // raw accounts showed 7/10 while the tab was empty (INITIATED/EXPIRED
   // leftovers and non-catalogue apps are not connected apps).
   const connectedAppsList = catalog.filter((item) => isConnected(item));
+  const accountCountFor = (item: Integration) => accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length;
 
   const head = (title: string, back: () => void) => (
     <div className="cn-head">
@@ -272,9 +273,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
                 <span className="cn-avatar" aria-hidden="true">{accountLabel(account).trim()[0]?.toUpperCase() || "?"}</span>
                 <div className="cn-perm-copy"><strong dir="auto">{accountLabel(account)}</strong>
                   <small>Connected</small></div>
-                {menuFor === account.id
-                  ? <button type="button" className="cn-disconnect-inline" aria-label={`Disconnect ${accountLabel(account)}`} disabled={!!busy} onClick={() => disconnect(detail, account)}><X size={16} />Disconnect</button>
-                  : <button type="button" className="cn-dots" aria-label={`Account options ${accountLabel(account)}`} aria-haspopup="menu" onClick={() => setMenuFor(account.id)}><MoreHorizontal size={20} /></button>}
+                <button type="button" className="cn-disconnect-inline" aria-label={`Disconnect ${accountLabel(account)}`} disabled={!!busy} onClick={() => disconnect(detail, account)}><X size={16} />Disconnect</button>
               </div>
             ))}
             {detail.available !== false && (
@@ -332,7 +331,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const listWithMore = (items: Integration[], emptyText: string) => <>
     {items.length
       ? <section className="cn-card">{items.slice(0, visibleCount).map((item) => (
-          <ConnectorRow key={item.id} item={item} connected={isConnected(item)} onOpen={openApp} />
+          <ConnectorRow key={item.id} item={item} connected={isConnected(item)} accountCount={accountCountFor(item)} onOpen={openApp} />
         ))}</section>
       : <p className="cn-empty">{emptyText}</p>}
     {visibleCount < items.length && <div ref={moreRef} style={{ textAlign: "center", padding: 16 }}>
@@ -362,7 +361,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       {connectedPool.length > 0 && <>
         <p className="cn-sect">Connected</p>
         <section className="cn-card">{connectedPool.map((item) => (
-          <ConnectorRow key={item.id} item={item} connected onOpen={openApp} />
+          <ConnectorRow key={item.id} item={item} connected accountCount={accountCountFor(item)} onOpen={openApp} />
         ))}</section>
       </>}
       <p className="cn-sect">Available</p>

@@ -1049,7 +1049,7 @@ export function HubChat({
                     {b.delivery === "sending" && <p className="cx-sending" role="status">{ar ? "بيتبعت" : "Sending"}</p>}
                   </>) : !b.text && !(b.lastPart && b.turn.cards?.length) ? null : (
                     <div className="cx-row cx-row-agent" {...swipeReply(b.text)}>
-                      <div className="cx-avatar">{showAvatar ? <BotAvatar agent={b.speaker || agent} size={22} state="idle" /> : null}</div>
+                      <div className="cx-avatar">{showAvatar ? <BotAvatar agent={b.speaker || agent} size={29} state="idle" /> : null}</div>
                       {interrupted ? (
                         <div className="cx-interrupted" role="status">
                           <span>{ar ? "الرد اتقطع." : "The reply was interrupted."}</span>

@@ -81,15 +81,26 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const checkoutEventId = useRef(`checkout-${tier}-${interval}-${gift ? "gift" : "sub"}-${Math.random().toString(36).slice(2, 10)}`);
   useEffect(() => {
     if (checkoutTracked.current) return;
-    checkoutTracked.current = "1";
-    track(OBS_EVENTS.checkoutStarted, { tier, interval, gift });
-    if (!androidBilling) {
-      trackMetaEvent("InitiateCheckout", { eventId: checkoutEventId.current, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
-      trackTikTokFunnelEvent("InitiateCheckout", { eventId: checkoutEventId.current, contentId: `${tier}-${interval}`, contentName: `Ceyo ${name}`, value: quote?.amount, currency: quote?.currency });
-    }
-    // quote is read for value only; firing waits for the sheet, not the quote.
+    // Wait for the server quote so InitiateCheckout carries the real
+    // value/currency (it previously fired on mount with quote=null and
+    // the once-guard blocked the corrected event). Fall back to the
+    // catalogue price after 3s if the quote never arrives.
+    const fire = () => {
+      if (checkoutTracked.current) return;
+      checkoutTracked.current = "1";
+      const value = quote?.amount ?? (region === "EG" ? egyptFixed : usd);
+      const currency = quote?.currency ?? (region === "EG" ? "EGP" : "USD");
+      track(OBS_EVENTS.checkoutStarted, { tier, interval, gift, amount: value, currency });
+      if (!androidBilling) {
+        trackMetaEvent("InitiateCheckout", { eventId: checkoutEventId.current, value, currency, contentName: `Ceyo ${name}` });
+        trackTikTokFunnelEvent("InitiateCheckout", { eventId: checkoutEventId.current, contentId: `${tier}-${interval}`, contentName: `Ceyo ${name}`, value, currency });
+      }
+    };
+    if (quote) { fire(); return; }
+    const t = setTimeout(fire, 3000);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tier, interval, gift]);
+  }, [tier, interval, gift, quote]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;

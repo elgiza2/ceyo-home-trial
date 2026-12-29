@@ -16,7 +16,6 @@ import {
   Folder,
   MessageSquareDot,
   Pin,
-  Star,
   Trash2,
   Loader2,
   Plus,
@@ -66,6 +65,7 @@ const BotProfilePage = lazyWithRetry(() => loadBotProfile().then((m) => ({ defau
 const preloadCreate = () => { void loadPanels().catch(() => {}); void loadPeople().catch(() => {}); };
 import { EMPTY_PROFILE_DATA } from "./hub/botProfileData";
 import { BotAvatar, GroupRowAvatar, HubIconButton, type HubLang } from "./hub/HubParts";
+import { CrystalSnow } from "./hub/CrystalSnow";
 import {
   EMPTY_HUB_LOCAL,
   itemKey,
@@ -86,13 +86,6 @@ const DEMO_AGENTS: AgentInfo[] = [
 const DEMO_GROUP: AgentGroup = { id: "demo-group", name: "Trading Lead", coordinatorId: "demo-lead", memberIds: ["demo-main", "demo-analyst", "demo-helper"], category: "Trading", createdAt: "" };
 /** Integrations capsule (menu v5): real brand glyphs bundled via
  *  react-icons (Simple Icons), each in its brand color — no CDN fetch. */
-const SNOW_FLAKES = Array.from({ length: 26 }, (_, i) => ({
-  left: `${(i * 37 + 11) % 100}%`,
-  size: 2 + (i % 3),
-  opacity: 0.25 + (i % 4) * 0.12,
-  duration: `${9 + (i % 7)}s`,
-  delay: `${-(i * 1.7) % 12}s`,
-}));
 
 const DRAWER_INTEGRATIONS = [
   { label: "Notion", Icon: SiNotion, color: "#000000" },
@@ -152,7 +145,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false); // Dec28: back opens side menu, no homepage
   const [drawerQuery, setDrawerQuery] = useState("");
-  const [searchExpanded, setSearchExpanded] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const drawerAnimTimer = useRef<number | null>(null);
@@ -182,7 +174,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     root?.classList.add("drawer-anim");
     root?.classList.toggle("drawer-closing", !open);
     if (open) setDrawerOpen(true);
-    else { setSearchExpanded(false); setDrawerQuery(""); }
+    else { setDrawerQuery(""); }
     // Next frame so the transition starts from the finger position.
     requestAnimationFrame(() => setDrawerPNow(open ? 1 : 0));
     if (drawerAnimTimer.current) window.clearTimeout(drawerAnimTimer.current);
@@ -605,13 +597,12 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label="Bots and groups" aria-hidden={!drawerOpen} {...drawerDragProps("drawer")}>
       <header className="hub-home-header">
         <h2 className="hub-drawer-title">Bots</h2>
-        <HubIconButton className="hub-drawer-search-btn" label="Search bots" active={searchExpanded} onClick={() => { const next = !searchExpanded; setSearchExpanded(next); if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60); else setDrawerQuery(""); }}><Search size={19} /></HubIconButton>
         <div className="hub-plus-wrap" ref={plusRef}>
           <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={20} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>New Group</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>New Message</button></div>}
         </div>
       </header>
-      {searchExpanded && (
+      {(
         <div className="hub-drawer-searchbox">
           <Search size={18} aria-hidden />
           <input ref={searchInputRef} value={drawerQuery} onChange={(e) => setDrawerQuery(e.target.value)} placeholder="Search bots" aria-label="Search bots" autoComplete="off" />
@@ -681,7 +672,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
             <span className="hub-drawer-user-avatar">{myProfile?.avatarUrl ? <img src={myProfile.avatarUrl} alt="" /> : <span>{(myProfile?.displayName?.[0] || "A").toUpperCase()}</span>}</span>
             <strong>{(myProfile?.displayName || "").trim().split(/\s+/)[0] || "Account"}</strong>
           </button>
-          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><Star size={25} fill="currentColor" aria-hidden /></button>
+          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ceyoGoldStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset=".55" stopColor="#ffb340" /><stop offset="1" stopColor="#ff8a00" /></linearGradient></defs><path d="M12 2.2l2.95 6.35 6.95.72-5.18 4.72 1.45 6.85L12 17.35l-6.17 3.49 1.45-6.85L2.1 9.27l6.95-.72z" fill="url(#ceyoGoldStar)" stroke="#ffd166" strokeWidth="1.1" strokeLinejoin="round" /></svg></button>
         </div>
       </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
@@ -758,7 +749,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       onClickCapture={(e) => { if (suppressClickRef.current) { suppressClickRef.current = false; e.preventDefault(); e.stopPropagation(); } }}
     >
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
-      <div className="ceyo-snow" aria-hidden="true">{SNOW_FLAKES.map((f, i) => <span key={i} style={{ left: f.left, width: f.size, height: f.size, opacity: f.opacity, animationDuration: f.duration, animationDelay: f.delay }} />)}</div>
+      <CrystalSnow />
       {listContent}
       {drawerOpen && <button type="button" className="hub-drawer-scrim" aria-label="Close menu" aria-controls="hub-drawer" aria-expanded="true" onClick={() => snapDrawer(false)} {...drawerDragProps("scrim")} />}
       <main className="hub-content" {...drawerDragProps("chat")}><Suspense fallback={<div className="hub-primary-skeleton" role="status" aria-label="Loading"><Loader2 size={24} className="animate-spin" aria-hidden /></div>}>{content || <div className="hub-primary-skeleton" role="status" aria-label="Opening your main bot"><Loader2 size={24} className="animate-spin" aria-hidden /></div>}</Suspense></main>
