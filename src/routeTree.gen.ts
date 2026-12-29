@@ -33,6 +33,7 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as FreeAiAgentRouteImport } from './routes/free-ai-agent'
 import { Route as LinkRouteImport } from './routes/link'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as PerformanceGuardianRouteImport } from './routes/performance-guardian'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
@@ -70,6 +71,7 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMorningRecordAudioRouteImport } from './routes/api/morning-record-audio'
 import { Route as ApiParseDocumentRouteImport } from './routes/api/parse-document'
 import { Route as ApiPeopleBotRouteImport } from './routes/api/people-bot'
+import { Route as ApiPerfGuardianRouteImport } from './routes/api/perf-guardian'
 import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
@@ -143,6 +145,7 @@ import { Route as ApiPublicFxRouteImport } from './routes/api/public/fx'
 import { Route as ApiPublicGeoRouteImport } from './routes/api/public/geo'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicKashierWebhookRouteImport } from './routes/api/public/kashier-webhook'
+import { Route as ApiPublicPerfGuardianRouteImport } from './routes/api/public/perf-guardian'
 import { Route as ApiPublicRefVisitRouteImport } from './routes/api/public/ref-visit'
 import { Route as ApiPublicRemindersTickRouteImport } from './routes/api/public/reminders-tick'
 import { Route as ApiPublicTelegramKeysRouteImport } from './routes/api/public/telegram-keys'
@@ -292,6 +295,11 @@ const LinkRoute = LinkRouteImport.update({
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerformanceGuardianRoute = PerformanceGuardianRouteImport.update({
+  id: '/performance-guardian',
+  path: '/performance-guardian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -477,6 +485,11 @@ const ApiParseDocumentRoute = ApiParseDocumentRouteImport.update({
 const ApiPeopleBotRoute = ApiPeopleBotRouteImport.update({
   id: '/api/people-bot',
   path: '/api/people-bot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPerfGuardianRoute = ApiPerfGuardianRouteImport.update({
+  id: '/api/perf-guardian',
+  path: '/api/perf-guardian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPhoneRoute = ApiPhoneRouteImport.update({
@@ -846,6 +859,11 @@ const ApiPublicKashierWebhookRoute = ApiPublicKashierWebhookRouteImport.update({
   path: '/api/public/kashier-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPerfGuardianRoute = ApiPublicPerfGuardianRouteImport.update({
+  id: '/api/public/perf-guardian',
+  path: '/api/public/perf-guardian',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRefVisitRoute = ApiPublicRefVisitRouteImport.update({
   id: '/api/public/ref-visit',
   path: '/api/public/ref-visit',
@@ -1020,6 +1038,7 @@ export interface FileRoutesByFullPath {
   '/free-ai-agent': typeof FreeAiAgentRoute
   '/link': typeof LinkRoute
   '/news': typeof NewsRoute
+  '/performance-guardian': typeof PerformanceGuardianRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
@@ -1057,6 +1076,7 @@ export interface FileRoutesByFullPath {
   '/api/morning-record-audio': typeof ApiMorningRecordAudioRoute
   '/api/parse-document': typeof ApiParseDocumentRoute
   '/api/people-bot': typeof ApiPeopleBotRoute
+  '/api/perf-guardian': typeof ApiPerfGuardianRoute
   '/api/phone': typeof ApiPhoneRoute
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
@@ -1130,6 +1150,7 @@ export interface FileRoutesByFullPath {
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/kashier-webhook': typeof ApiPublicKashierWebhookRoute
+  '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
@@ -1183,6 +1204,7 @@ export interface FileRoutesByTo {
   '/free-ai-agent': typeof FreeAiAgentRoute
   '/link': typeof LinkRoute
   '/news': typeof NewsRoute
+  '/performance-guardian': typeof PerformanceGuardianRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
@@ -1220,6 +1242,7 @@ export interface FileRoutesByTo {
   '/api/morning-record-audio': typeof ApiMorningRecordAudioRoute
   '/api/parse-document': typeof ApiParseDocumentRoute
   '/api/people-bot': typeof ApiPeopleBotRoute
+  '/api/perf-guardian': typeof ApiPerfGuardianRoute
   '/api/phone': typeof ApiPhoneRoute
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
@@ -1293,6 +1316,7 @@ export interface FileRoutesByTo {
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/kashier-webhook': typeof ApiPublicKashierWebhookRoute
+  '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
@@ -1347,6 +1371,7 @@ export interface FileRoutesById {
   '/free-ai-agent': typeof FreeAiAgentRoute
   '/link': typeof LinkRoute
   '/news': typeof NewsRoute
+  '/performance-guardian': typeof PerformanceGuardianRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
@@ -1384,6 +1409,7 @@ export interface FileRoutesById {
   '/api/morning-record-audio': typeof ApiMorningRecordAudioRoute
   '/api/parse-document': typeof ApiParseDocumentRoute
   '/api/people-bot': typeof ApiPeopleBotRoute
+  '/api/perf-guardian': typeof ApiPerfGuardianRoute
   '/api/phone': typeof ApiPhoneRoute
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
@@ -1457,6 +1483,7 @@ export interface FileRoutesById {
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/kashier-webhook': typeof ApiPublicKashierWebhookRoute
+  '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
@@ -1512,6 +1539,7 @@ export interface FileRouteTypes {
     | '/free-ai-agent'
     | '/link'
     | '/news'
+    | '/performance-guardian'
     | '/pricing'
     | '/privacy'
     | '/refund'
@@ -1549,6 +1577,7 @@ export interface FileRouteTypes {
     | '/api/morning-record-audio'
     | '/api/parse-document'
     | '/api/people-bot'
+    | '/api/perf-guardian'
     | '/api/phone'
     | '/api/quick-tool'
     | '/api/read-url'
@@ -1622,6 +1651,7 @@ export interface FileRouteTypes {
     | '/api/public/geo'
     | '/api/public/health'
     | '/api/public/kashier-webhook'
+    | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
     | '/api/public/reminders-tick'
     | '/api/public/telegram-keys'
@@ -1675,6 +1705,7 @@ export interface FileRouteTypes {
     | '/free-ai-agent'
     | '/link'
     | '/news'
+    | '/performance-guardian'
     | '/pricing'
     | '/privacy'
     | '/refund'
@@ -1712,6 +1743,7 @@ export interface FileRouteTypes {
     | '/api/morning-record-audio'
     | '/api/parse-document'
     | '/api/people-bot'
+    | '/api/perf-guardian'
     | '/api/phone'
     | '/api/quick-tool'
     | '/api/read-url'
@@ -1785,6 +1817,7 @@ export interface FileRouteTypes {
     | '/api/public/geo'
     | '/api/public/health'
     | '/api/public/kashier-webhook'
+    | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
     | '/api/public/reminders-tick'
     | '/api/public/telegram-keys'
@@ -1838,6 +1871,7 @@ export interface FileRouteTypes {
     | '/free-ai-agent'
     | '/link'
     | '/news'
+    | '/performance-guardian'
     | '/pricing'
     | '/privacy'
     | '/refund'
@@ -1875,6 +1909,7 @@ export interface FileRouteTypes {
     | '/api/morning-record-audio'
     | '/api/parse-document'
     | '/api/people-bot'
+    | '/api/perf-guardian'
     | '/api/phone'
     | '/api/quick-tool'
     | '/api/read-url'
@@ -1948,6 +1983,7 @@ export interface FileRouteTypes {
     | '/api/public/geo'
     | '/api/public/health'
     | '/api/public/kashier-webhook'
+    | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
     | '/api/public/reminders-tick'
     | '/api/public/telegram-keys'
@@ -2002,6 +2038,7 @@ export interface RootRouteChildren {
   FreeAiAgentRoute: typeof FreeAiAgentRoute
   LinkRoute: typeof LinkRoute
   NewsRoute: typeof NewsRoute
+  PerformanceGuardianRoute: typeof PerformanceGuardianRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
@@ -2039,6 +2076,7 @@ export interface RootRouteChildren {
   ApiMorningRecordAudioRoute: typeof ApiMorningRecordAudioRoute
   ApiParseDocumentRoute: typeof ApiParseDocumentRoute
   ApiPeopleBotRoute: typeof ApiPeopleBotRoute
+  ApiPerfGuardianRoute: typeof ApiPerfGuardianRoute
   ApiPhoneRoute: typeof ApiPhoneRoute
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
@@ -2112,6 +2150,7 @@ export interface RootRouteChildren {
   ApiPublicGeoRoute: typeof ApiPublicGeoRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicKashierWebhookRoute: typeof ApiPublicKashierWebhookRoute
+  ApiPublicPerfGuardianRoute: typeof ApiPublicPerfGuardianRoute
   ApiPublicRefVisitRoute: typeof ApiPublicRefVisitRoute
   ApiPublicRemindersTickRoute: typeof ApiPublicRemindersTickRoute
   ApiPublicTelegramKeysRoute: typeof ApiPublicTelegramKeysRoute
@@ -2307,6 +2346,13 @@ declare module '@tanstack/react-router' {
       path: '/news'
       fullPath: '/news'
       preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/performance-guardian': {
+      id: '/performance-guardian'
+      path: '/performance-guardian'
+      fullPath: '/performance-guardian'
+      preLoaderRoute: typeof PerformanceGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -2566,6 +2612,13 @@ declare module '@tanstack/react-router' {
       path: '/api/people-bot'
       fullPath: '/api/people-bot'
       preLoaderRoute: typeof ApiPeopleBotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/perf-guardian': {
+      id: '/api/perf-guardian'
+      path: '/api/perf-guardian'
+      fullPath: '/api/perf-guardian'
+      preLoaderRoute: typeof ApiPerfGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/phone': {
@@ -3079,6 +3132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicKashierWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/perf-guardian': {
+      id: '/api/public/perf-guardian'
+      path: '/api/public/perf-guardian'
+      fullPath: '/api/public/perf-guardian'
+      preLoaderRoute: typeof ApiPublicPerfGuardianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ref-visit': {
       id: '/api/public/ref-visit'
       path: '/api/public/ref-visit'
@@ -3323,6 +3383,7 @@ const rootRouteChildren: RootRouteChildren = {
   FreeAiAgentRoute: FreeAiAgentRoute,
   LinkRoute: LinkRoute,
   NewsRoute: NewsRoute,
+  PerformanceGuardianRoute: PerformanceGuardianRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
@@ -3360,6 +3421,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMorningRecordAudioRoute: ApiMorningRecordAudioRoute,
   ApiParseDocumentRoute: ApiParseDocumentRoute,
   ApiPeopleBotRoute: ApiPeopleBotRoute,
+  ApiPerfGuardianRoute: ApiPerfGuardianRoute,
   ApiPhoneRoute: ApiPhoneRoute,
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
@@ -3433,6 +3495,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicGeoRoute: ApiPublicGeoRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicKashierWebhookRoute: ApiPublicKashierWebhookRoute,
+  ApiPublicPerfGuardianRoute: ApiPublicPerfGuardianRoute,
   ApiPublicRefVisitRoute: ApiPublicRefVisitRoute,
   ApiPublicRemindersTickRoute: ApiPublicRemindersTickRoute,
   ApiPublicTelegramKeysRoute: ApiPublicTelegramKeysRoute,
