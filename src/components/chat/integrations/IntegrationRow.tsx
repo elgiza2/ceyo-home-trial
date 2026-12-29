@@ -79,6 +79,19 @@ export function prefetchIntegrationIcons(items: Integration[], limit = 24) {
   else setTimeout(pump, 60);
 }
 
+
+const BRAND_COLORS: Record<string, string> = {
+  gmail: "#ea4335", googlecalendar: "#4285f4", googledrive: "#34a853", googlesheets: "#34a853",
+  googledocs: "#4285f4", notion: "#111", slack: "#611f69", github: "#111", gitlab: "#fc6d26",
+  whatsapp: "#25d366", telegram: "#26a5e4", discord: "#5865f2", instagram: "#e4405f",
+  facebook: "#1877f2", youtube: "#ff0000", spotify: "#1db954", stripe: "#635bff",
+  shopify: "#95bf47", figma: "#f24e1e", linear: "#5e6ad2", jira: "#0052cc",
+  zoom: "#2d8cff", dropbox: "#0061ff", airtable: "#fc636b", hubspot: "#ff7a59",
+  salesforce: "#00a1e0", mailchimp: "#ffe01b", supabase: "#3ecf8e", vercel: "#111",
+  openai: "#111", anthropic: "#d97757", x: "#111", twitter: "#111", linkedin: "#0a66c2",
+  twitch: "#9146ff", tiktok: "#111", paypal: "#003087", wordpress: "#21759b",
+  zapier: "#ff4f00", todoist: "#e44332", asana: "#f06a6a", trello: "#0052cc",
+};
 export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, priority = false }: { item: Integration; size?: number; priority?: boolean }) {
   const Glyph = brandIconFor(item.app || item.id);
   const sources = Glyph ? [] : logoSources(item);
@@ -95,13 +108,13 @@ export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40, 
       data-full-bleed={bleed || undefined}
       style={{ 
         width: size, height: size,
-        background: bleed ? "transparent" : Glyph || showImg ? "#17171a" : `hsl(${[...item.app].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 42%)`,
-        borderRadius: Math.round(size * 0.28),
+        background: "#fff",
+        borderRadius: Math.round(size * 0.275),
         boxShadow: bleed ? "none" : "inset 0 0 0 1px rgba(0,0,0,.06)",
       }}
     >
-      {!Glyph && !loaded && <span className="text-sm font-semibold" data-icon-placeholder style={{ color: "#fff" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
-      {Glyph && <Glyph size={Math.round(size * 0.62)} color="#fff" aria-hidden="true" data-brand-icon />}
+      {!Glyph && !loaded && <span className="text-sm font-semibold" data-icon-placeholder style={{ color: "#111" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
+      {Glyph && <Glyph size={Math.round(size * 0.58)} color={BRAND_COLORS[appSlugOf(item)] || "#111"} aria-hidden="true" data-brand-icon />}
       {showImg && (
         <img
           src={src}

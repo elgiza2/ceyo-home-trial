@@ -32,7 +32,6 @@ import { SiDiscord, SiGithub, SiGmail, SiGooglecalendar, SiGoogledrive, SiNotion
 import { clampDrawerP, drawerDragLocked, drawerSnapTarget, drawerWidthPx } from "./hub/drawerDrag";
 import SEOHead from "@/components/common/SEOHead";
 import { Button } from "@/components/ui/button";
-import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 import "@/styles/subscriptions.css";
 import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
 import { agentApi, type AgentInfo, type SessionInfo } from "@/lib/agentsky/client";
@@ -569,8 +568,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     return (
       <div className={"hub-list-row" + (pinned ? " hub-pinned-row" : "")} key={key} data-active={chatTarget?.kind === "bot" && chatTarget.id === agent.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("bot", agent.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("bot", agent.id)} aria-label={`Open ${agent.name}`}>
-          <span className="hub-row-avatar-wrap"><BotAvatar agent={agent} size={38} />{pinned && <Star size={14} className="hub-row-star" fill="currentColor" aria-hidden />}</span>
-          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && !pinned && <Pin size={12} className="hub-pin" />}{agent.name}</strong></span>{!pinned && <span className="hub-row-preview">{agent.description || latest?.title || "Start a conversation"}</span>}</span>
+          <span className="hub-row-avatar-wrap"><BotAvatar agent={agent} size={42} /></span>
+          <span className="hub-row-copy"><span className="hub-row-title"><strong>{agent.name}</strong></span><span className="hub-row-preview">{agent.description || latest?.title || "Start a conversation"}</span></span>{(pinned || local.pinned.includes(key)) && <Pin size={18} className="hub-row-pin" aria-hidden />}
         </button>
         {hidden && <HubIconButton label="Unhide" onClick={() => toggleHidden(key, false)}><EyeOff size={16} /></HubIconButton>}
       </div>
@@ -595,41 +594,27 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const listContent = (
     <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label="Bots and groups" aria-hidden={!drawerOpen} {...drawerDragProps("drawer")}>
       <header className="hub-home-header">
+        <h2 className="hub-drawer-title">Bots</h2>
+        <HubIconButton className="hub-drawer-search-btn" label="Search bots" active={searchExpanded} onClick={() => { const next = !searchExpanded; setSearchExpanded(next); if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60); else setDrawerQuery(""); }}><Search size={19} /></HubIconButton>
         <div className="hub-plus-wrap" ref={plusRef}>
-          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={22} /></HubIconButton></span>
+          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={20} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>New Group</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>New Message</button></div>}
         </div>
-        <div className="hub-drawer-searchwrap">
-          <div
-            className={"hub-drawer-search" + (searchExpanded ? " expanded" : "") + (drawerQuery ? " hastext" : "")}
-            onClick={() => { if (!searchExpanded) { setSearchExpanded(true); window.setTimeout(() => searchInputRef.current?.focus(), 120); } }}
-          >
-            <span className="hub-drawer-search-icon" aria-hidden><Search size={18} /></span>
-            <input
-              ref={searchInputRef}
-              value={drawerQuery}
-              onChange={(e) => setDrawerQuery(e.target.value)}
-              onBlur={() => window.setTimeout(() => { if (!drawerQuery) setSearchExpanded(false); }, 80)}
-              placeholder="Search bots"
-              aria-label="Search bots"
-              autoComplete="off"
-              tabIndex={searchExpanded ? 0 : -1}
-            />
-            {drawerQuery && (
-              <button type="button" className="hub-drawer-search-clear" aria-label="Clear search" onClick={(e) => { e.stopPropagation(); setDrawerQuery(""); searchInputRef.current?.focus(); }}>
-                <X size={15} />
-              </button>
-            )}
-          </div>
-        </div>
       </header>
+      {searchExpanded && (
+        <div className="hub-drawer-searchbox">
+          <Search size={18} aria-hidden />
+          <input ref={searchInputRef} value={drawerQuery} onChange={(e) => setDrawerQuery(e.target.value)} placeholder="Search bots" aria-label="Search bots" autoComplete="off" />
+          {drawerQuery && <button type="button" className="hub-drawer-search-clear" aria-label="Clear search" onClick={() => { setDrawerQuery(""); searchInputRef.current?.focus(); }}><X size={15} /></button>}
+        </div>
+      )}
 
       <button type="button" className="ceyo-desktop-only ceyo-desktop-search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>Search</span></button>
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
         <div className="hub-section-label">Pinned</div>
         {primary && matchesDrawer(primary.name, primary.description || "") ? renderBotRow(primary, false, true) : !ws.ready ? <div className="hub-primary-skeleton"><Loader2 size={24} className="animate-spin" /></div> : null}
-        <div className="hub-section-label">Bots</div>
+        <div className="hub-section-label">All bots</div>
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
 
@@ -679,15 +664,14 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
               <span className="hub-app-icon" key={label} title={label}><Icon size={17} color={color} /></span>
             ))}
             <span className="hub-app-icon hub-app-plus"><Plus size={15} /></span>
-          </span>
+          </span><ChevronRight size={17} className="hub-integrations-chev" aria-hidden />
         </button>
         <div className="hub-drawer-bottom-row">
           <button type="button" className="hub-drawer-user" onClick={() => nav("/settings")} aria-label="Account and settings">
             <span className="hub-drawer-user-avatar">{myProfile?.avatarUrl ? <img src={myProfile.avatarUrl} alt="" /> : <span>{(myProfile?.displayName?.[0] || "A").toUpperCase()}</span>}</span>
             <strong>{(myProfile?.displayName || "").trim().split(/\s+/)[0] || "Account"}</strong>
-            <ChevronRight size={18} className="hub-drawer-user-chev" aria-hidden />
           </button>
-          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><SubscriptionStar /></button>
+          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><Star size={25} fill="currentColor" aria-hidden /></button>
         </div>
       </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}

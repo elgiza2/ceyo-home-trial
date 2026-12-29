@@ -1,3 +1,21 @@
+# Ceyo — approved integrated preview applied (29 Dec 2026)
+
+## Current work
+Owner-approved integrated preview v2 + Integrations v2 applied to the real app on phones (`preview-exact.css` last layer + structural edits in `AgentHubPage`, `HubChat`, `BotProfilePage`, `CeyoAppsSettings`).
+
+- Drawer beneath chat (chat slides right 78%, scales .96, 28px radius), Bots title + search + plus, search box below header, Pinned/All bots, 42px avatars with subtitle + pin icon, Integrations capsule with chevron, user capsule without chevron, clean blue subscription star.
+- Chat: floating glass menu + bot pill only (no Invite, no top-right More; long-press/context on pill keeps View Profile/Find/Delete), floating pill composer, preview bubbles/cards, thinking avatar + shimmer text, no emoji picker.
+- Bot profile: back + "Bot profile" title, 92px avatar, blue Edit bot, Library/Computer tiles, Bot setup, Voice/Speed/Language (real voice settings), Alerts switch.
+- Integrations: title Integrations, Connected/Available sections only (no counter, tabs, Featured, categories), white logo tiles with colored brand icons, state text + chevron, detail status pill + blue/red CTA, real accounts/permissions/OAuth/disconnect kept, pagination kept.
+
+## Verification
+- Vitest: CeyoAppsSettings (6), BotProfilePage (7), IntegrationRow (5) — 18 passed.
+- `npm run test:guard` 37/37. `npm run build` (publish-guard + vite) OK.
+- `tsc --noEmit` still has pre-existing errors in untouched files (CheckoutSheet, reductoParse, schedulerAuth, tavilyCore); none in touched files.
+- Not verified: signed-in phone visual/drag feel and live chat/payment on the review deployment (owner verdict pending).
+
+---
+
 # Ceyo — menu v5 drawer (29 Dec 2026)
 
 ## Current work

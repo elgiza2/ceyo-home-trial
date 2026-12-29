@@ -350,7 +350,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
 
   const rowBtn = (icon: React.ReactNode, label: string, value: string, fn: () => void) => (
     <button type="button" className="bp-v5-row" onClick={fn}>
-      <span className="bp-v5-ric">{icon}</span><span className="bp-v5-lab">{label}</span>
+      {icon && <span className="bp-v5-ric">{icon}</span>}<span className="bp-v5-lab">{label}</span>
       {value && <span className="bp-v5-val">{value}</span>}
       <ChevronRight size={19} className="bp-v5-chev" aria-hidden />
     </button>
@@ -375,6 +375,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
             <ChevronLeft size={21} />
           </button>
         )}
+        {!sub && <span className="bp-head-title">{L("Bot profile", "الملف الشخصي للبوت")}</span>}
         <span className="bp-head-group">
           <button type="button" className="bp-round" aria-label={L("Share identity card", "مشاركة بطاقة التعريف")}
             onClick={() => setShareOpen(true)}>
@@ -392,22 +393,22 @@ export function BotProfilePage(props: BotProfilePageProps) {
         <div className="bp-v5-main">
           <div className="bp-hero">
             <div className="bp-avatar-wrap">
-              <BotAvatar agent={agent} size={96} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
-              {agent.isDefault && <span className="bp-v5-star" aria-hidden><Star size={15} fill="currentColor" /></span>}
+              <BotAvatar agent={agent} size={92} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
             </div>
             <h1 className="bp-name" dir="auto">{agent.name}</h1>
+            {!liveLabel && <p className="bp-desc" dir="auto">{agent.description || (agent.isDefault ? L("Your primary bot", "البوت الأساسي بتاعك") : "")}</p>}
             {liveLabel && <span className="bp-status" data-live={live.status} role="status">{liveLabel}</span>}
             {liveDetail && <p className="bp-status-detail">{liveDetail}</p>}
             {liveLabel && <div className="bp-progress" role="progressbar" aria-label={liveLabel}><i /></div>}
             {liveLabel && props.onStopWork && (
               <button type="button" className="bp-stop" onClick={props.onStopWork}>{L("Stop", "إيقاف")}</button>
             )}
-            <button type="button" className="bp-v5-edit" onClick={onEdit}>{L("Edit", "تعديل")}</button>
+            <button type="button" className="bp-v5-edit" onClick={onEdit}>{L("Edit bot", "تعديل البوت")}</button>
           </div>
 
-          <div className="bp-v5-card">
-            {rowBtn(<Library size={21} />, L("Library", "المكتبة"), "", () => setSub("library"))}
-            {props.onComputer && rowBtn(<Monitor size={21} />, L("Computer", "الكمبيوتر"), live.status === "working" ? L("Working", "شغال") : "Idle", props.onComputer)}
+          <div className="bp-v5-grid2">
+            <button type="button" className="bp-v5-tile" onClick={() => setSub("library")}><Library size={24} /><b>{L("Library", "المكتبة")}</b><small>{L("Files and links", "ملفات وروابط")}</small></button>
+            {props.onComputer && <button type="button" className="bp-v5-tile" onClick={props.onComputer}><Monitor size={24} /><b>{L("Computer", "الكمبيوتر")}</b><small>{L("Live desktop", "سطح مكتب مباشر")}</small></button>}
           </div>
 
           <h3 className="bp-v5-section">{L("Bot setup", "إعداد البوت")}</h3>
@@ -416,6 +417,13 @@ export function BotProfilePage(props: BotProfilePageProps) {
               activeRoutines ? L(`${activeRoutines} active`, `${activeRoutines} مفعّل`) : L("No active routine", "لا يوجد روتين مفعّل"),
               () => setSub("routines"))}
             {rowBtn(<Sparkles size={21} />, L("Skills", "المهارات"), "", () => setSub("skills"))}
+          </div>
+
+          <h3 className="bp-v5-section">{L("Voice", "الصوت")}</h3>
+          <div className="bp-v5-card">
+            {rowBtn(null, L("Voice", "الصوت"), agent.voiceSettings?.voiceName || (agent.voiceSettings?.voice && agent.voiceSettings.voice !== "Not set" ? agent.voiceSettings.voice : L("Auto", "تلقائي")), onEdit)}
+            {rowBtn(null, L("Speed", "السرعة"), `${agent.voiceSettings?.speed ?? 1}x`, onEdit)}
+            {rowBtn(null, L("Language", "اللغة"), agent.voiceSettings?.language || "Auto", onEdit)}
           </div>
 
           <h3 className="bp-v5-section">{L("Alerts", "التنبيهات")}</h3>
