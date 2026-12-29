@@ -101,7 +101,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
       switch (i.action) {
         case "quote": {
           const { providerFor, methodsFor } = await import("@/lib/payments/regions");
-          const { priceOf, egyptPriceOf, introStepUsd, introLadderPriceUsd, discountPercentForPrices, introLadderForTier } = await import("@/lib/payments/plans");
+          const { priceOf, egyptPriceOf, introStepUsd, introStepEgp, introLadderPriceUsd, discountPercentForPrices, introLadderForTier, introLadderEgpForTier } = await import("@/lib/payments/plans");
           // Google Play quotes are display-only approximations (Play sets
           // and charges its own price, never Kashier FX), so they keep a
           // US display default; every web quote fails closed without a
@@ -125,10 +125,12 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // Global = USD catalogue. Kashier still charges EGP, so the
           // exact EGP charge is returned separately for disclosure.
           const chargeFull = provider === "kashier" ? egypt ?? await k.usdToEgpCached(fullUsd) : fullUsd;
-          const chargeAmount = provider === "kashier" ? (introUsd !== null ? await k.usdToEgpCached(introUsd) : chargeFull) : usd;
+          // Intro months on Kashier are fixed EGP (owner Dec 29, 2026),
+          // never a live-FX equivalent that changes between visits.
+          const chargeAmount = provider === "kashier" ? (introStepEgp(introStep, i.tier) ?? chargeFull) : usd;
           const fullAmount = region === "EG" ? chargeFull : fullUsd;
           const local = { amount: region === "EG" ? chargeAmount : usd, currency: region === "EG" ? "EGP" : "USD" };
-          const ladderEgp = await Promise.all(introLadderForTier(i.tier).map((v) => k.usdToEgpCached(v)));
+          const ladderEgp = [...introLadderEgpForTier(i.tier)];
           // Badge percent from the actual charged pair in one currency:
           // Egypt step ~EGP 54 vs fixed EGP 350 is -85%, not the USD
           // ladder's -95% ($1 vs $20).

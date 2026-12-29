@@ -40,6 +40,23 @@ export const INTRO_LADDER_USD_BY_TIER: Record<Tier, readonly [number, number, nu
   pro: [5, 10, 18],
   ultra: [10, 20, 36],
 };
+/** Fixed EGP intro ladder (owner Dec 29, 2026): Kashier intro months are
+ * charged these exact pounds — never a live-FX equivalent that changes
+ * between visits (Plus was EGP 54 one day and a different amount the
+ * next). Frozen at EGP 54 per intro USD, the amount already shown live. */
+export const INTRO_LADDER_EGP_BY_TIER: Record<Tier, readonly [number, number, number]> = {
+  plus: [54, 108, 324],
+  pro: [270, 540, 972],
+  ultra: [540, 1080, 1944],
+};
+/** The three fixed EGP intro-step prices for a tier (Plus when unknown). */
+export function introLadderEgpForTier(tier: string | null | undefined): readonly [number, number, number] {
+  return INTRO_LADDER_EGP_BY_TIER[tier as Tier] ?? INTRO_LADDER_EGP_BY_TIER.plus;
+}
+/** Fixed EGP price of ladder step 1/2/3 for a tier, or null for no step. */
+export function introStepEgp(step: number | null | undefined, tier?: string | null): number | null {
+  return step === 1 || step === 2 || step === 3 ? introLadderEgpForTier(tier)[step - 1] : null;
+}
 /** Plus ladder, kept for Plus-specific copy; never use for Pro/Ultra. */
 export const INTRO_LADDER_USD = INTRO_LADDER_USD_BY_TIER.plus;
 export type IntroStep = 1 | 2 | 3;

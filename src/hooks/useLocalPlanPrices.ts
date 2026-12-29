@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { convertDisplayPrice, currencyForCountry } from "@/lib/payments/localPrices";
-import { discountPercentForPrices, egyptPriceOf, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
+import { discountPercentForPrices, egyptPriceOf, introStepEgp, priceOf, type BillingInterval, type Tier } from "@/lib/payments/plans";
 import { methodsFor } from "@/lib/payments/regions";
 import { useBillingRegion, type BillingRegion } from "@/lib/payments/billingRegion";
 import { getAuthState } from "@/lib/authStore";
@@ -52,18 +52,19 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   };
   const rawMonth = local(monthly.data), rawYear = hasYearly ? local(yearly.data) : null;
   // Egypt lock (Dec 24, 2026): an Egyptian display must never be FX-derived.
-  // Timezone said EG while the server quote could say US (missing IP-country
-  // header), and the FX conversion path then invented EGP amounts that are
-  // not the approved fixed prices (350/1,050/2,100 after the $1/$2/$6
-  // ladder). The headline Egypt price is therefore ALWAYS the fixed
-  // catalogue amount, intro-eligible or not: the quote's amount for an
-  // intro step is the EGP equivalent of $1/$2/$6 (about EGP 47/94/282),
-  // which is a checkout disclosure, never the plan price. The ladder is
-  // communicated in USD (introUsd/ladderUsd) next to the fixed price.
+  // Headline (owner Dec 29, 2026): the intro offer must be visible on the
+  // plan card itself, not only inside checkout — so an intro-eligible
+  // Egypt quote headlines its fixed EGP intro price (Plus EGP 54, the $1
+  // first month) with the fixed regular EGP 350 as the struck-through
+  // price. Both amounts are fixed catalogue values, never FX-derived:
+  // the quote amount is only trusted when it is one of the fixed ladder
+  // prices, otherwise the regular fixed price headlines.
   const egyptDisplay = displayCountry === "EG";
   const egyptMonthly = egyptPriceOf(tier, "monthly");
   const egyptYearly = egyptPriceOf(tier, "yearly");
-  const month = egyptDisplay && monthly.data ? egyptMonthly : rawMonth;
+  const egyptIntro = egyptDisplay && monthly.data?.introEligible
+    ? introStepEgp(monthly.data.introStep ?? 1, tier) : null;
+  const month = egyptDisplay && monthly.data ? (egyptIntro ?? egyptMonthly) : rawMonth;
   const year = egyptDisplay && hasYearly && yearly.data ? egyptYearly : rawYear;
   const error = monthly.isError || (hasYearly && yearly.isError) || (needsConversion && (rates.isError || (rates.isSuccess && month === null)));
   const fullMonthly = egyptDisplay && monthly.data ? egyptMonthly
@@ -103,11 +104,9 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
     const y = egyptDisplay ? egyptYearly : priceOf(tier, "yearly");
     if (y !== null) return { monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: y, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : true, error, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
   }
-  // Badge percent is derived from the displayed pair only: Egypt's
-  // headline equals the regular fixed price (350 = 350), so no badge;
-  // elsewhere the intro amount vs the regular amount in the same
-  // display currency gives the true percent. The server percent is
-  // never trusted next to a different-currency pair.
+  // Badge percent is derived from the displayed pair only (Egypt intro
+  // EGP 54 vs regular EGP 350 = -85%). The server percent is never
+  // trusted next to a different-currency pair.
   return { monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: year, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : needsConversion || monthly.data?.approximate === true, error,
     // Fail closed (egypt-v2): an errored quote/rates fetch never enables
     // checkout, even when a locked display price is on screen.

@@ -13,8 +13,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const creds = { KASHIER_MERCHANT_ID: "fixture-merchant", KASHIER_PAYMENT_API_KEY: "fixture-secret" };
-// Fixture FX rate 50 EGP/USD: ladder steps $1/$2/$6 -> EGP 50/100/300.
-const ladderArgs = { p_step1_egp: 50, p_step2_egp: 100, p_step3_egp: 300 };
+// Fixed EGP ladder (owner Dec 29, 2026): Plus steps are EGP 54/108/324
+// regardless of the FX fixture rate.
+const ladderArgs = { p_step1_egp: 54, p_step2_egp: 108, p_step3_egp: 324 };
 
 it("uses the atomic server order's ladder amount, including PostgREST array rows", async () => {
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
@@ -27,7 +28,7 @@ it("uses the atomic server order's ladder amount, including PostgREST array rows
   expect(rpc).toHaveBeenCalledWith("create_kashier_ladder_order", expect.objectContaining({ p_user: "owner", p_full_usd: 20, p_full_egp: 1000, ...ladderArgs, p_country: "US" }));
   expect(rpc).not.toHaveBeenCalledWith("create_kashier_intro_order", expect.anything());
 });
-it("Egyptian ladder steps are EGP equivalents of $1/$2/$6; regular price stays EGP 350", async () => {
+it("Egyptian ladder steps are fixed EGP 54/108/324; regular price stays EGP 350", async () => {
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
     ? creds
     : [{ id: "egypt-order", amount: 100, discount_percent: 90 }] }));
@@ -93,14 +94,13 @@ it("saved-card renewals go through the ladder RPC so the next step is charged", 
   expect(rpc).toHaveBeenCalledWith("finish_card_charge", expect.objectContaining({ p_user: "owner", p_ok: true }));
 });
 
-it("refuses to price an order without a confirmed billing country (v2 fail-closed)", async () => {
-  // No country used to mean FX pricing: an Egyptian buyer missing the
-  // IP-country header was charged EGP 1,078 instead of fixed EGP 350.
+it("unknown billing country prices as Global USD, never Egypt fixed price (Dec 28)", async () => {
+  rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "read_kashier_credentials"
+    ? creds
+    : [{ id: "global-order", amount: 54, discount_percent: 95 }] }));
   for (const country of ["", "XX", "EGY", "e1"]) {
-    await expect(createKashierOrder("owner", "plus", "monthly", "card", "https://example.org", false, country))
-      .rejects.toThrow("Country could not be confirmed");
+    rpc.mockClear();
+    await createKashierOrder("owner", "plus", "monthly", "card", "https://example.org", false, country);
+    expect(rpc).toHaveBeenCalledWith("create_kashier_ladder_order", expect.objectContaining({ p_country: "US", p_full_egp: 1000, ...ladderArgs }));
   }
-  await expect(createKashierOrder("owner", "plus", "monthly", "card", "https://example.org", true))
-    .rejects.toThrow("Country could not be confirmed");
-  expect(rpc).not.toHaveBeenCalled();
 });
