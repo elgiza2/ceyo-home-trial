@@ -40,6 +40,7 @@ import { Route as RefundRouteImport } from './routes/refund'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SecurityRouteImport } from './routes/security'
+import { Route as SecurityGuardianRouteImport } from './routes/security-guardian'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StartupsRouteImport } from './routes/startups'
 import { Route as SubscriptionTermsRouteImport } from './routes/subscription-terms'
@@ -76,6 +77,7 @@ import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
 import { Route as ApiRenderPdfRouteImport } from './routes/api/render-pdf'
+import { Route as ApiSecurityGuardianRouteImport } from './routes/api/security-guardian'
 import { Route as ApiTradeableAssetsRouteImport } from './routes/api/tradeable-assets'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiVideoCallRouteImport } from './routes/api/video-call'
@@ -148,6 +150,7 @@ import { Route as ApiPublicKashierWebhookRouteImport } from './routes/api/public
 import { Route as ApiPublicPerfGuardianRouteImport } from './routes/api/public/perf-guardian'
 import { Route as ApiPublicRefVisitRouteImport } from './routes/api/public/ref-visit'
 import { Route as ApiPublicRemindersTickRouteImport } from './routes/api/public/reminders-tick'
+import { Route as ApiPublicSecurityGuardianRouteImport } from './routes/api/public/security-guardian'
 import { Route as ApiPublicTelegramKeysRouteImport } from './routes/api/public/telegram-keys'
 import { Route as ApiPublicTelnyxVoiceRouteImport } from './routes/api/public/telnyx-voice'
 import { Route as ApiPublicVoiceControlKashierWebhookRouteImport } from './routes/api/public/voice-control-kashier-webhook'
@@ -332,6 +335,11 @@ const SecurityRoute = SecurityRouteImport.update({
   path: '/security',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SecurityGuardianRoute = SecurityGuardianRouteImport.update({
+  id: '/security-guardian',
+  path: '/security-guardian',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -510,6 +518,11 @@ const ApiReadUrlRoute = ApiReadUrlRouteImport.update({
 const ApiRenderPdfRoute = ApiRenderPdfRouteImport.update({
   id: '/api/render-pdf',
   path: '/api/render-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSecurityGuardianRoute = ApiSecurityGuardianRouteImport.update({
+  id: '/api/security-guardian',
+  path: '/api/security-guardian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTradeableAssetsRoute = ApiTradeableAssetsRouteImport.update({
@@ -874,6 +887,12 @@ const ApiPublicRemindersTickRoute = ApiPublicRemindersTickRouteImport.update({
   path: '/api/public/reminders-tick',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSecurityGuardianRoute =
+  ApiPublicSecurityGuardianRouteImport.update({
+    id: '/api/public/security-guardian',
+    path: '/api/public/security-guardian',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTelegramKeysRoute = ApiPublicTelegramKeysRouteImport.update({
   id: '/api/public/telegram-keys',
   path: '/api/public/telegram-keys',
@@ -1045,6 +1064,7 @@ export interface FileRoutesByFullPath {
   '/refund-policy': typeof RefundPolicyRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
+  '/security-guardian': typeof SecurityGuardianRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -1081,6 +1101,7 @@ export interface FileRoutesByFullPath {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/security-guardian': typeof ApiSecurityGuardianRoute
   '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
@@ -1153,6 +1174,7 @@ export interface FileRoutesByFullPath {
   '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
+  '/api/public/security-guardian': typeof ApiPublicSecurityGuardianRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/public/voice-control-kashier-webhook': typeof ApiPublicVoiceControlKashierWebhookRoute
@@ -1211,6 +1233,7 @@ export interface FileRoutesByTo {
   '/refund-policy': typeof RefundPolicyRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
+  '/security-guardian': typeof SecurityGuardianRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -1247,6 +1270,7 @@ export interface FileRoutesByTo {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/security-guardian': typeof ApiSecurityGuardianRoute
   '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
@@ -1319,6 +1343,7 @@ export interface FileRoutesByTo {
   '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
+  '/api/public/security-guardian': typeof ApiPublicSecurityGuardianRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/public/voice-control-kashier-webhook': typeof ApiPublicVoiceControlKashierWebhookRoute
@@ -1378,6 +1403,7 @@ export interface FileRoutesById {
   '/refund-policy': typeof RefundPolicyRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
+  '/security-guardian': typeof SecurityGuardianRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -1414,6 +1440,7 @@ export interface FileRoutesById {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/security-guardian': typeof ApiSecurityGuardianRoute
   '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
@@ -1486,6 +1513,7 @@ export interface FileRoutesById {
   '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
+  '/api/public/security-guardian': typeof ApiPublicSecurityGuardianRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
   '/api/public/telnyx-voice': typeof ApiPublicTelnyxVoiceRoute
   '/api/public/voice-control-kashier-webhook': typeof ApiPublicVoiceControlKashierWebhookRoute
@@ -1546,6 +1574,7 @@ export interface FileRouteTypes {
     | '/refund-policy'
     | '/research'
     | '/security'
+    | '/security-guardian'
     | '/sitemap.xml'
     | '/startups'
     | '/subscription-terms'
@@ -1582,6 +1611,7 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/security-guardian'
     | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
@@ -1654,6 +1684,7 @@ export interface FileRouteTypes {
     | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
     | '/api/public/reminders-tick'
+    | '/api/public/security-guardian'
     | '/api/public/telegram-keys'
     | '/api/public/telnyx-voice'
     | '/api/public/voice-control-kashier-webhook'
@@ -1712,6 +1743,7 @@ export interface FileRouteTypes {
     | '/refund-policy'
     | '/research'
     | '/security'
+    | '/security-guardian'
     | '/sitemap.xml'
     | '/startups'
     | '/subscription-terms'
@@ -1748,6 +1780,7 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/security-guardian'
     | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
@@ -1820,6 +1853,7 @@ export interface FileRouteTypes {
     | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
     | '/api/public/reminders-tick'
+    | '/api/public/security-guardian'
     | '/api/public/telegram-keys'
     | '/api/public/telnyx-voice'
     | '/api/public/voice-control-kashier-webhook'
@@ -1878,6 +1912,7 @@ export interface FileRouteTypes {
     | '/refund-policy'
     | '/research'
     | '/security'
+    | '/security-guardian'
     | '/sitemap.xml'
     | '/startups'
     | '/subscription-terms'
@@ -1914,6 +1949,7 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/security-guardian'
     | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
@@ -1986,6 +2022,7 @@ export interface FileRouteTypes {
     | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
     | '/api/public/reminders-tick'
+    | '/api/public/security-guardian'
     | '/api/public/telegram-keys'
     | '/api/public/telnyx-voice'
     | '/api/public/voice-control-kashier-webhook'
@@ -2045,6 +2082,7 @@ export interface RootRouteChildren {
   RefundPolicyRoute: typeof RefundPolicyRoute
   ResearchRoute: typeof ResearchRoute
   SecurityRoute: typeof SecurityRoute
+  SecurityGuardianRoute: typeof SecurityGuardianRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StartupsRoute: typeof StartupsRoute
   SubscriptionTermsRoute: typeof SubscriptionTermsRoute
@@ -2081,6 +2119,7 @@ export interface RootRouteChildren {
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
   ApiRenderPdfRoute: typeof ApiRenderPdfRoute
+  ApiSecurityGuardianRoute: typeof ApiSecurityGuardianRoute
   ApiTradeableAssetsRoute: typeof ApiTradeableAssetsRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVideoCallRoute: typeof ApiVideoCallRoute
@@ -2153,6 +2192,7 @@ export interface RootRouteChildren {
   ApiPublicPerfGuardianRoute: typeof ApiPublicPerfGuardianRoute
   ApiPublicRefVisitRoute: typeof ApiPublicRefVisitRoute
   ApiPublicRemindersTickRoute: typeof ApiPublicRemindersTickRoute
+  ApiPublicSecurityGuardianRoute: typeof ApiPublicSecurityGuardianRoute
   ApiPublicTelegramKeysRoute: typeof ApiPublicTelegramKeysRoute
   ApiPublicTelnyxVoiceRoute: typeof ApiPublicTelnyxVoiceRoute
   ApiPublicVoiceControlKashierWebhookRoute: typeof ApiPublicVoiceControlKashierWebhookRoute
@@ -2395,6 +2435,13 @@ declare module '@tanstack/react-router' {
       path: '/security'
       fullPath: '/security'
       preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/security-guardian': {
+      id: '/security-guardian'
+      path: '/security-guardian'
+      fullPath: '/security-guardian'
+      preLoaderRoute: typeof SecurityGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -2647,6 +2694,13 @@ declare module '@tanstack/react-router' {
       path: '/api/render-pdf'
       fullPath: '/api/render-pdf'
       preLoaderRoute: typeof ApiRenderPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/security-guardian': {
+      id: '/api/security-guardian'
+      path: '/api/security-guardian'
+      fullPath: '/api/security-guardian'
+      preLoaderRoute: typeof ApiSecurityGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tradeable-assets': {
@@ -3153,6 +3207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRemindersTickRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/security-guardian': {
+      id: '/api/public/security-guardian'
+      path: '/api/public/security-guardian'
+      fullPath: '/api/public/security-guardian'
+      preLoaderRoute: typeof ApiPublicSecurityGuardianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram-keys': {
       id: '/api/public/telegram-keys'
       path: '/api/public/telegram-keys'
@@ -3390,6 +3451,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundPolicyRoute: RefundPolicyRoute,
   ResearchRoute: ResearchRoute,
   SecurityRoute: SecurityRoute,
+  SecurityGuardianRoute: SecurityGuardianRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StartupsRoute: StartupsRoute,
   SubscriptionTermsRoute: SubscriptionTermsRoute,
@@ -3426,6 +3488,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
   ApiRenderPdfRoute: ApiRenderPdfRoute,
+  ApiSecurityGuardianRoute: ApiSecurityGuardianRoute,
   ApiTradeableAssetsRoute: ApiTradeableAssetsRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVideoCallRoute: ApiVideoCallRoute,
@@ -3498,6 +3561,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPerfGuardianRoute: ApiPublicPerfGuardianRoute,
   ApiPublicRefVisitRoute: ApiPublicRefVisitRoute,
   ApiPublicRemindersTickRoute: ApiPublicRemindersTickRoute,
+  ApiPublicSecurityGuardianRoute: ApiPublicSecurityGuardianRoute,
   ApiPublicTelegramKeysRoute: ApiPublicTelegramKeysRoute,
   ApiPublicTelnyxVoiceRoute: ApiPublicTelnyxVoiceRoute,
   ApiPublicVoiceControlKashierWebhookRoute:

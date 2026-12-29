@@ -1,0 +1,41 @@
+name: Ceyo Security Guardian
+on:
+  schedule:
+    # 04:00 Africa/Cairo year-round: 02:00 UTC in winter (EET, UTC+2),
+    # 01:00 UTC in summer (EEST, UTC+3). The server gate runs only at
+    # Cairo hour 4 and dedupes by Cairo date, so exactly one run per day.
+    - cron: '0 1 * * *'
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+concurrency:
+  group: ceyo-security-guardian
+  cancel-in-progress: false
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Dependency vulnerability audit
+        continue-on-error: true
+        run: npm audit --audit-level=high
+      - name: Repository secret scan (gitleaks)
+        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run daily security audit
+        env:
+          APP_URL: https://web.ceyo.si
+        run: |
+          TOKEN=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=ceyo-scheduler" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          curl --fail --silent --show-error --max-time 300 --request POST \
+            --header "Authorization: Bearer $TOKEN" \
+            "$APP_URL/api/public/security-guardian"
