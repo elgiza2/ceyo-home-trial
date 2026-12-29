@@ -10,8 +10,9 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Bell, ChevronLeft, ChevronRight, Clock3, Copy, Library,
-  Monitor, MoreHorizontal, Pause, Pencil, Play, Share2, Sparkles, Star,
+  AudioLines, BellRing, BookMarked, CalendarClock, ChevronLeft, ChevronRight,
+  Copy, Gauge, Languages, Laptop, MoreHorizontal, Pause, Pencil, Play,
+  Share2, Star, WandSparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentInfo } from "@/lib/agentsky/client";
@@ -367,7 +368,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
   };
 
   return (
-    <section className="bp-page bp-v5" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}
+    <section className="bp-page bp-v5 bp-calm" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}
       aria-label={L(`${agent.name} profile`, `ملف ${agent.name}`)}>
       <header className="bp-head" dir="ltr">
         {sub ? <span className="bp-round" aria-hidden style={{ visibility: "hidden" }} /> : (
@@ -406,28 +407,16 @@ export function BotProfilePage(props: BotProfilePageProps) {
             <button type="button" className="bp-v5-edit" onClick={onEdit}>{L("Edit bot", "تعديل البوت")}</button>
           </div>
 
-          <div className="bp-v5-grid2">
-            <button type="button" className="bp-v5-tile" onClick={() => setSub("library")}><Library size={24} /><b>{L("Library", "المكتبة")}</b><small>{L("Files and links", "ملفات وروابط")}</small></button>
-            {props.onComputer && <button type="button" className="bp-v5-tile" onClick={props.onComputer}><Monitor size={24} /><b>{L("Computer", "الكمبيوتر")}</b><small>{L("Live desktop", "سطح مكتب مباشر")}</small></button>}
-          </div>
-
-          <h3 className="bp-v5-section">{L("Bot setup", "إعداد البوت")}</h3>
-          <div className="bp-v5-card">
-            {rowBtn(<Clock3 size={21} />, L("Routines", "الروتينات"),
+          <div className="bp-v5-card bp-calm-card">
+            {rowBtn(<BookMarked size={20} />, L("Library", "المكتبة"), "", () => setSub("library"))}
+            {props.onComputer && rowBtn(<Laptop size={20} />, L("Computer", "الكمبيوتر"), "", props.onComputer)}
+            {rowBtn(<CalendarClock size={20} />, L("Routines", "الروتينات"),
               activeRoutines ? L(`${activeRoutines} active`, `${activeRoutines} مفعّل`) : L("No active routine", "لا يوجد روتين مفعّل"),
               () => setSub("routines"))}
-            {rowBtn(<Sparkles size={21} />, L("Skills", "المهارات"), "", () => setSub("skills"))}
-          </div>
-
-          <h3 className="bp-v5-section">{L("Voice", "الصوت")}</h3>
-          <div className="bp-v5-card">
-            {rowBtn(null, L("Voice", "الصوت"), agent.voiceSettings?.voiceName || (agent.voiceSettings?.voice && agent.voiceSettings.voice !== "Not set" ? agent.voiceSettings.voice : L("Auto", "تلقائي")), onEdit)}
-            {rowBtn(null, L("Speed", "السرعة"), `${agent.voiceSettings?.speed ?? 1}x`, onEdit)}
-            {rowBtn(null, L("Language", "اللغة"), agent.voiceSettings?.language || "Auto", onEdit)}
-          </div>
-
-          <h3 className="bp-v5-section">{L("Alerts", "التنبيهات")}</h3>
-          <div className="bp-v5-card">
+            {rowBtn(<WandSparkles size={20} />, L("Skills", "المهارات"), "", () => setSub("skills"))}
+            {rowBtn(<AudioLines size={20} />, L("Voice", "الصوت"), agent.voiceSettings?.voiceName || (agent.voiceSettings?.voice && agent.voiceSettings.voice !== "Not set" ? agent.voiceSettings.voice : L("Auto", "تلقائي")), onEdit)}
+            {rowBtn(<Gauge size={20} />, L("Speed", "السرعة"), `${agent.voiceSettings?.speed ?? 1}x`, onEdit)}
+            {rowBtn(<Languages size={20} />, L("Language", "اللغة"), agent.voiceSettings?.language || "Auto", onEdit)}
             <button type="button" className="bp-v5-row" role="switch" aria-checked={notify}
               aria-label={L("Notifications", "الإشعارات")}
               onClick={() => setNotify((n) => {
@@ -435,7 +424,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
                 try { localStorage.setItem(`ceyo_bot_notify:${agent.id}`, next ? "1" : "0"); } catch { /* storage unavailable */ }
                 return next;
               })}>
-              <span className="bp-v5-ric"><Bell size={21} /></span>
+              <span className="bp-v5-ric"><BellRing size={20} /></span>
               <span className="bp-v5-lab">{L("Notifications", "الإشعارات")}</span>
               <span className="bp-v5-switch" data-on={notify}><i aria-hidden /></span>
             </button>
