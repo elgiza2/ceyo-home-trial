@@ -24,8 +24,20 @@ jobs:
         run: |
           set -euo pipefail
           test -f p12.patch
-          git apply --check --whitespace=nowarn p12.patch
-          git apply --whitespace=nowarn p12.patch
+          git apply --reject --whitespace=nowarn p12.patch || true
+          echo "--- rejects ---"
+          find . -name '*.rej' -print -exec cat {} \;
+          echo "--- status ---"
+          git status --short
+          # P11 already added an early egp helper in buildLanding.ts; the P12 hunk adding it again is the only acceptable reject.
+          for f in $(find . -name '*.rej'); do
+            if [ "$f" = "./src/components/landing/buildLanding.ts.rej" ] && grep -q 'const egp' "$f" && grep -q 'const egp' src/components/landing/buildLanding.ts; then
+              echo "Accepting known egp reject: $f"
+              rm "$f"
+            fi
+          done
+          if find . -name '*.rej' | grep -q .; then echo "Unresolved rejects remain"; exit 1; fi
+          test "$(grep -c 'const egp' src/components/landing/buildLanding.ts)" = "1"
           rm p12.patch .github/workflows/apply-p12.yml
           git status --short
       - name: Install (frozen)
