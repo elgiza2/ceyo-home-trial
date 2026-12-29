@@ -50,13 +50,20 @@ export function shapeLive(id: string): BotShape["live"] {
   return BOT_SHAPES.find((s) => s.id === normalizeBotShape(id))?.live;
 }
 
+// Exactly twelve clean colours (owner order 29 Dec 2026).
 export const BOT_COLORS: { hex: string; agent: AgentColor }[] = [
   { hex: "#ffffff", agent: "mono" },
+  { hex: "#151515", agent: "mono" },
   { hex: "#ec4899", agent: "rose" },
+  { hex: "#f472b6", agent: "rose" },
+  { hex: "#ff2d46", agent: "ember" },
   { hex: "#ff6a00", agent: "ember" },
+  { hex: "#ffb020", agent: "sun" },
   { hex: "#ffd60a", agent: "sun" },
   { hex: "#14c96b", agent: "mint" },
-  { hex: "#151515", agent: "mono" },
+  { hex: "#00b894", agent: "mint" },
+  { hex: "#8b5cf6", agent: "aurora" },
+  { hex: "#a3a3a3", agent: "mono" },
 ];
 
 const FALLBACK: Record<AgentColor, string> = {
@@ -92,7 +99,7 @@ export function setBotLook(id: string, look: BotLook) {
  *  back as Ceyo pink instead of the weird colour. */
 /** Legacy palette hexes kept mapping to their original colour family
  *  (heart red was "ember" before the palette shrank to six). */
-const LEGACY_HEX: Record<string, string> = { "#ff2d46": "#ff6a00" };
+const LEGACY_HEX: Record<string, string> = {};
 
 export function normalizeBotHex(hex: string): string {
   const wanted = hex.trim().toLowerCase();
@@ -113,8 +120,8 @@ export function lookFor(agent: { id?: string; name: string; color?: AgentColor; 
   if (stored?.shape && typeof stored.shape === "string")
     return { shape: normalizeBotShape(stored.shape), hex: typeof stored.hex === "string" && HEX.test(stored.hex) ? normalizeBotHex(stored.hex) : FALLBACK[agent.color || "mono"] };
   const seed = hash(agent.id || agent.name);
-  // Distinct character + one of only six palette colours per bot.
-  return { shape: BOT_SHAPES[seed % BOT_SHAPES.length].id, hex: BOT_COLORS[Math.floor(seed / BOT_SHAPES.length) % BOT_COLORS.length].hex };
+  // Distinct character + one of only twelve palette colours per bot.
+  return { shape: BOT_SHAPES[seed % BOT_SHAPES.length].id, hex: BOT_COLORS[hash(`${agent.id || agent.name}:color`) % BOT_COLORS.length].hex };
 }
 
 export function shapeStyle(look: BotLook): Record<string, string> {
