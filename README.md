@@ -1,3 +1,14 @@
+# Ceyo — Unified referral system, one page (29 Dec 2026)
+
+## Current work
+Owner: profit/referral had more than one system — unify into ONE clean system. New rule (owner-designed): a referral counts only when the invited person actually pays the $1 intro subscription. Every 5 paid referrals unlocks one stage: stage 1 = 15 free days, stage 2 = 15 more free days, then $10 real usage credit per stage, capped at $250 per user (displayed $10 is really $10 = 10000 credits). One "Earn" page (/settings/referrals; old /settings/free-subscription renders the same page), one settings row, Earn button in the chat header and an Earn pill above Integrations in the drawer. 50% claim removed from the app UI. Server: docs/sql/20261229-referral-unified.sql (referral_rewards, my_referral_progress, claim_referral_reward — atomic per-stage claim, row lock, cap, no self-referral, paid-only counting). SQL not yet applied to production DB (needs owner approval); until then the page shows real paid count + share link via my_referral_summary and claiming is honestly unavailable.
+
+## Verification
+- Vitest referral rules 7/7 pass (paid-only ladder, 15+15 days, $10 credit, $250 cap). Production build succeeds.
+- Pending: merge, ceyo-review deploy + owner phone verdict, SQL application approval, real $1 referral claim proof.
+
+---
+
 # Ceyo — Bots: no edges, badge/sleep in chat only, plain create picker (29 Dec 2026)
 
 ## Current work

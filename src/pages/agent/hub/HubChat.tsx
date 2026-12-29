@@ -26,6 +26,7 @@ import {
   Reply,
   Search,
   Share2,
+  Gift,
   TextCursor,
   Trash2,
   UserRound,
@@ -941,6 +942,7 @@ export function HubChat({
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => nav("/settings/referrals")}><Gift size={20} /></Button>
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-head-menu" aria-label="Menu" title={ar ? "المزيد" : "More"} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></Button>
         </div>
         {menuOpen && <div className="cx-scrim" data-testid="cx-menu-scrim" onClick={() => setMenuOpen(false)} />}

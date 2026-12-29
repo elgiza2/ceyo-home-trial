@@ -36,18 +36,52 @@ export function marketerShare(amount: number, percent: number): number {
   return Math.round(amount * percent) / 100;
 }
 
-/** Free-subscription ladder: every 5 completed referrals = 1 free Plus month. */
-export const FREE_REFERRALS_PER_MONTH = 5;
-export function freeLadder(signups: number, claimedMonths: number) {
-  const count = Math.max(0, Math.floor(signups) || 0);
-  const claimed = Math.max(0, Math.floor(claimedMonths) || 0);
-  const earnedMonths = Math.floor(count / FREE_REFERRALS_PER_MONTH);
+/** Unified referral ladder (one system, Hamza Dec 29):
+ *  A referral counts only when the invited person actually pays the $1
+ *  intro subscription. Every 5 paid referrals unlocks one reward stage:
+ *  stage 1 = 15 free days, stage 2 = 15 more free days, then every stage
+ *  after that = $10 of real usage credit, capped at $250 per user. */
+export const REFERRALS_PER_REWARD = 5;
+export const REFERRAL_FREE_DAYS = 15;
+export const REFERRAL_CREDIT_USD = 10;
+export const REFERRAL_CREDIT_CAP_USD = 250;
+
+export type ReferralReward = { kind: "free_days"; days: number } | { kind: "credit"; usd: number };
+
+/** Reward for a 1-based stage, given credit already claimed (cap-aware). */
+export function referralRewardForStage(stage: number, creditClaimedUsd = 0): ReferralReward | null {
+  if (stage <= 2) return { kind: "free_days", days: REFERRAL_FREE_DAYS };
+  const remaining = REFERRAL_CREDIT_CAP_USD - Math.max(0, creditClaimedUsd);
+  if (remaining <= 0) return null;
+  return { kind: "credit", usd: Math.min(REFERRAL_CREDIT_USD, remaining) };
+}
+
+export function referralLadder(paidReferrals: number, claimedStages: number, creditClaimedUsd = 0) {
+  const paid = Math.max(0, Math.floor(paidReferrals) || 0);
+  const claimed = Math.max(0, Math.floor(claimedStages) || 0);
+  const creditClaimed = Math.min(REFERRAL_CREDIT_CAP_USD, Math.max(0, creditClaimedUsd) || 0);
+  const earnedStages = Math.floor(paid / REFERRALS_PER_REWARD);
+  // Stages past the $250 credit cap are not claimable.
+  let claimableStages = 0;
+  let credit = creditClaimed;
+  for (let stage = claimed + 1; stage <= earnedStages; stage++) {
+    const reward = referralRewardForStage(stage, credit);
+    if (!reward) break;
+    claimableStages++;
+    if (reward.kind === "credit") credit += reward.usd;
+  }
+  const nextStage = claimed + claimableStages + 1;
   return {
-    count,
-    earnedMonths,
-    claimedMonths: claimed,
-    claimableMonths: Math.max(0, earnedMonths - claimed),
-    inCurrentStep: count % FREE_REFERRALS_PER_MONTH,
-    remaining: FREE_REFERRALS_PER_MONTH - (count % FREE_REFERRALS_PER_MONTH),
+    paid,
+    perReward: REFERRALS_PER_REWARD,
+    earnedStages,
+    claimedStages: claimed,
+    claimableStages,
+    inCurrentStep: paid % REFERRALS_PER_REWARD,
+    remaining: REFERRALS_PER_REWARD - (paid % REFERRALS_PER_REWARD),
+    creditClaimedUsd: creditClaimed,
+    creditCapUsd: REFERRAL_CREDIT_CAP_USD,
+    claimableReward: claimableStages > 0 ? referralRewardForStage(claimed + 1, creditClaimed) : null,
+    nextReward: referralRewardForStage(nextStage, credit),
   };
 }
