@@ -98,17 +98,19 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     const el = scrollRef.current;
     if (el) el.scrollTop = appId || categorySlug ? 0 : homeScrollRef.current;
   }, [appId, categorySlug]);
-  const [catalog, setCatalog] = useState<Integration[]>(catalogCache || CATALOG);
+  const [catalog, setCatalog] = useState<Integration[]>(catalogCache || []);
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;
   useEffect(() => {
     let live = true;
-    // Static catalogue paints instantly; the 2,259-row live catalogue
-    // loads at idle so opening the page never blocks on fetch+parse.
+    // Only real Composio toolkits render (owner Dec 29 2026: no extra
+    // apps that do not exist there). The static catalogue only enriches
+    // matching live rows; if the live catalogue cannot load, show the
+    // honest error instead of fake/extra apps.
     if (!catalogCache) {
-      const load = () => { if (live) loadToolkitCatalog(CATALOG).then((items) => { if (live && items.length) { catalogCache = items; setCatalog(items); } }).catch(() => { /* keep static catalogue */ }); };
-      if ("requestIdleCallback" in window) (window as any).requestIdleCallback(load, { timeout: 1500 });
-      else setTimeout(load, 300);
+      loadToolkitCatalog(CATALOG)
+        .then((items) => { if (live && items.length) { catalogCache = items; setCatalog(items); } })
+        .catch(() => { if (live) setError("App connections are not available right now. Try again later."); });
     }
     loadIntegrationPermissions().then((r) => { if (live) { setPerms(r.permissions as IntegrationPermissions); setAutoApprove(r.autoApproveApps); } }).catch(() => { /* defaults apply */ });
     return () => { live = false; };

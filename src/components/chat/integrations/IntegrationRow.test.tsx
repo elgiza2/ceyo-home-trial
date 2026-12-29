@@ -17,10 +17,12 @@ describe("IntegrationLogo — one clean library (Simple Icons only)", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("[data-icon-placeholder]")).toBeNull();
   });
-  it("apps without a glyph get the same clean letter tile — never a favicon or provider logo", () => {
+  it("apps without a glyph use their real Composio logo on the same tile", () => {
     const { container } = render(<IntegrationLogo item={unknown} size={42} />);
-    expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("[data-icon-placeholder]")?.textContent).toBe("S");
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("https://cdn.example.com/logo.png");
+    const noLogo = { ...unknown, logoUrl: undefined } as Integration;
+    const { container: c2 } = render(<IntegrationLogo item={noLogo} size={42} />);
+    expect(c2.querySelector("[data-icon-placeholder]")?.textContent).toBe("S");
   });
   it("every curated app resolves a brand color, whatever the slug format", () => {
     // Regression (Dec 29 2026): color keys were written "googlesheets"

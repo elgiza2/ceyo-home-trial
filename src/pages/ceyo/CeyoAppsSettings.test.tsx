@@ -9,7 +9,7 @@ vi.mock("@/lib/integrationBackend", () => ({
   sameApp: (a: string, b: string) => a.replace(/_mcp$/, "") === b.replace(/_mcp$/, ""),
   integrationMatchesQuery: (item: any, q: string) => `${item.name} ${item.description} ${item.app}`.toLowerCase().includes(q),
   loadIntegrationConnections: api.load,
-  loadToolkitCatalog: vi.fn(async () => { throw new Error("offline"); }),
+  loadToolkitCatalog: vi.fn(async (staticCatalog: any[]) => staticCatalog.slice(0, 103)),
   disconnectIntegration: api.disconnect,
   startIntegrationConnection: vi.fn(),
   startOAuthAppConnection: vi.fn(),

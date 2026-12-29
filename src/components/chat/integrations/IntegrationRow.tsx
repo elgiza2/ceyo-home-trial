@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import type { Integration } from "@/lib/integrationsData";
 import { brandColorFor, brandIconFor } from "./brandIcons";
@@ -28,18 +28,25 @@ const letterColorOf = (item: Integration) => {
 export const IntegrationLogo = memo(function IntegrationLogo({ item, size = 40 }: { item: Integration; size?: number; priority?: boolean }) {
   const Glyph = brandIconFor(item.app || item.id);
   const color = brandColorFor(item.app || item.id) || "#111111";
+  // Apps the one icon library does not carry (Slack, LinkedIn, Microsoft…)
+  // use their real Composio toolkit logo — same tile, every app has an
+  // icon, letter only if that logo itself fails to load.
+  const [logoFailed, setLogoFailed] = useState(false);
+  const logoUrl = !Glyph && !logoFailed ? item.logoUrl : undefined;
   return (
     <span
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden"
       style={{
         width: size, height: size,
-        background: Glyph ? "#fff" : letterColorOf(item),
+        background: Glyph || logoUrl ? "#fff" : letterColorOf(item),
         borderRadius: Math.round(size * 0.275),
         boxShadow: "inset 0 0 0 1px rgba(0,0,0,.06)",
       }}
     >
       {Glyph
         ? <Glyph size={Math.round(size * 0.56)} color={color} aria-hidden="true" data-brand-icon />
+        : logoUrl
+        ? <img src={logoUrl} alt="" aria-hidden="true" data-brand-icon loading="lazy" onError={() => setLogoFailed(true)} style={{ width: Math.round(size * 0.62), height: Math.round(size * 0.62), objectFit: "contain" }} />
         : <span className="font-semibold" data-icon-placeholder style={{ color: "#fff", fontSize: Math.round(size * 0.42) }} aria-hidden="true">{item.name.slice(0, 1).toUpperCase()}</span>}
     </span>
   );
