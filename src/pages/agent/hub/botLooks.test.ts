@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BOT_COLORS, BOT_SHAPES, botTintTable, lookFor, normalizeBotHex, tintShades } from "./botLooks";
 describe("bot looks", () => {
-  it("palette is exactly six distinct colours", () => {
-    expect(BOT_COLORS.map((c) => c.hex)).toEqual(["#ffffff", "#ec4899", "#ff6a00", "#ffd60a", "#14c96b", "#151515"]);
+  it("palette is exactly twelve distinct colours", () => {
+    expect(BOT_COLORS.map((c) => c.hex)).toEqual(["#ffffff", "#151515", "#ec4899", "#f472b6", "#ff2d46", "#ff6a00", "#ffb020", "#ffd60a", "#14c96b", "#00b894", "#8b5cf6", "#a3a3a3"]);
   });
   it("every shape is a distinct bot, no duplicates", () => {
     expect(new Set(BOT_SHAPES.map((s) => s.id)).size).toBe(BOT_SHAPES.length);
@@ -20,7 +20,7 @@ describe("bot looks", () => {
   it("defaults distribute distinct characters and palette colours", () => {
     const looks = Array.from({ length: 60 }, (_, i) => lookFor({ id: `bot-${i}`, name: `Bot ${i}` }));
     expect(new Set(looks.map((l) => l.shape)).size).toBe(9);
-    expect(new Set(looks.map((l) => l.hex)).size).toBe(6);
+    expect(new Set(looks.map((l) => l.hex)).size).toBe(12);
     expect(looks.every((l) => BOT_COLORS.some((c) => c.hex === l.hex))).toBe(true);
     expect(BOT_SHAPES.length).toBe(9);
   });
