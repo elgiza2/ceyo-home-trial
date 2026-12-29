@@ -1,3 +1,13 @@
+# Ceyo — old bot profile restored, groups like it, integrations cleaned (29 Dec 2026)
+
+## Current work
+Owner rejected the Grok+Instagram profile. Bot profile restored to the old approved v5 profile (centered avatar/name/description, blue Edit bot pill, Library/Computer tiles, Bot setup/Voice/Alerts grouped cards, green notifications switch). Groups use that same old profile style (centered photo/name/member count, section labels, grouped cards, member rows). Integrations cleaned to his connector screenshots: #1a1a1a page, big title, pill Search, Available/Connected segmented pill, Featured (description left, square icon right), sections with See all, grouped #2c2c2e cards radius 26, square app icons, blue View/Add new account, detail centered icon/name/description, Accounts card with initial avatars + ... menu, Read/Write/Background permission cards (Allow/Ask, blue Add), red Disconnect card. Real connect/disconnect/permissions/multi-account unchanged.
+
+## Verification
+- Pending: tests, build, ceyo-review deploy + owner phone verdict.
+
+---
+
 # Ceyo — Grok+Instagram profile, connector screenshots, press menu, message sizes (29 Dec 2026)
 
 ## Current work
