@@ -1,0 +1,282 @@
+diff --git a/src/components/landing/buildLanding.ts b/src/components/landing/buildLanding.ts
+index ec7a751..26ffc48 100644
+--- a/src/components/landing/buildLanding.ts
++++ b/src/components/landing/buildLanding.ts
+@@ -115,7 +115,7 @@ export function buildLandingHtml(o: LandingOptions): string {
+     const eg = EGYPT_PLAN_PRICES_EGP[tier];
+     const name = tier[0].toUpperCase() + tier.slice(1);
+     const href = o.appLink(`/welcome?plan=${tier}&interval=monthly`);
+-    const annualHref = o.appLink(`/welcome?plan=${tier}&interval=annual`);
++    const annualHref = o.appLink(`/welcome?plan=${tier}&interval=yearly`);
+     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
+     // Honest per-tier line: paid plans have no fixed bot cap in code (only the
+     // free plan is capped at one bot); tiers differ in monthly browser
+diff --git a/src/lib/ceyo/p10Fixes.test.ts b/src/lib/ceyo/p10Fixes.test.ts
+index d972e56..8dd1239 100644
+--- a/src/lib/ceyo/p10Fixes.test.ts
++++ b/src/lib/ceyo/p10Fixes.test.ts
+@@ -4,7 +4,7 @@ const read=(p:string)=>readFileSync(p,"utf8");
+ describe("P10",()=>{
+  it("docs dark vars beat light theme",()=>{expect(read("src/styles/ceyo-light.css")).toContain("--st-bg:#1c1c1e");expect(read("src/pages/docs/DocsPage.tsx")).toContain('colorScheme:"dark"')});
+  it("terms Kashier only",()=>{const t=read("src/content/subscription-terms.md");expect(t).not.toMatch(/Google Play|crypto|Stripe/i);expect(t).toContain("Kashier only")});
+- it("annual links + EGP separators",()=>{const t=read("src/components/landing/buildLanding.ts");expect(t).toContain("interval=annual");expect(t).toContain("egp(eg.monthly)")});
++ it("annual links + EGP separators",()=>{const t=read("src/components/landing/buildLanding.ts");expect(t).toContain("interval=yearly");expect(t).toContain("egp(eg.monthly)")});
+  it("subscriptions redirect",()=>{expect(read("src/routes/subscriptions.tsx")).toContain("/pricing")});
+  it("primary bot drawer + bottom bar",()=>{const t=read("src/pages/agent/AgentHubPage.tsx");expect(t).toContain("drawerOpen");expect(t).toContain("hub-integrations-pill");expect(t).toContain("hub-workspace-btn")});
+ });
+diff --git a/src/lib/ceyo/p11Fixes.test.ts b/src/lib/ceyo/p11Fixes.test.ts
+new file mode 100644
+index 0000000..7869f24
+--- /dev/null
++++ b/src/lib/ceyo/p11Fixes.test.ts
+@@ -0,0 +1,40 @@
++// @vitest-environment node
++import { describe, expect, it } from "vitest";
++import { readFileSync } from "node:fs";
++import { deflateSync } from "node:zlib";
++import { DecompressionStream as NodeDecompressionStream } from "node:stream/web";
++(globalThis as any).DecompressionStream = NodeDecompressionStream;
++import { signupPathFromSearch, plansPathFromSearch, normalizeInterval } from "../welcomeGate";
++import { extractPdfTextAsync } from "./pdfText";
++const read = (p: string) => readFileSync(p, "utf8");
++describe("P11", () => {
++  it("annual interval survives auth hop as yearly", () => {
++    expect(normalizeInterval("annual")).toBe("yearly");
++    expect(signupPathFromSearch("?plan=pro&interval=annual")).toContain("interval=yearly");
++    expect(signupPathFromSearch("?plan=pro&interval=annual")).toContain(encodeURIComponent("/settings/plans?plan=pro&interval=yearly"));
++    expect(plansPathFromSearch("?plan=ultra&interval=annual")).toBe("/settings/plans?plan=ultra&interval=yearly");
++    expect(read("src/components/landing/buildLanding.ts")).toContain("interval=yearly");
++  });
++  it("subscriptions platform redirect + public path", () => {
++    expect(read("vercel.json")).toContain('"/subscriptions"');
++    expect(read("src/config/domains.ts")).toContain("subscriptions|");
++    expect(read("src/routes/subscriptions.tsx")).toContain("/pricing");
++  });
++  it("compressed PDF text extracted locally, no 502 path", async () => {
++    const content = "BT (CEYO P11 PDF PHRASE BLUE PYRAMID) Tj ET";
++    const stream = deflateSync(Buffer.from(content));
++    const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n1 0 obj<</Length 99/Filter/FlateDecode>>stream\n"), stream, Buffer.from("\nendstream endobj %%EOF")]);
++    expect(await extractPdfTextAsync(new Uint8Array(pdf))).toContain("BLUE PYRAMID");
++    const route = read("src/routes/api/parse-document.ts");
++    expect(route).toContain("extractPdfTextAsync");
++    expect(route).not.toContain("502");
++    expect(route).toContain("422");
++  });
++  it("font CSP allows data/blob fonts both layers", () => {
++    expect(read("src/server.ts")).toContain("font-src 'self' data: blob:");
++    expect(read("vercel.json")).toContain("font-src 'self' data: blob:");
++  });
++  it("anti-hallucination doc instruction", () => {
++    expect(read("src/pages/agent/hub/HubChat.tsx")).toContain("never guess from earlier messages");
++  });
++});
+diff --git a/src/lib/ceyo/pdfText.ts b/src/lib/ceyo/pdfText.ts
+new file mode 100644
+index 0000000..4d028c5
+--- /dev/null
++++ b/src/lib/ceyo/pdfText.ts
+@@ -0,0 +1,64 @@
++/** Pure local PDF text extraction (client + server): literal Tj/TJ strings,
++ * including FlateDecode-compressed content streams — the common case that
++ * made the old fallback return "" and the route answer 502. */
++
++function stringsFrom(raw: string): string[] {
++  const out: string[] = [];
++  for (const m of raw.matchAll(/\((?:\\.|[^()\\]){2,}\)\s*Tj/g))
++    out.push(m[0].slice(1, m[0].lastIndexOf(")")).replace(/\\([()\\])/g, "$1"));
++  for (const m of raw.matchAll(/\[((?:\((?:\\.|[^()\\])*\)|-?\d+(?:\.\d+)?|\s)+)\]\s*TJ/g))
++    for (const t of m[1].matchAll(/\((?:\\.|[^()\\])*\)/g))
++      out.push(t[0].slice(1, -1).replace(/\\([()\\])/g, "$1"));
++  // Hex strings <...> Tj (UTF-16BE when BOM present)
++  for (const m of raw.matchAll(/<([0-9a-fA-F\s]{4,})>\s*Tj/g)) {
++    const hex = m[1].replace(/\s/g, "");
++    if (hex.length % 2) continue;
++    const bytes = new Uint8Array(hex.length / 2);
++    for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
++    const text = bytes[0] === 0xfe && bytes[1] === 0xff
++      ? new TextDecoder("utf-16be").decode(bytes.slice(2))
++      : new TextDecoder("latin1").decode(bytes);
++    if (/[\p{L}\p{N}]/u.test(text)) out.push(text);
++  }
++  return out;
++}
++
++export function extractPdfText(bytes: Uint8Array): string {
++  return stringsFrom(new TextDecoder("latin1").decode(bytes)).join(" ").replace(/\s+/g, " ").trim();
++}
++
++async function inflate(data: Uint8Array): Promise<Uint8Array | null> {
++  for (const format of ["deflate", "deflate-raw"] as const) {
++    try {
++      const ds = new DecompressionStream(format);
++      const writer = ds.writable.getWriter();
++      void writer.write(data as BufferSource).then(() => writer.close()).catch(() => undefined);
++      const reader = ds.readable.getReader(); const chunks: Uint8Array[] = [];
++      for (;;) { const { done, value } = await reader.read(); if (done) break; if (value) chunks.push(value); }
++      const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
++      let off = 0; for (const c of chunks) { out.set(c, off); off += c.length; }
++      return out;
++    } catch { /* try next format */ }
++  }
++  return null;
++}
++
++/** Async variant that also inflates FlateDecode streams before extracting. */
++export async function extractPdfTextAsync(bytes: Uint8Array): Promise<string> {
++  const direct = extractPdfText(bytes);
++  const raw = new TextDecoder("latin1").decode(bytes);
++  const parts = direct ? [direct] : [];
++  for (const m of raw.matchAll(/stream\r?\n/g)) {
++    const start = m.index + m[0].length;
++    const end = raw.indexOf("endstream", start);
++    if (end < 0) continue;
++    let slice = bytes.slice(start, end);
++    while (slice.length && (slice[slice.length - 1] === 0x0a || slice[slice.length - 1] === 0x0d))
++      slice = slice.slice(0, -1);
++    const inflated = await inflate(slice);
++    if (!inflated) continue;
++    const text = stringsFrom(new TextDecoder("latin1").decode(inflated)).join(" ").trim();
++    if (text && !parts.includes(text)) parts.push(text);
++  }
++  return parts.join(" ").replace(/\s+/g, " ").trim();
++}
+diff --git a/src/lib/ceyo/resources.ts b/src/lib/ceyo/resources.ts
+index 0ff80d5..34c06a9 100644
+--- a/src/lib/ceyo/resources.ts
++++ b/src/lib/ceyo/resources.ts
+@@ -1,5 +1,7 @@
+ import { supabase } from "@/integrations/supabase/client";
+ import { documentInput } from "./content";
++import { extractPdfTextAsync } from "./pdfText";
++export { extractPdfText } from "./pdfText";
+ 
+ /** PDF/Office attachment fallback: server-side Reducto parse -> markdown document. */
+ export async function parseDocumentAttachment(file: File) {
+@@ -11,7 +13,7 @@ export async function parseDocumentAttachment(file: File) {
+   const r = await fetch("/api/parse-document", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+   const j = await r.json().catch(() => null);
+   if (!r.ok || !j?.content) {
+-    const local = /\.pdf$/i.test(file.name) || file.type === "application/pdf" ? extractPdfText(new Uint8Array(await file.arrayBuffer())) : "";
++    const local = /\.pdf$/i.test(file.name) || file.type === "application/pdf" ? await extractPdfTextAsync(new Uint8Array(await file.arrayBuffer())) : "";
+     if (local) return { name: file.name, mime: "text/markdown", content: local.slice(0, 100000) };
+     throw new Error(j?.error || `${file.name}: could not parse this document`);
+   }
+@@ -27,13 +29,3 @@ export async function saveDocument(input: { name: string; mime: string; content:
+   if (error) throw error;
+   return data;
+ }
+-/** Local fallback for simple/uncompressed PDFs when Reducto is unavailable:
+- * pull literal text-showing strings so the bot still receives the phrase. */
+-export function extractPdfText(bytes: Uint8Array): string {
+-  const raw = new TextDecoder("latin1").decode(bytes);
+-  const out: string[] = [];
+-  for (const m of raw.matchAll(/\((?:\\.|[^()\\]){2,}\)\s*Tj/g)) out.push(m[0].slice(1, m[0].lastIndexOf(")")).replace(/\\([()\\])/g, "$1"));
+-  for (const m of raw.matchAll(/\[((?:\((?:\\.|[^()\\])*\)|-?\d+(?:\.\d+)?|\s)+)\]\s*TJ/g))
+-    for (const t of m[1].matchAll(/\((?:\\.|[^()\\])*\)/g)) out.push(t[0].slice(1, -1).replace(/\\([()\\])/g, "$1"));
+-  return out.join(" ").replace(/\s+/g, " ").trim();
+-}
+diff --git a/src/lib/welcomeGate.ts b/src/lib/welcomeGate.ts
+index 32cdda9..a51b528 100644
+--- a/src/lib/welcomeGate.ts
++++ b/src/lib/welcomeGate.ts
+@@ -33,6 +33,9 @@ export function markWelcomeSeen(storage: StorageLike | null = defaultStorage()):
+ 
+ const PLANS = new Set(["plus", "pro", "ultra"]);
+ const INTERVALS = new Set(["monthly", "yearly"]);
++/** Landing emits interval=annual; billing canonical is "yearly". Normalize
++ * instead of dropping, or annual intent vanishes at the auth hop. */
++export const normalizeInterval = (v: string | null) => v === "annual" ? "yearly" : v && INTERVALS.has(v) ? v : null;
+ 
+ /** Plans page for a chosen paid tier — the plan must survive signup. */
+ export function plansPathFromSearch(search: string | URLSearchParams): string | null {
+@@ -40,8 +43,8 @@ export function plansPathFromSearch(search: string | URLSearchParams): string |
+   const plan = q.get("plan");
+   if (!plan || !PLANS.has(plan)) return null;
+   const out = new URLSearchParams({ plan });
+-  const interval = q.get("interval");
+-  if (interval && INTERVALS.has(interval)) out.set("interval", interval);
++  const interval = normalizeInterval(q.get("interval"));
++  if (interval) out.set("interval", interval);
+   return `/settings/plans?${out.toString()}`;
+ }
+ 
+@@ -54,8 +57,8 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
+   const out = new URLSearchParams({ mode: "signup" });
+   const plan = q.get("plan");
+   if (plan && PLANS.has(plan)) out.set("plan", plan);
+-  const interval = q.get("interval");
+-  if (interval && INTERVALS.has(interval)) out.set("interval", interval);
++  const interval = normalizeInterval(q.get("interval"));
++  if (interval) out.set("interval", interval);
+   const ref = q.get("ref");
+   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
+   // Land on the chosen plan after auth instead of dropping it at signup.
+diff --git a/src/pages/agent/hub/HubChat.tsx b/src/pages/agent/hub/HubChat.tsx
+index d2288bf..8b04ee7 100644
+--- a/src/pages/agent/hub/HubChat.tsx
++++ b/src/pages/agent/hub/HubChat.tsx
+@@ -221,7 +221,7 @@ function ComposerInner({
+       const refs: string[] = [];
+       for (const doc of documents) {
+         const saved = await saveDocument(doc);
+-        refs.push(`Attached document: ${doc.name}; read_file id=${saved.id}. Read its actual contents before answering.\nDocument text:\n${doc.content.slice(0, 6000)}`);
++        refs.push(`Attached document: ${doc.name}; read_file id=${saved.id}. Read its actual contents before answering. Answer ONLY from the document text below; if it does not contain the answer, say you could not read it in the document — never guess from earlier messages or images.\nDocument text:\n${doc.content.slice(0, 6000)}`);
+       }
+       const value = [typed || (images.length ? (ar ? "شوف الصورة دي" : "Look at this image") : ""), ...refs].filter(Boolean).join("\n\n");
+       onSend(replyTo ? `> ${replyTo.slice(0, 200).replace(/\n/g, " ")}\n\n${value}` : value, {}, images);
+diff --git a/src/routes/api/parse-document.ts b/src/routes/api/parse-document.ts
+index 928c979..2c74883 100644
+--- a/src/routes/api/parse-document.ts
++++ b/src/routes/api/parse-document.ts
+@@ -16,7 +16,16 @@ export const Route = createFileRoute("/api/parse-document")({
+           const { isReductoDocument, reductoParse } = await import("@/lib/ceyo/reductoParse.server");
+           if (!isReductoDocument(file.name)) return Response.json({ error: "unsupported document type" }, { status: 415 });
+           const parsed = await reductoParse({ file, name: file.name });
+-          if (!parsed) return Response.json({ error: "document parsing unavailable" }, { status: 502 });
++          if (!parsed) {
++            // Reducto unavailable (no key / provider error) must not fail a
++            // readable PDF: extract locally, incl. FlateDecode streams.
++            if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
++              const { extractPdfTextAsync } = await import("@/lib/ceyo/pdfText");
++              const local = await extractPdfTextAsync(new Uint8Array(await file.arrayBuffer()));
++              if (local) return Response.json({ name: file.name, mime: "text/markdown", content: local.slice(0, 100_000) });
++            }
++            return Response.json({ error: "could not read this document — please send it as text or a clearer PDF" }, { status: 422 });
++          }
+           return Response.json({ name: file.name, mime: "text/markdown", content: parsed.content, pages: parsed.pages });
+         } catch (e) {
+           const message = e instanceof Error ? e.message : "parse failed";
+diff --git a/src/server.ts b/src/server.ts
+index d123f29..d91451b 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -60,7 +60,7 @@ function withSecurityHeaders(response: Response): Response {
+   if (!headers.has("content-security-policy"))
+     headers.set(
+       "content-security-policy",
+-      "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://telegram.org https://s.adroll.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://d8j0ntlcm91z4.cloudfront.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://res.cloudinary.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com https://d8j0ntlcm91z4.cloudfront.net; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.googletagmanager.com https://connect.facebook.net https://graph.facebook.com https://*.clarity.ms https://s.adroll.com https://d.adroll.com https://api.telegram.org https://api.coingecko.com https://api.coinpaprika.com https://api.coinlore.net https://api.binance.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://open.er-api.com https://*.sentry.io https://*.ingest.sentry.io https://d8j0ntlcm91z4.cloudfront.net https://*.livekit.cloud wss://*.livekit.cloud https://api.mixpanel.com https://api.anam.ai wss://*.anam.ai https://*.dodopayments.com; frame-src 'self' blob: https://checkout.kashier.io https://*.kashier.io https://checkout.dodopayments.com https://*.dodopayments.com https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.kashier.io https://checkout.dodopayments.com",
++      "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://telegram.org https://s.adroll.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://d8j0ntlcm91z4.cloudfront.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com; font-src 'self' data: blob: https://fonts.gstatic.com https://res.cloudinary.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com https://d8j0ntlcm91z4.cloudfront.net; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.googletagmanager.com https://connect.facebook.net https://graph.facebook.com https://*.clarity.ms https://s.adroll.com https://d.adroll.com https://api.telegram.org https://api.coingecko.com https://api.coinpaprika.com https://api.coinlore.net https://api.binance.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://open.er-api.com https://*.sentry.io https://*.ingest.sentry.io https://d8j0ntlcm91z4.cloudfront.net https://*.livekit.cloud wss://*.livekit.cloud https://api.mixpanel.com https://api.anam.ai wss://*.anam.ai https://*.dodopayments.com; frame-src 'self' blob: https://checkout.kashier.io https://*.kashier.io https://checkout.dodopayments.com https://*.dodopayments.com https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.kashier.io https://checkout.dodopayments.com",
+     );
+   if (!headers.has("referrer-policy"))
+     headers.set("referrer-policy", "strict-origin-when-cross-origin");
+diff --git a/vercel.json b/vercel.json
+index db8b22d..9fc266f 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -123,7 +123,7 @@
+         },
+         {
+           "key": "Content-Security-Policy",
+-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://telegram.org https://s.adroll.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://d8j0ntlcm91z4.cloudfront.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://res.cloudinary.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com https://d8j0ntlcm91z4.cloudfront.net; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.googletagmanager.com https://connect.facebook.net https://graph.facebook.com https://*.clarity.ms https://s.adroll.com https://d.adroll.com https://api.telegram.org https://api.coingecko.com https://api.coinpaprika.com https://api.coinlore.net https://api.binance.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://open.er-api.com https://*.sentry.io https://*.ingest.sentry.io https://d8j0ntlcm91z4.cloudfront.net https://*.livekit.cloud wss://*.livekit.cloud https://api.mixpanel.com https://api.anam.ai wss://*.anam.ai https://*.dodopayments.com; frame-src 'self' blob: https://checkout.kashier.io https://*.kashier.io https://checkout.dodopayments.com https://*.dodopayments.com https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.kashier.io https://checkout.dodopayments.com"
++          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://telegram.org https://s.adroll.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://d8j0ntlcm91z4.cloudfront.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com; font-src 'self' data: blob: https://fonts.gstatic.com https://res.cloudinary.com https://db.onlinewebfonts.com https://cdnjs.cloudflare.com https://d8j0ntlcm91z4.cloudfront.net; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.googletagmanager.com https://connect.facebook.net https://graph.facebook.com https://*.clarity.ms https://s.adroll.com https://d.adroll.com https://api.telegram.org https://api.coingecko.com https://api.coinpaprika.com https://api.coinlore.net https://api.binance.com https://analytics.tiktok.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://open.er-api.com https://*.sentry.io https://*.ingest.sentry.io https://d8j0ntlcm91z4.cloudfront.net https://*.livekit.cloud wss://*.livekit.cloud https://api.mixpanel.com https://api.anam.ai wss://*.anam.ai https://*.dodopayments.com; frame-src 'self' blob: https://checkout.kashier.io https://*.kashier.io https://checkout.dodopayments.com https://*.dodopayments.com https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self' https://*.lovableproject.com https://*.lovable.dev; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.kashier.io https://checkout.dodopayments.com"
+         }
+       ]
+     },
+@@ -138,6 +138,7 @@
+     }
+   ],
+   "redirects": [
++    { "source": "/subscriptions", "destination": "/pricing", "permanent": false },
+     {
+       "source": "/:path*",
+       "has": [
