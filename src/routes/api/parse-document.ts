@@ -16,7 +16,16 @@ export const Route = createFileRoute("/api/parse-document")({
           const { isReductoDocument, reductoParse } = await import("@/lib/ceyo/reductoParse.server");
           if (!isReductoDocument(file.name)) return Response.json({ error: "unsupported document type" }, { status: 415 });
           const parsed = await reductoParse({ file, name: file.name });
-          if (!parsed) return Response.json({ error: "document parsing unavailable" }, { status: 502 });
+          if (!parsed) {
+            // Reducto unavailable (no key / provider error) must not fail a
+            // readable PDF: extract locally, incl. FlateDecode streams.
+            if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+              const { extractPdfTextAsync } = await import("@/lib/ceyo/pdfText");
+              const local = await extractPdfTextAsync(new Uint8Array(await file.arrayBuffer()));
+              if (local) return Response.json({ name: file.name, mime: "text/markdown", content: local.slice(0, 100_000) });
+            }
+            return Response.json({ error: "could not read this document — please send it as text or a clearer PDF" }, { status: 422 });
+          }
           return Response.json({ name: file.name, mime: "text/markdown", content: parsed.content, pages: parsed.pages });
         } catch (e) {
           const message = e instanceof Error ? e.message : "parse failed";

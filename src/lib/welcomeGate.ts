@@ -33,6 +33,9 @@ export function markWelcomeSeen(storage: StorageLike | null = defaultStorage()):
 
 const PLANS = new Set(["plus", "pro", "ultra"]);
 const INTERVALS = new Set(["monthly", "yearly"]);
+/** Landing emits interval=annual; billing canonical is "yearly". Normalize
+ * instead of dropping, or annual intent vanishes at the auth hop. */
+export const normalizeInterval = (v: string | null) => v === "annual" ? "yearly" : v && INTERVALS.has(v) ? v : null;
 
 /** Plans page for a chosen paid tier — the plan must survive signup. */
 export function plansPathFromSearch(search: string | URLSearchParams): string | null {
@@ -40,8 +43,8 @@ export function plansPathFromSearch(search: string | URLSearchParams): string | 
   const plan = q.get("plan");
   if (!plan || !PLANS.has(plan)) return null;
   const out = new URLSearchParams({ plan });
-  const interval = q.get("interval");
-  if (interval && INTERVALS.has(interval)) out.set("interval", interval);
+  const interval = normalizeInterval(q.get("interval"));
+  if (interval) out.set("interval", interval);
   return `/settings/plans?${out.toString()}`;
 }
 
@@ -54,8 +57,8 @@ export function signupPathFromSearch(search: string | URLSearchParams): string {
   const out = new URLSearchParams({ mode: "signup" });
   const plan = q.get("plan");
   if (plan && PLANS.has(plan)) out.set("plan", plan);
-  const interval = q.get("interval");
-  if (interval && INTERVALS.has(interval)) out.set("interval", interval);
+  const interval = normalizeInterval(q.get("interval"));
+  if (interval) out.set("interval", interval);
   const ref = q.get("ref");
   if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) out.set("ref", ref);
   // Land on the chosen plan after auth instead of dropping it at signup.
