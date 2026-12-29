@@ -1187,10 +1187,10 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" role="dialog" aria-label="Message options">
+          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options">
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
-              {["❤️", "👍", "😂", "😮", "😢", "🙏"].map((e) => (
+              {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (
                 <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setSheet(null); }}>{e}</button>
               ))}
             </div>
