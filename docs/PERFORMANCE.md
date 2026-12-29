@@ -45,3 +45,10 @@
    add keyset pagination where offset/limit scans remain.
 6. Real-user INP/LCP dashboards from web-vitals + SLO events; load test before
    marketing. No claim of readiness until OTP + real Kashier payment pass.
+
+## Speed pass 2 (29 Dec 2026, evening)
+- HubChat chunk split: markdown+KaTeX (FormattedAnswer, 279 KB JS + 30 KB CSS)
+  and media/task/video/interactive cards are lazy; plain message text paints
+  immediately and formatting swaps in. HubChat JS 460 KB -> 155 KB.
+- Remaining: critical CSS 327 KB and entry JS 365 KB need per-surface CSS
+  entries / slimmer shell (visual-regression risk, do with phone QA).
