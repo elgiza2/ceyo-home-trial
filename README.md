@@ -1,3 +1,13 @@
+# Ceyo — Instagram UI integrations/profile/long-press (29 Dec 2026)
+
+## Current work
+Owner said the whole Integrations page was bad, the user-message long-press menu was bad, and the bot profile should be Instagram UI. Final layer in `preview-exact.css`: Integrations rebuilt Instagram-style (pure black, plain header, #262626 search, flat rows with hairlines, blue Connect / gray Connected pills, no chevrons, detail with blue Connect/Add, flat accounts/permissions, red Disconnect); bot profile Instagram-style (black, plain header, left bio, gray Edit bot, Library/Computer gray buttons, flat rows, plain white icons, blue switch); long-press menu Instagram DM style (reactions pill above the message, one #262626 card, label left/icon right, red Delete, anchored above the message when it fits, clamped in viewport). Real connect/disconnect/permissions/multi-account and message actions unchanged.
+
+## Verification
+- Vitest: CeyoAppsSettings + BotProfilePage 13 passed. Build/guard: see PR. Owner phone verdict pending on ceyo-review.
+
+---
+
 # Ceyo — preview v11 exact + FOUC/links/OTP/ads (29 Dec 2026)
 
 ## Current work

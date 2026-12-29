@@ -1190,7 +1190,7 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? { position: "fixed", width: 220, left: Math.max(12, Math.min(sheet.role === "user" ? sheetAnchor.right - 220 : sheetAnchor.left, window.innerWidth - 232)), top: sheetAnchor.top > 340 ? undefined : Math.min(sheetAnchor.bottom + 8, Math.max(12, window.innerHeight - 356)), bottom: sheetAnchor.top > 340 ? Math.max(12, window.innerHeight - sheetAnchor.top + 8) : undefined } : undefined}>
+          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => { const w = Math.min(252, window.innerWidth - 24); const h = sheet.role === "user" ? 372 : 276; const above = sheetAnchor.top - h - 10; return { position: "fixed" as const, width: w, left: Math.max(12, Math.min(sheet.role === "user" ? sheetAnchor.right - w : sheetAnchor.left, window.innerWidth - w - 12)), top: above >= 12 ? above : Math.max(12, Math.min(sheetAnchor.bottom + 10, window.innerHeight - h - 12)) }; })() : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
               {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (

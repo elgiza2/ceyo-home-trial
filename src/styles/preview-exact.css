@@ -1202,3 +1202,126 @@
   html:not(.light) .cn-empty { color: #a8a8a8 !important; }
   html:not(.light) .cn-link { color: #0095f6 !important; }
 }
+
+/* Hamza Dec 29 (final): Integrations + bot profile rebuilt as clean
+   Instagram UI, and the long-press message menu in Instagram DM style.
+   Pure black, flat rows, #262626 surfaces, #363636 hairlines, blue
+   #0095f6 actions, no glass, no shadows, no crowded cards. */
+html:not(.light) .cn-page { background: #000 !important; color: #fff !important; }
+html:not(.light) .cn-head { background: #000 !important; border: 0 !important; box-shadow: none !important; padding: 10px 8px 6px !important; }
+html:not(.light) .cn-head h1 { font-size: 16px !important; font-weight: 700 !important; color: #fff !important; }
+html:not(.light) .cn-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; width: 40px !important; height: 40px !important; }
+html:not(.light) .cn-scroll { padding: 4px 16px 48px !important; max-width: 560px !important; }
+html:not(.light) .cn-search { background: #262626 !important; border: 0 !important; border-radius: 10px !important; height: 40px !important; padding: 0 12px !important; margin: 6px 0 4px !important; color: #a8a8a8 !important; display: flex !important; align-items: center !important; gap: 8px !important; }
+html:not(.light) .cn-search svg { width: 16px !important; height: 16px !important; flex: none !important; }
+html:not(.light) .cn-search input { background: transparent !important; border: 0 !important; outline: 0 !important; color: #fff !important; font-size: 14px !important; }
+html:not(.light) .cn-search input::placeholder { color: #a8a8a8 !important; }
+html:not(.light) .cn-sect, html:not(.light) .cn-label { color: #a8a8a8 !important; font-size: 13px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; margin: 20px 0 2px !important; }
+html:not(.light) .cn-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
+html:not(.light) .cn-row { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 64px !important; padding: 10px 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; text-align: start !important; }
+html:not(.light) .cn-row:active { background: rgba(255,255,255,.05) !important; }
+html:not(.light) .cn-row + .cn-row::before, html:not(.light) .cn-perm-row + .cn-perm-row::before,
+html:not(.light) .cn-card > .cn-row + .cn-perm-row::before, html:not(.light) .cn-card > .cn-perm-row + .cn-row::before {
+  content: "" !important; position: absolute !important; top: 0 !important; left: 56px !important; right: 0 !important; height: 1px !important; background: #262626 !important; }
+html:not(.light) .cn-logo { flex: none !important; visibility: visible !important; opacity: 1 !important; }
+html:not(.light) .cn-logo > span { width: 44px !important; height: 44px !important; border-radius: 12px !important; background: #fff !important; overflow: hidden !important; }
+html:not(.light) .cn-logo-lg > span { width: 72px !important; height: 72px !important; border-radius: 18px !important; }
+html:not(.light) .cn-row-copy { flex: 1 !important; min-width: 0 !important; }
+html:not(.light) .cn-row-copy strong { display: block !important; color: #fff !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.3 !important; white-space: normal !important; overflow: visible !important; }
+html:not(.light) .cn-row-copy small { display: block !important; color: #a8a8a8 !important; font-size: 13px !important; line-height: 1.35 !important; margin-top: 1px !important; white-space: normal !important; overflow: visible !important; -webkit-line-clamp: unset !important; }
+html:not(.light) .cn-row-chevron { display: none !important; }
+html:not(.light) .cn-row-state { flex: none !important; white-space: nowrap !important; background: #0095f6 !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600 !important; padding: 7px 16px !important; border-radius: 8px !important; }
+html:not(.light) .cn-row-state-on { background: #363636 !important; color: #fff !important; }
+html:not(.light) .cn-detail-hero { text-align: start !important; padding: 14px 0 4px !important; }
+html:not(.light) .cn-detail-hero .cn-logo { margin: 0 !important; }
+html:not(.light) .cn-detail-hero h2 { color: #fff !important; font-size: 20px !important; font-weight: 700 !important; margin: 12px 0 3px !important; }
+html:not(.light) .cn-detail-hero p { color: #a8a8a8 !important; font-size: 14px !important; line-height: 1.45 !important; margin: 0 !important; max-width: none !important; }
+html:not(.light) .cn-status { display: inline-block !important; margin-top: 8px !important; background: #262626 !important; color: #a8a8a8 !important; border: 0 !important; border-radius: 999px !important; padding: 4px 12px !important; font-size: 12.5px !important; font-weight: 600 !important; }
+html:not(.light) .cn-status-on { background: #262626 !important; color: #fff !important; }
+html:not(.light) .cn-docs-btn { display: block !important; margin-top: 8px !important; padding: 0 !important; background: transparent !important; color: #0095f6 !important; font-size: 14px !important; font-weight: 600 !important; text-decoration: none !important; }
+html:not(.light) .cn-connect-big { width: 100% !important; height: 44px !important; margin-top: 16px !important; background: #0095f6 !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; font-size: 15px !important; font-weight: 600 !important; cursor: pointer !important; }
+html:not(.light) .cn-connect-big:disabled { opacity: .5 !important; }
+html:not(.light) .cn-perm-row { position: relative !important; display: flex !important; align-items: center !important; gap: 12px !important; min-height: 56px !important; padding: 10px 0 !important; background: transparent !important; }
+html:not(.light) .cn-perm-copy { flex: 1 !important; min-width: 0 !important; }
+html:not(.light) .cn-perm-copy strong { display: block !important; color: #fff !important; font-size: 15px !important; font-weight: 500 !important; }
+html:not(.light) .cn-perm-copy small { display: block !important; color: #a8a8a8 !important; font-size: 13px !important; margin-top: 1px !important; }
+html:not(.light) .cn-dim .cn-perm-copy strong { color: #a8a8a8 !important; }
+html:not(.light) .cn-avatar { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: #262626 !important; color: #fff !important; font-size: 16px !important; font-weight: 700 !important; display: grid !important; place-items: center !important; flex: none !important; }
+html:not(.light) .cn-select-btn { background: #363636 !important; color: #fff !important; border: 0 !important; border-radius: 8px !important; padding: 7px 12px !important; font-size: 13.5px !important; font-weight: 600 !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; cursor: pointer !important; }
+html:not(.light) .cn-menu { background: #262626 !important; border: 1px solid #363636 !important; border-radius: 16px !important; box-shadow: none !important; padding: 6px !important; }
+html:not(.light) .cn-menu button { color: #fff !important; border-radius: 10px !important; font-size: 14.5px !important; padding: 10px 12px !important; }
+html:not(.light) .cn-disconnect { background: transparent !important; margin-top: 20px !important; }
+html:not(.light) .cn-disconnect button { width: 100% !important; height: 44px !important; background: #262626 !important; color: #ff3040 !important; border: 0 !important; border-radius: 10px !important; font-size: 15px !important; font-weight: 600 !important; text-align: center !important; padding: 0 !important; cursor: pointer !important; }
+html:not(.light) .cn-disconnect-inline { color: #ff3040 !important; background: transparent !important; border: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; cursor: pointer !important; flex: none !important; }
+html:not(.light) .cn-add, html:not(.light) .cn-link, html:not(.light) .cn-note a { color: #0095f6 !important; font-weight: 600 !important; }
+html:not(.light) .cn-note { color: #a8a8a8 !important; font-size: 13px !important; line-height: 1.5 !important; text-align: start !important; margin: 14px 0 0 !important; }
+html:not(.light) .cn-empty { color: #a8a8a8 !important; text-align: center !important; padding: 36px 12px !important; font-size: 14px !important; }
+html:not(.light) .cn-oauth { display: grid !important; gap: 10px !important; margin-top: 14px !important; }
+html:not(.light) .cn-oauth input { background: #262626 !important; border: 1px solid #363636 !important; border-radius: 10px !important; color: #fff !important; padding: 12px 14px !important; font-size: 14.5px !important; outline: 0 !important; }
+
+/* Bot profile: Instagram profile — black, plain header, bio left,
+   gray Edit button, flat setting rows, plain white icons. */
+html:not(.light) .bp-page, html:not(.light) .bp-v5 { background: #000 !important; color: #fff !important; }
+html:not(.light) .bp-head, html:not(.light) .bp-sub-head { background: #000 !important; border: 0 !important; box-shadow: none !important; }
+html:not(.light) .bp-round { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; width: 40px !important; height: 40px !important; }
+html:not(.light) .bp-head-title { font-size: 16px !important; font-weight: 700 !important; color: #fff !important; }
+html:not(.light) .bp-v5-main, html:not(.light) .bp-v5-panel { max-width: 560px !important; margin: 0 auto !important; padding: 2px 16px 32px !important; }
+html:not(.light) .bp-hero { display: flex !important; flex-direction: column !important; align-items: flex-start !important; text-align: start !important; padding: 10px 0 4px !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
+html:not(.light) .bp-avatar-wrap { display: flex !important; justify-content: flex-start !important; }
+html:not(.light) .bp-name { font-size: 20px !important; font-weight: 700 !important; margin: 12px 0 2px !important; color: #fff !important; }
+html:not(.light) .bp-desc { font-size: 14px !important; color: #fff !important; margin: 0 !important; line-height: 1.45 !important; }
+html:not(.light) .bp-status { background: transparent !important; border: 0 !important; padding: 0 !important; color: #a8a8a8 !important; font-size: 13.5px !important; font-weight: 600 !important; }
+html:not(.light) .bp-status-detail { color: #a8a8a8 !important; font-size: 13px !important; margin: 2px 0 0 !important; }
+html:not(.light) .bp-v5-edit { align-self: stretch !important; height: 36px !important; margin-top: 14px !important; background: #363636 !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; font-size: 14.5px !important; font-weight: 600 !important; padding: 0 !important; cursor: pointer !important; }
+html:not(.light) .bp-v5-grid2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 8px 0 4px !important; }
+html:not(.light) .bp-v5-tile { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 8px !important; min-height: 44px !important; padding: 10px !important; background: #262626 !important; border: 0 !important; border-radius: 10px !important; color: #fff !important; cursor: pointer !important; }
+html:not(.light) .bp-v5-tile svg { width: 20px !important; height: 20px !important; padding: 0 !important; background: transparent !important; color: #fff !important; border-radius: 0 !important; }
+html:not(.light) .bp-v5-tile b { font-size: 14.5px !important; font-weight: 600 !important; margin: 0 !important; }
+html:not(.light) .bp-v5-tile small { display: none !important; }
+html:not(.light) .bp-v5-section { color: #a8a8a8 !important; font-size: 13px !important; font-weight: 600 !important; margin: 22px 0 2px !important; }
+html:not(.light) .bp-v5-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+html:not(.light) .bp-v5-row { position: relative !important; display: flex !important; align-items: center !important; gap: 14px !important; width: 100% !important; min-height: 54px !important; padding: 10px 0 !important; background: transparent !important; border: 0 !important; color: #fff !important; font-size: 15px !important; text-align: start !important; cursor: pointer !important; }
+html:not(.light) .bp-v5-row + .bp-v5-row { border-top: 1px solid #262626 !important; }
+html:not(.light) .bp-v5-row::before { display: none !important; }
+html:not(.light) .bp-v5-row:active, html:not(.light) .bp-v5-tile:active { background: rgba(255,255,255,.05) !important; }
+html:not(.light) .bp-v5-ric { width: 26px !important; height: 26px !important; padding: 0 !important; background: transparent !important; color: #fff !important; border-radius: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; }
+html:not(.light) .bp-v5-ric svg { width: 24px !important; height: 24px !important; }
+html:not(.light) .bp-v5-lab { flex: 1 !important; min-width: 0 !important; font-weight: 500 !important; }
+html:not(.light) .bp-v5-val { color: #a8a8a8 !important; font-size: 14px !important; white-space: nowrap !important; }
+html:not(.light) .bp-v5-chev { color: #a8a8a8 !important; flex: none !important; }
+html:not(.light) .bp-v5-switch { width: 50px !important; height: 30px !important; border-radius: 999px !important; background: #363636 !important; position: relative !important; flex: none !important; }
+html:not(.light) .bp-v5-switch i { position: absolute !important; top: 3px !important; inset-inline-start: 3px !important; width: 24px !important; height: 24px !important; border-radius: 50% !important; background: #fff !important; transition: transform .2s !important; }
+html:not(.light) .bp-v5-switch[data-on="true"] { background: #0095f6 !important; }
+html:not(.light) .bp-v5-switch[data-on="true"] i { transform: translateX(20px) !important; }
+html:not(.light) .bp-v5-note { color: #a8a8a8 !important; font-size: 13px !important; margin: 6px 0 0 !important; line-height: 1.45 !important; }
+html:not(.light) .bp-scrim { background: rgba(0,0,0,.6) !important; }
+html:not(.light) .bp-sheet { background: #262626 !important; color: #fff !important; border-radius: 24px 24px 0 0 !important; box-shadow: none !important; }
+html:not(.light) .bp-v5-sheet button { color: #fff !important; font-size: 15px !important; padding: 14px 16px !important; border-radius: 12px !important; }
+html:not(.light) .bp-share-card { background: #000 !important; border: 0 !important; border-radius: 18px !important; }
+html:not(.light) .bp-btn { background: #363636 !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; }
+html:not(.light) .bp-btn[data-variant="pink"] { background: #0095f6 !important; color: #fff !important; }
+html:not(.light) .bp-row { border-bottom: 1px solid #262626 !important; }
+html:not(.light) .bp-danger { color: #ff3040 !important; }
+
+/* Long-press message menu: Instagram DM — reactions pill above the
+   message, one #262626 card, label left / icon right, red Delete. */
+html:not(.light) .cx-sheet-scrim { background: rgba(0,0,0,.55) !important; backdrop-filter: blur(6px) !important; z-index: 94 !important; }
+html:not(.light) .cx-sheet { display: flex !important; flex-direction: column !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; z-index: 95 !important; animation: cxSheetIn .18s ease-out !important; }
+@keyframes cxSheetIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+html:not(.light) .cx-sheet[data-role="user"] { transform-origin: bottom right; }
+html:not(.light) .cx-sheet[data-role="agent"] { transform-origin: bottom left; }
+html:not(.light) .cx-sheet .cx-grip { display: none !important; }
+html:not(.light) .cx-sheet-reactions { order: 0 !important; display: flex !important; justify-content: space-between !important; align-items: center !important; margin: 0 0 8px !important; padding: 6px 10px !important; background: #262626 !important; border: 0 !important; border-radius: 999px !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+html:not(.light) .cx-sheet-reactions button { width: 30px !important; height: 36px !important; background: transparent !important; border: 0 !important; padding: 0 !important; font-size: 23px !important; display: grid !important; place-items: center !important; cursor: pointer !important; transition: transform .12s !important; }
+html:not(.light) .cx-sheet-reactions button:active { transform: scale(1.25) !important; }
+html:not(.light) .cx-sheet-group { order: 1 !important; background: #262626 !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; overflow: hidden !important; }
+html:not(.light) .cx-sheet-group:first-of-type { border-radius: 22px 22px 0 0 !important; }
+html:not(.light) .cx-sheet-group:last-of-type { border-radius: 0 0 22px 22px !important; }
+html:not(.light) .cx-sheet-group:only-of-type { border-radius: 22px !important; }
+html:not(.light) .cx-sheet-group + .cx-sheet-group { border-top: 1px solid #363636 !important; }
+html:not(.light) .cx-sheet-group button { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; min-height: 50px !important; padding: 12px 18px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; color: #fff !important; font-size: 15.5px !important; font-weight: 500 !important; text-align: start !important; cursor: pointer !important; }
+html:not(.light) .cx-sheet-group button + button { border-top: 1px solid #363636 !important; }
+html:not(.light) .cx-sheet-group button svg { order: 2 !important; width: 21px !important; height: 21px !important; flex: none !important; }
+html:not(.light) .cx-sheet-group button:active { background: rgba(255,255,255,.07) !important; }
+html:not(.light) .cx-sheet-group button[data-danger="true"] { color: #ff3040 !important; }
+html:not(.light) .cx-sheet .cx-sheet-extra { display: none !important; }
