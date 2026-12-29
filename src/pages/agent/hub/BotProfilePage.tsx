@@ -8,20 +8,19 @@
  * empty tabs say so honestly. Share carries name + public description
  * only — never instructions or memory. Arabic/English with RTL/LTR.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AudioLines, BellRing, BookMarked, CalendarClock, ChevronLeft, ChevronRight,
-  Copy, Gauge, Languages, Laptop, MoreHorizontal, Pause, Pencil, Play,
-  Share2, Star, WandSparkles,
+  ChevronLeft, ChevronRight, Copy,
+  Pause, Pencil, Play, Share2, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { useUserLang } from "@/lib/authI18n";
 import { ResourceList } from "@/components/agent/ResourceList";
 import { BotAvatar } from "./HubParts";
-import { MemoryBank, SkillsList } from "./BotBrain";
+import { MemoryBank } from "./BotBrain";
 import {
-  deriveLiveStatus, formatDate, formatWhen, groupActivityByDay,
+  PROFILE_TABS, deriveLiveStatus, formatDate, formatWhen, groupActivityByDay,
   isActiveStatus, recurrenceLabel, shareCardText, statusLabel,
   type BotProfileData, type ProfileTab, type ScheduledItem,
 } from "./botProfileData";
@@ -29,6 +28,13 @@ import { loadBotProfileData, setAutoExtract, toggleRoutine } from "./botProfileL
 import type { MorningSettings } from "@/lib/ceyo/morningRecord";
 import "@/styles/bot-profile.css";
 
+const TAB_LABELS: Record<ProfileTab, [string, string]> = {
+  activity: ["Activity", "النشاط"],
+  approvals: ["Approvals", "الموافقات"],
+  browser: ["Browser tasks", "مهام المتصفح"],
+  scheduled: ["Scheduled", "المجدول"],
+  identity: ["Identity", "الهوية"],
+};
 
 export interface BotProfilePageProps {
   agent: AgentInfo;
@@ -41,7 +47,7 @@ export interface BotProfilePageProps {
   /** Injected data (preview/tests). Undefined = load this bot's real data. */
   data?: BotProfileData | null;
   initialTab?: ProfileTab;
-  initialSub?: "soul" | "memory" | "library" | "routines" | "skills" | "activity" | "approvals" | "browser" | "identity";
+  initialSub?: "soul" | "memory" | "library";
   initialShareOpen?: boolean;
   langOverride?: "ar" | "en";
   /** Preview-only brain data; omitted in the product (real loads). */
@@ -61,8 +67,8 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const userLang = useUserLang();
   const ar = props.langOverride ? props.langOverride === "ar" : userLang.startsWith("ar");
   const L = (en: string, a: string) => (ar ? a : en);
-    const [sub, setSub] = useState<NonNullable<BotProfilePageProps["initialSub"]> | null>(props.initialSub ?? (props.initialTab === "scheduled" ? "routines" : props.initialTab === "identity" ? "identity" : props.initialTab ?? null));
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [tab, setTab] = useState<ProfileTab>(props.initialTab ?? "activity");
+  const [sub, setSub] = useState<"soul" | "memory" | "library" | null>(props.initialSub ?? null);
   const [shareOpen, setShareOpen] = useState(props.initialShareOpen ?? false);
   const [loaded, setLoaded] = useState<BotProfileData | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -71,6 +77,15 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const [notify, setNotify] = useState(() => {
     try { return localStorage.getItem(`ceyo_bot_notify:${agent.id}`) !== "0"; } catch { return true; }
   });
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // Keep the active tab visible inside the horizontally scrolling tab bar
+  // (Identity is last and was off-screen, so navigation looked gone).
+  useEffect(() => {
+    const bar = tabsRef.current;
+    const active = bar?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!bar || !active) return;
+    bar.scrollTo?.({ left: active.offsetLeft - (bar.clientWidth - active.clientWidth) / 2, behavior: "smooth" });
+  }, [tab, sub]);
   const data = props.data !== undefined ? props.data : loaded;
   const loading = data === null;
 
@@ -120,6 +135,13 @@ export function BotProfilePage(props: BotProfilePageProps) {
     await copyShare();
   };
 
+  const onTabKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const dir = (e.key === "ArrowRight") !== ar ? 1 : -1;
+    const next = PROFILE_TABS[(PROFILE_TABS.indexOf(tab) + dir + PROFILE_TABS.length) % PROFILE_TABS.length];
+    setTab(next);
+    document.getElementById(`bp-tab-${next}`)?.focus();
+  };
 
   const chipTone = (status: string) =>
     isActiveStatus(status) ? "active"
@@ -129,7 +151,14 @@ export function BotProfilePage(props: BotProfilePageProps) {
   const empty = (title: string, body: string) => (
     <div className="bp-empty"><strong>{title}</strong><p>{body}</p></div>
   );
-  const failedNote = data && data.sourcesFailed.length > 0 && (
+  const tabSources: Record<ProfileTab, string[]> = {
+    activity: ["jobs", "team", "updates", "all"],
+    approvals: ["approvals", "all"],
+    browser: ["browser", "approvals", "all"],
+    scheduled: ["routines", "conversations", "all"],
+    identity: ["bot", "memory", "all"],
+  };
+  const failedNote = data && data.sourcesFailed.some((f) => tabSources[tab].includes(f)) && (
     <p className="bp-note" role="status">
       {L("Some of this couldn't load just now.", "في حاجات مقدرناش نجيبها دلوقتي.")}
       <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{L("Retry", "حاول تاني")}</button>
@@ -289,7 +318,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
 
   const subHead = (title: string) => (
     <div className="bp-sub-head">
-      <button type="button" className="bp-round" aria-label={L("Back", "رجوع")} onClick={() => setSub(sub === "soul" || sub === "memory" ? "identity" : null)}>
+      <button type="button" className="bp-round" aria-label={L("Back", "رجوع")} onClick={() => setSub(null)}>
         {ar ? <ChevronRight size={21} /> : <ChevronLeft size={21} />}
       </button>
       <h2>{title}</h2>
@@ -349,114 +378,65 @@ export function BotProfilePage(props: BotProfilePageProps) {
 
   /* ------------------------------ render ------------------------------ */
 
-  const rowBtn = (icon: React.ReactNode, label: string, value: string, fn: () => void) => (
-    <button type="button" className="bp-v5-row" onClick={fn}>
-      {icon && <span className="bp-v5-ric">{icon}</span>}<span className="bp-v5-lab">{label}</span>
-      {value && <span className="bp-v5-val">{value}</span>}
-      <ChevronRight size={19} className="bp-v5-chev" aria-hidden />
-    </button>
-  );
-  const activeRoutines = (data?.scheduled ?? []).filter((r) => r.active).length;
-  const subViews: Record<string, React.ReactNode> = {
-    soul: soulView, memory: memoryView, library: libraryView,
-    routines: <>{subHead(L("Routines", "الروتينات"))}{scheduledPanel}</>,
-    skills: <>{subHead(L("Skills", "المهارات"))}<SkillsList botId={agent.id} /></>,
-    activity: <>{subHead(L("Activity", "النشاط"))}{failedNote}{activityPanel}</>,
-    approvals: <>{subHead(L("Approvals", "الموافقات"))}{approvalsPanel}</>,
-    browser: <>{subHead(L("Browser tasks", "مهام المتصفح"))}{browserPanel}</>,
-    identity: <>{subHead(L("Identity", "الهوية"))}{identityPanel}</>,
-  };
-
   return (
-    <section className="bp-page bp-v5 bp-calm" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}
+    <section className="bp-page" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}
       aria-label={L(`${agent.name} profile`, `ملف ${agent.name}`)}>
       <header className="bp-head" dir="ltr">
-        {sub ? <span className="bp-round" aria-hidden style={{ visibility: "hidden" }} /> : (
-          <button type="button" className="bp-round" aria-label={L("Back", "رجوع")} onClick={onBack}>
-            <ChevronLeft size={21} />
-          </button>
-        )}
-        {!sub && <span className="bp-head-title">{L("Bot profile", "الملف الشخصي للبوت")}</span>}
-        <span className="bp-head-group">
-          <button type="button" className="bp-round" aria-label={L("Share identity card", "مشاركة بطاقة التعريف")}
-            onClick={() => setShareOpen(true)}>
-            <Share2 size={19} />
-          </button>
-          <button type="button" className="bp-round" aria-label={L("More", "المزيد")} onClick={() => setMoreOpen(true)}>
-            <MoreHorizontal size={20} />
-          </button>
-        </span>
+        <button type="button" className="bp-round" aria-label={L("Close", "إغلاق")} onClick={onBack}>
+          <X size={21} />
+        </button>
+        <button type="button" className="bp-round" aria-label={L("Share identity card", "مشاركة بطاقة التعريف")}
+          onClick={() => setShareOpen(true)}>
+          <Share2 size={19} />
+        </button>
       </header>
 
+      <div className="bp-hero">
+        <div className="bp-avatar-wrap">
+          <BotAvatar agent={agent} size={112} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
+          <button type="button" className="bp-avatar-edit" aria-label={L("Edit bot", "تعديل البوت")} onClick={onEdit}>
+            <Pencil size={15} />
+          </button>
+        </div>
+        <h1 className="bp-name" dir="auto">{agent.name}</h1>
+        {liveLabel && (
+          <span className="bp-status" data-live={live.status} role="status">
+            {liveLabel}
+          </span>
+        )}
+        {liveDetail && <p className="bp-status-detail">{liveDetail}</p>}
+        {liveLabel && <div className="bp-progress" role="progressbar" aria-label={liveLabel}><i /></div>}
+        {liveLabel && props.onStopWork && (
+          <button type="button" className="bp-stop" onClick={props.onStopWork}>{L("Stop", "إيقاف")}</button>
+        )}
+      </div>
+
       {sub ? (
-        <div className="bp-panel bp-v5-panel">{subViews[sub]}</div>
+        <div className="bp-panel">
+          {sub === "soul" ? soulView : sub === "memory" ? memoryView : libraryView}
+        </div>
       ) : (
-        <div className="bp-v5-main">
-          <div className="bp-hero">
-            <div className="bp-avatar-wrap">
-              <BotAvatar agent={agent} size={92} state={live.status === "working" ? "tool" : live.status === "thinking" ? "thinking" : "hello"} />
-            </div>
-            <h1 className="bp-name" dir="auto">{agent.name}</h1>
-            {!liveLabel && <p className="bp-desc" dir="auto">{agent.description || (agent.isDefault ? L("Your primary bot", "البوت الأساسي بتاعك") : "")}</p>}
-            {liveLabel && <span className="bp-status" data-live={live.status} role="status">{liveLabel}</span>}
-            {liveDetail && <p className="bp-status-detail">{liveDetail}</p>}
-            {liveLabel && <div className="bp-progress" role="progressbar" aria-label={liveLabel}><i /></div>}
-            {liveLabel && props.onStopWork && (
-              <button type="button" className="bp-stop" onClick={props.onStopWork}>{L("Stop", "إيقاف")}</button>
-            )}
-            <button type="button" className="bp-v5-edit" onClick={onEdit}>{L("Edit bot", "تعديل البوت")}</button>
+        <>
+          <div ref={tabsRef} className="bp-tabs" role="tablist" aria-label={L("Bot profile sections", "أقسام ملف البوت")} onKeyDown={onTabKey}>
+            {PROFILE_TABS.map((t) => {
+              return (
+                <button key={t} id={`bp-tab-${t}`} type="button" role="tab"
+                  aria-selected={tab === t} aria-label={TAB_LABELS[t][ar ? 1 : 0]}
+                  data-active={tab === t} onClick={() => setTab(t)}>
+                  {TAB_LABELS[t][ar ? 1 : 0]}
+                </button>
+              );
+            })}
           </div>
-
-          <div className="bp-v5-card bp-calm-card">
-            {rowBtn(<BookMarked size={20} />, L("Library", "المكتبة"), "", () => setSub("library"))}
-            {props.onComputer && rowBtn(<Laptop size={20} />, L("Computer", "الكمبيوتر"), "", props.onComputer)}
-            {rowBtn(<CalendarClock size={20} />, L("Routines", "الروتينات"),
-              activeRoutines ? L(`${activeRoutines} active`, `${activeRoutines} مفعّل`) : L("No active routine", "لا يوجد روتين مفعّل"),
-              () => setSub("routines"))}
-            {rowBtn(<WandSparkles size={20} />, L("Skills", "المهارات"), "", () => setSub("skills"))}
-            {rowBtn(<AudioLines size={20} />, L("Voice", "الصوت"), agent.voiceSettings?.voiceName || (agent.voiceSettings?.voice && agent.voiceSettings.voice !== "Not set" ? agent.voiceSettings.voice : L("Auto", "تلقائي")), onEdit)}
-            {rowBtn(<Gauge size={20} />, L("Speed", "السرعة"), `${agent.voiceSettings?.speed ?? 1}x`, onEdit)}
-            {rowBtn(<Languages size={20} />, L("Language", "اللغة"), agent.voiceSettings?.language || "Auto", onEdit)}
-            <button type="button" className="bp-v5-row" role="switch" aria-checked={notify}
-              aria-label={L("Notifications", "الإشعارات")}
-              onClick={() => setNotify((n) => {
-                const next = !n;
-                try { localStorage.setItem(`ceyo_bot_notify:${agent.id}`, next ? "1" : "0"); } catch { /* storage unavailable */ }
-                return next;
-              })}>
-              <span className="bp-v5-ric"><BellRing size={20} /></span>
-              <span className="bp-v5-lab">{L("Notifications", "الإشعارات")}</span>
-              <span className="bp-v5-switch" data-on={notify}><i aria-hidden /></span>
-            </button>
+          <div className="bp-panel" role="tabpanel" aria-label={TAB_LABELS[tab][ar ? 1 : 0]}>
+            {failedNote}
+            {tab === "activity" && activityPanel}
+            {tab === "approvals" && approvalsPanel}
+            {tab === "browser" && browserPanel}
+            {tab === "scheduled" && scheduledPanel}
+            {tab === "identity" && identityPanel}
           </div>
-          <p className="bp-v5-note">{L("Get notified when this bot finishes or needs you.", "تلقي إشعار عندما ينتهي هذا البوت أو يحتاجك.")}</p>
-        </div>
-      )}
-
-      {moreOpen && (
-        <div className="bp-scrim" onPointerDown={() => setMoreOpen(false)}>
-          <div className="bp-sheet bp-v5-sheet" role="dialog" aria-modal="true" aria-label={L("More", "المزيد")}
-            onPointerDown={(e) => e.stopPropagation()}>
-            {([["activity", L("Activity", "النشاط")], ["approvals", L("Approvals", "الموافقات")],
-               ["browser", L("Browser tasks", "مهام المتصفح")], ["identity", L("Identity", "الهوية")],
-               ["soul", "SOUL"], ["memory", "MEMORY"]] as const).map(([key, label]) => (
-              <button key={key} type="button" onClick={() => { setMoreOpen(false); setSub(key); }}>
-                <span>{label}</span><ChevronRight size={18} aria-hidden />
-              </button>
-            ))}
-            {props.onMakePrimary && (
-              <button type="button" onClick={() => { setMoreOpen(false); props.onMakePrimary?.(); }}>
-                <span>{L("Make primary bot", "اجعله البوت الأساسي")}</span><Star size={18} aria-hidden />
-              </button>
-            )}
-            {props.onDelete && (
-              <button type="button" className="bp-danger" onClick={() => { setMoreOpen(false); props.onDelete?.(); }}>
-                <span>{L("Delete bot", "حذف البوت")}</span>
-              </button>
-            )}
-            <button type="button" onClick={() => setMoreOpen(false)}><span>{L("Close", "إغلاق")}</span></button>
-          </div>
-        </div>
+        </>
       )}
 
       {shareOpen && (

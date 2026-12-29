@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, MoreHorizontal, Search } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
@@ -15,6 +15,7 @@ type Nav = (to: string, opts?: { replace?: boolean }) => void;
  *  refetch/rebuild 2,259 rows (owner lag report Dec 12 02:29). */
 let catalogCache: Integration[] | null = null;
 const PAGE_SIZE = 30;
+const HOME_PER_SECTION = 5;
 
 const Logo = memo(function Logo({ item, size, large, priority }: { item: Integration; size: number; large?: boolean; priority?: boolean }) {
   return <span className={large ? "cn-logo cn-logo-lg" : "cn-logo"}><IntegrationLogo item={item} size={size} priority={priority} /></span>;
@@ -22,21 +23,22 @@ const Logo = memo(function Logo({ item, size, large, priority }: { item: Integra
 
 /** Memoised row: defined outside the page so rows (and their logos) do not
  *  remount on every render/keystroke. */
-const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, accountCount = 0, onOpen }: {
-  item: Integration; connected?: boolean; featured?: boolean; accountCount?: number; onOpen: (app: string) => void;
+const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, onOpen }: {
+  item: Integration; connected?: boolean; featured?: boolean; onOpen: (app: string) => void;
 }) {
+  // Whole row is the tap target — no Connect/View button clutter (owner
+  // Dec 12 02:46). Connected state is a subtle check only.
   return (
     <button type="button" className={featured ? "cn-row cn-row-featured" : "cn-row"}
       aria-label={connected ? `${item.name}, connected` : item.name}
       onClick={() => onOpen(item.app)}>
-      <Logo item={item} size={featured ? 52 : 42} />
-      <span className="cn-row-copy"><strong>{item.name}</strong>
-        {featured ? <small>{item.description}</small>
-          : connected && accountCount > 1 ? <small>{accountCount} accounts</small> : null}
-      </span>
+      <Logo item={item} size={featured ? 54 : 42} priority={featured} />
+      <span className="cn-row-copy"><strong>{item.name}</strong>{featured && <small>{item.description}</small>}</span>
       {item.available === false
         ? <span className="cn-row-state">Unavailable</span>
-        : !featured && <span className="cn-view">View</span>}
+        : connected
+          ? <span className="cn-connected-check" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>
+          : !featured && <ChevronRight size={18} className="cn-row-chevron" aria-hidden="true" />}
     </button>
   );
 });
@@ -74,6 +76,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const setConnected = (v: Record<string, boolean>) => { appsCache = { ownerId, updatedAt: Date.now(), connected: v, accounts: appsCache?.accounts || [] }; setConnectedState(v); };
   const setAccounts = (v: IntegrationAccount[]) => { appsCache = { ownerId, updatedAt: Date.now(), connected: appsCache?.connected || {}, accounts: v }; setAccountsState(v); };
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"available" | "connected">("available");
   const [busy, setBusy] = useState("");
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -83,7 +86,6 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const [perms, setPerms] = useState<IntegrationPermissions>({});
   const [autoApprove, setAutoApprove] = useState<string[]>([]);
   const [menuFor, setMenuFor] = useState("");
-  const [tab, setTab] = useState<"available" | "connected">("available");
   const moreRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const homeScrollRef = useRef(0);
@@ -133,7 +135,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     io.observe(el);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleCount, query, categorySlug]);
+  }, [visibleCount, query, tab, categorySlug]);
   const finishConnect = async (item: Integration, popup: Window | null, before: number) => {
     // Also wait when popup is null: on Android the connect page opened in
     // the external browser, so polling is how we learn it finished.
@@ -203,7 +205,6 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   // raw accounts showed 7/10 while the tab was empty (INITIATED/EXPIRED
   // leftovers and non-catalogue apps are not connected apps).
   const connectedAppsList = catalog.filter((item) => isConnected(item));
-  const accountCountFor = (item: Integration) => accounts.filter((a) => sameApp(a.app, item.app) && a.status === "ACTIVE").length;
 
   const head = (title: string, back: () => void) => (
     <div className="cn-head">
@@ -230,9 +231,9 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     [catalog, connectedKey]);
   const qWords = q.split(/[\s_-]+/).filter(Boolean);
   const pool = useMemo(() => sortedCatalog.filter((item) =>
-    (!q || qWords.every((w) => (searchText.get(item.id) || "").includes(w)))),
+    (!q || qWords.every((w) => (searchText.get(item.id) || "").includes(w))) && (tab === "available" || connectedAppsList.some((c) => c.id === item.id))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sortedCatalog, q, connectedKey, searchText]);
+    [sortedCatalog, q, tab, connectedKey, searchText]);
   useEffect(() => {
     const popular = [
       ...FEATURED_SLUGS.map((slug) => catalog.find((i) => integrationSlug(i.app) === slug)).filter((i): i is Integration => !!i),
@@ -242,6 +243,19 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     prefetchIntegrationIcons([...new Map(popular.map((i) => [i.app, i])).values()]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, connectedKey]);
+  const featured = useMemo(() => FEATURED_SLUGS
+    .map((slug) => catalog.find((i) => integrationSlug(i.app) === slug))
+    .filter((i): i is Integration => !!i), [catalog]);
+  const sectionsWithItems = useMemo(() => {
+    const bySlug = new Map<string, Integration[]>();
+    for (const item of pool) {
+      const slug = sectionSlugOf.get(item.id) || "";
+      const list = bySlug.get(slug); if (list) list.push(item); else bySlug.set(slug, [item]);
+    }
+    return CONNECTOR_SECTIONS
+      .map((section) => ({ section, items: bySlug.get(section.slug) || [] }))
+      .filter(({ items }) => items.length > 0);
+  }, [pool, sectionSlugOf]);
 
   // ── App detail page (one page: accounts + permissions + disconnect).
   // The old /permissions sub-route renders this same page.
@@ -265,9 +279,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
         <div className="cn-detail-hero">
-          <Logo item={detail} size={72} large priority />
-          <h2>{detail.name}</h2><p>{detail.description}</p>
-          {(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
+          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
         {error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>
@@ -276,16 +288,11 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
             {detailAccounts.map((account) => (
               <div className="cn-perm-row" key={account.id}>
                 <span className="cn-avatar" aria-hidden="true">{accountLabel(account).trim()[0]?.toUpperCase() || "?"}</span>
-                <div className="cn-perm-copy"><strong dir="auto">{accountLabel(account)}</strong></div>
-                <span className="cn-menu-wrap">
-                  <button type="button" className="cn-dots" aria-label={`Disconnect ${accountLabel(account)}`} aria-haspopup="menu" aria-expanded={menuFor === account.id} disabled={!!busy} onClick={() => setMenuFor(menuFor === account.id ? "" : account.id)}><MoreHorizontal size={22} /></button>
-                  {menuFor === account.id && <>
-                    <button type="button" className="cn-menu-backdrop" aria-label="Close menu" onClick={() => setMenuFor("")} />
-                    <span className="cn-menu" role="menu">
-                      <button type="button" role="menuitem" className="cn-menu-danger" onClick={() => disconnect(detail, account)}>Disconnect</button>
-                    </span>
-                  </>}
-                </span>
+                <div className="cn-perm-copy"><strong dir="auto">{accountLabel(account)}</strong>
+                  <small>Connected</small></div>
+                {menuFor === account.id
+                  ? <button type="button" className="cn-disconnect-inline" aria-label={`Disconnect ${accountLabel(account)}`} disabled={!!busy} onClick={() => disconnect(detail, account)}><X size={16} />Disconnect</button>
+                  : <button type="button" className="cn-dots" aria-label={`Account options ${accountLabel(account)}`} aria-haspopup="menu" onClick={() => setMenuFor(account.id)}>•••</button>}
               </div>
             ))}
             {detail.available !== false && (
@@ -343,7 +350,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const listWithMore = (items: Integration[], emptyText: string) => <>
     {items.length
       ? <section className="cn-card">{items.slice(0, visibleCount).map((item) => (
-          <ConnectorRow key={item.id} item={item} connected={isConnected(item)} accountCount={accountCountFor(item)} onOpen={openApp} />
+          <ConnectorRow key={item.id} item={item} connected={isConnected(item)} onOpen={openApp} />
         ))}</section>
       : <p className="cn-empty">{emptyText}</p>}
     {visibleCount < items.length && <div ref={moreRef} style={{ textAlign: "center", padding: 16 }}>
@@ -363,48 +370,34 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     </div>;
   }
 
-  const connectedPool = pool.filter((item) => isConnected(item));
-  const availablePool = pool.filter((item) => !isConnected(item));
-  const featured = FEATURED_SLUGS
-    .map((slug) => availablePool.find((i) => integrationSlug(i.app) === slug))
-    .filter((i): i is Integration => !!i);
+  const searching = !!q || tab === "connected";
   return <div className="cn-page">
-    {head("", () => backToPrevious(() => nav("/settings", { replace: true })))}
+    {head("Connectors", () => backToPrevious(() => nav("/settings", { replace: true })))}
     <div className="cn-scroll" ref={scrollRef} onScroll={(e) => { homeScrollRef.current = e.currentTarget.scrollTop; }}>
-      <h1 className="cn-title">Integrations</h1>
       {searchBox}
-      <div className="cn-segment" role="tablist" aria-label="Integrations">
+      <div className="cn-segment" role="tablist" aria-label="Connector filter">
         <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
         <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
       </div>
       {error && <p className="cn-note" role="alert">{error}</p>}
-      {q ? listWithMore(tab === "connected" ? connectedPool : availablePool, "No apps match your search")
-        : tab === "connected" ? (
-          connectedPool.length
-            ? <section className="cn-card cn-connected-card">{connectedPool.map((item) => (
-                <ConnectorRow key={item.id} item={item} connected accountCount={accountCountFor(item)} onOpen={openApp} />
-              ))}</section>
-            : <p className="cn-empty">No connected apps yet</p>
-        ) : <>
-          {featured.length > 0 && <>
-            <div className="cn-sec"><h2>Featured</h2></div>
-            <section className="cn-card cn-featured">{featured.map((item) => (
-              <ConnectorRow key={item.id} item={item} featured connected={isConnected(item)} onOpen={openApp} />
-            ))}</section>
-          </>}
-          {CONNECTOR_SECTIONS.map((section) => {
-            const items = availablePool.filter((item) => sectionSlugOf.get(item.id) === section.slug);
-            if (!items.length) return null;
-            return <div key={section.slug}>
-              <div className="cn-sec"><h2>{section.name}</h2>
-                {items.length > 5 && <button type="button" onClick={() => nav(`/settings/apps/category/${section.slug}`)}>See all <ChevronRight size={16} aria-hidden /></button>}
-              </div>
-              <section className="cn-card">{items.slice(0, 5).map((item) => (
-                <ConnectorRow key={item.id} item={item} connected={isConnected(item)} accountCount={accountCountFor(item)} onOpen={openApp} />
-              ))}</section>
-            </div>;
-          })}
+      {searching ? listWithMore(pool, tab === "connected" ? "No connected apps yet" : "No apps match your search") : <>
+        {featured.length > 0 && <>
+          <div className="cn-sec"><h2>Featured</h2></div>
+          <section className="cn-card cn-featured">{featured.map((item) => (
+            <ConnectorRow key={item.id} item={item} connected={isConnected(item)} featured onOpen={openApp} />
+          ))}</section>
         </>}
+        {sectionsWithItems.map(({ section, items }) => (
+          <div key={section.slug} className="cn-sec-wrap">
+            <div className="cn-sec"><h2>{section.name}</h2>
+              {items.length > HOME_PER_SECTION && <button type="button" onClick={() => nav(`/settings/apps/category/${section.slug}`)}>See all <ChevronRight size={16} /></button>}
+            </div>
+            <section className="cn-card">{items.slice(0, HOME_PER_SECTION).map((item) => (
+              <ConnectorRow key={item.id} item={item} connected={isConnected(item)} onOpen={openApp} />
+            ))}</section>
+          </div>
+        ))}
+      </>}
     </div>
   </div>;
 }
