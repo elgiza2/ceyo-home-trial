@@ -367,6 +367,7 @@ export function HubChat({
   const [findIdx, setFindIdx] = useState(0);
   const bottomSentinel = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<Bubble | null>(null);
+  const [sheetAnchor, setSheetAnchor] = useState<{ top: number; bottom: number; left: number; right: number } | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const swipeReply = useSwipeReply<string>((text) => setReplyTo(text.replace(/^> [^\n]*\n\n/, "").slice(0, 200)));
   const [selectable, setSelectable] = useState<string | null>(null);
@@ -868,7 +869,9 @@ export function HubChat({
   const startPress = (b: Bubble, e?: React.PointerEvent) => {
     if (press.current) window.clearTimeout(press.current);
     pressStart.current = e ? { x: e.clientX, y: e.clientY } : null;
-    press.current = window.setTimeout(() => { setSheet(b); navigator.vibrate?.(8); }, 320);
+    const el = (e?.currentTarget as HTMLElement | undefined)?.closest?.(".cx-bubble-user, .cx-bubble-agent") as HTMLElement | null;
+    const rect = el?.getBoundingClientRect();
+    press.current = window.setTimeout(() => { if (rect) setSheetAnchor({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right }); setSheet(b); navigator.vibrate?.(8); }, 320);
   };
   const cancelPress = () => { if (press.current) { window.clearTimeout(press.current); press.current = null; } };
   pressCancelRef.current = cancelPress;
@@ -1009,7 +1012,7 @@ export function HubChat({
                 onPointerUp: cancelPress,
                 onPointerCancel: cancelPress,
                 onPointerLeave: cancelPress,
-                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); cancelPress(); setSheet(b); },
+                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); cancelPress(); const el = (e.currentTarget as HTMLElement).closest?.(".cx-bubble-user, .cx-bubble-agent") as HTMLElement | null; const rect = el?.getBoundingClientRect(); if (rect) setSheetAnchor({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right }); setSheet(b); },
               };
               const input = lastUserBefore[i];
               const voiceReply = b.role === "agent" && prefersVoiceReply(input?.turn.voiceOrigin, b.text) && !b.turn.running && !b.turn.error && !b.turn.stopped;
@@ -1187,7 +1190,7 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options">
+          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? { position: "fixed", width: 220, left: Math.max(12, Math.min(sheet.role === "user" ? sheetAnchor.right - 220 : sheetAnchor.left, window.innerWidth - 232)), top: sheetAnchor.top > 330 ? undefined : sheetAnchor.bottom + 8, bottom: sheetAnchor.top > 330 ? window.innerHeight - sheetAnchor.top + 8 : undefined } : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
               {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (
