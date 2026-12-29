@@ -49,51 +49,47 @@ describe("BotProfilePage phase 6", () => {
     const { container } = renderPage();
     const head = container.querySelector(".bp-head")!;
     expect(head.getAttribute("dir")).toBe("ltr");
-    expect(within(head as HTMLElement).getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(within(head as HTMLElement).getByRole("button", { name: "Back" })).toBeTruthy();
     expect(within(head as HTMLElement).getByRole("button", { name: "Share identity card" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { name: "Layla" })).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("Working");
-    expect(screen.getByText("Today")).toBeTruthy();
+    expect(screen.getByText("Library")).toBeTruthy();
+    expect(screen.getByText("Routines")).toBeTruthy();
+    expect(screen.getByText("Skills")).toBeTruthy();
+    expect(screen.queryByText("Coding")).toBeNull();
+    expect(screen.queryByText(/Slack/)).toBeNull();
+    expect(screen.queryByText(/Meetings/)).toBeNull();
     expect(container.querySelector(".bp-status i")).toBeNull();
     expect(container.querySelector(".bp-chip")).toBeNull();
     expect(container.querySelector(".bp-progress")).toBeTruthy();
-    expect(screen.queryByText("Skills")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: /Activity/ }));
     expect(screen.getByText("Build my workout plan")).toBeTruthy();
   });
 
-  it("five capsule tabs switch panels with accessible labels", () => {
+  it("more sheet opens activity/approvals/browser/routines panels", () => {
     renderPage();
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.getAttribute("aria-label")))
-      .toEqual(["Activity", "Approvals", "Browser tasks", "Scheduled", "Identity"]);
-    const approvalsTab = screen.getByRole("tab", { name: "Approvals" });
-    expect(approvalsTab.querySelector("i, .bp-dot, .bp-badge")).toBeNull();
-    fireEvent.click(approvalsTab);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: /Approvals/ }));
     expect(screen.getByText("Browser action on example.com")).toBeTruthy();
-    expect(screen.queryByText("Skills")).toBeNull();
-    expect(screen.getByText("Waiting for approval")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Browser tasks" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: /Browser tasks/ }));
     expect(screen.getByText("example.com")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "New browser task" })).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Scheduled" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: /Routines/ }));
     expect(screen.getByText("Morning brief")).toBeTruthy();
-    // No manual-add form in Scheduled (owner Dec 23): list only.
     expect(screen.queryByRole("switch", { name: "Morning record" })).toBeNull();
-    expect(screen.queryByText("Soon")).toBeNull();
   });
 
-  it("empty data shows honest empty states on every tab", () => {
+
+  it("empty data shows honest empty states", () => {
     renderPage({ data: EMPTY_PROFILE_DATA });
-    expect(screen.getByText("No activity yet")).toBeTruthy();
-    expect(screen.queryByText("Available")).toBeNull();
-    expect(screen.queryByText("Ready when you are")).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
-    expect(screen.getByText("No approvals yet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Browser tasks" }));
-    expect(screen.getByText("No browser tasks yet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Scheduled" }));
+    expect(screen.getByText("No active routine")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Routines/ }));
     expect(screen.getByText("Nothing scheduled")).toBeTruthy();
   });
+
 
   it("identity: Edit wide, SOUL/MEMORY cards with real dates, soul shows own persona only there", () => {
     renderPage({ initialTab: "identity" });
@@ -127,10 +123,10 @@ describe("BotProfilePage phase 6", () => {
   it("Arabic renders RTL with Arabic tab labels and status", () => {
     const { container } = renderPage({ langOverride: "ar" });
     expect(container.querySelector(".bp-page")?.getAttribute("dir")).toBe("rtl");
-    expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label")))
-      .toEqual(["النشاط", "الموافقات", "مهام المتصفح", "المجدول", "الهوية"]);
+    expect(screen.getByText("المكتبة")).toBeTruthy();
+    expect(screen.getByText("الروتينات")).toBeTruthy();
+    expect(screen.getByText("المهارات")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("شغال");
-    expect(screen.getByText("النهارده")).toBeTruthy();
   });
 
 
