@@ -1190,7 +1190,7 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? { position: "fixed", width: 220, left: Math.max(12, Math.min(sheet.role === "user" ? sheetAnchor.right - 220 : sheetAnchor.left, window.innerWidth - 232)), top: sheetAnchor.top > 330 ? undefined : sheetAnchor.bottom + 8, bottom: sheetAnchor.top > 330 ? window.innerHeight - sheetAnchor.top + 8 : undefined } : undefined}>
+          <div className="cx-sheet" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? { position: "fixed", width: 220, left: Math.max(12, Math.min(sheet.role === "user" ? sheetAnchor.right - 220 : sheetAnchor.left, window.innerWidth - 232)), top: sheetAnchor.top > 340 ? undefined : Math.min(sheetAnchor.bottom + 8, Math.max(12, window.innerHeight - 356)), bottom: sheetAnchor.top > 340 ? Math.max(12, window.innerHeight - sheetAnchor.top + 8) : undefined } : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
               {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (

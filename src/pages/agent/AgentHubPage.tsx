@@ -659,10 +659,9 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         <button type="button" className="hub-integrations-pill hub-integrations-capsule" aria-label="Integrations" onClick={() => nav("/settings/apps")}>
           <strong>Integrations</strong>
           <span className="hub-integrations-apps" aria-hidden="true">
-            {DRAWER_INTEGRATIONS.slice(0, 4).map(({ label, Icon, color }) => (
+            {DRAWER_INTEGRATIONS.slice(0, 5).map(({ label, Icon, color }) => (
               <span className="hub-app-icon" key={label} title={label}><Icon size={17} color={color} /></span>
             ))}
-            <span className="hub-app-icon hub-app-plus"><Plus size={15} /></span>
           </span><ChevronRight size={17} className="hub-integrations-chev" aria-hidden />
         </button>
         <div className="hub-drawer-bottom-row">
