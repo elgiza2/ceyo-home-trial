@@ -129,10 +129,16 @@ export function buildLandingHtml(o: LandingOptions): string {
   // add browser minutes (120/300/600); only Ultra raises the daily usage
   // allowance. No token numbers, no claim Plus/Pro raise the daily limit.
   const L = (k: string) => (t as Extra)[k] ?? LANDING_EXTRA.en[k];
-  const priceCell = (tier: "free" | "plus" | "pro" | "ultra") =>
-    tier === "free" ? esc(L("tblFree"))
-    : egypt ? esc(ar ? `${egp(EGYPT_PLAN_PRICES_EGP[tier].monthly)} جنيه${t.month}` : `EGP ${egp(EGYPT_PLAN_PRICES_EGP[tier].monthly)}${t.month}`)
-    : `$${PLAN_PRICES[tier].monthly}${esc(t.month)}`;
+  const priceCell = (tier: "free" | "plus" | "pro" | "ultra") => {
+    if (tier === "free") return esc(L("tblFree"));
+    const p = PLAN_PRICES[tier]; const e = EGYPT_PLAN_PRICES_EGP[tier];
+    const yr = ar ? "/سنة" : "/year";
+    const span = (cls: string, txt: string) => `<span class="pv ${cls}">${esc(txt)}</span>`;
+    return span("pv-global-monthly", `$${p.monthly}${t.month}`) + span("pv-global-yearly", `$${p.yearly}${yr}`)
+      + span("pv-eg-monthly", ar ? `${egp(e.monthly)} جنيه${t.month}` : `EGP ${egp(e.monthly)}${t.month}`)
+      + span("pv-eg-yearly", ar ? `${egp(e.yearly)} جنيه${yr}` : `EGP ${egp(e.yearly)}${yr}`)
+      + `<noscript>${esc(egypt ? `EGP ${egp(e.monthly)}${t.month}` : `$${p.monthly}${t.month}`)}</noscript>`;
+  };
   const tiers = ["free", "plus", "pro", "ultra"] as const;
   const tierName = (tier: (typeof tiers)[number]) => tier === "free" ? esc(L("tblFree")) : tier[0].toUpperCase() + tier.slice(1);
   const tableRow = (label: string, cells: string[]) =>
@@ -311,7 +317,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     head += ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("");
   }
   const p12Css = ".pricing-controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:0 0 28px}.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:var(--paper)}.seg button{border:0;background:transparent;padding:10px 18px;border-radius:999px;font-size:14px;min-height:44px;color:var(--muted)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}.pv{display:none}#pricing-grid[data-region=global][data-interval=monthly] .pv-global-monthly,#pricing-grid[data-region=global][data-interval=yearly] .pv-global-yearly,#pricing-grid[data-region=eg][data-interval=monthly] .pv-eg-monthly,#pricing-grid[data-region=eg][data-interval=yearly] .pv-eg-yearly{display:block}";
-  const p12Js = `<script>(function(){var g=document.getElementById("pricing-grid");if(!g)return;function sync(){document.querySelectorAll("[data-set-interval]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.setInterval===g.dataset.interval))});document.querySelectorAll("[data-set-region]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.setRegion===g.dataset.region))});document.querySelectorAll(".subscribe-btn").forEach(function(a){try{var u=new URL(a.href);u.searchParams.set("interval",g.dataset.interval);u.searchParams.set("region",g.dataset.region);a.href=u.toString()}catch(e){}})}document.querySelectorAll("[data-set-interval]").forEach(function(b){b.addEventListener("click",function(){g.dataset.interval=b.dataset.setInterval;sync()})});document.querySelectorAll("[data-set-region]").forEach(function(b){b.addEventListener("click",function(){g.dataset.region=b.dataset.setRegion;sync()})});sync()})();</` + `script>`;
+  const p12Js = `<script>(function(){var g=document.getElementById("pricing-grid");if(!g)return;function sync(){document.querySelectorAll(".pricing-table .pv").forEach(function(s){s.style.display=s.classList.contains("pv-"+g.dataset.region+"-"+g.dataset.interval)?"block":"none";});document.querySelectorAll("[data-set-interval]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.setInterval===g.dataset.interval))});document.querySelectorAll("[data-set-region]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.setRegion===g.dataset.region))});document.querySelectorAll(".subscribe-btn").forEach(function(a){try{var u=new URL(a.href);u.searchParams.set("interval",g.dataset.interval);u.searchParams.set("region",g.dataset.region);a.href=u.toString()}catch(e){}})}document.querySelectorAll("[data-set-interval]").forEach(function(b){b.addEventListener("click",function(){g.dataset.interval=b.dataset.setInterval;sync()})});document.querySelectorAll("[data-set-region]").forEach(function(b){b.addEventListener("click",function(){g.dataset.region=b.dataset.setRegion;sync()})});sync()})();</` + `script>`;
   html = html.replace("</style>", p12Css + "</style>").replace("</body>", p12Js + "</body>");
   return html.replace("<title>Ceyo</title>", head);
 }
