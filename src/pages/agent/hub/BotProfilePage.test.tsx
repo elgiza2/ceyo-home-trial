@@ -54,8 +54,8 @@ describe("BotProfilePage phase 6", () => {
     expect(screen.getAllByRole("heading", { name: "Layla" })).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("Working");
     expect(screen.getByText("Library")).toBeTruthy();
-    expect(screen.getAllByText("Routines").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Skills").length).toBeGreaterThan(0);
+    expect(screen.getByText("Routines")).toBeTruthy();
+    expect(screen.getByText("Skills")).toBeTruthy();
     expect(screen.queryByText("Coding")).toBeNull();
     expect(screen.queryByText(/Slack/)).toBeNull();
     expect(screen.queryByText(/Meetings/)).toBeNull();
@@ -63,21 +63,21 @@ describe("BotProfilePage phase 6", () => {
     expect(container.querySelector(".bp-chip")).toBeNull();
     expect(container.querySelector(".bp-progress")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getAllByRole("button", { name: /Activity/ }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: /Activity/ }));
     expect(screen.getByText("Build my workout plan")).toBeTruthy();
   });
 
   it("more sheet opens activity/approvals/browser/routines panels", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getAllByRole("button", { name: /Approvals/ }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: /Approvals/ }));
     expect(screen.getByText("Browser action on example.com")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: /Browser tasks/ }));
     expect(screen.getByText("example.com")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    fireEvent.click(screen.getAllByRole("button", { name: /Routines/ })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Routines/ }));
     expect(screen.getByText("Morning brief")).toBeTruthy();
     expect(screen.queryByRole("switch", { name: "Morning record" })).toBeNull();
   });
@@ -86,7 +86,7 @@ describe("BotProfilePage phase 6", () => {
   it("empty data shows honest empty states", () => {
     renderPage({ data: EMPTY_PROFILE_DATA });
     expect(screen.getByText("No active routine")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: /Routines/ })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Routines/ }));
     expect(screen.getByText("Nothing scheduled")).toBeTruthy();
   });
 
@@ -124,8 +124,8 @@ describe("BotProfilePage phase 6", () => {
     const { container } = renderPage({ langOverride: "ar" });
     expect(container.querySelector(".bp-page")?.getAttribute("dir")).toBe("rtl");
     expect(screen.getByText("المكتبة")).toBeTruthy();
-    expect(screen.getAllByText("الروتينات").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("المهارات").length).toBeGreaterThan(0);
+    expect(screen.getByText("الروتينات")).toBeTruthy();
+    expect(screen.getByText("المهارات")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("شغال");
   });
 
