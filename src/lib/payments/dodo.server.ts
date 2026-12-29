@@ -5,6 +5,7 @@ import { introStepUsd, priceOf, type BillingInterval, type Tier } from "./plans"
 import { DODO_PRODUCTS } from "./regions";
 import { PaymentsUnavailable, trackPaymentCompleted } from "./kashier.server";
 import { runtimeCredential } from "@/lib/ceyo/runtimeCredentials.server";
+import { cancellationAction, classifyDodoLifecycle, decideDodoRenewal, isRenewalPayment, refundDowngrades, renewalOrderId } from "./dodoWebhookLogic";
 
 const db = () => supabaseAdmin as any;
 const base = () => ((process.env.DODO_MODE || "live") === "test" ? "https://test.dodopayments.com" : "https://live.dodopayments.com");
@@ -133,17 +134,115 @@ export async function verifyDodoWebhook(raw: string, headers: Headers, secret: s
   });
 }
 
+/** Full Dodo lifecycle (owner-approved Dec 30, 2026): initial success
+ * settles via confirmDodo (Dodo itself is re-asked, amount pinned);
+ * renewal extends through a deterministic renewal order so replays
+ * extend once; refund/chargeback is terminal and downgrades unless a
+ * newer paid order covers the user; cancellation keeps the paid
+ * period; a failed payment is past_due grace. Every delivery is
+ * claimed first in payment_events on the webhook-id (unique index in
+ * docs/sql/20261230-dodo-webhook-lifecycle.sql); a processing failure
+ * releases the claim and returns 500 so Dodo retries. */
 export async function handleDodoWebhook(raw: string, headers: Headers): Promise<{ ok: boolean; status: number }> {
   const { poolSecret } = await import("@/lib/keys/secrets.server");
   const secret = (await poolSecret("DODO_PAYMENTS_WEBHOOK_KEY")) || (await poolSecret("DODO_WEBHOOK_SECRET"));
   if (!secret) return { ok: false, status: 503 };
   if (!(await verifyDodoWebhook(raw, headers, secret))) return { ok: false, status: 401 };
-  let event: { type?: string; data?: { metadata?: { order_id?: string } } };
+  let event: { type?: string; data?: Record<string, any> };
   try { event = JSON.parse(raw); } catch { return { ok: false, status: 400 }; }
-  const orderId = event.data?.metadata?.order_id;
-  if (event.type === "payment.succeeded" && typeof orderId === "string" && orderId) {
-    const { data: order } = await db().from("payment_orders").select("user_id").eq("id", orderId).maybeSingle();
-    if (order?.user_id) await confirmDodo(order.user_id, orderId);
+  const webhookId = headers.get("webhook-id") || headers.get("svix-id") || "";
+  const type = String(event.type ?? "");
+  const data = event.data ?? {};
+  const orderId = typeof data.metadata?.order_id === "string" ? data.metadata.order_id : "";
+  const kind = classifyDodoLifecycle(type);
+
+  const claim = await db().from("payment_events").insert({
+    provider: "dodo",
+    provider_event_id: `dodo_${webhookId}`,
+    event_type: type,
+    order_id: orderId || null,
+    raw: event,
+  });
+  if (claim.error) {
+    if (claim.error.code === "23505") return { ok: true, status: 200 };
+    const { data: seen } = await db().from("payment_events").select("id").eq("provider_event_id", `dodo_${webhookId}`).maybeSingle();
+    if (seen) return { ok: true, status: 200 };
+    console.error("dodo webhook: claim failed", claim.error.message);
+    return { ok: false, status: 500 };
+  }
+
+  try {
+    const { data: order } = orderId
+      ? await db().from("payment_orders").select("id,user_id,tier,interval,amount,currency,status,provider_ref,created_at").eq("id", orderId).maybeSingle()
+      : { data: null };
+    if (!order) {
+      if (orderId) console.error("dodo webhook: unknown order, no grant", orderId, type);
+      return { ok: true, status: 200 };
+    }
+    const userId = String(order.user_id);
+    const paymentId = String(data.payment_id ?? "");
+
+    if (kind === "initial_success" && !isRenewalPayment(order.status, order.provider_ref, paymentId)) {
+      if (String(order.status).toLowerCase() !== "refunded") await confirmDodo(userId, orderId);
+    } else if (kind === "renewal_success" || (kind === "initial_success" && isRenewalPayment(order.status, order.provider_ref, paymentId))) {
+      const decision = decideDodoRenewal({
+        tier: String(order.tier), interval: String(order.interval), orderCurrency: order.currency,
+        eventAmountCents: data.total_amount === undefined || data.total_amount === null ? null : Number(data.total_amount),
+        eventCurrency: data.currency ? String(data.currency) : null,
+      });
+      if (!decision.extend) {
+        // Money may have moved at a non-plan amount: grant nothing,
+        // keep the claim, surface for review instead of extending.
+        console.error("dodo webhook: renewal refused", "reason" in decision ? decision.reason : "unknown", orderId, type);
+      } else if (!paymentId) {
+        console.error("dodo webhook: renewal refused", "missing_payment_id", orderId, type);
+      } else {
+        const rid = renewalOrderId(paymentId);
+        const ins = await db().from("payment_orders").insert({
+          id: rid, user_id: userId, tier: order.tier, interval: order.interval,
+          amount: decision.amountUsd, currency: "USD", usd_amount: decision.amountUsd,
+          provider: "dodo", method: "dodo_renewal",
+        });
+        if (ins.error && ins.error.code !== "23505") throw new Error(ins.error.message);
+        const settled = await db().rpc("settle_payment_order", { p_order: rid, p_ref: paymentId });
+        if (settled.error) throw new Error(settled.error.message);
+        if (settled.data === true) trackPaymentCompleted({ id: rid, user_id: userId, tier: order.tier, interval: order.interval, amount: decision.amountUsd, currency: "USD", purpose: "subscription" }, "dodo");
+      }
+    } else if (kind === "refund") {
+      await db().from("payment_orders").update({ status: "refunded" }).eq("id", orderId).in("status", ["paid", "pending", "failed"]);
+      const { data: newer } = await db().from("payment_orders").select("id")
+        .eq("user_id", userId).eq("status", "paid").neq("id", orderId)
+        .gt("created_at", String(order.created_at ?? "1970-01-01")).limit(1);
+      if (refundDowngrades(!!newer?.length)) await downgradeDodoUser(userId);
+    } else if (kind === "payment_failed") {
+      // past_due grace until the paid period ends; entitlement reads
+      // current_period_end, so the plan is not cut on a decline. The
+      // status column is best-effort until the lifecycle SQL is live.
+      const r = await db().from("subscriptions").update({ status: "past_due" }).eq("user_id", userId);
+      if (r.error) console.error("dodo webhook: past_due status not stored", r.error.message);
+    } else if (kind === "subscription_dead") {
+      const { data: sub } = await db().from("subscriptions").select("current_period_end").eq("user_id", userId).maybeSingle();
+      if (cancellationAction(data.next_billing_date ?? null, sub?.current_period_end ?? null, Date.now()) === "keep_until_period_end") {
+        const r = await db().from("subscriptions").update({ cancel_at_period_end: true, cancelled_at: new Date().toISOString() }).eq("user_id", userId);
+        if (r.error) console.error("dodo webhook: cancel flag not stored", r.error.message);
+      } else {
+        await downgradeDodoUser(userId);
+      }
+    }
+    // neutral events grant and revoke nothing.
+  } catch (err) {
+    await db().from("payment_events").delete().eq("provider_event_id", `dodo_${webhookId}`);
+    console.error("dodo webhook: processing failed", err);
+    return { ok: false, status: 500 };
   }
   return { ok: true, status: 200 };
+}
+
+/** End entitlement now: period end to now (entitlement reads it) and
+ * profiles.plan back to free; status/auto_renew best-effort. */
+async function downgradeDodoUser(userId: string) {
+  await db().from("subscriptions").update({ current_period_end: new Date().toISOString() }).eq("user_id", userId);
+  const r = await db().from("subscriptions").update({ status: "cancelled", auto_renew: false, cancel_at_period_end: false }).eq("user_id", userId);
+  if (r.error) console.error("dodo webhook: cancelled status not stored", r.error.message);
+  await db().from("profiles").update({ plan: "free" }).eq("id", userId);
 }
