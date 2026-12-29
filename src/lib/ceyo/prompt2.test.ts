@@ -31,6 +31,10 @@ describe("agentPrompt", () => {
     expect(secondary).toContain("Work within your specialty. If you coordinate a group, route each message");
     expect(secondary).toContain("delegate_to_bot tasks[]");
   });
+  it("requires fresh live status text before actions", () => {
+    expect(prompt).toContain("Live status: before each tool/action");
+    expect(prompt).toContain("never reuse fixed/canned status sentences");
+  });
   it("includes the core working rules", () => {
     expect(prompt).toContain("Never write tool calls as text or JSON; call the tool.");
     expect(prompt).toContain("Never claim something is done, running or verified without a successful tool result.");
