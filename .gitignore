@@ -10,3 +10,9 @@ dist/
 *.log
 playwright-report/
 test-results/
+__pycache__/
+*.pyc
+*.patch
+*.zip
+*.bak
+*.orig
