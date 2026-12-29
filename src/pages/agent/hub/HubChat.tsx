@@ -285,7 +285,6 @@ function ComposerInner({
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && shouldSendOnEnter(hasFinePointer())) { e.preventDefault(); submit(); }
           }}
         />
-        {!text.trim() && !files.length && <MemoHoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecordingCb} />}
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
         ) : onCall && !listening ? (
