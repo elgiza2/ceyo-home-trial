@@ -50,24 +50,28 @@ export function shapeLive(id: string): BotShape["live"] {
   return BOT_SHAPES.find((s) => s.id === normalizeBotShape(id))?.live;
 }
 
-// Exactly twelve clean colours (owner order 29 Dec 2026).
+// Exactly twelve clean colours (owner order 29 Dec 2026; corrected same
+// day «الالوان غلط ف البوتات»: the first palette had near-duplicate pinks/
+// ambers and no blue at all, while the bots themselves are red, teal, blue,
+// sky, orange, gold, purple, magenta and grey). White = the character's
+// own original colours, which is the default for every bot.
 export const BOT_COLORS: { hex: string; agent: AgentColor }[] = [
   { hex: "#ffffff", agent: "mono" },
   { hex: "#151515", agent: "mono" },
-  { hex: "#ec4899", agent: "rose" },
-  { hex: "#f472b6", agent: "rose" },
-  { hex: "#ff2d46", agent: "ember" },
-  { hex: "#ff6a00", agent: "ember" },
-  { hex: "#ffb020", agent: "sun" },
-  { hex: "#ffd60a", agent: "sun" },
-  { hex: "#14c96b", agent: "mint" },
-  { hex: "#00b894", agent: "mint" },
+  { hex: "#8a8a8a", agent: "mono" },
+  { hex: "#ff3b1f", agent: "ember" },
+  { hex: "#ff7a00", agent: "ember" },
+  { hex: "#ffc400", agent: "sun" },
+  { hex: "#22c55e", agent: "mint" },
+  { hex: "#00b8a9", agent: "mint" },
+  { hex: "#00a8e8", agent: "ocean" },
+  { hex: "#2f5bff", agent: "ocean" },
   { hex: "#8b5cf6", agent: "aurora" },
-  { hex: "#a3a3a3", agent: "mono" },
+  { hex: "#ec2ea6", agent: "rose" },
 ];
 
 const FALLBACK: Record<AgentColor, string> = {
-  aurora: "#ec4899", ocean: "#ec4899", ember: "#ff6a00", mint: "#14c96b", sun: "#ffd60a", rose: "#ec4899", mono: "#ffffff",
+  aurora: "#ffffff", ocean: "#ffffff", ember: "#ffffff", mint: "#ffffff", sun: "#ffffff", rose: "#ffffff", mono: "#ffffff",
 };
 
 export type BotLook = { shape: string; hex: string };
@@ -94,11 +98,8 @@ export function setBotLook(id: string, look: BotLook) {
   try { window.localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [id]: look })); window.dispatchEvent(new Event("ceyo-bot-look")); } catch { /* storage unavailable */ }
 }
 
-/** Blue/purple bot colours are removed (owner rule: no blue in the app,
- *  pink #ec4899 is the Ceyo accent) — saved looks in those colours come
- *  back as Ceyo pink instead of the weird colour. */
-/** Legacy palette hexes kept mapping to their original colour family
- *  (heart red was "ember" before the palette shrank to six). */
+/** Saved hexes from older palettes normalize to the nearest of the
+ *  twelve clean colours, so a chosen colour family never jumps. */
 const LEGACY_HEX: Record<string, string> = {};
 
 export function normalizeBotHex(hex: string): string {
@@ -120,8 +121,10 @@ export function lookFor(agent: { id?: string; name: string; color?: AgentColor; 
   if (stored?.shape && typeof stored.shape === "string")
     return { shape: normalizeBotShape(stored.shape), hex: typeof stored.hex === "string" && HEX.test(stored.hex) ? normalizeBotHex(stored.hex) : FALLBACK[agent.color || "mono"] };
   const seed = hash(agent.id || agent.name);
-  // Distinct character + one of only twelve palette colours per bot.
-  return { shape: BOT_SHAPES[seed % BOT_SHAPES.length].id, hex: BOT_COLORS[hash(`${agent.id || agent.name}:color`) % BOT_COLORS.length].hex };
+  // Distinct character in its OWN original colours (#ffffff = no tint).
+  // A palette colour is applied only when the user picks one explicitly;
+  // randomly tinting every bot made their colours wrong (owner, Dec 29).
+  return { shape: BOT_SHAPES[seed % BOT_SHAPES.length].id, hex: "#ffffff" };
 }
 
 export function shapeStyle(look: BotLook): Record<string, string> {
