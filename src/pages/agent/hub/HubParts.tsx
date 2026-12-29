@@ -1,8 +1,8 @@
-import { botTintTable, lookFor, normalizeBotShape, shapeImage, shapeLuminance, shapeStyle, tintShades, type BotLook } from "./botLooks";
-import { memo, useEffect, useId, useState, type ReactNode } from "react";
+import { botTintTable, lookFor, normalizeBotShape, shapeImage, shapeLive, shapeLuminance, shapeStyle, type BotLook } from "./botLooks";
+import { memo, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { readGroupAvatar } from "./chatPrefs";
 import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Mic, Plus, Search, Users, X } from "lucide-react";
-import { AgentOrb, type OrbState } from "@/components/agent/AgentOrb";
+import type { OrbState } from "@/components/agent/AgentOrb";
 import type { AgentColor, AgentInfo } from "@/lib/agentsky/client";
 import type { AgentGroup } from "./hubStorage";
 
@@ -19,54 +19,25 @@ export function useGroupAvatar(id: string) {
   return v;
 }
 
-/** Landing-page robots drawn as SVG (lavender + aurora), replicating the
- *  landing CSS characters in ceyo-landing.html (.cc-lav-body/.cc-aurora-body);
- *  the Ceyo red/black robots render from their brand images instead. */
-export function BotShapeSvg({ shape, hex, size }: { shape: string; hex: string; size: number }) {
-  // Unique gradient ids per instance: shared static ids made every avatar
-  // reuse the first one's gradient, so colour changes never showed.
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const tint = tintShades(hex);
-  if (shape === "landing-aurora") {
-    return (
-      <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id={`cc-aurora-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            {tint
-              ? <><stop offset="0%" stopColor="#ffffff" /><stop offset="25%" stopColor={tint.light} /><stop offset="50%" stopColor={tint.base} /><stop offset="74%" stopColor={tint.dark} /><stop offset="92%" stopColor={tint.dark} /><stop offset="100%" stopColor={tint.deep} /></>
-              : <><stop offset="0%" stopColor="#ffffff" /><stop offset="28%" stopColor="#f6f0ff" /><stop offset="52%" stopColor="#e3c8ff" /><stop offset="74%" stopColor="#9a6bff" /><stop offset="92%" stopColor="#4f7cff" /><stop offset="100%" stopColor="#3b6bff" /></>}
-          </linearGradient>
-          <clipPath id={`cc-aurora-clip-${uid}`}><circle cx="32" cy="32" r="30" /></clipPath>
-        </defs>
-        <g clipPath={`url(#cc-aurora-clip-${uid})`}>
-          <circle cx="32" cy="32" r="30" fill={`url(#cc-aurora-${uid})`} />
-          <ellipse cx="14" cy="50" rx="22" ry="16" fill={tint ? tint.dark : "#8a3fff"} opacity="0.55" />
-          <ellipse cx="36" cy="56" rx="28" ry="15" fill={tint ? tint.deep : "#265cff"} opacity="0.6" />
-          <ellipse cx="52" cy="14" rx="15" ry="12" fill={tint ? tint.soft : "#ffa67a"} opacity="0.55" />
-        </g>
-        <ellipse cx="26.4" cy="29.4" rx="2.7" ry="5" fill="#17142b" />
-        <ellipse cx="37.6" cy="29.4" rx="2.7" ry="5" fill="#17142b" />
-      </svg>
-    );
-  }
-  // landing-lavender (default drawn robot)
-  return (
-    <svg className="hub-bot-shape" data-shape={shape} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id={`cc-lav-${uid}`} cx="35%" cy="28%" r="80%">
-          {tint
-            ? <><stop offset="0%" stopColor={tint.light} /><stop offset="45%" stopColor={tint.soft} /><stop offset="78%" stopColor={tint.base} /><stop offset="100%" stopColor={tint.dark} /></>
-            : <><stop offset="0%" stopColor="#f3e8ff" /><stop offset="45%" stopColor="#d9bfff" /><stop offset="78%" stopColor="#b388ff" /><stop offset="100%" stopColor="#9668e8" /></>}
-        </radialGradient>
-      </defs>
-      <circle cx="32" cy="32" r="30" fill={`url(#cc-lav-${uid})`} />
-      <ellipse cx="20" cy="31" rx="5" ry="3.8" fill={tint ? tint.dark : "#ff9696"} opacity="0.55" />
-      <ellipse cx="44" cy="28.6" rx="5" ry="3.8" fill={tint ? tint.dark : "#ff9696"} opacity="0.55" />
-      <ellipse cx="27.8" cy="25.3" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 27.8 25.3)" />
-      <ellipse cx="38.4" cy="23.1" rx="2.75" ry="4.55" fill="#ffffff" transform="rotate(-11 38.4 23.1)" />
-    </svg>
-  );
-}
+/** Live bots (owner-approved preview v22, Dec 29, 2026): our own nine
+ *  characters with their own original eyes as a separate layer — face
+ *  reactions (blink, focus, curiosity, thinking tilt, happy, surprise,
+ *  sleep), body modes, and the blue status badge riding the top-left of
+ *  the head (dots that stretch into Working/Done). No redrawn/composite
+ *  eyes, no icons on them, no yellow presence dot. CSS-driven modes (one
+ *  timer per avatar) instead of a per-frame loop, so lists stay smooth. */
+export type LiveBotMode = "idle" | "working" | "look-r" | "curious" | "thinking" | "look-l" | "happy" | "sleep" | "pop";
+const LIVE_SEQ: { mode: LiveBotMode; ms: number }[] = [
+  { mode: "idle", ms: 2100 }, { mode: "working", ms: 3000 }, { mode: "look-r", ms: 1900 },
+  { mode: "curious", ms: 2400 }, { mode: "thinking", ms: 2600 }, { mode: "look-l", ms: 1900 },
+  { mode: "happy", ms: 2100 }, { mode: "sleep", ms: 3200 }, { mode: "pop", ms: 1200 },
+];
+const STATE_MODE: Partial<Record<OrbState, LiveBotMode>> = {
+  tool: "working", talking: "working", thinking: "thinking", done: "happy",
+  sleeping: "sleep", error: "pop", awakening: "pop",
+};
+function liveHash(value: string) { let h = 0; for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) | 0; return Math.abs(h); }
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Memoised: a chat window holds dozens of avatars and streaming re-renders
 // the list per frame; each avatar otherwise re-read its stored look.
@@ -88,41 +59,144 @@ export const BotAvatar = memo(function BotAvatar({
   useEffect(() => { const f = () => force((n) => n + 1); window.addEventListener("ceyo-bot-look", f); return () => window.removeEventListener("ceyo-bot-look", f); }, []);
   const raw = look || lookFor(agent);
   const resolved = { ...raw, shape: normalizeBotShape(raw.shape) };
-  const img = shapeImage(resolved.shape);
+  const live = shapeLive(resolved.shape);
+  const img = live?.body || shapeImage(resolved.shape);
   const tintTable = img ? botTintTable(resolved.hex, shapeLuminance(resolved.shape)) : null;
   const tintId = `cc-tint-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const seed = liveHash(agent.id || agent.name || resolved.shape);
+  const fixed = STATE_MODE[state];
+  const cycle = !fixed && size >= 40 && !reducedMotion();
+  const [step, setStep] = useState(seed % LIVE_SEQ.length);
+  const [override, setOverride] = useState<LiveBotMode | null>(state === "hello" ? "happy" : null);
+  const [spin, setSpin] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const stageRef = useRef<HTMLSpanElement>(null);
+  const press = useRef<{ id: number; x: number; y: number; moved: boolean; long: boolean; timer: number; lastTap: number }>({ id: -1, x: 0, y: 0, moved: false, long: false, timer: 0, lastTap: 0 });
+  const interactive = size >= 54 && !!live;
+  const mode: LiveBotMode = override || fixed || (cycle ? LIVE_SEQ[step].mode : "idle");
+
+  // Autonomous mode cycle, phase-offset per bot so a list never moves in
+  // lockstep. Paused while an interaction override is showing.
+  useEffect(() => {
+    if (!cycle || override) return;
+    const t = window.setTimeout(() => setStep((s) => (s + 1) % LIVE_SEQ.length), LIVE_SEQ[step].ms + (seed % 450));
+    return () => window.clearTimeout(t);
+  }, [cycle, override, step, seed]);
+
+  // A tapped bot makes its neighbours look at it (preview v21/v22).
+  useEffect(() => {
+    if (size < 40) return;
+    const onReact = (e: Event) => {
+      const from = (e as CustomEvent<string>).detail;
+      if (!from || from === (agent.id || agent.name) || fixed) return;
+      setOverride(seed % 2 ? "look-r" : "look-l");
+      window.setTimeout(() => setOverride((o) => (o === "look-r" || o === "look-l" ? null : o)), 950);
+    };
+    window.addEventListener("ceyo-bot-react", onReact);
+    return () => window.removeEventListener("ceyo-bot-react", onReact);
+  }, [size, agent.id, agent.name, fixed, seed]);
+
+  useEffect(() => {
+    if (state !== "hello") return;
+    const t = window.setTimeout(() => setOverride((o) => (o === "happy" ? null : o)), 1600);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const react = () => window.dispatchEvent(new CustomEvent("ceyo-bot-react", { detail: agent.id || agent.name }));
+  const setStage = (x: number, y: number, r: number, spring = false) => {
+    const el = stageRef.current; if (!el) return;
+    el.style.transition = spring ? "transform .55s cubic-bezier(.34,1.56,.64,1)" : "none";
+    el.style.transform = `translate3d(${x}px,${y}px,0) rotate(${r}deg)`;
+  };
+  const onPointerDown = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    if (!interactive) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    press.current = { ...press.current, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, long: false };
+    window.clearTimeout(press.current.timer);
+    press.current.timer = window.setTimeout(() => {
+      if (!press.current.moved) { press.current.long = true; setOverride("sleep"); }
+    }, 560);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    if (!interactive) return;
+    const p = press.current;
+    if (p.id === e.pointerId && e.buttons) {
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (Math.hypot(dx, dy) > 7) { p.moved = true; window.clearTimeout(p.timer); setDragging(true); }
+      if (p.moved) setStage(Math.max(-70, Math.min(70, dx)), Math.max(-55, Math.min(55, dy)), Math.max(-16, Math.min(16, dx * 0.22)));
+    } else if (e.pointerType === "mouse") {
+      const r = e.currentTarget.getBoundingClientRect();
+      const hx = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+      const hy = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+      setStage(hx * size * 0.09, hy * size * 0.05, hx * 7);
+    }
+  };
+  const onPointerUp = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    if (!interactive) return;
+    const p = press.current;
+    if (p.id !== e.pointerId) return;
+    window.clearTimeout(p.timer);
+    setDragging(false);
+    setStage(0, 0, 0, true);
+    p.id = -1;
+    if (p.long) { setOverride("pop"); window.setTimeout(() => setOverride(null), 1200); return; }
+    if (p.moved) return;
+    const now = performance.now();
+    if (now - p.lastTap < 340) { p.lastTap = 0; setSpin((s) => s + 1); setOverride("happy"); react(); window.setTimeout(() => setOverride(null), 1400); }
+    else {
+      p.lastTap = now; setOverride("happy"); react();
+      window.setTimeout(() => setOverride("working"), 1150);
+      window.setTimeout(() => setOverride((o) => (o === "working" ? null : o)), 4150);
+    }
+  };
+  const onPointerLeave = () => { if (interactive && press.current.id < 0) setStage(0, 0, 0, true); };
+
+  const showBadge = !!live && size >= 40;
+  const badgeOpen = interactive && (dragging || mode === "working" || mode === "happy");
   return (
     <span
-      className={`hub-bot-avatar ${agent.isDefault && !look ? "hub-primary-orb" : ""} ${className}`}
+      className={`hub-bot-avatar hub-live-bot m-${mode} ${dragging ? "dragging" : ""} ${badgeOpen ? "show-badge" : ""} ${agent.isDefault && !look ? "hub-primary-orb" : ""} ${className}`}
       data-agent-color={agent.color}
       data-look={resolved.shape}
-      style={shapeStyle(resolved) as import("react").CSSProperties}
+      data-live-mode={mode}
+      style={{ ...(shapeStyle(resolved) as CSSProperties), width: size, height: size, "--u": `${size / 112}px`, "--ey": live?.eyeY || "50%", "--blink-delay": `${(seed % 2800) / 1000}s` } as CSSProperties}
       aria-hidden="true"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerLeave={onPointerLeave}
     >
-      {img
-        ? <>
-            {tintTable && (
-              <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-                <defs>
-                  <filter id={tintId} colorInterpolationFilters="sRGB">
-                    <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" />
-                    <feComponentTransfer>
-                      <feFuncR type="table" tableValues={tintTable.r} />
-                      <feFuncG type="table" tableValues={tintTable.g} />
-                      <feFuncB type="table" tableValues={tintTable.b} />
-                    </feComponentTransfer>
-                  </filter>
-                </defs>
-              </svg>
-            )}
-            <img className="hub-bot-img" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} data-tint={resolved.hex} style={tintTable ? { filter: `url(#${tintId})` } : undefined} />
-          </>
-        : agent.isDefault && !look
-          ? <AgentOrb color={agent.color} size={size} state={state} />
-          : <BotShapeSvg shape={resolved.shape} hex={resolved.hex} size={size} />}
+      {showBadge && (
+        <span className="hub-live-badge">
+          <span className="hub-live-dots"><i /><i /><i /></span>
+          <span className="hub-live-badge-txt">{mode === "happy" && !dragging ? "Done" : "Working"}</span>
+        </span>
+      )}
+      <span className="hub-live-stage" ref={stageRef}>
+        <span className="hub-live-face" key={spin} data-spin={spin || undefined}>
+          {tintTable && (
+            <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+              <defs>
+                <filter id={tintId} colorInterpolationFilters="sRGB">
+                  <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" />
+                  <feComponentTransfer>
+                    <feFuncR type="table" tableValues={tintTable.r} />
+                    <feFuncG type="table" tableValues={tintTable.g} />
+                    <feFuncB type="table" tableValues={tintTable.b} />
+                  </feComponentTransfer>
+                </filter>
+              </defs>
+            </svg>
+          )}
+          {img && <img className="hub-bot-img hub-live-body" src={img} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} data-tint={resolved.hex} style={tintTable ? { filter: `url(#${tintId})` } : undefined} />}
+          {live && <span className="hub-live-eyes"><img className="hub-live-eyes-img" src={live.eyes} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} /></span>}
+        </span>
+      </span>
     </span>
   );
 });
+
 
 /** Compact member portraits occupy the same home-list slot as a single bot. */
 export function GroupRowAvatar({ label, portraits }: { label: string; portraits: ReactNode[] }) {

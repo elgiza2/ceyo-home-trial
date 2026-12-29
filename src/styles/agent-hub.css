@@ -632,3 +632,60 @@ html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
  .hub-content *:not(pre):not(code){touch-action:pan-y}
  .agent-hub.drawer-dragging .hub-chat-header,.agent-hub.drawer-anim .hub-chat-header{backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* Live bots (owner-approved preview v22, Dec 29 2026): our nine bots with
+   their own original eyes — body modes + face reactions + blue status
+   badge above the head. --u scales the 112px preview motion to any size. */
+.hub-live-bot{position:relative;display:inline-block;flex:none;overflow:visible;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.hub-live-stage{position:absolute;inset:0;display:block;will-change:transform}
+.hub-live-bot.dragging{z-index:9;cursor:grabbing}
+.hub-live-face{position:absolute;inset:0;display:block;transform-origin:50% 88%;will-change:transform;backface-visibility:hidden}
+.hub-live-face[data-spin]{animation:hub-live-spin .72s cubic-bezier(.34,1.3,.64,1)}
+@keyframes hub-live-spin{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(calc(var(--u)*-8)) scale(1.05)}100%{transform:rotate(360deg) translateY(0)}}
+.hub-live-body{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;animation:none!important}
+.hub-live-eyes{position:absolute;inset:0;display:block;transform-origin:50% var(--ey,50%);pointer-events:none;transition:transform .35s ease,filter .35s ease;will-change:transform,filter}
+.hub-live-eyes-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% var(--ey,50%);animation:hub-live-blink 3.8s ease-in-out infinite;animation-delay:var(--blink-delay,0s)}
+@keyframes hub-live-blink{0%,91%,100%{transform:scaleY(1)}94%,96%{transform:scaleY(.06)}}
+/* face reactions: their own eyes only, no redrawn/composite eyes */
+.hub-live-bot.m-working .hub-live-eyes{transform:translateY(calc(var(--u)*1.2)) scale(1.03,.86)}
+.hub-live-bot.m-look-r .hub-live-eyes{transform:translateX(calc(var(--u)*3.2)) rotate(1.5deg)}
+.hub-live-bot.m-look-l .hub-live-eyes{transform:translateX(calc(var(--u)*-3.2)) rotate(-1.5deg)}
+.hub-live-bot.m-curious .hub-live-eyes{transform:translateY(calc(var(--u)*-1.5)) rotate(2.5deg) scale(1.07,1.1);filter:brightness(1.18) drop-shadow(0 0 5px rgba(255,255,255,.55))}
+.hub-live-bot.m-thinking .hub-live-eyes{animation:hub-live-think-eyes 1.24s ease-in-out infinite}
+@keyframes hub-live-think-eyes{0%,100%{transform:translate(calc(var(--u)*-1.6),calc(var(--u)*-1)) rotate(-3deg) scaleY(.9)}50%{transform:translate(calc(var(--u)*1.6),calc(var(--u)*-1)) rotate(3deg) scaleY(.9)}}
+.hub-live-bot.m-happy .hub-live-eyes{transform:translateY(calc(var(--u)*-1)) scale(1.06,.62);filter:brightness(1.18) drop-shadow(0 0 5px rgba(255,255,255,.55))}
+.hub-live-bot.m-pop .hub-live-eyes{transform:translateY(calc(var(--u)*-2)) scale(1.14,1.18);filter:brightness(1.18) drop-shadow(0 0 5px rgba(255,255,255,.55))}
+.hub-live-bot.m-sleep .hub-live-eyes{transform:scaleY(.06)}
+.hub-live-bot.m-sleep .hub-live-eyes-img{animation:none}
+.hub-live-bot.dragging .hub-live-eyes{transform:scale(1.04,.78)}
+/* body modes */
+.hub-live-bot.m-idle .hub-live-face{animation:hub-live-breathe 2.1s ease-in-out infinite}
+@keyframes hub-live-breathe{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(calc(var(--u)*-2.2)) rotate(1deg)}}
+.hub-live-bot.m-working .hub-live-face{animation:hub-live-work .52s ease-in-out infinite}
+@keyframes hub-live-work{0%,100%{transform:translateY(0) rotate(-2.4deg)}50%{transform:translateY(calc(var(--u)*-2.6)) rotate(2.4deg) scale(1.012)}}
+.hub-live-bot.m-look-r .hub-live-face{animation:hub-live-look-r 1.9s ease-in-out infinite}
+@keyframes hub-live-look-r{0%,100%{transform:translateX(0) rotate(0)}28%,72%{transform:translate(calc(var(--u)*9),calc(var(--u)*-2)) rotate(5.5deg)}}
+.hub-live-bot.m-look-l .hub-live-face{animation:hub-live-look-l 1.9s ease-in-out infinite}
+@keyframes hub-live-look-l{0%,100%{transform:translateX(0) rotate(0)}28%,72%{transform:translate(calc(var(--u)*-9),calc(var(--u)*-2)) rotate(-5.5deg)}}
+.hub-live-bot.m-curious .hub-live-face{animation:hub-live-curious 2.4s ease-in-out infinite}
+@keyframes hub-live-curious{0%,100%{transform:rotate(0) translate(0,0)}25%,70%{transform:rotate(12deg) translate(calc(var(--u)*5),calc(var(--u)*-7)) scale(1.03)}85%{transform:rotate(8deg) translate(calc(var(--u)*3),calc(var(--u)*-4))}}
+.hub-live-bot.m-thinking .hub-live-face{animation:hub-live-think 1.24s ease-in-out infinite}
+@keyframes hub-live-think{0%,100%{transform:rotate(-6.5deg) translate(calc(var(--u)*-2.5),calc(var(--u)*-4.5))}50%{transform:rotate(6.5deg) translate(calc(var(--u)*2.5),calc(var(--u)*-.5))}}
+.hub-live-bot.m-happy .hub-live-face{animation:hub-live-happy .62s cubic-bezier(.34,1.56,.64,1) infinite}
+@keyframes hub-live-happy{0%,100%{transform:translateY(0) scale(1) rotate(0)}50%{transform:translateY(calc(var(--u)*-11)) scale(1.07) rotate(3deg)}}
+.hub-live-bot.m-sleep .hub-live-face{animation:hub-live-sleep 3.4s ease-in-out infinite}
+@keyframes hub-live-sleep{0%,100%{transform:translateY(calc(var(--u)*6)) scale(.93) rotate(-1.5deg)}50%{transform:translateY(calc(var(--u)*7.6)) scale(.942) rotate(1.5deg)}}
+.hub-live-bot.m-pop .hub-live-face{animation:hub-live-pop .95s cubic-bezier(.34,1.56,.64,1) infinite}
+@keyframes hub-live-pop{0%,100%{transform:translateY(0) scale(1)}35%,60%{transform:translateY(calc(var(--u)*-7)) scale(1.13)}}
+/* blue status badge riding the head, top-left, thick black ring; three
+   black dots stretch into vertical bars and expand into Working/Done */
+.hub-live-badge{position:absolute;top:calc(var(--u)*1);left:calc(var(--u)*1);z-index:5;width:max(15px,calc(var(--u)*31));height:max(15px,calc(var(--u)*31));border-radius:99px;background:#29a9ff;color:#000;font-size:max(10px,calc(var(--u)*12));font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap;border:max(2px,calc(var(--u)*3)) solid #000;transition:width .45s cubic-bezier(.34,1.45,.64,1),transform .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;overflow:hidden}
+.hub-live-dots{display:flex;gap:max(1.5px,calc(var(--u)*3.5));align-items:center;height:max(7px,calc(var(--u)*14))}
+.hub-live-dots i{width:max(2.5px,calc(var(--u)*5));height:max(7px,calc(var(--u)*13));transform:scaleY(.38);border-radius:99px;background:#000;display:block;animation:hub-live-dot 1.15s ease-in-out infinite}
+.hub-live-dots i:nth-child(2){animation-delay:.16s}.hub-live-dots i:nth-child(3){animation-delay:.32s}
+@keyframes hub-live-dot{0%,100%{transform:scaleY(.38)}45%{transform:scaleY(1)}}
+.hub-live-badge-txt{max-width:0;opacity:0;overflow:hidden;transition:max-width .45s cubic-bezier(.34,1.45,.64,1),opacity .3s ease}
+.hub-live-bot.show-badge .hub-live-badge{width:max(58px,calc(var(--u)*82));transform:translateY(-2px)}
+.hub-live-bot.show-badge .hub-live-dots{display:none}
+.hub-live-bot.show-badge .hub-live-badge-txt{max-width:max(48px,calc(var(--u)*70));opacity:1}
+@media (prefers-reduced-motion:reduce){.hub-live-face,.hub-live-eyes,.hub-live-eyes-img,.hub-live-dots i{animation:none!important}}
