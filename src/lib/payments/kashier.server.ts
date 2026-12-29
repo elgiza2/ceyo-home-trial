@@ -2,7 +2,7 @@
 import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
-import { egyptPriceOf, introLadderForTier, priceOf, type IntroStep } from "./plans";
+import { egyptPriceOf, introLadderEgpForTier, priceOf, type IntroStep } from "./plans";
 import { OBS_EVENTS } from "@/lib/observability/events";
 import { captureServerError, trackServerEvent } from "@/lib/observability/server.server";
 
@@ -78,11 +78,12 @@ export async function subscriptionIntroStep(userId: string, interval: string): P
   return data;
 }
 
-/** Live-FX EGP equivalents of the tier's three ladder steps, in
+/** Fixed EGP prices of the tier's three ladder steps (owner Dec 29,
+ * 2026: the intro price must not change with the exchange rate), in
  * step order, for create_kashier_ladder_order. The RPC re-decides the
  * step atomically and charges only the current step's amount. */
 async function ladderStepEgp(tier: string): Promise<[number, number, number]> {
-  const [s1, s2, s3] = await Promise.all(introLadderForTier(tier).map((usd) => usdToEgp(usd)));
+  const [s1, s2, s3] = introLadderEgpForTier(tier);
   return [s1, s2, s3];
 }
 
@@ -195,8 +196,8 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   // else on Kashier pays the USD price converted at the live rate.
   const egypt = country.toUpperCase() === "EG" ? egyptPriceOf(tier, interval) : null;
   const fullAmount = egypt ?? await usdToEgp(usd);
-  // Intro ladder per tier: each step charged as its EGP equivalent at
-  // the live rate (Egypt included — the fixed EGP 350/1,050/2,100
+  // Intro ladder per tier: each step charged at its fixed EGP price
+  // (never live FX — owner Dec 29, 2026; the fixed EGP 350/1,050/2,100
   // prices are the regular price from month four). The RPC re-decides
   // the step atomically from prior paid monthly orders and charges only
   // the current step; yearly/gift pass the full amount for every step

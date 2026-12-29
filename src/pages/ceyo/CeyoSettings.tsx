@@ -40,7 +40,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, introLadderForTier, priceOf } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, introLadderEgpForTier, introLadderForTier, priceOf } from "@/lib/payments/plans";
 import { useBillingRegion } from "@/lib/payments/billingRegion";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
@@ -546,6 +546,11 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-tabs-pill" aria-hidden />
           {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" tabIndex={i === tab ? 0 : -1} onClick={() => chooseTab(i)} onKeyDown={(e) => { const next = e.key === "ArrowRight" ? (i + (ar ? -1 : 1) + PLANS.length) % PLANS.length : e.key === "ArrowLeft" ? (i + (ar ? 1 : -1) + PLANS.length) % PLANS.length : e.key === "Home" ? 0 : e.key === "End" ? PLANS.length - 1 : null; if (next !== null) { e.preventDefault(); chooseTab(next); requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()); } }}>{x.name}</button>)}
         </div>
+        {!yearly && <p className="paywall-offer" dir="auto">{localPrices.currency === "EGP"
+          ? (ar ? `أول شهر ${introLadderEgpForTier(p.id)[0]} جنيه (${ladderUsd[0]} دولار)، الثاني ${introLadderEgpForTier(p.id)[1]}، الثالث ${introLadderEgpForTier(p.id)[2]}، وبعدين ${regularMonthly}/شهر. الغِ في أي وقت.`
+            : `First month EGP ${introLadderEgpForTier(p.id)[0]} ($${ladderUsd[0]}), then EGP ${introLadderEgpForTier(p.id)[1]}, then EGP ${introLadderEgpForTier(p.id)[2]}, then ${regularMonthly}/month. Cancel anytime.`)
+          : (ar ? `أول شهر ${ladderUsd[0]} دولار، الثاني ${ladderUsd[1]}، الثالث ${ladderUsd[2]}، وبعدين ${regularMonthly}/شهر. الغِ في أي وقت.`
+            : `First month $${ladderUsd[0]}, then $${ladderUsd[1]}, then $${ladderUsd[2]}, then ${regularMonthly}/month. Cancel anytime.`)}</p>}
         <section
           id="subscription-details" className="paywall-card" role="tabpanel" aria-label={p.name}
           onPointerDown={(e) => { if (e.pointerType !== "mouse" && !swipeX.current) swipeX.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: null, dx: 0 }; }}
@@ -593,20 +598,7 @@ function Plans({ nav }: { nav: Nav }) {
         </section>
         <footer className="paywall-foot">
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
-          {!yearly && <p className="paywall-fine" dir="auto">{localPrices.currency === "EGP"
-            ? (ar ? `أول 3 شهور بسعر تمهيدي مخفّض، ومن الشهر الرابع ${regularMonthly}/شهر. مبلغ كل شهر تمهيدي بالجنيه بيظهر قبل الدفع.` : `First 3 months at a reduced intro price, then ${regularMonthly}/month from month four. Each intro month's EGP amount is shown before you pay.`)
-            : ar
-            ? `الباقات الشهرية تبدأ بـ${ladderUsd[0]} دولار في الشهر الأول، و${ladderUsd[1]} دولار في الثاني، و${ladderUsd[2]} دولار في الثالث، ومن الشهر الرابع ${regularMonthly}/شهر.`
-            : `Monthly plans start at $${ladderUsd[0]} for month one, $${ladderUsd[1]} for month two and $${ladderUsd[2]} for month three, then ${regularMonthly}/month from month four.`}{introStep && introUsd !== null && localPrices.currency !== "EGP" ? (ar ? ` شهرك الحالي بـ${introUsd} دولار.` : ` Your current month is $${introUsd}.`) : ""}</p>}
-          <p className="paywall-fine" dir="auto">
-            {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
-            {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
-          </p>
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
-          {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
-          {localPrices.methods?.length > 0 && <p className="paywall-fine">{ar ? `طرق الدفع عندك: ${localPrices.methods.map((m) => m === "Card" ? "بطاقة" : m === "Vodafone Cash" ? "فودافون كاش" : m).join(" · ")}` : `Your payment methods: ${localPrices.methods.join(" · ")}`}</p>}
-          {web && billingRegion === "GLOBAL" && <p className="paywall-fine">{ar ? "الأسعار بالدولار. Kashier بيخصم البطاقة بما يعادلها بالجنيه المصري، والمبلغ بالجنيه بيظهر قبل الدفع." : "Prices in USD. Kashier charges your card the EGP equivalent; the exact EGP amount is shown before you pay."}</p>}
-          {web && billingRegion === "EG" && <p className="paywall-fine">{ar ? "في مصر الدفع بالجنيه بالبطاقة أو فودافون كاش عن طريق Kashier." : "In Egypt, pay in EGP by card or Vodafone Cash through Kashier."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
             <a href="/terms">{ar ? "الشروط" : "Terms"}</a><span aria-hidden>·</span>

@@ -71,23 +71,23 @@ describe("useLocalPlanPrices", () => {
     expect(result.current.currency).toBe("EGP");
   });
 
-  it("Egypt intro step never becomes the headline price (47/94/282 flip)", () => {
+  it("Egypt intro offer headlines the plan card at fixed EGP 54 (owner Dec 29)", () => {
     const spy = vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({ resolvedOptions: () => ({ timeZone: "Africa/Cairo" }) } as never);
     mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       if (queryKey[0] === "plan-price") {
-        // Intro-eligible Egypt quote: amount is the EGP equivalent of the
-        // $1 step; fullAmount is the fixed regular price.
-        const intro = { country: "EG", amount: 47, currency: "EGP", usd: 1, fullAmount: 350, fullUsd: 20, discountPercent: 95, introEligible: true, introStep: 1, introUsd: 1, ladderUsd: [1, 2, 6] };
+        // Intro-eligible Egypt quote: fixed EGP 54 first month ($1);
+        // fullAmount is the fixed regular price.
+        const intro = { country: "EG", amount: 54, currency: "EGP", usd: 1, fullAmount: 350, fullUsd: 20, discountPercent: 85, introEligible: true, introStep: 1, introUsd: 1, ladderUsd: [1, 2, 6] };
         return queryState({ data: queryKey[3] === "monthly" ? intro : { ...intro, amount: 3500, fullAmount: 3500, introEligible: false }, isSuccess: true });
       }
       return queryState({ data: { EGP: 47 }, isSuccess: true });
     });
     const { result } = renderHook(() => useLocalPlanPrices("plus", true));
-    expect(result.current.monthly).toBe(350);
+    expect(result.current.monthly).toBe(54);
     expect(result.current.fullMonthly).toBe(350);
     expect(result.current.yearly).toBe(3500);
     expect(result.current.currency).toBe("EGP");
-    expect(result.current.discountPercent).toBe(0);
+    expect(result.current.discountPercent).toBe(85);
     expect(result.current.introEligible).toBe(true);
     expect(result.current.introUsd).toBe(1);
     expect(result.current.approximate).toBe(false);
@@ -218,8 +218,8 @@ describe("useLocalPlanPrices", () => {
         : queryState({ isFetching: true });
     });
     const { result } = renderHook(() => useLocalPlanPrices("plus", true));
-    // Rootfix headline lock: Egypt headline is always fixed 350, even intro-eligible.
-    expect(result.current.monthly).toBe(350);
+    // Offer headlines outside checkout too (owner Dec 29): fixed EGP 54.
+    expect(result.current.monthly).toBe(54);
     expect(result.current.fullMonthly).toBe(350);
     expect(result.current.yearly).toBe(3500);
     expect(result.current.currency).toBe("EGP");

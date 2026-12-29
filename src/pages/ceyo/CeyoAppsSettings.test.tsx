@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ load: vi.fn(), disconnect: vi.fn() }));
+const api = vi.hoisted(() => ({ load: vi.fn(), disconnect: vi.fn(), catalog: vi.fn() }));
 vi.mock("@/lib/integrationBackend", () => ({
   integrationSlug: (value: string) => value,
   canonicalAppSlug: (value: string) => value.replace(/_mcp$/, ""),
   sameApp: (a: string, b: string) => a.replace(/_mcp$/, "") === b.replace(/_mcp$/, ""),
   integrationMatchesQuery: (item: any, q: string) => `${item.name} ${item.description} ${item.app}`.toLowerCase().includes(q),
   loadIntegrationConnections: api.load,
-  loadToolkitCatalog: vi.fn(async (staticCatalog: any[]) => staticCatalog.slice(0, 103)),
+  loadToolkitCatalog: api.catalog,
   disconnectIntegration: api.disconnect,
   startIntegrationConnection: vi.fn(),
   startOAuthAppConnection: vi.fn(),
@@ -22,7 +22,16 @@ vi.mock("@/lib/authStore", () => ({ getAuthState: () => ({ userId: "owner" }), s
 vi.mock("@/components/chat/integrations/IntegrationRow", () => ({ IntegrationLogo: () => null }));
 vi.mock("@/hooks/useSmartBack", () => ({ backToPrevious: (fallback: () => void) => fallback() }));
 import CeyoAppsSettings from "./CeyoAppsSettings";
+import { integrations as STATIC_CATALOG } from "@/lib/integrationsData";
 
+beforeEach(() => { api.catalog.mockReset(); api.catalog.mockImplementation(async () => STATIC_CATALOG.slice(0, 103)); localStorage.clear(); });
+it("catalogue failure shows error and Retry, never a blank page (owner Dec 29)", async () => {
+  api.load.mockImplementation(async () => ({ connectedApps: {}, accounts: [] }));
+  api.catalog.mockRejectedValue(new Error("provider down"));
+  render(<MemoryRouter initialEntries={["/settings/apps"]}><CeyoAppsSettings /></MemoryRouter>);
+  expect(await screen.findByText(/App connections are not available/, {}, { timeout: 8000 })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+});
 it("disconnects only the selected account and refreshes the remaining accounts", async () => {
   let accounts = [{ id: "work", app: "gmail", label: "work@example.com", status: "ACTIVE" }, { id: "personal", app: "gmail", label: "personal@example.com", status: "ACTIVE" }];
   api.load.mockImplementation(async () => ({ connectedApps: { gmail: true }, accounts: [...accounts] }));

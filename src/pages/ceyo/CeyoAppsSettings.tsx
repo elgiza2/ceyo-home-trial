@@ -14,6 +14,23 @@ type Nav = (to: string, opts?: { replace?: boolean }) => void;
 /** Live catalogue cached for the session: reopening Connectors must not
  *  refetch/rebuild 2,259 rows (owner lag report Dec 12 02:29). */
 let catalogCache: Integration[] | null = null;
+/** Public catalogue persisted across visits (owner Dec 29, 2026:
+ * Connectors opened blank). The live Composio list is public data, not
+ * account data; a cached copy renders instantly while a fresh copy
+ * loads behind it, and a failed refresh never blanks the page. */
+const CATALOG_STORE_KEY = "ceyo_connectors_catalog_v1";
+function readStoredCatalog(): Integration[] | null {
+  try {
+    const raw = localStorage.getItem(CATALOG_STORE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; items?: Integration[] };
+    if (!Array.isArray(parsed.items) || !parsed.items.length) return null;
+    return parsed.items;
+  } catch { return null; }
+}
+function storeCatalog(items: Integration[]) {
+  try { localStorage.setItem(CATALOG_STORE_KEY, JSON.stringify({ at: Date.now(), items })); } catch { /* quota: session cache still works */ }
+}
 const PAGE_SIZE = 30;
 const HOME_PER_SECTION = 5;
 
@@ -98,8 +115,13 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     const el = scrollRef.current;
     if (el) el.scrollTop = appId || categorySlug ? 0 : homeScrollRef.current;
   }, [appId, categorySlug]);
-  const [catalog, setCatalog] = useState<Integration[]>(catalogCache || []);
+  const [catalog, setCatalog] = useState<Integration[]>(() => catalogCache || readStoredCatalog() || []);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
+  // Catalogue failure is its own state: the accounts refresh used to
+  // overwrite it with "" and leave a blank black page with no error
+  // and no Retry (owner screenshot Dec 29, 2026).
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(!catalogCache);
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;
   useEffect(() => {
@@ -109,14 +131,20 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     // matching live rows; if the live catalogue cannot load, show the
     // honest error instead of fake/extra apps.
     if (!catalogCache) {
-      // One automatic retry: a transient provider/network failure used to
-      // dead-end the whole page on the unavailable message.
+      setCatalogLoading(true);
+      // Two automatic retries with backoff: a transient provider/network
+      // failure used to dead-end the whole page blank.
       const load = (triesLeft: number): Promise<void> => loadToolkitCatalog(CATALOG)
-        .then((items) => { if (live && items.length) { catalogCache = items; setCatalog(items); setError(""); } })
+        .then((items) => {
+          if (!live) return;
+          if (items.length) { catalogCache = items; storeCatalog(items); setCatalog(items); setCatalogError(""); }
+          else if (!readStoredCatalog()) setCatalogError("App connections are not available right now.");
+          setCatalogLoading(false);
+        })
         .catch(() => triesLeft > 0
           ? new Promise<void>((r) => setTimeout(r, 1200)).then(() => load(triesLeft - 1))
-          : (() => { if (live) setError("App connections are not available right now. Try again later."); })());
-      void load(1);
+          : (() => { if (live) { setCatalogLoading(false); if (!catalogRef.current.length) setCatalogError("App connections are not available right now."); } })());
+      void load(2);
     }
     loadIntegrationPermissions().then((r) => { if (live) { setPerms(r.permissions as IntegrationPermissions); setAutoApprove(r.autoApproveApps); } }).catch(() => { /* defaults apply */ });
     return () => { live = false; };
@@ -378,9 +406,10 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
         <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
       </div>
-      {error && <p className="cn-note" role="alert">{error}{" "}
+      {(catalogError || error) && <p className="cn-note" role="alert">{catalogError || error}{" "}
         <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer", padding: 0 }}
-          onClick={() => { setError(""); setCatalogAttempt((n) => n + 1); void refresh(); }}>Retry</button></p>}
+          onClick={() => { setError(""); setCatalogError(""); catalogCache = null; setCatalogAttempt((n) => n + 1); void refresh(); }}>Retry</button></p>}
+      {catalogLoading && !catalog.length && !catalogError && <p className="cn-empty" role="status">Loading apps…</p>}
       {searching ? listWithMore(pool, tab === "connected" ? "No connected apps yet" : "No apps match your search") : <>
         {featured.length > 0 && <>
           <div className="cn-sec"><h2>Featured</h2></div>

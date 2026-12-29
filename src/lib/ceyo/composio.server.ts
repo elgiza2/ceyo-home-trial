@@ -101,11 +101,17 @@ export async function listToolkits(now = Date.now()): Promise<ToolkitInfo[]> {
   toolkitInflight = (async () => {
     const bySlug = new Map<string, ToolkitInfo>();
     let cursor = "";
+    // Bigger pages first (owner Dec 29, 2026: Connectors opened blank —
+    // 12 sequential 200-row pages on a cold serverless instance took so
+    // long the page looked empty). If the provider rejects the size,
+    // fall back to 200-row pages.
+    let pageSize = 1000;
     for (let page = 0; page < 30; page++) {
       let result: any;
       try {
-        result = await composio(`/toolkits?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+        result = await composio(`/toolkits?limit=${pageSize}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
       } catch (error) {
+        if (pageSize > 200 && !bySlug.size) { pageSize = 200; cursor = ""; page = -1; continue; }
         // A late page failing must not throw away the pages already
         // fetched and drop the UI back to the stale static catalogue.
         if (page > 0 && bySlug.size) break;
