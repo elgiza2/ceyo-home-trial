@@ -3,9 +3,9 @@
  * Prices and capabilities from GET https://api.sarvam.ai/v2/models and
  * https://docs.sarvam.ai/api/getting-started/pricing.md (Dec 2026).
  *
- * Official Sarvam chat models cover Indian languages + English, not Arabic.
- * Arabic and vision therefore use the cheapest open-weight Sarvam lane that
- * still supports tools (and images when needed).
+ * Text, including Arabic and every role, starts on sarvam-105b (₹10/₹25).
+ * Images and the vision role cannot use 105b, so those turns start on
+ * glm5.3-flash and fall back to deepseekv4.1-flash-1214.
  */
 import type { ModelRole } from "./modelRouter";
 
@@ -70,29 +70,19 @@ export function imagesAreInlineData(messages: unknown): boolean {
 
 /** Ordered Sarvam models for this step. Empty means skip Sarvam and use fallback providers. */
 export function sarvamModelsFor(need: SarvamNeed): string[] {
-  if (need.hasImages) return [SARVAM_MODELS.flash, SARVAM_MODELS.deepseek];
-  if (need.arabic) return [SARVAM_MODELS.flash, SARVAM_MODELS.deepseek, SARVAM_MODELS.flagship];
-  if (need.role === "vision") return [SARVAM_MODELS.flash, SARVAM_MODELS.deepseek];
-  if (need.role === "coding" || need.role === "orchestrator") {
-    return [SARVAM_MODELS.flagship, SARVAM_MODELS.flash, SARVAM_MODELS.deepseek];
-  }
-  return [SARVAM_MODELS.flagship, SARVAM_MODELS.flash];
+  if (need.hasImages || need.role === "vision") return [SARVAM_MODELS.flash, SARVAM_MODELS.deepseek];
+  return [SARVAM_MODELS.flagship, SARVAM_MODELS.flash, SARVAM_MODELS.deepseek];
 }
 
-/** Map Ceyo's reasoning_effort onto what the chosen Sarvam model accepts. */
-export function sarvamReasoningEffort(model: string, requested?: string): string | undefined {
-  if (model === SARVAM_MODELS.flagship) {
-    if (requested === "none" || requested === "low" || requested === "medium" || requested === "high") return requested;
-    return "medium";
-  }
-  if (model === SARVAM_MODELS.flash) {
-    // GLM-5.3 Flash cannot turn reasoning off; medium is not a listed effort.
-    if (requested === "low") return "low";
-    return "high";
-  }
-  if (model === SARVAM_MODELS.deepseek) {
-    if (requested === "none" || requested === "low" || requested === "high" || requested === "max") return requested;
-    return "high";
-  }
+/** Map Ceyo's reasoning_effort onto the cheap default for each Sarvam model.
+ * Callers currently send "medium" or "low" on every turn, so those values
+ * are treated as the generic default, not an explicit request for more
+ * reasoning. Only an explicit "high" on coding/orchestrator work raises
+ * effort, and even then it is capped. */
+export function sarvamReasoningEffort(model: string, requested?: string, role?: ModelRole): string | undefined {
+  const explicitHigh = requested === "high" && (role === "coding" || role === "orchestrator");
+  if (model === SARVAM_MODELS.flagship) return explicitHigh ? "medium" : "none";
+  if (model === SARVAM_MODELS.flash) return "low";
+  if (model === SARVAM_MODELS.deepseek) return explicitHigh ? "low" : "none";
   return undefined;
 }

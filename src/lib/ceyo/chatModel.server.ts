@@ -2,6 +2,7 @@ import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
 import { z } from "zod";
 import { requestCerebrasChatCompletion } from "./cerebrasCompletion.server";
 import type { ProviderInfo } from "./agentLoop.server";
+import type { ModelRole } from "@/lib/models/modelRouter";
 
 export const CHAT_MODEL = CEREBRAS_MODELS.text;
 const functionCall = z.object({
@@ -69,6 +70,7 @@ export async function chatModelResponse(
   onProvider?: (info: ProviderInfo) => void,
   excludeProviders?: ReadonlySet<string>,
   maxTokens?: number,
+  sarvamRole?: ModelRole,
 ): Promise<Response> {
   // Never let one odd stored message kill the whole reply: drop/coerce
   // anything the strict schema rejects instead of throwing before any
@@ -138,5 +140,6 @@ export async function chatModelResponse(
     fallbackOnly,
     onProvider,
     excludeProviders,
+    sarvamRole,
   );
 }
