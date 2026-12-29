@@ -2,6 +2,7 @@ import { getCachedUser } from "@/lib/cachedUser";
 import { useMyProfile } from "@/lib/profile/myProfile";
 import { askConfirm, askText } from "@/components/common/CeyoConfirm";
 import { toast } from "sonner";
+import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 /** Grok-style home for Ceyo bots and multi-bot groups, backed by real AgentSky chats. */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -672,7 +673,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
             <span className="hub-drawer-user-avatar">{myProfile?.avatarUrl ? <img src={myProfile.avatarUrl} alt="" /> : <span>{(myProfile?.displayName?.[0] || "A").toUpperCase()}</span>}</span>
             <strong>{(myProfile?.displayName || "").trim().split(/\s+/)[0] || "Account"}</strong>
           </button>
-          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ceyoGoldStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset=".55" stopColor="#ffb340" /><stop offset="1" stopColor="#ff8a00" /></linearGradient></defs><path d="M12 2.2l2.95 6.35 6.95.72-5.18 4.72 1.45 6.85L12 17.35l-6.17 3.49 1.45-6.85L2.1 9.27l6.95-.72z" fill="url(#ceyoGoldStar)" stroke="#ffd166" strokeWidth="1.1" strokeLinejoin="round" /></svg></button>
+          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><SubscriptionStar /></button>
         </div>
       </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
