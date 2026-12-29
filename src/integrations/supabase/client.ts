@@ -63,7 +63,17 @@ function installBackendRelay() {
     const origin = [...origins].find((o) => url.startsWith(`${o}/`));
     if (!origin) return nativeFetch(input, init);
     const target = `${window.location.origin}/api/sb${url.slice(origin.length)}`;
-    const viaRelay = () => input instanceof Request ? nativeFetch(new Request(target, input), init) : nativeFetch(target, init);
+    // A 403 from the relay means this origin is not relay-allowed and the
+    // request was never forwarded, so retrying direct is safe (no duplicate
+    // sign-up). Clear the sticky flag too, or the device stays broken.
+    const viaRelay = async (retryDirectOn403 = true) => {
+      const directCopy = retryDirectOn403 && input instanceof Request ? input.clone() : null;
+      const res = input instanceof Request ? await nativeFetch(new Request(target, input), init) : await nativeFetch(target, init);
+      if (res.status !== 403 || !retryDirectOn403) return res;
+      try { localStorage.removeItem(RELAY_FLAG); } catch { /* storage unavailable */ }
+      try { return directCopy ? await nativeFetch(directCopy, init) : await nativeFetch(input, init); }
+      catch { return res; }
+    };
     if (relayOn()) return viaRelay();
     const copy = input instanceof Request ? input.clone() : null;
     // A blocked network often hangs instead of failing, which held startup for minutes.
@@ -78,8 +88,10 @@ function installBackendRelay() {
       return await nativeFetch(input instanceof Request && guard ? new Request(input, { signal: guard.signal }) : input, guard ? { ...init, signal: guard.signal } : init);
     } catch (error) {
       if (outer?.aborted) throw error;
-      const res = await (copy ? nativeFetch(new Request(target, copy), init) : nativeFetch(target, init));
-      try { localStorage.setItem(RELAY_FLAG, '1'); } catch { /* storage unavailable */ }
+      const res = copy ? await nativeFetch(new Request(target, copy), init) : await nativeFetch(target, init);
+      if (res.status !== 403) {
+        try { localStorage.setItem(RELAY_FLAG, '1'); } catch { /* storage unavailable */ }
+      }
       return res;
     } finally {
       if (timer) clearTimeout(timer);
