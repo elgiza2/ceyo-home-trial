@@ -301,9 +301,9 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
               break;
             } catch (error) {
               const detail = error instanceof Error ? error.message : String(error);
-              if (attempt >= 1 || timedOut || !shouldAutoRetryChatReply(detail, events, runSignal.aborted)) throw error;
+              if (attempt >= 3 || timedOut || !shouldAutoRetryChatReply(detail, events, runSignal.aborted)) throw error;
               console.warn("[ceyo-chat] transient reply failure; one silent auto-retry:", detail.slice(0, 200));
-              await new Promise((resolve) => setTimeout(resolve, 2000));
+              await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
               if (runSignal.aborted) throw error;
             }
           }
