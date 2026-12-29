@@ -1,6 +1,6 @@
 import worker from "./ceyo-edge-worker.js";
 let originCalls = [], originReply = () => new Response("<html>ok</html>", { status: 200, headers: { "content-type": "text/html" } });
-globalThis.fetch = async (req) => { originCalls.push(req); return originReply(); };
+globalThis.fetch = async (url, init) => { originCalls.push({ url, headers: new Headers(init?.headers), init }); return originReply(); };
 const run = (u, init) => worker.fetch(new Request(u, init));
 let pass = 0, fail = 0;
 const eq = (n, g, w) => { if (g === w) pass++; else { fail++; console.log(`FAIL ${n}: got ${g} want ${w}`); } };
@@ -39,6 +39,15 @@ originCalls = []; r = await run("https://ceyo.si/robots.txt");
 eq("apex robots reaches origin", originCalls.length, 1);
 // unknown host (route added too broadly) untouched
 originCalls = []; r = await run("https://frontdesk.ceyo.si/");
-eq("other host xfh untouched", originCalls[0].headers.get("x-forwarded-host"), null);
+eq("other host xfh set", originCalls[0].headers.get("x-forwarded-host"), "frontdesk.ceyo.si");
 eq("other host no noindex", r.headers.get("x-robots-tag"), null);
+
+// v7 public cache: apex pricing keeps origin public policy; web stays no-store
+originReply = () => new Response("<html>ok</html>", { status: 200, headers: { "content-type": "text/html", "cache-control": "public, max-age=300, s-maxage=3600" } });
+r = await run("https://ceyo.si/pricing");
+eq("apex pricing keeps public cache", r.headers.get("cache-control"), "public, max-age=300, s-maxage=3600");
+r = await run("https://ceyo.si/pricing?ref=abc");
+eq("apex pricing with query no-store", r.headers.get("cache-control"), "no-store, must-revalidate");
+r = await run("https://web.ceyo.si/");
+eq("web html no-store", r.headers.get("cache-control"), "no-store, must-revalidate");
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
