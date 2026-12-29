@@ -54,18 +54,21 @@ describe("useLocalPlanPrices", () => {
     expect(result.current.fullMonthly).toBe(1050);
   });
 
-  it("follows the server quote when timezone says Egypt but the platform country is US", () => {
+  it("Egypt display is locked to fixed 350/1050/2100, never FX-derived (Dec 24 flip)", () => {
+    // Timezone pinned to Africa/Cairo in beforeEach.
     mockQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       if (queryKey[0] === "plan-price") {
-        const us = { country: "US", amount: 60, currency: "USD", usd: 60, fullAmount: 60, fullUsd: 60, discountPercent: 0, introEligible: false };
-        return queryState({ data: queryKey[3] === "monthly" ? us : { ...us, amount: 599, fullAmount: 599, usd: 599, fullUsd: 599 }, isSuccess: true });
+        // Server missed the IP country and quoted a wrong FX amount.
+        const wrong = { country: "US", amount: 250, currency: "EGP", usd: 60, fullAmount: 250, fullUsd: 60, discountPercent: 0, introEligible: false };
+        return queryState({ data: queryKey[3] === "monthly" ? wrong : { ...wrong, amount: 2500, fullAmount: 2500 }, isSuccess: true });
       }
       return queryState({ data: { EGP: 53.9 }, isSuccess: true });
     });
     const { result } = renderHook(() => useLocalPlanPrices("pro", true));
-    expect(result.current.monthly).toBe(60);
-    expect(result.current.currency).toBe("USD");
-    expect(result.current.country).toBe("US");
+    expect(result.current.monthly).toBe(1050);
+    expect(result.current.fullMonthly).toBe(1050);
+    expect(result.current.yearly).toBe(10500);
+    expect(result.current.currency).toBe("EGP");
   });
 
   it("Egypt intro step never becomes the headline price (47/94/282 flip)", () => {

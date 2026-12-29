@@ -1,3 +1,7 @@
+## Egypt region hotfix — Dec 29, 2026
+- [x] Restore pre-#58 Egypt region charging and display after Vercel overwrote visitor country headers on ceyo.si.
+- [ ] Confirm live ceyo.si / web.ceyo.si / app.ceyo.si Egyptian visitors see EGP and Vodafone Cash after this hotfix deploys.
+
 ## Launch batch — Dec 29, 2026
 - [x] Remove leftover patch/extract/empty-deploy workflows; keep routines, publish-guard, frozen SEO.
 - [x] Skip unneeded Vercel preview builds and the duplicate cosmic-momentum-compass project without blocking ceyo production.
