@@ -1,0 +1,52 @@
+name: apply-p13
+on:
+  push:
+    branches: [publish/ceyo-p13-fix-dec29]
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: ${{ !contains(github.event.head_commit.message, 'fix: P13') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: publish/ceyo-p13-fix-dec29
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply P13 patch
+        run: |
+          set -euxo pipefail
+          test -f p13.patch
+          git apply --check --whitespace=nowarn p13.patch
+          git apply --whitespace=nowarn p13.patch
+          rm -f p13.patch .github/workflows/apply-p13.yml
+          if find . -name '*.rej' -o -name '*.orig' | grep -q .; then echo 'reject files present'; find . -name '*.rej' -o -name '*.orig'; exit 1; fi
+          git status --short
+          git diff --stat
+          grep -R -n '860' src | head -20
+          grep -R -n 'StaticHomeSeo' src | head -20
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile || bun install
+      - name: Scoped typecheck changed files
+        run: |
+          set -uxo pipefail
+          git status --porcelain | cut -c4- | grep -v '^p13.patch$' | grep -v 'apply-p13.yml' > /tmp/changed.txt || true
+          cat /tmp/changed.txt
+          bunx tsc --noEmit --pretty false > /tmp/tsc.log 2>&1 || true
+          head -100 /tmp/tsc.log
+          if [ -s /tmp/changed.txt ] && grep -F -f /tmp/changed.txt /tmp/tsc.log; then echo 'type errors in changed files'; exit 1; fi
+          echo 'no type errors in changed files'
+      - name: Run changed tests if any
+        run: |
+          tests=$(grep -E '\.(test|spec)\.' /tmp/changed.txt || true)
+          if [ -n "$tests" ]; then echo "$tests"; bunx vitest run $tests; else echo 'no changed test files'; fi
+      - name: Commit and push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m 'fix: P13 phone drawer opens FOUC pricing'
+          git push origin HEAD:publish/ceyo-p13-fix-dec29
