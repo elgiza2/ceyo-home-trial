@@ -107,11 +107,16 @@ describe("Egypt landing pricing (EGP 350)", () => {
   it("Egypt country page states 350/1050/2100 EGP in cards, intro and FAQ", () => {
     const html = buildLandingHtml({ lang: "ar", appLink, country: country("eg")!, seo: { origin: "https://ceyo.si", path: "/ar/egypt" } });
     expect(html).toContain("350 جنيه");
-    expect(html).toContain("1050 جنيه");
-    expect(html).toContain("2100 جنيه");
+    expect(html).toContain("1,050 جنيه");
+    expect(html).toContain("2,100 جنيه");
     expect(html).not.toContain("20 دولار");
     expect(html).toContain('"lowPrice":350');
     expect(html).toContain('"priceCurrency":"EGP"');
+  });
+  it("styled landing nav and footer include Docs", () => {
+    const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
+    expect(html).toContain('href="/docs"');
+    expect(html).toMatch(/Docs/);
   });
   it("main pricing page still shows USD with the Egypt 350 note", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing", seo: { origin: "https://ceyo.si", path: "/pricing" } });
@@ -166,8 +171,8 @@ describe("pricing difference table", () => {
   it("Egypt country page prices the table in EGP", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing", country: country("eg") });
     expect(html).toContain("EGP 350");
-    expect(html).toContain("EGP 1050");
-    expect(html).toContain("EGP 2100");
+    expect(html).toContain("EGP 1,050");
+    expect(html).toContain("EGP 2,100");
   });
 
   it("renders the table in Arabic and in an i18n language", () => {

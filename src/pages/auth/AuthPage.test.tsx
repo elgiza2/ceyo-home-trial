@@ -27,6 +27,7 @@ vi.mock("@/integrations/supabase/legacyClient", () => ({
       verifyOtp: mocks.verifyOtp,
       resend: mocks.resend,
       getUser: vi.fn(async () => ({ data: { user: null }, error: null })),
+      getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
       signInWithOAuth: vi.fn(),
       updateUser: vi.fn(),
     },
@@ -70,7 +71,7 @@ import AuthPage from "./AuthPage";
 const enterEmailAndPassword = async (exists: boolean) => {
   mocks.emailHasAccount.mockResolvedValue({ known: true, exists });
   render(<MemoryRouter><AuthPage /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.com" } });
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new.user@ceyo.si" } });
   fireEvent.click(screen.getByText("check-email"));
   const password = await screen.findByLabelText("Password");
   fireEvent.change(password, { target: { value: "password123" } });
@@ -99,9 +100,9 @@ describe("AuthPage — email confirmation journey", () => {
     expect(screen.getByText(/Resend in \d+s/)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Digit 1 of 8"), { target: { value: "12345678" } });
     await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "new@example.com", token: "123456", type: "signup" }),
+      expect.objectContaining({ email: "new.user@ceyo.si", token: "12345678", type: "signup" }),
     ));
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
     // Verified account is not signed up a second time.
@@ -117,14 +118,14 @@ describe("AuthPage — email confirmation journey", () => {
 
     await screen.findByText("Verify your email");
     await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "signup", email: "new@example.com" }),
+      expect.objectContaining({ type: "signup", email: "new.user@ceyo.si" }),
     ));
     expect(mocks.signInWithOtp).not.toHaveBeenCalled();
     expect(screen.queryByText("Email not confirmed")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "654321" } });
+    fireEvent.change(screen.getByLabelText("Digit 1 of 8"), { target: { value: "65432100" } });
     await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledWith(
-      expect.objectContaining({ token: "654321", type: "signup" }),
+      expect.objectContaining({ token: "65432100", type: "signup" }),
     ));
     await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
   });
@@ -142,5 +143,15 @@ describe("AuthPage — email confirmation journey", () => {
     ));
     expect(screen.queryByText("Verify your email")).toBeNull();
     expect(screen.getByLabelText("Password")).toBeTruthy();
+  });
+
+  it("already signed-in visitors leave the signup page for home", async () => {
+    const { supabase } = await import("@/integrations/supabase/legacyClient");
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { user: { id: "u1" } } },
+      error: null,
+    } as never);
+    render(<MemoryRouter initialEntries={["/auth?mode=signup"]}><AuthPage /></MemoryRouter>);
+    await waitFor(() => expect(mocks.nav).toHaveBeenCalledWith("/", { replace: true }));
   });
 });

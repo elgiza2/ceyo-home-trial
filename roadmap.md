@@ -1,3 +1,13 @@
+## Launch batch — Dec 29, 2026
+- [x] Remove leftover patch/extract/empty-deploy workflows; keep routines, publish-guard, frozen SEO.
+- [x] Skip unneeded Vercel preview builds and the duplicate cosmic-momentum-compass project without blocking ceyo production.
+- [x] Trust platform country for charged Egypt pricing; keep manual Global opt-out.
+- [x] Docs links, signed-in auth redirect, CAPI settle hook, Arabic fonts, landing cookie gray-band.
+- [x] Sarvam primary LLM via SARVAM_API_KEY with existing providers as fallback.
+- [ ] Set SARVAM_API_KEY on Vercel project ceyo and redeploy after the daily limit resets.
+- [ ] Disconnect or ignore Git builds on Vercel project cosmic-momentum-compass if ignoreCommand is not enough.
+- [ ] Confirm P13 is live on ceyo.si after the next successful production deploy.
+
 ## Frontend/UX/pricing/marketing audit — Dec 22, 2026
 - [x] Desktop/tablet auth extras, tablet right-panel blank fix, honest inspector placeholder, paywall differentiation + claim cleanup, cookie reopen/reject-reload, landing/legal/company/compare/guides/countries skip links, footer legal links, noindex 404s, download labels, country per-tier features + trial copy.
 - [ ] Publish with the unified package, then live-verify: exe/apk downloads, X handle, trial start/cancel, cookie consent in a real browser, phone/tablet/desktop visuals, SEO indexing/OG.

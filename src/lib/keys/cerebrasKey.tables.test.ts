@@ -91,6 +91,7 @@ describe("constants", () => {
   });
   it("FREE_PROVIDERS lists Meta Model API first, then the free compat providers", () => {
     expect(FREE_PROVIDERS.map((p) => p.name)).toEqual([
+      "sarvam",
       "meta",
       "gemini",
       "groq",
@@ -116,6 +117,7 @@ describe("constants", () => {
     ]);
   });
   it.each([
+    ["sarvam", "SARVAM_API_KEY", ["sarvam-105b", "glm5.3-flash", "deepseekv4.1-flash-1214"]],
     ["meta", "META_API_KEY", ["muse-ember-1.1", "muse-spark-1.3"]],
     ["gemini", "GEMINI_API_KEY", ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]],
     ["groq", "GROQ_API_KEY", ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]],
@@ -156,6 +158,23 @@ describe("getFreeProviderKeys — env only", () => {
     const keys = await getFreeProviderKeys(null);
     expect(keys.filter((k) => k.name === "kilo").map((k) => k.api_key)).toEqual(["kilo-real"]);
   });
+  it("uses SARVAM_API_KEY from env only and never a pool row", async () => {
+    vi.stubEnv("SARVAM_API_KEY", "sarvam-env");
+    const keys = await getFreeProviderKeys({
+      from: () => ({
+        select: () => ({
+          in: () => ({
+            eq: () => ({
+              order: async () => ({ data: [{ id: "p1", api_key: "pool-sarvam", provider: "sarvam" }], error: null }),
+            }),
+          }),
+        }),
+      }),
+    } as never);
+    expect(keys.filter((k) => k.name === "sarvam").map((k) => k.api_key)).toEqual(["sarvam-env"]);
+    expect(keys[0]?.name).toBe("sarvam");
+  });
+
   it("returns an env key for each configured provider, in FREE_PROVIDERS order", async () => {
     vi.stubEnv("CEYO_ENABLE_KEYLESS", "1");
     vi.stubEnv("CEYO_DISABLE_KEYLESS", "");

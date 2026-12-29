@@ -61,8 +61,9 @@ export interface CerebrasKey {
  * Providers after github are code-supported but need a key from the owner
  * (pool row or env var) before they can serve anything.
  */
-export const PRIMARY_PROVIDER_NAME = "meta";
+export const PRIMARY_PROVIDER_NAME = "sarvam";
 export const META_URL = "https://api.meta.ai/v1/chat/completions";
+export const SARVAM_URL = "https://api.sarvam.ai/v2/chat/completions";
 /**
  * Cheapest-first Meta chain (owner order 2026-12-21: cheapest and best).
  * The training-data Contributor variants (muse-spark-*-contributor,
@@ -76,6 +77,9 @@ export const META_URL = "https://api.meta.ai/v1/chat/completions";
  */
 export const META_MODELS = ["muse-ember-1.1", "muse-spark-1.3"] as const;
 export const FREE_PROVIDERS = [
+  // Sarvam is primary when SARVAM_API_KEY is set (owner, Dec 29 2026).
+  // Env only — never a pool row, never a VITE_ var. Absent key = skipped.
+  { name: "sarvam", url: SARVAM_URL, env: "SARVAM_API_KEY", models: ["sarvam-105b", "glm5.3-flash", "deepseekv4.1-flash-1214"] },
   { name: "meta", url: META_URL, env: "META_API_KEY", models: [...META_MODELS] },
   { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", env: "GEMINI_API_KEY", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] },
   { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", env: "GROQ_API_KEY", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
@@ -177,8 +181,8 @@ export function allCompatProviders(): CompatProviderDef[] {
 
 /** Provider names a pool row can use today without a code change. */
 export const SUPPORTED_PROVIDER_NAMES = [
-  "meta", "coarena", "cerebras",
-  ...FREE_PROVIDERS.map((p) => p.name).filter((n) => n !== "meta"),
+  "sarvam", "meta", "coarena", "cerebras",
+  ...FREE_PROVIDERS.map((p) => p.name).filter((n) => n !== "meta" && n !== "sarvam"),
 ] as const;
 
 /** Env vars may hold several keys, comma separated; each is its own pool entry.
@@ -332,7 +336,9 @@ export async function getFreeProviderKeys(
     if (!url) continue; // e.g. Cloudflare without an account id: skip, never fatal
     const base = { provider: "compat" as const, url, models: providerModels(p), name: p.name };
     const seen = new Set<string>();
-    for (const r of rows.filter((row) => row.provider === p.name)) {
+    // Sarvam keys stay in server env only (owner: never the pool, never the client).
+    const poolRows = p.name === "sarvam" ? [] : rows.filter((row) => row.provider === p.name);
+    for (const r of poolRows) {
       const key = rowKey(r, base);
       if (!key || seen.has(key.api_key)) continue;
       seen.add(key.api_key);
@@ -478,7 +484,7 @@ export async function getCerebrasFallbackKeys(): Promise<CerebrasKey[]> {
       getFreeProviderKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
       getCerebrasOnlyKeys(supabase, true, rows).catch(() => [] as CerebrasKey[]),
     ]);
-    const pool = [...cerebras, ...compat.filter((k) => k.name !== PRIMARY_PROVIDER_NAME)];
+    const pool = [...cerebras, ...compat.filter((k) => k.name !== PRIMARY_PROVIDER_NAME && k.name !== "meta")];
     return withCoolingTail(distribute(pool));
   });
 }

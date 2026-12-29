@@ -57,7 +57,10 @@ export default function CookieConsentBanner() {
     // fixed/100dvh content, which the banner fully covered for guests.
     const apply = () => {
       const h = el.offsetHeight + 32;
-      document.body.style.paddingBottom = `${h}px`;
+      // The landing iframe is already 100dvh; body padding slides the dark
+      // app shell into view as a gray band under the homepage.
+      const landing = Boolean(document.querySelector('iframe[title="Ceyo"]'));
+      document.body.style.paddingBottom = landing ? prev : `${h}px`;
       document.documentElement.style.setProperty("--ceyo-cookie-banner-height", `${h}px`);
       document.documentElement.style.scrollPaddingBottom = `${h}px`;
     };

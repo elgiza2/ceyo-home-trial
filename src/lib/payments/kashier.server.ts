@@ -15,6 +15,53 @@ export function trackPaymentCompleted(order: { id: string; user_id?: string; tie
     amount: Number(order.amount) || undefined, currency: order.currency,
     gift: order.purpose === "gift",
   }, fetch, `payment:${order.id}`);
+
+  // Meta CAPI copy of Purchase: same event_id as the browser pixel (order id),
+  // real settled amount/currency, fired only on the settle transition.
+  // Consent-gated; no-op until META_CAPI_ACCESS_TOKEN is set. Never blocks settlement.
+  void (async () => {
+    try {
+      const { sendMetaCapiEvent, metaIdsFromAttribution } = await import("@/lib/analytics/metaCapi.server");
+      let ids = metaIdsFromAttribution(null);
+      try {
+        const { data } = await (supabaseAdmin as any).from("payment_orders").select("attribution").eq("id", order.id).maybeSingle();
+        ids = metaIdsFromAttribution(data?.attribution);
+      } catch { /* attribution column may not be applied yet */ }
+      if (!ids.consent && order.user_id) {
+        try {
+          const { data } = await (supabaseAdmin as any).from("profiles").select("attribution").eq("id", order.user_id).maybeSingle();
+          ids = metaIdsFromAttribution(data?.attribution);
+        } catch { /* profiles.attribution may not be applied yet */ }
+      }
+      if (!ids.consent) return;
+      let email: string | null = null;
+      if (order.user_id) {
+        try {
+          const { data } = await supabaseAdmin.auth.admin.getUserById(order.user_id);
+          email = data?.user?.email ?? null;
+        } catch { /* hashed-email match is best-effort */ }
+      }
+      const result = await sendMetaCapiEvent({
+        eventName: "Purchase",
+        eventId: order.id,
+        value: Number(order.amount) || undefined,
+        currency: order.currency,
+        contentName: order.tier ? `Ceyo ${order.tier}` : undefined,
+        contentId: order.tier ? `${order.tier}-${order.interval ?? "monthly"}` : undefined,
+        email,
+        externalId: order.user_id ?? null,
+        fbclid: ids.fbclid,
+        fbclidAt: ids.fbclidAt,
+        fbp: ids.fbp,
+        fbc: ids.fbc,
+        eventSourceUrl: "https://web.ceyo.si/settings/plans",
+      });
+      if (!result.sent && result.reason !== "not_configured") {
+        const { opsAlert } = await import("@/lib/observability/alert.server");
+        opsAlert("meta-capi", `Purchase CAPI failed (${result.reason ?? "unknown"}) for order ${order.id} via ${provider}; check META_CAPI_ACCESS_TOKEN / Events Manager`);
+      }
+    } catch { /* CAPI must never break settlement */ }
+  })();
 }
 
 /** Current intro-ladder step (1/2/3; 0 = regular price),

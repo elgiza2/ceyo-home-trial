@@ -96,7 +96,10 @@ describe("WelcomeGate", () => {
     render(<WelcomeGate />);
     expect(replace).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(WELCOME_AUTH_WAIT_MS); });
-    expect(replace).toHaveBeenCalledWith("/auth?mode=signup");
+    // Stay off signup: a still-valid session that resolved late would
+    // otherwise land a signed-in visitor on the signup page. Home lets
+    // ProtectedRoute send a truly signed-out visitor to auth.
+    expect(replace).toHaveBeenCalledWith("/");
   });
 
   it("a session landing after the guest tour opened still goes home", () => {
