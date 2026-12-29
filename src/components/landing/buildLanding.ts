@@ -115,7 +115,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     const eg = EGYPT_PLAN_PRICES_EGP[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
     const href = o.appLink(`/welcome?plan=${tier}&interval=monthly`);
-    const annualHref = o.appLink(`/welcome?plan=${tier}&interval=annual`);
+    const annualHref = o.appLink(`/welcome?plan=${tier}&interval=yearly`);
     const shodi = (t as Extra).shodiIncluded ?? (ar ? "يشمل شودى Plus مجانًا" : "Shodi Plus included free");
     // Honest per-tier line: paid plans have no fixed bot cap in code (only the
     // free plan is capped at one bot); tiers differ in monthly browser
