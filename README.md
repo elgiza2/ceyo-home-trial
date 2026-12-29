@@ -8,6 +8,17 @@ Owner: the black SEO text page still appeared after PR #110. StaticHomeSeo is no
 
 ---
 
+# Ceyo — extreme performance pass (29 Dec 2026)
+
+## Current work
+Owner ordered the extreme-performance mission applied in Ceyo. Baseline: review `/` TTFB 1.02–1.31s from iad1, first paint preloading Company/Docs/Developers/Startups JS+CSS the app home never uses. Fixes: those pages are true lazy route components (head metadata in light modules, SSR trust pages unchanged), Vercel functions pinned to fra1, assets SW + navigation preload on ceyo-review host, Speculation Rules prefetch for /pricing + /welcome, React Query stale 60s/gc 10m/no focus-refetch storm, unused CloudFront preconnect removed. Full audit, numbers and ranked remaining bottlenecks: docs/PERFORMANCE.md.
+
+## Verification
+- Vitest company/docs/developers/registerSW: 34/34 pass. Production build succeeds.
+- Pending: merge, ceyo-review deploy, live preload/TTFB re-measure + owner phone verdict.
+
+---
+
 # Ceyo — black SEO text page on app/review hosts (29 Dec 2026)
 
 ## Current work

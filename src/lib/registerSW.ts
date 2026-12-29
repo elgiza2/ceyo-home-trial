@@ -17,7 +17,7 @@ export function registerAppServiceWorker(): void {
   // Remove the retired page-caching worker; fresh HTML and private reads always use the network,
   // the assets worker only adds instant hashed assets + an offline fallback page.
   void unregisterAppSw().then(async () => {
-    if (!("serviceWorker" in navigator) || !["app.ceyo.si", "web.ceyo.si", "ceyo.si"].includes(window.location.hostname)) return;
+    if (!("serviceWorker" in navigator) || !(["app.ceyo.si", "web.ceyo.si", "ceyo.si"].includes(window.location.hostname) || /^ceyo-review[^.]*\.vercel\.app$/.test(window.location.hostname))) return;
     try {
       await navigator.serviceWorker.register("/ceyo-assets-sw.js", { scope: "/", updateViaCache: "none" });
     } catch { /* Offline first launch must not prevent the normal application boot. */ }

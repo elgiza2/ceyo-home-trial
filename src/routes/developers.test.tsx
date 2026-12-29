@@ -44,7 +44,7 @@ vi.mock("@/components/billing/CheckoutSheet", () => ({
   ),
 }));
 
-import { DevelopersPage } from "./developers";
+import { DevelopersPage } from "@/pages/sites/DevelopersPage";
 
 const openBilling = async () => {
   render(<DevelopersPage />);

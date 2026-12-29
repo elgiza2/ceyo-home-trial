@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DOCS, docPath } from "./catalogue";
-import { docsHead, docsRouteComponent } from "./DocsRoute";
+import { docsHead } from "./DocsRoute";
+import { docsRouteComponent } from "./DocsRoutePage";
 
 // Regression guard: a docs route must never import the SPA shell. When
 // legal pages mounted SpaMount over the static document, an app boot/chunk
