@@ -27,6 +27,7 @@ import { Route as CeyoVsChatgptRouteImport } from './routes/ceyo-vs-chatgpt'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ControlRouteImport } from './routes/control'
+import { Route as ControlCenterRouteImport } from './routes/control-center'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DevelopersRouteImport } from './routes/developers'
@@ -38,6 +39,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
+import { Route as ReliabilityGuardianRouteImport } from './routes/reliability-guardian'
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SecurityGuardianRouteImport } from './routes/security-guardian'
@@ -60,6 +62,7 @@ import { Route as ApiCeyoChatRouteImport } from './routes/api/ceyo-chat'
 import { Route as ApiCeyoTaskRouteImport } from './routes/api/ceyo-task'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiComputerAgentRouteImport } from './routes/api/computer-agent'
+import { Route as ApiControlCenterRouteImport } from './routes/api/control-center'
 import { Route as ApiDeepResearchRouteImport } from './routes/api/deep-research'
 import { Route as ApiDevAdminRouteImport } from './routes/api/dev-admin'
 import { Route as ApiDevAgentRouteImport } from './routes/api/dev-agent'
@@ -76,6 +79,7 @@ import { Route as ApiPerfGuardianRouteImport } from './routes/api/perf-guardian'
 import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
+import { Route as ApiReliabilityGuardianRouteImport } from './routes/api/reliability-guardian'
 import { Route as ApiRenderPdfRouteImport } from './routes/api/render-pdf'
 import { Route as ApiSecurityGuardianRouteImport } from './routes/api/security-guardian'
 import { Route as ApiTradeableAssetsRouteImport } from './routes/api/tradeable-assets'
@@ -143,12 +147,14 @@ import { Route as ApiNativeVoiceSessionRouteImport } from './routes/api/native/v
 import { Route as ApiPublicCeyoJobsRouteImport } from './routes/api/public/ceyo-jobs'
 import { Route as ApiPublicCeyoRoutinesRouteImport } from './routes/api/public/ceyo-routines'
 import { Route as ApiPublicConfigStatusRouteImport } from './routes/api/public/config-status'
+import { Route as ApiPublicControlCenterRouteImport } from './routes/api/public/control-center'
 import { Route as ApiPublicFxRouteImport } from './routes/api/public/fx'
 import { Route as ApiPublicGeoRouteImport } from './routes/api/public/geo'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicKashierWebhookRouteImport } from './routes/api/public/kashier-webhook'
 import { Route as ApiPublicPerfGuardianRouteImport } from './routes/api/public/perf-guardian'
 import { Route as ApiPublicRefVisitRouteImport } from './routes/api/public/ref-visit'
+import { Route as ApiPublicReliabilityGuardianRouteImport } from './routes/api/public/reliability-guardian'
 import { Route as ApiPublicRemindersTickRouteImport } from './routes/api/public/reminders-tick'
 import { Route as ApiPublicSecurityGuardianRouteImport } from './routes/api/public/security-guardian'
 import { Route as ApiPublicTelegramKeysRouteImport } from './routes/api/public/telegram-keys'
@@ -270,6 +276,11 @@ const ControlRoute = ControlRouteImport.update({
   path: '/control',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ControlCenterRoute = ControlCenterRouteImport.update({
+  id: '/control-center',
+  path: '/control-center',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CookiesRoute = CookiesRouteImport.update({
   id: '/cookies',
   path: '/cookies',
@@ -323,6 +334,11 @@ const RefundRoute = RefundRouteImport.update({
 const RefundPolicyRoute = RefundPolicyRouteImport.update({
   id: '/refund-policy',
   path: '/refund-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReliabilityGuardianRoute = ReliabilityGuardianRouteImport.update({
+  id: '/reliability-guardian',
+  path: '/reliability-guardian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResearchRoute = ResearchRouteImport.update({
@@ -435,6 +451,11 @@ const ApiComputerAgentRoute = ApiComputerAgentRouteImport.update({
   path: '/api/computer-agent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiControlCenterRoute = ApiControlCenterRouteImport.update({
+  id: '/api/control-center',
+  path: '/api/control-center',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDeepResearchRoute = ApiDeepResearchRouteImport.update({
   id: '/api/deep-research',
   path: '/api/deep-research',
@@ -513,6 +534,11 @@ const ApiQuickToolRoute = ApiQuickToolRouteImport.update({
 const ApiReadUrlRoute = ApiReadUrlRouteImport.update({
   id: '/api/read-url',
   path: '/api/read-url',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReliabilityGuardianRoute = ApiReliabilityGuardianRouteImport.update({
+  id: '/api/reliability-guardian',
+  path: '/api/reliability-guardian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRenderPdfRoute = ApiRenderPdfRouteImport.update({
@@ -852,6 +878,11 @@ const ApiPublicConfigStatusRoute = ApiPublicConfigStatusRouteImport.update({
   path: '/api/public/config-status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicControlCenterRoute = ApiPublicControlCenterRouteImport.update({
+  id: '/api/public/control-center',
+  path: '/api/public/control-center',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFxRoute = ApiPublicFxRouteImport.update({
   id: '/api/public/fx',
   path: '/api/public/fx',
@@ -882,6 +913,12 @@ const ApiPublicRefVisitRoute = ApiPublicRefVisitRouteImport.update({
   path: '/api/public/ref-visit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicReliabilityGuardianRoute =
+  ApiPublicReliabilityGuardianRouteImport.update({
+    id: '/api/public/reliability-guardian',
+    path: '/api/public/reliability-guardian',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicRemindersTickRoute = ApiPublicRemindersTickRouteImport.update({
   id: '/api/public/reminders-tick',
   path: '/api/public/reminders-tick',
@@ -1051,6 +1088,7 @@ export interface FileRoutesByFullPath {
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/control': typeof ControlRoute
+  '/control-center': typeof ControlCenterRoute
   '/cookies': typeof CookiesRoute
   '/delete-account': typeof DeleteAccountRoute
   '/developers': typeof DevelopersRoute
@@ -1062,6 +1100,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/refund-policy': typeof RefundPolicyRoute
+  '/reliability-guardian': typeof ReliabilityGuardianRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/security-guardian': typeof SecurityGuardianRoute
@@ -1084,6 +1123,7 @@ export interface FileRoutesByFullPath {
   '/api/ceyo-task': typeof ApiCeyoTaskRoute
   '/api/chat': typeof ApiChatRoute
   '/api/computer-agent': typeof ApiComputerAgentRoute
+  '/api/control-center': typeof ApiControlCenterRoute
   '/api/deep-research': typeof ApiDeepResearchRoute
   '/api/dev-admin': typeof ApiDevAdminRoute
   '/api/dev-agent': typeof ApiDevAgentRoute
@@ -1100,6 +1140,7 @@ export interface FileRoutesByFullPath {
   '/api/phone': typeof ApiPhoneRoute
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
+  '/api/reliability-guardian': typeof ApiReliabilityGuardianRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
   '/api/security-guardian': typeof ApiSecurityGuardianRoute
   '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
@@ -1167,12 +1208,14 @@ export interface FileRoutesByFullPath {
   '/api/public/ceyo-jobs': typeof ApiPublicCeyoJobsRoute
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
+  '/api/public/control-center': typeof ApiPublicControlCenterRoute
   '/api/public/fx': typeof ApiPublicFxRoute
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/kashier-webhook': typeof ApiPublicKashierWebhookRoute
   '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
+  '/api/public/reliability-guardian': typeof ApiPublicReliabilityGuardianRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
   '/api/public/security-guardian': typeof ApiPublicSecurityGuardianRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
@@ -1220,6 +1263,7 @@ export interface FileRoutesByTo {
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/control': typeof ControlRoute
+  '/control-center': typeof ControlCenterRoute
   '/cookies': typeof CookiesRoute
   '/delete-account': typeof DeleteAccountRoute
   '/developers': typeof DevelopersRoute
@@ -1231,6 +1275,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/refund-policy': typeof RefundPolicyRoute
+  '/reliability-guardian': typeof ReliabilityGuardianRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/security-guardian': typeof SecurityGuardianRoute
@@ -1253,6 +1298,7 @@ export interface FileRoutesByTo {
   '/api/ceyo-task': typeof ApiCeyoTaskRoute
   '/api/chat': typeof ApiChatRoute
   '/api/computer-agent': typeof ApiComputerAgentRoute
+  '/api/control-center': typeof ApiControlCenterRoute
   '/api/deep-research': typeof ApiDeepResearchRoute
   '/api/dev-admin': typeof ApiDevAdminRoute
   '/api/dev-agent': typeof ApiDevAgentRoute
@@ -1269,6 +1315,7 @@ export interface FileRoutesByTo {
   '/api/phone': typeof ApiPhoneRoute
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
+  '/api/reliability-guardian': typeof ApiReliabilityGuardianRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
   '/api/security-guardian': typeof ApiSecurityGuardianRoute
   '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
@@ -1336,12 +1383,14 @@ export interface FileRoutesByTo {
   '/api/public/ceyo-jobs': typeof ApiPublicCeyoJobsRoute
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
+  '/api/public/control-center': typeof ApiPublicControlCenterRoute
   '/api/public/fx': typeof ApiPublicFxRoute
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/kashier-webhook': typeof ApiPublicKashierWebhookRoute
   '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
+  '/api/public/reliability-guardian': typeof ApiPublicReliabilityGuardianRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
   '/api/public/security-guardian': typeof ApiPublicSecurityGuardianRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
@@ -1390,6 +1439,7 @@ export interface FileRoutesById {
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/control': typeof ControlRoute
+  '/control-center': typeof ControlCenterRoute
   '/cookies': typeof CookiesRoute
   '/delete-account': typeof DeleteAccountRoute
   '/developers': typeof DevelopersRoute
@@ -1401,6 +1451,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/refund-policy': typeof RefundPolicyRoute
+  '/reliability-guardian': typeof ReliabilityGuardianRoute
   '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/security-guardian': typeof SecurityGuardianRoute
@@ -1423,6 +1474,7 @@ export interface FileRoutesById {
   '/api/ceyo-task': typeof ApiCeyoTaskRoute
   '/api/chat': typeof ApiChatRoute
   '/api/computer-agent': typeof ApiComputerAgentRoute
+  '/api/control-center': typeof ApiControlCenterRoute
   '/api/deep-research': typeof ApiDeepResearchRoute
   '/api/dev-admin': typeof ApiDevAdminRoute
   '/api/dev-agent': typeof ApiDevAgentRoute
@@ -1439,6 +1491,7 @@ export interface FileRoutesById {
   '/api/phone': typeof ApiPhoneRoute
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
+  '/api/reliability-guardian': typeof ApiReliabilityGuardianRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
   '/api/security-guardian': typeof ApiSecurityGuardianRoute
   '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
@@ -1506,12 +1559,14 @@ export interface FileRoutesById {
   '/api/public/ceyo-jobs': typeof ApiPublicCeyoJobsRoute
   '/api/public/ceyo-routines': typeof ApiPublicCeyoRoutinesRoute
   '/api/public/config-status': typeof ApiPublicConfigStatusRoute
+  '/api/public/control-center': typeof ApiPublicControlCenterRoute
   '/api/public/fx': typeof ApiPublicFxRoute
   '/api/public/geo': typeof ApiPublicGeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/kashier-webhook': typeof ApiPublicKashierWebhookRoute
   '/api/public/perf-guardian': typeof ApiPublicPerfGuardianRoute
   '/api/public/ref-visit': typeof ApiPublicRefVisitRoute
+  '/api/public/reliability-guardian': typeof ApiPublicReliabilityGuardianRoute
   '/api/public/reminders-tick': typeof ApiPublicRemindersTickRoute
   '/api/public/security-guardian': typeof ApiPublicSecurityGuardianRoute
   '/api/public/telegram-keys': typeof ApiPublicTelegramKeysRoute
@@ -1561,6 +1616,7 @@ export interface FileRouteTypes {
     | '/connected'
     | '/contact'
     | '/control'
+    | '/control-center'
     | '/cookies'
     | '/delete-account'
     | '/developers'
@@ -1572,6 +1628,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/refund-policy'
+    | '/reliability-guardian'
     | '/research'
     | '/security'
     | '/security-guardian'
@@ -1594,6 +1651,7 @@ export interface FileRouteTypes {
     | '/api/ceyo-task'
     | '/api/chat'
     | '/api/computer-agent'
+    | '/api/control-center'
     | '/api/deep-research'
     | '/api/dev-admin'
     | '/api/dev-agent'
@@ -1610,6 +1668,7 @@ export interface FileRouteTypes {
     | '/api/phone'
     | '/api/quick-tool'
     | '/api/read-url'
+    | '/api/reliability-guardian'
     | '/api/render-pdf'
     | '/api/security-guardian'
     | '/api/tradeable-assets'
@@ -1677,12 +1736,14 @@ export interface FileRouteTypes {
     | '/api/public/ceyo-jobs'
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
+    | '/api/public/control-center'
     | '/api/public/fx'
     | '/api/public/geo'
     | '/api/public/health'
     | '/api/public/kashier-webhook'
     | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
+    | '/api/public/reliability-guardian'
     | '/api/public/reminders-tick'
     | '/api/public/security-guardian'
     | '/api/public/telegram-keys'
@@ -1730,6 +1791,7 @@ export interface FileRouteTypes {
     | '/connected'
     | '/contact'
     | '/control'
+    | '/control-center'
     | '/cookies'
     | '/delete-account'
     | '/developers'
@@ -1741,6 +1803,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/refund-policy'
+    | '/reliability-guardian'
     | '/research'
     | '/security'
     | '/security-guardian'
@@ -1763,6 +1826,7 @@ export interface FileRouteTypes {
     | '/api/ceyo-task'
     | '/api/chat'
     | '/api/computer-agent'
+    | '/api/control-center'
     | '/api/deep-research'
     | '/api/dev-admin'
     | '/api/dev-agent'
@@ -1779,6 +1843,7 @@ export interface FileRouteTypes {
     | '/api/phone'
     | '/api/quick-tool'
     | '/api/read-url'
+    | '/api/reliability-guardian'
     | '/api/render-pdf'
     | '/api/security-guardian'
     | '/api/tradeable-assets'
@@ -1846,12 +1911,14 @@ export interface FileRouteTypes {
     | '/api/public/ceyo-jobs'
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
+    | '/api/public/control-center'
     | '/api/public/fx'
     | '/api/public/geo'
     | '/api/public/health'
     | '/api/public/kashier-webhook'
     | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
+    | '/api/public/reliability-guardian'
     | '/api/public/reminders-tick'
     | '/api/public/security-guardian'
     | '/api/public/telegram-keys'
@@ -1899,6 +1966,7 @@ export interface FileRouteTypes {
     | '/connected'
     | '/contact'
     | '/control'
+    | '/control-center'
     | '/cookies'
     | '/delete-account'
     | '/developers'
@@ -1910,6 +1978,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/refund-policy'
+    | '/reliability-guardian'
     | '/research'
     | '/security'
     | '/security-guardian'
@@ -1932,6 +2001,7 @@ export interface FileRouteTypes {
     | '/api/ceyo-task'
     | '/api/chat'
     | '/api/computer-agent'
+    | '/api/control-center'
     | '/api/deep-research'
     | '/api/dev-admin'
     | '/api/dev-agent'
@@ -1948,6 +2018,7 @@ export interface FileRouteTypes {
     | '/api/phone'
     | '/api/quick-tool'
     | '/api/read-url'
+    | '/api/reliability-guardian'
     | '/api/render-pdf'
     | '/api/security-guardian'
     | '/api/tradeable-assets'
@@ -2015,12 +2086,14 @@ export interface FileRouteTypes {
     | '/api/public/ceyo-jobs'
     | '/api/public/ceyo-routines'
     | '/api/public/config-status'
+    | '/api/public/control-center'
     | '/api/public/fx'
     | '/api/public/geo'
     | '/api/public/health'
     | '/api/public/kashier-webhook'
     | '/api/public/perf-guardian'
     | '/api/public/ref-visit'
+    | '/api/public/reliability-guardian'
     | '/api/public/reminders-tick'
     | '/api/public/security-guardian'
     | '/api/public/telegram-keys'
@@ -2069,6 +2142,7 @@ export interface RootRouteChildren {
   ConnectedRoute: typeof ConnectedRoute
   ContactRoute: typeof ContactRoute
   ControlRoute: typeof ControlRoute
+  ControlCenterRoute: typeof ControlCenterRoute
   CookiesRoute: typeof CookiesRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   DevelopersRoute: typeof DevelopersRoute
@@ -2080,6 +2154,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
+  ReliabilityGuardianRoute: typeof ReliabilityGuardianRoute
   ResearchRoute: typeof ResearchRoute
   SecurityRoute: typeof SecurityRoute
   SecurityGuardianRoute: typeof SecurityGuardianRoute
@@ -2102,6 +2177,7 @@ export interface RootRouteChildren {
   ApiCeyoTaskRoute: typeof ApiCeyoTaskRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiComputerAgentRoute: typeof ApiComputerAgentRoute
+  ApiControlCenterRoute: typeof ApiControlCenterRoute
   ApiDeepResearchRoute: typeof ApiDeepResearchRoute
   ApiDevAdminRoute: typeof ApiDevAdminRoute
   ApiDevAgentRoute: typeof ApiDevAgentRoute
@@ -2118,6 +2194,7 @@ export interface RootRouteChildren {
   ApiPhoneRoute: typeof ApiPhoneRoute
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
+  ApiReliabilityGuardianRoute: typeof ApiReliabilityGuardianRoute
   ApiRenderPdfRoute: typeof ApiRenderPdfRoute
   ApiSecurityGuardianRoute: typeof ApiSecurityGuardianRoute
   ApiTradeableAssetsRoute: typeof ApiTradeableAssetsRoute
@@ -2185,12 +2262,14 @@ export interface RootRouteChildren {
   ApiPublicCeyoJobsRoute: typeof ApiPublicCeyoJobsRoute
   ApiPublicCeyoRoutinesRoute: typeof ApiPublicCeyoRoutinesRoute
   ApiPublicConfigStatusRoute: typeof ApiPublicConfigStatusRoute
+  ApiPublicControlCenterRoute: typeof ApiPublicControlCenterRoute
   ApiPublicFxRoute: typeof ApiPublicFxRoute
   ApiPublicGeoRoute: typeof ApiPublicGeoRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicKashierWebhookRoute: typeof ApiPublicKashierWebhookRoute
   ApiPublicPerfGuardianRoute: typeof ApiPublicPerfGuardianRoute
   ApiPublicRefVisitRoute: typeof ApiPublicRefVisitRoute
+  ApiPublicReliabilityGuardianRoute: typeof ApiPublicReliabilityGuardianRoute
   ApiPublicRemindersTickRoute: typeof ApiPublicRemindersTickRoute
   ApiPublicSecurityGuardianRoute: typeof ApiPublicSecurityGuardianRoute
   ApiPublicTelegramKeysRoute: typeof ApiPublicTelegramKeysRoute
@@ -2346,6 +2425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ControlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/control-center': {
+      id: '/control-center'
+      path: '/control-center'
+      fullPath: '/control-center'
+      preLoaderRoute: typeof ControlCenterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cookies': {
       id: '/cookies'
       path: '/cookies'
@@ -2421,6 +2507,13 @@ declare module '@tanstack/react-router' {
       path: '/refund-policy'
       fullPath: '/refund-policy'
       preLoaderRoute: typeof RefundPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reliability-guardian': {
+      id: '/reliability-guardian'
+      path: '/reliability-guardian'
+      fullPath: '/reliability-guardian'
+      preLoaderRoute: typeof ReliabilityGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/research': {
@@ -2577,6 +2670,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiComputerAgentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/control-center': {
+      id: '/api/control-center'
+      path: '/api/control-center'
+      fullPath: '/api/control-center'
+      preLoaderRoute: typeof ApiControlCenterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/deep-research': {
       id: '/api/deep-research'
       path: '/api/deep-research'
@@ -2687,6 +2787,13 @@ declare module '@tanstack/react-router' {
       path: '/api/read-url'
       fullPath: '/api/read-url'
       preLoaderRoute: typeof ApiReadUrlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reliability-guardian': {
+      id: '/api/reliability-guardian'
+      path: '/api/reliability-guardian'
+      fullPath: '/api/reliability-guardian'
+      preLoaderRoute: typeof ApiReliabilityGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/render-pdf': {
@@ -3158,6 +3265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicConfigStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/control-center': {
+      id: '/api/public/control-center'
+      path: '/api/public/control-center'
+      fullPath: '/api/public/control-center'
+      preLoaderRoute: typeof ApiPublicControlCenterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fx': {
       id: '/api/public/fx'
       path: '/api/public/fx'
@@ -3198,6 +3312,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/ref-visit'
       fullPath: '/api/public/ref-visit'
       preLoaderRoute: typeof ApiPublicRefVisitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reliability-guardian': {
+      id: '/api/public/reliability-guardian'
+      path: '/api/public/reliability-guardian'
+      fullPath: '/api/public/reliability-guardian'
+      preLoaderRoute: typeof ApiPublicReliabilityGuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/reminders-tick': {
@@ -3438,6 +3559,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectedRoute: ConnectedRoute,
   ContactRoute: ContactRoute,
   ControlRoute: ControlRoute,
+  ControlCenterRoute: ControlCenterRoute,
   CookiesRoute: CookiesRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   DevelopersRoute: DevelopersRoute,
@@ -3449,6 +3571,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   RefundPolicyRoute: RefundPolicyRoute,
+  ReliabilityGuardianRoute: ReliabilityGuardianRoute,
   ResearchRoute: ResearchRoute,
   SecurityRoute: SecurityRoute,
   SecurityGuardianRoute: SecurityGuardianRoute,
@@ -3471,6 +3594,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCeyoTaskRoute: ApiCeyoTaskRoute,
   ApiChatRoute: ApiChatRoute,
   ApiComputerAgentRoute: ApiComputerAgentRoute,
+  ApiControlCenterRoute: ApiControlCenterRoute,
   ApiDeepResearchRoute: ApiDeepResearchRoute,
   ApiDevAdminRoute: ApiDevAdminRoute,
   ApiDevAgentRoute: ApiDevAgentRoute,
@@ -3487,6 +3611,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPhoneRoute: ApiPhoneRoute,
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
+  ApiReliabilityGuardianRoute: ApiReliabilityGuardianRoute,
   ApiRenderPdfRoute: ApiRenderPdfRoute,
   ApiSecurityGuardianRoute: ApiSecurityGuardianRoute,
   ApiTradeableAssetsRoute: ApiTradeableAssetsRoute,
@@ -3554,12 +3679,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCeyoJobsRoute: ApiPublicCeyoJobsRoute,
   ApiPublicCeyoRoutinesRoute: ApiPublicCeyoRoutinesRoute,
   ApiPublicConfigStatusRoute: ApiPublicConfigStatusRoute,
+  ApiPublicControlCenterRoute: ApiPublicControlCenterRoute,
   ApiPublicFxRoute: ApiPublicFxRoute,
   ApiPublicGeoRoute: ApiPublicGeoRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicKashierWebhookRoute: ApiPublicKashierWebhookRoute,
   ApiPublicPerfGuardianRoute: ApiPublicPerfGuardianRoute,
   ApiPublicRefVisitRoute: ApiPublicRefVisitRoute,
+  ApiPublicReliabilityGuardianRoute: ApiPublicReliabilityGuardianRoute,
   ApiPublicRemindersTickRoute: ApiPublicRemindersTickRoute,
   ApiPublicSecurityGuardianRoute: ApiPublicSecurityGuardianRoute,
   ApiPublicTelegramKeysRoute: ApiPublicTelegramKeysRoute,
