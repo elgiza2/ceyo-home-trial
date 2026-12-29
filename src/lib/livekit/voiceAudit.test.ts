@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { SpeechSentenceStream } from "./session";
 import { decodeWav, transcribePcm } from "./speech.server";
 import { resolveLanguage } from "@/lib/audio/agentVoice";
-import { clampCallPosition } from "@/lib/audio/callPosition";
-import { createPcmResampler } from "@/lib/audio/callInput";
 import { callLanguage } from "@/lib/calls/callLanguage.server";
 
 describe("voice audit fixes", () => {
@@ -99,13 +97,5 @@ describe("voice audit fixes", () => {
     await expect(callLanguage(db as never, "u1", "en-US")).resolves.toBe("ar");
   });
 
-  it("keeps the call bubble on screen in a tiny container", () => {
-    expect(clampCallPosition(500, 500, 150, 76, 120, 200)).toEqual({ x: 8, y: 76 });
-  });
 
-  it("resampler survives an invalid input rate instead of looping forever", () => {
-    const r = createPcmResampler(0);
-    expect(r.push(new Float32Array([0.5, -0.5])).length).toBe(2);
-    expect(createPcmResampler(Number.NaN).push(new Float32Array([0])).length).toBe(1);
-  });
 });

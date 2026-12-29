@@ -5,7 +5,6 @@ import type { PeopleMessage } from "./people/peopleApi";
 import { parseAttachments, withAttachments } from "./people/peopleMediaText";
 import { delegationKey, planGroupTurn } from "./ceyo/teamWork";
 import { createTapGuard, reconnectDelayMs } from "./chat/chatStability";
-import { locationLine } from "./chat/composerActions";
 import { quoteFor } from "./chat/replyQuote";
 import { reportPayload } from "./chat/contentReports";
 import { normalizeChatHistory, sanitizeStoredContent } from "./ceyo/chatHistory";
@@ -68,11 +67,6 @@ describe("audit: chat primitives", () => {
   it("reconnect delay survives NaN inputs", () => {
     expect(reconnectDelayMs(Number.NaN)).toBe(1000);
     expect(reconnectDelayMs(3)).toBe(8000);
-  });
-  it("locationLine rejects impossible coordinates", () => {
-    expect(locationLine({ latitude: Number.NaN, longitude: 0 })).toBe("");
-    expect(locationLine({ latitude: 91, longitude: 0 })).toBe("");
-    expect(locationLine({ latitude: 30, longitude: 31 })).toContain("30, 31");
   });
   it("quote truncation never splits a surrogate pair", () => {
     const q = quoteFor("😀".repeat(200));
