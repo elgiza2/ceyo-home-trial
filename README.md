@@ -1,3 +1,14 @@
+# Ceyo — drawer/chat polish (29 Dec 2026)
+
+## Current work
+Owner polish pass on phones (`preview-exact.css` + drawer drag in `AgentHubPage`): tidy drawer header (Bots title, search, plus, small gaps), tidy drawer bottom (Integrations capsule, user capsule, clean blue subscription star, equal 52px heights, 8px gaps), chat top buttons floating with no background/borders, floating composer, and drawer open/close performance (transform/opacity only, no blur/shadow repaint or React re-render while dragging; latest finger position always applied), bot profile matched to approved preview (small spacing, exact back button, no Coding/Slack/Meetings), Settings removed from bot long-press menu, light Christmas snowfall over chat/drawer (transform-only, reduced-motion off).
+
+## Verification
+- drawerDrag Vitest 5/5. `npm run test:guard` OK. `npm run build` OK.
+- Pending: ceyo-review deploy check and owner phone verdict.
+
+---
+
 # Ceyo — approved integrated preview applied (29 Dec 2026)
 
 ## Current work
