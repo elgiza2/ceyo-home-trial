@@ -4,7 +4,6 @@ import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpe
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { shouldUseExternalBrowser } from "@/lib/native/externalBrowser";
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
 import { RevealImage } from "@/components/chat/RevealImage";
 import { appCopyRestricted } from "@/lib/appInteractionPolicy";
 import { ChatLink } from "@/components/chat/ChatLink";
@@ -39,8 +38,7 @@ import { useNavigate } from "react-router-dom";
 import { agentApi, type AgentInfo } from "@/lib/agentsky/client";
 import { refreshSessions, workspace } from "@/lib/agentsky/store";
 import { useAgentSession } from "@/hooks/useAgentSession";
-import { MediaCard, TaskCard, VideoProposalCard } from "@/components/agent/Cards";
-import { InteractiveCard } from "@/components/agent/InteractiveCard";
+import type { VideoProposalCard as VideoProposalCardType } from "@/components/agent/Cards";
 import { sanitizeInteractiveCard, cardActionMessage } from "@/lib/ceyo/interactiveCard";
 import { calls } from "@/lib/calls/callStore";
 import { HoldToRecord } from "./HoldToRecord";
@@ -78,6 +76,17 @@ import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
 import { isPendingMessageConfirmed } from "@/lib/chat/pendingMessage";
 import { isInterruptedReply } from "./interruptedReply";
 import { collapseAckFlood } from "./ackFlood";
+
+// Speed: markdown+KaTeX and card UIs are split out of the chat chunk so the
+// shell/messages paint first; plain text shows until formatting arrives.
+const FormattedAnswerLazy = lazy(() => import("@/components/chat/FormattedAnswer").then((m) => ({ default: m.FormattedAnswer })));
+function FormattedAnswer(props: { text: string; decorate?: (children: ReactNode) => ReactNode; onSend?: (text: string) => void }) {
+  return <Suspense fallback={<p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{props.text}</p>}><FormattedAnswerLazy {...props} /></Suspense>;
+}
+const MediaCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.MediaCard })));
+const TaskCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.TaskCard })));
+const VideoProposalCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.VideoProposalCard })));
+const InteractiveCard = lazy(() => import("@/components/agent/InteractiveCard").then((m) => ({ default: m.InteractiveCard })));
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import { useUsage } from "@/hooks/useUsage";
 import { canMutateOwnMessage, clampWindowStart, createTapGuard, expandWindowStart, initialWindowStart, shouldShowAuthor, shouldWarnUsage } from "@/lib/chat/chatStability";
@@ -334,7 +343,7 @@ export function HubChat({
   agents: AgentInfo[];
   sessionId: string | null;
   tier: "free" | "pro";
-  models: Parameters<typeof VideoProposalCard>[0]["models"];
+  models: Parameters<typeof VideoProposalCardType>[0]["models"];
   demo?: boolean;
   onSession: (id: string | null) => void;
   onBack: () => void;
@@ -1097,13 +1106,13 @@ export function HubChat({
                         )}
                         {b.lastPart && b.turn.cards?.map((card: any) => {
                           if (card.kind === "agent-proposal") return <AgentProposalCard key={card.id} proposal={card.proposal} />;
-                          if (card.kind === "media") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><MediaCard media={card.media} lang={lang} onAction={sendAnswer} /></ReportableCard>;
+                          if (card.kind === "media") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><Suspense fallback={null}><MediaCard media={card.media} lang={lang} onAction={sendAnswer} /></Suspense></ReportableCard>;
                           if (card.kind === "file") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.mime === "text/html" || card.mime === "image/svg+xml" || /\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} url={card.url} mime={card.mime} /></ReportableCard>;
-                          if (card.kind === "video") return <VideoProposalCard key={card.id} proposal={card.proposal} models={models} tier={tier} lang={lang} onUpgrade={() => nav("/settings/plans")} />;
+                          if (card.kind === "video") return <Suspense key={card.id} fallback={null}><VideoProposalCard proposal={card.proposal} models={models} tier={tier} lang={lang} onUpgrade={() => nav("/settings/plans")} /></Suspense>;
                           if (card.kind === "question") return <ChoiceCard key={card.id} question={card.question} options={card.options} allowFreeText={card.allowFreeText} answered={card.answered} ar={ar} onAnswer={(v) => s.send(v)} />;
                           if (card.kind === "widget") {
                             const d = (card.data || {}) as Record<string, any>;
-                            if (card.name === "interactive_card") { const cd = sanitizeInteractiveCard(d); return cd ? <InteractiveCard key={card.id} data={cd} ar={ar} onAction={(actionId, item, data) => { void s.sendInternal(cardActionMessage(data, actionId, item, ar)); }} /> : null; }
+                            if (card.name === "interactive_card") { const cd = sanitizeInteractiveCard(d); return cd ? <Suspense key={card.id} fallback={null}><InteractiveCard data={cd} ar={ar} onAction={(actionId, item, data) => { void s.sendInternal(cardActionMessage(data, actionId, item, ar)); }} /></Suspense> : null; }
                             if (card.name === "connect_app") return <ConnectAppsCard key={card.id} apps={readConnectApps(d)} title={d.title || d.question} ar={ar} onAuthorize={(app) => void connectInline(app)} />;
                             if (card.name === "wallet_balance") return <WalletBalanceCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
@@ -1119,7 +1128,7 @@ export function HubChat({
                               return <ChoiceCard key={card.id} question={d.question || d.title} options={opts} allowFreeText={d.allow_free_text !== false} ar={ar} onAnswer={(v) => s.send(v)} />;
                             }
                           }
-                          if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} status={card.status} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
+                          if (card.kind === "task") return <Suspense key={card.id} fallback={null}><TaskCard title={card.title} dueAt={card.dueAt} status={card.status} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} /></Suspense>;
                           return null;
                         })}
                         {!b.text && !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file") && isLastAgent && <ReplyMoreMenu />}
