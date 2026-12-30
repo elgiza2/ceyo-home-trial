@@ -28,7 +28,7 @@ const egp=(n:number|undefined)=>n===undefined?"":n.toLocaleString("en-US");
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: `Free to start with one bot, no card. Paid plans remove the one-bot limit: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly}, Ultra $${PLAN_PRICES.ultra.monthly} a month — only Ultra raises the daily usage allowance. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps. In Egypt, pay locally through Kashier by card or Vodafone Cash.`,
+    plansBody: `Free to start with one bot, no card. Paid plans remove the one-bot limit: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly}, Ultra $${PLAN_PRICES.ultra.monthly} a month — only Ultra raises the daily usage allowance. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four. Cancel anytime. Every paid plan includes Shodi Plus free — one account, both apps. In Arab countries, pay locally through Kashier (in Egypt, by card or Vodafone Cash); everywhere else, payment is processed by Dodo Payments.`,
     featPlus: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featPro: "More bots and teams, no fixed bot limit · {m} browser minutes a month",
     featUltra: "More bots and teams, no fixed bot limit · {m} browser minutes a month · Higher daily usage allowance",
