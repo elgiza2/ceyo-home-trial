@@ -508,7 +508,7 @@ function Plans({ nav }: { nav: Nav }) {
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = xmas && yearly ? fmt(Math.round(localPrices.yearly / 2)) : xmas && p.id === "plus" ? "$1" : xmas ? fmt(Math.round((localPrices.fullMonthly ?? localPrices.monthly) * 0.04)) : fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
+  const shownPrice = xmas && yearly ? fmt(Math.round(localPrices.yearly / 2)) : xmas ? (p.id === "plus" ? "$1" : p.id === "pro" ? "$5" : "$10") : fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
@@ -558,7 +558,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{xmas ? (yearly ? 50 : p.id === "plus" ? 97 : 96) : localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{xmas ? (yearly ? 50 : p.id === "plus" ? 97 : 76) : localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
