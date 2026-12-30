@@ -104,7 +104,7 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
 
     <Route path="/terms" element={<LegalDocPage slug="terms" />} />
     <Route path="/privacy" element={<LegalDocPage slug="privacy" />} />
-    <Route path="/subscription-terms" element={<LegalDocPage slug="subscription-terms" />} />
+    <Route path="/subscription-terms" element={<LegalDocPage slug="subscription-terms" />} /><Route path="/subscription" element={<Navigate to="/subscription-terms" replace />} />
     <Route path="/refund" element={<LegalDocPage slug="refund" />} />
     <Route path="/about" element={<CompanyPage slug="about" />} />
     <Route path="/contact" element={<CompanyPage slug="contact" />} />
