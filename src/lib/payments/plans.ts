@@ -58,7 +58,7 @@ export function introStepEgp(step: number | null | undefined, tier?: string | nu
   return step === 1 || step === 2 || step === 3 ? introLadderEgpForTier(tier)[step - 1] : null;
 }
 /** Plus ladder, kept for Plus-specific copy; never use for Pro/Ultra. */
-export const INTRO_LADDER_USD = INTRO_LADDER_USD_BY_TIER.plus;
+export const INTRO_LADDER_USD = INTRO_LADDER_USD_BY_TIER.plus; export const INTRO_LADDER_EGP = INTRO_LADDER_EGP_BY_TIER.plus;
 export type IntroStep = 1 | 2 | 3;
 
 /** The three intro-step USD prices for a tier (Plus when unknown). */
