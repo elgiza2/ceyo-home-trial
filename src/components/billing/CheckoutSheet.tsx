@@ -63,7 +63,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const tzEgypt = !androidBilling && region === "EG";
   const egyptFixed = egyptPriceOf(tier, interval);
   const [chosen, setChosen] = useState(false);
-  const [method, setMethod] = useState<"card" | "wallet">("card");
+  const [method, setMethod] = useState<"card" | "wallet">(region === "EG" ? "wallet" : "card"); useEffect(() => { if (region === "EG") setMethod("wallet"); }, [region]);
   const [card, setCard] = useState({ number: "", name: "", exp: "", cvv: "" });
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -292,10 +292,10 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // Fixed EGP total before the quote loads / on error / on mismatch, and
   // for every non-ladder Egypt price; only a confirmed Egypt ladder step
   // shows the server-quoted EGP equivalent of $1/$2/$6.
-  const egyptLocked = tzEgypt && egyptFixed !== null && (!quote || gift || interval !== "monthly" || !quote.introEligible);
-  const total = androidBilling ? `$${usd}` : egyptLocked ? money(egyptFixed as number, "EGP") : quote ? money(quote.amount, quote.currency) : "...";
+  const egyptLocked = tzEgypt && egyptFixed !== null && (gift || interval !== "monthly" || (quote !== null && !quote.introEligible));
+  const total = androidBilling ? `$${usd}` : egyptLocked ? money(egyptFixed as number, "EGP") : quote ? money(quote.amount, quote.currency) : (region === "EG" || tzEgypt) && interval === "monthly" && !gift ? money(introLadderEgpForTier(tier)[0], "EGP") : "...";
   const busy = state === "loading" || (!androidBilling && !quote);
-  const kashier = !androidBilling && quote?.provider === "kashier"; // Arab=Kashier, rest=Dodo (server quote decides)
+  const kashier = !androidBilling && (quote ? quote.provider === "kashier" : region === "EG" || tzEgypt); // Arab=Kashier, rest=Dodo (server quote decides)
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const requestClose = () => { if (state !== "loading") onClose(); };
   requestCloseRef.current = requestClose;
