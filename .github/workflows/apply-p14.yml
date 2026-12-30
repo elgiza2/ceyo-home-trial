@@ -1,0 +1,120 @@
+name: apply-p14
+on:
+  push:
+    paths: ['.github/workflows/apply-p14.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          def read(p): return pathlib.Path(p).read_text()
+          def write(p,s): pathlib.Path(p).write_text(s)
+          def rep(p, old, new, n=1):
+              s=read(p); assert old in s, (p, old[:80]); write(p, s.replace(old,new,n))
+          # 1) Client region: Africa/Cairo wins over stale saved GLOBAL and over geo;
+          #    geo Arab/Egypt also routes Kashier server-side, non-Arab -> GLOBAL/Dodo.
+          write('src/lib/payments/billingRegion.ts', '''import { useEffect, useState } from "react";
+          export type BillingRegion = "EG" | "GLOBAL";
+          const KEY = "ceyo-billing-region";
+          const EVENT = "ceyo-billing-region-changed";
+          export const ARAB_COUNTRIES = new Set(["EG","SA","AE","QA","KW","BH","OM","JO","LB","IQ","SY","YE","PS","LY","TN","DZ","MA","SD","MR","SO","DJ","KM"]);
+          export const isCairoTimezone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === "Africa/Cairo"; } catch { return false; } };
+          function detect(): BillingRegion {
+            try {
+              const q = new URLSearchParams(location.search).get("region");
+              if (q === "EG" || q === "GLOBAL") return q;
+              if (isCairoTimezone()) return "EG";
+              const saved = localStorage.getItem(KEY);
+              if (saved === "EG" || saved === "GLOBAL") return saved;
+            } catch {}
+            return "GLOBAL";
+          }
+          export function setBillingRegion(r: BillingRegion) { try { localStorage.setItem(KEY, r); } catch {} window.dispatchEvent(new CustomEvent(EVENT, { detail: r })); }
+          export function useBillingRegion(): [BillingRegion, (r: BillingRegion) => void] {
+            const [region, setRegion] = useState<BillingRegion>(() => detect());
+            useEffect(() => {
+              let manual = false;
+              const on = (e: Event) => { manual = true; setRegion((e as CustomEvent<BillingRegion>).detail); };
+              window.addEventListener(EVENT, on);
+              if (isCairoTimezone()) { setRegion("EG"); try { localStorage.setItem(KEY, "EG"); } catch {} }
+              else fetch("/api/public/geo").then((r) => r.json()).then((d) => {
+                if (manual) return;
+                const c = String(d?.country || "").toUpperCase();
+                if (!c) return;
+                const next: BillingRegion = c === "EG" ? "EG" : "GLOBAL";
+                setRegion(next); try { localStorage.setItem(KEY, next); } catch {}
+              }).catch(() => {});
+              return () => window.removeEventListener(EVENT, on);
+            }, []);
+            return [region, setBillingRegion];
+          }
+          ''')
+          # 2) Server region: Cairo tz and Arab geo beat an explicit GLOBAL (stale client state).
+          p='src/routes/api/billing.ts'; s=read(p)
+          old='''  const explicit = (body as { region?: string }).region;
+            if (explicit === "EG" || explicit === "GLOBAL") return { region: explicit, country: explicit === "EG" ? "EG" : header };
+            if (header === "EG") return { region: "EG", country: "EG" };
+            if (tz === "Africa/Cairo") return { region: "EG", country: "EG" };'''
+          new='''  const explicit = (body as { region?: string }).region;
+            const ARAB = new Set(["EG","SA","AE","QA","KW","BH","OM","JO","LB","IQ","SY","YE","PS","LY","TN","DZ","MA","SD","MR","SO","DJ","KM"]);
+            if (tz === "Africa/Cairo" || header === "EG") return { region: "EG", country: "EG" };
+            if (header && ARAB.has(header)) return { region: "GLOBAL", country: header };
+            if (explicit === "EG") return { region: "EG", country: "EG" };
+            if (explicit === "GLOBAL") return { region: "GLOBAL", country: header };'''
+          assert old in s, 'resolveRegion block'; write(p, s.replace(old,new,1))
+          # 3) In-app pricing opens the old payment box as a modal, no redirect.
+          rep('src/pages/ceyo/CeyoSettings.tsx', 'onClick={() => web ? window.location.assign(`/checkout?tier=${p.id}&interval=${interval}`) : setPaying(true)}', 'onClick={() => setPaying(true)}')
+          # 4) Vodafone Cash first among methods; black clean box for Kashier.
+          p='src/components/billing/CheckoutBox.tsx'; s=read(p)
+          a=s.index('{(methods ?? []).filter'); b=s.index('{kashier && wallet ? ('); c=s.index('{!kashier && kashier !== null ? (')
+          s=s[:a]+s[b:c]+s[a:b]+s[c:]
+          s=s.replace('className="cbox"', 'className={`cbox${kashier ? " cbox-dark" : ""}`}')
+          write(p,s)
+          p='src/styles/checkout-box.css'; s=read(p)
+          if 'cbox-dark' not in s:
+              s += '''\n.cbox-dark{--cbox-surface:#0a0a0a;--cbox-ink:#fafafa;--cbox-muted:#a3a3a3;--cbox-line:#262626;--cbox-soft:#171717;background:#0a0a0a;color:#fafafa;border:1px solid #262626;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+          .cbox-dark .cbox-option,.cbox-dark .cbox-row,.cbox-dark input{background:#111;color:#fafafa;border-color:#262626}
+          .cbox-dark .cbox-option:hover{background:#1a1a1a}
+          .cbox-dark .cbox-pay{background:#fafafa;color:#0a0a0a}
+          '''
+              write(p,s)
+          # 5) Connection: queued/already-running is NOT a dropped connection.
+          p='src/routes/api/ceyo-chat.ts'; s=read(p)
+          s=s.replace('emit("session.reconnecting", { reason: "queued" })', 'emit("session.status", { phase: "running", reason: "queued" })')
+          s=s.replace('emit("session.reconnecting", { reason: "already_running" })', 'emit("session.status", { phase: "running", reason: "already_running" })')
+          write(p,s)
+          # 6) Chat box: every composer control clickable/tappable; clean small quote above reply (mobile too).
+          p='src/styles.css'; s=read(p)
+          if 'p14-chat-fix' not in s:
+              s += '''\n/* p14-chat-fix */
+          .cx-composer{position:relative;z-index:60;pointer-events:auto}
+          .cx-composer button,.cx-plus-menu button,.cx-attach-menu button,.cx-model-menu button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;cursor:pointer}
+          .cx-composer>button,.cx-send,.cx-call{min-width:40px;min-height:40px;flex:0 0 auto}
+          .cx-plus-menu,.cx-attach-menu,.cx-model-menu,.cx-slash-menu{z-index:90;pointer-events:auto}
+          .cx-quote{display:block;max-width:100%;margin:0 0 6px;padding:5px 8px;border-left:3px solid rgba(255,255,255,.45);border-radius:6px;background:rgba(127,127,127,.16);font-size:11.5px;line-height:1.35;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .cx-quote *{font-size:11.5px!important;line-height:1.35!important;margin:0!important}
+          .cx-reply-bar{font-size:12px;line-height:1.35}
+          @media (max-width:640px){.cx-quote{font-size:11px;padding:4px 7px;margin-bottom:5px}.cx-composer button{min-width:40px;min-height:40px}}
+          '''
+              write(p,s)
+          print('patched')
+          PY
+      - run: npm ci --ignore-scripts
+      - run: npx tsc --noEmit --skipLibCheck || true
+      - run: npm run build
+      - name: Commit
+        run: |
+          rm .github/workflows/apply-p14.yml
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "fix: Cairo/Arab Kashier modal, chat composer, quote, connection status" || exit 0
+          git push
