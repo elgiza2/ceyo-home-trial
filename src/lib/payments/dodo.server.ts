@@ -42,7 +42,7 @@ export async function createDodoCheckout(userId: string, email: string, tier: st
         type: "flat",
         amount: Math.round((fullUsd - stepUsd) * 100),
         currency: "USD",
-        restricted_to: [product],
+        currency_options: [{ currency: "USD", is_default: true, max_amount_possible: Math.round((fullUsd - stepUsd) * 100) }], restricted_to: [product],
         subscription_cycles: 1,
         usage_limit: 1,
         customer_eligibility: "any",
