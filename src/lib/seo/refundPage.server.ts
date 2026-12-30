@@ -20,10 +20,10 @@ export const REFUND_PAGE_HTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Refund Policy — Ceyo · Megsy LLC</title>
-<meta name="description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, Kashier payments and your statutory rights.">
+<meta name="description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, Kashier payments in Arab countries, Dodo Payments everywhere else, and your statutory rights.">
 <link rel="canonical" href="https://ceyo.si/refund">
 <meta property="og:title" content="Refund Policy — Ceyo">
-<meta property="og:description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, Kashier payments and your statutory rights.">
+<meta property="og:description" content="How Ceyo refunds work with Megsy LLC: manual review by email, mistaken charges, Kashier payments in Arab countries, Dodo Payments everywhere else, and your statutory rights.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ceyo.si/refund">
 <style>body{margin:0;background:#000;color:#f5f0ea;font-family:system-ui,-apple-system,sans-serif;line-height:1.65}main{max-width:760px;margin:0 auto;padding:48px 24px 72px}a{color:#ffb59d}h1{font-size:2rem;line-height:1.2}h2{margin-top:2em}nav a{margin-right:16px}</style>
@@ -37,7 +37,7 @@ export const REFUND_PAGE_HTML = `<!DOCTYPE html>
 <h2>Refunds — in plain words</h2>
 <ul>
 <li>There is <strong>no automatic refund and no in-app refund button</strong>. Refund requests are reviewed manually by email — sending a request does not guarantee a refund, and we do not promise a decision or payment timeline on this page.</li>
-<li>To request a refund, email <a href="mailto:hello@ceyo.si">hello@ceyo.si</a> from your account email with: the purchase date, Kashier, the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.</li>
+<li>To request a refund, email <a href="mailto:hello@ceyo.si">hello@ceyo.si</a> from your account email with: the purchase date, the payment provider (Kashier in Arab countries, Dodo Payments everywhere else), the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.</li>
 <li>If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it. Web payments are processed by Kashier (card or Vodafone Cash in Egypt; outside Egypt prices are in USD and Kashier charges the EGP equivalent shown before you pay); approved refunds for Kashier payments are returned through Kashier to the original card or Vodafone Cash wallet.</li>
 <li>For other refund or withdrawal requests, the purchase terms shown when you paid and the mandatory consumer law that applies to you govern the outcome. This page does not create a blanket &ldquo;no refunds&rdquo; rule and does not shorten any statutory rights you have.</li>
 </ul>
