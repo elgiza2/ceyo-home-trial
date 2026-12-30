@@ -61,6 +61,22 @@ html .cbox-screen .cbox .cbox-field input { width: 100%; min-width: 0; height: 4
 .cbox-security svg { width: 14px; height: 14px; flex-shrink: 0; }
 .cbox-status { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 0; text-align: center; }
 
+/* Arab/Kashier: exact old small, clean, simple payment box (Dec 29), black. */
+html:root .cbox-screen:has(.cbox-dark){align-items:center!important}
+html:root .cbox-wrap:has(.cbox-dark){max-width:400px!important}
+html:root .cbox-dark{max-width:400px!important;padding:20px!important;border-radius:20px!important}
+html:root .cbox-dark .cbox-summary{padding:10px 0 14px!important;margin-bottom:14px!important}
+html:root .cbox-dark .cbox-logo{width:36px!important;height:36px!important}
+html:root .cbox-dark .cbox-plan b{font-size:16px!important}
+html:root .cbox-dark .cbox-price{font-size:15px!important}
+html:root .cbox-screen .cbox-dark button.cbox-option,html:root .cbox-screen .cbox-dark button.cbox-pay-row,html:root .cbox-screen .cbox-dark button.cbox-addcard{min-height:56px!important;padding:10px 12px!important;border-radius:14px!important;background:transparent!important}
+html:root .cbox-dark .cbox-note{font-size:12px!important;line-height:1.5!important}
+html:root .cbox-screen .cbox-dark button.cbox-cta{height:48px!important;margin-top:14px!important}
+html:root .cbox-dark .cbox-brands{margin-top:12px!important}
+html:root .cbox-dark .cbox-head{padding-bottom:12px!important}
+html:root .cbox-dark .cbox-form{gap:12px!important}
+html:root .cbox-screen .cbox-dark .cbox-field input{height:44px!important}
+
 /* Kashier (Arab/Egypt): clean black box. Dodo keeps the light box. */
 .cbox-dark{--cbox-surface:#0a0a0a;--cbox-ink:#fafafa;--cbox-muted:#a3a3a3;--cbox-line:#262626;--cbox-soft:#171717;--cbox-error:#f87171;background:#0a0a0a!important;color:#fafafa!important;border:1px solid #262626;box-shadow:0 24px 80px rgba(0,0,0,.55)}
 html .cbox-screen .cbox-dark button.cbox-option,html .cbox-screen .cbox-dark button.cbox-pay-row,html .cbox-screen .cbox-dark button.cbox-addcard{background:#111!important;color:#fafafa!important;border-color:#262626!important}
