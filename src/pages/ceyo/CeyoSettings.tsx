@@ -569,7 +569,7 @@ function Plans({ nav }: { nav: Nav }) {
           <p className="paywall-fine">{ar ? `${p.name}: بوتات وفرق أكتر من غير حد ثابت لعدد البوتات، و${BROWSER_MINUTE_LIMITS[p.id]} دقيقة تصفح في الشهر${p.id === "ultra" ? "، وحد استخدام يومي أعلى" : " — حد الاستخدام اليومي الأعلى في Ultra بس"}.` : `${p.name}: more bots and teams with no fixed bot cap, and ${BROWSER_MINUTE_LIMITS[p.id]} browser minutes a month${p.id === "ultra" ? ", plus a higher daily usage allowance" : " — only Ultra raises the daily usage allowance"}.`}</p>
           </div>
           <button type="button" role="switch" aria-checked={wantYearly} className="paywall-yearly" onClick={() => setWantYearly((v) => !v)}>
-            <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
+            <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}% on ${p.name}`}</em>}</span>
             <i aria-hidden />
           </button>
           <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => web ? window.location.assign(`/checkout?tier=${p.id}&interval=${interval}`) : setPaying(true)}>
