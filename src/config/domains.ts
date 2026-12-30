@@ -114,7 +114,7 @@ export function landingRedirect(host: string, path: string, search = "", phone =
   if (surfaceFor(host) !== "landing") return null;
   // "/" stays home on every device (phone browsers included); only app
   // paths move to the web app.
-  if (path === "/" || PUBLIC_PATHS.test(path)) return null;
+  if (path === "/" || PUBLIC_PATHS.test(path)) return null; if (!/^\/(auth|onboarding|checkout|settings|bots|groups|channels|stories|profile|wallet|subscription|gift|referral|earn|admin|api|chat|login|signup|dashboard|app|home|explore|search|notifications|messages|create|post|user|u|bot|group|channel|live|marketplace|developers|startups|computer|booking|agentkit|telegram)(\/|$)/.test(path)) return null; // unknown path: real 404, never chat
   return withRef(host, `https://${DOMAINS.web}${path}${search}`);
 }
 
