@@ -79,7 +79,7 @@ export const META_MODELS = ["muse-ember-1.1", "muse-spark-1.3"] as const;
 export const FREE_PROVIDERS = [
   // Sarvam is primary when a platform pool row or SARVAM_API_KEY exists.
   // Pool first (provider_api_keys.provider = "sarvam"), env fallback. Never a VITE_ var.
-  { name: "databricks", url: "https://dbc-e2e4594a-1f5f.cloud.databricks.com/serving-endpoints/chat/completions", env: "DATABRICKS_API_KEY", models: ["databricks-qwen3-next-80b-a3b-instruct", "databricks-qwen3-5-122b-a10b"] },   { name: "sarvam", url: SARVAM_URL, env: "SARVAM_API_KEY", models: ["sarvam-105b", "glm5.3-flash", "deepseekv4.1-flash-1214"] },
+  { name: "databricks", url: "https://dbc-e2e4594a-1f5f.cloud.databricks.com/serving-endpoints/chat/completions", env: "DATABRICKS_API_KEY", models: ["databricks-qwen3-next-80b-a3b-instruct", "databricks-qwen35-122b-a10b"] },   { name: "sarvam", url: SARVAM_URL, env: "SARVAM_API_KEY", models: ["sarvam-105b", "glm5.3-flash", "deepseekv4.1-flash-1214"] },
   { name: "meta", url: META_URL, env: "META_API_KEY", models: [...META_MODELS] },
   { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", env: "GEMINI_API_KEY", models: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"] },
   { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", env: "GROQ_API_KEY", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
