@@ -231,3 +231,8 @@ html body .cbox-dark .cbox-form button.cbox-cta{display:flex!important}
 
 /* Small, clean, spacious: one element per step. */
 html body .cbox-wrap:has(.cbox-dark){max-width:380px!important}html body .cbox-dark{max-width:380px!important;padding:28px 24px!important}html body .cbox-dark .cbox-summary{margin-bottom:24px!important;padding-bottom:20px!important}html body .cbox-screen .cbox-dark button.cbox-option,html body .cbox-screen .cbox-dark button.cbox-pay-row{min-height:64px!important;margin-bottom:12px!important;padding:14px 16px!important}html body .cbox-dark .cbox-or{margin:16px 0!important}html body .cbox-dark .cbox-note,html body .cbox-dark .cbox-brands{display:none!important}html body .cbox-dark .cbox-form{gap:16px!important}html body .cbox-screen .cbox-dark button.cbox-cta{margin-top:20px!important}
+
+html body .cbox-screen .cbox-dark button.cbox-pay-row{background:#fff!important;color:#151515!important;border:1px solid #e6e6e6!important}
+html body .cbox-screen .cbox-dark button.cbox-pay-row b{color:#151515!important}
+
+
