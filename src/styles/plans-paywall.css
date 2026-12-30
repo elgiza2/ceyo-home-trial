@@ -209,3 +209,21 @@
 @keyframes xmas-soft-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes xmas-snow-fade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ceyo-paywall .paywall-card,.ceyo-paywall[data-xmas=true] .paywall-price-main,.ceyo-paywall[data-xmas=true] .paywall-features li,.paywall-snow{animation:none;transition:none}}
+
+.ceyo-paywall .paywall-card{transition:background .9s cubic-bezier(.4,0,.2,1),box-shadow .9s ease,color .9s ease,opacity .9s ease,transform .9s cubic-bezier(.4,0,.2,1),filter .9s ease}
+.ceyo-paywall[data-xmas=true] .paywall-card{animation:xmas-smooth-in .9s cubic-bezier(.4,0,.2,1) both!important}
+.ceyo-paywall[data-xmas=false] .paywall-card{animation:xmas-smooth-back .9s cubic-bezier(.4,0,.2,1) both}
+.ceyo-paywall[data-xmas=true] .paywall-price-main,.ceyo-paywall[data-xmas=true] .paywall-features li{animation:xmas-soft-in .8s cubic-bezier(.4,0,.2,1) both}
+.paywall-snow{animation:xmas-snow-fade 1.6s ease both}
+.ceyo-paywall[data-xmas=true] .paywall-card{color:#ffeef5!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(155deg,#8e1548,#c2185b 55%,#e83e8c)!important;box-shadow:0 26px 60px -20px rgba(194,24,91,.65)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(155deg,#0a4d2c,#0f7a44 55%,#17a85c)!important;box-shadow:0 26px 60px -20px rgba(15,122,68,.6)!important;color:#eafff2!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(155deg,#2d1b69,#4b2ea6 55%,#6d4bd8)!important;box-shadow:0 26px 60px -20px rgba(75,46,166,.65)!important;color:#f0eaff!important}
+.ceyo-paywall[data-xmas=true] .paywall-card *{color:inherit}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#5c2e00!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a3200!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a2c00!important}
+.ceyo-paywall .paywall-yearly{background:rgba(20,22,32,.92)!important;color:#f3e9ff!important;transition:background .8s ease,color .8s ease,box-shadow .8s ease,transform .25s ease}
+.ceyo-paywall[data-xmas=true] .paywall-yearly{background:rgba(12,14,24,.55)!important}
+@keyframes xmas-smooth-in{from{opacity:.12;filter:blur(7px);transform:translateY(14px) scale(.986)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+@keyframes xmas-smooth-back{from{opacity:.18;filter:blur(6px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
