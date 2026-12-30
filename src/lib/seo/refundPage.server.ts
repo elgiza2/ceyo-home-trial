@@ -38,7 +38,7 @@ export const REFUND_PAGE_HTML = `<!DOCTYPE html>
 <ul>
 <li>There is <strong>no automatic refund and no in-app refund button</strong>. Refund requests are reviewed manually by email — sending a request does not guarantee a refund, and we do not promise a decision or payment timeline on this page.</li>
 <li>To request a refund, email <a href="mailto:hello@ceyo.si">hello@ceyo.si</a> from your account email with: the purchase date, the payment provider (Kashier in Arab countries, Dodo Payments everywhere else), the amount and currency as shown on your receipt, and your receipt or transaction reference. That is enough for us to find the payment — never email full card numbers, security codes, wallet recovery phrases or private keys; we will never ask for them.</li>
-<li>If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it. Web payments are processed by Kashier (card or Vodafone Cash in Egypt; outside Egypt prices are in USD and Kashier charges the EGP equivalent shown before you pay); approved refunds for Kashier payments are returned through Kashier to the original card or Vodafone Cash wallet.</li>
+<li>If you were charged by mistake — for example a double charge, a charge after you cancelled, or a payment that never activated your plan — tell us in that email. We will check the payment and fix it, including refunding a charge that was our error, through the original payment method where the provider allows it. Web payments are processed by Kashier (Vodafone Cash or card in Egypt; outside Egypt prices are in USD and Kashier charges the EGP equivalent shown before you pay); approved refunds for Kashier payments are returned through Kashier to the original Vodafone Cash or card wallet.</li>
 <li>For other refund or withdrawal requests, the purchase terms shown when you paid and the mandatory consumer law that applies to you govern the outcome. This page does not create a blanket &ldquo;no refunds&rdquo; rule and does not shorten any statutory rights you have.</li>
 </ul>
 <h2>Cancelling is separate from a refund</h2>
@@ -55,6 +55,6 @@ export function refundPageResponse(pathname: string, search: string): Response |
   if (pathname !== "/refund" && pathname !== "/refund/") return null;
   return new Response(REFUND_PAGE_HTML, {
     status: 200,
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" },
   });
 }
