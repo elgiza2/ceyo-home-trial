@@ -27,3 +27,8 @@
 .ceyo-paywall .pw-cta-row{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .ceyo-paywall .pw-message{margin:0 0 4px;padding:10px 14px;border-radius:14px;background:var(--subscription-surface);color:var(--subscription-ink);font-size:14px;line-height:1.45}
 .ceyo-paywall .pw-message[data-tone=error]{color:var(--hub-danger,#ff6b6b)}
+
+/* Ultra tier: feature text must stay readable on its surface. */
+.ceyo-paywall[data-tier=ultra] .pw-features li,.ceyo-paywall[data-tier=ultra] .pw-card-text{color:var(--pw-on-tier)!important}
+
+
