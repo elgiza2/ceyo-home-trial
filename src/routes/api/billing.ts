@@ -86,9 +86,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
   POST: async ({ request }) => {
     const { authenticate } = await import("@/lib/ceyo/auth.server");
     const auth = await authenticate(request).catch(() => null);
-    if (!auth) return new Response("Unauthorized", { status: 401 });
+    // Quote is public display pricing; payment actions still require auth below.
     const parsed = Body.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) return new Response("Invalid request", { status: 400 });
+    if (!parsed.success) return new Response("Invalid request", { status: 400 }); if (!auth && parsed.data.action !== "quote") return new Response("Unauthorized", { status: 401 });
     const k = await import("@/lib/payments/kashier.server");
     const origin = new URL(request.url).origin;
     const email = async () => {
@@ -115,7 +115,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // database and fails closed until the ladder SQL is applied —
           // never quote a step price that checkout cannot charge.
           const step = !i.gift && i.platform !== "google_play"
-            ? await k.subscriptionIntroStep(auth.userId, i.interval) : 0;
+            ? auth ? await k.subscriptionIntroStep(auth.userId, i.interval) : 1 : 0;
           const introStep = step === 0 ? null : step;
           const introUsd = introStepUsd(introStep, i.tier);
           const introEligible = introStep !== null;
