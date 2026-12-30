@@ -276,7 +276,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
               if (ctl.signal.aborted || sidRef.current !== sid) return;
               retry = 0;
               lastEventAt.current = Date.now();
-              if (e.type === "session.reconnecting") { setConnection("reconnecting"); return; }
+              if (e.type === "session.status") { setConnection("online"); setRunningBoth(true); return; }
               if (!e.id) return;
               // Status toggles apply even for an already-seen id: history can
               // contain the synthesized idle copy first, and dropping the
