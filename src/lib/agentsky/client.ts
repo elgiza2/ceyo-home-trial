@@ -297,7 +297,7 @@ async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: 
     } catch (e: any) {
       if (live.ctl.signal.aborted && !header.timedOut()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "interrupted" } });
       else if (typeof e?.httpStatus === "number") push({ id: crypto.randomUUID(), type: "session.error", message: String(e.message || "Something went wrong. Please send it again.") } as RawEvent);
-      else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.reconnecting" }); return waitForSavedReply(sessionId, live.ctl.signal, triggerMessageId, startedAtMs); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
+      else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.status" }); return waitForSavedReply(sessionId, live.ctl.signal, triggerMessageId, startedAtMs); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       else push({ id: crypto.randomUUID(), type: "session.error", message: /^(fetch failed|failed to fetch|network|load failed)/i.test(String(e?.message)) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : "Something went wrong. Please send it again." } as RawEvent);
     } finally {
       header.dispose();
