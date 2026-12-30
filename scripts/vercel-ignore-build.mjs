@@ -15,7 +15,7 @@ if (project === "cosmic-momentum-compass") {
   console.log("Skipping duplicate Vercel project cosmic-momentum-compass");
   process.exit(0);
 }
-if (env === "preview") {
+if (env === "preview" && process.env.VERCEL_GIT_COMMIT_REF !== "xmas-latest") {
   console.log("Skipping preview deployment to conserve the daily build limit");
   process.exit(0);
 }
