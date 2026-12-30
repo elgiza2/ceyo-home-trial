@@ -7,7 +7,7 @@
  */
 export function BootShell() {
   return (
-    <div className="ceyo-boot-shell" aria-hidden>
+    <div className="ceyo-boot-shell" aria-hidden style={{background:typeof location!=="undefined"&&(location.hostname==="web.ceyo.si"||location.hostname==="app.ceyo.si")&&!/^\/(checkout|pricing|terms|privacy|refund|subscription-terms)/.test(location.pathname)?"#131314":"#ffffff"}}>
       <div className="ceyo-boot-head">
         <span className="ceyo-boot-menu"><i /><i /><i /></span>
         <span className="ceyo-boot-pill"><i className="ceyo-boot-dot" /><i className="ceyo-boot-name" /></span>
