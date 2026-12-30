@@ -41,7 +41,7 @@ export async function createDodoCheckout(userId: string, email: string, tier: st
       const discount = await dodo("/discounts", { method: "POST", body: JSON.stringify({
         type: "flat",
         amount: Math.round((fullUsd - stepUsd) * 100),
-        currency_options: [{ currency: "USD", amount: Math.round((fullUsd - stepUsd) * 100) }],
+        currency: "USD",
         restricted_to: [product],
         subscription_cycles: 1,
         usage_limit: 1,
