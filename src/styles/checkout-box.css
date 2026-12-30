@@ -212,3 +212,14 @@ html body .cbox-wrap:has(.cbox-dark){transform:translateY(220px)}
 @media(max-height:1000px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(140px)}}
 @media(max-height:820px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(56px)}}
 @media(max-height:680px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(16px)}}
+
+/* Popup at the very bottom of the page, as marked. */
+html body section.cbox-screen[role="dialog"]:has(.cbox-dark){align-items:flex-end!important;padding:16px 16px max(16px,env(safe-area-inset-bottom))!important}
+html body .cbox-wrap:has(.cbox-dark){transform:none!important;margin-top:auto!important}
+
+/* One pay button only. */
+html body .cbox-dark button.cbox-cta ~ button.cbox-cta,html body .cbox-dark button.cbox-cta-light{display:none!important}
+html body .cbox-dark button.cbox-vodafone ~ button.cbox-vodafone{display:none!important}
+
+
+
