@@ -193,3 +193,10 @@ html body .cbox-wrap:has(.cbox-dark){transform:translateY(48px)}
 
 
 
+
+html body .cbox-wrap:has(.cbox-dark){transform:translateY(96px)}
+@media(max-height:800px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(40px)}}
+@media(max-height:640px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(12px)}}
+
+
+
