@@ -34,7 +34,7 @@ const AppSumoRedeemPage = lazy(() => import("@/pages/ceyo/AppSumoRedeemPage"));
 const ComputerPage = lazy(() => import("@/pages/ceyo/ComputerPage"));
 
 const guard = (el: React.ReactNode, guest?: string) => <ProtectedRoute guestEntry={guest}>{el}</ProtectedRoute>;
-const home = <Navigate to="/" replace />;
+const home = <Navigate to="/" replace />; export function NotFoundPage(){ if(typeof document!=="undefined") document.title="404 — Page not found — Ceyo"; return (<main style={{minHeight:"100vh",display:"grid",placeItems:"center",background:"#0b0b0f",color:"#fff",fontFamily:"system-ui,sans-serif",textAlign:"center",padding:24}}><div><p style={{fontSize:72,fontWeight:800,margin:0}}>404</p><h1>Page not found</h1><p style={{opacity:.75}}>This link does not exist on Ceyo.</p><p><a href="/" style={{color:"#fff",textDecoration:"underline"}}>Go to Ceyo home</a></p></div></main>); }
 
 /**
  * `/chat` is the bot home (the chat itself is `/?chat=bot:<id>`), but the
@@ -123,6 +123,6 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/chat" element={<ChatRedirect />} />
     <Route path="/library" element={guard(<LibraryPage />)} />
     <Route path="/library/preview/:id" element={guard(<FilePreviewPage />)} />
-    <Route path="*" element={home} />
+    <Route path="*" element={<NotFoundPage />} />
   </>
 );
