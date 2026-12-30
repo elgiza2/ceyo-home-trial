@@ -209,7 +209,7 @@ export default function GiftCardsPage() {
           {error && <p className="pw-message" data-tone="error" role="alert">{error}</p>}
           {success && <p className="pw-message" role="status">{success}</p>}
           <p className="paywall-fine">
-            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${!android && region !== "EG" ? " Prices in USD; Kashier charges the EGP equivalent, shown before you pay." : !android ? " In Egypt, pay in EGP by card or Vodafone Cash through Kashier." : ""}`
+            {tab === "buy" ? `One-time purchase${android ? " through Google Play" : ""}. Your own subscription will not change.${!android && region !== "EG" ? " Prices in USD; Kashier charges the EGP equivalent, shown before you pay." : !android ? " In Egypt, pay in EGP by Vodafone Cash or card through Kashier." : ""}`
               : tab === "redeem" ? "Each code can be redeemed once. An existing paid period is extended."
               : "Share a code with whoever you choose; it works once."}
           </p>
