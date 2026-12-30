@@ -47,3 +47,6 @@
 .paywall-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.75;box-shadow:0 0 6px rgba(180,225,255,.9);animation:paywall-snowfall linear infinite;will-change:transform}
 @keyframes paywall-snowfall{to{transform:translate3d(18px,105vh,0)}}
 @media (prefers-reduced-motion:reduce){.paywall-snow i{animation:none}.ceyo-paywall .paywall-xmas-offer{animation:none}}
+
+.ceyo-paywall .paywall-card:before,.ceyo-paywall .paywall-cta:before,.ceyo-paywall .paywall-yearly:before,.ceyo-paywall .paywall-card:after,.ceyo-paywall .paywall-cta:after,.ceyo-paywall .paywall-yearly:after{content:none!important}
+
