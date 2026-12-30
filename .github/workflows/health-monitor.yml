@@ -1,0 +1,20 @@
+name: Health monitor
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Ceyo health endpoint
+        run: |
+          body=$(curl -fsS --max-time 30 https://web.ceyo.si/api/public/health)
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+          echo "$body" | grep -q '"db":true'
+      - name: Check public pricing page
+        run: curl -fsS --max-time 30 -o /dev/null https://ceyo.si/pricing
