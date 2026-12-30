@@ -7,7 +7,7 @@ import {
   AgentSkyError,
   agentSpec,
   api,
-  ensureDefaultAgent,
+  ensureDefaultAgent, ensureCoreAgents,
   getOwnedAgent,
   getOwnedSession,
   listUserAgents,
@@ -139,7 +139,7 @@ function builtinAgents() {
 
 async function fullAgents(userId: string, origin: string) {
   try {
-    await ensureDefaultAgent(userId, origin);
+    await ensureDefaultAgent(userId, origin); await ensureCoreAgents(userId, origin);
   } catch (e: any) {
     // No AgentSky provider key (or provider down): fall back to the built-in
     // catalogue so the page still lists agents instead of erroring out.
