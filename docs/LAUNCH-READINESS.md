@@ -106,3 +106,13 @@ claimed from code alone; unverified stays unverified.
 4. Staging load test + backup restore test in isolation.
 5. Dependency-prune change with lockfile regen + full build/test.
 6. Only then: marketing GO decision.
+
+
+## Canonical publisher (owner decision, 2026-12-30)
+
+- Canonical production publisher: Vercel project `hello-95395439/ceyo` (Git-connected to this repo, `main`) behind the Cloudflare Worker `ceyo-proxy` (routes: `ceyo.si`, `www.ceyo.si`, `web.ceyo.si`, `app.ceyo.si`, `telegram.ceyo.si`).
+- `mrelgizas-5673/ceyo` is NOT a publisher: no production deployment, no Git connection. Do not publish there and do not stop `hello-95395439/ceyo`.
+- Egypt Plus month-1 price EGP 54 is intended (Plans and checkout agree); public intro ladder $1/$2/$6, Egypt regular EGP 350 from month 4.
+- Nine approved bot looks: Ceyo, Anchor, Challenger, Quietflame, Stargazer, Storyweaver, Sunbeam, Wanderer, Wildcard. Owner bots `My friend` and `سيو` stay visible; QA/Verify/Test chats are hidden, never deleted.
+- Cloudflare Workers Observability logs for `ceyo-proxy` enabled 2026-12-30 (invocation logs persisted, 100% head sampling).
+- In-app health alerting (`alerting` in `/api/public/health`) still needs `ALERT_TELEGRAM_BOT_TOKEN` + `ALERT_TELEGRAM_CHAT_ID`/`TELEGRAM_ADMIN_IDS`, or `ALERT_WEBHOOK_URL`, in Vercel env — none set as of 2026-12-30.
