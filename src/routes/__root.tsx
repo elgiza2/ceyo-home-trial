@@ -15,9 +15,9 @@ import CookieConsentBanner from "../components/common/CookieConsentBanner";
 
 // First-paint colours match the stored theme. No splash screen.
 const BOOT_STYLE = `
-:root { color-scheme: light; }
-html, body { background-color: #ffffff; margin: 0; }
-#root { min-height: 100dvh; background-color: #ffffff; }
+:root { color-scheme: dark; }
+html, body { background-color: #000000; margin: 0; }
+#root { min-height: 100dvh; background-color: #000000; }
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="dark"], html[data-theme="dark"] body { background-color: #000000; }
 html[data-theme="dark"] #root { background-color: #000000; }
@@ -25,7 +25,7 @@ html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
 #root:empty::before { content: ""; display: block; margin: 20px; height: 120px; border-radius: 14px; background: transparent; }
 /* Boot shell: chat frame painted instantly, never a black screen. */
-.ceyo-boot-shell { position: fixed; inset: 0; background: #fff; } html[data-theme="dark"] .ceyo-boot-shell { background: #000; }
+.ceyo-boot-shell { position: fixed; inset: 0; background: #000; } html[data-theme="dark"] .ceyo-boot-shell { background: #000; }
 .ceyo-boot-head { display: flex; align-items: center; gap: 10px; padding: calc(max(14px, env(safe-area-inset-top)) + 8px) 16px 0; }
 .ceyo-boot-menu { display: flex; flex-direction: column; gap: 5px; padding: 10px 4px; }
 .ceyo-boot-menu i { display: block; height: 2px; width: 20px; border-radius: 2px; background: #fff; }
