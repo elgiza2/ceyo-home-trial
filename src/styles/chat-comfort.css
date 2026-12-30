@@ -60,6 +60,12 @@ html:root .cx-composer .cx-plus-wrap { align-self: flex-end; display: flex; }
    no shadow in any state (owner Dec 12 08:32). ONLY Send is filled:
    pink circle, white arrow. Mirrors the final block in glass-controls.css
    so load order cannot bring the annoying fills back. */
+
+/* Reply quote: clean, small, above the reply. */
+html:root .cx-replied-label{display:block!important;margin:0 0 3px!important;font-size:10.5px!important;line-height:1.3!important;opacity:.75;text-align:start}
+html:root .cx-bubble-user[data-reply] .cx-quote,html:root .cx-quote{display:block!important;max-width:100%;margin:0 0 6px!important;padding:5px 8px!important;border:0!important;border-inline-start:3px solid rgba(255,255,255,.55)!important;border-radius:6px!important;background:rgba(0,0,0,.28)!important;color:inherit!important;font-size:11.5px!important;line-height:1.35!important;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+html:root .cx-quote *{font-size:11.5px!important;line-height:1.35!important;margin:0!important;padding:0!important}
+@media (max-width:640px){html:root .cx-quote{font-size:11px!important;padding:4px 7px!important;margin-bottom:5px!important}}
 html:root .cx-composer .cx-circle:not(.cx-send):not(.cx-wa-send),
 html:root .cx-composer .cx-plus-wrap > .cx-circle,
 html:root .cx-composer .cx-mic:not(.cx-wa-send),
