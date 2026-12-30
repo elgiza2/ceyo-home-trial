@@ -508,7 +508,7 @@ function Plans({ nav }: { nav: Nav }) {
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = fmt(yearly ? localPrices.yearly : localPrices.monthly);
+  const shownPrice = fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
