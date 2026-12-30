@@ -51,7 +51,7 @@ const THEME_BOOT_SCRIPT = `
 (function(){try{
   var h=document.documentElement,m=localStorage.getItem("megsy_theme")||"dark",p=location.pathname;
   var landingHost=(location.hostname==="ceyo.si"||location.hostname==="www.ceyo.si")&&!/^\\/(auth|welcome|settings|chat|bots|groups)(\\/|$)/.test(p);
-  var t=landingHost?"light":/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
+  var t = (landingHost || /^\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)(\/|$)/.test(p)) ? "light":/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
   h.setAttribute("data-theme",t);
   h.classList.toggle("dark",t==="dark");
   h.classList.toggle("light",t==="light");
