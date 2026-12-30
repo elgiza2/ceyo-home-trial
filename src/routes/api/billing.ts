@@ -71,7 +71,7 @@ function countryOf(request: Request): string | null {
 function resolveRegion(request: Request, region?: string, tz = ""): { region: "EG" | "GLOBAL"; country: string } {
   const header = countryOf(request);
   if (region === "EG") return { region: "EG", country: "EG" };
-  if (region === "GLOBAL") return { region: "GLOBAL", country: header && header !== "EG" ? header : "US" };
+  if (header === "EG" || tz === "Africa/Cairo") return { region: "EG", country: "EG" }; if (region === "GLOBAL") return { region: "GLOBAL", country: header && header !== "EG" ? header : "US" };
   if (header === "EG" || tz === "Africa/Cairo") return { region: "EG", country: "EG" };
   // Arab countries keep their real country so providerFor routes them to
   // Kashier; pricing region stays GLOBAL (USD catalogue, EGP charge).
