@@ -483,7 +483,7 @@ function Plans({ nav }: { nav: Nav }) {
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
   const [paying, setPaying] = useState(false);
-  const [wantYearly, setWantYearly] = useState(false);
+  const [wantYearly, setWantYearly] = useState(false); const [xmas, setXmas] = useState(false);
   const swipeX = useRef<{ id: number; x: number; y: number; locked: boolean | null; dx: number } | null>(null);
   const swipeClickBlock = useRef(0);
   useEffect(() => { const saved = readPageState(getAuthState().userId, "/settings/plans"); if (saved?.tab !== undefined) setTab(saved.tab); }, []);
@@ -508,7 +508,7 @@ function Plans({ nav }: { nav: Nav }) {
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
+  const shownPrice = xmas && !yearly ? "$1" : fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
@@ -518,7 +518,7 @@ function Plans({ nav }: { nav: Nav }) {
   // The paywall's display face loads only when this page opens.
   useEffect(() => { loadPaywallFont(); }, []);
   return (
-    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier={p.id} dir={ar ? "rtl" : "ltr"}>
+    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier={p.id} data-xmas={xmas} dir={ar ? "rtl" : "ltr"}>
       <div className="paywall-scroll">
         <header className="paywall-top">
           <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => navigate("/", { replace: true }))}><PhCaretLeft weight="bold" /></button>
