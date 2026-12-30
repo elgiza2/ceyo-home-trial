@@ -26,7 +26,7 @@ export function useBillingRegion(): [BillingRegion, (r: BillingRegion) => void] 
   const [region, setRegion] = useState<BillingRegion>(() => defaultBillingRegion());
   useEffect(() => {
     const on = (e: Event) => setRegion((e as CustomEvent<BillingRegion>).detail);
-    window.addEventListener(EVENT, on);
+    window.addEventListener(EVENT, on); let manual=false; const mark=()=>{manual=true;}; window.addEventListener(EVENT,mark,{once:true}); try{ const p=new URLSearchParams(location.search).get("region"); if(!p){ fetch("/api/public/geo").then(r=>r.json()).then(g=>{ if(manual) return; const c=String(g?.country||"").toUpperCase(); if(c) setBillingRegion(c==="EG"?"EG":"GLOBAL"); }).catch(()=>{}); } }catch{}
     return () => window.removeEventListener(EVENT, on);
   }, []);
   return [region, (r) => { setRegion(r); setBillingRegion(r); }];
