@@ -60,6 +60,15 @@ html .cbox-screen .cbox .cbox-field input { width: 100%; min-width: 0; height: 4
 .cbox-security { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; line-height: 1.5; color: var(--cbox-muted); margin: 12px 0 0; }
 .cbox-security svg { width: 14px; height: 14px; flex-shrink: 0; }
 .cbox-status { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 0; text-align: center; }
+
+/* Kashier (Arab/Egypt): clean black box. Dodo keeps the light box. */
+.cbox-dark{--cbox-surface:#0a0a0a;--cbox-ink:#fafafa;--cbox-muted:#a3a3a3;--cbox-line:#262626;--cbox-soft:#171717;--cbox-error:#f87171;background:#0a0a0a!important;color:#fafafa!important;border:1px solid #262626;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+html .cbox-screen .cbox-dark button.cbox-option,html .cbox-screen .cbox-dark button.cbox-pay-row,html .cbox-screen .cbox-dark button.cbox-addcard{background:#111!important;color:#fafafa!important;border-color:#262626!important}
+html .cbox-screen .cbox-dark button.cbox-option:hover,html .cbox-screen .cbox-dark button.cbox-pay-row:hover{background:#1a1a1a!important}
+.cbox-dark .cbox-tile,.cbox-dark .cbox-row-icon{background:#fff;border-color:#262626}
+html .cbox-screen .cbox-dark .cbox-field input{background:#111!important;color:#fafafa!important;border-color:#262626!important}
+html .cbox-screen .cbox-dark button.cbox-cta{background:#fafafa!important;color:#0a0a0a!important}
+html .cbox-screen .cbox-dark button.cbox-cta *{color:#0a0a0a!important}
 .cbox-status h3 { font-size: 18px; font-weight: 500; }
 .cbox-status p { font-size: 13px; line-height: 1.6; color: var(--cbox-muted); }
 .cbox-success { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--cbox-soft); }
