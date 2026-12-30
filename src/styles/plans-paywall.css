@@ -60,6 +60,17 @@
 .ceyo-paywall .paywall-card-body[data-slide=prev]{animation-name:pw-in-prev}
 @keyframes pw-in-next{from{opacity:0;transform:translateX(calc(28px * var(--dir,1)))}to{opacity:1;transform:none}}
 @keyframes pw-in-prev{from{opacity:0;transform:translateX(calc(-28px * var(--dir,1)))}to{opacity:1;transform:none}}
+
+.ceyo-paywall .paywall-scroll>.paywall-yearly{flex:none;margin-top:14px;background:#eaf6ff;color:#0b3a5c;box-shadow:0 10px 28px rgba(90,170,230,.28);transition:background .6s ease,color .6s ease}
+.ceyo-paywall{transition:background .6s ease}
+.ceyo-paywall .paywall-card{transition:background .6s ease,color .6s ease}
+.ceyo-paywall[data-xmas=true]{background:linear-gradient(180deg,#dff2ff,#eef9ff 55%,#d7ecff)!important}
+.ceyo-paywall[data-xmas=true] .paywall-card{background:linear-gradient(160deg,#ffffff,#dff2ff)!important;color:#0b3a5c;position:relative}
+.ceyo-paywall[data-xmas=true] .paywall-card:before{content:'';position:absolute;inset:-8px 12px auto;height:16px;background:#fff;border-radius:999px;z-index:2;box-shadow:0 2px 8px rgba(120,190,240,.35)}
+.paywall-snow{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.paywall-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.75;box-shadow:0 0 6px rgba(180,225,255,.9);animation:paywall-snowfall linear infinite}
+@keyframes paywall-snowfall{to{transform:translate3d(18px,105vh,0)}}
+@media (prefers-reduced-motion:reduce){.paywall-snow i{animation:none}}
 .ceyo-paywall[dir=rtl] .paywall-card-body{--dir:-1}
 .ceyo-paywall .paywall-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
 .ceyo-paywall .paywall-card-head .paywall-usage{flex:none;margin-top:2px;white-space:nowrap}
