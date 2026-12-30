@@ -61,6 +61,19 @@ html .cbox-screen .cbox .cbox-field input { width: 100%; min-width: 0; height: 4
 .cbox-security svg { width: 14px; height: 14px; flex-shrink: 0; }
 .cbox-status { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 0; text-align: center; }
 
+/* Old small box polish: black backdrop, no empty headings, tight. */
+html body section.cbox-screen[role="dialog"]:has(.cbox-dark){background:#0a0a0a!important;background-image:none!important}
+html body .cbox-screen:has(.cbox-dark){background:#0a0a0a!important;align-items:center!important}
+html body .cbox-dark h3{display:none!important}
+html body .cbox-dark .cbox-form{gap:0!important;margin:0!important}
+html body .cbox-dark .cbox-logo{background:#fff!important;border-radius:8px!important;padding:5px!important;object-fit:contain}
+html body .cbox-screen .cbox-dark button.cbox-vodafone{border:1px solid #333!important;background:#111!important}
+html body .cbox-screen .cbox-dark button.cbox-cta{background:#fafafa!important;color:#0a0a0a!important;-webkit-text-fill-color:#0a0a0a!important;border:0!important}
+html body .cbox-screen .cbox-dark button.cbox-cta *{color:#0a0a0a!important;-webkit-text-fill-color:#0a0a0a!important}
+html body .cbox-screen:has(.cbox-dark) button.cbox-close{background:#171717!important;color:#fafafa!important;border:1px solid #262626!important}
+html body .cbox-dark .cbox-head h2{font-size:16px!important}
+html body .cbox-dark .cbox-security{margin-top:10px!important;font-size:11px!important;opacity:.7}
+
 /* Arab/Kashier: exact old small, clean, simple payment box (Dec 29), black. */
 html:root .cbox-screen:has(.cbox-dark){align-items:center!important}
 html:root .cbox-wrap:has(.cbox-dark){max-width:400px!important}
@@ -87,6 +100,8 @@ html .cbox-screen .cbox-dark button.cbox-cta{background:#fafafa!important;color:
 html .cbox-screen .cbox-dark button.cbox-cta *{color:#0a0a0a!important}
 .cbox-status h3 { font-size: 18px; font-weight: 500; }
 .cbox-status p { font-size: 13px; line-height: 1.6; color: var(--cbox-muted); }
+
+html body .cbox-wrap:has(.cbox-dark){max-width:400px!important}html body .cbox-dark{max-width:400px!important;padding:20px!important;border-radius:20px!important}html body .cbox-dark .cbox-summary{padding:10px 0 14px!important;margin-bottom:14px!important}html body .cbox-dark .cbox-logo{width:36px!important;height:36px!important}html body .cbox-dark .cbox-plan b{font-size:16px!important}html body .cbox-dark .cbox-price{font-size:15px!important}html body .cbox-screen .cbox-dark button.cbox-option,html body .cbox-screen .cbox-dark button.cbox-pay-row{min-height:56px!important;padding:10px 12px!important;border-radius:14px!important}html body .cbox-screen .cbox-dark button.cbox-cta{height:48px!important;margin-top:14px!important}html body .cbox-dark .cbox-head{padding-bottom:12px!important}html body .cbox-screen .cbox-dark .cbox-field input{height:44px!important}
 .cbox-success { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--cbox-soft); }
 .cbox-embedded { width: 100%; min-height: 380px; }
 .cbox-embedded iframe { width: 100%; min-height: 440px; border: 0; display: block; background: var(--cbox-surface); }
