@@ -293,9 +293,9 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // for every non-ladder Egypt price; only a confirmed Egypt ladder step
   // shows the server-quoted EGP equivalent of $1/$2/$6.
   const egyptLocked = tzEgypt && egyptFixed !== null && (!quote || gift || interval !== "monthly" || !quote.introEligible);
-  const total = androidBilling ? `$${usd}` : egyptLocked ? money(egyptFixed as number, "EGP") : quote ? money(quote.amount, quote.currency) : `$${usd}`;
-  const busy = state === "loading";
-  const kashier = !androidBilling && quote?.provider !== "dodo"; // Arab=Kashier, rest=Dodo (server quote decides)
+  const total = androidBilling ? `$${usd}` : egyptLocked ? money(egyptFixed as number, "EGP") : quote ? money(quote.amount, quote.currency) : "...";
+  const busy = state === "loading" || (!androidBilling && !quote);
+  const kashier = !androidBilling && quote?.provider === "kashier"; // Arab=Kashier, rest=Dodo (server quote decides)
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const requestClose = () => { if (state !== "loading") onClose(); };
   requestCloseRef.current = requestClose;
