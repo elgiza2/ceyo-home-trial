@@ -192,10 +192,10 @@
     max-width: 880px;
     padding-inline: 40px;
   }
-  .ceyo-app-frame[data-desktop-enabled] .cn-head { padding-bottom: 22px; }
-  .ceyo-app-frame[data-desktop-enabled] .cn-head:has(h1:not(:empty)) { flex-wrap: wrap; padding-bottom: 36px; }
+  .ceyo-app-frame[data-desktop-enabled] .cn-head { padding-bottom: 14px; background: var(--desktop-bg); }
+  .ceyo-app-frame[data-desktop-enabled] .cn-head:has(h1:not(:empty)) { flex-wrap: wrap; padding-bottom: 16px; background: var(--desktop-bg); }
   .ceyo-app-frame[data-desktop-enabled] .cn-head h1 { font-size: 32px; font-weight: 600; line-height: 1.15; text-align: start; }
-  .ceyo-app-frame[data-desktop-enabled] .cn-head h1:not(:empty) { order: 2; flex: 1 0 100%; margin-top: 30px; }
+  .ceyo-app-frame[data-desktop-enabled] .cn-head h1:not(:empty) { order: 2; flex: 1 0 100%; margin-top: 14px; }
   .ceyo-app-frame[data-desktop-enabled] .cn-head:has(h1:not(:empty)) > span { display: none; }
   .ceyo-app-frame[data-desktop-enabled] .cn-round {
     width: 38px;
