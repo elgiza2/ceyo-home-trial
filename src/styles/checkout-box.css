@@ -200,3 +200,10 @@ html body .cbox-wrap:has(.cbox-dark){transform:translateY(96px)}
 
 
 
+
+html body .cbox-wrap:has(.cbox-dark){transform:translateY(160px)}
+@media(max-height:900px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(80px)}}
+@media(max-height:720px){html body .cbox-wrap:has(.cbox-dark){transform:translateY(24px)}}
+
+
+
