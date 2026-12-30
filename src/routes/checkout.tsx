@@ -29,7 +29,7 @@ export const Route = createFileRoute("/checkout")({
 });
 
 function CheckoutPage() {
-  const { tier, interval, gift } = Route.useSearch();
+  const { tier, interval, gift } = Route.useSearch(); if (window.location.hostname === "app.ceyo.si") { window.location.replace(`https://web.ceyo.si${window.location.pathname}${window.location.search}`); return null; }
   return (
     <Suspense fallback={null}>
       <CheckoutSheet
