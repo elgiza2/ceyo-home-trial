@@ -152,3 +152,4 @@
 .ceyo-paywall .paywall-offer{margin:10px 4px 0;text-align:center;font-size:14px;font-weight:700;line-height:1.45;color:var(--subscription-ink)}
 .ceyo-paywall .paywall-card .paywall-fine{color:var(--pw-on-tier)!important;font-weight:600}
 .ceyo-paywall[data-xmas=true] .paywall-card:before{content:none!important}
+.ceyo-paywall .paywall-fine{display:none!important}
