@@ -223,3 +223,8 @@ html body .cbox-dark button.cbox-vodafone ~ button.cbox-vodafone{display:none!im
 
 
 
+
+/* Card form pay button must always show. */
+html body .cbox-dark button.cbox-cta-light{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:52px!important;margin-top:16px!important;border-radius:999px!important;background:#151515!important;color:#fff!important}
+html body .cbox-dark button.cbox-cta-light *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .cbox-dark .cbox-form button.cbox-cta{display:flex!important}
