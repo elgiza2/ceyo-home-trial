@@ -73,13 +73,13 @@ RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
    WHEN EXISTS (
      SELECT 1 FROM public.payment_orders
      WHERE user_id = p_user AND status = 'paid' AND "interval" = 'yearly'
-       AND method IS DISTINCT FROM 'trial_card'
+       AND coalesce(method, '') NOT IN ('trial_card', 'promo', 'free_code')
        AND purpose IS DISTINCT FROM 'gift'
    ) THEN 0
    ELSE CASE (
      SELECT count(*) FROM public.payment_orders
      WHERE user_id = p_user AND status = 'paid' AND "interval" = 'monthly'
-       AND method IS DISTINCT FROM 'trial_card'
+       AND coalesce(method, '') NOT IN ('trial_card', 'promo', 'free_code')
        AND purpose IS DISTINCT FROM 'gift'
    )
      WHEN 0 THEN 1
@@ -167,5 +167,5 @@ GRANT EXECUTE ON FUNCTION public.create_kashier_ladder_order(uuid,text,text,text
 -- SELECT paid_monthly, count(*) FROM (
 --   SELECT user_id, count(*) AS paid_monthly FROM public.payment_orders
 --   WHERE status = 'paid' AND "interval" = 'monthly'
---     AND method IS DISTINCT FROM 'trial_card' AND purpose IS DISTINCT FROM 'gift'
+--     AND coalesce(method, '') NOT IN ('trial_card', 'promo', 'free_code') AND purpose IS DISTINCT FROM 'gift'
 --   GROUP BY user_id) s GROUP BY paid_monthly ORDER BY paid_monthly;
