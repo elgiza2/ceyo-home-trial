@@ -572,7 +572,7 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}% on ${p.name}`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => web ? window.location.assign(`/checkout?tier=${p.id}&interval=${interval}`) : setPaying(true)}>
+          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
             <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
