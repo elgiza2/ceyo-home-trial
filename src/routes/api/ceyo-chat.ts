@@ -131,16 +131,16 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       if (meta.queued !== true) await db.from("messages").update({ metadata: { ...meta, queued: true } as never }).eq("id", trigger.id).eq("user_id", userId);
       const enc = new TextEncoder();
       return new Response(new ReadableStream({ start(controller) {
-        controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.reconnecting" })}\n\n`));
-        controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } })}\n\n`));
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.status" })}\n\n`));
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.reconnecting_idle", stop_reason: { type: "end_turn" } })}\n\n`));
         controller.close();
       } }), { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });
     }
     if (ctx.alreadyRunning) {
       const attach = new TextEncoder();
       return new Response(new ReadableStream({ start(controller) {
-        controller.enqueue(attach.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.reconnecting" })}\n\n`));
-        controller.enqueue(attach.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } })}\n\n`));
+        controller.enqueue(attach.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.status" })}\n\n`));
+        controller.enqueue(attach.encode(`data: ${JSON.stringify({ id: crypto.randomUUID(), type: "session.reconnecting_idle", stop_reason: { type: "end_turn" } })}\n\n`));
         controller.close();
       } }), { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });
     }
@@ -234,7 +234,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
               : oldMeta.incomplete === true ? { incomplete: true } : { interrupted: true };
             const { data: reclaimed } = await db.from("messages").update({ content: "", metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: [], ...(turnTriggerId ? { reply_to: turnTriggerId } : {}) } as never }).eq("id", rid).eq("user_id", userId).contains("metadata", guard as never).select("id");
             if (reclaimed?.length) { progressId = rid; progressTriggerId = turnTriggerId; }
-            else { attachOnly = true; claimBlocked = true; if (turnTriggerId) processedTriggers.add(turnTriggerId); emit({ id: `${rid}-idle`, type: "session.status_idle", stop_reason: { type: "end_turn" } }); break; }
+            else { attachOnly = true; claimBlocked = true; if (turnTriggerId) processedTriggers.add(turnTriggerId); emit({ id: `${rid}-idle`, type: "session.reconnecting_idle", stop_reason: { type: "end_turn" } }); break; }
           } else {
             // Attach = another run owns this trigger and its queue loop
             // owns queued messages too. Done/interrupted must NOT strand
@@ -242,7 +242,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
             attachOnly = decision === "attach";
             claimBlocked = attachOnly;
             if (turnTriggerId) processedTriggers.add(turnTriggerId);
-            if (attachOnly) { emit({ id: `${rid}-idle`, type: "session.status_idle", stop_reason: { type: "end_turn" } }); break; }
+            if (attachOnly) { emit({ id: `${rid}-idle`, type: "session.reconnecting_idle", stop_reason: { type: "end_turn" } }); break; }
           }
         } }
       const skipRun = !progressId;
@@ -393,7 +393,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       }
       clearInterval(progress);
       clearTimeout(hardStop);
-      if (!claimBlocked) emit({ id: `${rid}-idle`, type: "session.status_idle", stop_reason: { type: runSignal.aborted ? "interrupted" : failed ? "error" : "end_turn" } });
+      if (!claimBlocked) emit({ id: `${rid}-idle`, type: "session.reconnecting_idle", stop_reason: { type: runSignal.aborted ? "interrupted" : failed ? "error" : "end_turn" } });
       clearInterval(beat);
 
       try { controller.close(); } catch { /* closed */ }
