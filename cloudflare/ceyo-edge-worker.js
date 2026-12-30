@@ -69,7 +69,7 @@ export default {
     const isAsset = /^\/assets\/.+-[\w-]{8,}\.(js|css|woff2?|png|jpe?g|webp|avif|svg)$/.test(url.pathname);
     const publicPage = host === APEX && (request.method === "GET" || request.method === "HEAD") && !url.search &&
       /^\/(pricing|[a-z]{2}(\/pricing)?|countries\/[^/]+|compare(\/[^/]+)?|about|refund|terms|privacy|docs(\/.*)?)?$/.test(url.pathname);
-    if (publicPage) init.cf = { cacheEverything: true, cacheTtlByStatus: { "200": 3600, "404": 60, "500-599": 0 } };
+    if (publicPage) init.cf = { cacheEverything: false, cacheTtlByStatus: { "200": 0, "404": 0, "500-599": 0 } };
     else if (!isAsset) init.cf = { cacheTtl: 0, cacheEverything: false };
     const res = await fetch(target.toString(), init);
     const out = new Headers(res.headers);
@@ -78,7 +78,7 @@ export default {
     if (host === WEB) out.set("x-robots-tag", NOINDEX);
     const type = out.get("content-type") || "";
     const originCache = out.get("cache-control") || "";
-    const keepPublicCache = publicPage && /\bpublic\b/i.test(originCache) && !/\b(private|no-store)\b/i.test(originCache);
+    const keepPublicCache = false && publicPage && /\bpublic\b/i.test(originCache) && !/\b(private|no-store)\b/i.test(originCache);
     if (!isAsset && !keepPublicCache && (/text\/html/.test(type) || url.pathname.startsWith("/api/"))) {
       out.set("cache-control", "no-store, must-revalidate");
     }
