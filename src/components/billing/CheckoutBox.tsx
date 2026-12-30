@@ -38,7 +38,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
   const [view, setView] = useState<"summary" | "methods">("methods");
   const [method, setMethod] = useState<BoxMethod | null>(null);
   const label = method === "wallet" ? "Vodafone Cash" : method === "google_pay" ? "Google Pay" : method === "card" ? "Card" : "Add card";
-  const pick = (m: BoxMethod) => { setMethod(m); setView("summary"); onPay(m); };
+  const pick = (m: BoxMethod) => { setMethod(m); setView("summary"); };
 
   if (view === "methods") return (
     <div className={`cbox${kashier ? " cbox-dark" : ""}`} role="group" aria-label="Payment methods">
