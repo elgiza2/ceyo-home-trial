@@ -61,6 +61,16 @@
 @keyframes pw-in-next{from{opacity:0;transform:translateX(calc(28px * var(--dir,1)))}to{opacity:1;transform:none}}
 @keyframes pw-in-prev{from{opacity:0;transform:translateX(calc(-28px * var(--dir,1)))}to{opacity:1;transform:none}}
 
+.ceyo-paywall .paywall-scroll>.paywall-yearly{order:0;margin:0 0 14px}
+.ceyo-paywall .paywall-top{order:-4}.ceyo-paywall .paywall-mark{order:-3}.ceyo-paywall .paywall-tagline{order:-2}.ceyo-paywall .paywall-tabs{order:-1}.ceyo-paywall .paywall-card{order:1}.ceyo-paywall .paywall-foot{order:2}
+.ceyo-paywall[data-xmas=true] .paywall-card:before{content:none!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus]{background:linear-gradient(180deg,#ffe4f1,#fff5fa 55%,#ffd9ec)!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(160deg,#ffffff,#ffd9ec)!important;color:#5c1036}
+.ceyo-paywall[data-xmas=true][data-tier=pro]{background:linear-gradient(180deg,#e2ffd9,#f4fff0 55%,#c9f7bd)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(160deg,#ffffff,#d9ffc9)!important;color:#1d4d0b}
+.ceyo-paywall[data-xmas=true][data-tier=ultra]{background:linear-gradient(180deg,#e6e0ff,#f6f3ff 55%,#d5c9ff)!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(160deg,#ffffff,#ddd2ff)!important;color:#2d1660}
+
 .ceyo-paywall .paywall-scroll>.paywall-yearly{flex:none;margin-top:14px;background:#eaf6ff;color:#0b3a5c;box-shadow:0 10px 28px rgba(90,170,230,.28);transition:background .6s ease,color .6s ease}
 .ceyo-paywall{transition:background .6s ease}
 .ceyo-paywall .paywall-card{transition:background .6s ease,color .6s ease}
@@ -129,3 +139,4 @@
 /* Intro offer strip above the plan card (owner Dec 29, 2026). */
 .ceyo-paywall .paywall-offer{margin:10px 4px 0;text-align:center;font-size:14px;font-weight:700;line-height:1.45;color:var(--subscription-ink)}
 .ceyo-paywall .paywall-card .paywall-fine{color:var(--pw-on-tier)!important;font-weight:600}
+.ceyo-paywall[data-xmas=true] .paywall-card:before{content:none!important}
