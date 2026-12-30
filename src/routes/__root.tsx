@@ -25,7 +25,7 @@ html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
 #root:empty::before { content: ""; display: block; margin: 20px; height: 120px; border-radius: 14px; background: transparent; }
 /* Boot shell: chat frame painted instantly, never a black screen. */
-.ceyo-boot-shell { position: fixed; inset: 0; background: inherit; } html[data-theme="dark"] .ceyo-boot-shell { background: #000; }
+.ceyo-boot-shell { position: fixed; inset: 0; background: #fff; } html[data-theme="dark"] .ceyo-boot-shell { background: #000; }
 .ceyo-boot-head { display: flex; align-items: center; gap: 10px; padding: calc(max(14px, env(safe-area-inset-top)) + 8px) 16px 0; }
 .ceyo-boot-menu { display: flex; flex-direction: column; gap: 5px; padding: 10px 4px; }
 .ceyo-boot-menu i { display: block; height: 2px; width: 20px; border-radius: 2px; background: #fff; }
@@ -52,7 +52,7 @@ const THEME_BOOT_SCRIPT = `
   var h=document.documentElement,m=localStorage.getItem("megsy_theme")||"dark",p=location.pathname;
   var landingHost=(location.hostname==="ceyo.si"||location.hostname==="www.ceyo.si")&&!/^\\/(auth|welcome|settings|chat|bots|groups)(\\/|$)/.test(p);
   var t = (landingHost || /^\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)(\/|$)/.test(p)) ? "light":/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
-  h.setAttribute("data-theme",t);
+  if((location.hostname==="web.ceyo.si"||location.hostname==="app.ceyo.si")&&!/^\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)/.test(p))t="dark";h.setAttribute("data-theme",t);
   h.classList.toggle("dark",t==="dark");
   h.classList.toggle("light",t==="light");
   h.style.colorScheme=t;h.style.backgroundColor=t==="light"?"#ffffff":"#000000";
