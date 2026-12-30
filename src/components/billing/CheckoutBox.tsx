@@ -41,7 +41,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
   const pick = (m: BoxMethod) => { setMethod(m); setView("summary"); onPay(m); };
 
   if (view === "methods") return (
-    <div className="cbox" role="group" aria-label="Payment methods">
+    <div className={`cbox${kashier ? " cbox-dark" : ""}`} role="group" aria-label="Payment methods">
       <div className="cbox-head"><h2>Configure your plan</h2></div>
       <div className="cbox-summary">
         <BrandGhost size={40} className="cbox-logo" />
@@ -50,10 +50,10 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
       </div>
       {note}
       <p className="cbox-note" role="note">Pay with</p>
-      {(methods ?? []).filter((m) => m !== "Card" && m !== "Vodafone Cash" && m !== "Google Pay" && m !== "Apple Pay").map((m) => (
+      {kashier && wallet ? (<Button variant="ghost" type="button" className="cbox-option cbox-vodafone" disabled={busy || kashier === null} onClick={() => pick("wallet")}><Tile k="vodafone" /><span><b>Vodafone Cash</b><small>Approve the payment on your phone</small></span>{method === "wallet" && <Check className="cbox-check" />}</Button>) : null}{(methods ?? []).filter((m) => m !== "Card" && m !== "Vodafone Cash" && m !== "Google Pay" && m !== "Apple Pay").map((m) => (
         <Button key={m} variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}>{METHOD_MARKS[m] ? <Tile k={METHOD_MARKS[m]} /> : <span className="cbox-tile"><Wallet /></span>}<span><b>{m}</b><small>Local payment method</small></span></Button>
       ))}
-      {kashier && wallet ? (
+      {false && wallet ? (
         <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("wallet")}><Tile k="vodafone" /><span><b>Vodafone Cash</b><small>Approve the payment on your phone</small></span>{method === "wallet" && <Check className="cbox-check" />}</Button>
       ) : !kashier && kashier !== null ? (<>
         {(methods ?? []).includes("Apple Pay") && <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("google_pay")}><Tile k="applepay" /><span><b>Apple Pay</b><small>Pay with Apple Pay</small></span></Button>}
@@ -68,7 +68,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
   );
 
   return (
-    <div className="cbox" role="group" aria-label="Checkout">
+    <div className={`cbox${kashier ? " cbox-dark" : ""}`} role="group" aria-label="Checkout">
       <div className="cbox-summary">
         <BrandGhost size={40} className="cbox-logo" />
         <div className="cbox-plan"><b>{name}</b><small>{subtitle}</small></div>
