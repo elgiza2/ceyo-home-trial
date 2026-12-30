@@ -259,7 +259,7 @@ export function normalizeWalletPhone(phone: string): string {
 export async function requestKashierWallet(userId: string, email: string, tier: string, interval: string, phone: string, origin: string, gift = false, country = "") {
   const mobile = normalizeWalletPhone(phone);
   if (!/^01[0125]\d{8}$/.test(mobile)) throw new Error("Enter your 11-digit wallet number starting with 01.");
-  const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift, country);
+  try { const since = new Date(Date.now() - 90 * 1000).toISOString(); const { data: pending } = await (db() as any).from("payment_orders").select("id,amount,currency,created_at").eq("user_id", userId).eq("tier", tier).eq("interval", interval).eq("provider", "kashier").eq("method", "wallet").eq("status", "pending").gte("created_at", since).order("created_at", { ascending: false }).limit(1).maybeSingle(); if (pending?.id) return { orderId: pending.id, amount: Number(pending.amount), currency: pending.currency || "EGP", pending: true }; } catch {} const o = await createKashierOrder(userId, tier, interval, "wallet", origin, gift, country);
   let res: Awaited<ReturnType<typeof fep>>;
   try {
     res = await fep(o.endpoint, "POST", o.hash, {
