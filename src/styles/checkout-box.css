@@ -61,6 +61,25 @@ html .cbox-screen .cbox .cbox-field input { width: 100%; min-width: 0; height: 4
 .cbox-security svg { width: 14px; height: 14px; flex-shrink: 0; }
 .cbox-status { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 0; text-align: center; }
 
+/* Harmonious size/colors for Arab Kashier box. */
+html body .cbox-wrap:has(.cbox-dark){max-width:420px!important;border-radius:24px!important}
+html body .cbox-dark{--cbox-surface:#101010;--cbox-ink:#fafafa;--cbox-muted:#a3a3a3;--cbox-line:#262626;--cbox-soft:#161616;max-width:420px!important;padding:24px!important;border-radius:24px!important;background:#101010!important;color:#fafafa!important;border:1px solid #262626!important;box-shadow:0 20px 60px rgba(0,0,0,.28)!important}
+html body .cbox-dark .cbox-head h2{font-size:17px!important;font-weight:600!important;letter-spacing:-.01em}
+html body .cbox-dark .cbox-summary{padding:12px 0 16px!important;margin-bottom:16px!important;border-color:#262626!important}
+html body .cbox-dark .cbox-logo{width:38px!important;height:38px!important;border-radius:10px!important}
+html body .cbox-dark .cbox-plan b{font-size:15px!important;font-weight:600!important}
+html body .cbox-dark .cbox-plan small,html body .cbox-dark small{font-size:12px!important;color:#a3a3a3!important}
+html body .cbox-dark .cbox-price{font-size:15px!important;font-weight:600!important}
+html body .cbox-screen .cbox-dark button.cbox-option,html body .cbox-screen .cbox-dark button.cbox-pay-row{min-height:60px!important;padding:12px 14px!important;border-radius:16px!important;background:#161616!important;border:1px solid #262626!important;color:#fafafa!important}
+html body .cbox-screen .cbox-dark button.cbox-option:hover,html body .cbox-screen .cbox-dark button.cbox-pay-row:hover{background:#1c1c1c!important;border-color:#333!important}
+html body .cbox-screen .cbox-dark button.cbox-vodafone{background:#1a1a1a!important;border-color:#404040!important}
+html body .cbox-dark .cbox-or{margin:12px 0!important;color:#737373!important;font-size:11px!important;letter-spacing:.08em}
+html body .cbox-screen .cbox-dark button.cbox-cta{height:50px!important;margin-top:16px!important;border-radius:999px!important;background:#fafafa!important;color:#101010!important;font-size:15px!important;font-weight:600!important}
+html body .cbox-screen .cbox-dark button.cbox-cta *{color:#101010!important;-webkit-text-fill-color:#101010!important}
+html body .cbox-dark .cbox-terms{font-size:12px!important;line-height:1.55!important;color:#a3a3a3!important;margin-top:12px!important}
+html body .cbox-dark .cbox-security{font-size:11px!important;color:#737373!important;margin-top:10px!important}
+@media(max-width:480px){html body .cbox-dark{padding:20px!important;border-radius:20px!important}}
+
 /* Old small box polish: black backdrop, no empty headings, tight. */
 html body section.cbox-screen[role="dialog"]:has(.cbox-dark){background:#0a0a0a!important;background-image:none!important}
 html body .cbox-screen:has(.cbox-dark){background:#0a0a0a!important;align-items:center!important}
