@@ -309,3 +309,4 @@ html:root body .cx-chat .cx-composer textarea,
 html:root body .cx-composer textarea {
   border-radius: 18px !important;
 }
+html:root .cx-reply-own{display:block!important;margin-top:2px;text-align:start}
