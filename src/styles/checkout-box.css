@@ -85,3 +85,16 @@ html .cbox-screen .cbox button.cbox-cta-light *{color:var(--cbox-ink) !important
 html body section.cbox-screen.cbox-page[role="dialog"]{background:var(--cbox-soft) !important}
 .cbox-page .cbox-wrap{max-height:none;overflow:visible;box-shadow:none}
 @media (min-width:640px){.cbox-screen.cbox-page{align-items:flex-start;padding-top:48px}}
+
+/* Clean spacious checkout */
+.cbox-screen{align-items:center;padding:32px 20px;background:#f7f7f5!important}
+.cbox-wrap{max-width:560px}
+.cbox{padding:40px;border-radius:28px;box-shadow:0 24px 70px rgb(0 0 0/10%)}
+.cbox-summary{padding:8px 0 28px;margin-bottom:28px;gap:16px}
+.cbox-plan b{font-size:22px}
+.cbox-price{font-size:22px}
+.cbox-section{margin:28px 0 12px;font-size:13px}
+html .cbox-screen .cbox button.cbox-pay-row{min-height:84px;padding:20px 22px;border-radius:18px;margin-bottom:14px}
+html .cbox-screen .cbox button.cbox-cta{height:60px;margin:28px 0 0;font-size:16px}
+.cbox-security{margin-top:20px}
+@media(max-width:640px){.cbox-screen{align-items:flex-start;padding:16px 12px}.cbox{padding:28px 22px;border-radius:24px}.cbox-plan b,.cbox-price{font-size:19px}html .cbox-screen .cbox button.cbox-pay-row{min-height:76px;padding:18px}}
