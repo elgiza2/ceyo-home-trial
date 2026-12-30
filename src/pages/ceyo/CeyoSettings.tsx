@@ -503,7 +503,7 @@ function Plans({ nav }: { nav: Nav }) {
   // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
   // 10,500 vs 1,050x12 is ~17%).
   const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
-  const bestSaving = xmas ? (yearly ? 50 : p.id === "plus" ? 97 : 96) : savingMonthly && localPrices.yearly
+  const bestSaving = xmas ? 50 : savingMonthly && localPrices.yearly
     ? Math.max(0, Math.round((1 - localPrices.yearly / (savingMonthly * 12)) * 100)) : 0;
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
@@ -558,7 +558,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{xmas ? (yearly ? 50 : p.id === "plus" ? 97 : 96) : localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
