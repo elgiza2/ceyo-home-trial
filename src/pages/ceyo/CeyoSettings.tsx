@@ -437,7 +437,7 @@ const PLANS = [
 /** Usage each plan gets compared with Plus, from the EFFECTIVE daily caps
  * (dailyTokenLimitForPlan floors paid plans at the free cap, so raw caps
  * would overstate Pro/Ultra multipliers on the paywall). */
-const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: dailyTokenLimitForPlan("pro") / dailyTokenLimitForPlan("plus"), ultra: dailyTokenLimitForPlan("ultra") / dailyTokenLimitForPlan("plus") };
+const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 10, pro: 25, ultra: 50 };
 /** Real Ceyo capabilities (same as the landing page). */
 const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
   { icon: <PhDesktop weight="duotone" />, en: "A cloud workspace to run code and build files", ar: "مساحة شغل سحابية لتشغيل الكود وبناء الملفات" },
@@ -503,12 +503,12 @@ function Plans({ nav }: { nav: Nav }) {
   // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
   // 10,500 vs 1,050x12 is ~17%).
   const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
-  const bestSaving = savingMonthly && localPrices.yearly
+  const bestSaving = xmas ? (yearly ? 50 : p.id === "plus" ? 97 : 96) : savingMonthly && localPrices.yearly
     ? Math.max(0, Math.round((1 - localPrices.yearly / (savingMonthly * 12)) * 100)) : 0;
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = xmas && !yearly ? "$1" : fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
+  const shownPrice = xmas && yearly ? fmt(Math.round(localPrices.yearly / 2)) : xmas && p.id === "plus" ? "$1" : xmas ? fmt(Math.round((localPrices.fullMonthly ?? localPrices.monthly) * 0.04)) : fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
