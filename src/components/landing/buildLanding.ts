@@ -163,7 +163,7 @@ export function buildLandingHtml(o: LandingOptions): string {
 
   values.signInLink = `<a class="btn ghost small" href="${esc(o.appLink("/auth?mode=signin"))}">${ar ? "تسجيل الدخول" : "Sign in"}</a>`;
   values.defaultRegion = egypt ? "eg" : "global";
-  values.kashierNote = ar ? "الدفع عن طريق Kashier: في مصر بالبطاقة أو فودافون كاش بالجنيه، وبره مصر بالدولار وبيظهر المبلغ بالجنيه بالظبط قبل الدفع." : "Payments via Kashier: in Egypt by card or Vodafone Cash in EGP; outside Egypt in USD, with the exact EGP amount shown before you pay.";
+  values.kashierNote = ar ? "الدفع عن طريق Kashier: في مصر بالبطاقة أو فودافون كاش بالجنيه، وبره مصر بالدولار وبيظهر المبلغ بالجنيه بالظبط قبل الدفع." : "Payments via Kashier in Arab countries (in Egypt by card or Vodafone Cash in EGP) and via Dodo Payments everywhere else in USD, with the exact EGP amount shown before you pay.";
   values.pricingControls = `<div class="pricing-controls" role="group" aria-label="${ar ? "فترة الاشتراك" : "Billing period"}"><div class="seg" role="group" aria-label="${ar ? "شهري أو سنوي" : "Monthly or yearly"}"><button type="button" data-set-interval="monthly" aria-pressed="true">${ar ? "شهري" : "Monthly"}</button><button type="button" data-set-interval="yearly" aria-pressed="false">${ar ? "سنوي" : "Yearly"}</button></div></div>`;
 
   let html = template
