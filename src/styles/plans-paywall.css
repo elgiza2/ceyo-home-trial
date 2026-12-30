@@ -190,3 +190,22 @@
 .ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#f0438a,#d81b60)!important;color:#fff!important}
 .ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#22b45e,#0e8a3e)!important;color:#fff!important}
 .ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#8b6cf0,#5f3fd4)!important;color:#fff!important}
+
+.ceyo-paywall .paywall-card{transition:background .65s ease,box-shadow .65s ease,color .65s ease,opacity .65s ease,transform .65s ease}
+.ceyo-paywall .paywall-cta{transition:background .65s ease,color .65s ease,opacity .5s ease}
+.ceyo-paywall[data-xmas=true] .paywall-card{animation:xmas-fade-in .65s ease both!important}
+.ceyo-paywall[data-xmas=false] .paywall-card{animation:xmas-fade-back .65s ease both}
+.ceyo-paywall[data-xmas=true] .paywall-price-main{animation:xmas-soft-in .6s .08s ease both}
+.ceyo-paywall[data-xmas=true] .paywall-features li{animation:xmas-soft-in .55s ease both}
+.paywall-snow{animation:xmas-snow-fade 1.1s ease both}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(155deg,#fff7fa,#ffe1ee 55%,#ffc9de)!important;box-shadow:0 22px 55px -20px rgba(216,80,140,.45)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(155deg,#f5fff8,#d8f6e3 55%,#b2ebc9)!important;box-shadow:0 22px 55px -20px rgba(40,170,95,.42)!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(155deg,#f8f5ff,#e4dbff 55%,#cdbdff)!important;box-shadow:0 22px 55px -20px rgba(125,95,220,.45)!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#ef6aa5,#dd3f82)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#3ecf7c,#17a34f)!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#9d84f5,#6f4fe0)!important}
+@keyframes xmas-fade-in{from{opacity:.25;transform:translateY(10px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes xmas-fade-back{from{opacity:.35;transform:translateY(6px) scale(.996)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes xmas-soft-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes xmas-snow-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ceyo-paywall .paywall-card,.ceyo-paywall[data-xmas=true] .paywall-price-main,.ceyo-paywall[data-xmas=true] .paywall-features li,.paywall-snow{animation:none;transition:none}}
