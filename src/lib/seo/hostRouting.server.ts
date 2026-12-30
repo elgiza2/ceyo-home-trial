@@ -142,7 +142,7 @@ export function withRobotsTag(request: Request, response: Response): Response {
   if (!type.includes("text/html")) return response;
   const { url, host } = requestHostOrigin(request);
   const tag = robotsTagFor(host, url.pathname);
-  if (!tag) return response;
+  if (!tag) { const clean = new Response(response.body, response); clean.headers.delete("X-Robots-Tag"); return clean; }
   const out = new Response(response.body, response);
   out.headers.set("X-Robots-Tag", tag);
   return out;
