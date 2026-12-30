@@ -23,8 +23,8 @@ async function quote(tier: Tier, interval: BillingInterval, signal: AbortSignal,
 export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   const owner = getAuthState().userId;
   const [region] = useBillingRegion();
-  const monthly = useQuery({ queryKey: ["plan-price", owner, tier, "monthly", region], queryFn: ({ signal }) => quote(tier, "monthly", signal, region), staleTime: 60_000, retry: 1 });
-  const yearly = useQuery({ queryKey: ["plan-price", owner, tier, "yearly", region], queryFn: ({ signal }) => quote(tier, "yearly", signal, region), enabled: hasYearly, staleTime: 60_000, retry: 1 });
+  const monthly = useQuery({ queryKey: ["plan-price", owner, tier, "monthly", region], queryFn: ({ signal }) => quote(tier, "monthly", signal, region), staleTime: Infinity, gcTime: Infinity, refetchOnWindowFocus: false, refetchOnMount: false, retry: 1 });
+  const yearly = useQuery({ queryKey: ["plan-price", owner, tier, "yearly", region], queryFn: ({ signal }) => quote(tier, "yearly", signal, region), enabled: hasYearly, staleTime: Infinity, gcTime: Infinity, refetchOnWindowFocus: false, refetchOnMount: false, retry: 1 });
   // Global = USD, Egypt = EGP (Dec 28). No other display currency, no
   // checkout pause when IP-country detection fails.
   const displayCountry = region === "EG" ? "EG" : (monthly.data?.country && monthly.data.country !== "EG" ? monthly.data.country : "US");
