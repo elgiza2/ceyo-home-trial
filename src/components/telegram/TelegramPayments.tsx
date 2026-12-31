@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { telegramPlans, tonClientEnabled } from "@/lib/channels/telegramPayments";
 import type { Tier } from "@/lib/payments/plans";
 import { starsForUsd } from "@/lib/channels/telegramStars";
+import { TelegramStar } from "./TelegramStar";
 import { telegramReferralLink } from "@/lib/referrals/rules";
 
 type Tg = { ready?: () => void; expand?: () => void; openInvoice?: (u: string, cb?: (s: string) => void) => void };
@@ -106,10 +107,10 @@ export default function TelegramPayments() {
       {telegramPlans().map((p) => (
         <section key={p.tier} style={{ border: "1px solid #0002", borderRadius: 16, padding: 16, margin: "12px 0" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <strong style={{ textTransform: "capitalize" }}>{p.tier}</strong><span>⭐ {p.stars.toLocaleString()} Stars/month</span>
+            <strong style={{ textTransform: "capitalize" }}>{p.tier}</strong><span><TelegramStar /> {p.stars.toLocaleString()} Stars/month</span>
           </div>
           <button disabled={!!busy} onClick={() => payStars(p.tier)} style={{ width: "100%", padding: 12, marginTop: 12, borderRadius: 12, border: 0, background: "#ec4899", color: "#fff", fontWeight: 700 }}>
-            ⭐ ادفع {p.stars} Stars / شهر
+            <TelegramStar /> ادفع {p.stars} Stars / شهر
           </button>
           {tonOn && (
             <button disabled={!!busy} onClick={() => payTon(p.tier)} style={{ width: "100%", padding: 12, marginTop: 8, borderRadius: 12, border: "1px solid #0098ea", background: "transparent", color: "#0098ea", fontWeight: 700 }}>

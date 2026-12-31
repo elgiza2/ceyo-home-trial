@@ -60,7 +60,9 @@ function applyTelegramInsets(): void {
     const v = Math.max(x ?? 0, y ?? 0);
     if (v > 0) root.setProperty(name, `${v}px`);
   };
-  set("--safe-top", a.top, b.top);
+  // Fullscreen Telegram chrome (back/menu) overlays content even when the
+  // client reports zero insets: reserve its height so nothing sits under it.
+  set("--safe-top", Math.max(a.top ?? 0, b.top ?? 0, tg.isFullscreen ? 56 : 0));
   set("--safe-bottom", a.bottom, b.bottom);
   set("--safe-left", a.left, b.left);
   set("--safe-right", a.right, b.right);

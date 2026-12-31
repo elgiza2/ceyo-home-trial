@@ -30,6 +30,7 @@ import { readAttribution } from "@/lib/analytics/attribution";
 import { track } from "@/lib/observability/client";
 import { isInsideTelegram, initTelegramWebApp } from "@/lib/telegramAuth";
 import { starsForUsd, starsOf, WEB_PAY_NOTE, WEB_PAY_URL } from "@/lib/channels/telegramStars";
+import { TelegramStar } from "@/components/telegram/TelegramStar";
 import { OBS_EVENTS } from "@/lib/observability/events";
 
 type PlayApi = { purchase?: (json: string) => void };
@@ -411,15 +412,15 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     const openWeb = () => { const tg = (window as any).Telegram?.WebApp; if (tg?.openLink) tg.openLink(WEB_PAY_URL); else window.open(WEB_PAY_URL, "_blank"); };
     initTelegramWebApp();
     const tgScreen = (
-      <section className={page ? "cbox-screen cbox-page" : "cbox-screen"} dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}>
+      <section className={page ? "cbox-screen cbox-page cbox-tg" : "cbox-screen cbox-tg"} dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}>
         <div className="cbox-wrap">
           <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" disabled={state === "loading"} onClick={requestClose}><X /></Button>
           <div className="cbox" role="group" aria-label="Telegram Stars payment">
             <div className="cbox-head"><h2>Configure your plan</h2></div>
-            <div className="cbox-summary"><div className="cbox-plan"><b>Ceyo {name}</b><small>{interval === "yearly" ? "Yearly subscription" : "Monthly subscription"}</small></div><strong className="cbox-price">⭐ {stars.toLocaleString()}</strong></div>
+            <div className="cbox-summary"><div className="cbox-plan"><b>Ceyo {name}</b><small>{interval === "yearly" ? "Yearly subscription" : "Monthly subscription"}</small></div><strong className="cbox-price"><TelegramStar size={20} /> {stars.toLocaleString()}</strong></div>
             <p className="cbox-note" role="note">Pay with Telegram Stars</p>
             {errorBox}
-            <Button variant="ghost" type="button" className="cbox-cta" disabled={state === "loading" || !!offer} onClick={() => void payStars()}>{state === "loading" ? <Loader2 className="cbox-spin" /> : `⭐ Pay ${stars.toLocaleString()} Stars`}</Button>
+            <Button variant="ghost" type="button" className="cbox-cta" disabled={state === "loading" || !!offer} onClick={() => void payStars()}>{state === "loading" ? <Loader2 className="cbox-spin" /> : <><TelegramStar size={18} /> Pay {stars.toLocaleString()} Stars</>}</Button>
             <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
             <p className="cbox-note" role="note">{WEB_PAY_NOTE}</p>
             <Button variant="ghost" type="button" className="cbox-option" onClick={openWeb}><span><b>Pay on web</b><small>Visa / Mastercard / other methods</small></span></Button>
