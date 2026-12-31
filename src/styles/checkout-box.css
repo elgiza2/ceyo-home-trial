@@ -243,8 +243,8 @@ html body .cbox .cbox-renewal{display:block;margin:0 0 16px;font-size:13px;line-
 
 /* Telegram Mini App: keep checkout below Telegram nav/back/menu and above
    any floating character/media overlay. */
-html body section.cbox-screen.cbox-tg{z-index:2147483000!important;background:#000!important;padding-top:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-top,0px),140px))!important;align-items:flex-start!important}
-html body section.cbox-screen.cbox-tg .cbox-wrap{max-height:calc(100dvh - 24px - max(env(safe-area-inset-top,0px),var(--safe-top,0px),140px) - max(env(safe-area-inset-bottom,0px),var(--safe-bottom,0px)))!important}
+html body section.cbox-screen.cbox-tg{z-index:2147483000!important;background:#000!important;align-items:flex-end!important;justify-content:center!important;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-top,0px),140px)) 12px max(12px,env(safe-area-inset-bottom,0px),var(--safe-bottom,0px))!important}
+html body section.cbox-screen.cbox-tg .cbox-wrap{margin:0 auto!important;max-height:calc(100dvh - 24px - max(env(safe-area-inset-top,0px),var(--safe-top,0px),140px) - max(env(safe-area-inset-bottom,0px),var(--safe-bottom,0px)))!important}
 
 /* Telegram fullscreen: native back/menu overlay the top; reserve real space
    from first paint (class set by boot script before app renders). */
