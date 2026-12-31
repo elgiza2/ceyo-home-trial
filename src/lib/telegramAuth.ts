@@ -62,7 +62,7 @@ function applyTelegramInsets(): void {
   };
   // Fullscreen Telegram chrome (back/menu) overlays content even when the
   // client reports zero insets: reserve its height so nothing sits under it.
-  set("--safe-top", Math.max(a.top ?? 0, b.top ?? 0, 140));
+  set("--safe-top", Math.max(a.top ?? 0, b.top ?? 0, 112));
   set("--safe-bottom", a.bottom, b.bottom);
   set("--safe-left", a.left, b.left);
   set("--safe-right", a.right, b.right);

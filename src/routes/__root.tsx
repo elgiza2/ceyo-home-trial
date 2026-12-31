@@ -94,7 +94,7 @@ const TELEGRAM_SCRIPT = `(function () {
     var inTelegram = /[?#&]tgWebApp/.test(location.href) || "TelegramWebviewProxy" in window || /Telegram/i.test(navigator.userAgent) || sessionStorage.getItem("ceyo-in-telegram")==="1"; if(inTelegram){try{sessionStorage.setItem("ceyo-in-telegram","1")}catch(e){}}
     if (!inTelegram) return;
     document.documentElement.classList.add("in-telegram");
-    document.documentElement.style.setProperty("--safe-top", "140px");
+    document.documentElement.style.setProperty("--safe-top", "112px");
     var s = document.createElement("script");
     s.src = "https://telegram.org/js/telegram-web-app.js";
     s.async = false;
@@ -120,7 +120,7 @@ const TELEGRAM_SCRIPT = `(function () {
   } catch (e) {}
 })();`;
 
-const TELEGRAM_STYLE = `html.in-telegram{--safe-top:140px!important}html.in-telegram [data-app-sidebar-panel]>:first-child{padding-top:152px!important;height:auto!important;min-height:56px}html.in-telegram .app-floating-controls{top:152px!important}html.in-telegram :is(.hub-home-header,.hub-chat-header,.ceyo-top,.cx-head,.cx-sub-head,header.sticky,[data-app-header],.app-header,.mobile-header){padding-top:150px!important}html body section.cbox-screen.cbox-tg{background:rgb(0 0 0/45%)!important;backdrop-filter:blur(8px) saturate(1.2)!important;align-items:flex-end!important;padding-top:152px!important}`;
+const TELEGRAM_STYLE = `html.in-telegram{--safe-top:112px!important}html.in-telegram [data-app-sidebar-panel]>:first-child{padding-top:120px!important;height:auto!important;min-height:56px}html.in-telegram .app-floating-controls{top:120px!important}html.in-telegram :is(.hub-home-header,.hub-chat-header,.ceyo-top,.cx-head,.cx-sub-head,header.sticky,[data-app-header],.app-header,.mobile-header){padding-top:118px!important}html body section.cbox-screen.cbox-tg{background:rgb(0 0 0/45%)!important;backdrop-filter:blur(8px) saturate(1.2)!important;align-items:flex-end!important;padding-top:120px!important}`;
 const GTM_SCRIPT = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
