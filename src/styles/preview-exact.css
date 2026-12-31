@@ -1326,3 +1326,23 @@ html .cx-sheet.cx-press-menu .cx-sheet-extra{display:none !important}
 html.light .cx-sheet.cx-press-menu .cx-sheet-reactions,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-sheet-reactions,html.light .cx-sheet.cx-press-menu .cx-sheet-group,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-sheet-group{background:rgba(255,255,255,.98) !important;box-shadow:0 8px 28px rgba(0,0,0,.16) !important}
 html.light .cx-sheet.cx-press-menu .cx-sheet-group button,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-sheet-group button{color:#111 !important}
 html.light .cx-sheet.cx-press-menu .cx-reaction-more,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-reaction-more{color:#111 !important}
+
+/* Hamza Dec 31: long-press menu fully visible + full emoji picker
+   bottom sheet from the + (Instagram style). */
+html .cx-sheet.cx-press-menu[data-role]{max-height:calc(100dvh - 24px) !important}
+html .cx-sheet.cx-press-menu .cx-sheet-group{overflow-y:auto !important;min-height:0 !important;scrollbar-width:none !important}
+html .cx-sheet.cx-press-menu .cx-sheet-group::-webkit-scrollbar{display:none !important}
+html .cx-emoji-scrim{position:fixed !important;inset:0 !important;background:rgba(0,0,0,.45) !important;z-index:96 !important}
+html .cx-emoji-picker{position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;z-index:97 !important;background:#1c1c1e !important;border-radius:26px 26px 0 0 !important;padding:10px 14px calc(14px + env(safe-area-inset-bottom)) !important;max-height:62dvh !important;display:flex !important;flex-direction:column !important;box-shadow:0 -12px 44px rgba(0,0,0,.55) !important;animation:cxEmojiUp .24s cubic-bezier(.32,.72,.24,1) !important}
+@keyframes cxEmojiUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+html .cx-emoji-grip{width:40px !important;height:5px !important;border-radius:999px !important;background:rgba(255,255,255,.28) !important;margin:0 auto 12px !important;flex:none !important}
+html .cx-emoji-scroll{overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;scrollbar-width:none !important}
+html .cx-emoji-scroll::-webkit-scrollbar{display:none !important}
+html .cx-emoji-cat-label{color:#a8a8a8 !important;font-size:13px !important;font-weight:600 !important;margin:14px 2px 8px !important}
+html .cx-emoji-cat:first-child .cx-emoji-cat-label{margin-top:0 !important}
+html .cx-emoji-grid{display:grid !important;grid-template-columns:repeat(8,1fr) !important;gap:2px !important}
+html .cx-emoji-grid button{height:46px !important;border:0 !important;background:transparent !important;font-size:27px !important;display:grid !important;place-items:center !important;cursor:pointer !important;border-radius:12px !important;transition:transform .12s !important}
+html .cx-emoji-grid button:active{transform:scale(1.35) !important;background:rgba(255,255,255,.08) !important}
+html.light .cx-emoji-picker,html[data-theme="light"] .cx-emoji-picker{background:#fff !important;box-shadow:0 -12px 44px rgba(0,0,0,.18) !important}
+html.light .cx-emoji-grip,html[data-theme="light"] .cx-emoji-grip{background:rgba(0,0,0,.2) !important}
+html.light .cx-emoji-cat-label,html[data-theme="light"] .cx-emoji-cat-label{color:#737373 !important}

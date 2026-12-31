@@ -97,6 +97,19 @@ const DrawingCanvasModal = lazy(() => import("./DrawingCanvasModal"));
 const MemoAttachMenu = memo(AttachMenu);
 const MemoHoldToRecord = memo(HoldToRecord);
 
+// Full emoji picker (Instagram style bottom sheet) opened from the + in
+// the long-press reaction pill: every category, scrollable grid.
+const EMOJI_CATEGORIES: { label: string; labelAr: string; emojis: string[] }[] = [
+  { label: "Smileys", labelAr: "وجوه", emojis: ["😀","😁","😂","🤣","😃","😄","😅","😆","😉","😊","😋","😎","😍","😘","🥰","😗","😙","😚","🙂","🤗","🤩","🤔","🤨","😐","😑","😶","🙄","😏","😣","😥","😮","🤐","😯","😪","😫","🥱","😴","😌","😛","😜","😝","🤤","😒","😓","😔","😕","🙃","🤑","😲","☹️","🙁","😖","😞","😟","😤","😢","😭","😦","😧","😨","😩","🤯","😬","😰","😱","🥵","🥶","😳","🤪","😵","🥴","😠","😡","🤬","😷","🤒","🤕","🤢","🤮","🤧","😇","🥳","🥸","😈","👿","💀","💩","🤡","👹","👺","👻","👽","🤖","😺","😸","😹","😻","😼","😽","🙀","😿","😾"] },
+  { label: "Gestures", labelAr: "إيدين", emojis: ["👍","👎","👊","✊","🤛","🤜","🤞","✌️","🤟","🤘","👌","🤌","🤏","👈","👉","👆","👇","☝️","✋","🤚","🖐️","🖖","👋","🤙","💪","🦾","🖕","✍️","🙏","👏","🙌","👐","🤲","🤝","👀","👁️","🧠","🫀","💋","👄","👅","👂","👃","🦶","🦵"] },
+  { label: "Hearts", labelAr: "قلوب", emojis: ["❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","♥️","🫶","💯","💢","💥","💫","💦","💨","🕳️","💬","👁️‍🗨️","🗨️","🗯️","💭","💤"] },
+  { label: "Animals", labelAr: "حيوانات", emojis: ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🙈","🙉","🙊","🐒","🐔","🐧","🐦","🐤","🦆","🦅","🦉","🦇","🐺","🐗","🐴","🦄","🐝","🐛","🦋","🐌","🐞","🐜","🦟","🦗","🕷️","🦂","🐢","🐍","🦎","🦖","🦕","🐙","🦑","🦐","🦞","🦀","🐡","🐠","🐟","🐬","🐳","🐋","🦈","🐊","🐅","🐆","🦓","🦍","🦧","🐘","🦛","🦏","🐪","🐫","🦒","🦘","🐃","🐂","🐄","🐎","🐖","🐏","🐑","🦙","🐐","🦌","🐕","🐩","🦮","🐈","🐓","🦃","🦚","🦜","🦢","🦩","🕊️","🐇","🦝","🦨","🦡","🦦","🦥","🐁","🐀","🐿️","🦔"] },
+  { label: "Food", labelAr: "أكل", emojis: ["🍏","🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍈","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🍆","🥑","🥦","🥬","🥒","🌶️","🫑","🌽","🥕","🧄","🧅","🥔","🍠","🥐","🥯","🍞","🥖","🥨","🧀","🥚","🍳","🧈","🥞","🧇","🥓","🥩","🍗","🍖","🦴","🌭","🍔","🍟","🍕","🥪","🥙","🧆","🌮","🌯","🥗","🥘","🍝","🍜","🍲","🍛","🍣","🍱","🥟","🍤","🍙","🍚","🍘","🍥","🥠","🥮","🍢","🍡","🍧","🍨","🍦","🥧","🧁","🍰","🎂","🍮","🍭","🍬","🍫","🍿","🍩","🍪","🌰","🥜","🍯","🥛","🍼","☕","🍵","🧃","🥤","🍶","🍺","🍻","🥂","🍷","🥃","🍸","🍹","🧉","🍾"] },
+  { label: "Activities", labelAr: "أنشطة", emojis: ["⚽","🏀","🏈","⚾","🥎","🎾","🏐","🏉","🥏","🎱","🪀","🏓","🏸","🏒","🏑","🥍","🏏","🪃","🥅","⛳","🪁","🏹","🎣","🤿","🥊","🥋","🎽","🛹","🛼","🛷","⛸️","🥌","🎿","⛷️","🏂","🪂","🏋️","🤼","🤸","🤺","🤾","🏌️","🏇","🧘","🏄","🏊","🤽","🚣","🧗","🚵","🚴","🏆","🥇","🥈","🥉","🏅","🎖️","🏵️","🎗️","🎫","🎟️","🎪","🤹","🎭","🩰","🎨","🎬","🎤","🎧","🎼","🎹","🥁","🎷","🎺","🎸","🪕","🎻","🎲","♟️","🎯","🎳","🎮","🎰","🧩"] },
+  { label: "Objects", labelAr: "حاجات", emojis: ["⌚","📱","💻","⌨️","🖥️","🖨️","🖱️","💽","💾","💿","📀","📼","📷","📸","📹","🎥","📽️","🎞️","📞","☎️","📟","📠","📺","📻","🎙️","🎚️","🎛️","🧭","⏱️","⏲️","⏰","🕰️","⌛","⏳","📡","🔋","🔌","💡","🔦","🕯️","🪔","🧯","🛢️","💸","💵","💴","💶","💷","🪙","💰","💳","💎","⚖️","🪜","🧰","🔧","🔨","⚒️","🛠️","⛏️","🪚","🔩","⚙️","🧱","⛓️","🧲","🔫","💣","🧨","🪓","🔪","🗡️","⚔️","🛡️","🚬","⚰️","⚱️","🏺","🔮","📿","🧿","💈","⚗️","🔭","🔬","🕳️","🩹","🩺","💊","💉","🩸","🧬","🦠","🧫","🧪","🌡️","🧹","🧺","🧻","🚽","🚰","🚿","🛁","🧴","🪥","🧼","🪒","🧽","🧯","🛒","🚪","🪑","🛏️","🛋️","🪟","🧳","🎒","🌂","☂️","🧵","🪡","🧶","🪢","👓","🕶️","🥽","🥼","🦺","👔","👕","👖","🧣","🧤","🧥","🧦","👗","👘","🥻","🩱","👙","👚","👛","👜","👝","🎒","👞","👟","🥾","🥿","👠","👡","🩰","👢","👑","👒","🎩","🎓","🧢","⛑️","💄","💍","💼"] },
+  { label: "Symbols", labelAr: "رموز", emojis: ["🔥","⭐","🌟","✨","⚡","☄️","💥","❄️","☃️","⛄","🌈","☀️","🌤️","⛅","🌥️","☁️","🌦️","🌧️","⛈️","🌩️","🌨️","🌪️","🌫️","🌬️","🌀","🌊","💧","☔","☂️","🌂","🌍","🌎","🌏","🌐","🗺️","🧭","🏔️","⛰️","🌋","🗻","🏕️","🏖️","🏜️","🏝️","🏞️","🏟️","🏛️","🏗️","🧱","🏘️","🏚️","🏠","🏡","🏢","🏣","🏤","🏥","🏦","🏨","🏩","🏪","🏫","🏬","🏭","🏯","🏰","💒","🗼","🗽","⛪","🕌","🛕","🕍","⛩️","🕋","⛲","⛺","🌁","🌃","🏙️","🌄","🌅","🌆","🌇","🌉","♨️","🎠","🎡","🎢","💈","🎪","🚂","🚃","🚄","🚅","🚆","🚇","🚈","🚉","🚊","🚝","🚞","🚋","🚌","🚍","🚎","🚐","🚑","🚒","🚓","🚔","🚕","🚖","🚗","🚘","🚙","🛻","🚚","🚛","🚜","🏎️","🏍️","🛵","🦽","🦼","🛺","🚲","🛴","🛹","🛼","🚏","🛣️","🛤️","⛽","🚨","🚥","🚦","🛑","🚧","⚓","🛟","⛵","🛶","🚤","🛳️","⛴️","🛥️","🚢","✈️","🛩️","🛫","🛬","🪂","💺","🚁","🚟","🚠","🚡","🛰️","🚀","🛸","🛎️","🧳","⌛","⏳","⌚","⏰","⏱️","⏲️","🕰️","🕛","🕧","🕐","🕜","🕑","🕝","🕒","🕞","🕓","🕟","🕔","🕠","🕕","🕡","🕖","🕢","🕗","🕣","🕘","🕤","🕙","🕥","🕚","🕦","🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘","🌙","🌚","🌛","🌜","🌡️","☀️","🌝","🌞","🪐","⭐","🌟","🌠","🌌","☁️","⛅","⛈️","🌤️","🌥️","🌦️","🌧️","🌨️","🌩️","🌪️","🌫️","🌬️","🌀","🌈","🌂","☂️","☔","⛱️","⚡","❄️","☃️","⛄","☄️","🔥","💧","🌊","✅","❌","⭕","➕","➖","➗","✖️","♾️","‼️","⁉️","❓","❔","❕","❗","〰️","💱","💲","⚕️","♻️","⚜️","🔱","📛","🔰","⭕","✅","☑️","✔️","❌","❎","➕","➖","➗","✖️","♾️","➰","➿","〽️","✳️","✴️","❇️","©️","®️","™️","#️⃣","*️⃣","0️⃣","1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣","🔟","🔠","🔡","🔢","🔣","🔤","🅰️","🆎","🅱️","🆑","🆒","🆓","ℹ️","🆔","Ⓜ️","🆕","🆖","🅾️","🆗","🅿️","🆘","🆙","🆚","🈁","🈂️","🈷️","🈶","🈯","🉐","🈹","🈚","🈲","🉑","🈸","🈴","🈳","㊗️","㊙️","🈺","🈵","🔴","🟠","🟡","🟢","🔵","🟣","🟤","⚫","⚪","🟥","🟧","🟨","🟩","🟦","🟪","🟫","⬛","⬜","◼️","◻️","◾","◽","▪️","▫️","🔶","🔷","🔸","🔹","🔺","🔻","💠","🔘","🔳","🔲"] },
+];
+
 type Bubble = {
   key: string;
   turnId: string;
@@ -382,7 +395,25 @@ export function HubChat({
   const swipeReply = useSwipeReply<string>((text) => setReplyTo(text.replace(/^> [^\n]*\n\n/, "").slice(0, 200)));
   const [selectable, setSelectable] = useState<string | null>(null);
   const [reactions, setReactions] = useState<Record<string, string>>({});
-  const [moreReactions, setMoreReactions] = useState(false);
+  const [emojiPicker, setEmojiPicker] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const [sheetPos, setSheetPos] = useState<{ left: number; top: number } | null>(null);
+  // Measure the real menu height so the whole Instagram-style menu is
+  // always fully inside the viewport (never clipped at the bottom).
+  useLayoutEffect(() => {
+    if (!sheet || !sheetAnchor || !sheetRef.current) { setSheetPos(null); return; }
+    const el = sheetRef.current;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const left = sheet.role === "user"
+      ? Math.max(12, Math.min(sheetAnchor.right - w, window.innerWidth - w - 12))
+      : Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12));
+    const above = sheetAnchor.top - h - 8;
+    const top = above >= 12 ? above
+      : Math.max(12, Math.min(sheetAnchor.bottom + 8, window.innerHeight - h - 12));
+    setSheetPos((p) => (p && p.left === left && p.top === top ? p : { left, top }));
+  }, [sheet, sheetAnchor]);
+  useEffect(() => { if (!sheet) setEmojiPicker(false); }, [sheet]);
   const [pinOverrides, setPinOverrides] = useState<Record<string, boolean>>({});
   const [userImageLightbox, setUserImageLightbox] = useState<{ url: string; name: string } | null>(null);
   const press = useRef<number | null>(null);
@@ -1202,35 +1233,29 @@ export function HubChat({
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
-          <div className="cx-sheet cx-press-menu" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => {
-              // Anchored to the message like Instagram DM, inside the app:
-              // same width for reactions + card, aligned to the message
-              // side (user = right), fully above it when it fits, else
-              // below, always clamped inside the viewport.
+          <div ref={sheetRef} className="cx-sheet cx-press-menu" data-role={sheet.role} role="dialog" aria-label="Message options" style={sheetAnchor ? (() => {
+              // Anchored to the message like Instagram DM: measured real
+              // height (sheetPos) so the whole menu is always visible,
+              // fully above the message when it fits, else below, always
+              // clamped inside the viewport. First paint uses a safe
+              // full-height estimate, then the measured position applies.
               const w = Math.min(300, window.innerWidth - 24);
-              const h = (sheet.role === "user" ? 372 : 276) + (moreReactions ? 56 : 0); // Instagram style: reaction pill + action list
-              const left = sheet.role === "user"
+              const h = sheet.role === "user" ? 520 : 470;
+              const left = sheetPos?.left ?? (sheet.role === "user"
                 ? Math.max(12, Math.min(sheetAnchor.right - w, window.innerWidth - w - 12))
-                : Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12));
+                : Math.max(12, Math.min(sheetAnchor.left, window.innerWidth - w - 12)));
               const above = sheetAnchor.top - h - 8;
-              const top = above >= 12 ? above
-                : Math.max(12, Math.min(sheetAnchor.bottom + 8, window.innerHeight - h - 12));
-              return { position: "fixed" as const, width: w, left, top, bottom: "auto" as const, right: "auto" as const, height: "auto" as const, ["--cx-sheet-left" as string]: `${left}px`, ["--cx-sheet-top" as string]: `${top}px` };
+              const top = sheetPos?.top ?? (above >= 12 ? above
+                : Math.max(12, Math.min(sheetAnchor.bottom + 8, window.innerHeight - h - 12)));
+              return { position: "fixed" as const, width: w, left, top, bottom: "auto" as const, right: "auto" as const, height: "auto" as const, maxHeight: "calc(100dvh - 24px)", ["--cx-sheet-left" as string]: `${left}px`, ["--cx-sheet-top" as string]: `${top}px` };
             })() : undefined}>
             <span className="cx-grip" />
             <div className="cx-sheet-reactions" role="group" aria-label="Reactions">
               {["👍", "❤️", "😂", "😮", "😢", "🙏", "💗"].map((e) => (
                 <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setSheet(null); }}>{e}</button>
               ))}
-              <button type="button" className="cx-reaction-more" aria-label="More reactions" aria-expanded={moreReactions} onClick={() => setMoreReactions((v) => !v)}>+</button>
+              <button type="button" className="cx-reaction-more" aria-label="More reactions" aria-expanded={emojiPicker} onClick={() => setEmojiPicker(true)}>+</button>
             </div>
-            {moreReactions && (
-              <div className="cx-sheet-reactions cx-sheet-reactions-more" role="group" aria-label="More reactions">
-                {["🔥", "👏", "🎉", "💯", "🤔", "👀", "✅", "⭐"].map((e) => (
-                  <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setSheet(null); }}>{e}</button>
-                ))}
-              </div>
-            )}
             <div className="cx-sheet-group">
               {sheet.messageId && !demo && <button type="button" className="cx-sheet-extra" onClick={() => void togglePin(sheet)}>{sheet.pinned ? <PinOff size={20} /> : <Pin size={20} />}{sheet.pinned ? (ar ? "إلغاء التثبيت" : "Unpin") : (ar ? "تثبيت" : "Pin")}</button>}
               <button type="button" onClick={() => { setReplyTo(sheet.text); setSheet(null); }}><Reply size={20} />{ar ? "رد" : "Reply"}</button>
@@ -1256,6 +1281,26 @@ export function HubChat({
               <button type="button" onClick={() => { const target = { messageId: sheet.messageId, botId: (sheet.speaker || agent).id, sessionId, excerpt: sheet.text }; setSheet(null); reportContent?.(target); }}><Flag size={20} />{ar ? "إبلاغ" : "Report"}</button>
             </div>
           </div>
+          {emojiPicker && (
+            <>
+              <div className="cx-emoji-scrim" onPointerDown={() => setEmojiPicker(false)} />
+              <div className="cx-emoji-picker" role="dialog" aria-label={ar ? "كل الإيموجي" : "All emojis"}>
+                <span className="cx-emoji-grip" />
+                <div className="cx-emoji-scroll">
+                  {EMOJI_CATEGORIES.map((cat) => (
+                    <div key={cat.label} className="cx-emoji-cat">
+                      <div className="cx-emoji-cat-label">{ar ? cat.labelAr : cat.label}</div>
+                      <div className="cx-emoji-grid">
+                        {cat.emojis.map((e, i) => (
+                          <button key={`${e}-${i}`} type="button" aria-label={`React ${e}`} onClick={() => { setReactions((r) => ({ ...r, [sheet.key]: e })); setEmojiPicker(false); setSheet(null); }}>{e}</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
 
