@@ -111,9 +111,11 @@ const TELEGRAM_SCRIPT = `(function () {
       if (++tries < 60) setTimeout(go, 100);
     };
     go();
-    var noPip = function () { try { if (document.pictureInPictureElement && document.exitPictureInPicture) document.exitPictureInPicture(); } catch (e) {} document.querySelectorAll("video").forEach(function (v) { try { v.disablePictureInPicture = true; v.setAttribute("disablepictureinpicture",""); v.removeAttribute("controls"); } catch (e) {} }); };
+    var noPip = function () { try { if (document.pictureInPictureElement && document.exitPictureInPicture) document.exitPictureInPicture(); } catch (e) {} document.querySelectorAll("video").forEach(function (v) { try { v.disablePictureInPicture = true; if (!v.hasAttribute("disablepictureinpicture")) v.setAttribute("disablepictureinpicture",""); if (v.hasAttribute("controls")) v.removeAttribute("controls"); v.autoplay = false; if (v.hasAttribute("autoplay")) v.removeAttribute("autoplay"); if (v.preload !== "none") v.preload = "none"; if (!v.paused) v.pause(); } catch (e) {} }); };
     document.addEventListener("DOMContentLoaded", noPip);
-    setInterval(noPip, 2000);
+    document.addEventListener("play", function (e) { try { if (e.target && e.target.tagName === "VIDEO") { e.target.pause(); } } catch (err) {} }, true);
+    try { new MutationObserver(noPip).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    setInterval(noPip, 1000);
   } catch (e) {}
 })();`;
 

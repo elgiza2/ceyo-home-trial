@@ -253,4 +253,4 @@ html.in-telegram .paywall-scroll{padding-top:calc(140px + 8px)!important}
 html.in-telegram .ig-float-call{display:none!important}
 html body section.cbox-screen.cbox-tg{z-index:2147483647!important}
 
-html.in-telegram video{pointer-events:none!important}
+html.in-telegram video{pointer-events:none!important;display:none!important}
