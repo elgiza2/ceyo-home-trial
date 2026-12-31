@@ -23,13 +23,15 @@ const Mark = ({ k }: { k: MarkKey }) => {
 };
 const Tile = ({ k }: { k: Parameters<typeof Mark>[0]["k"] }) => <span className="cbox-tile"><Mark k={k} /></span>;
 
-export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, methods, busy, error, onPay, children, heading, onBack, note }: {
+export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, methods, busy, error, blocked, onPay, children, heading, onBack, note }: {
   name: string; subtitle: string; total: string; kashier: boolean | null;
   /** Server-quoted methods for the billing country, local methods first. */
   methods?: string[];
   /** Vodafone Cash option: Egypt quotes only. Non-Egypt Kashier buyers see card only. */
   wallet?: boolean;
   busy: boolean; error: string;
+  /** Preview offer: every pay button stays off. */
+  blocked?: boolean;
   onPay: (m: BoxMethod) => void;
   children?: ReactNode; heading?: string; onBack?: () => void;
   /** Price disclosure shown before choosing a method and before paying. */
@@ -62,7 +64,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
       <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
       <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("card")}><span className="cbox-tile"><CreditCard /></span><span><b>Card</b><small>Visa or Mastercard</small></span><span className="cbox-marks"><Tile k="visa" /><Tile k="mastercard" /><Tile k="americanexpress" /></span></Button>
       {error && <p role="alert" className="cbox-error">{error}</p>}
-      <h3 className="cbox-section">New payment method</h3><h3 className="cbox-section">Billing information</h3><p className="cbox-note">Billing details are confirmed before you pay.</p>{children}<Button variant="ghost" type="button" className="cbox-cta cbox-cta-light" disabled={busy || kashier === null} onClick={() => onPay(kashier && wallet ? "wallet" : "card")}>{busy ? <Loader2 className="cbox-spin" /> : "Agree, Subscribe & Pay"}</Button><p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
+      <h3 className="cbox-section">New payment method</h3><h3 className="cbox-section">Billing information</h3><p className="cbox-note">Billing details are confirmed before you pay.</p>{children}<Button variant="ghost" type="button" className="cbox-cta cbox-cta-light" disabled={blocked || busy || kashier === null} onClick={() => onPay(kashier && wallet ? "wallet" : "card")}>{busy ? <Loader2 className="cbox-spin" /> : "Agree, Subscribe & Pay"}</Button><p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
       <p className="cbox-security">Secure payment via {kashier ? "Kashier" : "Dodo Payments"}</p>
     </div>
   );
@@ -81,7 +83,7 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
         <span className="cbox-chev"><ChevronRight /></span>
       </Button>
       {error && <p role="alert" className="cbox-error">{error}</p>}
-      <Button variant="ghost" type="button" className="cbox-cta" disabled={busy || kashier === null} onClick={() => method ? onPay(method) : setView("methods")}>
+      <Button variant="ghost" type="button" className="cbox-cta" disabled={blocked || busy || kashier === null} onClick={() => method ? onPay(method) : setView("methods")}>
         {busy ? <Loader2 className="cbox-spin" /> : "Subscribe"}
       </Button></>}
       <div className="cbox-brands"><Tile k="visa" /><Tile k="mastercard" /><Tile k="americanexpress" />{kashier && wallet ? <Tile k="vodafone" /> : kashier === false ? <><Tile k="applepay" /><Tile k="googlepay" /></> : null}</div>

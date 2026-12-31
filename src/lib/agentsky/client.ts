@@ -1,4 +1,5 @@
 /** @doc Browser client for /api/agent/* — the only way the UI talks to the AgentSky agent. */
+import { visibleBots } from "./visibleBots";
 import { morningMetaFromMetadata } from "@/lib/ceyo/morningRecord";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -515,7 +516,7 @@ export const agentApi = {
       if (!page?.length) break;
     }
     const primary = prof?.primary_bot_id ?? null;
-    return { agents: (bots ?? []).map((b: any) => toAgent(b, primary)), tier: "free" as const, models: [] as MediaModelInfo[] };
+    return { agents: visibleBots(bots, primary).map((b: any) => toAgent(b, primary)), tier: "free" as const, models: [] as MediaModelInfo[] };
   },
   groups: async () => {
     const user = await uid();

@@ -40,7 +40,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf, discountPercentForPrices, introStepEgp, introStepUsd } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -503,17 +503,29 @@ function Plans({ nav }: { nav: Nav }) {
   // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
   // 10,500 vs 1,050x12 is ~17%).
   const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
-  const bestSaving = xmas ? 50 : savingMonthly && localPrices.yearly
+  // The Christmas prices show only when the server says this is a preview;
+  // checkout asks the same server for the same offer.
+  const xmasActive = xmas && "xmasPreview" in localPrices && localPrices.xmasPreview === true;
+  const offerPrice = !xmasActive ? null
+    : yearly ? (localPrices.yearly !== null ? Math.round(localPrices.yearly / 2) : null)
+    : localPrices.currency === "EGP" ? introStepEgp(1, p.id) : introStepUsd(1, p.id);
+  const offerRegular = yearly ? localPrices.yearly : localPrices.fullMonthly;
+  const bestSaving = xmasActive && yearly ? 50 : savingMonthly && localPrices.yearly
     ? Math.max(0, Math.round((1 - localPrices.yearly / (savingMonthly * 12)) * 100)) : 0;
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = xmas && yearly ? fmt(Math.round(localPrices.yearly / 2)) : xmas ? (p.id === "plus" ? "$1" : p.id === "pro" ? "$5" : "$10") : fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
+  const shownPrice = fmt(offerPrice !== null ? offerPrice
+    : yearly ? localPrices.yearly
+    : xmas ? localPrices.monthly
+    : (localPrices.fullMonthly ?? localPrices.monthly));
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
   // when available; otherwise the published ladder text is the fallback.
   const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
+  const wasPrice = offerPrice !== null ? fmt(offerRegular) : introStep ? regularMonthly : null;
+  const wasPercent = offerPrice !== null ? discountPercentForPrices(offerRegular, offerPrice) : localPrices.discountPercent;
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
   // The paywall's display face loads only when this page opens.
   useEffect(() => { loadPaywallFont(); }, []);
@@ -558,7 +570,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{xmas ? (yearly ? 50 : p.id === "plus" ? 97 : 76) : localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{wasPrice !== null && wasPrice !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${wasPrice}` : `Regular price ${wasPrice}`}>{wasPrice}</s>{wasPercent > 0 && <em className="paywall-discount" dir="ltr">-{wasPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
@@ -588,7 +600,9 @@ function Plans({ nav }: { nav: Nav }) {
           </nav>
         </footer>
       </div>
-      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} onClose={() => setPaying(false)} /></Suspense>}
+      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval}
+        offer={offerPrice !== null ? "xmas" : undefined}
+        onClose={() => setPaying(false)} /></Suspense>}
     </div>
   );
 }

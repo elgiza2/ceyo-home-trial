@@ -7,7 +7,7 @@ import { useBillingRegion, type BillingRegion } from "@/lib/payments/billingRegi
 import { getAuthState } from "@/lib/authStore";
 import { isPlayApp } from "@/lib/native/playBilling";
 
-type Quote = { country: string; provider?: string; methods?: string[]; amount: number; currency: string; usd?: number; fullAmount?: number; fullUsd?: number; discountPercent?: number; introEligible?: boolean; firstMonthUsd?: number | null; introStep?: number | null; introUsd?: number | null; ladderUsd?: number[] | null; approximate?: boolean };
+type Quote = { country: string; provider?: string; methods?: string[]; amount: number; currency: string; usd?: number; fullAmount?: number; fullUsd?: number; discountPercent?: number; introEligible?: boolean; firstMonthUsd?: number | null; introStep?: number | null; introUsd?: number | null; ladderUsd?: number[] | null; approximate?: boolean; xmasPreview?: boolean };
 async function quote(tier: Tier, interval: BillingInterval, signal: AbortSignal, region: BillingRegion): Promise<Quote> {
   const { data } = await supabase.auth.getSession();
   const response = await fetch("/api/billing", {
@@ -107,7 +107,8 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   // Badge percent is derived from the displayed pair only (Egypt intro
   // EGP 54 vs regular EGP 350 = -85%). The server percent is never
   // trusted next to a different-currency pair.
-  return { monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: year, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : needsConversion || monthly.data?.approximate === true, error,
+  return { xmasPreview: yearly.data?.xmasPreview === true,
+    monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: year, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : needsConversion || monthly.data?.approximate === true, error,
     // Fail closed (egypt-v2): an errored quote/rates fetch never enables
     // checkout, even when a locked display price is on screen.
     ready: !error && month !== null && (!hasYearly || year !== null),

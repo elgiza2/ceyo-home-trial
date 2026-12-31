@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { handlersOf, post, fakeAuth, makeDb, makeQuery } from "./testHelpers";
 
 const { mockAuth, mockProviderFor, mockMethodsFor, mockCountryFromTz, mockPriceOf, mockEgyptPriceOf, mockKashier, mockDodo, mockPlay, mockAdmin, mockRegions } = vi.hoisted(() => ({
@@ -35,6 +35,8 @@ vi.mock("@/lib/payments/plans", () => ({
   priceOf: mockPriceOf, egyptPriceOf: mockEgyptPriceOf,
   INTRO_LADDER_USD: [1, 2, 6],
   introLadderForTier: () => [1, 2, 6],
+  introLadderEgpForTier: () => [54, 108, 324],
+  introStepEgp: (step: number | null) => (step === 1 || step === 2 || step === 3 ? [54, 108, 324][step - 1] : null),
   introStepUsd: (step: number | null) => (step === 1 || step === 2 || step === 3 ? [1, 2, 6][step - 1] : null),
   introLadderPriceUsd: (full: number, step: number | null) => (step ? Math.min([1, 2, 6][step - 1], full) : full),
   discountPercentForPrices: (full: number | null | undefined, amount: number | null | undefined) =>
@@ -65,11 +67,12 @@ describe("POST /api/billing — auth and validation", () => {
     mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "u@example.com" } } });
   });
 
-  it("returns 401 when unauthenticated", async () => {
+  it("requires sign-in for payment actions (the quote alone is public)", async () => {
     mockAuth.mockResolvedValue(null);
-    const res = await call({ action: "quote", tier: "pro", interval: "monthly" });
+    const res = await call({ action: "kashier_card", tier: "pro", interval: "monthly" });
     expect(res.status).toBe(401);
     expect(await res.text()).toBe("Unauthorized");
+    expect(mockKashier.createKashierOrder).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -223,15 +226,14 @@ describe("POST /api/billing — quote", () => {
     expect(body.usd).toBe(1);
     // Regular price from month four is Egypt's fixed Pro EGP 1,050.
     expect(body.fullAmount).toBe(1050);
-    // Step 1 charges the EGP equivalent of $1 (fixture rate 48).
-    expect(body.amount).toBe(48);
-    // Badge percent from the EGP pair (48 vs 1,050), not a USD percent.
+    // Step 1 charges the fixed EGP ladder price, never a live FX equivalent.
+    expect(body.amount).toBe(54);
+    // Badge percent from the EGP pair (54 vs 1,050), not a USD percent.
     expect(body.discountPercent).toBe(95);
-    expect(mockKashier.usdToEgpCached).toHaveBeenCalledWith(1);
     expect(mockKashier.usdToEgpCached).not.toHaveBeenCalledWith(15);
   });
 
-  it.each([[2, 2, 96], [3, 6, 288]])("quotes ladder step %s at $%s", async (step, stepUsd, egp) => {
+  it.each([[2, 2, 108], [3, 6, 324]])("quotes ladder step %s at $%s", async (step, stepUsd, egp) => {
     mockProviderFor.mockReturnValue("kashier");
     mockKashier.subscriptionIntroStep.mockResolvedValue(step);
     const res = await quote({}, { "cf-ipcountry": "EG" });
@@ -438,5 +440,37 @@ describe("POST /api/billing — actions", () => {
     const body = await res.json();
     expect(body.error).toHaveLength(200);
     expect(body.error).toBe("x".repeat(200));
+  });
+});
+
+describe("POST /api/billing — preview-only Christmas offer", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue(null);
+    mockProviderFor.mockReturnValue("dodo");
+    mockMethodsFor.mockReturnValue(["Card"]);
+    mockCountryFromTz.mockReturnValue("US");
+    mockPriceOf.mockImplementation((_t: string, i: string) => (i === "yearly" ? 199 : 20));
+    mockEgyptPriceOf.mockReturnValue(null);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  const quote = async (interval: string) =>
+    (await call({ action: "quote", tier: "plus", interval, region: "GLOBAL", offer: "xmas" })).json();
+
+  it("halves yearly and shows step one monthly on preview", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(await quote("yearly")).toMatchObject({ offer: "xmas", amount: 100, discountPercent: 50, xmasPreview: true });
+    expect(await quote("monthly")).toMatchObject({ offer: "xmas", amount: 1, introStep: null, introEligible: false });
+  });
+  it("never prices a signed-out yearly quote as month one", async () => {
+    const q = await (await call({ action: "quote", tier: "plus", interval: "yearly", region: "GLOBAL" })).json();
+    expect(q).toMatchObject({ amount: 199, introStep: null, introEligible: false, discountPercent: 0 });
+  });
+  it("ignores the offer in production", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    const q = await quote("yearly");
+    expect(q.amount).toBe(199);
+    expect(q.offer).toBeUndefined();
+    expect(q.xmasPreview).toBe(false);
   });
 });

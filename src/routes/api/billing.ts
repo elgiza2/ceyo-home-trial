@@ -9,7 +9,8 @@ const attribution = z.object({
   last: z.record(z.string(), z.unknown()),
 }).optional();
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false), region: z.enum(["EG", "GLOBAL"]).optional() }),
+  z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false), region: z.enum(["EG", "GLOBAL"]).optional(),
+    offer: z.enum(["xmas"]).optional() }),
   z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution, region: z.enum(["EG", "GLOBAL"]).optional() }),
   z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false), tz: z.string().max(64).default(""), attribution, region: z.enum(["EG", "GLOBAL"]).optional() }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
@@ -114,7 +115,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // gifts/yearly never). The current step is verified in the
           // database and fails closed until the ladder SQL is applied —
           // never quote a step price that checkout cannot charge.
-          const step = !i.gift && i.platform !== "google_play"
+          // Monthly only: a signed-out yearly quote used to get step one and
+          // show the $1 / EGP 54 month-one price as the yearly price.
+          const step = i.interval === "monthly" && !i.gift && i.platform !== "google_play"
             ? auth ? await k.subscriptionIntroStep(auth.userId, i.interval) : 1 : 0;
           const introStep = step === 0 ? null : step;
           const introUsd = introStepUsd(introStep, i.tier);
@@ -142,7 +145,28 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           // introStep/introUsd/ladderUsd are the ladder contract;
           // introEligible + firstMonthUsd (= current step price) stay
           // for copy/UI files not yet migrated.
-          return Response.json({ country, region, provider, methods, usd, fullUsd, fullAmount, chargeAmount, chargeCurrency: provider === "kashier" ? "EGP" : "USD", ladderEgp, discountPercent, introStep, introUsd, ladderUsd: [...introLadderForTier(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
+          // Christmas offer is a PREVIEW-ONLY quote (yearly -50%, monthly
+          // $1/$5/$10 or the fixed EGP step one): no order code reads it,
+          // and production never returns it.
+          const xmasPreview = process.env.VERCEL_ENV === "preview" && i.platform === "web";
+          const half = (v: number) => Math.round(v / 2);
+          let offerFields = {};
+          if (xmasPreview && i.offer === "xmas" && !i.gift) {
+            if (i.interval === "yearly") {
+              offerFields = { offer: "xmas", amount: half(local.amount),
+                chargeAmount: half(chargeAmount), usd: half(usd), discountPercent: 50 };
+            } else {
+              const firstUsd = introStepUsd(1, i.tier) ?? fullUsd;
+              const firstEgp = introStepEgp(1, i.tier) ?? chargeFull;
+              const amount = region === "EG" ? firstEgp : firstUsd;
+              offerFields = { offer: "xmas", amount, usd: firstUsd,
+                chargeAmount: provider === "kashier" ? firstEgp : firstUsd,
+                discountPercent: discountPercentForPrices(fullAmount, amount),
+                introStep: null, introUsd: null, introEligible: false, firstMonthUsd: null };
+            }
+          }
+          return Response.json({ country, region, provider, methods, usd, fullUsd, fullAmount, chargeAmount, chargeCurrency: provider === "kashier" ? "EGP" : "USD", ladderEgp, discountPercent, introStep, introUsd, ladderUsd: [...introLadderForTier(i.tier)], introEligible, firstMonthUsd: introUsd, approximate: i.platform === "google_play", ...local,
+            xmasPreview, ...offerFields }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": {
           const { isArabCountry } = await import("@/lib/payments/regions");

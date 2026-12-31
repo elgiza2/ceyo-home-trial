@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SpaMount } from "@/lib/spaMount";
+import { BootShell } from "@/components/common/BootShell";
 
 // Client-only: the whole Ceyo app (its own router included) mounts here.
 // Dynamic imports inside `spaMount` keep every app module out of the SSR graph.
 export const Route = createFileRoute("/$")({
   ssr: false,
   component: SpaMount,
+  pendingComponent: BootShell, // server-rendered frame, not a blank body
   head: ({ params }) => {
     const path = String(params._splat || "Workspace");
     const section = (path === "settings/plans" || path === "pricing" ? "Plans" : path === "settings/vault" ? "Vault" : path.split("/")[0]).replace(/[-_]/g, " ");

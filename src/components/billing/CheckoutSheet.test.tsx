@@ -228,3 +228,26 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     expect(screen.getByText(/Prices are in USD\. Kashier charges/)).toBeTruthy();
   });
 });
+
+describe("CheckoutSheet Christmas preview offer", () => {
+  it("shows the offer price, sends no ad event and cannot start a payment", async () => {
+    const fetchMock = quoteFetch({
+      country: "EG", provider: "kashier", methods: ["Card", "Vodafone Cash"],
+      amount: 54, currency: "EGP", fullAmount: 350, discountPercent: 85,
+      introEligible: false, introStep: null, offer: "xmas",
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { trackMetaEvent } = await import("@/lib/analytics/metaPixel");
+    render(<CheckoutSheet tier="plus" name="Plus" interval="monthly" offer="xmas" onClose={vi.fn()} />);
+    const card = await screen.findByRole("button", { name: /^Card/ });
+    await waitFor(() => expect(card).toBeEnabled());
+    fireEvent.click(card);
+    expect(screen.getByText(/payment is turned off/i)).toBeTruthy();
+    for (const b of screen.getAllByRole("button", { name: /Subscribe/ })) {
+      expect(b).toBeDisabled();
+      fireEvent.click(b);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(trackMetaEvent).not.toHaveBeenCalled();
+  });
+});
