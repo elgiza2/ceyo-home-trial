@@ -133,6 +133,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     setChosen(true);
     setOrderId(pending.orderId);
     setCheck(pending.check);
+    if (typeof pending.phone === "string" && pending.phone) setPhone(pending.phone);
     setState("waiting");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -179,7 +180,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // Only the server (verified webhook, wallet reconcile or Dodo lookup) can mark the order paid.
   useEffect(() => {
     if (!orderId || state !== "waiting") return;
-    if (check) savePendingCheckout({ orderId, check, tier, interval, gift });
+    if (check) savePendingCheckout({ orderId, check, tier, interval, gift, phone });
     const startedAt = Date.now();
     const t = setInterval(async () => {
       if (Date.now() - startedAt > 15 * 60 * 1000) {
@@ -278,6 +279,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     setState("loading"); setError("");
     try {
       const o = await billing<{ orderId: string }>({ action: "kashier_wallet", tier, interval, phone, gift, region, attribution: readAttribution() ?? undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" });
+      savePendingCheckout({ orderId: o.orderId, check: "wallet", tier, interval, gift, phone });
       setOrderId(o.orderId); setCheck("wallet"); setState("waiting");
     } catch (e) { fail(e); }
   };
@@ -301,7 +303,16 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const busy = state === "loading" || (!androidBilling && !quote);
   const kashier = !androidBilling && (quote ? quote.provider === "kashier" : region === "EG" || tzEgypt); // Arab=Kashier, rest=Dodo (server quote decides)
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
-  const requestClose = () => { if (state !== "loading") onClose(); };
+  // Explicit exit ends the confirming screen: clear the saved pending
+  // checkout so reopening plans starts fresh instead of resuming
+  // "Confirming payment" forever (owner Dec 31). A charge that already
+  // landed still activates via webhook; nothing here cancels payment.
+  const requestClose = () => {
+    if (state === "loading") return;
+    clearPendingCheckout();
+    setState("idle"); setCheck(""); setFrame(""); setOrderId(""); setChosen(false); setError("");
+    onClose();
+  };
   requestCloseRef.current = requestClose;
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
   // Full intro-ladder disclosure before payment (monthly subscriptions
@@ -334,12 +345,12 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   // international (Dodo/USD) checkout is paused — say it before card entry,
   // never let the USD catalogue price imply a USD charge.
   const egpChargeNote = kashier && quote && region !== "EG" ? <p className="cbox-note" role="note">Prices are in USD. Kashier charges your card in Egyptian pounds (EGP){quote.chargeAmount ? `: ${money(quote.chargeAmount, "EGP")}` : ""} — the EGP equivalent of {total}. Your bank converts it to your currency.</p> : null;
-  const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "New payment method";
+  const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : check === "wallet" ? "Approve on your phone" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "New payment method";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
   ) : state === "waiting" ? (
     <>
-      {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && frame ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
+      {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && frame ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone || "your phone"}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
       <p className="cbox-note" role="note">Payment pending confirmation — please do not pay again while this is confirming. If you were charged, activation follows automatically.</p>
       <p className="cbox-security"><ShieldCheck /> Activation follows verified payment.</p>
     </>
