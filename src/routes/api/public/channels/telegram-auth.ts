@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/** Telegram Mini App auto-registration — telegram.ceyo.si ONLY.
+/** Telegram Mini App auto-registration.
  *  Verifies initData HMAC with the bot token, creates the account on first
  *  open, and returns a one-time token_hash the client exchanges for a session.
- *  The main site/app never uses this route. */
+ *  No hostname gate: telegram.ceyo.si redirects to t.me, so the Mini App
+ *  loads from another Ceyo host — the signed, fresh initData (only issued
+ *  inside Telegram) is the credential, not the Host header. */
 export const Route = createFileRoute("/api/public/channels/telegram-auth")({ server: { handlers: {
   POST: async ({ request }) => {
-    const host = new URL(request.url).hostname;
-    if (host !== "telegram.ceyo.si" && host !== "localhost" && host !== "127.0.0.1")
-      return Response.json({ error: "telegram_only" }, { status: 403 });
     const body = await request.json().catch(() => null);
     const initData = typeof body?.initData === "string" ? body.initData : "";
     if (!initData || initData.length > 8192) return Response.json({ error: "no_init_data" }, { status: 400 });

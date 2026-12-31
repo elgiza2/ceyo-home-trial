@@ -1,3 +1,14 @@
+# Ceyo — Telegram Mini App signup fix (31 Dec 2026)
+
+## Current work
+Owner: "Sign up as <user>" in the Telegram Mini App failed with auth_failed_404, the name/username showed twice, and the Mini App was not fullscreen. Root cause: telegram.ceyo.si 302-redirects to t.me/Ceyoai, so the Mini App loads from another host and the client branched to the deleted Supabase telegram-tasks-bot function (live 404 verified). Fix: client always posts initData same-origin to /api/public/channels/telegram-auth and the server drops its hostname gate (signed fresh initData HMAC is the credential); auth intro shows the name once in the button and only @username below when different; initTelegramWebApp now requests Telegram fullscreen (Bot API 8.0+, expand fallback) and mirrors safe/content insets into --safe-* on inset/fullscreen/viewport events.
+
+## Verification
+- Vitest telegramAuth 6/6 (same-origin endpoint + fullscreen request covered). Live before fix: legacy function 404 NOT_FOUND, telegram.ceyo.si 302 to t.me/Ceyoai, other hosts 403 telegram_only.
+- Pending: production publish, then endpoint must answer 400 no_init_data (not 403/404) on web.ceyo.si and owner retests signup inside Telegram; real Telegram session proof is owner's phone.
+
+---
+
 # Ceyo — Referral Start goes to signup, then Plans (31 Dec 2026)
 
 ## Current work

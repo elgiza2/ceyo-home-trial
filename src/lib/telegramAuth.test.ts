@@ -9,7 +9,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { getSession: mocks.getSession, verifyOtp: mocks.verifyOtp, setSession: mocks.setSession } },
 }));
 
-import { markTelegramSignedOut, signInWithTelegram, tryAutoLoginTelegram } from "./telegramAuth";
+import { initTelegramWebApp, markTelegramSignedOut, signInWithTelegram, tryAutoLoginTelegram } from "./telegramAuth";
 
 const setInitData = (value: string | null) => {
   (window as unknown as { Telegram?: unknown }).Telegram = value
@@ -50,6 +50,20 @@ describe("telegram sign-in", () => {
     await expect(signInWithTelegram()).resolves.toEqual({ ok: true });
     expect(sessionStorage.getItem("ceyo_telegram_signed_out")).toBeNull();
     expect(mocks.verifyOtp).toHaveBeenCalledWith({ token_hash: "th", type: "email" });
+  });
+
+  it("posts initData to the same-origin endpoint, never the dead legacy function", async () => {
+    await expect(signInWithTelegram()).resolves.toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledWith("/api/public/channels/telegram-auth", expect.objectContaining({ method: "POST" }));
+  });
+
+  it("requests fullscreen inside Telegram", () => {
+    const requestFullscreen = vi.fn();
+    (window as unknown as { Telegram?: unknown }).Telegram = {
+      WebApp: { initData: "x", platform: "android", ready: vi.fn(), expand: vi.fn(), requestFullscreen, isVersionAtLeast: () => true },
+    };
+    initTelegramWebApp();
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
   });
 
   it("does not report success when verifyOtp returns no session", async () => {

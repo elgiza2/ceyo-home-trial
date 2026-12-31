@@ -1,17 +1,13 @@
 /** @doc Detects Telegram Mini App context and signs the user into Supabase
- *  via the /harmony/auth endpoint (verifies Telegram initData server-side
- *  and returns a token_hash we exchange for a real session). */
+ *  via our same-origin /api/public/channels/telegram-auth endpoint (verifies
+ *  Telegram initData server-side and returns a token_hash we exchange for a
+ *  real session). The old Supabase telegram-tasks-bot function is gone
+ *  (404), and the Mini App does not load from telegram.ceyo.si (that host
+ *  redirects to t.me), so never branch the endpoint on the hostname. */
 import { supabase } from "@/integrations/supabase/client";
 
-// Same public project configuration as the main Supabase client. The
-// previous hard-coded anon JWT belonged to a different project ref than
-// SUPABASE_URL, so the legacy endpoint call was sent with a foreign key.
-const SUPABASE_URL = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) || "https://kcrssdgsefhpzoidlhhm.supabase.co";
-// Publishable (public) fallback for the same project, as in native/googleAuth.
-const ANON_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) || "sb_publishable_qoVkpETZyG-dHOq_XYnFPw_vrxR_aJC";
-
 const BOT_USERNAME = "Ceyoai";
-const ENDPOINT = `${SUPABASE_URL}/functions/v1/telegram-tasks-bot/harmony/auth`;
+const ENDPOINT = "/api/public/channels/telegram-auth";
 const BOT_MINI_APP_URL = `https://t.me/${BOT_USERNAME}?startapp=login`;
 
 /** Explicit sign-out inside Telegram must stick for this webview session:
@@ -29,11 +25,17 @@ function clearTelegramSignedOut(): void {
   try { sessionStorage.removeItem(SIGNED_OUT_KEY); } catch { /* storage unavailable */ }
 }
 
+type TgInset = { top?: number; bottom?: number; left?: number; right?: number };
 type TgWebApp = {
   initData?: string;
   initDataUnsafe?: { user?: unknown };
   ready?: () => void;
   expand?: () => void;
+  requestFullscreen?: () => void;
+  isVersionAtLeast?: (version: string) => boolean;
+  onEvent?: (event: string, handler: () => void) => void;
+  safeAreaInset?: TgInset;
+  contentSafeAreaInset?: TgInset;
   openTelegramLink?: (url: string) => void;
   platform?: string;
 };
@@ -44,12 +46,41 @@ function tgWebApp(): TgWebApp | null {
   return w.Telegram?.WebApp ?? null;
 }
 
-/** Call as early as possible so Telegram populates initData and expands the view. */
+let telegramInsetsBound = false;
+/** Fullscreen hides Telegram's chrome, so mirror its safe-area insets into
+ *  the shared --safe-* variables the app chrome already reads. */
+function applyTelegramInsets(): void {
+  const tg = tgWebApp();
+  if (!tg || typeof document === "undefined") return;
+  const a = tg.safeAreaInset ?? {}, b = tg.contentSafeAreaInset ?? {};
+  const root = document.documentElement.style;
+  const set = (name: string, x?: number, y?: number) => {
+    const v = Math.max(x ?? 0, y ?? 0);
+    if (v > 0) root.setProperty(name, `${v}px`);
+  };
+  set("--safe-top", a.top, b.top);
+  set("--safe-bottom", a.bottom, b.bottom);
+  set("--safe-left", a.left, b.left);
+  set("--safe-right", a.right, b.right);
+}
+
+/** Call as early as possible so Telegram populates initData, expands the
+ *  view and goes fullscreen (Bot API 8.0+; older clients just expand). */
 export function initTelegramWebApp(): void {
   const tg = tgWebApp();
-  if (!tg) return;
+  if (!tg || !isInsideTelegram()) return;
   try { tg.ready?.(); } catch { /* ignore */ }
   try { tg.expand?.(); } catch { /* ignore */ }
+  try {
+    if (tg.requestFullscreen && (tg.isVersionAtLeast?.("8.0") ?? true)) tg.requestFullscreen();
+  } catch { /* fullscreen unsupported: expanded view remains */ }
+  applyTelegramInsets();
+  if (!telegramInsetsBound && tg.onEvent) {
+    telegramInsetsBound = true;
+    for (const ev of ["safeAreaChanged", "contentSafeAreaChanged", "fullscreenChanged", "viewportChanged"]) {
+      try { tg.onEvent(ev, applyTelegramInsets); } catch { /* ignore */ }
+    }
+  }
 }
 
 /** Wait briefly for `initData` — the Telegram SDK sometimes populates it
@@ -135,19 +166,11 @@ async function signInWithTelegramOnce(): Promise<{ ok: boolean; error?: string }
       openBotForLogin();
       return { ok: false, error: isInsideTelegram() ? "no_init_data" : "not_in_telegram" };
     }
-    // Telegram version only: on telegram.ceyo.si use our own initData auth
-    // (auto-registration); other hosts keep the legacy endpoint untouched.
-    const onTelegramHost = typeof window !== "undefined" && window.location.hostname === "telegram.ceyo.si";
-    if (!onTelegramHost && !ANON_KEY) return { ok: false, error: "auth_unavailable" };
-    const resp = await fetch(onTelegramHost ? "/api/public/channels/telegram-auth" : ENDPOINT, {
+    // Same-origin on every host: the signed initData is the credential and
+    // the server verifies its HMAC; the hostname proves nothing.
+    const resp = await fetch(ENDPOINT, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(ANON_KEY ? { apikey: ANON_KEY } : {}),
-        // New sb_publishable_ keys are opaque, not bearer JWTs (the main
-        // client strips them from Authorization for the same reason).
-        ...(ANON_KEY.startsWith("eyJ") ? { Authorization: `Bearer ${ANON_KEY}` } : {}),
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initData }),
     });
     const data = await resp.json().catch(() => ({}));
