@@ -715,7 +715,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
             </>) : (<>
               <button type="button" role="menuitem" onClick={() => setRowMenu({ ...rowMenu, move: false })}><ChevronLeft size={20} />Back</button>
               {existing.map((c) => <button type="button" role="menuitem" key={c} onClick={() => setCategory(c)}><Folder size={20} />{c}</button>)}
-              <button type="button" role="menuitem" onClick={() => { close(); void askText({ title: ar ? "قسم جديد" : "New section", placeholder: ar ? "اسم القسم" : "Section name", confirm: ar ? "إضافة" : "Add", cancel: ar ? "إلغاء" : "Cancel" }).then((name) => { if (name) setCategory(name.slice(0, 40)); }); }}><Plus size={20} />New section</button>
               {existing.length > 0 && <button type="button" role="menuitem" onClick={() => setCategory("Unassigned")}><Folder size={20} />Unassigned</button>}
             </>)}
           </div>
