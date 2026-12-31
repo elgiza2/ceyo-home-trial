@@ -130,10 +130,11 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     await waitFor(() => expect(card).toBeEnabled());
     expect(screen.getByRole("button", { name: /Vodafone Cash/ })).toBeEnabled();
     fireEvent.click(card);
-    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
-    expect(
-      await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
-    ).toBeTruthy();
+    // Card opens card-number entry directly: no Tap to change / Subscribe step.
+    expect(await screen.findByLabelText(/Card number/)).toBeTruthy();
+    expect(screen.queryByText(/Tap to change/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Subscribe" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Agree, Subscribe & Pay/ })).toHaveLength(1);
     expect(document.body.textContent).not.toContain("$20");
   });
 
@@ -170,9 +171,8 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     expect(await screen.findByLabelText(/Vodafone Cash wallet number/)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Agree, Subscribe & Pay/ })).toHaveLength(1);
     fireEvent.click(card);
-    expect(
-      await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
-    ).toBeTruthy();
+    expect(await screen.findByLabelText(/Card number/)).toBeTruthy();
+    expect(screen.queryByText(/Tap to change/)).toBeNull();
     expect(screen.getAllByRole("button", { name: /Agree, Subscribe & Pay/ })).toHaveLength(1);
     expect(document.body.textContent).toContain("350");
   });
@@ -229,10 +229,9 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     const card = await screen.findByRole("button", { name: /^Card/ });
     await waitFor(() => expect(card).toBeEnabled());
     fireEvent.click(card);
-    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
-    expect(
-      await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
-    ).toBeTruthy();
+    expect(await screen.findByLabelText(/Card number/)).toBeTruthy();
+    expect(screen.queryByText(/Tap to change/)).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Agree, Subscribe & Pay/ })).toHaveLength(1);
     expect(screen.getByText(/Prices are in USD\. Kashier charges/)).toBeTruthy();
   });
 });

@@ -40,7 +40,10 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
   const [view, setView] = useState<"summary" | "methods">("methods");
   const [method, setMethod] = useState<BoxMethod | null>(null);
   const label = method === "wallet" ? "Vodafone Cash" : method === "google_pay" ? "Google Pay" : method === "card" ? "Card" : "Add card";
-  const pick = (m: BoxMethod) => { setMethod(m); setView("summary"); };
+  // Selecting a method opens its details immediately (card number entry
+  // for Card, wallet number for Vodafone Cash) — never an intermediate
+  // "Tap to change" + Subscribe summary step (owner Dec 31).
+  const pick = (m: BoxMethod) => { setMethod(m); setView("summary"); onPay(m); };
 
   if (view === "methods") return (
     <div className={`cbox${kashier ? " cbox-dark" : ""}`} role="group" aria-label="Payment methods">
