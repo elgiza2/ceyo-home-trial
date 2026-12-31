@@ -13,7 +13,7 @@
  * "deferred.css") moved to app-lazy.css, loaded with the SPA boot chunk:
  * public SSR pages (landing/pricing/guides) no longer pay for signed-in
  * app CSS in the render-critical path (22 Dec 2026 audit: 597KB). */
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap");@import "../index.css";
+/* Noto Sans Arabic loads async from __root head; a CSS @import here blocked first paint on Google Fonts. */@import "../index.css";
 @import "./claude-chat.css";
 @import "./pwa-safe-area.css";
 @import "./pwa-responsive.css";

@@ -4010,3 +4010,10 @@ body{overscroll-behavior-y:none;text-rendering:optimizeSpeed}
 @media (prefers-reduced-motion:no-preference) and (max-width:768px){
   .cx-row-wrap{animation:none!important}
 }
+/* Alive exceptions to the mobile animation cap above: bot eyes/float and
+   thinking shimmer are transform/opacity only and must stay alive. */
+@media (max-width:768px){
+  .ag-orb__body{animation-duration:4.5s!important;animation-iteration-count:infinite!important}
+  .ag-orb__eye,.hub-bot-shape,.hub-bot-img{animation-duration:4.5s!important;animation-iteration-count:infinite!important}
+  .cx-shimmer,.ai-shimmer,[class*="shimmer"]{animation-duration:1.6s!important;animation-iteration-count:infinite!important}
+}

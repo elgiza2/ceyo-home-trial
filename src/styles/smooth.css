@@ -12,7 +12,7 @@
    - Animations keep running in a hidden tab -> paused via data-hidden
      (set in spaBoot on visibilitychange). */
 
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse), (max-width: 820px) {
   .agent-hub, .bb-card, .bb-page, .bb-search, .bb-toolbar, .cp-top,
   .cx-attachment-backdrop, .cx-circle, .cx-composer, .cx-glass,
   .cx-head, .cx-head-actions, .cx-head-calls, .cx-mentions, .cx-persona,
@@ -25,7 +25,7 @@
   .liquid-glass-pill, .liquid-glass-subtle, .mobile-plus-glass-menu,
   .pp-action-menu, .pp-action-preview, .pp-action-scrim, .pp-action-time,
   .pp-actions, .pp-react-bar, .pp-reactions, .wt-limited, .wt-pro-card {
-    backdrop-filter: blur(8px) saturate(1.25) !important;
+    backdrop-filter: blur(5px) !important;
   }
 
   /* Orb: transform float stays (compositor), border-radius morph goes.
@@ -49,14 +49,14 @@
      (blur 22px, two-class selector) and toast pills (blur 18px, loaded
      after this sheet — hence the stronger selectors). */
   .chat-composer-frame.chat-composer-liquid {
-    backdrop-filter: blur(8px) saturate(1.25) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
   }
   html:root body [data-sonner-toast],
   html:root body .mgx-notif,
   html:root body .cx-toast {
-    backdrop-filter: blur(8px) saturate(1.25) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
   }
 
   /* Full-screen decorative background drift: static on phone. */
