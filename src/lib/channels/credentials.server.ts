@@ -10,6 +10,8 @@ export async function channelCredential(name: string) {
  *  provider_api_keys pool (provider='telegram', active), then Supabase Vault.
  *  Never log or return this to a client. */
 export async function telegramBotToken(): Promise<string | null> {
+  const envToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (envToken) return envToken;
   const pooledFirst = await poolSecret("TELEGRAM_BOT_TOKEN");
   if (pooledFirst) return pooledFirst;
   try {

@@ -38,6 +38,8 @@ type TgWebApp = {
   contentSafeAreaInset?: TgInset;
   openTelegramLink?: (url: string) => void;
   platform?: string;
+  isFullscreen?: boolean;
+  BackButton?: { show?: () => void; hide?: () => void; onClick?: (cb: () => void) => void; offClick?: (cb: () => void) => void };
 };
 
 function tgWebApp(): TgWebApp | null {
@@ -74,6 +76,11 @@ export function initTelegramWebApp(): void {
   try {
     if (tg.requestFullscreen && (tg.isVersionAtLeast?.("8.0") ?? true)) tg.requestFullscreen();
   } catch { /* fullscreen unsupported: expanded view remains */ }
+  try {
+    const onBack = () => { if (window.history.length > 1) window.history.back(); };
+    tg.BackButton?.offClick?.(onBack); tg.BackButton?.onClick?.(onBack);
+    if (window.location.pathname !== "/") tg.BackButton?.show?.(); else tg.BackButton?.hide?.();
+  } catch { /* ignore */ }
   applyTelegramInsets();
   if (!telegramInsetsBound && tg.onEvent) {
     telegramInsetsBound = true;

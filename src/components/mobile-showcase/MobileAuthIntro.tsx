@@ -31,11 +31,11 @@ export default function MobileAuthIntro(p: Props) {
       <section className="glass-auth-column">
         {p.error && <p role="alert" className="glass-error">{p.error}</p>}
         {!p.expanded ? <>
-          {google}
+          {!telegram && google}
           {telegram}
-          <Button variant="ghost" type="button" className="glass-btn glass-primary" disabled={busy} onClick={p.onEmail}><Mail size={20} /><span>{ar ? "التسجيل بالبريد الإلكتروني" : "Continue with email"}</span></Button>
+          {!telegram && <Button variant="ghost" type="button" className="glass-btn glass-primary" disabled={busy} onClick={p.onEmail}><Mail size={20} /><span>{ar ? "التسجيل بالبريد الإلكتروني" : "Continue with email"}</span></Button>}
         </> : <form className="glass-auth-column" onSubmit={e => { e.preventDefault(); if (!busy) (p.showPasswordField ? p.onSubmitPassword : p.onSubmitEmail)?.(); }}>
-          {p.googleWithEmail && !p.showPasswordField && <>{google}{telegram}</>}
+          {p.googleWithEmail && !p.showPasswordField && <>{!telegram && google}{telegram}</>}
           {p.showPasswordField
             ? <p className="glass-note" dir="ltr">{p.email}</p>
             : <input className="glass-input" type="email" name="email" aria-label={emailLabel} placeholder={emailLabel} autoComplete="email" value={p.email ?? ""} onChange={e => p.setEmail?.(e.target.value)} required disabled={busy} autoFocus dir="ltr" />}
