@@ -155,10 +155,10 @@ describe("appendSourcesIfMissing", () => {
     expect(out).toContain("Sources:\n- [Gold hits record](https://example.com/gold)");
   });
 
-  it("caps the appended list at five and dedupes", () => {
+  it("caps the appended list at three and dedupes", () => {
     const many = Array.from({ length: 8 }, (_, i) => ({ title: `Story ${i}`, url: `https://example.com/${i}` }));
     const block = missingSourcesBlock("News summary.", [...many, many[0]], "en");
-    expect(block.match(/^- \[/gm)).toHaveLength(5);
+    expect(block.match(/^- \[/gm)).toHaveLength(3);
   });
 
   it("never invents sources for empty answers, no sources, or nothing-found replies", () => {

@@ -4,8 +4,11 @@ import { saveSecureVaultLogin } from "@/lib/ceyo/secureLogin.functions";
 
 /** Secure account box inside chat. The password is sent only to the vault
  *  server function; it never enters the chat transcript or the model. */
-export function SecureLoginCard({ data, ar, onDone }: {
+export function SecureLoginCard({ data, ar, onDone, superseded }: {
   data: Record<string, unknown>; ar?: boolean; onDone: (message: string) => void;
+  /** Later messages exist after this card: it was already handled, so it
+   *  renders collapsed instead of asking for the account again. */
+  superseded?: boolean;
 }) {
   const site = String(data.site || "");
   const mode = data.mode === "permanent_password" ? "permanent_password" : "add_login";
@@ -22,13 +25,13 @@ export function SecureLoginCard({ data, ar, onDone }: {
       await saveSecureVaultLogin({ data: { mode, site, username: username.trim(), password } });
       setPassword(""); setDone(true);
       onDone(mode === "permanent_password"
-        ? "I set my permanent password in the secure vault box. Use it for accounts you create for me (browser fill_vault, permanent_password), never ask me for it in chat, and continue the task."
-        : `I saved my ${site} login in the secure vault box. Sign in directly with browser fill_vault and continue the task from the exact step you stopped at. Do not ask me for email or password.`);
+        ? "[Hand-off] I set my permanent password in the secure vault box. Use it for accounts you create for me (browser fill_vault, permanent_password), never ask me for it in chat, and continue the task."
+        : `[Hand-off] I saved my ${site} login in the secure vault box. Sign in directly with browser fill_vault and continue the task from the exact step you stopped at. Do not ask me for email or password.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : (ar ? "معرفناش نحفظ، جرب تاني" : "Could not save; try again."));
     } finally { setBusy(false); }
   };
-  if (done) return <div className="cx-card cx-handoff" role="status"><div className="cx-handoff-head"><span className="cx-app-icon"><Check size={20} /></span><span className="cx-app-text"><b>{ar ? "اتحفظ في الخزنة الآمنة" : "Saved in the secure vault"}</b><small>{ar ? "البوت بيكمل دلوقتي" : "Your bot is continuing"}</small></span></div></div>;
+  if (done || superseded) return <div className="cx-card cx-handoff" role="status"><div className="cx-handoff-head"><span className="cx-app-icon"><Check size={20} /></span><span className="cx-app-text"><b>{done ? (ar ? "اتحفظ بأمان" : "Saved securely") : (ar ? `حساب ${site}` : `${site} account`)}</b><small>{done ? (ar ? "البوت بيكمل دلوقتي" : "Your bot is continuing") : (ar ? "الكارت ده اتعامل معاه خلاص" : "This card was already handled")}</small></span></div></div>;
   return (
     <form className="cx-card cx-handoff" onSubmit={submit} aria-label={ar ? "مربع إضافة حساب آمن" : "Secure account box"}>
       <div className="cx-handoff-head">

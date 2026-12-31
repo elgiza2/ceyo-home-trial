@@ -1151,7 +1151,7 @@ export function HubChat({
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "computer") return <ComputerCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "screenshot") return d.screenshot?.id ? <FilePreview key={card.id} id={d.screenshot.id} name={d.screenshot.name || "screenshot.jpg"} mime={d.screenshot.mime || "image/jpeg"} /> : <p key={card.id} className="cx-sending" role="status">{ar ? "معرفناش ناخد سكرين شوت للخطوة دي" : "Screenshot unavailable for this step"}</p>;
-                            if (card.name === "secure_login") return <SecureLoginCard key={card.id} data={d} ar={ar} onDone={(msg) => { void s.sendInternal(msg); }} />;
+                            if (card.name === "secure_login") return <SecureLoginCard key={card.id} data={d} ar={ar} superseded={i < bubbles.length - 1} onDone={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "browser_handoff") return <BrowserHandoffCard key={card.id} id={card.id} data={d} onDone={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "wallet_approval") return <WalletApprovalCard key={card.id} data={d} />;
                             if (card.name === "integration_approval" || card.name === "action_approval") return <IntegrationApprovalCard key={card.id} data={d} ar={ar} onDone={() => window.dispatchEvent(new Event("ceyo-action-completed"))} onApproved={(msg) => { void s.sendInternal(msg); }} />;

@@ -670,7 +670,7 @@ const NOTHING_FOUND = /(no (usable |relevant )?(results|sources|news|information
  * sources its tools returned — "" when the answer already links at least
  * one of them (the model chose what it used; never pad with the rest),
  * when there is nothing to cite, or when the answer says nothing was
- * found. At most 5, in the order given (read pages first, then search
+ * found. At most 3 (owner Dec 31: no long sources list), in the order given (read pages first, then search
  * rows), labelled in the user's language.
  */
 export function missingSourcesBlock(answer: string, sources: SearchSource[], lang?: "ar" | "en", now = Date.now()): string {
@@ -695,7 +695,7 @@ export function missingSourcesBlock(answer: string, sources: SearchSource[], lan
   const arabic = lang ? lang === "ar" : /[؀-ۿ]/.test(text);
   // Dated sources show their date (old ones marked), so the appended list
   // never lends a "today's news" answer silent backing from a 2023 story.
-  const items = unique.slice(0, 5).map((source) => {
+  const items = unique.slice(0, 3).map((source) => {
     const at = source.date ? Date.parse(source.date) : NaN;
     if (!Number.isFinite(at)) return `- ${markdownSourceLink(source)}`;
     const mark = at > now + NEWS_FUTURE_TOLERANCE_MS

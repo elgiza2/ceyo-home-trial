@@ -183,6 +183,10 @@ function cjkIsLeak(text: string): boolean {
 const normalizeUrl = (u: string) => u.trim().replace(/\/+$/, "").toLowerCase();
 const STEP_NARRATION = /^\s*(?:الخطوة|خطوة|step)\s*(?:الأولى|الثانية|الثالثة|الرابعة|الخامسة|\d+|[٠-٩]+)\s*[:：.\-]/i;
 const TOOL_NARRATION = /^\s*(?:🔧|⚙️|🛠️|📋|🔍)\s*(?:جاري|بستخدم|بشغّل|بشغل|using|running|calling)\b/i;
+/** Internal mechanics narration (live Dec 31: "Search engine: قراءة الحساب
+ *  المحفوظ في Vault." / "I have successfully retrieved your credentials
+ *  from the vault…"). The user hears the plain result, never the machinery. */
+const INTERNAL_NARRATION = /^\s*(?:(?:search engine|ceyo|coordinator|specialist|system)\s*:\s*.*(?:vault|قراءة الحساب|الحساب المحفوظ).*|.*\b(?:retrieved|read|fetched|loaded)\b[^\n]*\bcredentials?\b[^\n]*\bvault\b.*|signed in to \S+ using your vault credentials.*|.*\b(?:fill_vault|read_vault|request_secure_login)\b.*)$/i;
 
 /**
  * Clean one reply for the user: strip theatrical stage directions
@@ -225,7 +229,7 @@ export function cleanReplyText(text: string): string {
     s = s.replace(/\[\s*(?:hand-off|rejected|earlier conversation recap)[^\]]*\]\s*/gi, "");
     s = s
       .split("\n")
-      .filter((line) => !THEATRICAL_LINE.test(line) && !STEP_NARRATION.test(line) && !TOOL_NARRATION.test(line) && !LONE_PUNCT_LINE.test(line) && !EMPTY_BULLET_LINE.test(line))
+      .filter((line) => !THEATRICAL_LINE.test(line) && !STEP_NARRATION.test(line) && !TOOL_NARRATION.test(line) && !INTERNAL_NARRATION.test(line) && !LONE_PUNCT_LINE.test(line) && !EMPTY_BULLET_LINE.test(line))
       .join("\n");
     // Inline stage directions mid-sentence: "تمام *يبتسم* هعمل كده"
     s = s.replace(/(?<!\*)\s*\*[^*\n]{2,40}\*(?!\*)(?=\s|$)/g, (m) => {

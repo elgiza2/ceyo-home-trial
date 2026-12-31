@@ -14,7 +14,7 @@ export function BrowserHandoffCard({ id, data, onDone }: { id: string; data: Rec
   const finish = () => {
     setDone(true);
     try { localStorage.setItem(key, "1"); } catch { /* storage unavailable */ }
-    onDone(`I finished in the browser${site ? ` on ${site}` : ""} (signed in / passed the check). Look at the page to confirm, then continue the task from the exact step you stopped at.`);
+    onDone(`[Hand-off] I finished in the browser${site ? ` on ${site}` : ""} (signed in / passed the check). Look at the page to confirm, then continue the task from the exact step you stopped at.`);
   };
   return (
     <div className="cx-card cx-handoff" aria-label="Browser needs you">
