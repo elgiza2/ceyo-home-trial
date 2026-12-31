@@ -104,3 +104,25 @@ html, body {
   }
 }
 
+
+/* Telegram Mini App fullscreen: native back/menu controls overlay the top
+   ~140px. Reserve it on every page's top chrome, the home/chat headers and
+   the side menu, from first paint (html.in-telegram is set by the boot
+   script before the app renders). */
+html.in-telegram { --safe-top: 140px !important; }
+html.in-telegram :is(
+  .hub-home-header, .hub-chat-header, .ceyo-top, .cx-head, .cx-sub-head,
+  .gx-apps-head, .gx-create-head, .pp-panel-head, .pp-detail-head,
+  .pp-chat-head, .wl-top, .wl-dtop, .paywall-top, .ob-top,
+  .drawing-header, .subscription-header, header.sticky,
+  [data-app-header], .app-header, .mobile-header
+) { padding-top: calc(var(--safe-top) + 10px) !important; }
+html.in-telegram [data-app-sidebar-panel] > :first-child {
+  padding-top: calc(var(--safe-top) + 12px) !important;
+}
+html.in-telegram .app-floating-controls {
+  top: calc(var(--safe-top) + 12px) !important;
+}
+html.in-telegram .ceyo-page > .app-floating-controls + .ceyo-scroll {
+  padding-top: calc(var(--safe-top) + 64px) !important;
+}
