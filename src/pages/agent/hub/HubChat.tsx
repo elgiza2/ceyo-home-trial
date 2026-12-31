@@ -1207,7 +1207,7 @@ export function HubChat({
               // same width for reactions + card, aligned to the message
               // side (user = right), fully above it when it fits, else
               // below, always clamped inside the viewport.
-              const w = Math.min(320, window.innerWidth - 24);
+              const w = Math.min(288, window.innerWidth - 24);
               const h = moreReactions ? 150 : 104; // small strip: reactions row + icon row
               const left = sheet.role === "user"
                 ? Math.max(12, Math.min(sheetAnchor.right - w, window.innerWidth - w - 12))

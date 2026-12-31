@@ -1296,3 +1296,16 @@ html.light .cx-sheet.cx-press-menu .cx-sheet-group,html[data-theme="light"] .cx-
 html .cx-sheet.cx-press-menu .cx-sheet-group button{flex:1 1 0 !important;width:auto !important;min-width:0 !important;height:42px !important;min-height:42px !important;padding:0 !important;border:0 !important;border-radius:14px !important;font-size:0 !important}
 html .cx-sheet.cx-press-menu .cx-sheet-group button+button{border-top:0 !important}
 html .cx-sheet.cx-press-menu .cx-sheet-group button:active{background:rgba(255,255,255,.08) !important}
+
+/* Dec 31 v2: refined long-press box — smaller, elegant, clean. */
+html .cx-sheet.cx-press-menu[data-role]{width:min(288px,calc(100vw - 24px)) !important;padding:10px 12px !important;border-radius:22px !important;background:rgba(28,28,32,.92) !important;border:1px solid rgba(255,255,255,.08) !important;box-shadow:0 18px 44px rgba(0,0,0,.45),0 2px 10px rgba(0,0,0,.3) !important;backdrop-filter:blur(18px) saturate(1.4) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4) !important;animation:cxPressIn .18s cubic-bezier(.2,.9,.3,1.2) !important}
+@keyframes cxPressIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+html .cx-sheet.cx-press-menu .cx-sheet-reactions{padding:0 0 10px !important}
+html .cx-sheet.cx-press-menu .cx-sheet-reactions button{height:36px !important;font-size:21px !important;border-radius:50% !important;transition:transform .15s ease,background .15s ease !important}
+html .cx-sheet.cx-press-menu .cx-sheet-reactions button:active{transform:scale(1.25) !important;background:rgba(255,255,255,.1) !important}
+html .cx-sheet.cx-press-menu .cx-sheet-group{padding:10px 0 0 !important;border-top:1px solid rgba(255,255,255,.07) !important;gap:2px !important}
+html .cx-sheet.cx-press-menu .cx-sheet-group button{height:40px !important;min-height:40px !important;border-radius:12px !important;color:rgba(255,255,255,.92) !important;transition:background .15s ease,transform .12s ease !important}
+html .cx-sheet.cx-press-menu .cx-sheet-group button:active{background:rgba(255,255,255,.1) !important;transform:scale(.94) !important}
+html .cx-sheet.cx-press-menu .cx-sheet-group button svg{width:20px !important;height:20px !important}
+html.light .cx-sheet.cx-press-menu[data-role],html[data-theme="light"] .cx-sheet.cx-press-menu[data-role]{background:rgba(255,255,255,.94) !important;border-color:rgba(0,0,0,.06) !important;box-shadow:0 18px 44px rgba(0,0,0,.16) !important}
+html.light .cx-sheet.cx-press-menu .cx-sheet-group button,html[data-theme="light"] .cx-sheet.cx-press-menu .cx-sheet-group button{color:rgba(0,0,0,.85) !important}
