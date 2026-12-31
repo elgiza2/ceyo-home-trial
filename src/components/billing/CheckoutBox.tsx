@@ -63,8 +63,8 @@ export function CheckoutBox({ name, subtitle, total, kashier, wallet = false, me
       </>) : null}
       <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
       <Button variant="ghost" type="button" className="cbox-option" disabled={busy || kashier === null} onClick={() => pick("card")}><span className="cbox-tile"><CreditCard /></span><span><b>Card</b><small>Visa or Mastercard</small></span><span className="cbox-marks"><Tile k="visa" /><Tile k="mastercard" /><Tile k="americanexpress" /></span></Button>
-      {error && <p role="alert" className="cbox-error">{error}</p>}
-      <h3 className="cbox-section">New payment method</h3><h3 className="cbox-section">Billing information</h3><p className="cbox-note">Billing details are confirmed before you pay.</p>{children}<Button variant="ghost" type="button" className="cbox-cta cbox-cta-light" disabled={blocked || busy || kashier === null} onClick={() => onPay(kashier && wallet ? "wallet" : "card")}>{busy ? <Loader2 className="cbox-spin" /> : "Agree, Subscribe & Pay"}</Button><p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
+      {error && !children && <p role="alert" className="cbox-error">{error}</p>}
+      {children ?? <><h3 className="cbox-section">New payment method</h3><h3 className="cbox-section">Billing information</h3><p className="cbox-note">Billing details are confirmed before you pay.</p><Button variant="ghost" type="button" className="cbox-cta cbox-cta-light" disabled={blocked || busy || kashier === null} onClick={() => onPay(kashier && wallet ? "wallet" : "card")}>{busy ? <Loader2 className="cbox-spin" /> : "Agree, Subscribe & Pay"}</Button></>}<p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
       <p className="cbox-security">Secure payment via {kashier ? "Kashier" : "Dodo Payments"}</p>
     </div>
   );

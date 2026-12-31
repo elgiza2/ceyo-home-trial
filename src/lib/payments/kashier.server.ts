@@ -282,11 +282,30 @@ export async function requestKashierWallet(userId: string, email: string, tier: 
   return { orderId: o.orderId, amount: o.amount, currency: o.currency };
 }
 
+/** How long a wallet request-to-pay stays approvable on the phone. Kashier
+ * reports FAILURE/CANCELLED for a still-unapproved R2P, so an early failure
+ * must never close the order — the user may still approve the message that
+ * already arrived (owner report Dec 31: message arrived, payment stopped). */
+export const WALLET_APPROVAL_WINDOW_MS = 5 * 60 * 1000;
+export function walletReconcileDecision(state: string, ageMs: number): "paid" | "failed" | "pending" {
+  const s = state.toUpperCase();
+  if (s === "CAPTURED" || s === "SUCCESS" || s === "PAID") return "paid";
+  if (["FAILURE", "FAILED", "DECLINED", "REJECT", "CANCELLED", "CANCELED"].includes(s)) {
+    return ageMs >= WALLET_APPROVAL_WINDOW_MS ? "failed" : "pending";
+  }
+  return "pending";
+}
+
 /** Ask Kashier for the wallet result; settles the order on success (server-to-server, cannot be faked). */
 export async function reconcileKashierWallet(userId: string, orderId: string) {
-  const { data: order } = await db().from("payment_orders").select("id,status,user_id,method,tier,interval,amount,currency,purpose").eq("id", orderId).maybeSingle();
+  const { data: order } = await db().from("payment_orders").select("id,status,user_id,method,tier,interval,amount,currency,purpose,created_at").eq("id", orderId).maybeSingle();
   if (!order || order.user_id !== userId) throw new Error("Order not found");
   if (order.status !== "pending" || order.method !== "wallet") return { status: order.status };
+  const ageMs = Date.now() - new Date(order.created_at).getTime();
+  // Give the phone message a minute before reconciling at all: the signed
+  // webhook settles an approval in the meantime, and an immediate reconcile
+  // must not disturb a request the user has not seen yet.
+  if (ageMs < 60 * 1000) return { status: "pending" };
   const { merchantId } = await keys();
   const res = await fep(`${FEP}${encodeURIComponent(orderId)}`, "PUT", null, { apiOperation: "RECONCILE_WALLET", merchantId, paymentMethod: { type: "wallet" } });
   const state = String(res.response?.status || res.status || "").toUpperCase();
@@ -296,7 +315,7 @@ export async function reconcileKashierWallet(userId: string, orderId: string) {
     if (settled.data === true) trackPaymentCompleted(order, "kashier");
     return { status: "paid" };
   }
-  if (state === "FAILURE" || state === "FAILED") {
+  if (walletReconcileDecision(state, ageMs) === "failed") {
     await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
     return { status: "failed" };
   }
@@ -325,7 +344,7 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   const orderId = String(data.merchantOrderId ?? "");
   const status = String(data.status ?? "").toUpperCase();
   const ref = String(data.transactionId ?? data.kashierOrderId ?? orderId);
-  const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method,user_id,tier,interval,purpose").eq("id", orderId).maybeSingle();
+  const { data: order } = await db().from("payment_orders").select("id,amount,currency,status,method,user_id,tier,interval,purpose,created_at").eq("id", orderId).maybeSingle();
   if (!order) return { ok: true as const, status: 200 };
   // PAID is the other success spelling Kashier has used (the legacy Edge
   // webhook accepts it); the signed amount/currency check below still
@@ -356,7 +375,12 @@ export async function handleKashierWebhook(raw: string, signature: string) {
     // payment event fires exactly once per order.
     if (settled.data === true) trackPaymentCompleted(order, "kashier");
   } else if (status === "FAILURE" || status === "FAILED" || status === "DECLINED" || status === "REJECT") {
-    await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
+    // Wallet R2P: an early failure webhook must not kill a request still
+    // approvable on the phone; only close it after the approval window.
+    const ageMs = Date.now() - new Date(order.created_at).getTime();
+    if (order.method !== "wallet" || walletReconcileDecision(status, ageMs) === "failed") {
+      await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
+    }
   }
   return { ok: true as const, status: 200 };
 }

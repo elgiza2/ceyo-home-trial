@@ -164,11 +164,16 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     );
     const card = await screen.findByRole("button", { name: /^Card/ });
     await waitFor(() => expect(card).toBeEnabled());
+    // Regression: opening the wallet form from the methods view must not
+    // leave the box CTA next to the form's own pay button (two buttons).
+    fireEvent.click(screen.getByRole("button", { name: /Agree, Subscribe & Pay/ }));
+    expect(await screen.findByLabelText(/Vodafone Cash wallet number/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Agree, Subscribe & Pay/ })).toHaveLength(1);
     fireEvent.click(card);
-    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(
       await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Agree, Subscribe & Pay/ })).toHaveLength(1);
     expect(document.body.textContent).toContain("350");
   });
 
