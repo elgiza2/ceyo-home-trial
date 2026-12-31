@@ -30,10 +30,11 @@ async function healthResponse(): Promise<Response> {
   } catch {
     db = false;
   }
-  const { alertConfigured } = await import("@/lib/observability/alert.server");
+  const { alertConfigured, alertMailTarget } = await import("@/lib/observability/alert.server");
+  const alerting = alertConfigured() || !!(await alertMailTarget());
   return Response.json(
     {
-      ok: db, db, alerting: alertConfigured(),
+      ok: db, db, alerting,
       // Brake state, booleans only: operator/monitor can see a pause is on.
       freeChatPaused: process.env.CEYO_FREE_CHAT_PAUSED === "1",
       chatPausedAll: process.env.CEYO_CHAT_PAUSED_ALL === "1",
@@ -47,6 +48,13 @@ export const Route = createFileRoute("/api/public/health")({
   server: {
     handlers: {
       GET: healthResponse,
+      // Test alert: signed-in owner only (bearer token), throttled per source.
+      POST: async ({ request }) => {
+        const { requireOwner } = await import("@/lib/guardians/shared.server");
+        if (!(await requireOwner(request))) return new Response("Unauthorized", { status: 401 });
+        const { sendOpsAlert } = await import("@/lib/observability/alert.server");
+        return Response.json(await sendOpsAlert("test-alert", "Test alert from the health endpoint"), { headers: { "Cache-Control": "no-store" } });
+      },
       HEAD: async () => {
         const res = await healthResponse();
         return new Response(null, { status: res.status, headers: res.headers });

@@ -51,3 +51,18 @@ describe("telegram admin alias", () => {
     expect(alertConfigured({ TELEGRAM_BOT_TOKEN: "t" })).toBe(false);
   });
 });
+
+describe("ops alerting fallbacks", () => {
+  it("uses the existing security webhook when no alert channel is set", async () => {
+    const f = okFetch();
+    const r = await sendOpsAlert("test-sec", "x", { CEYO_SECURITY_WEBHOOK_URL: "https://example.invalid/sec" }, f as never, 9_000_000);
+    expect(r.sent).toBe(true);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it("can fall back to the support mailbox", async () => {
+    const { alertMailTarget } = await import("./alert.server");
+    expect(await alertMailTarget({})).toBeNull();
+    const mail = await alertMailTarget({ HOSTINGER_SMTP_USER: "support@example.invalid", HOSTINGER_SMTP_PASSWORD: "x", CEYO_OWNER_EMAIL: "owner@example.invalid" });
+    expect(mail?.to).toBe("owner@example.invalid");
+  });
+});

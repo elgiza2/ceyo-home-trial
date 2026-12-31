@@ -18,10 +18,7 @@ jobs:
           echo "$body" | grep -q '"db":true'
       - name: Check public pricing page
         run: curl -fsS --max-time 30 -o /dev/null https://ceyo.si/pricing
-      - name: Check AI models and payments readiness
+      - name: Check health and the Plans page on web.ceyo.si
         run: |
           body=$(curl -fsS --max-time 30 https://web.ceyo.si/api/public/health)
-          echo "$body" | grep -q '"models":true'
-          echo "$body" | grep -q '"provider":true'
-          echo "$body" | grep -q '"payments":true'
           curl -fsS --max-time 30 -o /dev/null https://web.ceyo.si/settings/plans

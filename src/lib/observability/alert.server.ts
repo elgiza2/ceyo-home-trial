@@ -38,8 +38,29 @@ export function alertTelegramTargets(
   return token && chatIds.length > 0 ? { token, chatIds } : null;
 }
 
+const webhookUrl = (env: Record<string, string | undefined>) =>
+  env.ALERT_WEBHOOK_URL || env.CEYO_SECURITY_WEBHOOK_URL;
+
 export function alertConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(alertTelegramTargets(env) || env.ALERT_WEBHOOK_URL);
+  return Boolean(alertTelegramTargets(env) || webhookUrl(env));
+}
+
+/** Email through the existing support@ mailbox: used when no chat or webhook
+ *  channel is set. Goes to the owner address, else to the mailbox itself. */
+export async function alertMailTarget(env: Record<string, string | undefined> = process.env) {
+  try {
+    let source = env;
+    if (env === process.env) {
+      const { poolSecret } = await import("@/lib/keys/secrets.server");
+      const [user, pass] = await Promise.all([poolSecret("HOSTINGER_SMTP_USER"), poolSecret("HOSTINGER_SMTP_PASSWORD")]);
+      source = { ...env, HOSTINGER_SMTP_USER: user ?? undefined, HOSTINGER_SMTP_PASSWORD: pass ?? undefined };
+    }
+    const { hostingerConfig } = await import("@/lib/email-templates/hostinger");
+    const config = hostingerConfig(source);
+    return config ? { config, to: env.CEYO_OWNER_EMAIL || config.user } : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function sendOpsAlert(
@@ -51,7 +72,8 @@ export async function sendOpsAlert(
 ): Promise<{ sent: boolean; reason?: string }> {
   const last = lastSent.get(source) ?? 0;
   if (now - last < THROTTLE_MS) return { sent: false, reason: "throttled" };
-  if (!alertConfigured(env)) return { sent: false, reason: "not_configured" };
+  const mail = alertConfigured(env) ? null : await alertMailTarget(env);
+  if (!alertConfigured(env) && !mail) return { sent: false, reason: "not_configured" };
   const text = `[Ceyo alert] ${source}: ${message}`.slice(0, 1000);
   const jobs: Promise<unknown>[] = [];
   const telegram = alertTelegramTargets(env);
@@ -67,14 +89,20 @@ export async function sendOpsAlert(
       );
     }
   }
-  if (env.ALERT_WEBHOOK_URL) {
+  if (webhookUrl(env)) {
     jobs.push(
-      request(env.ALERT_WEBHOOK_URL, {
+      request(webhookUrl(env)!, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, source, at: new Date(now).toISOString() }),
         signal: AbortSignal.timeout(5000),
       }),
+    );
+  }
+  if (mail) {
+    jobs.push(
+      import("@/lib/email-templates/smtp.server").then(({ sendSmtpEmail }) =>
+        sendSmtpEmail(mail.config, { to: mail.to, subject: `Ceyo alert: ${source}`, text, html: `<p>${text.replace(/</g, "&lt;")}</p>` })),
     );
   }
   const results = await Promise.allSettled(jobs);
