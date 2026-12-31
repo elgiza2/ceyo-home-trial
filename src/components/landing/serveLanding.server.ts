@@ -32,8 +32,9 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   const country = opts.countryCode ? COUNTRIES.find((c) => c.code === opts.countryCode) : undefined;
   const suffix = country ? `/${country.code}` : opts.mode === "pricing" ? "/pricing" : "";
   const path = opts.canonicalPath ?? (opts.root ? "/" : `/${opts.lang}${suffix}`);
-  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: opts.canonicalPath && l === opts.lang ? opts.canonicalPath : `/${l}${suffix}` }));
-  alternates.push({ hreflang: "x-default", path: opts.canonicalPath ?? (opts.root || !suffix ? "/" : `/en${suffix}`) });
+  const countryPath = country ? `/countries/${COUNTRY_PAGES.find((c) => c.code === country.code)?.slug ?? country.code}` : null;
+  const alternates = PAGE_LANGS.map((l) => ({ hreflang: country ? `${l}-${country.code.toUpperCase()}` : l, path: opts.canonicalPath && l === opts.lang ? opts.canonicalPath : l === "en" ? (countryPath ?? (suffix === "/pricing" ? "/pricing" : "/")) : `/${l}${suffix}` }));
+  alternates.push({ hreflang: "x-default", path: opts.canonicalPath ?? countryPath ?? (suffix === "/pricing" ? "/pricing" : "/") });
   const o: LandingOptions = {
     lang: opts.lang, mode: opts.mode, country,
     appLink: (p) => {
@@ -57,9 +58,34 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": personalised ? "private, max-age=300" : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400", "Vary": "x-forwarded-host" } });
 }
 
-/** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404. */
-export function localePageResponse(request: Request, lang: LandingLang, segment: string): Response {
-  if (segment === "pricing") return landingResponse(request, { lang, mode: "pricing" });
+/** SEO landing page (20 slugs x 10 languages): main landing template,
+ *  canonical per language, full reciprocal hreflang + x-default to English. */
+export async function seoLandingResponse(request: Request, lang: LandingLang, slug: string): Promise<Response> {
+  const { seoContent, SEO_LANGS, seoPath } = await import("@/pages/seo/SeoLandingPages");
+  const { host, origin } = requestHostOrigin(request);
+  const content = seoContent(lang as never, slug);
+  const alternates = SEO_LANGS.map((l) => ({ hreflang: l, path: seoPath(l, slug) }));
+  alternates.push({ hreflang: "x-default" as never, path: seoPath("en", slug) });
+  const html = withMarketingTags(buildLandingHtml({
+    lang, appLink: (path) => webAppUrl(host, origin, path),
+    seo: { origin: canonicalOrigin(host, origin), path: content.path, alternates },
+    seoPage: content,
+  }).replace("</body>", `${attributionCaptureScript()}</body>`));
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+}
+
+/** /<lang>/pricing, /<lang>/<seo-slug>, or an old /<lang>/<country> link; unknown segments 404.
+ *  English pricing/SEO live without /en, so /en/... 301-redirects there. */
+export function localePageResponse(request: Request, lang: LandingLang, segment: string): Response | Promise<Response> {
+  const SEO_SLUGS = ["personal-ai-assistant","ai-research-assistant","autonomous-ai-agents-for-projects","ai-agents-for-business","telegram-ai-bot-team","ai-bot-team","ai-agents-for-freelancers","ai-agents-for-founders","ai-project-assistant","ai-automation-assistant","chatgpt-alternative-for-whole-projects","manus-alternative-for-ongoing-projects","openclaw-alternative","always-on-ai-agent","agentic-ai","ai-digital-employee","browser-ai-agent","ai-agent-with-memory","telegram-ai-assistant","ai-agents-2027"];
+  if (SEO_SLUGS.includes(segment)) {
+    if (lang === "en") { const url = new URL(request.url); const { origin } = requestHostOrigin(request); return Response.redirect(`${origin}/${segment}${url.search}`, 301); }
+    return seoLandingResponse(request, lang, segment);
+  }
+  if (segment === "pricing") {
+    if (lang === "en") { const url = new URL(request.url); return Response.redirect(`https://ceyo.si/pricing${url.search}`, 301); }
+    return landingResponse(request, { lang, mode: "pricing" });
+  }
   const page = COUNTRY_PAGES.find((c) => c.code === segment.toLowerCase());
   if (!page) return new Response("Not found", { status: 404 });
   const url = new URL(request.url);

@@ -18,7 +18,11 @@ const withRef = (host: string, url: string) => {
   return code ? `${url}${url.includes("?") ? "&" : "?"}ref=${code}` : url;
 };
 
-const PUBLIC_PATHS = /^\/(contest|terms|privacy|subscription-terms|subscriptions|refund|refund-policy|about|research|advisors|news|contact|cookies|security|delete-account|docs|pricing|compare|countries|guides|sitemap\.xml|llms\.txt|llms-full\.txt|robots\.txt|en|ar|es|fr|de|pt|ru|tr|hi|zh)(\/|$)/;
+/** The 20 SEO topic pages: English at /<slug>, other languages at /<lang>/<slug>. */
+export const SEO_PAGE_SLUGS = ["personal-ai-assistant", "ai-research-assistant", "autonomous-ai-agents-for-projects", "ai-agents-for-business", "telegram-ai-bot-team", "ai-bot-team", "ai-agents-for-freelancers", "ai-agents-for-founders", "ai-project-assistant", "ai-automation-assistant", "chatgpt-alternative-for-whole-projects", "manus-alternative-for-ongoing-projects", "openclaw-alternative", "always-on-ai-agent", "agentic-ai", "ai-digital-employee", "browser-ai-agent", "ai-agent-with-memory", "telegram-ai-assistant", "ai-agents-2027"] as const;
+export const SEO_PAGE_LANGS = ["ar", "es", "fr", "de", "pt", "ru", "tr", "hi", "zh"] as const;
+
+const PUBLIC_PATHS = /^\/(contest|terms|privacy|subscription-terms|subscriptions|refund|refund-policy|about|research|advisors|news|contact|cookies|security|delete-account|docs|pricing|compare|countries|guides|sitemap\.xml|llms\.txt|llms-full\.txt|robots\.txt|en|ar|es|fr|de|pt|ru|tr|hi|zh|personal-ai-assistant|ai-research-assistant|autonomous-ai-agents-for-projects|ai-agents-for-business|telegram-ai-bot-team|ai-bot-team|ai-agents-for-freelancers|ai-agents-for-founders|ai-project-assistant|ai-automation-assistant|chatgpt-alternative-for-whole-projects|manus-alternative-for-ongoing-projects|openclaw-alternative|always-on-ai-agent|agentic-ai|ai-digital-employee|browser-ai-agent|ai-agent-with-memory|telegram-ai-assistant|ai-agents-2027)(\/|$)/;
 
 export const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 

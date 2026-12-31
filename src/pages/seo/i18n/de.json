@@ -1,0 +1,793 @@
+{
+  "pages": {
+    "ai-agents-for-business": {
+      "description": "Geben Sie Ihrem Unternehmen ein Team von KI-Agenten für Recherche-, Content-, Code- und Betriebsprojekte — ohne vorher einzustellen. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was können KI-Agenten für ein Unternehmen tun?",
+          "Ganze Projekte ausführen — Marktforschung, Content-Produktion, Landingpages, Berichte — parallel, während Ihr Team die Ergebnisse prüft."
+        ],
+        [
+          "Brauche ich technisches Personal, um Ceyo zu nutzen?",
+          "Nein. Sie briefen in einfacher Sprache und prüfen die Ergebnisse."
+        ],
+        [
+          "Gibt es einen kostenlosen Start?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ],
+      "h1": "KI-Agenten für Unternehmen, ohne den Einstellungszyklus",
+      "kicker": "KI-AGENTEN FÜR UNTERNEHMEN",
+      "lede": "Ein Abonnement verhält sich wie ein kleines funktionsübergreifendes Team — Recherche, Schreiben, Code und Design — statt wie fünf getrennte Einzeltools.",
+      "sections": [
+        [
+          "Wo Unternehmen Wochen verlieren",
+          "Recherche, Content, Websites, Berichte und Nachfassaktionen warten hinter denselben wenigen Personen. Die Arbeit ist nicht schwer; sie ist parallel, und Personal ist seriell."
+        ],
+        [
+          "Ein Team, viele Funktionen",
+          "Ein Briefing wird zu fertiger Arbeit: Das Team teilt es unter Spezialisten auf und liefert ein geprüftes Ergebnis statt Fragmente zum Zusammenbauen."
+        ],
+        [
+          "Anwendungsfälle nach Funktion",
+          "Marketingrecherche und Content, Betriebsberichte, Produktseiten und Support-Content — projektförmige Arbeit im ganzen Unternehmen."
+        ],
+        [
+          "Mit einem Projekt starten",
+          "Wählen Sie ein echtes Projekt, messen Sie das Ergebnis und erweitern Sie dann. Kein Einstellungszyklus, keine lange Einführung vor dem ersten Ergebnis."
+        ]
+      ],
+      "title": "KI-Agenten für Unternehmen: Ein Bot-Team für ganze Projekte | Ceyo"
+    },
+    "ai-agents-for-founders": {
+      "description": "Gründer nutzen das KI-Bot-Team von Ceyo für Marktforschung, Landingpages, Content und Produktarbeit — ein Team vor der ersten Einstellung. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was können KI-Agenten für einen Gründer tun?",
+          "Ganze Projekte ausführen — Recherche, Websites, Content, Berichte — parallel, sodass ein einzelner Gründer sich wie ein kleines Team bewegt."
+        ],
+        [
+          "Muss ich technisch versiert sein?",
+          "Nein. Briefen Sie in einfacher Sprache; prüfen Sie fertige Arbeit."
+        ],
+        [
+          "Gibt es einen kostenlosen Start?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ],
+      "h1": "KI-Agenten für Gründer, vor der ersten Einstellung",
+      "kicker": "KI-AGENTEN FÜR GRÜNDER",
+      "lede": "Arbeit in Gründerform: Validierungsrecherche, Positionierung, Landingpages, Launch-Content und Investorenmaterialien, jeweils aus einem Briefing.",
+      "sections": [
+        [
+          "Der Gründer-Engpass",
+          "Alles, nacheinander, durch eine Person. Recherche wartet auf die Seite, die Seite wartet auf Content, und der Launch wartet auf alles."
+        ],
+        [
+          "Parallelisieren",
+          "Recherche läuft, während die Seite gebaut wird, während Content entworfen wird. Dieselbe Woche bringt hervor, was früher einen Monat voller Abende brauchte."
+        ],
+        [
+          "Anwendungsfälle für Gründer",
+          "Ein Marktscan, eine Wettbewerberanalyse, eine MVP-Website, ein Launch-Kit — jedes einmal gebrieft und fertig geliefert."
+        ],
+        [
+          "Sie entscheiden",
+          "Das Team führt aus und Sie prüfen. Richtung, Geschmack und letzte Entscheidungen bleiben beim Gründer."
+        ]
+      ],
+      "title": "KI-Agenten für Gründer: Ein Team vor der ersten Einstellung | Ceyo"
+    },
+    "ai-agents-for-freelancers": {
+      "description": "Freelancer nutzen das KI-Bot-Team von Ceyo, um parallel zu recherchieren, zu entwerfen, zu programmieren und zu gestalten — und Projekte anzunehmen, die größer sind als eine Person. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Wie helfen KI-Agenten Freelancern?",
+          "Sie führen Recherche, Entwürfe, Code und Design parallel aus, sodass ein Freelancer Arbeit liefern kann, die normalerweise ein kleines Team braucht."
+        ],
+        [
+          "Werden Kunden es wissen?",
+          "Sie prüfen und liefern alles selbst; Ceyo ist Ihr Backoffice."
+        ],
+        [
+          "Was kostet es?",
+          "Start für $1. Kostenlos starten, keine Karte erforderlich. Plus $20/Monat, Pro $60/Monat, Ultra $120/Monat."
+        ]
+      ],
+      "h1": "KI-Agenten für Freelancer, die größere Projekte wollen",
+      "kicker": "KI-AGENTEN FÜR FREELANCER",
+      "lede": "Ein Backoffice-Team im Abonnement: Recherche, erste Entwürfe, Code und Design parallel, während Sie Kundenbeziehungen und Endqualität verantworten.",
+      "sections": [
+        [
+          "Die Freelancer-Decke",
+          "Die Grenze sind Stunden, nicht Können. Größere Projekte brauchen parallele Hände, und Subunternehmer bringen ihre eigene Verwaltungsarbeit mit."
+        ],
+        [
+          "Die parallele Arbeit delegieren",
+          "Recherche, Entwürfe, Varianten und Builds laufen gleichzeitig, sodass Ihre Stunden in Urteilsvermögen, Geschmack und den Kunden fließen."
+        ],
+        [
+          "Ihre Stimme behalten",
+          "Sie briefen, prüfen und liefern unter Ihrem Namen. Das Team ist Ihr Backoffice, nicht Ihr Ersatz."
+        ],
+        [
+          "Projektideen",
+          "Kunden-Recherchepakete, Website-Builds, Content-Serien und Angebote — Arbeit, die normalerweise ein kleines Team braucht."
+        ]
+      ],
+      "title": "KI-Agenten für Freelancer: Größere Projekte liefern | Ceyo"
+    },
+    "ai-automation-assistant": {
+      "description": "Verwandeln Sie wiederkehrende Recherche-, Content- und Berichtsarbeit in Projekte, die Ihr Ceyo-Bot-Team für Sie ausführt. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was kann ein KI-Automatisierungsassistent automatisieren?",
+          "Wiederkehrende Wissensarbeit — Recherche-Updates, Content-Produktion, Berichte — als Projekte vom Bot-Team von Ceyo ausgeführt."
+        ],
+        [
+          "Muss ich Workflows bauen?",
+          "Nein. Sie beschreiben das Ergebnis; das Team übernimmt die Ausführung."
+        ],
+        [
+          "Ist ceyo.si dasselbe wie ceyo.ai?",
+          "Nein. Ceyo unter ceyo.si ist ein persönliches KI-Bot-Team für ganze Projekte. Es ist nicht ceyo.ai."
+        ]
+      ],
+      "h1": "Ein KI-Automatisierungsassistent für die Arbeit, die sich wiederholt",
+      "kicker": "KI-AUTOMATISIERUNGSASSISTENT",
+      "lede": "Automatisierung per Briefing, nicht per Flussdiagramm: Beschreiben Sie das wiederkehrende Ergebnis einmal; das Bot-Team führt es in jedem Zyklus als Projekt aus, mit menschlicher Prüfung.",
+      "sections": [
+        [
+          "Warum Workflow-Builder ins Stocken geraten",
+          "Einrichtung, Wartung und Sonderfälle fressen die Zeit, die Automatisierung sparen sollte, besonders bei Wissensarbeit, die in jedem Zyklus ihre Form ändert."
+        ],
+        [
+          "Automatisierung per Briefing",
+          "Ergebnis, Quellen, Format, Takt — einmal in einfacher Sprache beschrieben. Das Team übernimmt die Ausführung bei jedem Lauf."
+        ],
+        [
+          "Wiederkehrende Beispiele",
+          "Eine Wettbewerberbeobachtung, eine Content-Serie, ein wöchentlicher Bericht, Lead-Recherche — die Arbeit, die sich wiederholt und leise die Woche frisst."
+        ],
+        [
+          "Prüfen, bevor es rausgeht",
+          "Nichts veröffentlicht sich selbst. Sie prüfen die Lieferung jedes Zyklus, bevor sie jemand anderen erreicht."
+        ]
+      ],
+      "title": "KI-Automatisierungsassistent für wiederkehrende Arbeit | Ceyo"
+    },
+    "ai-bot-team": {
+      "description": "Ceyo ist ein KI-Bot-Team — Bots für Recherche, Schreiben, Code, Design und Video, die parallel an Ihrem ganzen Projekt arbeiten. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was ist ein KI-Bot-Team?",
+          "Mehrere spezialisierte KI-Bots, die parallel an einem Projekt arbeiten, jeder mit dem Teil, den er am besten kann."
+        ],
+        [
+          "Worin unterscheidet sich das von einem KI-Assistenten?",
+          "Parallele Spezialisten stellen breitere Projekte schneller fertig und prüfen die Arbeit der anderen gegenseitig."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ],
+      "h1": "Ein Briefing. Ein ganzes KI-Bot-Team.",
+      "kicker": "KI-BOT-TEAM",
+      "lede": "Das Team ist das Produkt: parallele Spezialisten mit ihren eigenen Computern, koordiniert um ein Ergebnis.",
+      "sections": [
+        [
+          "Warum ein Bot ein Engpass ist",
+          "Ein Thread tut eine Sache zur Zeit und Sie bauen die Teile zusammen. Echte Projekte haben parallele Teile, die nicht aufeinander warten sollten."
+        ],
+        [
+          "Das Modell kennenlernen",
+          "Spezialisten arbeiten parallel in einem gemeinsamen Arbeitsbereich und liefern als ein Team, wobei sie die Arbeit der anderen unterwegs gegenseitig prüfen."
+        ],
+        [
+          "Ein Projekt von Anfang bis Ende",
+          "Sie briefen das Ergebnis, das Team plant und teilt es auf, Spezialisten führen parallel aus und Sie prüfen die fertige Lieferung."
+        ],
+        [
+          "Worin Teams gut sind",
+          "Launches, Berichte, Websites und Content-Systeme — breite Projekte, bei denen Recherche, Schreiben, Code und Design alle zugleich zählen."
+        ]
+      ],
+      "title": "KI-Bot-Team: Spezialisten, die parallel arbeiten | Ceyo"
+    },
+    "ai-project-assistant": {
+      "description": "Ceyo ist ein Team von KI-Projektassistenten, das ganze Projekte plant und ausführt — Recherche, Schreiben, Code, Design — bis zur Lieferung. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was ist ein KI-Projektassistent?",
+          "Ein Assistent, der hilft, ein Projekt zu führen. Das Bot-Team von Ceyo erledigt auch die zugrunde liegende Recherche-, Schreib-, Code- und Designarbeit."
+        ],
+        [
+          "Wie verfolge ich den Fortschritt?",
+          "Sie verfolgen das Projekt in Ihrem Arbeitsbereich und prüfen Ergebnisse, sobald sie ankommen."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ],
+      "h1": "Ein KI-Projektassistent, der Arbeit bis zum Ende trägt",
+      "kicker": "KI-PROJEKTASSISTENT",
+      "lede": "Keine Projektmanagement-Software: Der Assistent erledigt die Projektarbeit selbst, mit Status, den Sie verfolgen können, und Ergebnissen, die Sie prüfen können.",
+      "sections": [
+        [
+          "Aufgaben verwalten heißt nicht, sie fertigzustellen",
+          "Boards und Listen organisieren Arbeit; sie erledigen sie nicht. Das Team von Ceyo führt die Recherche, das Schreiben, den Code und das Design hinter den Aufgaben aus."
+        ],
+        [
+          "Vom Briefing zur Lieferung",
+          "Briefing, Plan, parallele Ausführung, Prüfung, Lieferung — ein Ablauf vom beschriebenen Ergebnis zum Ergebnis in der Hand."
+        ],
+        [
+          "Verfolgen ohne Mikromanagement",
+          "Der Fortschritt ist in Ihrem Arbeitsbereich sichtbar, sodass Sie Ergebnisse prüfen, statt jeden Prompt zu steuern."
+        ],
+        [
+          "Projekttypen",
+          "Berichte, Launches, Websites, Content-Systeme und Bereinigungen — ganze Projekte mit einer klaren Ziellinie."
+        ]
+      ],
+      "title": "KI-Projektassistent, der Arbeit bis zum Ende trägt | Ceyo"
+    },
+    "ai-research-assistant": {
+      "description": "Geben Sie Ceyo eine Recherchefrage und erhalten Sie einen strukturierten, quellenbasierten Bericht von einem Team von KI-Bots, die parallel arbeiten. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was kann ein KI-Rechercheassistent tun?",
+          "Quellen sammeln, Behauptungen vergleichen und einen strukturierten Bericht erstellen. Ceyo tut dies mit mehreren Bots parallel, sodass die Abdeckung breiter ist und Widersprüche früh sichtbar werden."
+        ],
+        [
+          "Nennt Ceyo Quellen?",
+          "Ja — Rechercheergebnisse enthalten die verwendeten Quellen, sodass Sie Behauptungen selbst überprüfen können."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ],
+      "h1": "Ein KI-Rechercheassistent, der breit liest und klar berichtet",
+      "kicker": "KI-RECHERCHEASSISTENT",
+      "lede": "Parallele Recherche: Verschiedene Bots decken gleichzeitig unterschiedliche Blickwinkel ab, dann führt ein Bericht Übereinstimmungen und Konflikte zusammen, statt Zusammenfassungen zu stapeln.",
+      "sections": [
+        [
+          "Das Problem mit Antworten aus einer einzigen Suche",
+          "Eine einzelne Suche liefert einen einzelnen Blickwinkel. Wichtige Fragen verdienen eine breitere Abdeckung, und Widersprüche zwischen Quellen sind genau das, was eine Zusammenfassung verbirgt."
+        ],
+        [
+          "Wie Ceyo recherchiert",
+          "Die Frage wird aufgeteilt, Quellen werden aus mehreren Blickwinkeln zugleich gesammelt, Behauptungen werden gegeneinander geprüft und das Ergebnis wird zu einem strukturierten Bericht zusammengeführt."
+        ],
+        [
+          "Was Sie erhalten",
+          "Einen Bericht, eine Vergleichstabelle, wo sie hilft, die Quellenliste hinter den Behauptungen und die offenen Fragen, die noch eine menschliche Entscheidung brauchen."
+        ],
+        [
+          "Beispiel-Briefings",
+          "Ein Marktscan, eine Wettbewerberanalyse, ein Literaturüberblick oder eine Anbieterauswahl — in einfacher Sprache gebrieft, als fertige Arbeit geliefert."
+        ]
+      ],
+      "title": "KI-Rechercheassistent für tiefe, belegte Arbeit | Ceyo"
+    },
+    "autonomous-ai-agents-for-projects": {
+      "description": "Die autonomen KI-Agenten von Ceyo planen, führen aus und liefern ganze Projekte in einem Cloud-Arbeitsbereich, während Sie die Ergebnisse prüfen. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was sind autonome KI-Agenten?",
+          "KI-Systeme, die mehrstufige Arbeit mit wenigen Prompts planen und ausführen können. In Ceyo arbeiten sie als Bot-Team an einem ganzen Projekt."
+        ],
+        [
+          "Behalte ich die Kontrolle?",
+          "Ja. Sie geben das Briefing vor und prüfen die Lieferung; Agenten übernehmen die Ausführung dazwischen."
+        ],
+        [
+          "Wie viel kostet Ceyo?",
+          "Start für $1. Kostenlos starten, keine Karte erforderlich. Plus $20/Monat, Pro $60/Monat, Ultra $120/Monat."
+        ]
+      ],
+      "h1": "Autonome KI-Agenten, ausgerichtet auf ein fertiges Projekt",
+      "kicker": "AUTONOME KI-AGENTEN",
+      "lede": "Autonomie mit Ziellinie: Agenten sind als Team um ein Ergebnis herum organisiert, mit menschlicher Prüfung, bevor irgendetwas veröffentlicht wird.",
+      "sections": [
+        [
+          "Was Autonomie bedeuten sollte",
+          "Planen, handeln, prüfen, liefern — nicht endlos kreisen. Die Arbeit ist auf ein fertiges Projekt zugeschnitten, sodass Fortschritt an dem gemessen wird, was ankommt, nicht an Aktivität."
+        ],
+        [
+          "Teamstruktur",
+          "Spezialisierte Bots arbeiten parallel in einem gemeinsamen Arbeitsbereich, koordiniert um dasselbe Briefing, statt in getrennte Threads abzudriften."
+        ],
+        [
+          "Schutzregeln",
+          "Sie genehmigen die Richtung und das Endergebnis. Nichts veröffentlicht sich selbst, und sensible Schritte warten auf Ihr Wort."
+        ],
+        [
+          "Gute erste Projekte",
+          "Ein Recherchebericht, eine Landingpage, ein Content-System oder eine Datenbereinigung — ein klares Ergebnis, an dem man das Team beurteilen kann."
+        ]
+      ],
+      "title": "Autonome KI-Agenten, die ganze Projekte ausführen | Ceyo"
+    },
+    "chatgpt-alternative-for-whole-projects": {
+      "description": "Suchen Sie eine ChatGPT-Alternative, die ganze Projekte fertigstellt? Das Bot-Team von Ceyo recherchiert, schreibt, programmiert und gestaltet parallel. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was ist eine gute ChatGPT-Alternative für Projekte?",
+          "Wenn Sie fertige Arbeit statt Antworten brauchen, führt das KI-Bot-Team von Ceyo ganze Projekte parallel aus und liefert abgeschlossene Ergebnisse."
+        ],
+        [
+          "Kann ich Ceyo kostenlos nutzen?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ],
+        [
+          "Wie viel kostet Ceyo danach?",
+          "Start für $1. Kostenlos starten, keine Karte erforderlich. Plus $20/Monat, Pro $60/Monat, Ultra $120/Monat."
+        ]
+      ],
+      "h1": "Eine ChatGPT-Alternative, gebaut für ganze Projekte",
+      "kicker": "CHATGPT-ALTERNATIVE",
+      "lede": "Chat-Antworten vs. Projektlieferung: parallele Spezialisten, ein Cloud-Arbeitsbereich und fertige Dateien statt Kopieren und Einfügen aus einem Chat.",
+      "sections": [
+        [
+          "Wo Chat an seine Grenze stößt",
+          "Ein Thread, ein Paar Hände, und Sie bauen alles selbst zusammen. Das ist gut für Antworten und schmerzhaft für Projekte."
+        ],
+        [
+          "Das Teammodell",
+          "Parallele Bots in einem gemeinsamen Arbeitsbereich, koordiniert um eine Lieferung — Recherche, Schreiben, Code und Design zur gleichen Zeit."
+        ],
+        [
+          "Gleiches Briefing, zwei Ergebnisse",
+          "Eine Antwort zum Lesen oder ein fertiges Projekt zur Prüfung. Ceyo ist für das Zweite gebaut."
+        ],
+        [
+          "Wann Chat genug ist",
+          "Schnelle Fragen und einzelne Entwürfe gehören in den Chat. Wenn die Arbeit parallele Teile und eine Ziellinie hat, passt ein Team besser."
+        ]
+      ],
+      "title": "ChatGPT-Alternative für ganze Projekte | Ceyo"
+    },
+    "manus-alternative-for-ongoing-projects": {
+      "description": "Eine Manus-Alternative, gebaut als laufendes Bot-Team: Briefen Sie ganze Projekte, verfolgen Sie den Fortschritt und prüfen Sie fertige Arbeit. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was ist eine Manus-Alternative?",
+          "Ceyo ist eine Alternative, gebaut als dauerhaftes KI-Bot-Team für ganze, laufende Projekte statt für einzelne Aufgaben."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ],
+        [
+          "Ist ceyo.si dasselbe wie ceyo.ai?",
+          "Nein. Ceyo unter ceyo.si ist ein persönliches KI-Bot-Team für ganze Projekte. Es ist nicht ceyo.ai."
+        ]
+      ],
+      "h1": "Eine Manus-Alternative, die wie Ihr laufendes Team arbeitet",
+      "kicker": "MANUS-ALTERNATIVE",
+      "lede": "Laufendes Team vs. einmalige Aufgaben: dauerhafte Bots, ein gemeinsamer Arbeitsbereich und Projekt für Projekt mit demselben Team — erreichbar im Web und in Telegram.",
+      "sections": [
+        [
+          "Einmalige Aufgaben vs. ein laufendes Team",
+          "Aufgaben-Agenten starten jedes Mal kalt. Ein dauerhaftes Team behält Ihren Arbeitsbereich, Ihre Projekthistorie und die Art, wie Sie Arbeit gern geliefert bekommen."
+        ],
+        [
+          "Kontinuität",
+          "Ihre Bots, Ihr Arbeitsbereich, Ihre Historie — das nächste Projekt startet aus Kontext, nicht aus einem leeren Prompt."
+        ],
+        [
+          "Parallele Spezialisten",
+          "Statt eines einzelnen Agenten-Threads führen Spezialisten Recherche, Schreiben, Code und Design zur gleichen Zeit aus."
+        ],
+        [
+          "Von überall briefen",
+          "Briefen Sie aus dem Web oder aus Telegram und prüfen Sie fertige Ergebnisse, sobald sie ankommen."
+        ]
+      ],
+      "title": "Manus-Alternative für laufende Projekte | Ceyo"
+    },
+    "personal-ai-assistant": {
+      "description": "Ceyo ist ein Team persönlicher KI-Assistenten, das in einem Cloud-Arbeitsbereich ganze Projekte recherchiert, schreibt, programmiert und gestaltet. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Was ist ein persönlicher KI-Assistent?",
+          "Software, die Aufgaben für eine Person übernimmt. Ceyo geht weiter: ein Team von KI-Bots, das ein ganzes Projekt vom Briefing bis zur fertigen Arbeit trägt."
+        ],
+        [
+          "Kann man mit Ceyo kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ],
+        [
+          "Worin unterscheidet sich Ceyo von einem Chatbot?",
+          "Ein Chatbot antwortet in einem Chat. Ceyo-Bots arbeiten parallel in einem Cloud-Arbeitsbereich und liefern fertige Projektdateien und Ergebnisse."
+        ],
+        [
+          "Ist ceyo.si dasselbe wie ceyo.ai?",
+          "Nein. Ceyo unter ceyo.si ist ein persönliches KI-Bot-Team für ganze Projekte. Es ist nicht ceyo.ai."
+        ]
+      ],
+      "h1": "Ein persönlicher KI-Assistent, der Projekte fertigstellt, statt nur zu antworten",
+      "kicker": "PERSÖNLICHER KI-ASSISTENT",
+      "lede": "Kein Chatfenster: ein kleines Team von Bots, jeder mit seinem eigenen Computer, die parallel an einem Projekt arbeiten, bis es fertig ist.",
+      "sections": [
+        [
+          "Was „persönlich“ hier bedeutet",
+          "Ihre Bots, Ihre Projekte, Ihr Arbeitsbereich. Das Team ist um Ihre Arbeit und Ihre Anweisungen herum organisiert, nicht um eine gemeinsame Warteschlange mit den Prompts Fremder."
+        ],
+        [
+          "Ein ganzes Ergebnis delegieren",
+          "Übergeben Sie einen Bericht, eine Website, einen Launch-Plan oder eine Content-Serie als ein einziges Briefing. Das Team teilt die Arbeit auf, bearbeitet die Teile parallel und bringt fertige Arbeit zur Prüfung zurück."
+        ],
+        [
+          "Wie ein Projekt abläuft",
+          "Briefing, dann Plan, dann parallele Arbeit, dann Prüfung, dann Lieferung. Sie genehmigen die Richtung und das Endergebnis; die Ausführung dazwischen ist die Aufgabe des Teams."
+        ],
+        [
+          "Was Sie heute übergeben können",
+          "Recherche, Schreiben, Code, Design, Video und Verwaltungsarbeit — die wiederkehrende Projektlast, die normalerweise auf einen freien Nachmittag wartet, der nie kommt."
+        ]
+      ],
+      "title": "Persönlicher KI-Assistent, der ganze Projekte erledigt | Ceyo"
+    },
+    "telegram-ai-bot-team": {
+      "description": "Führen Sie ein Team von KI-Bots aus Telegram: Briefen Sie ein Projekt im Chat und erhalten Sie fertige Recherche, Texte, Code und Design zurück. Kostenlos starten, keine Karte erforderlich.",
+      "faq": [
+        [
+          "Kann ich Ceyo aus Telegram nutzen?",
+          "Ja — Sie können Ihr Bot-Team aus Telegram briefen und verfolgen und größere Arbeit im Web-Arbeitsbereich prüfen."
+        ],
+        [
+          "Ist es ein Bot oder ein Team?",
+          "Ein Team. Verschiedene Bots übernehmen parallel Recherche, Schreiben, Code und Design."
+        ],
+        [
+          "Ist ceyo.si dasselbe wie ceyo.ai?",
+          "Nein. Ceyo unter ceyo.si ist ein persönliches KI-Bot-Team für ganze Projekte. Es ist nicht ceyo.ai."
+        ]
+      ],
+      "h1": "Ihr KI-Bot-Team, in Telegram",
+      "kicker": "TELEGRAM-KI-BOT-TEAM",
+      "lede": "Kein Telegram-Bot für einen einzigen Zweck: ein vollständiges Bot-Team hinter einem Chat, das Projektarbeit in einem Cloud-Arbeitsbereich erledigt.",
+      "sections": [
+        [
+          "Warum Telegram",
+          "Briefen Sie von Ihrem Handy und erhalten Sie Fortschritt und Dateien im Chat zurück, wo Sie bereits sind. Kein neues Dashboard, das Sie vor dem ersten Projekt lernen müssen."
+        ],
+        [
+          "Hinter dem Chat",
+          "Spezialisten für Recherche, Schreiben, Code, Design und Video arbeiten parallel in einem Cloud-Arbeitsbereich; der Chat ist die Art, wie Sie sie briefen und prüfen."
+        ],
+        [
+          "Beispielabläufe",
+          "„Recherchiere diese Wettbewerber“, „entwirf diesen Launch“, „baue diese Seite“ — jedes wird zu einem Projekt, das das Team bis zu einem fertigen Ergebnis trägt."
+        ],
+        [
+          "Wenn die Arbeit größer wird",
+          "Größere Ergebnisse werden im Web-Arbeitsbereich geprüft, mit demselben Team und derselben Projekthistorie."
+        ]
+      ],
+      "title": "Telegram-KI-Bot-Team für ganze Projekte | Ceyo"
+    },
+    "openclaw-alternative": {
+      "title": "OpenClaw-Alternative: Ein Bot-Team ohne Server | Ceyo",
+      "description": "Eine OpenClaw-Alternative, die in der Cloud bereit ist: Das Bot-Team von Ceyo führt ganze Projekte aus, ohne Server, den man einrichten oder warten muss. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Eine OpenClaw-Alternative ohne Server, den man betreiben muss",
+      "kicker": "OPENCLAW-ALTERNATIVE",
+      "lede": "Ein fertiges Cloud-Bot-Team statt einer selbst gehosteten Einrichtung: Briefen Sie ein ganzes Projekt und prüfen Sie fertige Arbeit, ohne etwas installieren oder warten zu müssen.",
+      "sections": [
+        [
+          "Kein Server, keine Einrichtung",
+          "Ceyo läuft in einem Cloud-Arbeitsbereich, der bereits an ist. Es gibt keine Maschine, die man bereitstellen, patchen oder für Ihre Agenten wach halten muss."
+        ],
+        [
+          "Ein Team, nicht ein Agent",
+          "Spezialisierte Bots arbeiten parallel an Recherche, Schreiben, Code und Design, koordiniert um ein Ergebnis."
+        ],
+        [
+          "Sie behalten die Kontrolle",
+          "Sensible Aktionen warten auf Ihre Genehmigung, und nichts veröffentlicht sich selbst. Sie prüfen die fertige Arbeit, bevor sie irgendwo hingeht."
+        ],
+        [
+          "Erreichbar, wo Sie sind",
+          "Briefen und verfolgen Sie Ihr Team aus dem Web oder aus Telegram und prüfen Sie größere Ergebnisse im Arbeitsbereich."
+        ]
+      ],
+      "faq": [
+        [
+          "Was ist eine OpenClaw-Alternative?",
+          "Ceyo ist eine Alternative, gebaut als fertiges Cloud-Bot-Team für ganze Projekte, ohne Server, den man einrichten oder warten muss."
+        ],
+        [
+          "Muss ich etwas installieren?",
+          "Nein. Sie starten im Browser oder in Telegram und briefen Ihr Team in einfacher Sprache."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ],
+        [
+          "Ist ceyo.si dasselbe wie ceyo.ai?",
+          "Nein. Ceyo unter ceyo.si ist ein persönliches KI-Bot-Team für ganze Projekte. Es ist nicht ceyo.ai."
+        ]
+      ]
+    },
+    "always-on-ai-agent": {
+      "title": "Immer aktives KI-Agenten-Team in der Cloud | Ceyo",
+      "description": "Das immer aktive KI-Agenten-Team von Ceyo arbeitet in einem Cloud-Arbeitsbereich weiter an ganzen Projekten, während Ihr Handy aus ist. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Ein immer aktives KI-Agenten-Team, das weiterarbeitet",
+      "kicker": "IMMER AKTIVER KI-AGENT",
+      "lede": "Ihre Bots laufen in der Cloud, nicht auf Ihrem Handy, sodass Projekte und Routinen rund um die Uhr weiterlaufen und sich im Chat zurückmelden.",
+      "sections": [
+        [
+          "Arbeit geht ohne Sie weiter",
+          "Lange Projekte und wiederkehrende Routinen laufen im Hintergrund. Ergebnisse kommen in Ihrem Chat oder in Telegram an, sobald sie fertig sind."
+        ],
+        [
+          "Parallele Spezialisten",
+          "Recherche, Schreiben, Code und Design geschehen gleichzeitig, statt hinter einem Thread zu warten."
+        ],
+        [
+          "Reinschauen, nicht babysitten",
+          "Verfolgen Sie den Fortschritt, wann Sie wollen; das Team fragt nur an echten Entscheidungspunkten."
+        ],
+        [
+          "Genehmigung, wo sie zählt",
+          "Sensible Aktionen warten auf Ihr Wort, egal wie lange das Projekt läuft."
+        ]
+      ],
+      "faq": [
+        [
+          "Was ist ein immer aktiver KI-Agent?",
+          "Ein Agent, der zwischen Ihren Nachrichten in der Cloud weiterarbeitet. In Ceyo tut ein ganzes Bot-Team dies an vollständigen Projekten."
+        ],
+        [
+          "Arbeitet es, während mein Handy aus ist?",
+          "Ja. Bots laufen in einem Cloud-Arbeitsbereich, sodass Aufgaben und Routinen weiterlaufen und Ergebnisse im Chat auf Sie warten."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ]
+    },
+    "agentic-ai": {
+      "title": "Agentische KI: Ein Bot-Team, das Projekte fertigstellt | Ceyo",
+      "description": "Agentische KI in der Praxis: Das Bot-Team von Ceyo plant, führt aus und liefert ganze Projekte in einem Cloud-Arbeitsbereich. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Agentische KI, ausgerichtet auf fertige Arbeit",
+      "kicker": "AGENTISCHE KI",
+      "lede": "Agenten, die planen, handeln, prüfen und liefern — als Team um ein Projekt organisiert, mit menschlicher Prüfung, bevor irgendetwas veröffentlicht wird.",
+      "sections": [
+        [
+          "Über Antworten hinaus",
+          "Agentische KI trägt mehrstufige Arbeit vom Briefing zur Lieferung, statt eine Antwort nach der anderen zurückzugeben."
+        ],
+        [
+          "Teamstruktur",
+          "Spezialisierte Bots teilen das Projekt auf und arbeiten parallel in einem gemeinsamen Cloud-Arbeitsbereich."
+        ],
+        [
+          "Tools und das Live-Web",
+          "Das Team recherchiert, schreibt, programmiert und gestaltet mit echten Tools und stützt Behauptungen auf das, was es tatsächlich gefunden hat."
+        ],
+        [
+          "Menschliche Kontrolle",
+          "Sie genehmigen Richtung und Endergebnis. Autonomie dient dem Ergebnis, nicht umgekehrt."
+        ]
+      ],
+      "faq": [
+        [
+          "Was ist agentische KI?",
+          "KI, die mehrstufige Arbeit auf ein Ziel hin planen und ausführen kann. Ceyo organisiert sie als Bot-Team an ganzen Projekten."
+        ],
+        [
+          "Worin unterscheidet sich Ceyo von einem Chatbot?",
+          "Ein Chatbot antwortet in einem Chat. Ceyo-Bots arbeiten parallel in einem Cloud-Arbeitsbereich und liefern fertige Ergebnisse."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ]
+    },
+    "ai-digital-employee": {
+      "title": "KI als digitaler Mitarbeiter: Ein Bot-Team im Abonnement | Ceyo",
+      "description": "Ein Team digitaler KI-Mitarbeiter für Recherche-, Content-, Code- und Betriebsprojekte — bereit in der Cloud, kein Einstellungszyklus. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Ein Team digitaler KI-Mitarbeiter, heute bereit",
+      "kicker": "KI ALS DIGITALER MITARBEITER",
+      "lede": "Ein Abonnement verhält sich wie ein kleines funktionsübergreifendes Team, das ganze Projekte vom Briefing zur geprüften Lieferung trägt.",
+      "sections": [
+        [
+          "Stellen Sie das Ergebnis ein",
+          "Briefen Sie einen Bericht, eine Website, eine Content-Serie oder eine Bereinigung als ein Projekt und erhalten Sie fertige Arbeit zur Prüfung."
+        ],
+        [
+          "Viele Funktionen, ein Team",
+          "Spezialisten für Recherche, Schreiben, Code und Design arbeiten parallel statt als fünf getrennte Tools."
+        ],
+        [
+          "Kein Onboarding-Projekt",
+          "Das Team ist in der Cloud bereits eingerichtet. Sie briefen in einfacher Sprache und prüfen Ergebnisse."
+        ],
+        [
+          "Sie behalten die Entscheidungen",
+          "Richtung und endgültige Genehmigung bleiben bei Ihnen; Ausführung ist die Aufgabe des Teams."
+        ]
+      ],
+      "faq": [
+        [
+          "Was ist ein digitaler KI-Mitarbeiter?",
+          "Ein KI-Arbeiter, der echte Aufgaben übernimmt. Ceyo stellt ein ganzes Bot-Team bereit, das vollständige Projekte trägt."
+        ],
+        [
+          "Brauche ich technisches Personal?",
+          "Nein. Briefen Sie in einfacher Sprache und prüfen Sie fertige Arbeit."
+        ],
+        [
+          "Gibt es einen kostenlosen Start?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ]
+    },
+    "browser-ai-agent": {
+      "title": "Browser-KI-Agenten-Team für Webarbeit | Ceyo",
+      "description": "Das Browser-KI-Agenten-Team von Ceyo recherchiert und arbeitet im Live-Web als Teil ganzer Projekte, mit Ihrer Genehmigung für sensible Schritte. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Ein Browser-KI-Agenten-Team für echte Webarbeit",
+      "kicker": "BROWSER-KI-AGENT",
+      "lede": "Bots, die als Teil eines Projekts auf Live-Websites suchen, lesen und arbeiten — und dann fertige Ergebnisse zurückbringen, nicht nur Links.",
+      "sections": [
+        [
+          "Recherche im Live-Web",
+          "Das Team sammelt und prüft Quellen aus mehreren Blickwinkeln gegeneinander und berichtet mit den Quellen hinter seinen Behauptungen."
+        ],
+        [
+          "Webaufgaben innerhalb von Projekten",
+          "Browserarbeit ist ein Teil eines größeren Ergebnisses: ein Bericht, ein Launch, eine Website oder ein Content-System."
+        ],
+        [
+          "Ihre Logins bleiben Ihre",
+          "Wenn eine Website Ihr Konto braucht, melden Sie sich selbst auf einem sicheren Bildschirm an. Bots fragen nicht nach Ihrem Passwort."
+        ],
+        [
+          "Genehmigungsschranken",
+          "Sensible Aktionen warten auf Ihre Genehmigung, bevor sie laufen."
+        ]
+      ],
+      "faq": [
+        [
+          "Was ist ein Browser-KI-Agent?",
+          "Ein Agent, der Websites öffnen und auf ihnen arbeiten kann. In Ceyo sitzt Browserarbeit in einem Bot-Team, das ganze Projekte ausführt."
+        ],
+        [
+          "Kennt Ceyo meine Passwörter?",
+          "Nein. Wenn eine Website eine Anmeldung braucht, melden Sie sich selbst an; der Bot fragt nie nach Ihrem Passwort."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ]
+    },
+    "ai-agent-with-memory": {
+      "title": "KI-Agent mit Gedächtnis über Projekte hinweg | Ceyo",
+      "description": "Ceyo-Bots merken sich, was über Chats und Projekte hinweg zählt, sodass jedes neue Briefing aus Kontext startet. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Ein KI-Agent mit Gedächtnis, das Kontext trägt",
+      "kicker": "KI-AGENT MIT GEDÄCHTNIS",
+      "lede": "Ihre Bots behalten Notizen, Dokumente und Projekthistorie in Ihrem Arbeitsbereich, sodass Arbeit sich aufbaut, statt von einem leeren Prompt neu zu starten.",
+      "sections": [
+        [
+          "Kontext, der bleibt",
+          "Gespeicherte Erinnerungen und gemeinsame Dokumente tragen über Chats hinweg, sodass Briefings kürzer werden und Ergebnisse näher an Ihrer Arbeitsweise liegen."
+        ],
+        [
+          "Ihr Material, belegt",
+          "Bots lesen die Dateien, die Sie teilen, bevor sie sie zitieren, und sagen offen, wenn etwas nicht überprüft werden kann."
+        ],
+        [
+          "Ein Team, das das Projekt kennt",
+          "Spezialisten teilen einen Arbeitsbereich und eine Projekthistorie, statt dass jeder kalt startet."
+        ],
+        [
+          "Sie behalten die Kontrolle",
+          "Das Gedächtnis gehört Ihnen zur Einsicht, und sensible Aktionen warten weiterhin auf Ihre Genehmigung."
+        ]
+      ],
+      "faq": [
+        [
+          "Was ist ein KI-Agent mit Gedächtnis?",
+          "Ein Agent, der Kontext zwischen Sitzungen behält. Ceyo-Bots behalten ein Ihnen zugeordnetes Gedächtnis über Chats und Projekte hinweg."
+        ],
+        [
+          "Kann ich sehen, was sich meine Bots merken?",
+          "Ja — das Gedächtnis liegt in Ihrem Arbeitsbereich, wo Sie einsehen können, was gespeichert ist."
+        ],
+        [
+          "Kann ich kostenlos starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ]
+      ]
+    },
+    "telegram-ai-assistant": {
+      "title": "Telegram-KI-Assistent mit einem Bot-Team dahinter | Ceyo",
+      "description": "Ein Telegram-KI-Assistent, gestützt von einem vollständigen Bot-Team: Briefen Sie ganze Projekte im Chat und erhalten Sie fertige Arbeit zurück. Kostenlos starten, keine Karte erforderlich.",
+      "h1": "Ein Telegram-KI-Assistent mit einem Team dahinter",
+      "kicker": "TELEGRAM-KI-ASSISTENT",
+      "lede": "Briefen Sie von Ihrem Handy, verfolgen Sie den Fortschritt im Chat und prüfen Sie fertige Recherche, Texte, Code und Design, sobald sie ankommen.",
+      "sections": [
+        [
+          "Assistent im Chat, in dem Sie leben",
+          "Kein neues Dashboard, das Sie vor dem ersten Projekt lernen müssen. Die Unterhaltung ist die Oberfläche."
+        ],
+        [
+          "Ein Team hinter einem Chat",
+          "Spezialisten teilen das Projekt auf und arbeiten parallel in einem Cloud-Arbeitsbereich, während Sie mitverfolgen."
+        ],
+        [
+          "Dateien und Ergebnisse zurück im Chat",
+          "Ergebnisse kehren nach Telegram zurück; größere Arbeit wird im Web-Arbeitsbereich geprüft."
+        ],
+        [
+          "Immer an",
+          "Projekte laufen in der Cloud weiter, während Ihr Handy aus ist."
+        ]
+      ],
+      "faq": [
+        [
+          "Kann ich Ceyo aus Telegram nutzen?",
+          "Ja — briefen und verfolgen Sie Ihr Bot-Team aus Telegram und prüfen Sie größere Arbeit im Web-Arbeitsbereich."
+        ],
+        [
+          "Ist es ein Bot oder ein Team?",
+          "Ein Team. Verschiedene Bots übernehmen parallel Recherche, Schreiben, Code und Design."
+        ],
+        [
+          "Ist ceyo.si dasselbe wie ceyo.ai?",
+          "Nein. Ceyo unter ceyo.si ist ein persönliches KI-Bot-Team für ganze Projekte. Es ist nicht ceyo.ai."
+        ]
+      ]
+    },
+    "ai-agents-2027": {
+      "title": "KI-Agenten im Jahr 2027: Teams, die Projekte fertigstellen | Ceyo",
+      "description": "Wohin sich KI-Agenten 2027 entwickeln: dauerhafte Bot-Teams, die ganze Projekte in der Cloud fertigstellen. Starten Sie heute mit Ceyo, kostenlos, keine Karte erforderlich.",
+      "h1": "KI-Agenten im Jahr 2027: von Antworten zu fertigen Projekten",
+      "kicker": "KI-AGENTEN 2027",
+      "lede": "Die Richtung ist klar: dauerhafte Teams, echte Tools, Gedächtnis über Projekte hinweg und menschliche Genehmigung an Entscheidungspunkten. Ceyo ist heute so gebaut.",
+      "sections": [
+        [
+          "Vom Chat zur Lieferung",
+          "Die nützliche Einheit ist nicht mehr eine Antwort; es ist ein fertiges Projekt mit Dateien, Quellen und einem Prüfschritt."
+        ],
+        [
+          "Teams statt einzelner Agenten",
+          "Parallele Spezialisten prüfen sich gegenseitig und decken breitere Arbeit ab, als ein Thread kann."
+        ],
+        [
+          "Gedächtnis und Kontinuität",
+          "Kontext über Projekte hinweg macht jedes Briefing kürzer und jedes Ergebnis näher an Ihrer Arbeitsweise."
+        ],
+        [
+          "Kontrolle bleibt menschlich",
+          "Genehmigungsschranken für sensible Aktionen sind Teil des Designs, kein nachträglicher Gedanke."
+        ]
+      ],
+      "faq": [
+        [
+          "Was werden KI-Agenten 2027 tun?",
+          "Ganze Projekte vom Briefing zur Lieferung als dauerhafte Teams tragen, mit menschlicher Prüfung. Ceyo arbeitet bereits so."
+        ],
+        [
+          "Kann ich heute starten?",
+          "Ja. Kostenlos starten, keine Karte erforderlich."
+        ],
+        [
+          "Wie viel kostet Ceyo?",
+          "Start für $1. Kostenlos starten, keine Karte erforderlich. Plus $20/Monat, Pro $60/Monat, Ultra $120/Monat."
+        ]
+      ]
+    }
+  },
+  "pricing": "Start für $1. Kostenlos starten, keine Karte erforderlich. Plus $20/Monat, Pro $60/Monat, Ultra $120/Monat. In Ägypten beginnen die Tarife bei EGP 350/Monat."
+}

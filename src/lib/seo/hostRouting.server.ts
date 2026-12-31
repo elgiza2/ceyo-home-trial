@@ -12,7 +12,7 @@
  * - every HTML response gets the host's X-Robots-Tag (the Android shell and private
  *   web-app screens stay out of search results).
  */
-import { bare, DEPLOYMENT_HOSTS, isProductionHost, isPublicPath, landingRedirect, requestHostOrigin, robotsTagFor, surfaceFor } from "@/config/domains";
+import { bare, DEPLOYMENT_HOSTS, isProductionHost, isPublicPath, landingRedirect, requestHostOrigin, robotsTagFor, SEO_PAGE_SLUGS, surfaceFor } from "@/config/domains";
 import { refundPageResponse } from "./refundPage.server";
 
 /** Asset/API/platform paths: never pages, never 404'd or redirected here.
@@ -25,7 +25,7 @@ const isNonPagePath = (path: string) => NON_PAGE_PREFIX.test(path) || ASSET_EXTE
 /** Public pages that exist at exactly this path (optional trailing slash).
  *  Deliberately tighter than isPublicPath's prefix match: "/terms/invented"
  *  is not the terms page and must 404, not serve the SPA shell. */
-const PUBLIC_EXACT = /^\/(contest|terms|privacy|subscription-terms|refund|refund-policy|about|research|advisors|news|contact|cookies|security|delete-account|pricing)\/?$/;
+const PUBLIC_EXACT = new RegExp(`^\\/(contest|terms|privacy|subscription-terms|refund|refund-policy|about|research|advisors|news|contact|cookies|security|delete-account|pricing|${SEO_PAGE_SLUGS.join("|")})\\/?$`);
 /** Public sections with one dynamic segment (docs slug, compare tool,
  *  country, guide, locale country). Their server handlers already return
  *  a real 404 for an unknown slug; deeper invented paths 404 here. */

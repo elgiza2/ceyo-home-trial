@@ -1,0 +1,793 @@
+{
+  "pages": {
+    "agentic-ai": {
+      "description": "L'IA agentique en pratique : l'équipe de bots de Ceyo planifie, exécute et livre des projets entiers dans un espace de travail cloud. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce que l'IA agentique ?",
+          "Une IA qui peut planifier et mener un travail en plusieurs étapes vers un objectif. Ceyo l'organise en équipe de bots sur des projets entiers."
+        ],
+        [
+          "En quoi Ceyo diffère-t-il d'un chatbot ?",
+          "Un chatbot répond dans un chat. Les bots Ceyo travaillent en parallèle dans un espace de travail cloud et livrent des résultats terminés."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "L'IA agentique, orientée vers le travail terminé",
+      "kicker": "IA AGENTIQUE",
+      "lede": "Des agents qui planifient, agissent, vérifient et livrent, organisés en équipe autour d'un projet, avec une relecture humaine avant que quoi que ce soit soit publié.",
+      "sections": [
+        [
+          "Au-delà de la réponse",
+          "L'IA agentique prend un travail en plusieurs étapes du brief à la livraison au lieu de renvoyer une réponse à la fois."
+        ],
+        [
+          "Structure de l'équipe",
+          "Des bots spécialistes divisent le projet et travaillent en parallèle dans un espace de travail cloud partagé."
+        ],
+        [
+          "Outils et web en direct",
+          "L'équipe recherche, écrit, code et conçoit avec de vrais outils, en fondant ses affirmations sur ce qu'elle a réellement trouvé."
+        ],
+        [
+          "Contrôle humain",
+          "Vous approuvez la direction et le résultat final. L'autonomie sert le livrable, pas l'inverse."
+        ]
+      ],
+      "title": "IA agentique : une équipe de bots qui termine les projets | Ceyo"
+    },
+    "ai-agent-with-memory": {
+      "description": "Les bots Ceyo se souviennent de ce qui compte entre les chats et les projets, donc chaque nouveau brief part du contexte. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'un agent IA avec mémoire ?",
+          "Un agent qui conserve le contexte entre les sessions. Les bots Ceyo conservent une mémoire propre à leur propriétaire entre les chats et les projets."
+        ],
+        [
+          "Puis-je voir ce dont mes bots se souviennent ?",
+          "Oui : la mémoire vit dans votre espace de travail, où vous pouvez inspecter ce qui est enregistré."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Un agent IA avec une mémoire qui porte le contexte",
+      "kicker": "AGENT IA AVEC MÉMOIRE",
+      "lede": "Vos bots gardent notes, documents et historique de projets dans votre espace de travail, donc le travail s'accumule au lieu de repartir d'une instruction vierge.",
+      "sections": [
+        [
+          "Un contexte qui persiste",
+          "Les souvenirs enregistrés et les documents partagés se transportent entre les chats, donc les briefs raccourcissent et les résultats se rapprochent de votre façon de travailler."
+        ],
+        [
+          "Votre matériel, fondé",
+          "Les bots lisent les fichiers que vous partagez avant de les citer et disent clairement quand quelque chose ne peut pas être vérifié."
+        ],
+        [
+          "Une équipe qui connaît le projet",
+          "Les spécialistes partagent un espace de travail et un historique de projet au lieu de repartir chacun à froid."
+        ],
+        [
+          "Vous gardez le contrôle",
+          "La mémoire est à vous pour l'inspecter, et les actions sensibles attendent toujours votre approbation."
+        ]
+      ],
+      "title": "Agent IA avec mémoire entre les projets | Ceyo"
+    },
+    "ai-agents-2027": {
+      "description": "Où vont les agents IA en 2027 : des équipes persistantes de bots qui terminent des projets entiers dans le cloud. Commencez avec Ceyo aujourd'hui, gratuitement, sans carte.",
+      "faq": [
+        [
+          "Que feront les agents IA en 2027 ?",
+          "Porter des projets entiers du brief à la livraison en équipes persistantes, avec une relecture humaine. Ceyo fonctionne déjà ainsi."
+        ],
+        [
+          "Puis-je commencer aujourd'hui ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ],
+        [
+          "Combien coûte Ceyo ?",
+          "Commencez pour $1. Commencez gratuitement, sans carte. Plus $20/mois, Pro $60/mois, Ultra $120/mois."
+        ]
+      ],
+      "h1": "Agents IA en 2027 : des réponses aux projets terminés",
+      "kicker": "AGENTS IA 2027",
+      "lede": "La direction est claire : des équipes persistantes, de vrais outils, une mémoire entre les projets et une approbation humaine aux points de décision. Ceyo est conçu ainsi aujourd'hui.",
+      "sections": [
+        [
+          "Du chat à la livraison",
+          "L'unité utile n'est plus une réponse ; c'est un projet terminé avec des fichiers, des sources et une étape de relecture."
+        ],
+        [
+          "Des équipes plutôt que des agents uniques",
+          "Les spécialistes en parallèle se recoupent les uns les autres et couvrent un travail plus large qu'un fil ne le peut."
+        ],
+        [
+          "Mémoire et continuité",
+          "Le contexte entre les projets rend chaque brief plus court et chaque résultat plus proche de votre façon de travailler."
+        ],
+        [
+          "Le contrôle reste humain",
+          "Les portes d'approbation pour les actions sensibles font partie de la conception, pas d'une réflexion après coup."
+        ]
+      ],
+      "title": "Agents IA en 2027 : des équipes qui terminent les projets | Ceyo"
+    },
+    "ai-agents-for-business": {
+      "description": "Donnez à votre entreprise une équipe d'agents IA pour des projets de recherche, de contenu, de code et d'opérations, sans recruter d'abord. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Que peuvent faire les agents IA pour une entreprise ?",
+          "Mener des projets entiers (étude de marché, production de contenu, pages d'atterrissage, rapports) en parallèle, avec votre équipe qui relit les résultats."
+        ],
+        [
+          "Ai-je besoin d'un personnel technique pour utiliser Ceyo ?",
+          "Non. Vous briefez en langage simple et relisez les livrables."
+        ],
+        [
+          "Y a-t-il un démarrage gratuit ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Des agents IA pour les entreprises, sans le cycle de recrutement",
+      "kicker": "AGENTS IA POUR LES ENTREPRISES",
+      "lede": "Un abonnement se comporte comme une petite équipe pluridisciplinaire (recherche, écriture, code et design) au lieu de cinq outils séparés à usage unique.",
+      "sections": [
+        [
+          "Où les entreprises perdent des semaines",
+          "La recherche, le contenu, les sites, les rapports et les relances font la queue derrière les mêmes quelques personnes. Le travail n'est pas difficile ; il est parallèle, et l'effectif est séquentiel."
+        ],
+        [
+          "Une équipe, beaucoup de fonctions",
+          "Un brief devient un travail terminé : l'équipe le divise entre spécialistes et livre un résultat relu au lieu de fragments à assembler."
+        ],
+        [
+          "Cas d'usage par fonction",
+          "Recherche marketing et contenu, rapports d'opérations, pages produit et contenu de support : un travail en forme de projet dans toute l'entreprise."
+        ],
+        [
+          "Commencez par un projet",
+          "Choisissez un vrai projet, mesurez le résultat, puis élargissez. Pas de cycle de recrutement, pas de long déploiement avant le premier résultat."
+        ]
+      ],
+      "title": "Agents IA pour les entreprises : une équipe de bots pour des projets entiers | Ceyo"
+    },
+    "ai-agents-for-founders": {
+      "description": "Les fondateurs utilisent l'équipe de bots IA de Ceyo pour l'étude de marché, les pages d'atterrissage, le contenu et le travail produit : une équipe avant le premier recrutement. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Que peuvent faire les agents IA pour un fondateur ?",
+          "Mener des projets entiers (recherche, sites, contenu, rapports) en parallèle, pour qu'un fondateur seul avance comme une petite équipe."
+        ],
+        [
+          "Dois-je être technique ?",
+          "Non. Briefez en langage simple ; relisez le travail terminé."
+        ],
+        [
+          "Y a-t-il un démarrage gratuit ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Des agents IA pour les fondateurs, avant le premier recrutement",
+      "kicker": "AGENTS IA POUR LES FONDATEURS",
+      "lede": "Un travail à la mesure du fondateur : recherche de validation, positionnement, pages d'atterrissage, contenu de lancement et matériaux pour investisseurs, chacun en un brief.",
+      "sections": [
+        [
+          "Le goulot d'étranglement du fondateur",
+          "Tout, en séquence, par une seule personne. La recherche attend la page, la page attend le contenu et le lancement attend tout cela."
+        ],
+        [
+          "Parallélisez",
+          "La recherche avance pendant que la page se crée pendant que le contenu se rédige. La même semaine produit ce qui prenait un mois de soirées."
+        ],
+        [
+          "Cas d'usage pour fondateurs",
+          "Un scan de marché, une analyse de concurrents, un site MVP, un kit de lancement : chacun briefé une fois et livré terminé."
+        ],
+        [
+          "C'est vous qui décidez",
+          "L'équipe exécute et vous relisez. La direction, le goût et les décisions finales restent au fondateur."
+        ]
+      ],
+      "title": "Agents IA pour les fondateurs : une équipe avant de recruter | Ceyo"
+    },
+    "ai-agents-for-freelancers": {
+      "description": "Les freelances utilisent l'équipe de bots IA de Ceyo pour rechercher, rédiger, coder et concevoir en parallèle, et prendre des projets plus grands qu'une personne. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Comment les agents IA aident-ils les freelances ?",
+          "Ils mènent la recherche, la rédaction, le code et le design en parallèle pour qu'un freelance puisse livrer un travail qui demande normalement une petite équipe."
+        ],
+        [
+          "Les clients le sauront-ils ?",
+          "Vous relisez et livrez tout vous-même ; Ceyo est votre arrière-boutique."
+        ],
+        [
+          "Combien ça coûte ?",
+          "Commencez pour $1. Commencez gratuitement, sans carte. Plus $20/mois, Pro $60/mois, Ultra $120/mois."
+        ]
+      ],
+      "h1": "Des agents IA pour les freelances qui veulent de plus grands projets",
+      "kicker": "AGENTS IA POUR LES FREELANCES",
+      "lede": "Une équipe d'arrière-boutique par abonnement : recherche, premiers brouillons, code et design en parallèle pendant que vous gardez les relations clients et la qualité finale.",
+      "sections": [
+        [
+          "Le plafond du freelance",
+          "La limite, ce sont les heures, pas la compétence. Les plus grands projets demandent des mains en parallèle, et les sous-traitants ajoutent leur propre travail de gestion."
+        ],
+        [
+          "Déléguez le travail parallèle",
+          "La recherche, les brouillons, les variantes et les constructions avancent en même temps, donc vos heures vont au jugement, au goût et au client."
+        ],
+        [
+          "Gardez votre voix",
+          "Vous briefez, relisez et livrez sous votre nom. L'équipe est votre arrière-boutique, pas votre remplaçant."
+        ],
+        [
+          "Idées de projets",
+          "Packs de recherche pour clients, créations de sites, lots de contenu et propositions : un travail qui demande normalement une petite équipe."
+        ]
+      ],
+      "title": "Agents IA pour les freelances : livrez de plus grands projets | Ceyo"
+    },
+    "ai-automation-assistant": {
+      "description": "Transformez le travail récurrent de recherche, de contenu et de rapports en projets que votre équipe de bots Ceyo mène pour vous. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Que peut automatiser un assistant d'automatisation IA ?",
+          "Le travail de connaissance récurrent (mises à jour de recherche, production de contenu, rapports) mené comme des projets par l'équipe de bots de Ceyo."
+        ],
+        [
+          "Dois-je créer des flux de travail ?",
+          "Non. Vous décrivez le résultat ; l'équipe s'occupe de l'exécution."
+        ],
+        [
+          "ceyo.si est-il la même chose que ceyo.ai ?",
+          "Non. Ceyo sur ceyo.si est une équipe personnelle de bots IA pour des projets entiers. Ce n'est pas ceyo.ai."
+        ]
+      ],
+      "h1": "Un assistant d'automatisation IA pour le travail qui se répète",
+      "kicker": "ASSISTANT D'AUTOMATISATION IA",
+      "lede": "Une automatisation par brief, pas par organigramme : décrivez le résultat récurrent une fois ; l'équipe de bots le mène comme un projet à chaque cycle, avec une relecture humaine.",
+      "sections": [
+        [
+          "Pourquoi les créateurs de flux de travail calent",
+          "La configuration, la maintenance et les cas particuliers mangent le temps que l'automatisation devait faire gagner, surtout pour le travail de connaissance qui change de forme à chaque cycle."
+        ],
+        [
+          "Automatisation basée sur le brief",
+          "Résultat, sources, format, cadence : décrits une fois en langage simple. L'équipe s'occupe de l'exécution à chaque fois qu'elle tourne."
+        ],
+        [
+          "Exemples récurrents",
+          "Une veille concurrentielle, un lot de contenu, un rapport hebdomadaire, une recherche de prospects : le travail qui se répète et mange la semaine en silence."
+        ],
+        [
+          "Relisez avant que ça parte",
+          "Rien ne se publie tout seul. Vous relisez la livraison de chaque cycle avant qu'elle atteigne qui que ce soit d'autre."
+        ]
+      ],
+      "title": "Assistant d'automatisation IA pour le travail récurrent | Ceyo"
+    },
+    "ai-bot-team": {
+      "description": "Ceyo est une équipe de bots IA : des bots de recherche, d'écriture, de code, de design et de vidéo travaillant en parallèle sur votre projet entier. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'une équipe de bots IA ?",
+          "Plusieurs bots IA spécialisés travaillant en parallèle sur un projet, chacun s'occupant de la partie où il est le meilleur."
+        ],
+        [
+          "En quoi est-ce différent d'un assistant IA ?",
+          "Des spécialistes en parallèle terminent des projets plus larges plus vite et recoupent le travail des uns et des autres."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Un brief. Une équipe entière de bots IA.",
+      "kicker": "ÉQUIPE DE BOTS IA",
+      "lede": "L'équipe est le produit : des spécialistes en parallèle avec leurs propres ordinateurs, coordonnés autour d'un livrable.",
+      "sections": [
+        [
+          "Pourquoi un bot est un goulot d'étranglement",
+          "Un fil fait une chose à la fois et vous assemblez les pièces. Les vrais projets ont des parties parallèles qui ne devraient pas s'attendre les unes les autres."
+        ],
+        [
+          "Découvrez le modèle",
+          "Les spécialistes travaillent en parallèle dans un espace de travail partagé et livrent en une équipe, en recoupant le travail des uns et des autres en chemin."
+        ],
+        [
+          "Un projet de bout en bout",
+          "Vous briefez le résultat, l'équipe le planifie et le divise, les spécialistes exécutent en parallèle et vous relisez la livraison terminée."
+        ],
+        [
+          "Ce pour quoi les équipes sont douées",
+          "Lancements, rapports, sites et systèmes de contenu : des projets larges où la recherche, l'écriture, le code et le design comptent tous en même temps."
+        ]
+      ],
+      "title": "Équipe de bots IA : des spécialistes qui travaillent en parallèle | Ceyo"
+    },
+    "ai-digital-employee": {
+      "description": "Une équipe d'employé numérique IA pour des projets de recherche, de contenu, de code et d'opérations, prête dans le cloud, sans cycle de recrutement. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'un employé numérique IA ?",
+          "Un travailleur IA qui prend en charge de vraies tâches. Ceyo fournit une équipe entière de bots qui porte des projets complets."
+        ],
+        [
+          "Ai-je besoin d'un personnel technique ?",
+          "Non. Briefez en langage simple et relisez le travail terminé."
+        ],
+        [
+          "Y a-t-il un démarrage gratuit ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Une équipe d'employé numérique IA, prête aujourd'hui",
+      "kicker": "EMPLOYÉ NUMÉRIQUE IA",
+      "lede": "Un abonnement se comporte comme une petite équipe pluridisciplinaire qui prend des projets entiers du brief à une livraison relue.",
+      "sections": [
+        [
+          "Recrutez le résultat",
+          "Briefez un rapport, un site, un lot de contenu ou un nettoyage comme un projet et recevez un travail terminé à relire."
+        ],
+        [
+          "Beaucoup de fonctions, une équipe",
+          "Des spécialistes en recherche, écriture, code et design travaillent en parallèle au lieu de cinq outils séparés."
+        ],
+        [
+          "Pas de projet d'intégration",
+          "L'équipe est déjà configurée dans le cloud. Vous briefez en langage simple et relisez les livrables."
+        ],
+        [
+          "Vous gardez les décisions",
+          "La direction et l'approbation finale restent à vous ; l'exécution est le travail de l'équipe."
+        ]
+      ],
+      "title": "Employé numérique IA : une équipe de bots par abonnement | Ceyo"
+    },
+    "ai-project-assistant": {
+      "description": "Ceyo est une équipe d'assistant de projet IA qui planifie et exécute des projets entiers (recherche, écriture, code, design) jusqu'à la livraison. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'un assistant de projet IA ?",
+          "Un assistant qui aide à mener un projet. L'équipe de bots de Ceyo fait aussi le travail sous-jacent de recherche, d'écriture, de code et de design."
+        ],
+        [
+          "Comment suivre l'avancement ?",
+          "Vous suivez le projet dans votre espace de travail et relisez les livrables quand ils arrivent."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Un assistant de projet IA qui porte le travail jusqu'au bout",
+      "kicker": "ASSISTANT DE PROJET IA",
+      "lede": "Pas un logiciel de gestion de projet : l'assistant fait le travail du projet lui-même, avec un état que vous pouvez suivre et des livrables que vous pouvez relire.",
+      "sections": [
+        [
+          "Gérer des tâches n'est pas les terminer",
+          "Les tableaux et les listes organisent le travail ; ils ne le font pas. L'équipe de Ceyo exécute la recherche, l'écriture, le code et le design derrière les tâches."
+        ],
+        [
+          "Du brief à la livraison",
+          "Brief, plan, exécution en parallèle, relecture, livraison : un flux du résultat décrit au résultat en main."
+        ],
+        [
+          "Suivez sans microgérer",
+          "L'avancement est visible dans votre espace de travail, donc vous consultez les résultats au lieu de diriger chaque instruction."
+        ],
+        [
+          "Types de projets",
+          "Rapports, lancements, sites, systèmes de contenu et nettoyages : des projets entiers avec une ligne d'arrivée claire."
+        ]
+      ],
+      "title": "Assistant de projet IA qui porte le travail jusqu'au bout | Ceyo"
+    },
+    "ai-research-assistant": {
+      "description": "Donnez à Ceyo une question de recherche et recevez un rapport structuré et appuyé sur des sources, d'une équipe de bots IA travaillant en parallèle. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Que peut faire un assistant de recherche IA ?",
+          "Rassembler des sources, comparer des affirmations et produire un rapport structuré. Ceyo le fait avec plusieurs bots en parallèle pour que la couverture soit plus large et que les contradictions apparaissent tôt."
+        ],
+        [
+          "Ceyo cite-t-il ses sources ?",
+          "Oui : les livrables de recherche incluent les sources utilisées pour que vous puissiez vérifier les affirmations vous-même."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Un assistant de recherche IA qui lit largement et rapporte clairement",
+      "kicker": "ASSISTANT DE RECHERCHE IA",
+      "lede": "Recherche en parallèle : différents bots couvrent différents angles à la fois, puis un rapport réconcilie accords et conflits au lieu d'empiler des résumés.",
+      "sections": [
+        [
+          "Le problème des réponses à une seule recherche",
+          "Une seule recherche renvoie un seul angle. Les questions importantes méritent une couverture plus large, et les contradictions entre sources sont exactement ce qu'un résumé cache."
+        ],
+        [
+          "Comment Ceyo fait ses recherches",
+          "La question est divisée, les sources sont rassemblées sous plusieurs angles à la fois, les affirmations sont recoupées et le résultat est synthétisé en un rapport structuré."
+        ],
+        [
+          "Ce que vous recevez",
+          "Un rapport, un tableau comparatif quand il aide, la liste des sources derrière les affirmations et les questions ouvertes qui demandent encore une décision humaine."
+        ],
+        [
+          "Exemples de briefs",
+          "Un scan de marché, une analyse de concurrents, une vue d'ensemble de la littérature ou une courte liste de fournisseurs : briefés en langage simple, livrés comme travail terminé."
+        ]
+      ],
+      "title": "Assistant de recherche IA pour un travail approfondi et sourcé | Ceyo"
+    },
+    "always-on-ai-agent": {
+      "description": "L'équipe d'agents IA toujours active de Ceyo continue de travailler sur des projets entiers dans un espace de travail cloud pendant que votre téléphone est éteint. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'un agent IA toujours actif ?",
+          "Un agent qui continue de travailler dans le cloud entre vos messages. Dans Ceyo, une équipe entière de bots le fait sur des projets complets."
+        ],
+        [
+          "Est-ce que ça marche pendant que mon téléphone est éteint ?",
+          "Oui. Les bots tournent dans un espace de travail cloud, donc les tâches et les routines continuent et les résultats vous attendent dans le chat."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Une équipe d'agents IA toujours active qui continue de travailler",
+      "kicker": "AGENT IA TOUJOURS ACTIF",
+      "lede": "Vos bots tournent dans le cloud, pas sur votre téléphone, donc les projets et les routines continuent d'avancer jour et nuit et rendent compte dans le chat.",
+      "sections": [
+        [
+          "Le travail continue sans vous",
+          "Les longs projets et les routines récurrentes tournent en arrière-plan. Les résultats arrivent dans votre chat ou Telegram quand ils sont prêts."
+        ],
+        [
+          "Spécialistes en parallèle",
+          "La recherche, l'écriture, le code et le design se font en même temps au lieu de faire la queue derrière un fil."
+        ],
+        [
+          "Consultez, ne baby-sittez pas",
+          "Suivez l'avancement quand vous voulez ; l'équipe ne demande qu'aux vrais points de décision."
+        ],
+        [
+          "L'approbation là où elle compte",
+          "Les actions sensibles attendent votre feu vert, aussi longtemps que dure le projet."
+        ]
+      ],
+      "title": "Équipe d'agents IA toujours active dans le cloud | Ceyo"
+    },
+    "autonomous-ai-agents-for-projects": {
+      "description": "Les agents IA autonomes de Ceyo planifient, exécutent et livrent des projets entiers dans un espace de travail cloud pendant que vous relisez les résultats. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce que des agents IA autonomes ?",
+          "Des systèmes IA qui peuvent planifier et mener un travail en plusieurs étapes avec peu d'instructions. Dans Ceyo, ils travaillent en équipe de bots sur un projet entier."
+        ],
+        [
+          "Est-ce que je garde le contrôle ?",
+          "Oui. Vous définissez le brief et relisez la livraison ; les agents font l'exécution entre les deux."
+        ],
+        [
+          "Combien coûte Ceyo ?",
+          "Commencez pour $1. Commencez gratuitement, sans carte. Plus $20/mois, Pro $60/mois, Ultra $120/mois."
+        ]
+      ],
+      "h1": "Des agents IA autonomes, orientés vers un projet terminé",
+      "kicker": "AGENTS IA AUTONOMES",
+      "lede": "Une autonomie avec une ligne d'arrivée : les agents sont organisés en équipe autour d'un livrable, avec une relecture humaine avant que quoi que ce soit soit publié.",
+      "sections": [
+        [
+          "Ce que l'autonomie devrait vouloir dire",
+          "Planifier, agir, vérifier, livrer, pas boucler pour toujours. Le travail est limité à un projet terminé, donc le progrès se mesure à ce qui arrive, pas à l'activité."
+        ],
+        [
+          "Structure de l'équipe",
+          "Des bots spécialistes travaillent en parallèle dans un espace de travail partagé, coordonnés autour du même brief au lieu de dériver dans des fils séparés."
+        ],
+        [
+          "Garde-fous",
+          "Vous approuvez la direction et le résultat final. Rien ne se publie tout seul, et les étapes sensibles attendent votre feu vert."
+        ],
+        [
+          "Bons premiers projets",
+          "Un rapport de recherche, une page d'atterrissage, un système de contenu ou un nettoyage de données : un livrable clair pour juger l'équipe."
+        ]
+      ],
+      "title": "Agents IA autonomes qui mènent des projets entiers | Ceyo"
+    },
+    "browser-ai-agent": {
+      "description": "L'équipe d'agents navigateur IA de Ceyo recherche et travaille sur le web en direct dans le cadre de projets entiers, avec votre approbation pour les étapes sensibles. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'un agent navigateur IA ?",
+          "Un agent qui peut ouvrir des sites web et y travailler. Dans Ceyo, le travail de navigateur est au sein d'une équipe de bots qui mène des projets entiers."
+        ],
+        [
+          "Ceyo connaît-il mes mots de passe ?",
+          "Non. Quand un site web demande une connexion, vous vous connectez vous-même ; le bot ne demande jamais votre mot de passe."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ]
+      ],
+      "h1": "Une équipe d'agents navigateur IA pour un vrai travail web",
+      "kicker": "AGENT NAVIGATEUR IA",
+      "lede": "Des bots qui cherchent, lisent et travaillent sur des sites web en direct dans le cadre d'un projet, puis rendent des résultats terminés, pas seulement des liens.",
+      "sections": [
+        [
+          "Recherche sur le web en direct",
+          "L'équipe rassemble et recoupe des sources sous plusieurs angles et rapporte avec les sources derrière ses affirmations."
+        ],
+        [
+          "Tâches web dans les projets",
+          "Le travail de navigateur est une partie d'un livrable plus grand : un rapport, un lancement, un site ou un système de contenu."
+        ],
+        [
+          "Vos connexions restent les vôtres",
+          "Quand un site a besoin de votre compte, vous vous connectez vous-même sur un écran sécurisé. Les bots ne demandent pas votre mot de passe."
+        ],
+        [
+          "Portes d'approbation",
+          "Les actions sensibles attendent votre approbation avant de s'exécuter."
+        ]
+      ],
+      "title": "Équipe d'agents navigateur IA pour le travail web | Ceyo"
+    },
+    "chatgpt-alternative-for-whole-projects": {
+      "description": "Vous cherchez une alternative à ChatGPT qui termine des projets entiers ? L'équipe de bots de Ceyo recherche, écrit, code et conçoit en parallèle. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Quelle est une bonne alternative à ChatGPT pour les projets ?",
+          "Si vous avez besoin d'un travail terminé plutôt que de réponses, l'équipe de bots IA de Ceyo mène des projets entiers en parallèle et livre des résultats achevés."
+        ],
+        [
+          "Puis-je commencer Ceyo gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ],
+        [
+          "Combien coûte Ceyo ensuite ?",
+          "Commencez pour $1. Commencez gratuitement, sans carte. Plus $20/mois, Pro $60/mois, Ultra $120/mois."
+        ]
+      ],
+      "h1": "Une alternative à ChatGPT conçue pour des projets entiers",
+      "kicker": "ALTERNATIVE À CHATGPT",
+      "lede": "Réponses de chat contre livraison de projet : des spécialistes en parallèle, un espace de travail cloud et des fichiers terminés au lieu de copier-coller depuis un chat.",
+      "sections": [
+        [
+          "Où le chat atteint sa limite",
+          "Un fil, une paire de mains, et vous assemblez tout vous-même. C'est bien pour des réponses et pénible pour des projets."
+        ],
+        [
+          "Le modèle d'équipe",
+          "Des bots en parallèle dans un espace de travail partagé, coordonnés autour d'une livraison : recherche, écriture, code et design en même temps."
+        ],
+        [
+          "Le même brief, deux résultats",
+          "Une réponse à lire, ou un projet terminé à relire. Ceyo est conçu pour le second."
+        ],
+        [
+          "Quand le chat suffit",
+          "Les questions rapides et les brouillons uniques appartiennent au chat. Quand le travail a des parties parallèles et une ligne d'arrivée, une équipe convient mieux."
+        ]
+      ],
+      "title": "Alternative à ChatGPT pour des projets entiers | Ceyo"
+    },
+    "manus-alternative-for-ongoing-projects": {
+      "description": "Une alternative à Manus conçue comme une équipe de bots continue : briefez des projets entiers, suivez l'avancement et relisez le travail terminé. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'une alternative à Manus ?",
+          "Ceyo est une alternative conçue comme une équipe persistante de bots IA pour des projets entiers et continus plutôt que des tâches uniques."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ],
+        [
+          "ceyo.si est-il la même chose que ceyo.ai ?",
+          "Non. Ceyo sur ceyo.si est une équipe personnelle de bots IA pour des projets entiers. Ce n'est pas ceyo.ai."
+        ]
+      ],
+      "h1": "Une alternative à Manus qui travaille comme votre équipe continue",
+      "kicker": "ALTERNATIVE À MANUS",
+      "lede": "Équipe continue contre tâches uniques : des bots persistants, un espace de travail partagé et projet après projet avec la même équipe, accessible sur le web et Telegram.",
+      "sections": [
+        [
+          "Tâches uniques contre équipe continue",
+          "Les agents de tâches repartent à froid chaque fois. Une équipe persistante garde votre espace de travail, votre historique de projets et la façon dont vous aimez que le travail soit livré."
+        ],
+        [
+          "Continuité",
+          "Vos bots, votre espace de travail, votre historique : le prochain projet part du contexte, pas d'une instruction vierge."
+        ],
+        [
+          "Spécialistes en parallèle",
+          "Au lieu d'un seul fil d'agent, des spécialistes mènent la recherche, l'écriture, le code et le design en même temps."
+        ],
+        [
+          "Briefez de n'importe où",
+          "Briefez depuis le web ou Telegram et relisez les livrables terminés quand ils arrivent."
+        ]
+      ],
+      "title": "Alternative à Manus pour des projets continus | Ceyo"
+    },
+    "openclaw-alternative": {
+      "description": "Une alternative à OpenClaw prête dans le cloud : l'équipe de bots de Ceyo mène des projets entiers sans serveur à configurer ou à maintenir. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'une alternative à OpenClaw ?",
+          "Ceyo est une alternative conçue comme une équipe de bots cloud prête pour des projets entiers, sans serveur à configurer ou à maintenir."
+        ],
+        [
+          "Dois-je installer quoi que ce soit ?",
+          "Non. Vous commencez dans le navigateur ou Telegram et briefez votre équipe en langage simple."
+        ],
+        [
+          "Puis-je commencer gratuitement ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ],
+        [
+          "ceyo.si est-il la même chose que ceyo.ai ?",
+          "Non. Ceyo sur ceyo.si est une équipe personnelle de bots IA pour des projets entiers. Ce n'est pas ceyo.ai."
+        ]
+      ],
+      "h1": "Une alternative à OpenClaw sans serveur à faire tourner",
+      "kicker": "ALTERNATIVE À OPENCLAW",
+      "lede": "Une équipe de bots cloud prête au lieu d'une installation auto-hébergée : briefez un projet entier et relisez un travail terminé, sans rien à installer ou à maintenir.",
+      "sections": [
+        [
+          "Pas de serveur, pas de configuration",
+          "Ceyo tourne dans un espace de travail cloud déjà allumé. Il n'y a pas de machine à provisionner, à patcher ou à garder éveillée pour vos agents."
+        ],
+        [
+          "Une équipe, pas un agent",
+          "Des bots spécialistes travaillent en parallèle sur la recherche, l'écriture, le code et le design, coordonnés autour d'un livrable."
+        ],
+        [
+          "Vous gardez le contrôle",
+          "Les actions sensibles attendent votre approbation et rien ne se publie tout seul. Vous relisez le travail terminé avant qu'il aille où que ce soit."
+        ],
+        [
+          "Accessible là où vous êtes",
+          "Briefez et suivez votre équipe depuis le web ou Telegram, et relisez les livrables plus grands dans l'espace de travail."
+        ]
+      ],
+      "title": "Alternative à OpenClaw : une équipe de bots sans le serveur | Ceyo"
+    },
+    "personal-ai-assistant": {
+      "description": "Ceyo est une équipe d'assistant IA personnel qui recherche, écrit, code et conçoit des projets entiers dans un espace de travail cloud. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Qu'est-ce qu'un assistant IA personnel ?",
+          "Un logiciel qui prend en charge des tâches pour une personne. Ceyo va plus loin : une équipe de bots IA qui porte un projet entier du brief au travail terminé."
+        ],
+        [
+          "Ceyo est-il gratuit pour commencer ?",
+          "Oui. Commencez gratuitement, sans carte requise."
+        ],
+        [
+          "En quoi Ceyo diffère-t-il d'un chatbot ?",
+          "Un chatbot répond dans un chat. Les bots Ceyo travaillent dans un espace de travail cloud, en parallèle, et livrent des fichiers et des résultats de projet terminés."
+        ],
+        [
+          "ceyo.si est-il la même chose que ceyo.ai ?",
+          "Non. Ceyo sur ceyo.si est une équipe personnelle de bots IA pour des projets entiers. Ce n'est pas ceyo.ai."
+        ]
+      ],
+      "h1": "Un assistant IA personnel qui termine les projets, pas seulement qui répond",
+      "kicker": "ASSISTANT IA PERSONNEL",
+      "lede": "Pas une fenêtre de chat : une petite équipe de bots, chacun avec son propre ordinateur, travaillant en parallèle sur un projet jusqu'à ce qu'il soit terminé.",
+      "sections": [
+        [
+          "Ce que « personnel » veut dire ici",
+          "Vos bots, vos projets, votre espace de travail. L'équipe est organisée autour de votre travail et de vos instructions, pas d'une file partagée de demandes d'inconnus."
+        ],
+        [
+          "Déléguez un résultat entier",
+          "Confiez un rapport, un site, un plan de lancement ou un lot de contenu en un seul brief. L'équipe le divise, travaille les parties en parallèle et vous rend un travail terminé à relire."
+        ],
+        [
+          "Comment se déroule un projet",
+          "Brief, puis plan, puis travail en parallèle, puis relecture, puis livraison. Vous approuvez la direction et le résultat final ; l'exécution entre les deux est le travail de l'équipe."
+        ],
+        [
+          "Ce que vous pouvez confier aujourd'hui",
+          "Recherche, écriture, code, design, vidéo et travail administratif : la charge récurrente de projets qui attend normalement un après-midi libre qui ne vient jamais."
+        ]
+      ],
+      "title": "Assistant IA personnel qui réalise des projets entiers | Ceyo"
+    },
+    "telegram-ai-assistant": {
+      "description": "Un assistant IA sur Telegram soutenu par une équipe complète de bots : briefez des projets entiers dans le chat et recevez un travail terminé. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Puis-je utiliser Ceyo depuis Telegram ?",
+          "Oui : briefez et suivez votre équipe de bots depuis Telegram, et relisez le travail plus grand dans l'espace de travail web."
+        ],
+        [
+          "Est-ce un bot ou une équipe ?",
+          "Une équipe. Différents bots s'occupent de la recherche, de l'écriture, du code et du design en parallèle."
+        ],
+        [
+          "ceyo.si est-il la même chose que ceyo.ai ?",
+          "Non. Ceyo sur ceyo.si est une équipe personnelle de bots IA pour des projets entiers. Ce n'est pas ceyo.ai."
+        ]
+      ],
+      "h1": "Un assistant IA sur Telegram avec une équipe derrière",
+      "kicker": "ASSISTANT IA SUR TELEGRAM",
+      "lede": "Briefez depuis votre téléphone, suivez l'avancement dans le chat et relisez recherche, écriture, code et design terminés quand ils arrivent.",
+      "sections": [
+        [
+          "Un assistant dans le chat où vous vivez",
+          "Pas de nouveau tableau de bord à apprendre avant le premier projet. La conversation est l'interface."
+        ],
+        [
+          "Une équipe derrière un chat",
+          "Les spécialistes divisent le projet et travaillent en parallèle dans un espace de travail cloud pendant que vous suivez."
+        ],
+        [
+          "Fichiers et résultats de retour dans le chat",
+          "Les livrables reviennent sur Telegram ; le travail plus grand se relit dans l'espace de travail web."
+        ],
+        [
+          "Toujours actif",
+          "Les projets continuent de tourner dans le cloud pendant que votre téléphone est éteint."
+        ]
+      ],
+      "title": "Assistant IA sur Telegram avec une équipe de bots derrière | Ceyo"
+    },
+    "telegram-ai-bot-team": {
+      "description": "Menez une équipe de bots IA depuis Telegram : briefez un projet dans le chat et recevez recherche, écriture, code et design terminés. Commencez gratuitement, sans carte.",
+      "faq": [
+        [
+          "Puis-je utiliser Ceyo depuis Telegram ?",
+          "Oui : vous pouvez briefer et suivre votre équipe de bots depuis Telegram, et relire le travail plus grand dans l'espace de travail web."
+        ],
+        [
+          "Est-ce un bot ou une équipe ?",
+          "Une équipe. Différents bots s'occupent de la recherche, de l'écriture, du code et du design en parallèle."
+        ],
+        [
+          "ceyo.si est-il la même chose que ceyo.ai ?",
+          "Non. Ceyo sur ceyo.si est une équipe personnelle de bots IA pour des projets entiers. Ce n'est pas ceyo.ai."
+        ]
+      ],
+      "h1": "Votre équipe de bots IA, dans Telegram",
+      "kicker": "ÉQUIPE DE BOTS IA SUR TELEGRAM",
+      "lede": "Pas un bot Telegram à usage unique : une équipe complète de bots derrière un chat, faisant du travail de projet dans un espace de travail cloud.",
+      "sections": [
+        [
+          "Pourquoi Telegram",
+          "Briefez depuis votre téléphone et recevez l'avancement et les fichiers dans le chat, là où vous êtes déjà. Pas de nouveau tableau de bord à apprendre avant le premier projet."
+        ],
+        [
+          "Derrière le chat",
+          "Des spécialistes en recherche, écriture, code, design et vidéo travaillent en parallèle dans un espace de travail cloud ; le chat est la façon dont vous les briefez et les relisez."
+        ],
+        [
+          "Exemples de flux",
+          "« Recherche ces concurrents », « rédige ce lancement », « crée cette page » : chacun devient un projet que l'équipe porte jusqu'à un livrable terminé."
+        ],
+        [
+          "Quand le travail grandit",
+          "Les livrables plus grands se relisent dans l'espace de travail web, avec la même équipe et le même historique de projet."
+        ]
+      ],
+      "title": "Équipe de bots IA sur Telegram pour des projets entiers | Ceyo"
+    }
+  },
+  "pricing": "Commencez pour $1. Commencez gratuitement, sans carte. Plus $20/mois, Pro $60/mois, Ultra $120/mois. En Égypte, les formules commencent à EGP 350/mois."
+}

@@ -9,6 +9,7 @@ import { LANG_NAMES, PAGE_LANGS, countryName, type Country } from "./localePages
 import { LANDING_I18N } from "./landingI18n";
 import { COUNTRY_PROFILES } from "./countryProfiles";
 import { footerPanels } from "@/components/countries/footerPanels";
+import { organizationSchema, websiteSchema } from "@/lib/seo/identity";
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const orb = (color: string, size: number, state = "idle") => `<span class="o" data-c="${color}" data-s="${size}" data-st="${state}"></span>`;
@@ -23,6 +24,10 @@ export type LandingOptions = {
   country?: Country;
   /** SEO head for crawlable pages; omitted inside the app's preview frame. */
   seo?: { origin: string; path: string; alternates?: { hreflang: string; path: string }[] };
+  /** SEO landing page: same main landing template, content per page+language. */
+  seoPage?: { slug: string; title: string; description: string; h1: string; kicker: string;
+    lede: string; sections: Array<[string, string]>; faq: Array<[string, string]>;
+    links: Array<[string, string]>; pricing: string; ctaLabel: string; ctaUrl: string };
 };
 
 type Extra = Record<string, string>;
@@ -92,7 +97,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   const copy = { ...rawCopy, text: Object.fromEntries(Object.entries(rawCopy.text).map(([k, v]) => [k, priceFill(v)])), faqs: rawCopy.faqs.map((f) => ({ q: priceFill(f.q), a: priceFill(f.a) })) };
   const cname = o.country ? countryName(o.country, lang, LANDING_I18N[lang]?.countries) : "";
   const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/welcome") };
-  const home = true; // Owner Dec 31: no plan prices on any public landing/pricing/about surface; Start for $1 only.
+  const home = !o.seoPage; // Owner Dec 31: no plan prices on landing/pricing/about; Start for $1 only. SEO pages carry regular prices, never the ladder.
   if (home) { values.startCta = ar ? "ابدأ بدولار" : "Start for $1"; values.appUrl = o.appLink("/checkout?tier=plus&interval=monthly"); }
   // Accessibility chrome (skip link, nav label, download buttons) in the page
   // language; the i18n copy tables do not carry these keys yet.
@@ -122,6 +127,12 @@ export function buildLandingHtml(o: LandingOptions): string {
     values.ctaBody = ar ? "اعمل حسابك واختر Plus، وهيتطبق عرض الدعوة على اشتراكك." : "Create your account and choose Plus, and your invite offer applies to your subscription.";
   }
   if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = ar ? "ابدأ بدولار واحد." : "Start for $1."; }
+  if (o.seoPage) {
+    values.heroEyebrow = o.seoPage.kicker; values.heroBody = o.seoPage.lede;
+    values.startCta = o.seoPage.ctaLabel; values.appUrl = o.seoPage.ctaUrl;
+    values.storyTitle = o.seoPage.h1; values.storyIntro = o.seoPage.lede;
+    values.ctaTitle = o.seoPage.h1; values.ctaBody = o.seoPage.pricing;
+  }
   values.heroEyebrowTag = values.heroEyebrow ? `<p class="eyebrow">${esc(values.heroEyebrow)}</p>` : "";
 
   const egypt = o.country?.code === "eg";
@@ -164,16 +175,16 @@ export function buildLandingHtml(o: LandingOptions): string {
     + tableRow(L("tblDaily"), tiers.map((tier) => esc(tier === "ultra" ? L("tblHigher") : L("tblStandard"))))
     
     + `</tbody></table><p class="pricing-table-note">${esc(L("tblNote"))}</p></div>`;
-  const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
+  const rows = (o.seoPage ? o.seoPage.sections.map(([title, body], i) => ({ title, body, color: ["ocean","aurora","mint","ember"][i % 4] })) : copy.rows).map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
   const colors = ["aurora", "ocean", "mint", "ember", "sun", "rose"];
   // Egypt's page states the fixed local prices everywhere — cards, intro and
   // FAQ (visible + JSON-LD) — never the USD catalogue prices.
   const egyptPlansBody = ar
     ? `ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع — وUltra بس هي اللي بترفع حد الاستخدام اليومي. الغِ في أي وقت. وكل باقة مدفوعة تشمل شودى Plus مجانًا — حساب واحد للتطبيقين.`
     : `Free to start with one bot, no card. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four — only Ultra raises the daily usage allowance. Cancel anytime.`;
-  const faqList = copy.faqs.filter((f) => !/shodi|شودى/i.test(f.q + f.a)).map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
+  const faqList = (o.seoPage ? o.seoPage.faq.map(([q, a]) => ({ q, a })) : copy.faqs.filter((f) => !/shodi|شودى/i.test(f.q + f.a))).map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. ابدأ بدولار واحد. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. Start for $1. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
   faqList.push(ar ? { q: "إيه سياسة الاسترداد؟", a: "الاسترداد بيتراجع يدويًا حالة بحالة. ابعت لنا على hello@ceyo.si وهنراجع طلبك، ولو اتوافق عليه بيرجع عن طريق Kashier لنفس وسيلة الدفع (بطاقة أو فودافون كاش)." } : { q: "What is the refund policy?", a: "Refunds are reviewed manually, case by case. Email hello@ceyo.si and we will review your request; approved refunds go back through the original payment provider — Kashier in Arab countries, Dodo Payments everywhere else — to the original payment method (Vodafone Cash or card)." });
-  const visibleFaqs = home ? faqList.filter((f) => !/\$\d|EGP|جنيه|download|Android app|Windows|APK|تحميل|أندرويد|ويندوز/i.test(f.q + f.a)) : faqList;
+  const visibleFaqs = o.seoPage ? faqList : home ? faqList.filter((f) => !/\$\d|EGP|جنيه|download|Android app|Windows|APK|تحميل|أندرويد|ويندوز/i.test(f.q + f.a)) : faqList;
   const faqs = visibleFaqs.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
 
   values.signInLink = `<a class="btn ghost small" href="${esc(o.appLink("/auth?mode=signin"))}">${ar ? "تسجيل الدخول" : "Sign in"}</a>`;
@@ -182,9 +193,9 @@ export function buildLandingHtml(o: LandingOptions): string {
   values.pricingControls = `<div class="pricing-controls" role="group" aria-label="${ar ? "فترة الاشتراك" : "Billing period"}"><div class="seg" role="group" aria-label="${ar ? "شهري أو سنوي" : "Monthly or yearly"}"><button type="button" data-set-interval="monthly" aria-pressed="true">${ar ? "شهري" : "Monthly"}</button><button type="button" data-set-interval="yearly" aria-pressed="false">${ar ? "سنوي" : "Yearly"}</button></div></div>`;
 
   let html = template
-    .replace("<h1>Ceyo</h1>", lang === "en" ? '<h1 class="hero-title">Fire your chatbot.<br>Hire a crew.</h1>' : "<h1>Ceyo</h1>")
+    .replace("<h1>Ceyo</h1>", o.seoPage ? `<h1 class="hero-title">${esc(o.seoPage.h1)}</h1>` : lang === "en" ? '<h1 class="hero-title">Fire your chatbot.<br>Hire a crew.</h1>' : "<h1>Ceyo</h1>")
     .replace("Plans for your next project", esc(t.plansTitle))
-    .replace("Free to start, no card. Paid plans let you add more bots.", esc(egypt ? egyptPlansBody : t.plansBody))
+    .replace("Free to start, no card. Paid plans let you add more bots.", esc(o.seoPage ? o.seoPage.pricing : egypt ? egyptPlansBody : t.plansBody))
     .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
     .replace(/<a([^>]*)>Pricing<\/a>/g, `<a$1>${esc(t.pricingMenu)}</a>`);
 
@@ -297,6 +308,12 @@ export function buildLandingHtml(o: LandingOptions): string {
     html = html.replace(/<section class="triptych"[\s\S]*?<\/section>\n?/, "");
   }
 
+  if (o.seoPage) {
+    // SEO pages: pricing note only, no plan cards/table (ladder stays secret).
+    html = html.replace(/<section class="section band" id="pricing">[\s\S]*?<\/section>\n?/, "");
+    const linkBlock = `<section class="section"><div class="wrap"><div class="story-heading reveal"><h2>Ceyo</h2></div><ul class="local-uses">${o.seoPage.links.map(([href, label]) => `<li><a href="${esc(href)}">${esc(label)}</a></li>`).join("")}</ul></div></section>`;
+    html = html.replace('<section class="cta reveal">', `${linkBlock}<section class="cta reveal">`);
+  }
   // Downloads hidden everywhere on the landing (owner, Dec 31).
   html = html.replace(/<a[^>]*href="https:\/\/github\.com\/elgiza2\/ceyo-downloads[^"]*"[^>]*>[\s\S]*?<\/a>/g, "");
   if (home) {
@@ -313,8 +330,8 @@ export function buildLandingHtml(o: LandingOptions): string {
     .replace(/\{\{(\w+)\}\}/g, (_, k: string) => esc(values[k] ?? ""))
     .replace('<html lang="en">', `<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">`);
 
-  const title = o.country ? fill(t.countryTitle, "c", cname) : o.mode === "pricing" ? t.pricingTitle : t.title;
-  const desc = ar ? "ابدأ بدولار واحد." : "Start for $1.";
+  const title = o.seoPage ? o.seoPage.title : o.country ? fill(t.countryTitle, "c", cname) : o.mode === "pricing" ? t.pricingTitle : t.title;
+  const desc = o.seoPage ? o.seoPage.description : ar ? "ابدأ بدولار واحد." : "Start for $1.";
   let head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">`;
   if (o.seo) {
     const abs = (p: string) => `${o.seo!.origin}${p}`;
@@ -331,7 +348,13 @@ export function buildLandingHtml(o: LandingOptions): string {
     const regularOffers = o.country?.code === "eg"
       ? (["plus", "pro", "ultra"] as const).map((tier) => ({ "@type": "Offer", name: `Ceyo ${tier} monthly (Egypt, from month four)`, price: EGYPT_PLAN_PRICES_EGP[tier].monthly, priceCurrency: "EGP", availability: "https://schema.org/InStock" }))
       : (["plus", "pro", "ultra"] as const).map((tier) => ({ "@type": "Offer", name: `Ceyo ${tier} monthly (from month four)`, price: PLAN_PRICES[tier].monthly, priceCurrency: "USD", availability: "https://schema.org/InStock" }));
-    const ld = [
+    const ld = o.seoPage ? [
+      organizationSchema(o.seo.origin),
+      websiteSchema(o.seo.origin),
+      { "@context": "https://schema.org", "@type": "WebPage", name: title, description: desc, url: abs(o.seo.path), inLanguage: lang, isPartOf: { "@id": `${o.seo.origin}/#website` }, publisher: { "@id": `${o.seo.origin}/#organization` } },
+      { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqList.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+      { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: abs("/") }, { "@type": "ListItem", position: 2, name: o.seoPage.h1, item: abs(o.seo.path) }] },
+    ] : [
       { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: home ? undefined : { "@type": "AggregateOffer", priceCurrency: o.country?.code === "eg" ? "EGP" : "USD", lowPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.plus.monthly : INTRO_LADDER_USD[0], highPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.ultra.monthly : PLAN_PRICES.ultra.monthly, offerCount: introOffers.length + regularOffers.length, offers: [...introOffers, ...regularOffers] } },
       // The FAQ is already visible on the page (details elements above); mirror it as structured data.
       { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: visibleFaqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },

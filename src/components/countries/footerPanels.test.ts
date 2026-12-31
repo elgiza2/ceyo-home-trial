@@ -54,6 +54,14 @@ describe("footerPanels", () => {
     expect(out).toContain("&lt;b&gt;&amp;&lt;/b&gt;");
     expect(out).not.toContain("<b>&</b>");
   });
+  it("links the guides panel and all 20 SEO topic pages", () => {
+    const out = footerPanels({});
+    expect(out).toContain('href="/guides"');
+    expect(out).toContain("Use cases");
+    for (const slug of ["personal-ai-assistant","ai-research-assistant","autonomous-ai-agents-for-projects","ai-agents-for-business","telegram-ai-bot-team","ai-bot-team","ai-agents-for-freelancers","ai-agents-for-founders","ai-project-assistant","ai-automation-assistant","chatgpt-alternative-for-whole-projects","manus-alternative-for-ongoing-projects","openclaw-alternative","always-on-ai-agent","agentic-ai","ai-digital-employee","browser-ai-agent","ai-agent-with-memory","telegram-ai-assistant","ai-agents-2027"])
+      expect(out).toContain(`href="/${slug}"`);
+    expect(out).toContain("<small>20</small>");
+  });
   it("includes the panel CSS", () => {
     expect(footerPanels({})).toContain("<style>");
     expect(footerPanels({})).toContain(".fpw");

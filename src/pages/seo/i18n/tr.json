@@ -1,0 +1,793 @@
+{
+  "pricing": "$1 ile başlayın. Ücretsiz başlayın, kart gerekmez. Plus ayda $20, Pro ayda $60, Ultra ayda $120. Mısır'da planlar ayda EGP 350'den başlar.",
+  "pages": {
+    "personal-ai-assistant": {
+      "title": "Projelerin Tamamını Yapan Kişisel Yapay Zekâ Asistanı | Ceyo",
+      "description": "Ceyo, bulut çalışma alanında projelerin tamamını araştıran, yazan, kodlayan ve tasarlayan kişisel bir yapay zekâ asistanı ekibidir. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Sadece cevap vermeyen, projeleri bitiren kişisel bir yapay zekâ asistanı",
+      "kicker": "KİŞİSEL YAPAY ZEKÂ ASİSTANI",
+      "lede": "Bir sohbet penceresi değil: her birinin kendi bilgisayarı olan küçük bir bot ekibi, tek bir proje üzerinde bitene kadar paralel çalışır.",
+      "sections": [
+        [
+          "Burada “kişisel” ne demek",
+          "Botlarınız, projeleriniz, çalışma alanınız. Ekip, yabancıların istemlerinden oluşan ortak bir kuyruğa göre değil, sizin işinize ve talimatlarınıza göre düzenlenir."
+        ],
+        [
+          "Bütün bir sonucu devredin",
+          "Bir raporu, bir siteyi, bir lansman planını veya bir içerik grubunu tek bir brif olarak teslim edin. Ekip bunu böler, parçalar üzerinde paralel çalışır ve incelenmek üzere bitmiş işi geri getirir."
+        ],
+        [
+          "Bir proje nasıl ilerler",
+          "Önce brif, sonra plan, sonra paralel çalışma, sonra inceleme, sonra teslim. Yönü ve nihai çıktıyı siz onaylarsınız; aradaki uygulama ekibin işidir."
+        ],
+        [
+          "Bugün neleri devredebilirsiniz",
+          "Araştırma, yazı, kod, tasarım, video ve idari işler — normalde hiç gelmeyen boş bir öğleden sonrayı bekleyen, tekrarlayan proje yükü."
+        ]
+      ],
+      "faq": [
+        [
+          "Kişisel yapay zekâ asistanı nedir?",
+          "Tek bir kişi için görevler üstlenen yazılımdır. Ceyo daha ileri gider: bütün bir projeyi briften bitmiş işe kadar taşıyan bir yapay zekâ botları ekibi."
+        ],
+        [
+          "Ceyo'ya başlamak ücretsiz mi?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ],
+        [
+          "Ceyo bir sohbet botundan nasıl farklıdır?",
+          "Bir sohbet botu sohbette cevap verir. Ceyo botları bulut çalışma alanında paralel çalışır ve bitmiş proje dosyaları ile sonuçlar teslim eder."
+        ],
+        [
+          "ceyo.si, ceyo.ai ile aynı mı?",
+          "Hayır. ceyo.si adresindeki Ceyo, projelerin tamamı için kişisel bir yapay zekâ bot ekibidir. ceyo.ai değildir."
+        ]
+      ]
+    },
+    "ai-research-assistant": {
+      "title": "Derin, Kaynaklı Çalışma için Yapay Zekâ Araştırma Asistanı | Ceyo",
+      "description": "Ceyo'ya bir araştırma sorusu verin ve paralel çalışan bir yapay zekâ botları ekibinden yapılandırılmış, kaynaklara dayalı bir rapor alın. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Geniş okuyan ve net raporlayan bir yapay zekâ araştırma asistanı",
+      "kicker": "YAPAY ZEKÂ ARAŞTIRMA ASİSTANI",
+      "lede": "Paralel araştırma: farklı botlar aynı anda farklı açıları kapsar, ardından tek bir rapor özetleri üst üste yığmak yerine uzlaşmaları ve çelişkileri bağdaştırır.",
+      "sections": [
+        [
+          "Tek aramalı cevapların sorunu",
+          "Tek bir arama tek bir açı döndürür. Önemli sorular daha geniş kapsamı hak eder ve kaynaklar arasındaki çelişkiler tam da bir özetin gizlediği şeydir."
+        ],
+        [
+          "Ceyo nasıl araştırma yapar",
+          "Soru bölünür, kaynaklar aynı anda birkaç açıdan toplanır, iddialar çapraz kontrol edilir ve sonuç yapılandırılmış tek bir rapora dönüştürülür."
+        ],
+        [
+          "Ne alırsınız",
+          "Bir rapor, yardımcı olduğu yerde bir karşılaştırma tablosu, iddiaların arkasındaki kaynak listesi ve hâlâ insan kararı gerektiren açık sorular."
+        ],
+        [
+          "Örnek brifler",
+          "Bir pazar taraması, bir rakip incelemesi, bir literatür genel bakışı veya bir satıcı kısa listesi — sade bir dille briflenir, bitmiş iş olarak teslim edilir."
+        ]
+      ],
+      "faq": [
+        [
+          "Bir yapay zekâ araştırma asistanı ne yapabilir?",
+          "Kaynakları toplayabilir, iddiaları karşılaştırabilir ve yapılandırılmış bir rapor üretebilir. Ceyo bunu birkaç botla paralel yapar, böylece kapsam daha geniş olur ve çelişkiler erken ortaya çıkar."
+        ],
+        [
+          "Ceyo kaynak gösteriyor mu?",
+          "Evet — araştırma teslimleri, iddiaları kendiniz doğrulayabilmeniz için kullanılan kaynakları içerir."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "autonomous-ai-agents-for-projects": {
+      "title": "Projelerin Tamamını Yürüten Otonom Yapay Zekâ Ajanları | Ceyo",
+      "description": "Ceyo'nun otonom yapay zekâ ajanları, siz sonuçları incelerken bulut çalışma alanında projelerin tamamını planlar, uygular ve teslim eder. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Bitmiş bir projeye yönelmiş otonom yapay zekâ ajanları",
+      "kicker": "OTONOM YAPAY ZEKÂ AJANLARI",
+      "lede": "Bitiş çizgisi olan otonomi: ajanlar, herhangi bir şey yayınlanmadan önce insan incelemesiyle, tek bir teslim etrafında bir ekip olarak düzenlenir.",
+      "sections": [
+        [
+          "Otonomi ne anlama gelmeli",
+          "Planla, harekete geç, kontrol et, teslim et — sonsuza kadar döngüye girme. İş bitmiş bir projeyle sınırlıdır, bu yüzden ilerleme etkinlikle değil, ortaya çıkanla ölçülür."
+        ],
+        [
+          "Ekip yapısı",
+          "Uzman botlar, ayrı konulara sürüklenmek yerine aynı brif etrafında koordine olarak, tek bir ortak çalışma alanında paralel çalışır."
+        ],
+        [
+          "Korkuluklar",
+          "Yönü ve nihai çıktıyı siz onaylarsınız. Hiçbir şey kendini yayınlamaz ve hassas adımlar sizin onayınızı bekler."
+        ],
+        [
+          "İyi ilk projeler",
+          "Bir araştırma raporu, bir açılış sayfası, bir içerik sistemi veya bir veri temizliği — ekibi değerlendirmek için net bir teslim."
+        ]
+      ],
+      "faq": [
+        [
+          "Otonom yapay zekâ ajanları nedir?",
+          "Sınırlı istemle çok adımlı işi planlayıp gerçekleştirebilen yapay zekâ sistemleridir. Ceyo'da bütün bir proje üzerinde bir bot ekibi olarak çalışırlar."
+        ],
+        [
+          "Kontrol bende kalıyor mu?",
+          "Evet. Brifi siz belirler ve teslimi siz incelersiniz; ajanlar aradaki uygulamayı yapar."
+        ],
+        [
+          "Ceyo ne kadara mal olur?",
+          "$1 ile başlayın. Ücretsiz başlayın, kart gerekmez. Plus ayda $20, Pro ayda $60, Ultra ayda $120."
+        ]
+      ]
+    },
+    "ai-agents-for-business": {
+      "title": "İşletmeler için Yapay Zekâ Ajanları: Projelerin Tamamı için Bir Bot Ekibi | Ceyo",
+      "description": "İşletmenize önce işe alım yapmadan araştırma, içerik, kod ve operasyon projeleri için bir yapay zekâ ajanları ekibi verin. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "İşe alım döngüsü olmadan işletmeler için yapay zekâ ajanları",
+      "kicker": "İŞLETMELER İÇİN YAPAY ZEKÂ AJANLARI",
+      "lede": "Tek bir abonelik, beş ayrı tek amaçlı araç yerine araştırma, yazı, kod ve tasarım yapan küçük, işlevler arası bir ekip gibi davranır.",
+      "sections": [
+        [
+          "İşletmeler haftaları nerede kaybeder",
+          "Araştırma, içerik, siteler, raporlar ve takipler aynı birkaç kişinin arkasında kuyruğa girer. İş zor değildir; paraleldir ve personel sayısı seridir."
+        ],
+        [
+          "Tek ekip, birçok işlev",
+          "Bir brif bitmiş işe dönüşür: ekip bunu uzmanlara böler ve birleştirilecek parçalar yerine incelenmiş tek bir sonuç teslim eder."
+        ],
+        [
+          "İşleve göre kullanım durumları",
+          "Pazarlama araştırması ve içeriği, operasyon raporları, ürün sayfaları ve destek içeriği — işletme genelinde proje şeklindeki işler."
+        ],
+        [
+          "Tek bir projeyle başlayın",
+          "Gerçek bir proje seçin, çıktıyı ölçün, sonra genişletin. İlk sonuçtan önce işe alım döngüsü yok, uzun bir yaygınlaştırma yok."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ ajanları bir işletme için ne yapabilir?",
+          "Projelerin tamamını — pazar araştırması, içerik üretimi, açılış sayfaları, raporlar — paralel yürütür, ekibiniz sonuçları inceler."
+        ],
+        [
+          "Ceyo'yu kullanmak için teknik personele ihtiyacım var mı?",
+          "Hayır. Sade bir dille brif verir ve teslimleri incelersiniz."
+        ],
+        [
+          "Ücretsiz bir başlangıç var mı?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "telegram-ai-bot-team": {
+      "title": "Projelerin Tamamı için Telegram Yapay Zekâ Bot Ekibi | Ceyo",
+      "description": "Telegram'dan bir yapay zekâ botları ekibi yönetin: sohbette bir projeyi brifleyin ve bitmiş araştırma, yazı, kod ve tasarımı geri alın. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Yapay zekâ bot ekibiniz, Telegram'ın içinde",
+      "kicker": "TELEGRAM YAPAY ZEKÂ BOT EKİBİ",
+      "lede": "Tek amaçlı bir Telegram botu değil: tek bir sohbetin arkasında, bulut çalışma alanında proje işi yapan tam bir bot ekibi.",
+      "sections": [
+        [
+          "Neden Telegram",
+          "Telefonunuzdan brif verin ve ilerlemeyi ve dosyaları zaten bulunduğunuz sohbette geri alın. İlk projeden önce öğrenilecek yeni bir panel yok."
+        ],
+        [
+          "Sohbetin arkasında",
+          "Araştırma, yazı, kod, tasarım ve video uzmanları bulut çalışma alanında paralel çalışır; sohbet, onları brifleme ve inceleme yolunuzdur."
+        ],
+        [
+          "Örnek akışlar",
+          "“Bu rakipleri araştır”, “bu lansmanı taslağa dök”, “bu sayfayı inşa et” — her biri ekibin bitmiş bir teslime taşıdığı bir projeye dönüşür."
+        ],
+        [
+          "İş büyüdüğünde",
+          "Daha büyük teslimler, aynı ekip ve aynı proje geçmişiyle web çalışma alanında incelenir."
+        ]
+      ],
+      "faq": [
+        [
+          "Ceyo'yu Telegram'dan kullanabilir miyim?",
+          "Evet — bot ekibinizi Telegram'dan brifleyip takip edebilir ve daha büyük işleri web çalışma alanında inceleyebilirsiniz."
+        ],
+        [
+          "Tek bir bot mu, bir ekip mi?",
+          "Bir ekip. Farklı botlar araştırma, yazı, kod ve tasarımı paralel üstlenir."
+        ],
+        [
+          "ceyo.si, ceyo.ai ile aynı mı?",
+          "Hayır. ceyo.si adresindeki Ceyo, projelerin tamamı için kişisel bir yapay zekâ bot ekibidir. ceyo.ai değildir."
+        ]
+      ]
+    },
+    "ai-bot-team": {
+      "title": "Yapay Zekâ Bot Ekibi: Paralel Çalışan Uzmanlar | Ceyo",
+      "description": "Ceyo bir yapay zekâ bot ekibidir — araştırma, yazı, kod, tasarım ve video botları projenizin tamamı üzerinde paralel çalışır. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Tek brif. Bütün bir yapay zekâ bot ekibi.",
+      "kicker": "YAPAY ZEKÂ BOT EKİBİ",
+      "lede": "Ürün ekiptir: kendi bilgisayarlarına sahip paralel uzmanlar, tek bir teslim etrafında koordine olur.",
+      "sections": [
+        [
+          "Neden tek bot bir darboğazdır",
+          "Tek bir konu aynı anda tek bir şey yapar ve parçaları siz birleştirirsiniz. Gerçek projelerin birbirini beklememesi gereken paralel parçaları vardır."
+        ],
+        [
+          "Modelle tanışın",
+          "Uzmanlar ortak bir çalışma alanında paralel çalışır ve yol boyunca birbirlerinin işini çapraz kontrol ederek tek bir ekip olarak teslim eder."
+        ],
+        [
+          "Baştan sona bir proje",
+          "Sonucu briflersiniz, ekip planlar ve böler, uzmanlar paralel uygular ve bitmiş teslimi siz incelersiniz."
+        ],
+        [
+          "Ekipler neyde iyidir",
+          "Lansmanlar, raporlar, siteler ve içerik sistemleri — araştırma, yazı, kod ve tasarımın aynı anda önemli olduğu geniş projeler."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ bot ekibi nedir?",
+          "Tek bir proje üzerinde paralel çalışan, her biri en iyi olduğu kısmı üstlenen birkaç uzmanlaşmış yapay zekâ botu."
+        ],
+        [
+          "Bu, tek bir yapay zekâ asistanından nasıl farklıdır?",
+          "Paralel uzmanlar daha geniş projeleri daha hızlı bitirir ve birbirlerinin işini çapraz kontrol eder."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "ai-agents-for-freelancers": {
+      "title": "Serbest Çalışanlar için Yapay Zekâ Ajanları: Daha Büyük Projeler Teslim Edin | Ceyo",
+      "description": "Serbest çalışanlar, araştırma yapmak, taslak hazırlamak, kodlamak ve tasarlamak için Ceyo'nun yapay zekâ bot ekibini paralel kullanır — ve tek kişiden daha büyük projeler üstlenir. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Daha büyük projeler isteyen serbest çalışanlar için yapay zekâ ajanları",
+      "kicker": "SERBEST ÇALIŞANLAR İÇİN YAPAY ZEKÂ AJANLARI",
+      "lede": "Abonelikle bir arka ofis ekibi: siz müşteri ilişkilerine ve nihai kaliteye sahip olurken araştırma, ilk taslaklar, kod ve tasarım paralel ilerler.",
+      "sections": [
+        [
+          "Serbest çalışan tavanı",
+          "Sınır beceri değil, saatlerdir. Daha büyük projeler paralel eller gerektirir ve taşeronlar kendi yönetim işlerini ekler."
+        ],
+        [
+          "Paralel işi devredin",
+          "Araştırma, taslaklar, varyantlar ve yapılar aynı anda ilerler, böylece saatleriniz yargıya, zevke ve müşteriye gider."
+        ],
+        [
+          "Sesinizi koruyun",
+          "Kendi adınızla brif verir, inceler ve teslim edersiniz. Ekip sizin arka ofisinizdir, yerinize geçen değildir."
+        ],
+        [
+          "Proje fikirleri",
+          "Müşteri araştırma paketleri, site yapımları, içerik grupları ve teklifler — normalde küçük bir ekip gerektiren işler."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ ajanları serbest çalışanlara nasıl yardımcı olur?",
+          "Araştırma, taslak hazırlama, kod ve tasarımı paralel yürütürler, böylece tek bir serbest çalışan normalde küçük bir ekip gerektiren işi teslim edebilir."
+        ],
+        [
+          "Müşteriler bilecek mi?",
+          "Her şeyi kendiniz inceler ve teslim edersiniz; Ceyo sizin arka ofisinizdir."
+        ],
+        [
+          "Ne kadara mal olur?",
+          "$1 ile başlayın. Ücretsiz başlayın, kart gerekmez. Plus ayda $20, Pro ayda $60, Ultra ayda $120."
+        ]
+      ]
+    },
+    "ai-agents-for-founders": {
+      "title": "Kurucular için Yapay Zekâ Ajanları: İşe Almadan Önce Bir Ekip | Ceyo",
+      "description": "Kurucular, pazar araştırması, açılış sayfaları, içerik ve ürün işi için Ceyo'nun yapay zekâ bot ekibini kullanır — ilk işe alımdan önce bir ekip. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "İlk işe alımdan önce kurucular için yapay zekâ ajanları",
+      "kicker": "KURUCULAR İÇİN YAPAY ZEKÂ AJANLARI",
+      "lede": "Kurucuya uygun iş: doğrulama araştırması, konumlandırma, açılış sayfaları, lansman içeriği ve yatırımcı materyalleri, her biri tek bir briften.",
+      "sections": [
+        [
+          "Kurucu darboğazı",
+          "Her şey, sırayla, tek bir kişiden geçer. Araştırma sayfayı bekler, sayfa içeriği bekler ve lansman hepsini bekler."
+        ],
+        [
+          "Paralelleştirin",
+          "Sayfa inşa edilirken araştırma ilerler, içerik taslağa dökülürken. Aynı hafta, eskiden bir aylık akşamların ürettiğini üretir."
+        ],
+        [
+          "Kurucu kullanım durumları",
+          "Bir pazar taraması, bir rakip incelemesi, bir MVP sitesi, bir lansman kiti — her biri bir kez briflenir ve bitmiş teslim edilir."
+        ],
+        [
+          "Siz karar verirsiniz",
+          "Ekip uygular ve siz incelersiniz. Yön, zevk ve nihai kararlar kurucuda kalır."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ ajanları bir kurucu için ne yapabilir?",
+          "Projelerin tamamını — araştırma, siteler, içerik, raporlar — paralel yürütür, böylece tek başına bir kurucu küçük bir ekip gibi ilerler."
+        ],
+        [
+          "Teknik olmam gerekiyor mu?",
+          "Hayır. Sade bir dille brif verin; bitmiş işi inceleyin."
+        ],
+        [
+          "Ücretsiz bir başlangıç var mı?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "ai-project-assistant": {
+      "title": "İşi Bitişe Taşıyan Yapay Zekâ Proje Asistanı | Ceyo",
+      "description": "Ceyo, projelerin tamamını — araştırma, yazı, kod, tasarım — teslime kadar planlayan ve uygulayan bir yapay zekâ proje asistanı ekibidir. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "İşi bitişe taşıyan bir yapay zekâ proje asistanı",
+      "kicker": "YAPAY ZEKÂ PROJE ASİSTANI",
+      "lede": "Proje yönetim yazılımı değil: asistan, takip edebileceğiniz durum ve inceleyebileceğiniz teslimlerle proje işinin kendisini yapar.",
+      "sections": [
+        [
+          "Görevleri yönetmek onları bitirmek değildir",
+          "Panolar ve listeler işi düzenler; işi yapmazlar. Ceyo'nun ekibi görevlerin arkasındaki araştırma, yazı, kod ve tasarımı uygular."
+        ],
+        [
+          "Briften teslime",
+          "Brif, plan, paralel uygulama, inceleme, teslim — tanımlanan sonuçtan eldeki sonuca tek bir akış."
+        ],
+        [
+          "Mikro yönetmeden takip edin",
+          "İlerleme çalışma alanınızda görünür, böylece her istemi yönlendirmek yerine sonuçları kontrol edersiniz."
+        ],
+        [
+          "Proje türleri",
+          "Raporlar, lansmanlar, siteler, içerik sistemleri ve temizlikler — net bir bitiş çizgisi olan projelerin tamamı."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ proje asistanı nedir?",
+          "Bir projeyi yürütmeye yardımcı olan bir asistandır. Ceyo'nun bot ekibi ayrıca alttaki araştırma, yazı, kod ve tasarım işini de yapar."
+        ],
+        [
+          "İlerlemeyi nasıl takip ederim?",
+          "Projeyi çalışma alanınızda takip eder ve teslimler geldikçe incelersiniz."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "ai-automation-assistant": {
+      "title": "Tekrarlayan İşler için Yapay Zekâ Otomasyon Asistanı | Ceyo",
+      "description": "Tekrarlayan araştırma, içerik ve raporlama işini Ceyo bot ekibinizin sizin için yürüttüğü projelere dönüştürün. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Tekrarlayan iş için bir yapay zekâ otomasyon asistanı",
+      "kicker": "YAPAY ZEKÂ OTOMASYON ASİSTANI",
+      "lede": "Akış şemasıyla değil, brifle otomasyon: tekrarlayan sonucu bir kez tanımlayın; bot ekibi her döngüde insan incelemesiyle bunu bir proje olarak yürütür.",
+      "sections": [
+        [
+          "İş akışı oluşturucular neden tıkanır",
+          "Kurulum, bakım ve uç durumlar, özellikle her döngüde şekil değiştiren bilgi işi için otomasyonun tasarruf etmesi gereken zamanı yer."
+        ],
+        [
+          "Brife dayalı otomasyon",
+          "Sonuç, kaynaklar, format, sıklık — sade bir dille bir kez tanımlanır. Ekip her çalışmada uygulamayı üstlenir."
+        ],
+        [
+          "Tekrarlayan örnekler",
+          "Bir rakip takibi, bir içerik grubu, haftalık bir rapor, potansiyel müşteri araştırması — tekrarlayan ve haftayı sessizce yiyen iş."
+        ],
+        [
+          "Dışarı çıkmadan önce inceleyin",
+          "Hiçbir şey kendini göndermez. Her döngünün teslimini başkasına ulaşmadan önce siz incelersiniz."
+        ]
+      ],
+      "faq": [
+        [
+          "Bir yapay zekâ otomasyon asistanı neyi otomatikleştirebilir?",
+          "Tekrarlayan bilgi işini — araştırma güncellemeleri, içerik üretimi, raporlar — Ceyo'nun bot ekibi tarafından proje olarak yürütülür."
+        ],
+        [
+          "İş akışları oluşturmam gerekiyor mu?",
+          "Hayır. Sonucu siz tanımlarsınız; ekip uygulamayı üstlenir."
+        ],
+        [
+          "ceyo.si, ceyo.ai ile aynı mı?",
+          "Hayır. ceyo.si adresindeki Ceyo, projelerin tamamı için kişisel bir yapay zekâ bot ekibidir. ceyo.ai değildir."
+        ]
+      ]
+    },
+    "chatgpt-alternative-for-whole-projects": {
+      "title": "Projelerin Tamamı için ChatGPT Alternatifi | Ceyo",
+      "description": "Projelerin tamamını bitiren bir ChatGPT alternatifi mi arıyorsunuz? Ceyo'nun bot ekibi paralel araştırır, yazar, kodlar ve tasarlar. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Projelerin tamamı için inşa edilmiş bir ChatGPT alternatifi",
+      "kicker": "CHATGPT ALTERNATİFİ",
+      "lede": "Sohbet cevaplarına karşı proje teslimi: paralel uzmanlar, bir bulut çalışma alanı ve sohbetten kopyala-yapıştır yerine bitmiş dosyalar.",
+      "sections": [
+        [
+          "Sohbet sınırına nerede çarpar",
+          "Tek bir konu, tek bir çift el ve her şeyi kendiniz birleştirirsiniz. Bu cevaplar için uygundur ve projeler için acı vericidir."
+        ],
+        [
+          "Ekip modeli",
+          "Ortak bir çalışma alanında paralel botlar, tek bir teslim etrafında koordine olur — aynı anda araştırma, yazı, kod ve tasarım."
+        ],
+        [
+          "Aynı brif, iki sonuç",
+          "Okunacak bir cevap veya incelenecek bitmiş bir proje. Ceyo ikincisi için inşa edilmiştir."
+        ],
+        [
+          "Sohbet ne zaman yeterlidir",
+          "Hızlı sorular ve tek taslaklar sohbete aittir. İşin paralel parçaları ve bir bitiş çizgisi olduğunda bir ekip daha iyi uyar."
+        ]
+      ],
+      "faq": [
+        [
+          "Projeler için iyi bir ChatGPT alternatifi nedir?",
+          "Cevaplardan çok bitmiş işe ihtiyacınız varsa, Ceyo'nun yapay zekâ bot ekibi projelerin tamamını paralel yürütür ve tamamlanmış sonuçlar teslim eder."
+        ],
+        [
+          "Ceyo'yu ücretsiz kullanabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ],
+        [
+          "Ceyo bundan sonra ne kadara mal olur?",
+          "$1 ile başlayın. Ücretsiz başlayın, kart gerekmez. Plus ayda $20, Pro ayda $60, Ultra ayda $120."
+        ]
+      ]
+    },
+    "manus-alternative-for-ongoing-projects": {
+      "title": "Devam Eden Projeler için Manus Alternatifi | Ceyo",
+      "description": "Devam eden bir bot ekibi olarak inşa edilmiş bir Manus alternatifi: projelerin tamamını brifleyin, ilerlemeyi takip edin ve bitmiş işi inceleyin. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Devam eden ekibiniz gibi çalışan bir Manus alternatifi",
+      "kicker": "MANUS ALTERNATİFİ",
+      "lede": "Tek seferlik görevlere karşı devam eden ekip: kalıcı botlar, ortak bir çalışma alanı ve aynı ekiple proje üstüne proje — web ve Telegram'dan erişilebilir.",
+      "sections": [
+        [
+          "Tek seferlik görevlere karşı devam eden bir ekip",
+          "Görev ajanları her seferinde soğuk başlar. Kalıcı bir ekip çalışma alanınızı, proje geçmişinizi ve işin nasıl teslim edilmesini sevdiğinizi korur."
+        ],
+        [
+          "Süreklilik",
+          "Botlarınız, çalışma alanınız, geçmişiniz — sonraki proje boş bir istemden değil, bağlamdan başlar."
+        ],
+        [
+          "Paralel uzmanlar",
+          "Tek bir ajan konusu yerine uzmanlar araştırma, yazı, kod ve tasarımı aynı anda yürütür."
+        ],
+        [
+          "Her yerden brif verin",
+          "Web veya Telegram'dan brif verin ve bitmiş teslimler geldiğinde inceleyin."
+        ]
+      ],
+      "faq": [
+        [
+          "Manus alternatifi nedir?",
+          "Ceyo, tek görevlerden çok projelerin tamamı, devam eden projeler için kalıcı bir yapay zekâ bot ekibi olarak inşa edilmiş bir alternatiftir."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ],
+        [
+          "ceyo.si, ceyo.ai ile aynı mı?",
+          "Hayır. ceyo.si adresindeki Ceyo, projelerin tamamı için kişisel bir yapay zekâ bot ekibidir. ceyo.ai değildir."
+        ]
+      ]
+    },
+    "openclaw-alternative": {
+      "title": "OpenClaw Alternatifi: Sunucusuz Bir Bot Ekibi | Ceyo",
+      "description": "Bulutta hazır bir OpenClaw alternatifi: Ceyo'nun bot ekibi, kurulacak veya bakımı yapılacak sunucu olmadan projelerin tamamını yürütür. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Çalıştırılacak sunucusu olmayan bir OpenClaw alternatifi",
+      "kicker": "OPENCLAW ALTERNATİFİ",
+      "lede": "Kendi kendine barındırılan bir kurulum yerine hazır bir bulut bot ekibi: bütün bir projeyi brifleyin ve kurulacak veya bakımı yapılacak hiçbir şey olmadan bitmiş işi inceleyin.",
+      "sections": [
+        [
+          "Sunucu yok, kurulum yok",
+          "Ceyo, zaten açık olan bir bulut çalışma alanında çalışır. Ajanlarınız için sağlanacak, yamalanacak veya uyanık tutulacak bir makine yoktur."
+        ],
+        [
+          "Tek ajan değil, bir ekip",
+          "Uzman botlar araştırma, yazı, kod ve tasarım üzerinde paralel çalışır, tek bir teslim etrafında koordine olur."
+        ],
+        [
+          "Kontrol sizde kalır",
+          "Hassas eylemler onayınızı bekler ve hiçbir şey kendini yayınlamaz. Bitmiş işi herhangi bir yere gitmeden önce incelersiniz."
+        ],
+        [
+          "Bulunduğunuz yerde erişilebilir",
+          "Ekibinizi web veya Telegram'dan brifleyip takip edin ve daha büyük teslimleri çalışma alanında inceleyin."
+        ]
+      ],
+      "faq": [
+        [
+          "OpenClaw alternatifi nedir?",
+          "Ceyo, kurulacak veya bakımı yapılacak sunucu olmadan, projelerin tamamı için hazır bir bulut bot ekibi olarak inşa edilmiş bir alternatiftir."
+        ],
+        [
+          "Bir şey kurmam gerekiyor mu?",
+          "Hayır. Tarayıcıda veya Telegram'da başlar ve ekibinizi sade bir dille briflersiniz."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ],
+        [
+          "ceyo.si, ceyo.ai ile aynı mı?",
+          "Hayır. ceyo.si adresindeki Ceyo, projelerin tamamı için kişisel bir yapay zekâ bot ekibidir. ceyo.ai değildir."
+        ]
+      ]
+    },
+    "always-on-ai-agent": {
+      "title": "Bulutta Her Zaman Açık Yapay Zekâ Ajan Ekibi | Ceyo",
+      "description": "Ceyo'nun her zaman açık yapay zekâ ajan ekibi, telefonunuz kapalıyken bulut çalışma alanında projelerin tamamı üzerinde çalışmaya devam eder. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Çalışmaya devam eden, her zaman açık bir yapay zekâ ajan ekibi",
+      "kicker": "HER ZAMAN AÇIK YAPAY ZEKÂ AJANI",
+      "lede": "Botlarınız telefonunuzda değil bulutta çalışır, bu yüzden projeler ve rutinler günün her saati ilerlemeye devam eder ve sohbette geri rapor verir.",
+      "sections": [
+        [
+          "İş siz olmadan devam eder",
+          "Uzun projeler ve tekrarlayan rutinler arka planda çalışır. Sonuçlar geldiğinde sohbetinize veya Telegram'a ulaşır."
+        ],
+        [
+          "Paralel uzmanlar",
+          "Araştırma, yazı, kod ve tasarım tek bir konunun arkasında kuyruğa girmek yerine aynı anda gerçekleşir."
+        ],
+        [
+          "Kontrol edin, bakıcılık yapmayın",
+          "İlerlemeyi istediğinizde takip edin; ekip yalnızca gerçek karar noktalarında sorar."
+        ],
+        [
+          "Önemli olduğu yerde onay",
+          "Hassas eylemler, proje ne kadar sürerse sürsün onayınızı bekler."
+        ]
+      ],
+      "faq": [
+        [
+          "Her zaman açık yapay zekâ ajanı nedir?",
+          "Mesajlarınız arasında bulutta çalışmaya devam eden bir ajandır. Ceyo'da bütün bir bot ekibi bunu eksiksiz projeler üzerinde yapar."
+        ],
+        [
+          "Telefonum kapalıyken çalışır mı?",
+          "Evet. Botlar bulut çalışma alanında çalışır, bu yüzden görevler ve rutinler devam eder ve sonuçlar sohbette sizi bekler."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "agentic-ai": {
+      "title": "Ajanik Yapay Zekâ: Projeleri Bitiren Bir Bot Ekibi | Ceyo",
+      "description": "Pratikte ajanik yapay zekâ: Ceyo'nun bot ekibi bulut çalışma alanında projelerin tamamını planlar, uygular ve teslim eder. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Bitmiş işe yönelmiş ajanik yapay zekâ",
+      "kicker": "AJANİK YAPAY ZEKÂ",
+      "lede": "Planlayan, harekete geçen, kontrol eden ve teslim eden ajanlar — herhangi bir şey yayınlanmadan önce insan incelemesiyle, tek bir proje etrafında ekip olarak düzenlenir.",
+      "sections": [
+        [
+          "Cevap vermenin ötesinde",
+          "Ajanik yapay zekâ, her seferinde tek bir cevap döndürmek yerine çok adımlı işi briften teslime taşır."
+        ],
+        [
+          "Ekip yapısı",
+          "Uzman botlar projeyi böler ve ortak bir bulut çalışma alanında paralel çalışır."
+        ],
+        [
+          "Araçlar ve canlı web",
+          "Ekip gerçek araçlarla araştırır, yazar, kodlar ve tasarlar, iddiaları gerçekten bulduğuna dayandırır."
+        ],
+        [
+          "İnsan kontrolü",
+          "Yönü ve nihai çıktıyı siz onaylarsınız. Otonomi teslime hizmet eder, tersi değil."
+        ]
+      ],
+      "faq": [
+        [
+          "Ajanik yapay zekâ nedir?",
+          "Bir hedefe doğru çok adımlı işi planlayıp gerçekleştirebilen yapay zekâdır. Ceyo bunu projelerin tamamı üzerinde bir bot ekibi olarak düzenler."
+        ],
+        [
+          "Ceyo bir sohbet botundan nasıl farklıdır?",
+          "Bir sohbet botu sohbette cevap verir. Ceyo botları bulut çalışma alanında paralel çalışır ve bitmiş sonuçlar teslim eder."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "ai-digital-employee": {
+      "title": "Yapay Zekâ Dijital Çalışan: Abonelikle Bir Bot Ekibi | Ceyo",
+      "description": "Araştırma, içerik, kod ve operasyon projeleri için bir yapay zekâ dijital çalışan ekibi — bulutta hazır, işe alım döngüsü yok. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Bugün hazır bir yapay zekâ dijital çalışan ekibi",
+      "kicker": "YAPAY ZEKÂ DİJİTAL ÇALIŞAN",
+      "lede": "Tek bir abonelik, projelerin tamamını briften incelenmiş teslime taşıyan küçük, işlevler arası bir ekip gibi davranır.",
+      "sections": [
+        [
+          "Sonucu işe alın",
+          "Bir raporu, bir siteyi, bir içerik grubunu veya bir temizliği tek bir proje olarak brifleyin ve incelenecek bitmiş işi alın."
+        ],
+        [
+          "Birçok işlev, tek ekip",
+          "Araştırma, yazı, kod ve tasarım uzmanları beş ayrı araç yerine paralel çalışır."
+        ],
+        [
+          "Oryantasyon projesi yok",
+          "Ekip bulutta zaten kuruludur. Sade bir dille brif verir ve teslimleri incelersiniz."
+        ],
+        [
+          "Kararları sizde tutarsınız",
+          "Yön ve nihai onay sizde kalır; uygulama ekibin işidir."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ dijital çalışan nedir?",
+          "Gerçek görevler üstlenen bir yapay zekâ çalışanıdır. Ceyo, eksiksiz projeleri taşıyan bütün bir bot ekibi sağlar."
+        ],
+        [
+          "Teknik personele ihtiyacım var mı?",
+          "Hayır. Sade bir dille brif verin ve bitmiş işi inceleyin."
+        ],
+        [
+          "Ücretsiz bir başlangıç var mı?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "browser-ai-agent": {
+      "title": "Web İşi için Tarayıcı Yapay Zekâ Ajan Ekibi | Ceyo",
+      "description": "Ceyo'nun tarayıcı yapay zekâ ajan ekibi, hassas adımlar için onayınızla, projelerin tamamının bir parçası olarak canlı webde araştırır ve çalışır. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Gerçek web işi için bir tarayıcı yapay zekâ ajan ekibi",
+      "kicker": "TARAYICI YAPAY ZEKÂ AJANI",
+      "lede": "Bir projenin parçası olarak canlı web sitelerini arayan, okuyan ve üzerinde çalışan botlar — sonra sadece bağlantılar değil, bitmiş sonuçlar geri getirir.",
+      "sections": [
+        [
+          "Canlı webde araştırma",
+          "Ekip kaynakları birkaç açıdan toplar ve çapraz kontrol eder ve iddialarının arkasındaki kaynaklarla rapor verir."
+        ],
+        [
+          "Projelerin içinde web görevleri",
+          "Tarayıcı işi daha büyük bir teslimin bir parçasıdır: bir rapor, bir lansman, bir site veya bir içerik sistemi."
+        ],
+        [
+          "Girişleriniz sizin kalır",
+          "Bir site hesabınıza ihtiyaç duyduğunda, güvenli bir ekranda kendiniz giriş yaparsınız. Botlar şifrenizi istemez."
+        ],
+        [
+          "Onay kapıları",
+          "Hassas eylemler çalışmadan önce onayınızı bekler."
+        ]
+      ],
+      "faq": [
+        [
+          "Tarayıcı yapay zekâ ajanı nedir?",
+          "Web sitelerini açıp üzerinde çalışabilen bir ajandır. Ceyo'da tarayıcı işi, projelerin tamamını yürüten bir bot ekibinin içinde yer alır."
+        ],
+        [
+          "Ceyo şifrelerimi biliyor mu?",
+          "Hayır. Bir web sitesi girişe ihtiyaç duyduğunda kendiniz giriş yaparsınız; bot şifrenizi asla istemez."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "ai-agent-with-memory": {
+      "title": "Projeler Arasında Belleğe Sahip Yapay Zekâ Ajanı | Ceyo",
+      "description": "Ceyo botları sohbetler ve projeler arasında önemli olanı hatırlar, böylece her yeni brif bağlamdan başlar. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Bağlamı taşıyan belleğe sahip bir yapay zekâ ajanı",
+      "kicker": "BELLEĞE SAHİP YAPAY ZEKÂ AJANI",
+      "lede": "Botlarınız notları, belgeleri ve proje geçmişini çalışma alanınızda tutar, böylece iş boş bir istemden yeniden başlamak yerine birikir.",
+      "sections": [
+        [
+          "Kalıcı bağlam",
+          "Kaydedilen anılar ve paylaşılan belgeler sohbetler arasında taşınır, böylece brifler kısalır ve sonuçlar çalışma şeklinize daha yakın olur."
+        ],
+        [
+          "Materyaliniz, temellendirilmiş",
+          "Botlar paylaştığınız dosyaları alıntılamadan önce okur ve bir şey doğrulanamadığında bunu açıkça söyler."
+        ],
+        [
+          "Projeyi bilen bir ekip",
+          "Uzmanlar her biri soğuk başlamak yerine tek bir çalışma alanını ve proje geçmişini paylaşır."
+        ],
+        [
+          "Kontrol sizde kalır",
+          "Bellek incelemeniz içindir ve hassas eylemler hâlâ onayınızı bekler."
+        ]
+      ],
+      "faq": [
+        [
+          "Belleğe sahip yapay zekâ ajanı nedir?",
+          "Oturumlar arasında bağlamı koruyan bir ajandır. Ceyo botları sohbetler ve projeler arasında sahip kapsamlı belleği tutar."
+        ],
+        [
+          "Botlarımın neyi hatırladığını görebilir miyim?",
+          "Evet — bellek, neyin kaydedildiğini inceleyebileceğiniz çalışma alanınızda yaşar."
+        ],
+        [
+          "Ücretsiz başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ]
+      ]
+    },
+    "telegram-ai-assistant": {
+      "title": "Arkasında Bot Ekibi Olan Telegram Yapay Zekâ Asistanı | Ceyo",
+      "description": "Tam bir bot ekibi tarafından desteklenen bir Telegram yapay zekâ asistanı: sohbette projelerin tamamını brifleyin ve bitmiş işi geri alın. Ücretsiz başlayın, kart gerekmez.",
+      "h1": "Arkasında bir ekip olan Telegram yapay zekâ asistanı",
+      "kicker": "TELEGRAM YAPAY ZEKÂ ASİSTANI",
+      "lede": "Telefonunuzdan brif verin, ilerlemeyi sohbette takip edin ve geldiğinde bitmiş araştırma, yazı, kod ve tasarımı inceleyin.",
+      "sections": [
+        [
+          "Yaşadığınız sohbette asistan",
+          "İlk projeden önce öğrenilecek yeni bir panel yok. Konuşma arayüzdür."
+        ],
+        [
+          "Tek sohbetin arkasında bir ekip",
+          "Uzmanlar projeyi böler ve siz takip ederken bulut çalışma alanında paralel çalışır."
+        ],
+        [
+          "Dosyalar ve sonuçlar sohbete geri döner",
+          "Teslimler Telegram'a döner; daha büyük işler web çalışma alanında incelenir."
+        ],
+        [
+          "Her zaman açık",
+          "Projeler telefonunuz kapalıyken bulutta çalışmaya devam eder."
+        ]
+      ],
+      "faq": [
+        [
+          "Ceyo'yu Telegram'dan kullanabilir miyim?",
+          "Evet — bot ekibinizi Telegram'dan brifleyip takip edin ve daha büyük işleri web çalışma alanında inceleyin."
+        ],
+        [
+          "Tek bir bot mu, bir ekip mi?",
+          "Bir ekip. Farklı botlar araştırma, yazı, kod ve tasarımı paralel üstlenir."
+        ],
+        [
+          "ceyo.si, ceyo.ai ile aynı mı?",
+          "Hayır. ceyo.si adresindeki Ceyo, projelerin tamamı için kişisel bir yapay zekâ bot ekibidir. ceyo.ai değildir."
+        ]
+      ]
+    },
+    "ai-agents-2027": {
+      "title": "2027'de Yapay Zekâ Ajanları: Projeleri Bitiren Ekipler | Ceyo",
+      "description": "Yapay zekâ ajanları 2027'de nereye gidiyor: bulutta projelerin tamamını bitiren kalıcı bot ekipleri. Bugün Ceyo ile başlayın, ücretsiz, kart gerekmez.",
+      "h1": "2027'de yapay zekâ ajanları: cevaplardan bitmiş projelere",
+      "kicker": "YAPAY ZEKÂ AJANLARI 2027",
+      "lede": "Yön açıktır: kalıcı ekipler, gerçek araçlar, projeler arasında bellek ve karar noktalarında insan onayı. Ceyo bugün böyle inşa edilmiştir.",
+      "sections": [
+        [
+          "Sohbetten teslime",
+          "Yararlı birim artık bir cevap değildir; dosyaları, kaynakları ve bir inceleme adımı olan bitmiş bir projedir."
+        ],
+        [
+          "Tek ajanlar yerine ekipler",
+          "Paralel uzmanlar birbirlerini çapraz kontrol eder ve tek bir konunun yapabileceğinden daha geniş işi kapsar."
+        ],
+        [
+          "Bellek ve süreklilik",
+          "Projeler arasında bağlam her brifi kısaltır ve her sonucu çalışma şeklinize daha yakın yapar."
+        ],
+        [
+          "Kontrol insanlarda kalır",
+          "Hassas eylemler için onay kapıları tasarımın bir parçasıdır, sonradan düşünülmüş bir şey değildir."
+        ]
+      ],
+      "faq": [
+        [
+          "Yapay zekâ ajanları 2027'de ne yapacak?",
+          "İnsan incelemesiyle, kalıcı ekipler olarak projelerin tamamını briften teslime taşıyacak. Ceyo zaten böyle çalışır."
+        ],
+        [
+          "Bugün başlayabilir miyim?",
+          "Evet. Ücretsiz başlayın, kart gerekmez."
+        ],
+        [
+          "Ceyo ne kadara mal olur?",
+          "$1 ile başlayın. Ücretsiz başlayın, kart gerekmez. Plus ayda $20, Pro ayda $60, Ultra ayda $120."
+        ]
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { marketingPaths } from "@/components/landing/localePages";
 import guidePages from "@/components/guides/pages.json";
-import { canonicalOrigin, requestHostOrigin } from "@/config/domains";
+import { canonicalOrigin, requestHostOrigin, SEO_PAGE_LANGS, SEO_PAGE_SLUGS } from "@/config/domains";
 
 /** Company and legal pages, also public and crawlable. */
 const DOC_PATHS = ["/about", "/research", "/advisors", "/news", "/contact", "/terms", "/privacy", "/subscription-terms", "/refund", "/cookies", "/security",
@@ -16,8 +16,12 @@ const LATEST_GUIDE = guidePages.reduce((m, g) => (g.date > m ? g.date : m), "");
  *  entries and no .svg assets (the generated guide posters are not pages
  *  and do not belong in the sitemap), and no thin country pages
  *  (marketingPaths already lists real markets only). */
+/** 20 SEO topic pages x 10 languages: English at /<slug> (no /en prefix,
+ *  which would duplicate it), the other nine at /<lang>/<slug>. */
+const SEO_PATHS = SEO_PAGE_SLUGS.flatMap((slug) => [`/${slug}`, ...SEO_PAGE_LANGS.map((lang) => `/${lang}/${slug}`)]);
+
 export function buildSitemapXml(base: string): string {
-  const paths = [...new Set([...marketingPaths(), ...DOC_PATHS])].filter((p) => !/\.(svg|png|jpe?g|webp|gif|ico)$/i.test(p));
+  const paths = [...new Set([...marketingPaths(), ...DOC_PATHS, ...SEO_PATHS])].filter((p) => !/\.(svg|png|jpe?g|webp|gif|ico)$/i.test(p));
   const body = paths.map((p) => `<url><loc>${base}${p}</loc>${(GUIDE_DATE.get(p) || (p === "/guides" ? LATEST_GUIDE : "")) ? `<lastmod>${GUIDE_DATE.get(p) || LATEST_GUIDE}</lastmod>` : ""}<changefreq>${DOC_PATHS.includes(p) ? "monthly" : "weekly"}</changefreq><priority>${priorityOf(p)}</priority></url>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`;
 }

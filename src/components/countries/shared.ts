@@ -79,49 +79,47 @@ const START_FREE: Record<string, string> = {
 
 /** Correct public pricing copy (no token numbers, no free trial). */
 const PRICING_TEXT: Record<string, string> = {
-  en: `Free to start, no card. Paid plans let you add more bots: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly} and Ultra $${PLAN_PRICES.ultra.monthly} a month; only Ultra raises the daily usage allowance.`,
-  ar: `ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ${PLAN_PRICES.plus.monthly} دولار، وPro بـ${PLAN_PRICES.pro.monthly} دولار، وUltra بـ${PLAN_PRICES.ultra.monthly} دولار في الشهر؛ وUltra بس هي اللي بترفع حد الاستخدام اليومي.`,
-  fr: `Commencez gratuitement, sans carte. Les formules payantes permettent d'ajouter plus de bots : Plus ${PLAN_PRICES.plus.monthly} $, Pro ${PLAN_PRICES.pro.monthly} $ et Ultra ${PLAN_PRICES.ultra.monthly} $ par mois.`,
-  es: `Empieza gratis, sin tarjeta. Los planes de pago permiten añadir más bots: Plus ${PLAN_PRICES.plus.monthly} $, Pro ${PLAN_PRICES.pro.monthly} $ y Ultra ${PLAN_PRICES.ultra.monthly} $ al mes.`,
-  pt: `Comece grátis, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ ${PLAN_PRICES.plus.monthly}, Pro US$ ${PLAN_PRICES.pro.monthly} e Ultra US$ ${PLAN_PRICES.ultra.monthly} por mês.`,
-  ru: `Начните бесплатно, без карты. Платные тарифы позволяют добавлять больше ботов: Plus — ${PLAN_PRICES.plus.monthly} $, Pro — ${PLAN_PRICES.pro.monthly} $, Ultra — ${PLAN_PRICES.ultra.monthly} $ в месяц.`,
-  de: `Kostenlos starten, ohne Karte. Bezahlte Pläne erlauben mehr Bots: Plus ${PLAN_PRICES.plus.monthly} $, Pro ${PLAN_PRICES.pro.monthly} $ und Ultra ${PLAN_PRICES.ultra.monthly} $ pro Monat.`,
-  nl: `Start gratis, zonder kaart. Betaalde plannen laten je meer bots toevoegen: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly} en Ultra $${PLAN_PRICES.ultra.monthly} per maand.`,
-  it: `Inizia gratis, senza carta. I piani a pagamento permettono di aggiungere più bot: Plus ${PLAN_PRICES.plus.monthly} $, Pro ${PLAN_PRICES.pro.monthly} $ e Ultra ${PLAN_PRICES.ultra.monthly} $ al mese.`,
-  fa: `رایگان و بدون کارت شروع کنید. طرح‌های پولی امکان افزودن ربات‌های بیشتری می‌دهند: Plus ماهانه ${PLAN_PRICES.plus.monthly} دلار، Pro ماهانه ${PLAN_PRICES.pro.monthly} دلار و Ultra ماهانه ${PLAN_PRICES.ultra.monthly} دلار.`,
-  zh: `免费开始，无需银行卡。付费计划可以添加更多机器人：Plus 每月 ${PLAN_PRICES.plus.monthly} 美元，Pro 每月 ${PLAN_PRICES.pro.monthly} 美元，Ultra 每月 ${PLAN_PRICES.ultra.monthly} 美元。`,
-  hi: `मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान में ज़्यादा बॉट जोड़ सकते हैं: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly} और Ultra $${PLAN_PRICES.ultra.monthly} प्रति माह।`,
-  tr: `Ücretsiz başlayın, kart gerekmez. Ücretli planlar daha fazla bot eklemenizi sağlar: Plus ayda ${PLAN_PRICES.plus.monthly} $, Pro ${PLAN_PRICES.pro.monthly} $, Ultra ${PLAN_PRICES.ultra.monthly} $.`,
-  sw: `Anza bure, bila kadi. Mipango ya kulipia hukuruhusu kuongeza boti zaidi: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly} na Ultra $${PLAN_PRICES.ultra.monthly} kwa mwezi.`,
-  so: `Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay kuu oggolaanayaan inaad ku darto botyo badan: Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly} iyo Ultra $${PLAN_PRICES.ultra.monthly} bishii.`,
+  en: "Free to start, no card. Paid plans let you add more bots: Plus $20, Pro $60 and Ultra $120 a month; only Ultra raises the daily usage allowance.",
+  ar: "ابدأ مجانًا من غير بطاقة. الباقات المدفوعة بتخليك تضيف بوتات أكتر: Plus بـ20 دولار، وPro بـ60 دولار، وUltra بـ120 دولار في الشهر؛ وUltra بس هي اللي بترفع حد الاستخدام اليومي.",
+  fr: "Commencez gratuitement, sans carte. Les formules payantes permettent d'ajouter plus de bots : Plus 20 $, Pro 60 $ et Ultra 120 $ par mois.",
+  es: "Empieza gratis, sin tarjeta. Los planes de pago permiten añadir más bots: Plus 20 $, Pro 60 $ y Ultra 120 $ al mes.",
+  pt: "Comece grátis, sem cartão. Os planos pagos permitem adicionar mais robôs: Plus US$ 20, Pro US$ 60 e Ultra US$ 120 por mês.",
+  ru: "Начните бесплатно, без карты. Платные тарифы позволяют добавлять больше ботов: Plus — 20 $, Pro — 60 $, Ultra — 120 $ в месяц.",
+  de: "Kostenlos starten, ohne Karte. Bezahlte Pläne erlauben mehr Bots: Plus 20 $, Pro 60 $ und Ultra 120 $ pro Monat.",
+  nl: "Start gratis, zonder kaart. Betaalde plannen laten je meer bots toevoegen: Plus $20, Pro $60 en Ultra $120 per maand.",
+  it: "Inizia gratis, senza carta. I piani a pagamento permettono di aggiungere più bot: Plus 20 $, Pro 60 $ e Ultra 120 $ al mese.",
+  fa: "رایگان و بدون کارت شروع کنید. طرح‌های پولی امکان افزودن ربات‌های بیشتری می‌دهند: Plus ماهانه ۲۰ دلار، Pro ماهانه ۶۰ دلار و Ultra ماهانه ۱۲۰ دلار.",
+  zh: "免费开始，无需银行卡。付费计划可以添加更多机器人：Plus 每月 20 美元，Pro 每月 60 美元，Ultra 每月 120 美元。",
+  hi: "मुफ़्त शुरू करें, कार्ड की ज़रूरत नहीं। पेड प्लान में ज़्यादा बॉट जोड़ सकते हैं: Plus $20, Pro $60 और Ultra $120 प्रति माह।",
+  tr: "Ücretsiz başlayın, kart gerekmez. Ücretli planlar daha fazla bot eklemenizi sağlar: Plus ayda 20 $, Pro 60 $, Ultra 120 $.",
+  sw: "Anza bure, bila kadi. Mipango ya kulipia hukuruhusu kuongeza boti zaidi: Plus $20, Pro $60 na Ultra $120 kwa mwezi.",
+  so: "Ku bilow bilaash, kaar la'aan. Qorshayaasha lacagta leh waxay kuu oggolaanayaan inaad ku darto botyo badan: Plus $20, Pro $60 iyo Ultra $120 bishii.",
 };
 /** Egypt's fixed local prices in words (Plus 350 / Pro 1,050 / Ultra 2,100 EGP). */
 const EGYPT_PRICING_TEXT: Record<string, string> = {
-  en: `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by Vodafone Cash or card.`,
+  en: `Free to start, no card. In Egypt, paid plans are Plus EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}, Pro EGP ${EGYPT_PLAN_PRICES_EGP.pro.monthly} and Ultra EGP ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} a month, paid locally by card or Vodafone Cash.`,
   ar: `ابدأ مجانًا من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${EGYPT_PLAN_PRICES_EGP.plus.monthly} جنيه، وPro بـ${EGYPT_PLAN_PRICES_EGP.pro.monthly} جنيه، وUltra بـ${EGYPT_PLAN_PRICES_EGP.ultra.monthly} جنيه في الشهر، وتدفع محليًا بالبطاقة أو فودافون كاش.`,
 };
-/** Monthly intro ladder ($1 month one, $2 month two, $6 month three, then
- *  the regular price from month four) wherever pricing is shown. Web
- *  checkout charges the EGP equivalent of the current step, shown before
- *  you pay; yearly plans and gift cards are not discounted. Languages
- *  without an entry keep their local pricing body as-is rather than mixing
- *  in an English sentence. */
+/** "Start for $1" only: the step-by-step price explanation is not public
+ *  copy (Hamza, Dec 31, 2026) — regular prices live in PRICING_TEXT above.
+ *  Languages without an entry keep their local pricing body as-is rather
+ *  than mixing in an English sentence. */
 export const INTRO_LADDER_TEXT: Record<string, string> = {
-  en: `Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four; in Egypt, web checkout charges the EGP equivalent of the current step, shown before you pay; outside Egypt prices are in USD and Kashier charges the EGP equivalent, shown before you pay. Yearly plans and gift cards are not discounted.`,
-  ar: `أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع؛ والدفع على الويب بما يعادل خطوة الشهر الحالي بالجنيه المصري وبيظهر قبل الدفع. الباقات السنوية وبطاقات الهدايا من غير خصم.`,
-  fr: `Prix de lancement mensuels : Plus 1/2/6 $, Pro 5/10/18 $ et Ultra 10/20/36 $ pour les trois premiers mois, puis le prix régulier dès le quatrième mois ; le paiement web facture l'équivalent en EGP de l'étape en cours, affiché avant de payer. Les forfaits annuels et les cartes cadeaux ne sont pas remisés.`,
-  es: `Precio introductorio mensual: Plus $1/$2/$6, Pro $5/$10/$18 y Ultra $10/$20/$36 durante los tres primeros meses, luego el precio regular desde el cuarto mes; el pago web cobra el equivalente en EGP del paso actual, mostrado antes de pagar. Los planes anuales y las tarjetas de regalo no tienen descuento.`,
-  pt: `Preço introdutório mensal: Plus US$ 1/2/6, Pro US$ 5/10/18 e Ultra US$ 10/20/36 nos três primeiros meses, depois o preço regular a partir do quarto mês; o pagamento web cobra o equivalente em EGP da etapa atual, mostrado antes de pagar. Planos anuais e cartões-presente não têm desconto.`,
-  ru: `Вводные месячные цены: Plus $1/$2/$6, Pro $5/$10/$18 и Ultra $10/$20/$36 за первые три месяца, далее обычная цена с четвёртого месяца; веб-оплата списывает эквивалент текущего шага в EGP, сумма показана до оплаты. Годовые тарифы и подарочные карты без скидки.`,
-  de: `Monatliche Einstiegspreise: Plus $1/$2/$6, Pro $5/$10/$18 und Ultra $10/$20/$36 für die ersten drei Monate, danach gilt ab dem vierten Monat der reguläre Preis; der Web-Checkout berechnet das EGP-Äquivalent der aktuellen Stufe, angezeigt vor der Zahlung. Jahrestarife und Geschenkkarten sind nicht rabattiert.`,
-  nl: `Maandelijkse introductieprijzen: Plus $1/$2/$6, Pro $5/$10/$18 en Ultra $10/$20/$36 voor de eerste drie maanden, daarna de reguliere prijs vanaf maand vier; webcheckout rekent het EGP-equivalent van de huidige stap, getoond vóór je betaalt. Jaarplannen en cadeaukaarten krijgen geen korting.`,
-  it: `Prezzi introduttivi mensili: Plus 1/2/6 $, Pro 5/10/18 $ e Ultra 10/20/36 $ per i primi tre mesi, poi il prezzo regolare dal quarto mese; il checkout web addebita l'equivalente in EGP della fase attuale, mostrato prima di pagare. Piani annuali e carte regalo non sono scontati.`,
-  fa: `قیمت‌های آغازین ماهانه: Plus ‏1/2/6 دلار، Pro ‏5/10/18 دلار و Ultra ‏10/20/36 دلار برای سه ماه اول و از ماه چهارم قیمت معمول اعمال می‌شود؛ پرداخت وب معادل مرحله فعلی به EGP را دریافت می‌کند که پیش از پرداخت نشان داده می‌شود. طرح‌های سالانه و کارت‌های هدیه تخفیف ندارند.`,
-  zh: `月度入门价：Plus 1/2/6 美元、Pro 5/10/18 美元、Ultra 10/20/36 美元，前三个月适用，之后从第四个月起按常规价格收费；网页结账按当前阶段的 EGP 等值金额收费，付款前会显示。年付套餐和礼品卡不打折。`,
-  hi: `मासिक परिचयात्मक कीमतें: पहले तीन महीनों के लिए Plus $1/$2/$6, Pro $5/$10/$18 और Ultra $10/$20/$36, फिर चौथे महीने से नियमित कीमत; वेब चेकआउट वर्तमान चरण के EGP समकक्ष को चार्ज करता है, जो भुगतान से पहले दिखाया जाता है। वार्षिक प्लान और गिफ्ट कार्ड पर छूट नहीं है।`,
-  tr: `Aylık tanıtım fiyatları: ilk üç ay Plus $1/$2/$6, Pro $5/$10/$18 ve Ultra $10/$20/$36, ardından dördüncü aydan itibaren normal fiyat; web ödemesi mevcut adımın EGP karşılığını alır ve ödeme öncesi gösterilir. Yıllık planlar ve hediye kartları indirimli değildir.`,
-  sw: `Bei za utangulizi za kila mwezi: Plus $1/$2/$6, Pro $5/$10/$18 na Ultra $10/$20/$36 kwa miezi mitatu ya kwanza, kisha bei ya kawaida kuanzia mwezi wa nne; malipo ya wavuti hutoza sawa na EGP ya hatua ya sasa, inayoonyeshwa kabla ya kulipa. Mipango ya mwaka na kadi za zawadi hazina punguzo.`,
-  so: `Qiimaha bilowga bille: Plus $1/$2/$6, Pro $5/$10/$18 iyo Ultra $10/$20/$36 saddexda bilood ee hore, ka dibna qiimaha caadiga ah laga bilaabo bisha afraad; lacag-bixinta webku waxay qaadaa u dhigma EGP ee tallaabada hadda, oo la muujiyo ka hor intaadan bixin. Qorshayaasha sannadlaha ah iyo kaararka hadiyadda ma laha qiimo-dhimis.`,
+  en: "Start for $1.",
+  ar: "ابدأ بـ1 دولار.",
+  fr: "Commencez pour 1 $.",
+  es: "Empieza por $1.",
+  pt: "Comece por US$ 1.",
+  ru: "Начните за $1.",
+  de: "Start für 1 $.",
+  nl: "Start voor $1.",
+  it: "Inizia a 1 $.",
+  fa: "با ۱ دلار شروع کنید.",
+  zh: "1 美元起步。",
+  hi: "$1 से शुरू करें।",
+  tr: "1 $ ile başlayın.",
+  sw: "Anza kwa $1.",
+  so: "Ku bilow $1.",
 };
 export const pricingText = (lang: string, code = "") => {
   const base = code.toLowerCase() === "eg" ? (EGYPT_PRICING_TEXT[lang] ?? EGYPT_PRICING_TEXT.en) : (PRICING_TEXT[lang] ?? PRICING_TEXT.en);
@@ -245,8 +243,8 @@ export const fontLink = (families: string[]) =>
 
 export function pageHead(d: CountryData, origin: string, path: string, scriptFamily: string | null) {
   const url = origin + path;
-  const image = d.images.find((i) => !i.src.includes("__l5e/"))?.src || `${origin}/og-image.jpg`;
-  const imageAlt = d.images.find((i) => !i.src.includes("__l5e/"))?.alt || "Ceyo — your personal AI bots";
+  const image = d.images[0]?.src || `${origin}/og-image.jpg`;
+  const imageAlt = d.images[0]?.alt || "Ceyo — your personal AI bots";
   // Only real markets are indexable; the other generated country pages are
   // thin localisations — served for visitors, kept out of search, and with
   // no hreflang alternates advertising them.

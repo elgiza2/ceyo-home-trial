@@ -13,17 +13,32 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdvisorsRouteImport } from './routes/advisors'
+import { Route as AgenticAiRouteImport } from './routes/agentic-ai'
 import { Route as AiAgentForAgenciesRouteImport } from './routes/ai-agent-for-agencies'
 import { Route as AiAgentForEcommerceRouteImport } from './routes/ai-agent-for-ecommerce'
 import { Route as AiAgentForMarketingRouteImport } from './routes/ai-agent-for-marketing'
 import { Route as AiAgentForSmallBusinessRouteImport } from './routes/ai-agent-for-small-business'
 import { Route as AiAgentTeamRouteImport } from './routes/ai-agent-team'
+import { Route as AiAgentWithMemoryRouteImport } from './routes/ai-agent-with-memory'
+import { Route as AiAgents2027RouteImport } from './routes/ai-agents-2027'
+import { Route as AiAgentsForBusinessRouteImport } from './routes/ai-agents-for-business'
+import { Route as AiAgentsForFoundersRouteImport } from './routes/ai-agents-for-founders'
+import { Route as AiAgentsForFreelancersRouteImport } from './routes/ai-agents-for-freelancers'
 import { Route as AiAssistantForContentCreatorsRouteImport } from './routes/ai-assistant-for-content-creators'
 import { Route as AiAssistantForFreelancersRouteImport } from './routes/ai-assistant-for-freelancers'
 import { Route as AiAssistantThatDoesTasksRouteImport } from './routes/ai-assistant-that-does-tasks'
+import { Route as AiAutomationAssistantRouteImport } from './routes/ai-automation-assistant'
+import { Route as AiBotTeamRouteImport } from './routes/ai-bot-team'
+import { Route as AiDigitalEmployeeRouteImport } from './routes/ai-digital-employee'
+import { Route as AiProjectAssistantRouteImport } from './routes/ai-project-assistant'
+import { Route as AiResearchAssistantRouteImport } from './routes/ai-research-assistant'
 import { Route as AiTeamForSolopreneursRouteImport } from './routes/ai-team-for-solopreneurs'
+import { Route as AlwaysOnAiAgentRouteImport } from './routes/always-on-ai-agent'
 import { Route as AppsumoRouteImport } from './routes/appsumo'
+import { Route as AutonomousAiAgentsForProjectsRouteImport } from './routes/autonomous-ai-agents-for-projects'
+import { Route as BrowserAiAgentRouteImport } from './routes/browser-ai-agent'
 import { Route as CeyoVsChatgptRouteImport } from './routes/ceyo-vs-chatgpt'
+import { Route as ChatgptAlternativeForWholeProjectsRouteImport } from './routes/chatgpt-alternative-for-whole-projects'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -34,8 +49,11 @@ import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as FreeAiAgentRouteImport } from './routes/free-ai-agent'
 import { Route as LinkRouteImport } from './routes/link'
+import { Route as ManusAlternativeForOngoingProjectsRouteImport } from './routes/manus-alternative-for-ongoing-projects'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as OpenclawAlternativeRouteImport } from './routes/openclaw-alternative'
 import { Route as PerformanceGuardianRouteImport } from './routes/performance-guardian'
+import { Route as PersonalAiAssistantRouteImport } from './routes/personal-ai-assistant'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
@@ -48,6 +66,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StartupsRouteImport } from './routes/startups'
 import { Route as SubscriptionTermsRouteImport } from './routes/subscription-terms'
 import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
+import { Route as TelegramAiAssistantRouteImport } from './routes/telegram-ai-assistant'
+import { Route as TelegramAiBotTeamRouteImport } from './routes/telegram-ai-bot-team'
 import { Route as TelegramPayRouteImport } from './routes/telegram-pay'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -205,6 +225,11 @@ const AdvisorsRoute = AdvisorsRouteImport.update({
   path: '/advisors',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgenticAiRoute = AgenticAiRouteImport.update({
+  id: '/agentic-ai',
+  path: '/agentic-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiAgentForAgenciesRoute = AiAgentForAgenciesRouteImport.update({
   id: '/ai-agent-for-agencies',
   path: '/ai-agent-for-agencies',
@@ -230,6 +255,31 @@ const AiAgentTeamRoute = AiAgentTeamRouteImport.update({
   path: '/ai-agent-team',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AiAgentWithMemoryRoute = AiAgentWithMemoryRouteImport.update({
+  id: '/ai-agent-with-memory',
+  path: '/ai-agent-with-memory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAgents2027Route = AiAgents2027RouteImport.update({
+  id: '/ai-agents-2027',
+  path: '/ai-agents-2027',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAgentsForBusinessRoute = AiAgentsForBusinessRouteImport.update({
+  id: '/ai-agents-for-business',
+  path: '/ai-agents-for-business',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAgentsForFoundersRoute = AiAgentsForFoundersRouteImport.update({
+  id: '/ai-agents-for-founders',
+  path: '/ai-agents-for-founders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAgentsForFreelancersRoute = AiAgentsForFreelancersRouteImport.update({
+  id: '/ai-agents-for-freelancers',
+  path: '/ai-agents-for-freelancers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiAssistantForContentCreatorsRoute =
   AiAssistantForContentCreatorsRouteImport.update({
     id: '/ai-assistant-for-content-creators',
@@ -248,9 +298,39 @@ const AiAssistantThatDoesTasksRoute =
     path: '/ai-assistant-that-does-tasks',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AiAutomationAssistantRoute = AiAutomationAssistantRouteImport.update({
+  id: '/ai-automation-assistant',
+  path: '/ai-automation-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiBotTeamRoute = AiBotTeamRouteImport.update({
+  id: '/ai-bot-team',
+  path: '/ai-bot-team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiDigitalEmployeeRoute = AiDigitalEmployeeRouteImport.update({
+  id: '/ai-digital-employee',
+  path: '/ai-digital-employee',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiProjectAssistantRoute = AiProjectAssistantRouteImport.update({
+  id: '/ai-project-assistant',
+  path: '/ai-project-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiResearchAssistantRoute = AiResearchAssistantRouteImport.update({
+  id: '/ai-research-assistant',
+  path: '/ai-research-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiTeamForSolopreneursRoute = AiTeamForSolopreneursRouteImport.update({
   id: '/ai-team-for-solopreneurs',
   path: '/ai-team-for-solopreneurs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlwaysOnAiAgentRoute = AlwaysOnAiAgentRouteImport.update({
+  id: '/always-on-ai-agent',
+  path: '/always-on-ai-agent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppsumoRoute = AppsumoRouteImport.update({
@@ -258,11 +338,28 @@ const AppsumoRoute = AppsumoRouteImport.update({
   path: '/appsumo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AutonomousAiAgentsForProjectsRoute =
+  AutonomousAiAgentsForProjectsRouteImport.update({
+    id: '/autonomous-ai-agents-for-projects',
+    path: '/autonomous-ai-agents-for-projects',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const BrowserAiAgentRoute = BrowserAiAgentRouteImport.update({
+  id: '/browser-ai-agent',
+  path: '/browser-ai-agent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CeyoVsChatgptRoute = CeyoVsChatgptRouteImport.update({
   id: '/ceyo-vs-chatgpt',
   path: '/ceyo-vs-chatgpt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatgptAlternativeForWholeProjectsRoute =
+  ChatgptAlternativeForWholeProjectsRouteImport.update({
+    id: '/chatgpt-alternative-for-whole-projects',
+    path: '/chatgpt-alternative-for-whole-projects',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
@@ -313,14 +410,30 @@ const LinkRoute = LinkRouteImport.update({
   path: '/link',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManusAlternativeForOngoingProjectsRoute =
+  ManusAlternativeForOngoingProjectsRouteImport.update({
+    id: '/manus-alternative-for-ongoing-projects',
+    path: '/manus-alternative-for-ongoing-projects',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OpenclawAlternativeRoute = OpenclawAlternativeRouteImport.update({
+  id: '/openclaw-alternative',
+  path: '/openclaw-alternative',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerformanceGuardianRoute = PerformanceGuardianRouteImport.update({
   id: '/performance-guardian',
   path: '/performance-guardian',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PersonalAiAssistantRoute = PersonalAiAssistantRouteImport.update({
+  id: '/personal-ai-assistant',
+  path: '/personal-ai-assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -381,6 +494,16 @@ const SubscriptionTermsRoute = SubscriptionTermsRouteImport.update({
 const SubscriptionsRoute = SubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelegramAiAssistantRoute = TelegramAiAssistantRouteImport.update({
+  id: '/telegram-ai-assistant',
+  path: '/telegram-ai-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelegramAiBotTeamRoute = TelegramAiBotTeamRouteImport.update({
+  id: '/telegram-ai-bot-team',
+  path: '/telegram-ai-bot-team',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TelegramPayRoute = TelegramPayRouteImport.update({
@@ -1086,17 +1209,32 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/advisors': typeof AdvisorsRoute
+  '/agentic-ai': typeof AgenticAiRoute
   '/ai-agent-for-agencies': typeof AiAgentForAgenciesRoute
   '/ai-agent-for-ecommerce': typeof AiAgentForEcommerceRoute
   '/ai-agent-for-marketing': typeof AiAgentForMarketingRoute
   '/ai-agent-for-small-business': typeof AiAgentForSmallBusinessRoute
   '/ai-agent-team': typeof AiAgentTeamRoute
+  '/ai-agent-with-memory': typeof AiAgentWithMemoryRoute
+  '/ai-agents-2027': typeof AiAgents2027Route
+  '/ai-agents-for-business': typeof AiAgentsForBusinessRoute
+  '/ai-agents-for-founders': typeof AiAgentsForFoundersRoute
+  '/ai-agents-for-freelancers': typeof AiAgentsForFreelancersRoute
   '/ai-assistant-for-content-creators': typeof AiAssistantForContentCreatorsRoute
   '/ai-assistant-for-freelancers': typeof AiAssistantForFreelancersRoute
   '/ai-assistant-that-does-tasks': typeof AiAssistantThatDoesTasksRoute
+  '/ai-automation-assistant': typeof AiAutomationAssistantRoute
+  '/ai-bot-team': typeof AiBotTeamRoute
+  '/ai-digital-employee': typeof AiDigitalEmployeeRoute
+  '/ai-project-assistant': typeof AiProjectAssistantRoute
+  '/ai-research-assistant': typeof AiResearchAssistantRoute
   '/ai-team-for-solopreneurs': typeof AiTeamForSolopreneursRoute
+  '/always-on-ai-agent': typeof AlwaysOnAiAgentRoute
   '/appsumo': typeof AppsumoRoute
+  '/autonomous-ai-agents-for-projects': typeof AutonomousAiAgentsForProjectsRoute
+  '/browser-ai-agent': typeof BrowserAiAgentRoute
   '/ceyo-vs-chatgpt': typeof CeyoVsChatgptRoute
+  '/chatgpt-alternative-for-whole-projects': typeof ChatgptAlternativeForWholeProjectsRoute
   '/checkout': typeof CheckoutRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
@@ -1107,8 +1245,11 @@ export interface FileRoutesByFullPath {
   '/developers': typeof DevelopersRoute
   '/free-ai-agent': typeof FreeAiAgentRoute
   '/link': typeof LinkRoute
+  '/manus-alternative-for-ongoing-projects': typeof ManusAlternativeForOngoingProjectsRoute
   '/news': typeof NewsRoute
+  '/openclaw-alternative': typeof OpenclawAlternativeRoute
   '/performance-guardian': typeof PerformanceGuardianRoute
+  '/personal-ai-assistant': typeof PersonalAiAssistantRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
@@ -1121,6 +1262,8 @@ export interface FileRoutesByFullPath {
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
   '/subscriptions': typeof SubscriptionsRoute
+  '/telegram-ai-assistant': typeof TelegramAiAssistantRoute
+  '/telegram-ai-bot-team': typeof TelegramAiBotTeamRoute
   '/telegram-pay': typeof TelegramPayRoute
   '/templates': typeof TemplatesRoute
   '/terms': typeof TermsRoute
@@ -1263,17 +1406,32 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/advisors': typeof AdvisorsRoute
+  '/agentic-ai': typeof AgenticAiRoute
   '/ai-agent-for-agencies': typeof AiAgentForAgenciesRoute
   '/ai-agent-for-ecommerce': typeof AiAgentForEcommerceRoute
   '/ai-agent-for-marketing': typeof AiAgentForMarketingRoute
   '/ai-agent-for-small-business': typeof AiAgentForSmallBusinessRoute
   '/ai-agent-team': typeof AiAgentTeamRoute
+  '/ai-agent-with-memory': typeof AiAgentWithMemoryRoute
+  '/ai-agents-2027': typeof AiAgents2027Route
+  '/ai-agents-for-business': typeof AiAgentsForBusinessRoute
+  '/ai-agents-for-founders': typeof AiAgentsForFoundersRoute
+  '/ai-agents-for-freelancers': typeof AiAgentsForFreelancersRoute
   '/ai-assistant-for-content-creators': typeof AiAssistantForContentCreatorsRoute
   '/ai-assistant-for-freelancers': typeof AiAssistantForFreelancersRoute
   '/ai-assistant-that-does-tasks': typeof AiAssistantThatDoesTasksRoute
+  '/ai-automation-assistant': typeof AiAutomationAssistantRoute
+  '/ai-bot-team': typeof AiBotTeamRoute
+  '/ai-digital-employee': typeof AiDigitalEmployeeRoute
+  '/ai-project-assistant': typeof AiProjectAssistantRoute
+  '/ai-research-assistant': typeof AiResearchAssistantRoute
   '/ai-team-for-solopreneurs': typeof AiTeamForSolopreneursRoute
+  '/always-on-ai-agent': typeof AlwaysOnAiAgentRoute
   '/appsumo': typeof AppsumoRoute
+  '/autonomous-ai-agents-for-projects': typeof AutonomousAiAgentsForProjectsRoute
+  '/browser-ai-agent': typeof BrowserAiAgentRoute
   '/ceyo-vs-chatgpt': typeof CeyoVsChatgptRoute
+  '/chatgpt-alternative-for-whole-projects': typeof ChatgptAlternativeForWholeProjectsRoute
   '/checkout': typeof CheckoutRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
@@ -1284,8 +1442,11 @@ export interface FileRoutesByTo {
   '/developers': typeof DevelopersRoute
   '/free-ai-agent': typeof FreeAiAgentRoute
   '/link': typeof LinkRoute
+  '/manus-alternative-for-ongoing-projects': typeof ManusAlternativeForOngoingProjectsRoute
   '/news': typeof NewsRoute
+  '/openclaw-alternative': typeof OpenclawAlternativeRoute
   '/performance-guardian': typeof PerformanceGuardianRoute
+  '/personal-ai-assistant': typeof PersonalAiAssistantRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
@@ -1298,6 +1459,8 @@ export interface FileRoutesByTo {
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
   '/subscriptions': typeof SubscriptionsRoute
+  '/telegram-ai-assistant': typeof TelegramAiAssistantRoute
+  '/telegram-ai-bot-team': typeof TelegramAiBotTeamRoute
   '/telegram-pay': typeof TelegramPayRoute
   '/templates': typeof TemplatesRoute
   '/terms': typeof TermsRoute
@@ -1441,17 +1604,32 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/advisors': typeof AdvisorsRoute
+  '/agentic-ai': typeof AgenticAiRoute
   '/ai-agent-for-agencies': typeof AiAgentForAgenciesRoute
   '/ai-agent-for-ecommerce': typeof AiAgentForEcommerceRoute
   '/ai-agent-for-marketing': typeof AiAgentForMarketingRoute
   '/ai-agent-for-small-business': typeof AiAgentForSmallBusinessRoute
   '/ai-agent-team': typeof AiAgentTeamRoute
+  '/ai-agent-with-memory': typeof AiAgentWithMemoryRoute
+  '/ai-agents-2027': typeof AiAgents2027Route
+  '/ai-agents-for-business': typeof AiAgentsForBusinessRoute
+  '/ai-agents-for-founders': typeof AiAgentsForFoundersRoute
+  '/ai-agents-for-freelancers': typeof AiAgentsForFreelancersRoute
   '/ai-assistant-for-content-creators': typeof AiAssistantForContentCreatorsRoute
   '/ai-assistant-for-freelancers': typeof AiAssistantForFreelancersRoute
   '/ai-assistant-that-does-tasks': typeof AiAssistantThatDoesTasksRoute
+  '/ai-automation-assistant': typeof AiAutomationAssistantRoute
+  '/ai-bot-team': typeof AiBotTeamRoute
+  '/ai-digital-employee': typeof AiDigitalEmployeeRoute
+  '/ai-project-assistant': typeof AiProjectAssistantRoute
+  '/ai-research-assistant': typeof AiResearchAssistantRoute
   '/ai-team-for-solopreneurs': typeof AiTeamForSolopreneursRoute
+  '/always-on-ai-agent': typeof AlwaysOnAiAgentRoute
   '/appsumo': typeof AppsumoRoute
+  '/autonomous-ai-agents-for-projects': typeof AutonomousAiAgentsForProjectsRoute
+  '/browser-ai-agent': typeof BrowserAiAgentRoute
   '/ceyo-vs-chatgpt': typeof CeyoVsChatgptRoute
+  '/chatgpt-alternative-for-whole-projects': typeof ChatgptAlternativeForWholeProjectsRoute
   '/checkout': typeof CheckoutRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
@@ -1462,8 +1640,11 @@ export interface FileRoutesById {
   '/developers': typeof DevelopersRoute
   '/free-ai-agent': typeof FreeAiAgentRoute
   '/link': typeof LinkRoute
+  '/manus-alternative-for-ongoing-projects': typeof ManusAlternativeForOngoingProjectsRoute
   '/news': typeof NewsRoute
+  '/openclaw-alternative': typeof OpenclawAlternativeRoute
   '/performance-guardian': typeof PerformanceGuardianRoute
+  '/personal-ai-assistant': typeof PersonalAiAssistantRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
@@ -1476,6 +1657,8 @@ export interface FileRoutesById {
   '/startups': typeof StartupsRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
   '/subscriptions': typeof SubscriptionsRoute
+  '/telegram-ai-assistant': typeof TelegramAiAssistantRoute
+  '/telegram-ai-bot-team': typeof TelegramAiBotTeamRoute
   '/telegram-pay': typeof TelegramPayRoute
   '/templates': typeof TemplatesRoute
   '/terms': typeof TermsRoute
@@ -1620,17 +1803,32 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/advisors'
+    | '/agentic-ai'
     | '/ai-agent-for-agencies'
     | '/ai-agent-for-ecommerce'
     | '/ai-agent-for-marketing'
     | '/ai-agent-for-small-business'
     | '/ai-agent-team'
+    | '/ai-agent-with-memory'
+    | '/ai-agents-2027'
+    | '/ai-agents-for-business'
+    | '/ai-agents-for-founders'
+    | '/ai-agents-for-freelancers'
     | '/ai-assistant-for-content-creators'
     | '/ai-assistant-for-freelancers'
     | '/ai-assistant-that-does-tasks'
+    | '/ai-automation-assistant'
+    | '/ai-bot-team'
+    | '/ai-digital-employee'
+    | '/ai-project-assistant'
+    | '/ai-research-assistant'
     | '/ai-team-for-solopreneurs'
+    | '/always-on-ai-agent'
     | '/appsumo'
+    | '/autonomous-ai-agents-for-projects'
+    | '/browser-ai-agent'
     | '/ceyo-vs-chatgpt'
+    | '/chatgpt-alternative-for-whole-projects'
     | '/checkout'
     | '/connected'
     | '/contact'
@@ -1641,8 +1839,11 @@ export interface FileRouteTypes {
     | '/developers'
     | '/free-ai-agent'
     | '/link'
+    | '/manus-alternative-for-ongoing-projects'
     | '/news'
+    | '/openclaw-alternative'
     | '/performance-guardian'
+    | '/personal-ai-assistant'
     | '/pricing'
     | '/privacy'
     | '/refund'
@@ -1655,6 +1856,8 @@ export interface FileRouteTypes {
     | '/startups'
     | '/subscription-terms'
     | '/subscriptions'
+    | '/telegram-ai-assistant'
+    | '/telegram-ai-bot-team'
     | '/telegram-pay'
     | '/templates'
     | '/terms'
@@ -1797,17 +2000,32 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/advisors'
+    | '/agentic-ai'
     | '/ai-agent-for-agencies'
     | '/ai-agent-for-ecommerce'
     | '/ai-agent-for-marketing'
     | '/ai-agent-for-small-business'
     | '/ai-agent-team'
+    | '/ai-agent-with-memory'
+    | '/ai-agents-2027'
+    | '/ai-agents-for-business'
+    | '/ai-agents-for-founders'
+    | '/ai-agents-for-freelancers'
     | '/ai-assistant-for-content-creators'
     | '/ai-assistant-for-freelancers'
     | '/ai-assistant-that-does-tasks'
+    | '/ai-automation-assistant'
+    | '/ai-bot-team'
+    | '/ai-digital-employee'
+    | '/ai-project-assistant'
+    | '/ai-research-assistant'
     | '/ai-team-for-solopreneurs'
+    | '/always-on-ai-agent'
     | '/appsumo'
+    | '/autonomous-ai-agents-for-projects'
+    | '/browser-ai-agent'
     | '/ceyo-vs-chatgpt'
+    | '/chatgpt-alternative-for-whole-projects'
     | '/checkout'
     | '/connected'
     | '/contact'
@@ -1818,8 +2036,11 @@ export interface FileRouteTypes {
     | '/developers'
     | '/free-ai-agent'
     | '/link'
+    | '/manus-alternative-for-ongoing-projects'
     | '/news'
+    | '/openclaw-alternative'
     | '/performance-guardian'
+    | '/personal-ai-assistant'
     | '/pricing'
     | '/privacy'
     | '/refund'
@@ -1832,6 +2053,8 @@ export interface FileRouteTypes {
     | '/startups'
     | '/subscription-terms'
     | '/subscriptions'
+    | '/telegram-ai-assistant'
+    | '/telegram-ai-bot-team'
     | '/telegram-pay'
     | '/templates'
     | '/terms'
@@ -1974,17 +2197,32 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/advisors'
+    | '/agentic-ai'
     | '/ai-agent-for-agencies'
     | '/ai-agent-for-ecommerce'
     | '/ai-agent-for-marketing'
     | '/ai-agent-for-small-business'
     | '/ai-agent-team'
+    | '/ai-agent-with-memory'
+    | '/ai-agents-2027'
+    | '/ai-agents-for-business'
+    | '/ai-agents-for-founders'
+    | '/ai-agents-for-freelancers'
     | '/ai-assistant-for-content-creators'
     | '/ai-assistant-for-freelancers'
     | '/ai-assistant-that-does-tasks'
+    | '/ai-automation-assistant'
+    | '/ai-bot-team'
+    | '/ai-digital-employee'
+    | '/ai-project-assistant'
+    | '/ai-research-assistant'
     | '/ai-team-for-solopreneurs'
+    | '/always-on-ai-agent'
     | '/appsumo'
+    | '/autonomous-ai-agents-for-projects'
+    | '/browser-ai-agent'
     | '/ceyo-vs-chatgpt'
+    | '/chatgpt-alternative-for-whole-projects'
     | '/checkout'
     | '/connected'
     | '/contact'
@@ -1995,8 +2233,11 @@ export interface FileRouteTypes {
     | '/developers'
     | '/free-ai-agent'
     | '/link'
+    | '/manus-alternative-for-ongoing-projects'
     | '/news'
+    | '/openclaw-alternative'
     | '/performance-guardian'
+    | '/personal-ai-assistant'
     | '/pricing'
     | '/privacy'
     | '/refund'
@@ -2009,6 +2250,8 @@ export interface FileRouteTypes {
     | '/startups'
     | '/subscription-terms'
     | '/subscriptions'
+    | '/telegram-ai-assistant'
+    | '/telegram-ai-bot-team'
     | '/telegram-pay'
     | '/templates'
     | '/terms'
@@ -2152,17 +2395,32 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
   AdvisorsRoute: typeof AdvisorsRoute
+  AgenticAiRoute: typeof AgenticAiRoute
   AiAgentForAgenciesRoute: typeof AiAgentForAgenciesRoute
   AiAgentForEcommerceRoute: typeof AiAgentForEcommerceRoute
   AiAgentForMarketingRoute: typeof AiAgentForMarketingRoute
   AiAgentForSmallBusinessRoute: typeof AiAgentForSmallBusinessRoute
   AiAgentTeamRoute: typeof AiAgentTeamRoute
+  AiAgentWithMemoryRoute: typeof AiAgentWithMemoryRoute
+  AiAgents2027Route: typeof AiAgents2027Route
+  AiAgentsForBusinessRoute: typeof AiAgentsForBusinessRoute
+  AiAgentsForFoundersRoute: typeof AiAgentsForFoundersRoute
+  AiAgentsForFreelancersRoute: typeof AiAgentsForFreelancersRoute
   AiAssistantForContentCreatorsRoute: typeof AiAssistantForContentCreatorsRoute
   AiAssistantForFreelancersRoute: typeof AiAssistantForFreelancersRoute
   AiAssistantThatDoesTasksRoute: typeof AiAssistantThatDoesTasksRoute
+  AiAutomationAssistantRoute: typeof AiAutomationAssistantRoute
+  AiBotTeamRoute: typeof AiBotTeamRoute
+  AiDigitalEmployeeRoute: typeof AiDigitalEmployeeRoute
+  AiProjectAssistantRoute: typeof AiProjectAssistantRoute
+  AiResearchAssistantRoute: typeof AiResearchAssistantRoute
   AiTeamForSolopreneursRoute: typeof AiTeamForSolopreneursRoute
+  AlwaysOnAiAgentRoute: typeof AlwaysOnAiAgentRoute
   AppsumoRoute: typeof AppsumoRoute
+  AutonomousAiAgentsForProjectsRoute: typeof AutonomousAiAgentsForProjectsRoute
+  BrowserAiAgentRoute: typeof BrowserAiAgentRoute
   CeyoVsChatgptRoute: typeof CeyoVsChatgptRoute
+  ChatgptAlternativeForWholeProjectsRoute: typeof ChatgptAlternativeForWholeProjectsRoute
   CheckoutRoute: typeof CheckoutRoute
   ConnectedRoute: typeof ConnectedRoute
   ContactRoute: typeof ContactRoute
@@ -2173,8 +2431,11 @@ export interface RootRouteChildren {
   DevelopersRoute: typeof DevelopersRoute
   FreeAiAgentRoute: typeof FreeAiAgentRoute
   LinkRoute: typeof LinkRoute
+  ManusAlternativeForOngoingProjectsRoute: typeof ManusAlternativeForOngoingProjectsRoute
   NewsRoute: typeof NewsRoute
+  OpenclawAlternativeRoute: typeof OpenclawAlternativeRoute
   PerformanceGuardianRoute: typeof PerformanceGuardianRoute
+  PersonalAiAssistantRoute: typeof PersonalAiAssistantRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
@@ -2187,6 +2448,8 @@ export interface RootRouteChildren {
   StartupsRoute: typeof StartupsRoute
   SubscriptionTermsRoute: typeof SubscriptionTermsRoute
   SubscriptionsRoute: typeof SubscriptionsRoute
+  TelegramAiAssistantRoute: typeof TelegramAiAssistantRoute
+  TelegramAiBotTeamRoute: typeof TelegramAiBotTeamRoute
   TelegramPayRoute: typeof TelegramPayRoute
   TemplatesRoute: typeof TemplatesRoute
   TermsRoute: typeof TermsRoute
@@ -2353,6 +2616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdvisorsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agentic-ai': {
+      id: '/agentic-ai'
+      path: '/agentic-ai'
+      fullPath: '/agentic-ai'
+      preLoaderRoute: typeof AgenticAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ai-agent-for-agencies': {
       id: '/ai-agent-for-agencies'
       path: '/ai-agent-for-agencies'
@@ -2388,6 +2658,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiAgentTeamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ai-agent-with-memory': {
+      id: '/ai-agent-with-memory'
+      path: '/ai-agent-with-memory'
+      fullPath: '/ai-agent-with-memory'
+      preLoaderRoute: typeof AiAgentWithMemoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-agents-2027': {
+      id: '/ai-agents-2027'
+      path: '/ai-agents-2027'
+      fullPath: '/ai-agents-2027'
+      preLoaderRoute: typeof AiAgents2027RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-agents-for-business': {
+      id: '/ai-agents-for-business'
+      path: '/ai-agents-for-business'
+      fullPath: '/ai-agents-for-business'
+      preLoaderRoute: typeof AiAgentsForBusinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-agents-for-founders': {
+      id: '/ai-agents-for-founders'
+      path: '/ai-agents-for-founders'
+      fullPath: '/ai-agents-for-founders'
+      preLoaderRoute: typeof AiAgentsForFoundersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-agents-for-freelancers': {
+      id: '/ai-agents-for-freelancers'
+      path: '/ai-agents-for-freelancers'
+      fullPath: '/ai-agents-for-freelancers'
+      preLoaderRoute: typeof AiAgentsForFreelancersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ai-assistant-for-content-creators': {
       id: '/ai-assistant-for-content-creators'
       path: '/ai-assistant-for-content-creators'
@@ -2409,11 +2714,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiAssistantThatDoesTasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ai-automation-assistant': {
+      id: '/ai-automation-assistant'
+      path: '/ai-automation-assistant'
+      fullPath: '/ai-automation-assistant'
+      preLoaderRoute: typeof AiAutomationAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-bot-team': {
+      id: '/ai-bot-team'
+      path: '/ai-bot-team'
+      fullPath: '/ai-bot-team'
+      preLoaderRoute: typeof AiBotTeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-digital-employee': {
+      id: '/ai-digital-employee'
+      path: '/ai-digital-employee'
+      fullPath: '/ai-digital-employee'
+      preLoaderRoute: typeof AiDigitalEmployeeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-project-assistant': {
+      id: '/ai-project-assistant'
+      path: '/ai-project-assistant'
+      fullPath: '/ai-project-assistant'
+      preLoaderRoute: typeof AiProjectAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-research-assistant': {
+      id: '/ai-research-assistant'
+      path: '/ai-research-assistant'
+      fullPath: '/ai-research-assistant'
+      preLoaderRoute: typeof AiResearchAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ai-team-for-solopreneurs': {
       id: '/ai-team-for-solopreneurs'
       path: '/ai-team-for-solopreneurs'
       fullPath: '/ai-team-for-solopreneurs'
       preLoaderRoute: typeof AiTeamForSolopreneursRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/always-on-ai-agent': {
+      id: '/always-on-ai-agent'
+      path: '/always-on-ai-agent'
+      fullPath: '/always-on-ai-agent'
+      preLoaderRoute: typeof AlwaysOnAiAgentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/appsumo': {
@@ -2423,11 +2770,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppsumoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/autonomous-ai-agents-for-projects': {
+      id: '/autonomous-ai-agents-for-projects'
+      path: '/autonomous-ai-agents-for-projects'
+      fullPath: '/autonomous-ai-agents-for-projects'
+      preLoaderRoute: typeof AutonomousAiAgentsForProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/browser-ai-agent': {
+      id: '/browser-ai-agent'
+      path: '/browser-ai-agent'
+      fullPath: '/browser-ai-agent'
+      preLoaderRoute: typeof BrowserAiAgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ceyo-vs-chatgpt': {
       id: '/ceyo-vs-chatgpt'
       path: '/ceyo-vs-chatgpt'
       fullPath: '/ceyo-vs-chatgpt'
       preLoaderRoute: typeof CeyoVsChatgptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chatgpt-alternative-for-whole-projects': {
+      id: '/chatgpt-alternative-for-whole-projects'
+      path: '/chatgpt-alternative-for-whole-projects'
+      fullPath: '/chatgpt-alternative-for-whole-projects'
+      preLoaderRoute: typeof ChatgptAlternativeForWholeProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout': {
@@ -2500,6 +2868,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LinkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manus-alternative-for-ongoing-projects': {
+      id: '/manus-alternative-for-ongoing-projects'
+      path: '/manus-alternative-for-ongoing-projects'
+      fullPath: '/manus-alternative-for-ongoing-projects'
+      preLoaderRoute: typeof ManusAlternativeForOngoingProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/news': {
       id: '/news'
       path: '/news'
@@ -2507,11 +2882,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/openclaw-alternative': {
+      id: '/openclaw-alternative'
+      path: '/openclaw-alternative'
+      fullPath: '/openclaw-alternative'
+      preLoaderRoute: typeof OpenclawAlternativeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/performance-guardian': {
       id: '/performance-guardian'
       path: '/performance-guardian'
       fullPath: '/performance-guardian'
       preLoaderRoute: typeof PerformanceGuardianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/personal-ai-assistant': {
+      id: '/personal-ai-assistant'
+      path: '/personal-ai-assistant'
+      fullPath: '/personal-ai-assistant'
+      preLoaderRoute: typeof PersonalAiAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -2596,6 +2985,20 @@ declare module '@tanstack/react-router' {
       path: '/subscriptions'
       fullPath: '/subscriptions'
       preLoaderRoute: typeof SubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telegram-ai-assistant': {
+      id: '/telegram-ai-assistant'
+      path: '/telegram-ai-assistant'
+      fullPath: '/telegram-ai-assistant'
+      preLoaderRoute: typeof TelegramAiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telegram-ai-bot-team': {
+      id: '/telegram-ai-bot-team'
+      path: '/telegram-ai-bot-team'
+      fullPath: '/telegram-ai-bot-team'
+      preLoaderRoute: typeof TelegramAiBotTeamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/telegram-pay': {
@@ -3585,17 +3988,33 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
   AdvisorsRoute: AdvisorsRoute,
+  AgenticAiRoute: AgenticAiRoute,
   AiAgentForAgenciesRoute: AiAgentForAgenciesRoute,
   AiAgentForEcommerceRoute: AiAgentForEcommerceRoute,
   AiAgentForMarketingRoute: AiAgentForMarketingRoute,
   AiAgentForSmallBusinessRoute: AiAgentForSmallBusinessRoute,
   AiAgentTeamRoute: AiAgentTeamRoute,
+  AiAgentWithMemoryRoute: AiAgentWithMemoryRoute,
+  AiAgents2027Route: AiAgents2027Route,
+  AiAgentsForBusinessRoute: AiAgentsForBusinessRoute,
+  AiAgentsForFoundersRoute: AiAgentsForFoundersRoute,
+  AiAgentsForFreelancersRoute: AiAgentsForFreelancersRoute,
   AiAssistantForContentCreatorsRoute: AiAssistantForContentCreatorsRoute,
   AiAssistantForFreelancersRoute: AiAssistantForFreelancersRoute,
   AiAssistantThatDoesTasksRoute: AiAssistantThatDoesTasksRoute,
+  AiAutomationAssistantRoute: AiAutomationAssistantRoute,
+  AiBotTeamRoute: AiBotTeamRoute,
+  AiDigitalEmployeeRoute: AiDigitalEmployeeRoute,
+  AiProjectAssistantRoute: AiProjectAssistantRoute,
+  AiResearchAssistantRoute: AiResearchAssistantRoute,
   AiTeamForSolopreneursRoute: AiTeamForSolopreneursRoute,
+  AlwaysOnAiAgentRoute: AlwaysOnAiAgentRoute,
   AppsumoRoute: AppsumoRoute,
+  AutonomousAiAgentsForProjectsRoute: AutonomousAiAgentsForProjectsRoute,
+  BrowserAiAgentRoute: BrowserAiAgentRoute,
   CeyoVsChatgptRoute: CeyoVsChatgptRoute,
+  ChatgptAlternativeForWholeProjectsRoute:
+    ChatgptAlternativeForWholeProjectsRoute,
   CheckoutRoute: CheckoutRoute,
   ConnectedRoute: ConnectedRoute,
   ContactRoute: ContactRoute,
@@ -3606,8 +4025,12 @@ const rootRouteChildren: RootRouteChildren = {
   DevelopersRoute: DevelopersRoute,
   FreeAiAgentRoute: FreeAiAgentRoute,
   LinkRoute: LinkRoute,
+  ManusAlternativeForOngoingProjectsRoute:
+    ManusAlternativeForOngoingProjectsRoute,
   NewsRoute: NewsRoute,
+  OpenclawAlternativeRoute: OpenclawAlternativeRoute,
   PerformanceGuardianRoute: PerformanceGuardianRoute,
+  PersonalAiAssistantRoute: PersonalAiAssistantRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
@@ -3620,6 +4043,8 @@ const rootRouteChildren: RootRouteChildren = {
   StartupsRoute: StartupsRoute,
   SubscriptionTermsRoute: SubscriptionTermsRoute,
   SubscriptionsRoute: SubscriptionsRoute,
+  TelegramAiAssistantRoute: TelegramAiAssistantRoute,
+  TelegramAiBotTeamRoute: TelegramAiBotTeamRoute,
   TelegramPayRoute: TelegramPayRoute,
   TemplatesRoute: TemplatesRoute,
   TermsRoute: TermsRoute,

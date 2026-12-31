@@ -31,5 +31,5 @@ export const countryName = (c: Country, l: PageLang, extra?: Record<string, stri
  *  listed: the remaining generated country pages are thin localisations,
  *  served for visitors with noindex and kept out of the sitemap. */
 export function marketingPaths(): string[] {
-  return ["/", "/pricing", "/compare", ...TOOLS.map((t) => `/compare/${t.slug}`), ...PAGE_LANGS.flatMap((l) => [`/${l}`, `/${l}/pricing`]), "/countries", ...COUNTRY_PAGES.filter((c) => isIndexableCountry(c.code)).map((c) => `/countries/${c.slug}`), "/guides", ...guidePages.map((g) => `/guides/${g.slug}`)];
+  return ["/", "/pricing", "/compare", ...TOOLS.map((t) => `/compare/${t.slug}`), ...PAGE_LANGS.filter((l) => l !== "en").flatMap((l) => [`/${l}`, `/${l}/pricing`]), "/countries", ...COUNTRY_PAGES.filter((c) => isIndexableCountry(c.code)).map((c) => `/countries/${c.slug}`), "/guides", ...guidePages.map((g) => `/guides/${g.slug}`)];
 }

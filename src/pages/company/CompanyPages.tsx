@@ -87,6 +87,10 @@ function About() {
         </div>
       </section>
       <section className="cp-section">
+        <h2>Which Ceyo is this?</h2>
+        <p>This is Ceyo by Megsy, at <a href="https://ceyo.si">ceyo.si</a> — the personal AI bot team platform built by Hamza Hassan Elgzairy and operated by Megsy LLC. It is not ceyo.ai: that domain belongs to a different, unrelated company, and we have no affiliation with it. If you are looking for your personal bot team, your account, billing or support, you are in the right place here at ceyo.si — write to <a href="mailto:hello@ceyo.si">hello@ceyo.si</a>.</p>
+      </section>
+      <section className="cp-section">
         <h2>Principles</h2>
         <ul className="cp-list">
           <li><strong>You stay in control.</strong> Sensitive actions wait for your approval — always.</li>
