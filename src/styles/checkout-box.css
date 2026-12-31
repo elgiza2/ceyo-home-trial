@@ -236,3 +236,7 @@ html body .cbox-screen .cbox-dark button.cbox-pay-row{background:#fff!important;
 html body .cbox-screen .cbox-dark button.cbox-pay-row b{color:#151515!important}
 
 
+
+/* Preview offer notice. Its own class: .cbox-note is hidden by the approved design above. */
+html body .cbox .cbox-preview-note{display:block;margin:0 0 16px;padding:10px 14px;border:1px solid #d9a441;border-radius:12px;background:#fff4d6;color:#5c3d00;font-size:13px;line-height:1.5;text-align:center}
+html body .cbox .cbox-renewal{display:block;margin:0 0 16px;font-size:13px;line-height:1.55;color:var(--cbox-muted)!important;text-align:center}

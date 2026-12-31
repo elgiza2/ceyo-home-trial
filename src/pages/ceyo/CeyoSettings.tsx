@@ -40,7 +40,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf } from "@/lib/payments/plans";
+import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf, discountPercentForPrices, introStepEgp, introStepUsd } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -437,7 +437,7 @@ const PLANS = [
 /** Usage each plan gets compared with Plus, from the EFFECTIVE daily caps
  * (dailyTokenLimitForPlan floors paid plans at the free cap, so raw caps
  * would overstate Pro/Ultra multipliers on the paywall). */
-const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: dailyTokenLimitForPlan("pro") / dailyTokenLimitForPlan("plus"), ultra: dailyTokenLimitForPlan("ultra") / dailyTokenLimitForPlan("plus") };
+const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 10, pro: 25, ultra: 50 };
 /** Real Ceyo capabilities (same as the landing page). */
 const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
   { icon: <PhDesktop weight="duotone" />, en: "A cloud workspace to run code and build files", ar: "مساحة شغل سحابية لتشغيل الكود وبناء الملفات" },
@@ -483,7 +483,7 @@ function Plans({ nav }: { nav: Nav }) {
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
   const [paying, setPaying] = useState(false);
-  const [wantYearly, setWantYearly] = useState(false);
+  const [wantYearly, setWantYearly] = useState(false); const [xmas, setXmas] = useState(false);
   const swipeX = useRef<{ id: number; x: number; y: number; locked: boolean | null; dx: number } | null>(null);
   const swipeClickBlock = useRef(0);
   useEffect(() => { const saved = readPageState(getAuthState().userId, "/settings/plans"); if (saved?.tab !== undefined) setTab(saved.tab); }, []);
@@ -503,22 +503,37 @@ function Plans({ nav }: { nav: Nav }) {
   // (was max across plans in USD: Ultra 31% shown on Egypt Pro, whose
   // 10,500 vs 1,050x12 is ~17%).
   const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
-  const bestSaving = savingMonthly && localPrices.yearly
+  // The Christmas prices show only when the server says this is a preview;
+  // checkout asks the same server for the same offer.
+  const xmasActive = xmas && localPrices.confirmed && localPrices.xmasPreview;
+  // Never print a price that may change: wait for the server. Without
+  // Christmas, a failed quote still shows the catalogue price with Retry.
+  const pricePending = !localPrices.confirmed && (xmas || !localPrices.failed);
+  const offerPrice = !xmasActive ? null
+    : yearly ? (localPrices.yearly !== null ? Math.round(localPrices.yearly / 2) : null)
+    : localPrices.currency === "EGP" ? introStepEgp(1, p.id) : introStepUsd(1, p.id);
+  const offerRegular = yearly ? localPrices.yearly : localPrices.fullMonthly;
+  const bestSaving = pricePending ? 0 : xmasActive && yearly ? 50 : savingMonthly && localPrices.yearly
     ? Math.max(0, Math.round((1 - localPrices.yearly / (savingMonthly * 12)) * 100)) : 0;
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = fmt(yearly ? localPrices.yearly : (localPrices.fullMonthly ?? localPrices.monthly));
+  const shownPrice = pricePending ? "…" : fmt(offerPrice !== null ? offerPrice
+    : yearly ? localPrices.yearly
+    : xmas ? localPrices.monthly
+    : (localPrices.fullMonthly ?? localPrices.monthly));
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
   // when available; otherwise the published ladder text is the fallback.
   const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
+  const wasPrice = pricePending ? null : offerPrice !== null ? fmt(offerRegular) : introStep ? regularMonthly : null;
+  const wasPercent = offerPrice !== null ? discountPercentForPrices(offerRegular, offerPrice) : localPrices.discountPercent;
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
   // The paywall's display face loads only when this page opens.
   useEffect(() => { loadPaywallFont(); }, []);
   return (
-    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier={p.id} dir={ar ? "rtl" : "ltr"}>
+    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier={p.id} data-xmas={xmas} dir={ar ? "rtl" : "ltr"}>
       <div className="paywall-scroll">
         <header className="paywall-top">
           <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => navigate("/", { replace: true }))}><PhCaretLeft weight="bold" /></button>
@@ -558,7 +573,7 @@ function Plans({ nav }: { nav: Nav }) {
         >
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
-            <p className="paywall-price paywall-price-stacked" dir="auto">{introStep && regularMonthly !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${regularMonthly}` : `Regular price ${regularMonthly}`}>{regularMonthly}</s>{localPrices.discountPercent > 0 && <em className="paywall-discount" dir="ltr">-{localPrices.discountPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
+            <p className="paywall-price paywall-price-stacked" dir="auto">{wasPrice !== null && wasPrice !== shownPrice && <span className="paywall-price-was"><s aria-label={ar ? `السعر قبل الخصم ${wasPrice}` : `Regular price ${wasPrice}`}>{wasPrice}</s>{wasPercent > 0 && <em className="paywall-discount" dir="ltr">-{wasPercent}%</em>}</span>}<span className="paywall-price-main"><strong>{shownPrice}</strong><span className="paywall-price-per">{per}</span></span></p>
             <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
               <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
@@ -572,12 +587,12 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}% on ${p.name}`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
-            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
+          <button type="button" className="paywall-cta" aria-busy={!current && (pricePending || !localPrices.ready || usage.isPending)} disabled={current || pricePending || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
+            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : pricePending && localPrices.failed ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : pricePending || !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
-        <footer className="paywall-foot">
-          {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
+        <button type="button" role="switch" aria-checked={xmas} className={`paywall-yearly${xmas ? " is-on" : ""}`} onClick={() => { setXmas(!xmas); if (!xmas) setWantYearly(false); }}><span>Christmas gift</span><i aria-hidden /></button>{xmas && <div className="paywall-snow" aria-hidden>{Array.from({ length: 50 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, width: 2 + (i % 3), height: 2 + (i % 3), animationDuration: `${7 + (i % 6)}s`, animationDelay: `${-(i % 9)}s` }} />)}</div>}<footer className="paywall-foot">
+          {(localPrices.error || localPrices.failed) && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
@@ -588,7 +603,9 @@ function Plans({ nav }: { nav: Nav }) {
           </nav>
         </footer>
       </div>
-      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} onClose={() => setPaying(false)} /></Suspense>}
+      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval}
+        offer={offerPrice !== null ? "xmas" : undefined}
+        onClose={() => setPaying(false)} /></Suspense>}
     </div>
   );
 }

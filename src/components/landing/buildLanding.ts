@@ -90,6 +90,8 @@ export function buildLandingHtml(o: LandingOptions): string {
   const copy = { ...rawCopy, text: Object.fromEntries(Object.entries(rawCopy.text).map(([k, v]) => [k, priceFill(v)])), faqs: rawCopy.faqs.map((f) => ({ q: priceFill(f.q), a: priceFill(f.a) })) };
   const cname = o.country ? countryName(o.country, lang, LANDING_I18N[lang]?.countries) : "";
   const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/welcome") };
+  const home = true; // Owner Dec 31: no plan prices on any public landing/pricing/about surface; Start for $1 only.
+  if (home) { values.startCta = ar ? "ابدأ بدولار" : "Start for $1"; values.appUrl = o.appLink("/checkout?tier=plus&interval=monthly"); }
   // Accessibility chrome (skip link, nav label, download buttons) in the page
   // language; the i18n copy tables do not carry these keys yet.
   const chrome: Record<string, Record<string, string>> = {
@@ -106,7 +108,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   };
   Object.assign(values, chrome[lang] ?? chrome.en);
   if (o.country) { values.heroEyebrow = fill(t.inCountry, "c", cname); values.heroBody = fill(t.countryBody, "c", cname); }
-  if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = t.pricingBody; }
+  if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = ar ? "ابدأ بدولار واحد. مجانًا للبداية، من غير بطاقة." : "Start for $1. Free to start, no card."; }
   values.heroEyebrowTag = values.heroEyebrow ? `<p class="eyebrow">${esc(values.heroEyebrow)}</p>` : "";
 
   const egypt = o.country?.code === "eg";
@@ -159,7 +161,8 @@ export function buildLandingHtml(o: LandingOptions): string {
     : `Free to start with one bot, no card. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four — only Ultra raises the daily usage allowance. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime.`;
   const faqList = copy.faqs.filter((f) => !/shodi|شودى/i.test(f.q + f.a)).map((f) => egypt && /\$20|20 دولار/.test(f.a) ? { ...f, a: ar ? `أيوه — ابدأ مجانًا بروبوت واحد من غير بطاقة. في مصر الباقات المدفوعة: Plus بـ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} جنيه، وPro بـ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} جنيه، وUltra بـ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} جنيه في الشهر من الشهر الرابع. أسعار البداية الشهرية: Plus بـ1/2/6 دولار، وPro بـ5/10/18 دولار، وUltra بـ10/20/36 دولار لأول 3 شهور، وبعدها السعر المعتاد من الشهر الرابع، وبتتدفع بما يعادلها بالجنيه وبيظهر قبل الدفع. الغِ في أي وقت، وكل باقة مدفوعة تشمل شودى Plus مجانًا كمان.` : `Yes — free to start with one bot, no card needed. In Egypt, paid plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} a month from month four. Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, charged as the EGP equivalent of the tier step and shown before you pay. Cancel anytime; every paid plan also includes Shodi Plus free.` } : f);
   faqList.push(ar ? { q: "إيه سياسة الاسترداد؟", a: "الاسترداد بيتراجع يدويًا حالة بحالة. ابعت لنا على hello@ceyo.si وهنراجع طلبك، ولو اتوافق عليه بيرجع عن طريق Kashier لنفس وسيلة الدفع (بطاقة أو فودافون كاش)." } : { q: "What is the refund policy?", a: "Refunds are reviewed manually, case by case. Email hello@ceyo.si and we will review your request; approved refunds go back through the original payment provider — Kashier in Arab countries, Dodo Payments everywhere else — to the original payment method (Vodafone Cash or card)." });
-  const faqs = faqList.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
+  const visibleFaqs = home ? faqList.filter((f) => !/\$\d|EGP|جنيه|download|Android app|Windows|APK|تحميل|أندرويد|ويندوز/i.test(f.q + f.a)) : faqList;
+  const faqs = visibleFaqs.map((f, i) => `<details name="faq"><summary>${orb(colors[i % colors.length], 26)}<span class="q">${esc(f.q)}</span></summary><p>${esc(f.a)}</p></details>`).join("");
 
   values.signInLink = `<a class="btn ghost small" href="${esc(o.appLink("/auth?mode=signin"))}">${ar ? "تسجيل الدخول" : "Sign in"}</a>`;
   values.defaultRegion = egypt ? "eg" : "global";
@@ -282,6 +285,15 @@ export function buildLandingHtml(o: LandingOptions): string {
     html = html.replace(/<section class="triptych"[\s\S]*?<\/section>\n?/, "");
   }
 
+  // Downloads hidden everywhere on the landing (owner, Dec 31).
+  html = html.replace(/<a[^>]*href="https:\/\/github\.com\/elgiza2\/ceyo-downloads[^"]*"[^>]*>[\s\S]*?<\/a>/g, "");
+  if (home) {
+    // Approved first landing: no prices on home. Pricing lives on /pricing.
+    html = html.replace(/<section class="section band" id="pricing">[\s\S]*?<\/section>\n?/, "")
+      .replace(/<section[^>]*id="offer"[\s\S]*?<\/section>\n?/, "")
+      .replace(/<section[^>]*id="comment-ceyo"[\s\S]*?<\/section>\n?/, "")
+      .replace('href="#pricing"', `href="${lang === "en" ? "/pricing" : `/${lang}/pricing`}"`);
+  }
   html = html
     .replace("{{orbCss}}", `<style>${orbCss}</style>`)
     .replace("{{heroEyebrowTag}}", values.heroEyebrowTag)
@@ -290,7 +302,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     .replace('<html lang="en">', `<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">`);
 
   const title = o.country ? fill(t.countryTitle, "c", cname) : o.mode === "pricing" ? t.pricingTitle : t.title;
-  const desc = o.country ? fill(t.countryBody, "c", cname) : o.mode === "pricing" ? t.pricingBody : t.desc;
+  const desc = ar ? "ابدأ بدولار واحد. مجانًا للبداية، من غير بطاقة." : "Start for $1. Free to start, no card.";
   let head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">`;
   if (o.seo) {
     const abs = (p: string) => `${o.seo!.origin}${p}`;
@@ -308,9 +320,9 @@ export function buildLandingHtml(o: LandingOptions): string {
       ? (["plus", "pro", "ultra"] as const).map((tier) => ({ "@type": "Offer", name: `Ceyo ${tier} monthly (Egypt, from month four)`, price: EGYPT_PLAN_PRICES_EGP[tier].monthly, priceCurrency: "EGP", availability: "https://schema.org/InStock" }))
       : (["plus", "pro", "ultra"] as const).map((tier) => ({ "@type": "Offer", name: `Ceyo ${tier} monthly (from month four)`, price: PLAN_PRICES[tier].monthly, priceCurrency: "USD", availability: "https://schema.org/InStock" }));
     const ld = [
-      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: { "@type": "AggregateOffer", priceCurrency: o.country?.code === "eg" ? "EGP" : "USD", lowPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.plus.monthly : INTRO_LADDER_USD[0], highPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.ultra.monthly : PLAN_PRICES.ultra.monthly, offerCount: introOffers.length + regularOffers.length, offers: [...introOffers, ...regularOffers] } },
+      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: home ? undefined : { "@type": "AggregateOffer", priceCurrency: o.country?.code === "eg" ? "EGP" : "USD", lowPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.plus.monthly : INTRO_LADDER_USD[0], highPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.ultra.monthly : PLAN_PRICES.ultra.monthly, offerCount: introOffers.length + regularOffers.length, offers: [...introOffers, ...regularOffers] } },
       // The FAQ is already visible on the page (details elements above); mirror it as structured data.
-      { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqList.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+      { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: visibleFaqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: abs("/") }, { "@type": "ListItem", position: 2, name: title, item: abs(o.seo.path) }] },
     ];
     head += ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("");

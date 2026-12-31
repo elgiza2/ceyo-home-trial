@@ -15,7 +15,14 @@ if (project === "cosmic-momentum-compass") {
   console.log("Skipping duplicate Vercel project cosmic-momentum-compass");
   process.exit(0);
 }
-if (env === "preview") {
+// The old `ceyo` project shares the real one's name, so only its team slug in
+// the deployment URL tells them apart. Missing URL variables mean "build".
+const urls = `${process.env.VERCEL_URL || ""} ${process.env.VERCEL_BRANCH_URL || ""}`;
+if (urls.includes("-hello-95395439")) {
+  console.log("Skipping duplicate Vercel team hello-95395439");
+  process.exit(0);
+}
+if (env === "preview" && process.env.VERCEL_GIT_COMMIT_REF !== "xmas-latest") {
   console.log("Skipping preview deployment to conserve the daily build limit");
   process.exit(0);
 }

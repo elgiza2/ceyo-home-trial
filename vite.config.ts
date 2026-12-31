@@ -19,6 +19,13 @@ export default defineConfig({
   // Email rendering must use the hoisted entities 4.5.0 copy for its legacy `entities/lib/*` imports.
   // Match the root exactly: newer packages (htmlparser2 10) import `entities/decode` from their own v7 copy.
   vite: {
+    // Which commit and Vercel project built this page (view source: ceyo-build).
+    define: {
+      __CEYO_BUILD__: JSON.stringify(
+        `${(process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7)} ` +
+        `${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? ""}`,
+      ),
+    },
     resolve: {
       alias: [
         { find: "entities/lib/decode.js", replacement: path.resolve(__dirname, "node_modules/entities/lib/decode.js") },

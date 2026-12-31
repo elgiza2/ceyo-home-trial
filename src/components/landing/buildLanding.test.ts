@@ -31,19 +31,20 @@ describe("buildLandingHtml", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
     expect(html).toContain("<html lang=\"en\" dir=\"ltr\">");
     expect(html).toContain("Ceyo — Personal AI Bots That Do Whole Projects");
-    expect(html).toContain("Start with Ceyo");
+    expect(html).toContain("Start for $1");
   });
   it("renders Arabic with rtl direction", () => {
     const html = buildLandingHtml({ lang: "ar", appLink });
     expect(html).toContain("<html lang=\"ar\" dir=\"rtl\">");
-    expect(html).toContain("ابدأ مع Ceyo");
+    expect(html).toContain("ابدأ بدولار");
     expect(html).toContain("family=IBM+Plex+Sans+Arabic");
   });
-  it("includes all three plan prices", () => {
+  it("home shows no plan prices and no downloads", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain("$20");
-    expect(html).toContain("$60");
-    expect(html).toContain("$120");
+    expect(html).not.toContain("$20");
+    expect(html).not.toContain("$60");
+    expect(html).not.toContain("$120");
+    expect(html).not.toContain("ceyo-downloads");
     expect(html).toContain("Plus");
     expect(html).toContain("Pro");
     expect(html).toContain("Ultra");
@@ -73,7 +74,7 @@ describe("buildLandingHtml", () => {
   });
   it("unknown country code falls back to the generic page", () => {
     const html = buildLandingHtml({ lang: "en", appLink, country: country("zz") as never });
-    expect(html).toContain("Start with Ceyo");
+    expect(html).toContain("Start for $1");
   });
   it("seo mode adds canonical, og:image and JSON-LD", () => {
     const html = buildLandingHtml({
@@ -88,18 +89,18 @@ describe("buildLandingHtml", () => {
   });
   it("links the Start CTA to Welcome before signup, keeping the plan", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain("https://app.ceyo.si/welcome");
+    expect(html).not.toContain("https://app.ceyo.si/welcome");
     expect(html).toContain("https://app.ceyo.si/checkout?tier=plus&amp;interval=monthly");
     expect(html).not.toContain("/auth?mode=signup");
   });
   it("falls back to English copy for an unknown language", () => {
     const html = buildLandingHtml({ lang: "xx" as never, appLink });
     expect(html).toContain("Free to start, no card");
-    expect(html).toContain("Start with Ceyo");
+    expect(html).toContain("Start for $1");
   });
   it("renders the Spanish locale from LANDING_I18N", () => {
     const html = buildLandingHtml({ lang: "es" as never, appLink });
-    expect(html).toContain("Empieza con Ceyo");
+    expect(html).toContain("Start for $1");
   });
 });
 
@@ -153,7 +154,7 @@ describe("Egypt landing pricing (EGP 350)", () => {
     const ar = buildLandingHtml({ lang: "ar", appLink });
     expect(ar).not.toContain("مكالمات");
     expect(ar).toContain("كلام بالصوت");
-    expect(ar).toContain("الشهر الرابع");
+    expect(ar).not.toContain("الشهر الرابع");
     expect(ar).not.toContain("7 أيام");
   });
 });
@@ -189,24 +190,24 @@ describe("pricing difference table", () => {
 describe("marketing sections inside the site", () => {
   it("shows the ladder, before/after, execution and Comment CEYO in English", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain("Plus $1/$2/$6. Pro $5/$10/$18. Ultra $10/$20/$36.");
+    expect(html).not.toContain("Plus $1/$2/$6");
     expect(html).toContain("Before and after");
     expect(html).toContain("Real execution, not promises");
-    expect(html).toContain("Comment CEYO and start");
+    expect(html).not.toContain("Comment CEYO and start");
     expect(html).toContain("Start for $1");
   });
   it("shows them in Arabic", () => {
     const html = buildLandingHtml({ lang: "ar", appLink });
-    expect(html).toContain("Plus بـ1/2/6");
+    expect(html).not.toContain("Plus بـ1/2/6");
     expect(html).toContain("قبل وبعد");
-    expect(html).toContain("اكتب CEYO وابدأ");
+    expect(html).not.toContain("اكتب CEYO وابدأ");
   });
 });
 
 describe("mobile header (external QA Dec 27)", () => {
   it("keeps Pricing and Start reachable on phones", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain('class="nav-pricing" href="#pricing"');
+    expect(html).toContain('class="nav-pricing" href="/pricing"');
     expect(html).toContain(".links a.nav-pricing{display:inline-flex}");
     expect(html).not.toContain(".nav .btn{display:none}");
   });
@@ -242,7 +243,7 @@ describe("pricing unification guards (Dec 28)", () => {
   it("no .99/Max pricing, Egypt annual shown, one H1", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
     expect(html).not.toMatch(/19\.99|59\.99|99\.99/);
-    expect(html).toContain("EGP 3,500/10,500/21,000");
+    expect(html).not.toContain("EGP 3,500/10,500/21,000");
     expect(html).toContain("Fire your chatbot.<br>Hire a crew.");
     expect(html).not.toContain("Your own bots. Your own groups.");
   });

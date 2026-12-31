@@ -60,6 +60,67 @@
 .ceyo-paywall .paywall-card-body[data-slide=prev]{animation-name:pw-in-prev}
 @keyframes pw-in-next{from{opacity:0;transform:translateX(calc(28px * var(--dir,1)))}to{opacity:1;transform:none}}
 @keyframes pw-in-prev{from{opacity:0;transform:translateX(calc(-28px * var(--dir,1)))}to{opacity:1;transform:none}}
+
+.ceyo-paywall[data-xmas=true] .paywall-card{animation:xmas-reveal .75s cubic-bezier(.22,1.4,.36,1) both;transition:background .5s ease,box-shadow .5s ease}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(150deg,#fff0f6 0%,#ffd9e8 55%,#ffb9d4 100%)!important;box-shadow:0 24px 60px -18px rgba(224,36,110,.55),inset 0 1px 0 rgba(255,255,255,.9);color:#5c1030}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(150deg,#f0fff4 0%,#c9f5d6 55%,#9fe8bb 100%)!important;box-shadow:0 24px 60px -18px rgba(21,153,71,.5),inset 0 1px 0 rgba(255,255,255,.9);color:#0d3d22}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(150deg,#f4f0ff 0%,#ded2ff 55%,#c2abff 100%)!important;box-shadow:0 24px 60px -18px rgba(109,75,216,.55),inset 0 1px 0 rgba(255,255,255,.9);color:#2c1660}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#f0438a,#d81b60)!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#22b45e,#0e8a3e)!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#8b6cf0,#5f3fd4)!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true] .paywall-price-main{animation:xmas-price-pop .7s .12s cubic-bezier(.22,1.6,.36,1) both}
+.ceyo-paywall[data-xmas=true] .paywall-features li{animation:xmas-item-in .55s cubic-bezier(.22,1,.36,1) both}
+.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(2){animation-delay:.08s}
+.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(3){animation-delay:.16s}
+.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(4){animation-delay:.24s}
+.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(5){animation-delay:.32s}
+.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(6){animation-delay:.4s}
+.ceyo-paywall .paywall-yearly.is-on{animation:xmas-toggle-glow .8s ease both}
+.ceyo-paywall .paywall-yearly:active{transform:scale(.985)}
+.ceyo-paywall .paywall-yearly{transition:transform .18s ease,background .4s ease,box-shadow .4s ease}
+@keyframes xmas-reveal{0%{opacity:0;transform:translateY(26px) scale(.96)}60%{opacity:1;transform:translateY(-4px) scale(1.012)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes xmas-price-pop{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.18)}100%{opacity:1;transform:scale(1)}}
+@keyframes xmas-item-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes xmas-toggle-glow{0%{box-shadow:0 0 0 0 rgba(160,210,255,.0)}35%{box-shadow:0 0 0 6px rgba(160,210,255,.45),0 10px 30px -8px rgba(120,190,255,.7)}100%{box-shadow:0 0 0 0 rgba(160,210,255,0)}}
+@media(prefers-reduced-motion:reduce){.ceyo-paywall[data-xmas=true] .paywall-card,.ceyo-paywall[data-xmas=true] .paywall-price-main,.ceyo-paywall[data-xmas=true] .paywall-features li,.ceyo-paywall .paywall-yearly.is-on{animation:none}}
+
+.paywall-snow i{background:radial-gradient(circle at 35% 35%,#fff 0%,rgba(255,255,255,.85) 55%,rgba(210,235,255,.25) 100%);opacity:.55;filter:blur(.4px);animation-name:paywall-snowfall-sway;animation-timing-function:linear;animation-iteration-count:infinite}
+.paywall-snow i:nth-child(3n){opacity:.85;filter:none}
+.paywall-snow i:nth-child(4n){opacity:.35;filter:blur(1px)}
+@keyframes paywall-snowfall-sway{0%{transform:translate3d(0,-2vh,0)}25%{transform:translate3d(14px,26vh,0)}50%{transform:translate3d(-10px,52vh,0)}75%{transform:translate3d(12px,78vh,0)}100%{transform:translate3d(-6px,106vh,0)}}
+
+.ceyo-paywall .paywall-card:before,.ceyo-paywall .paywall-cta:before,.ceyo-paywall .paywall-yearly:before,.ceyo-paywall .paywall-card:after,.ceyo-paywall .paywall-cta:after{content:none!important}
+.ceyo-paywall .paywall-scroll>.paywall-yearly{margin:0 0 12px;background:rgba(255,255,255,.08);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.14)}
+.ceyo-paywall[data-xmas=true] .paywall-scroll>.paywall-yearly{background:rgba(255,255,255,.92);color:#123}
+.ceyo-paywall[data-xmas=true] .paywall-card{box-shadow:none;animation:paywall-plan-in .55s cubic-bezier(.22,1,.36,1)}
+.ceyo-paywall[data-xmas=true] .paywall-features li{animation:paywall-plan-in .5s cubic-bezier(.22,1,.36,1) both}
+.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(2){animation-delay:.05s}.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(3){animation-delay:.1s}.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(4){animation-delay:.15s}.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(5){animation-delay:.2s}.ceyo-paywall[data-xmas=true] .paywall-features li:nth-child(6){animation-delay:.25s}
+@keyframes paywall-plan-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:#d6337a!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:#3f9e1f!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:#6d4bd8!important;color:#fff!important}
+@media (prefers-reduced-motion:reduce){.ceyo-paywall[data-xmas=true] .paywall-card,.ceyo-paywall[data-xmas=true] .paywall-features li{animation:none}}
+
+.ceyo-paywall .paywall-scroll>.paywall-yearly{order:0;margin:0 0 14px}
+.ceyo-paywall .paywall-top{order:-4}.ceyo-paywall .paywall-mark{order:-3}.ceyo-paywall .paywall-tagline{order:-2}.ceyo-paywall .paywall-tabs{order:-1}.ceyo-paywall .paywall-card{order:1}.ceyo-paywall .paywall-foot{order:2}
+.ceyo-paywall[data-xmas=true] .paywall-card:before{content:none!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus]{background:linear-gradient(180deg,#ffe4f1,#fff5fa 55%,#ffd9ec)!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(160deg,#ffffff,#ffd9ec)!important;color:#5c1036}
+.ceyo-paywall[data-xmas=true][data-tier=pro]{background:linear-gradient(180deg,#e2ffd9,#f4fff0 55%,#c9f7bd)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(160deg,#ffffff,#d9ffc9)!important;color:#1d4d0b}
+.ceyo-paywall[data-xmas=true][data-tier=ultra]{background:linear-gradient(180deg,#e6e0ff,#f6f3ff 55%,#d5c9ff)!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(160deg,#ffffff,#ddd2ff)!important;color:#2d1660}
+
+.ceyo-paywall .paywall-scroll>.paywall-yearly{flex:none;margin-top:14px;background:#eaf6ff;color:#0b3a5c;box-shadow:0 10px 28px rgba(90,170,230,.28);transition:background .6s ease,color .6s ease}
+.ceyo-paywall{transition:background .6s ease}
+.ceyo-paywall .paywall-card{transition:background .6s ease,color .6s ease}
+.ceyo-paywall[data-xmas=true]{background:linear-gradient(180deg,#dff2ff,#eef9ff 55%,#d7ecff)!important}
+.ceyo-paywall[data-xmas=true] .paywall-card{background:linear-gradient(160deg,#ffffff,#dff2ff)!important;color:#0b3a5c;position:relative}
+.ceyo-paywall[data-xmas=true] .paywall-card:before{content:'';position:absolute;inset:-8px 12px auto;height:16px;background:#fff;border-radius:999px;z-index:2;box-shadow:0 2px 8px rgba(120,190,240,.35)}
+.paywall-snow{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.paywall-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.75;box-shadow:0 0 6px rgba(180,225,255,.9);animation:paywall-snowfall linear infinite}
+@keyframes paywall-snowfall{to{transform:translate3d(18px,105vh,0)}}
+@media (prefers-reduced-motion:reduce){.paywall-snow i{animation:none}}
 .ceyo-paywall[dir=rtl] .paywall-card-body{--dir:-1}
 .ceyo-paywall .paywall-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
 .ceyo-paywall .paywall-card-head .paywall-usage{flex:none;margin-top:2px;white-space:nowrap}
@@ -118,3 +179,60 @@
 /* Intro offer strip above the plan card (owner Dec 29, 2026). */
 .ceyo-paywall .paywall-offer{margin:10px 4px 0;text-align:center;font-size:14px;font-weight:700;line-height:1.45;color:var(--subscription-ink)}
 .ceyo-paywall .paywall-card .paywall-fine{color:var(--pw-on-tier)!important;font-weight:600}
+.ceyo-paywall[data-xmas=true] .paywall-card:before{content:none!important}
+.ceyo-paywall .paywall-fine{display:none!important}
+.paywall-snow i{box-shadow:0 0 7px rgba(110,175,235,.6),0 1px 2px rgba(110,175,235,.35)}
+
+.ceyo-paywall[data-xmas=true] .paywall-card{animation:xmas-reveal .75s cubic-bezier(.22,1.4,.36,1) both!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(150deg,#fff0f6,#ffd9e8 55%,#ffb9d4)!important;box-shadow:0 24px 60px -18px rgba(224,36,110,.55)!important;color:#5c1030}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(150deg,#f0fff4,#c9f5d6 55%,#9fe8bb)!important;box-shadow:0 24px 60px -18px rgba(21,153,71,.5)!important;color:#0d3d22}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(150deg,#f4f0ff,#ded2ff 55%,#c2abff)!important;box-shadow:0 24px 60px -18px rgba(109,75,216,.55)!important;color:#2c1660}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#f0438a,#d81b60)!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#22b45e,#0e8a3e)!important;color:#fff!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#8b6cf0,#5f3fd4)!important;color:#fff!important}
+
+.ceyo-paywall .paywall-card{transition:background .65s ease,box-shadow .65s ease,color .65s ease,opacity .65s ease,transform .65s ease}
+.ceyo-paywall .paywall-cta{transition:background .65s ease,color .65s ease,opacity .5s ease}
+.ceyo-paywall[data-xmas=true] .paywall-card{animation:xmas-fade-in .65s ease both!important}
+.ceyo-paywall[data-xmas=false] .paywall-card{animation:xmas-fade-back .65s ease both}
+.ceyo-paywall[data-xmas=true] .paywall-price-main{animation:xmas-soft-in .6s .08s ease both}
+.ceyo-paywall[data-xmas=true] .paywall-features li{animation:xmas-soft-in .55s ease both}
+.paywall-snow{animation:xmas-snow-fade 1.1s ease both}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(155deg,#fff7fa,#ffe1ee 55%,#ffc9de)!important;box-shadow:0 22px 55px -20px rgba(216,80,140,.45)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(155deg,#f5fff8,#d8f6e3 55%,#b2ebc9)!important;box-shadow:0 22px 55px -20px rgba(40,170,95,.42)!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(155deg,#f8f5ff,#e4dbff 55%,#cdbdff)!important;box-shadow:0 22px 55px -20px rgba(125,95,220,.45)!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#ef6aa5,#dd3f82)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#3ecf7c,#17a34f)!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#9d84f5,#6f4fe0)!important}
+@keyframes xmas-fade-in{from{opacity:.25;transform:translateY(10px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes xmas-fade-back{from{opacity:.35;transform:translateY(6px) scale(.996)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes xmas-soft-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes xmas-snow-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ceyo-paywall .paywall-card,.ceyo-paywall[data-xmas=true] .paywall-price-main,.ceyo-paywall[data-xmas=true] .paywall-features li,.paywall-snow{animation:none;transition:none}}
+
+.ceyo-paywall .paywall-card{transition:background .9s cubic-bezier(.4,0,.2,1),box-shadow .9s ease,color .9s ease,opacity .9s ease,transform .9s cubic-bezier(.4,0,.2,1),filter .9s ease}
+.ceyo-paywall[data-xmas=true] .paywall-card{animation:xmas-smooth-in .9s cubic-bezier(.4,0,.2,1) both!important}
+.ceyo-paywall[data-xmas=false] .paywall-card{animation:xmas-smooth-back .9s cubic-bezier(.4,0,.2,1) both}
+.ceyo-paywall[data-xmas=true] .paywall-price-main,.ceyo-paywall[data-xmas=true] .paywall-features li{animation:xmas-soft-in .8s cubic-bezier(.4,0,.2,1) both}
+.paywall-snow{animation:xmas-snow-fade 1.6s ease both}
+.ceyo-paywall[data-xmas=true] .paywall-card{color:#ffeef5!important}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-card{background:linear-gradient(155deg,#8e1548,#c2185b 55%,#e83e8c)!important;box-shadow:0 26px 60px -20px rgba(194,24,91,.65)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(155deg,#0a4d2c,#0f7a44 55%,#17a85c)!important;box-shadow:0 26px 60px -20px rgba(15,122,68,.6)!important;color:#eafff2!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-card{background:linear-gradient(155deg,#2d1b69,#4b2ea6 55%,#6d4bd8)!important;box-shadow:0 26px 60px -20px rgba(75,46,166,.65)!important;color:#f0eaff!important}
+.ceyo-paywall[data-xmas=true] .paywall-card *{color:inherit}
+.ceyo-paywall[data-xmas=true][data-tier=plus] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#5c2e00!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a3200!important}
+.ceyo-paywall[data-xmas=true][data-tier=ultra] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a2c00!important}
+.ceyo-paywall .paywall-yearly{background:rgba(20,22,32,.92)!important;color:#f3e9ff!important;transition:background .8s ease,color .8s ease,box-shadow .8s ease,transform .25s ease}
+.ceyo-paywall[data-xmas=true] .paywall-yearly{background:rgba(12,14,24,.55)!important}
+@keyframes xmas-smooth-in{from{opacity:.12;filter:blur(7px);transform:translateY(14px) scale(.986)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+@keyframes xmas-smooth-back{from{opacity:.18;filter:blur(6px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+
+/* Christmas: no green anywhere. Pro = deep indigo/navy, harmonising with Plus pink and Ultra purple. */
+.ceyo-paywall[data-xmas=true]{--pw-pro:#b9c6ff}
+.ceyo-paywall[data-xmas=true][data-tier=pro]{background:linear-gradient(180deg,#0a1230,#101c4a 55%,#0a1230)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(155deg,#0b1538,#1d2a6b 55%,#2f4bd8)!important;box-shadow:0 26px 60px -20px rgba(47,75,216,.65)!important;color:#e8edff!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card *{color:inherit}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a3200!important;box-shadow:0 14px 34px -12px rgba(255,183,3,.65)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-yearly em{background:#b9c6ff!important;color:#101c4a!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-yearly i[aria-checked=true]{background:#2f4bd8!important}

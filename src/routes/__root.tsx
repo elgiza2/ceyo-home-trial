@@ -51,8 +51,8 @@ const THEME_BOOT_SCRIPT = `
 (function(){try{
   var h=document.documentElement,m=localStorage.getItem("megsy_theme")||"dark",p=location.pathname;
   var landingHost=(location.hostname==="ceyo.si"||location.hostname==="www.ceyo.si")&&!/^\\/(auth|welcome|settings|chat|bots|groups)(\\/|$)/.test(p);
-  var t = (landingHost || /^\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)(\/|$)/.test(p)) ? "light":/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
-  if((location.hostname==="web.ceyo.si"||location.hostname==="app.ceyo.si")&&!/^\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)/.test(p))t="dark";h.setAttribute("data-theme",t);
+  var t = (landingHost || /^\\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)(\\/|$)/.test(p)) ? "light":/^\\/(auth|login|signin|sign-in|signup|sign-up|register|reset-password)(\\/|$)/.test(p)?"dark":m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(m==="light"?"light":"dark");
+  if((location.hostname==="web.ceyo.si"||location.hostname==="app.ceyo.si")&&!/^\\/(checkout|pricing|terms|privacy|refund|subscription-terms|bot-terms|company|about|contact|help|faq|features|bots|download|gift|referral)/.test(p))t="dark";h.setAttribute("data-theme",t);
   h.classList.toggle("dark",t==="dark");
   h.classList.toggle("light",t==="light");
   h.style.colorScheme=t;h.style.backgroundColor=t==="light"?"#ffffff":"#000000";
@@ -295,10 +295,14 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
+declare const __CEYO_BUILD__: string;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
+      { name: "ceyo-build",
+        content: typeof __CEYO_BUILD__ === "string" ? __CEYO_BUILD__ : "local" },
       {
         name: "viewport",
         content:
