@@ -2,7 +2,7 @@ import { grepCodeScript, codeOutlineScript, gitScript, gitActions, zipProjectScr
 import { liveStreamReady, safeVisibleLength } from "./liveStream";
 import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
 import { isBigTask, modelsFor, pickRole, type ModelRole } from "@/lib/models/modelRouter";
-import { imagesAreInlineData, messagesHaveImages, messagesLookArabic, sarvamModelsFor, sarvamReasoningEffort } from "@/lib/models/sarvamRouter";
+import { arabicProviderRank, arabicSafeModels, imagesAreInlineData, messagesHaveImages, messagesLookArabic, sarvamModelsFor, sarvamReasoningEffort } from "@/lib/models/sarvamRouter";
 import { CEREBRAS_FALLBACK_MODEL, COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
 import { AllProvidersDownError, canUseAuthorizedBackup, classifyProviderFailure, isAllProvidersDown, providerAttemptTimeoutMs, retryBackoffMs } from "./providerFailover";
 import { getProviderKey } from "@/lib/keys/providerKey.server";
@@ -447,7 +447,10 @@ function sarvamChainForBody(parsed: Record<string, unknown> | null, fallback: st
     hasImages: messagesHaveImages(messages),
     arabic: messagesLookArabic(messages),
   });
-  return chain.length ? chain : fallback;
+  // Empty chain = skip Sarvam (Arabic, owner 2026-12-31); never fall back
+  // to the provider's raw model list, which re-adds the Chinese lanes.
+  void fallback;
+  return chain;
 }
 
 function withSarvamReasoning(body: string, model: string, role: ModelRole = "fast"): string {
@@ -541,12 +544,41 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: s
   // used to take 10+ minutes (up to 60s per key) while the reply spun with
   // no error; the per-attempt fetch timeout alone does not bound it.
   const callStartedAt = Date.now();
-  const coarenaChain = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
+  let coarenaChain = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
   // Parse the (potentially 60k+) body once: rotations used to re-parse it
   // for the model, the stream flag and every provider/model variant.
   let parsedBody: Record<string, unknown> | null = null;
   try { parsedBody = JSON.parse(body) as Record<string, unknown>; } catch { /* non-JSON passes through */ }
   const streaming = parsedBody?.stream === true;
+  // Arabic turns (owner 2026-12-31): strongest Arabic lane first (Gemini,
+  // then Meta/GitHub/Mistral/Groq/CoArena), and the Chinese-leaking
+  // families (Sarvam GLM/DeepSeek, Databricks/Cerebras Qwen, Z.AI GLM,
+  // DeepSeek, MiniMax, Kimi) are removed from Arabic completely. Only
+  // when no Arabic-safe candidate exists at all does the original pool
+  // stay, so an Arabic reply never dies just because safe keys are down.
+  if (messagesLookArabic(parsedBody?.messages)) {
+    const safeChain = arabicSafeModels(coarenaChain);
+    const ranked: { key: string | CerebrasKey; rank: number; at: number }[] = [];
+    keys.forEach((key, at) => {
+      if (typeof key === "string") return; // bare Cerebras key = Qwen lane
+      const name = key.provider === "compat" ? (key.name ?? "") : key.provider ?? "cerebras";
+      const rank = arabicProviderRank(name);
+      if (rank < 0) return;
+      if (key.provider === "compat") {
+        const models = arabicSafeModels(key.models);
+        if (!models.length) return;
+        ranked.push({ key: { ...key, models }, rank, at });
+      } else {
+        if (!safeChain.length) return;
+        ranked.push({ key, rank, at });
+      }
+    });
+    if (ranked.length) {
+      ranked.sort((a, b) => a.rank - b.rank || a.at - b.at);
+      keys = ranked.map((r) => r.key);
+      if (safeChain.length) coarenaChain = safeChain;
+    }
+  }
   // Cerebras serves exactly two models; if the requested one is rejected as
   // unknown/unavailable, the other still answers instead of killing the reply.
   const requestedModel = String(parsedBody?.model ?? "");

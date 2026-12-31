@@ -25,6 +25,7 @@ import {
   markCerebrasFailure,
   markCerebrasUse,
 } from "../keys/cerebrasKey";
+import { arabicProviderRank, arabicSafeModels, messagesLookArabic } from "@/lib/models/sarvamRouter";
 
 const BASE = "https://api.abliteration.ai/v1";
 
@@ -111,8 +112,27 @@ async function streamCerebras(
   messages: Msg[],
   headers: Record<string, string>,
 ): Promise<Response | null> {
-  const keys = await getCerebrasKeys();
+  let keys = await getCerebrasKeys();
   if (!keys.length) return null;
+  // Arabic (owner 2026-12-31): Gemini first, Chinese-leaking lanes
+  // (Sarvam/Databricks/Cerebras Qwen, GLM, DeepSeek) removed entirely;
+  // original pool only when no Arabic-safe candidate exists.
+  if (messagesLookArabic(messages)) {
+    const ranked = keys
+      .map((key, at) => {
+        const name = key.provider === "compat" ? (key.name ?? "") : key.provider ?? "cerebras";
+        const rank = arabicProviderRank(name);
+        if (rank < 0) return null;
+        if (key.provider === "compat") {
+          const models = arabicSafeModels(key.models);
+          return models.length ? { key: { ...key, models }, rank, at } : null;
+        }
+        return { key, rank, at };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null)
+      .sort((a, b) => a.rank - b.rank || a.at - b.at);
+    if (ranked.length) keys = ranked.map((r) => r.key);
+  }
   const model = hasImagePart(messages) ? CEREBRAS_MODELS.vision : CEREBRAS_MODELS.text;
   const body = JSON.stringify({
     model,

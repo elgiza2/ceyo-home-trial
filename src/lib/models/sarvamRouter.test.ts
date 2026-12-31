@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  arabicProviderRank,
+  arabicSafeModels,
   imagesAreInlineData,
   messagesHaveImages,
   messagesLookArabic,
@@ -13,13 +15,12 @@ describe("sarvam model picks", () => {
     expect(sarvamModelsFor({ role: "fast", hasImages: false, arabic: false })[0]).toBe(SARVAM_MODELS.flagship);
   });
 
-  it("leads with sarvam-105b for Arabic and every text role", () => {
+  it("skips Sarvam entirely for Arabic (weak Arabic, Chinese-leaking fallbacks)", () => {
+    for (const role of ["fast", "web", "coding", "orchestrator", "vision"] as const) {
+      expect(sarvamModelsFor({ role, hasImages: false, arabic: true })).toEqual([]);
+      expect(sarvamModelsFor({ role, hasImages: true, arabic: true })).toEqual([]);
+    }
     for (const role of ["fast", "web", "coding", "orchestrator"] as const) {
-      expect(sarvamModelsFor({ role, hasImages: false, arabic: true })).toEqual([
-        SARVAM_MODELS.flagship,
-        SARVAM_MODELS.flash,
-        SARVAM_MODELS.deepseek,
-      ]);
       expect(sarvamModelsFor({ role, hasImages: false, arabic: false })).toEqual([
         SARVAM_MODELS.flagship,
         SARVAM_MODELS.flash,
@@ -33,10 +34,16 @@ describe("sarvam model picks", () => {
       SARVAM_MODELS.flash,
       SARVAM_MODELS.deepseek,
     ]);
-    expect(sarvamModelsFor({ role: "vision", hasImages: false, arabic: true })).toEqual([
-      SARVAM_MODELS.flash,
-      SARVAM_MODELS.deepseek,
-    ]);
+  });
+
+  it("removes Chinese-leaking models from Arabic and ranks Gemini first", () => {
+    expect(arabicSafeModels(["gpt-6-luna", "gemini-3-8-flash", "deepseek-v4-1-flash-1017"])).toEqual(["gpt-6-luna", "gemini-3-8-flash"]);
+    expect(arabicSafeModels(["databricks-qwen3-next-80b-a3b-instruct", "glm5.3-flash", "qwen-3.8-27b", "minimax-m2.7"])).toEqual([]);
+    expect(arabicProviderRank("gemini")).toBe(0);
+    expect(arabicProviderRank("meta")).toBeGreaterThan(arabicProviderRank("gemini"));
+    for (const banned of ["sarvam", "databricks", "cerebras", "zai", "deepseek", "openrouter"]) {
+      expect(arabicProviderRank(banned)).toBe(-1);
+    }
   });
 
   it("defaults reasoning down even when callers pass medium or low", () => {
