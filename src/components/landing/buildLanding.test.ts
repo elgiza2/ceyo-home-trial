@@ -126,16 +126,18 @@ describe("Egypt landing pricing (EGP 350)", () => {
   it("main pricing page still shows USD with the Egypt 350 note", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing", seo: { origin: "https://ceyo.si", path: "/pricing" } });
     expect(html).toContain("$20");
-    expect(html).toContain("Plus is EGP 350/month, Pro EGP 1,050/month and Ultra EGP 2,100/month from month four");
+    expect(html).toContain("Plus EGP 350/month");
+    expect(html).not.toContain("from month four");
     expect(html).not.toMatch(/\d+k tokens|tokens\/day|messages\/day/i);
     // JSON-LD lowPrice matches the visible $1 intro month one, not regular $20.
     expect(html).toContain('"lowPrice":1');
     expect(html).toContain('"highPrice":120');
     expect(html).not.toContain('"lowPrice":20');
   });
-  it("pricing shows the $1/$2/$6 intro ladder, cancel anytime and honest tier limits", () => {
+  it("pricing shows Start for $1 only, no ladder explanation, cancel anytime and honest tier limits", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
-    expect(html).toContain("Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four");
+    expect(html).toContain("Start for $1");
+    expect(html).not.toMatch(/\$1\/\$2\/\$6|months one to three|from month four|first month[^<]{0,40}one dollar/);
     expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");
     expect(html).toContain("no fixed bot limit");
@@ -167,7 +169,7 @@ describe("pricing difference table", () => {
     expect(html).toContain("No fixed bot limit");
     // Browser minutes free/plus/pro/ultra from BROWSER_MINUTE_LIMITS.
     for (const m of ["30", "120", "300", "600"]) expect(html).toContain(`<td>${m}</td>`);
-    expect(html).toContain("$1 → $2 → $6");
+    expect(html).not.toContain("$1 → $2 → $6");
     expect(html).toContain("only Ultra raises the daily usage allowance");
     // No token numbers, no unproven claims on the pricing surface.
     expect(html).not.toMatch(/\d{2,3},000 tokens|1,000\+|crypto wallet|phone calls/i);
@@ -205,11 +207,10 @@ describe("marketing sections inside the site", () => {
 });
 
 describe("mobile header (external QA Dec 27)", () => {
-  it("keeps Pricing and Start reachable on phones", () => {
+  it("header carries no buttons or links (owner Dec 31)", () => {
     const html = buildLandingHtml({ lang: "en", appLink });
-    expect(html).toContain('class="nav-pricing" href="/pricing"');
-    expect(html).toContain(".links a.nav-pricing{display:inline-flex}");
-    expect(html).not.toContain(".nav .btn{display:none}");
+    expect(html).not.toContain('class="nav-pricing"');
+    expect(html).toContain("Start for $1");
   });
 });
 
@@ -230,7 +231,7 @@ describe("pricing page independence (Dec 28)", () => {
     expect(html).not.toContain('id="offer"');
     const visible = html.replace(/<head>[\s\S]*?<\/head>/, "").replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
     // Visible: plans paragraph + FAQ answer only (meta/JSON-LD excluded).
-    expect(visible.split("Monthly intro pricing: Plus $1/$2/$6").length - 1).toBeLessThanOrEqual(2);
+    expect(visible).not.toContain("Monthly intro pricing");
   });
   it("home keeps the story sections and one headline", () => {
     const html = buildLandingHtml({ lang: "en", appLink });

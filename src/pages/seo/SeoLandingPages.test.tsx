@@ -61,4 +61,19 @@ describe("20 SEO landing pages x 10 languages (Dec 31)", () => {
     expect(out).not.toContain("haftana");
     expect((out.match(/<h1/g) ?? [])).toHaveLength(1);
   });
+  it.each(SEO_LANGS)("%s: all sections localized, Start for $1 only, Ultra $120 footer pricing", (lang) => {
+    const out = html(lang, "agentic-ai");
+    // No English marketing-block fallback outside English pages.
+    if (lang !== "en") {
+      expect(out).not.toContain("Before and after: a chatbot that talks");
+      expect(out).not.toContain("Real execution, not promises");
+      expect(out).not.toContain("Comment CEYO and start");
+      expect(out).not.toContain(">Research</a>");
+      expect(out).not.toContain(">Subscription &amp; refunds</a>");
+    }
+    expect(out).not.toMatch(/first month[^<]{0,40}(one dollar|\$1)|أول شهر[^<]{0,30}دولار/);
+    expect(out).not.toMatch(/Max[^<]{0,20}\$100|\$100\/mo/);
+    expect(out).toContain("Ultra");
+    expect(out).toContain("$120");
+  });
 });
