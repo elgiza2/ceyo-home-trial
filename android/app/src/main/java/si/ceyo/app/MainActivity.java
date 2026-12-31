@@ -47,6 +47,9 @@ public class MainActivity extends BridgeActivity {
         });
         web.addJavascriptInterface(assistant, "MegsyAndroid");
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
+        web.getSettings().setDomStorageEnabled(true);
         handleLaunch(getIntent());
         publishShortcuts();
         playExtras();

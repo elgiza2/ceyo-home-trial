@@ -3997,3 +3997,16 @@ select,
 }
 @keyframes cx-img-breathe { from { opacity: .72; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cx-img-generating { animation: none; } }
+
+/* Smoothness pass Dec 31: cheap compositing on phones, no layout thrash */
+html{scroll-behavior:auto;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none;text-rendering:optimizeSpeed}
+*{ -webkit-font-smoothing:antialiased }
+@media (max-width:768px){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.12s!important}
+  img,video{content-visibility:auto}
+  .cx-row-wrap,.chat-row,[data-message-row]{contain:layout style}
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:768px){
+  .cx-row-wrap{animation:none!important}
+}
