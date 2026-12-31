@@ -485,7 +485,7 @@ function Plans({ nav }: { nav: Nav }) {
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
   const [paying, setPaying] = useState(false);
-  const [wantYearly, setWantYearly] = useState(false); const [xmas, setXmas] = useState(false);
+  const [wantYearly, setWantYearly] = useState(false); const [xmas, setXmas] = useState(() => isInsideTelegram());
   const swipeX = useRef<{ id: number; x: number; y: number; locked: boolean | null; dx: number } | null>(null);
   const swipeClickBlock = useRef(0);
   useEffect(() => { const saved = readPageState(getAuthState().userId, "/settings/plans"); if (saved?.tab !== undefined) setTab(saved.tab); }, []);
@@ -507,7 +507,7 @@ function Plans({ nav }: { nav: Nav }) {
   const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
   // The Christmas prices show only when the server says this is a preview;
   // checkout asks the same server for the same offer.
-  const xmasActive = xmas && localPrices.confirmed && localPrices.xmasPreview;
+  const xmasActive = xmas && (isInsideTelegram() || (localPrices.confirmed && localPrices.xmasPreview));
   // Never print a price that may change: wait for the server. Without
   // Christmas, a failed quote still shows the catalogue price with Retry.
   const pricePending = !localPrices.confirmed && (xmas || !localPrices.failed);

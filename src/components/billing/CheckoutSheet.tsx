@@ -398,10 +398,10 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
     const xmasUsd = tier === "plus" ? 1 : tier === "pro" ? 5 : 10;
     const stars = offer ? (interval === "yearly" ? Math.ceil((starsOf(tier, "yearly") ?? 0) / 2) : starsForUsd(xmasUsd)) : (starsOf(tier, interval) ?? starsForUsd(usd));
     const payStars = async () => {
-      if (offer || paying.current) return; paying.current = true; setState("loading"); setError("");
+      if (paying.current) return; paying.current = true; setState("loading"); setError("");
       try {
         const { data } = await supabase.auth.getSession();
-        const r = await fetch("/api/telegram/payments", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "stars_invoice", tier, interval, initData: getTelegramInitData() ?? "" }) });
+        const r = await fetch("/api/telegram/payments", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "stars_invoice", tier, interval, offer, initData: getTelegramInitData() ?? "" }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.invoiceUrl) throw new Error(j?.error || "Stars payment could not start");
         const tg = (window as any).Telegram?.WebApp;
@@ -420,7 +420,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
             <div className="cbox-summary"><div className="cbox-plan"><b>Ceyo {name}</b><small>{interval === "yearly" ? "Yearly subscription" : "Monthly subscription"}</small></div><strong className="cbox-price"><TelegramStar size={20} /> {stars.toLocaleString()}</strong></div>
             <p className="cbox-note" role="note">Pay with Telegram Stars</p>
             {errorBox}
-            <Button variant="ghost" type="button" className="cbox-cta" disabled={state === "loading" || !!offer} onClick={() => void payStars()}>{state === "loading" ? <Loader2 className="cbox-spin" /> : <><TelegramStar size={18} /> Pay {stars.toLocaleString()} Stars</>}</Button>
+            <Button variant="ghost" type="button" className="cbox-cta" disabled={state === "loading"} onClick={() => void payStars()}>{state === "loading" ? <Loader2 className="cbox-spin" /> : <><TelegramStar size={18} /> Pay {stars.toLocaleString()} Stars</>}</Button>
             <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
             <p className="cbox-note" role="note">{WEB_PAY_NOTE}</p>
             <Button variant="ghost" type="button" className="cbox-option" onClick={openWeb}><span><b>Pay on web</b><small>Visa / Mastercard / other methods</small></span></Button>

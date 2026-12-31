@@ -91,15 +91,29 @@ const GARAMOND_STYLE = `
 
 const TELEGRAM_SCRIPT = `(function () {
   try {
-    var inTelegram =
-      /[?#&]tgWebApp/.test(location.href) ||
-      "TelegramWebviewProxy" in window ||
-      /Telegram/i.test(navigator.userAgent);
+    var inTelegram = /[?#&]tgWebApp/.test(location.href) || "TelegramWebviewProxy" in window || /Telegram/i.test(navigator.userAgent);
     if (!inTelegram) return;
-    document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\\/script>');
-    var tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { try { tg.ready(); } catch (e) {} try { tg.expand(); } catch (e) {}
-      try { if (tg.requestFullscreen && (!tg.isVersionAtLeast || tg.isVersionAtLeast("8.0"))) tg.requestFullscreen(); } catch (e) {} }
+    document.documentElement.classList.add("in-telegram");
+    document.documentElement.style.setProperty("--safe-top", "96px");
+    var s = document.createElement("script");
+    s.src = "https://telegram.org/js/telegram-web-app.js";
+    s.async = false;
+    document.head.appendChild(s);
+    var tries = 0;
+    var go = function () {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        try { tg.ready(); } catch (e) {}
+        try { tg.expand(); } catch (e) {}
+        try { if (!tg.isFullscreen && tg.requestFullscreen && (!tg.isVersionAtLeast || tg.isVersionAtLeast("8.0"))) tg.requestFullscreen(); } catch (e) {}
+        if (tg.isFullscreen) return;
+      }
+      if (++tries < 60) setTimeout(go, 100);
+    };
+    go();
+    var noPip = function () { document.querySelectorAll("video").forEach(function (v) { try { v.disablePictureInPicture = true; } catch (e) {} }); };
+    document.addEventListener("DOMContentLoaded", noPip);
+    setInterval(noPip, 2000);
   } catch (e) {}
 })();`;
 

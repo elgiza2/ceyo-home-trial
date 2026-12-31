@@ -68,8 +68,10 @@ export function starsPayload(userId: string, tier: Tier, interval: BillingInterv
 }
 
 /** Invoice-link payload (createInvoiceLink): XTR, recurring for monthly, no chat_id. */
-export function starsInvoiceLink(userId: string, tier: Tier, interval: BillingInterval) {
-  const inv = starsInvoice(0, userId, tier, interval);
+export const XMAS_USD: Record<Tier, number> = { plus: 1, pro: 5, ultra: 10 };
+export const xmasStarsOf = (tier: Tier, interval: BillingInterval) => interval === "yearly" ? Math.ceil((starsOf(tier, "yearly") ?? 0) / 2) : starsForUsd(XMAS_USD[tier]);
+export function starsInvoiceLink(userId: string, tier: Tier, interval: BillingInterval, offer?: string) {
+  const inv = starsInvoice(0, userId, tier, interval, offer);
   if (!inv) return null;
   const { chat_id: _chatId, ...link } = inv;
   return link;
@@ -80,8 +82,8 @@ export function parseStarsPayload(payload: string) {
 }
 
 /** sendInvoice body for a Stars subscription (30-day recurring for monthly). */
-export function starsInvoice(chatId: number, userId: string, tier: Tier, interval: BillingInterval) {
-  const amount = starsOf(tier, interval);
+export function starsInvoice(chatId: number, userId: string, tier: Tier, interval: BillingInterval, offer?: string) {
+  const amount = offer === "xmas" ? xmasStarsOf(tier, interval) : starsOf(tier, interval);
   if (!amount) return null;
   return {
     chat_id: chatId,
@@ -92,7 +94,7 @@ export function starsInvoice(chatId: number, userId: string, tier: Tier, interva
     payload: starsPayload(userId, tier, interval),
     currency: "XTR",
     prices: [{ label: `Ceyo ${TIER_LABEL[tier]} ${interval}`, amount }],
-    ...(interval === "monthly" ? { subscription_period: 2592000 } : {}),
+    ...(interval === "monthly" && offer !== "xmas" ? { subscription_period: 2592000 } : {}),
   };
 }
 

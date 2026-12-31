@@ -245,3 +245,10 @@ html body .cbox .cbox-renewal{display:block;margin:0 0 16px;font-size:13px;line-
    any floating character/media overlay. */
 html body section.cbox-screen.cbox-tg{z-index:2147483000!important;background:#000!important;padding-top:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-top,0px),96px))!important;align-items:flex-start!important}
 html body section.cbox-screen.cbox-tg .cbox-wrap{max-height:calc(100dvh - 24px - max(env(safe-area-inset-top,0px),var(--safe-top,0px),96px) - max(env(safe-area-inset-bottom,0px),var(--safe-bottom,0px)))!important}
+
+/* Telegram fullscreen: native back/menu overlay the top; reserve real space
+   from first paint (class set by boot script before app renders). */
+html.in-telegram{--safe-top:96px!important}
+html.in-telegram .paywall-scroll{padding-top:calc(96px + 8px)!important}
+html.in-telegram .ig-float-call{z-index:60!important}
+html body section.cbox-screen.cbox-tg{z-index:2147483647!important}

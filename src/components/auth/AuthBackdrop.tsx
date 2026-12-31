@@ -27,7 +27,7 @@ export function AuthBackdrop() {
         <source media="(orientation: portrait)" srcSet={`${BASE}-portrait-poster.jpg`} />
         <img src={`${BASE}-poster.jpg`} alt="" />
       </picture>
-      <video ref={video} autoPlay muted loop playsInline preload="auto" poster={`${BASE}-portrait-poster.jpg`}>
+      <video ref={video} autoPlay muted loop playsInline preload="auto" disablePictureInPicture poster={`${BASE}-portrait-poster.jpg`}>
         <source media="(orientation: portrait)" src={`${BASE}-portrait.mp4`} type="video/mp4" />
         <source src={`${BASE}.mp4`} type="video/mp4" />
       </video>

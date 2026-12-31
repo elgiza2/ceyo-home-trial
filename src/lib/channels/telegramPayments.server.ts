@@ -102,7 +102,7 @@ export async function handleTelegramPayments(request: Request) {
       case "stars_invoice": {
         const p = plan(body); if (!p) return err("bad_plan");
         if (!(await identity(db, userId))) return err("telegram_link_required", 403);
-        const inv = starsInvoiceLink(userId, p.tier, p.interval);
+        const inv = starsInvoiceLink(userId, p.tier, p.interval, body.offer === "xmas" ? "xmas" : undefined);
         if (!inv) return err("bad_plan");
         const r = await botCall("createInvoiceLink", inv);
         if (typeof r.result !== "string") return err("invoice_unavailable", 503);
