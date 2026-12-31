@@ -97,6 +97,9 @@ const TELEGRAM_SCRIPT = `(function () {
       /Telegram/i.test(navigator.userAgent);
     if (!inTelegram) return;
     document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\\/script>');
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { try { tg.ready(); } catch (e) {} try { tg.expand(); } catch (e) {}
+      try { if (tg.requestFullscreen && (!tg.isVersionAtLeast || tg.isVersionAtLeast("8.0"))) tg.requestFullscreen(); } catch (e) {} }
   } catch (e) {}
 })();`;
 

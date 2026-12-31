@@ -19,7 +19,7 @@ async function api(action: string, extra: Record<string, unknown> = {}) {
   const r = await fetch("/api/telegram/payments", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ action, ...extra }),
+    body: JSON.stringify({ action, initData: (window as any).Telegram?.WebApp?.initData ?? "", ...extra }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.error || `http_${r.status}`);

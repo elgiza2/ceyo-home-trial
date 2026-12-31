@@ -28,7 +28,7 @@ import { trackMetaEvent } from "@/lib/analytics/metaPixel";
 import { trackTikTokCompletePayment, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
 import { readAttribution } from "@/lib/analytics/attribution";
 import { track } from "@/lib/observability/client";
-import { isInsideTelegram, initTelegramWebApp } from "@/lib/telegramAuth";
+import { isInsideTelegram, initTelegramWebApp, getTelegramInitData } from "@/lib/telegramAuth";
 import { starsForUsd, starsOf, WEB_PAY_NOTE, WEB_PAY_URL } from "@/lib/channels/telegramStars";
 import { TelegramStar } from "@/components/telegram/TelegramStar";
 import { OBS_EVENTS } from "@/lib/observability/events";
@@ -401,7 +401,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
       if (offer || paying.current) return; paying.current = true; setState("loading"); setError("");
       try {
         const { data } = await supabase.auth.getSession();
-        const r = await fetch("/api/telegram/payments", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "stars_invoice", tier, interval }) });
+        const r = await fetch("/api/telegram/payments", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "stars_invoice", tier, interval, initData: getTelegramInitData() ?? "" }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.invoiceUrl) throw new Error(j?.error || "Stars payment could not start");
         const tg = (window as any).Telegram?.WebApp;

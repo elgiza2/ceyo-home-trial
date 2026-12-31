@@ -62,7 +62,7 @@ function applyTelegramInsets(): void {
   };
   // Fullscreen Telegram chrome (back/menu) overlays content even when the
   // client reports zero insets: reserve its height so nothing sits under it.
-  set("--safe-top", Math.max(a.top ?? 0, b.top ?? 0, tg.isFullscreen ? 56 : 0));
+  set("--safe-top", Math.max(a.top ?? 0, b.top ?? 0, 56));
   set("--safe-bottom", a.bottom, b.bottom);
   set("--safe-left", a.left, b.left);
   set("--safe-right", a.right, b.right);
@@ -70,9 +70,18 @@ function applyTelegramInsets(): void {
 
 /** Call as early as possible so Telegram populates initData, expands the
  *  view and goes fullscreen (Bot API 8.0+; older clients just expand). */
+let telegramInitRetries = 0;
 export function initTelegramWebApp(): void {
   const tg = tgWebApp();
-  if (!tg || !isInsideTelegram()) return;
+  if (!tg || !isInsideTelegram()) {
+    // SDK script may land after boot: keep retrying briefly so fullscreen
+    // happens on open, not only after a later tap re-calls init.
+    if (typeof window !== "undefined" && telegramInitRetries < 50 && (/[?#&]tgWebApp/.test(window.location.href) || "TelegramWebviewProxy" in window || /Telegram/i.test(navigator.userAgent))) {
+      telegramInitRetries++;
+      setTimeout(initTelegramWebApp, 100);
+    }
+    return;
+  }
   try { tg.ready?.(); } catch { /* ignore */ }
   try { tg.expand?.(); } catch { /* ignore */ }
   const goFullscreen = () => { try { if (!tg.isFullscreen && tg.requestFullscreen && (tg.isVersionAtLeast?.("8.0") ?? true)) tg.requestFullscreen(); } catch { /* unsupported */ } };

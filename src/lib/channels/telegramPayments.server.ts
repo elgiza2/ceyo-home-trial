@@ -14,12 +14,25 @@ const ok = (body: unknown) => Response.json(body, { headers: { "Cache-Control": 
 
 export const tonServerEnabled = () => flagOn(process.env[TON_FLAG]) && Boolean(process.env.CEYO_TELEGRAM_TON_ADDRESS?.trim());
 
-async function ctx(request: Request) {
-  if (!isTelegramPaymentHost(new URL(request.url).hostname)) return { res: err("telegram_only", 403) };
+async function ctx(request: Request, body: any) {
+  // Mini App launches on app.ceyo.si (telegram.ceyo.si redirects to t.me),
+  // so hostname proves nothing: require Telegram-signed initData whose user
+  // matches the signed-in account's linked Telegram identity.
   const { authenticateRequest } = await import("@/lib/api/authenticateRequest");
   const auth = await authenticateRequest(request).catch(() => null);
   if (!auth) return { res: err("sign_in_required", 401) };
+  const initData = typeof body?.initData === "string" ? body.initData : "";
+  if (!initData && !isTelegramPaymentHost(new URL(request.url).hostname)) return { res: err("telegram_only", 403) };
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  if (initData) {
+    const { telegramBotToken } = await import("./credentials.server");
+    const { verifyInitData } = await import("./telegramAccount.server");
+    const token = await telegramBotToken().catch(() => null);
+    const tgUser = token ? await verifyInitData(initData, token).catch(() => null) : null;
+    if (!tgUser) return { res: err("invalid_init_data", 403) };
+    const linked = await identity(db, auth.user.id);
+    if (linked && linked !== tgUser.id) return { res: err("telegram_mismatch", 403) };
+  }
   return { db, userId: auth.user.id };
 }
 const plan = (b: any): { tier: Tier; interval: BillingInterval } | null =>
@@ -70,10 +83,10 @@ async function activate(db: Db, userId: string, tier: Tier, interval: BillingInt
 }
 
 export async function handleTelegramPayments(request: Request) {
-  const c = await ctx(request);
+  const body = await request.json().catch(() => ({}));
+  const c = await ctx(request, body);
   if ("res" in c) return c.res;
   const { db, userId } = c;
-  const body = await request.json().catch(() => ({}));
   try {
     switch (body?.action) {
       case "status": {
