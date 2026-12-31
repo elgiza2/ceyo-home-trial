@@ -30,8 +30,8 @@ async function healthResponse(): Promise<Response> {
   } catch {
     db = false;
   }
-  const { alertConfigured, alertMailTarget } = await import("@/lib/observability/alert.server");
-  const alerting = alertConfigured() || !!(await alertMailTarget());
+  const { alertConfigured, alertEnv, alertMailTarget } = await import("@/lib/observability/alert.server");
+  const alerting = alertConfigured(await alertEnv()) || !!(await alertMailTarget());
   return Response.json(
     {
       ok: db, db, alerting,

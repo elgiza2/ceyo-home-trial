@@ -1,5 +1,5 @@
 /** @doc Browser client for /api/agent/* — the only way the UI talks to the AgentSky agent. */
-import { visibleBots } from "./visibleBots";
+import { visibleBots, visibleGroups } from "./visibleBots";
 import { morningMetaFromMetadata } from "@/lib/ceyo/morningRecord";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -531,7 +531,7 @@ export const agentApi = {
     const user = await uid();
     const { data, error } = await db.from("bot_groups").select("id,name,coordinator_id,category,created_at,bot_group_members(bot_id,position)").eq("owner_id", user).order("created_at").limit(100);
     if (error) fail(error);
-    return (data ?? []).filter((g: any) => g.coordinator_id).map((g: any) => ({ id: g.id, name: g.name, coordinatorId: g.coordinator_id, category: g.category, createdAt: g.created_at, memberIds: (g.bot_group_members || []).sort((a: any, b: any) => a.position - b.position).map((m: any) => m.bot_id) }));
+    return visibleGroups(data ?? []).filter((g: any) => g.coordinator_id).map((g: any) => ({ id: g.id, name: g.name, coordinatorId: g.coordinator_id, category: g.category, createdAt: g.created_at, memberIds: (g.bot_group_members || []).sort((a: any, b: any) => a.position - b.position).map((m: any) => m.bot_id) }));
   },
   saveGroup: async (g: { id?: string; name: string; coordinatorId: string; memberIds: string[]; category: string }) => {
     const isNew = !g.id || g.id.startsWith("group-");

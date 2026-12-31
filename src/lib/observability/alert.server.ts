@@ -45,6 +45,19 @@ export function alertConfigured(env: Record<string, string | undefined> = proces
   return Boolean(alertTelegramTargets(env) || webhookUrl(env));
 }
 
+/** Env first, then the server key pool (Vault): the Telegram bot token and
+ *  admin ids live there, not in Vercel env. Names only, values never logged. */
+export async function alertEnv(env: Record<string, string | undefined> = process.env) {
+  if (env !== process.env || alertConfigured(env)) return env;
+  try {
+    const { poolSecret } = await import("@/lib/keys/secrets.server");
+    const [token, admins, chat] = await Promise.all([
+      poolSecret("TELEGRAM_BOT_TOKEN"), poolSecret("TELEGRAM_ADMIN_IDS"), poolSecret("ALERT_TELEGRAM_CHAT_ID"),
+    ]);
+    return { ...env, TELEGRAM_BOT_TOKEN: token ?? undefined, TELEGRAM_ADMIN_IDS: admins ?? undefined, ALERT_TELEGRAM_CHAT_ID: chat ?? undefined };
+  } catch { return env; }
+}
+
 /** Email through the existing support@ mailbox: used when no chat or webhook
  *  channel is set. Goes to the owner address, else to the mailbox itself. */
 export async function alertMailTarget(env: Record<string, string | undefined> = process.env) {
@@ -72,6 +85,7 @@ export async function sendOpsAlert(
 ): Promise<{ sent: boolean; reason?: string }> {
   const last = lastSent.get(source) ?? 0;
   if (now - last < THROTTLE_MS) return { sent: false, reason: "throttled" };
+  env = await alertEnv(env);
   const mail = alertConfigured(env) ? null : await alertMailTarget(env);
   if (!alertConfigured(env) && !mail) return { sent: false, reason: "not_configured" };
   const text = `[Ceyo alert] ${source}: ${message}`.slice(0, 1000);

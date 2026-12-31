@@ -7,8 +7,8 @@ type Bot = { id: string; name?: string | null; created_at?: string | null; look?
 // bot "Test" keeps it. `look.hidden: false` brings any of them back.
 const QA_NAME = /\b(qa|test|verify)/i;
 const QA_FROM = Date.parse("2026-12-26T00:00:00Z");
-const QA_TO = Date.parse("2026-12-31T00:00:00Z");
-const QA_PILE = 5;
+const QA_TO = Date.parse("2027-02-01T00:00:00Z");
+const QA_PILE = 3;
 
 const hidden = (b: Bot) => (b.look as { hidden?: unknown } | null | undefined)?.hidden;
 
@@ -20,4 +20,12 @@ export function visibleBots<T extends Bot>(bots: T[], primary: string | null, in
   const pile = new Set(qa.length >= QA_PILE ? qa.map((b) => b.id) : []);
   return bots.filter((b) => b.id === primary || inGroups.has(b.id) ||
     (hidden(b) !== true && !(pile.has(b.id) && hidden(b) !== false)));
+}
+
+/** QA groups from the launch run stay hidden too; real groups untouched. */
+export function visibleGroups<T extends { name?: string | null; created_at?: string | null }>(groups: T[]): T[] {
+  return groups.filter((g) => {
+    const at = Date.parse(g.created_at ?? "");
+    return !(QA_NAME.test(g.name ?? "") && at >= QA_FROM && at < QA_TO);
+  });
 }

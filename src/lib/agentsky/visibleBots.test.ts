@@ -25,6 +25,6 @@ describe("visibleBots QA pile", () => {
       .toEqual(["q1", "q2", "f", "a", "g", "old", "r"]);
   });
   it("leaves a few test-named bots alone", () => {
-    expect(visibleBots(pile.slice(0, 4), null)).toHaveLength(4);
+    expect(visibleBots(pile.slice(0, 2), null)).toHaveLength(2);
   });
 });
