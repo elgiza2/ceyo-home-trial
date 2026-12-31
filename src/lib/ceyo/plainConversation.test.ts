@@ -29,3 +29,9 @@ describe("old tasks never resurrect (Dec 20 screenshots)", () => {
     expect(detectCardIntent("عايز مطعم حلو")).not.toBeNull();
   });
 });
+
+describe("Dec 31 weird replies", () => {
+  it("هلا is plain conversation, no pre-reply", () => {
+    for (const t of ["هلا", "هلا والله", "يا هلا", "هلا بيك"]) expect(isPlainConversation(t)).toBe(true);
+  });
+});

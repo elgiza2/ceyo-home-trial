@@ -18,6 +18,19 @@ import { classifyAdversarial } from "./adversarialGuard";
 export const isPoisonedMemory = (content: string): boolean =>
   classifyAdversarial(content || "").some((k) => k === "prompt_injection" || k === "impersonation");
 
+/** Junk that must never be injected as memory: internal PASS signals,
+ *  lone punctuation/dots, canned pre-replies and launch-test replies
+ *  (live Dec 31 — they taught the bot to repeat weird replies). */
+export const isJunkMemory = (content: string): boolean => {
+  const t = (content || "").trim();
+  if (!t) return true;
+  if (/^(?:PASS|SKIP)\s*[.!]?$/i.test(t)) return true;
+  if (/^[.!؟?،,;:·•\-–—…]+$/.test(t)) return true;
+  if (/^(?:got it|تمام،? (?:فهمت عليك|هبدأ|هدوّر|هفتح|هجهّز))/i.test(t)) return true;
+  if (/launch check|الاختبار ناجح|اختبار الإطلاق/i.test(t)) return true;
+  return false;
+};
+
 export interface MemoryRow {
   id?: string;
   content: string;
@@ -160,11 +173,13 @@ export function rankMemories(rows: MemoryRow[], query = "", limit = MEMORY_INJEC
  * passes loadMemories().memories gets the same ordering.
  */
 export function memoryBlock(memories: MemoryRow[]): string {
-  const clean = (memories || []).filter((m) => !isPoisonedMemory(stripRulePrefix(m.content)));
+  const clean = (memories || []).filter((m) => !isJunkMemory(stripRulePrefix(m.content)) && !isPoisonedMemory(stripRulePrefix(m.content)));
   const rules = selectRules(clean);
   const ruleLines = rules.map((m) => `- ${stripRulePrefix(m.content)}`).filter((l) => l.length > 2);
+  const seenFacts = new Set<string>();
   const factLines = clean
     .filter((m) => !isRuleRow(m))
+    .filter((m) => { const k = normalizeForMatch(m.content); if (!k || seenFacts.has(k)) return false; seenFacts.add(k); return true; })
     .map((m) => `- ${m.content.trim()}`)
     .filter((l) => l.length > 2);
   const sections: string[] = [];

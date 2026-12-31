@@ -80,3 +80,11 @@ describe("cleanReplyText", () => {
     expect(hasReplyLeak('[ask_user(question="x")]')).toBe(true);
   });
 });
+
+describe("Dec 31 PASS and dots never reach user", () => {
+  it("strips whole PASS, lone PASS line and lone dots", () => {
+    expect(cleanReplyText("PASS")).toBe("");
+    expect(cleanReplyText("أهلاً يا حمزة\nPASS\n...")).toBe("أهلاً يا حمزة");
+    expect(cleanReplyText("...")).toBe("");
+  });
+});

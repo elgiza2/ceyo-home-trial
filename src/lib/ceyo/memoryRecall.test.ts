@@ -267,3 +267,15 @@ describe("item 11: correction learning", () => {
     expect(res.block).toContain("# Saved user preferences/rules");
   });
 });
+
+describe("Dec 31 clean memory", () => {
+  it("junk and duplicates never injected", () => {
+    const block = memoryBlock([
+      { content: "PASS" }, { content: "..." }, { content: "Got it — starting on it now." },
+      { content: "Launch check passed." }, { content: "حمزة بيحب الشغل النظيف" }, { content: "حمزة بيحب الشغل النظيف" },
+    ]);
+    expect(block).not.toContain("PASS");
+    expect(block).not.toContain("Launch check");
+    expect(block.match(/الشغل النظيف/g)).toHaveLength(1);
+  });
+});

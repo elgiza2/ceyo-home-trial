@@ -1314,7 +1314,13 @@ async function runLoopCore(
   const planScope: AgentPlanScope | null = opts.planDb && opts.usageOwner && opts.conversationId
     ? { userId: opts.usageOwner, botId: opts.botId ?? null, conversationId: opts.conversationId }
     : null;
-  const earlyLastUser = [...history].reverse().find((m: any) => m.role === "user") as any;
+  // Internal hand-off/team/coordinator notes ride as role=user but are NOT
+  // the user: language, greeting and pre-reply decisions use the last REAL
+  // user message, so an Arabic greeting never gets an English pre-reply
+  // from the English hand-off note (live Dec 31).
+  const isInternalNote = (m: any) => m?.role === "user" && typeof m?.content === "string" && /^\s*\[(?:Hand-off|Team assignment|Coordinator|Finalize ONLY|Server already|Server ran|The connection dropped)/.test(m.content);
+  const internalTurn = isInternalNote([...history].reverse().find((m: any) => m.role === "user"));
+  const earlyLastUser = [...history].reverse().find((m: any) => m.role === "user" && !isInternalNote(m)) as any;
   const earlyLastUserText = typeof earlyLastUser?.content === "string" ? earlyLastUser.content : Array.isArray(earlyLastUser?.content) ? earlyLastUser.content.map((x: any) => x?.text ?? "").join(" ") : "";
   const plainConversation = !slice && !resume && isPlainConversation(earlyLastUserText);
   // Old plan reloads ONLY on explicit continuation (or a resumed slice).
@@ -1513,7 +1519,7 @@ async function runLoopCore(
     }
   };
   const turn = crypto.randomUUID().slice(0, 8);
-  const lastUser = [...history].reverse().find((m: any) => m.role === "user") as any;
+  const lastUser = [...history].reverse().find((m: any) => m.role === "user" && !isInternalNote(m)) as any;
   const lastUserText = typeof lastUser?.content === "string" ? lastUser.content : Array.isArray(lastUser?.content) ? lastUser.content.map((p: any) => p?.text ?? "").join(" ") : "";
   const userPhotos = Array.isArray(lastUser?.content) && lastUser.content.some((p: any) => p?.type === "image_url");
   const bigTask = isBigTask(lastUserText);
@@ -1633,7 +1639,7 @@ async function runLoopCore(
   // Separate reply BEFORE execution (owner order Dec 31): one short
   // natural reply reaches the user first, distinct from the live status
   // line; plain conversation answers directly with no pre-reply.
-  if (!plainConversation && !resume && !slice && !signal.aborted) {
+  if (!plainConversation && !internalTurn && !resume && !slice && !signal.aborted) {
     emit({ id: `${turn}-pre-reply`, type: "agent.message", parts: [{ type: "text", text: preReplyText(lastUserText) + "\n\n", stream_id: `${turn}-pre-reply` }] });
   }
 

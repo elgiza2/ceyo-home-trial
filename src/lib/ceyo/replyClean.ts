@@ -192,6 +192,10 @@ const TOOL_NARRATION = /^\s*(?:🔧|⚙️|🛠️|📋|🔍)\s*(?:جاري|بس
  */
 export function cleanReplyText(text: string): string {
   if (!text) return text;
+  // Internal PASS/SKIP signal (group hand-off) must never reach the user,
+  // whole or as a lone line inside a longer reply (live Dec 31).
+  if (/^\s*(?:PASS|SKIP)\s*[.!]?\s*$/i.test(text)) return "";
+  text = text.split("\n").filter((l) => !/^\s*(?:PASS|SKIP)\s*[.!]?\s*$/i.test(l)).join("\n");
   const { text: withoutAsks } = extractAskUser(text);
   const stripCjk = cjkIsLeak(withoutAsks);
   // Each source link appears ONCE in the whole reply: the first mention

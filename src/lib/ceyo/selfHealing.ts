@@ -358,7 +358,7 @@ export function isPlainConversation(text: string): boolean {
   const t=(text||"").trim().toLowerCase().replace(/[.!؟?،,…]+$/u,"").trim();
   if(!t||t.length>60||looksLikeActionRequest(t)) return false;
   return /^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening|night)|thanks|thank you|thx|ok|okay|cool|nice|great|bye|goodbye|see you|how are you|what'?s up|sup)$/.test(t)
-    || /^(سلام|السلام عليكم|وعليكم السلام|اهلا|أهلا|اهلاً|أهلاً|مرحبا|مرحباً|هاي|صباح الخير|مساء الخير|ازيك|إزيك|عامل ايه|عامل إيه|اخبارك|أخبارك|شكرا|شكراً|تمام|حلو|ممتاز|كويس|مع السلامة|باي)$/.test(t);
+    || /^(سلام|السلام عليكم|وعليكم السلام|اهلا|أهلا|اهلاً|أهلاً|هلا|هلا والله|يا هلا|هلا بيك|هلا بيكي|اهلا بيك|أهلا بيك|مرحبا|مرحباً|هاي|صباح الخير|مساء الخير|ازيك|إزيك|عامل ايه|عامل إيه|اخبارك|أخبارك|شكرا|شكراً|تمام|حلو|ممتاز|كويس|مع السلامة|باي|نورت|منور)$/.test(t);
 }
 
 /** Explicit resume of earlier work — the ONLY case an old plan/task may
