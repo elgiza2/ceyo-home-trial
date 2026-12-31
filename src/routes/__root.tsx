@@ -120,7 +120,7 @@ const TELEGRAM_SCRIPT = `(function () {
   } catch (e) {}
 })();`;
 
-const TELEGRAM_STYLE = `html.in-telegram{--safe-top:112px!important}html.in-telegram [data-app-sidebar-panel]>:first-child{padding-top:120px!important;height:auto!important;min-height:56px}html.in-telegram .app-floating-controls{top:120px!important}html.in-telegram :is(.hub-home-header,.hub-chat-header,.ceyo-top,.cx-head,.cx-sub-head,header.sticky,[data-app-header],.app-header,.mobile-header){padding-top:118px!important}html body section.cbox-screen.cbox-tg{background:rgb(0 0 0/45%)!important;backdrop-filter:blur(8px) saturate(1.2)!important;align-items:flex-end!important;padding-top:120px!important}`;
+const TELEGRAM_STYLE = `html.in-telegram{--safe-top:112px!important}html.in-telegram [data-app-sidebar-panel]>:first-child{padding-top:120px!important;height:auto!important;min-height:56px}html.in-telegram .app-floating-controls{top:120px!important}html.in-telegram :is(.hub-home-header,.hub-chat-header,.ceyo-top,.cx-head,.cx-sub-head,header.sticky,[data-app-header],.app-header,.mobile-header){padding-top:118px!important}html body section.cbox-screen.cbox-tg{--safe-top:64px!important;background:rgb(0 0 0/45%)!important;backdrop-filter:blur(8px) saturate(1.2)!important;align-items:flex-end!important;padding-top:72px!important}html.in-telegram .ceyo-plans{--safe-top:56px!important}html.in-telegram .paywall-scroll{padding-top:80px!important}`;
 const GTM_SCRIPT = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
