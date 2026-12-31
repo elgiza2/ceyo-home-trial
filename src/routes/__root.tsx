@@ -94,7 +94,7 @@ const TELEGRAM_SCRIPT = `(function () {
     var inTelegram = /[?#&]tgWebApp/.test(location.href) || "TelegramWebviewProxy" in window || /Telegram/i.test(navigator.userAgent);
     if (!inTelegram) return;
     document.documentElement.classList.add("in-telegram");
-    document.documentElement.style.setProperty("--safe-top", "96px");
+    document.documentElement.style.setProperty("--safe-top", "140px");
     var s = document.createElement("script");
     s.src = "https://telegram.org/js/telegram-web-app.js";
     s.async = false;
@@ -111,7 +111,7 @@ const TELEGRAM_SCRIPT = `(function () {
       if (++tries < 60) setTimeout(go, 100);
     };
     go();
-    var noPip = function () { document.querySelectorAll("video").forEach(function (v) { try { v.disablePictureInPicture = true; } catch (e) {} }); };
+    var noPip = function () { try { if (document.pictureInPictureElement && document.exitPictureInPicture) document.exitPictureInPicture(); } catch (e) {} document.querySelectorAll("video").forEach(function (v) { try { v.disablePictureInPicture = true; v.setAttribute("disablepictureinpicture",""); v.removeAttribute("controls"); } catch (e) {} }); };
     document.addEventListener("DOMContentLoaded", noPip);
     setInterval(noPip, 2000);
   } catch (e) {}
