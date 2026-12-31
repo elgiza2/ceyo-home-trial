@@ -45,7 +45,9 @@ describe("agentPrompt", () => {
   it("requires citing searched facts with source links", () => {
     expect(prompt).toContain("Cite sources for searched facts");
     expect(prompt).toContain("[source title](URL)");
-    expect(prompt).toContain("المصادر:");
+    expect(prompt).toContain("Never add a separate sources list");
+    expect(prompt).toContain("Reply shape (hard rule)");
+    expect(prompt).toContain("**bold label**");
     expect(prompt).toContain("never give searched facts with no source link");
   });
   it("includes the wake-up and scheduling guidance", () => {

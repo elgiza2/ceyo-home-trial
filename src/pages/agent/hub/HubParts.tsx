@@ -163,7 +163,7 @@ export const BotAvatar = memo(function BotAvatar({
 
   // Badge above the head only inside the chat, only while working.
   const workingNow = mode === "working" || mode === "thinking" || (mode === "happy" && fixed === "happy");
-  const showBadge = inChat && !!live && size >= 28 && workingNow;
+  const showBadge = false; // Owner: no Working badge above the bot; the status line beside it says it.
   const badgeOpen = showBadge;
   return (
     <span

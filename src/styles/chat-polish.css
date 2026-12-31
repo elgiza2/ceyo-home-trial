@@ -110,3 +110,23 @@ html[data-theme="light"] .ag-plan__count, html[data-theme="light"] .ag-plan__col
     -webkit-backdrop-filter: blur(8px) saturate(1.25) !important;
   }
 }
+
+/* Dec 31 owner fix: header/composer never let messages show through,
+   bold labels read clearly, source chips stay small, no blur lag on phone. */
+html:root .cx-chat .cx-head { background: var(--cx-bg, #111113) !important; }
+html:root .cx-chat .cx-head::before { inset: 0 0 -18px; background: linear-gradient(to bottom, var(--cx-bg, #111113) 72%, transparent); }
+html:root .cx-chat .cx-composer-wrap::before { background: linear-gradient(to bottom, transparent, var(--cx-bg, #111113) 55%); }
+html:root .cx-chat .cx-formatted-answer strong { font-weight: 700; color: #fff; }
+html[data-theme="light"] .cx-chat .cx-formatted-answer strong { color: #111; }
+html:root .cx-chat .cx-formatted-answer li { margin: 7px 0; line-height: 1.65; }
+html:root .cx-chat .cx-named-link { display: inline-flex; max-width: 100%; align-items: center; gap: 5px; padding: 3px 9px; margin: 2px 0; border-radius: 999px; font-size: 12.5px; line-height: 1.4; vertical-align: middle; }
+html:root .cx-chat .cx-named-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .cx-chat .cx-link-card { max-width: 100%; }
+html:root .cx-chat .cx-working { gap: 9px; margin-top: 6px; }
+html:root .cx-chat .hub-live-badge { display: none !important; }
+@media (hover: none) and (pointer: coarse) {
+  html:root .cx-chat .cx-composer, html:root .cx-chat :is(.cx-title-pill, .cx-head .cx-circle, .cx-head .cx-glass) {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  html:root .cx-chat .cx-shimmer { animation: none !important; }
+}

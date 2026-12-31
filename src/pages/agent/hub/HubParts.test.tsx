@@ -31,11 +31,10 @@ describe("live bot avatars (owner-approved preview v22)", () => {
     expect(aurora.container.querySelector(".hub-live-bot")?.getAttribute("data-look")).toBe("shodi-stargazer");
   });
 
-  it("badge + sleep only while working inside chat; plain picker only blinks", () => {
+  it("no Working badge (owner Dec 31); sleep only inside chat; plain picker only blinks", () => {
     const { container } = render(<BotAvatar agent={{ name: "w", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={112} state="tool" context="chat" />);
     expect(container.querySelector(".hub-live-bot")?.getAttribute("data-live-mode")).toBe("working");
-    expect(container.querySelector(".hub-live-bot")?.className).toContain("show-badge");
-    expect(container.querySelector(".hub-live-badge-txt")?.textContent).toBe("Working");
+    expect(container.querySelector(".hub-live-badge")).toBeNull();
     const small = render(<BotAvatar agent={{ name: "s", color: "mono", isDefault: false }} look={{ shape: "shodi-anchor", hex: "#ffffff" }} size={24} />);
     expect(small.container.querySelector(".hub-live-badge")).toBeNull();
     expect(small.container.querySelector(".hub-live-eyes-img")).toBeTruthy();

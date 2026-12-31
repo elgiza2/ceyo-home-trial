@@ -80,6 +80,23 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   return imageButton(src, "image/");
 }
 
+
+/** Owner rule: replies stay ordered — no repeated sources, no raw/broken
+ *  links, no lone punctuation lines. Applied before Markdown parsing so
+ *  old saved replies render clean too. */
+export function cleanAnswerText(text: string): string {
+  let out = text.replace(/\[([^\]]+)\]\s*\n\s*\((https?:[^)\s]+)\)/g, "[$1]($2)");
+  const seen = new Set<string>();
+  out = out.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (m, _label, url) => {
+    const key = url.replace(/\/$/, "");
+    if (seen.has(key)) return "";
+    seen.add(key); return m;
+  });
+  out = out.replace(/^\s*(?:المصادر|Sources)\s*:\s*$/gim, "");
+  out = out.split("\n").filter((l) => !/^\s*[.·•\-–—]\s*$/.test(l)).join("\n");
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
+
 function FormattedAnswerContent({ text, onSend, decorate }: { text: string; onSend?: (text: string) => void; decorate?: (children: ReactNode) => ReactNode }) {
   return <div className="cx-formatted-answer">{splitVisualAnswer(text).map((part, i) => part.kind === "widget"
     ? <ClientOnly key={i}><Suspense fallback={<p role="status">Preparing visual…</p>}><VisualWidget html={part.content} onSend={onSend} /></Suspense></ClientOnly>
@@ -96,7 +113,7 @@ function FormattedAnswerContent({ text, onSend, decorate }: { text: string; onSe
       pre: ({ children }) => <pre dir="ltr" className="cx-code-block" style={{ direction: "ltr", textAlign: "left", unicodeBidi: "isolate" }}>{children}</pre>,
       code: ({ className, children }) => <code dir="ltr" className={className} style={{ direction: "ltr", textAlign: "left", unicodeBidi: "isolate" }}>{children}</code>,
       table: ({ children }) => <div className="cx-answer-table" role="region" aria-label="Answer table" tabIndex={0}><table>{children}</table></div>,
-    }}>{normalizeMathDelimiters(part.content)}</ReactMarkdown>)}</div>;
+    }}>{normalizeMathDelimiters(cleanAnswerText(part.content))}</ReactMarkdown>)}</div>;
 }
 
 // Streaming one reply must not re-parse the Markdown and math in older messages.
