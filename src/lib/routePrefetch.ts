@@ -6,8 +6,7 @@
  *     router uses. Calling `prefetchRoute("/chat")` fires the import; the
  *     browser caches the chunk so the real navigation is instant.
  *   - `import()` is idempotent — repeated calls resolve from the module cache.
- *   - Prefetches run at low priority via requestIdleCallback (falls back to
- *     setTimeout) so they never fight the main thread.
+ *   - Intent prefetches start immediately on pointerdown/hover.
  *   - Skipped on slow networks / data-saver / when the user is already on the
  *     target route.
  */
@@ -34,15 +33,6 @@ function shouldSkip(): boolean {
   return false;
 }
 
-function schedule(fn: () => void): void {
-  const ric = (globalThis as any).requestIdleCallback;
-  if (typeof ric === "function") {
-    ric(fn, { timeout: 500 });
-  } else {
-    setTimeout(fn, 0);
-  }
-}
-
 /**
  * Prefetch every chunk registered for the given pathname. Safe to call on
  * every hover — deduped by pathname + module cache.
@@ -53,7 +43,10 @@ export function prefetchRoute(pathname: string): void {
   if (inflight.has(pathname)) return;
   inflight.add(pathname);
 
-  schedule(() => {
+  // Intent prefetch (pointerdown/hover) must start NOW: deferring to idle
+  // meant the chunk only began downloading after the click had already
+  // landed, which is exactly the tap lag this registry exists to remove.
+  {
     for (const { match, load } of registry) {
       if (match.test(pathname)) {
         // Fire and forget. Errors are swallowed — the real navigation will
@@ -63,7 +56,7 @@ export function prefetchRoute(pathname: string): void {
           .catch(() => void 0);
       }
     }
-  });
+  }
 }
 
 /**

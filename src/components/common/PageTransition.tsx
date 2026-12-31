@@ -59,10 +59,10 @@ const PageTransition = ({
     el.style.willChange = "transform, opacity";
     const anim = el.animate(
       [
-        { opacity: 0, transform: `translate3d(${x}px, 0, 0)` },
+        { opacity: 0.35, transform: `translate3d(${x}px, 0, 0)` },
         { opacity: 1, transform: "translate3d(0, 0, 0)" },
       ],
-      { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "none" },
+      { duration: 150, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "none" },
     );
     animRef.current = anim;
     const clear = () => { if (animRef.current === anim) el.style.willChange = ""; };

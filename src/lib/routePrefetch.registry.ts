@@ -20,6 +20,11 @@ registerRoute(/^\/(index)?$/, () => import("@/pages/agent/AgentHubPage"));
 
 // -- Settings --------------------------------------------------------------
 registerRoute(/^\/settings\/apps(\/|$)/, () => import("@/pages/ceyo/CeyoAppsSettings"));
+// Specific chunks before the generic settings pattern, or these taps warmed
+// the wrong chunk and still paid a cold download on click.
+registerRoute(/^\/settings\/gift-cards(\/|$)/, () => import("@/pages/ceyo/GiftCardsPage"));
+registerRoute(/^\/checkout(\/|$)/, () => import("@/pages/ceyo/CheckoutPage"));
+registerRoute(/^\/library(\/|$)/, () => import("@/pages/ceyo/LibraryPage"));
 registerRoute(/^\/settings(?!\/apps)(\/|$)/, () => import("@/pages/ceyo/CeyoSettings"));
 // Warm only actual next-hop destinations through nextHop.ts, never all screens at boot.
 export {};

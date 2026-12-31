@@ -596,12 +596,12 @@ html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
  .ceyo-app-frame[data-desktop-enabled] .hub-drawer-bottom{display:none}
 }
 @media (max-width:860px){
- .agent-hub .hub-home{position:fixed;top:0;bottom:0;left:0;right:auto;width:min(78vw,340px);height:100dvh;z-index:40;background:#0b0b0c;color:#fff;border:0;box-shadow:none;transform:translateX(calc((var(--drawer-p) - 1)*102%));transition:transform .42s cubic-bezier(.22,1,.36,1);visibility:hidden;touch-action:pan-y}
+ .agent-hub .hub-home{position:fixed;top:0;bottom:0;left:0;right:auto;width:min(78vw,340px);height:100dvh;z-index:40;background:#0b0b0c;color:#fff;border:0;box-shadow:none;transform:translateX(calc((var(--drawer-p) - 1)*102%));transition:transform .26s cubic-bezier(.22,1,.36,1);visibility:hidden;touch-action:pan-y}
  .agent-hub.drawer-open .hub-home{display:flex;visibility:visible;pointer-events:auto}
  .agent-hub.drawer-dragging .hub-home,.agent-hub.drawer-anim .hub-home{visibility:visible}
  .agent-hub.drawer-dragging .hub-home{transition:none}
  .agent-hub .hub-content{touch-action:pan-y}
- .agent-hub.drawer-open .hub-content,.agent-hub.drawer-dragging .hub-content,.agent-hub.drawer-anim .hub-content{transform:translateX(calc(var(--drawer-p)*min(78vw,340px))) scale(calc(1 - var(--drawer-p)*.04));border-radius:calc(var(--drawer-p)*26px);overflow:hidden;box-shadow:calc(var(--drawer-p)*-18px) 0 50px rgba(0,0,0,.8);transition:transform .42s cubic-bezier(.22,1,.36,1),border-radius .42s cubic-bezier(.22,1,.36,1)}
+ .agent-hub.drawer-open .hub-content,.agent-hub.drawer-dragging .hub-content,.agent-hub.drawer-anim .hub-content{transform:translateX(calc(var(--drawer-p)*min(78vw,340px))) scale(calc(1 - var(--drawer-p)*.04));border-radius:calc(var(--drawer-p)*26px);overflow:hidden;box-shadow:calc(var(--drawer-p)*-18px) 0 50px rgba(0,0,0,.8);transition:transform .26s cubic-bezier(.22,1,.36,1),border-radius .26s cubic-bezier(.22,1,.36,1)}
  .agent-hub.drawer-dragging .hub-content{transition:none}
  .agent-hub.drawer-open .hub-content{pointer-events:none}
  .hub-drawer-scrim{position:fixed;inset:0;z-index:39;border:0;padding:0;background:rgba(0,0,0,calc(var(--drawer-p)*.45));cursor:pointer;touch-action:pan-y}
@@ -628,12 +628,12 @@ html[data-theme="light"] .agent-hub:not(.ceyo-docs) {
  .agent-hub .hub-home{left:0;right:auto;width:min(78vw,340px);transform:translate3d(calc((var(--drawer-p) - 1)*102%),0,0);transition:none;contain:layout paint}
  .agent-hub .hub-content{transform:none;border-radius:0;box-shadow:none;transition:none}
  .agent-hub.drawer-open .hub-content,.agent-hub.drawer-dragging .hub-content,.agent-hub.drawer-anim .hub-content{transform:translate3d(calc(var(--drawer-p)*min(78vw,340px)),0,0) scale(calc(1 - var(--drawer-p)*.04));border-radius:calc(var(--drawer-p)*26px);overflow:hidden;box-shadow:none;transition:none}
- .agent-hub.drawer-anim .hub-home{transition:transform .42s cubic-bezier(.22,1,.36,1);will-change:transform}
- .agent-hub.drawer-anim .hub-content{transition:transform .42s cubic-bezier(.22,1,.36,1),border-radius .42s cubic-bezier(.22,1,.36,1);will-change:transform}
+ .agent-hub.drawer-anim .hub-home{transition:transform .26s cubic-bezier(.22,1,.36,1);will-change:transform}
+ .agent-hub.drawer-anim .hub-content{transition:transform .26s cubic-bezier(.22,1,.36,1),border-radius .26s cubic-bezier(.22,1,.36,1);will-change:transform}
  .agent-hub.drawer-dragging .hub-home,.agent-hub.drawer-dragging .hub-content{transition:none;will-change:transform}
  .agent-hub.drawer-closing .hub-content{pointer-events:none}
  .hub-drawer-scrim{background:rgba(0,0,0,.45);opacity:var(--drawer-p);transition:none}
- .agent-hub.drawer-anim .hub-drawer-scrim{transition:opacity .42s cubic-bezier(.22,1,.36,1)}
+ .agent-hub.drawer-anim .hub-drawer-scrim{transition:opacity .26s cubic-bezier(.22,1,.36,1)}
  .agent-hub.drawer-closing .hub-drawer-scrim{pointer-events:none}
  .hub-content,.hub-home{touch-action:pan-y}
  .hub-content *:not(pre):not(code){touch-action:pan-y}

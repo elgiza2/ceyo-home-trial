@@ -60,6 +60,8 @@ const NEXT_HOPS: Array<{ match: RegExp; hops: Loader[] }> = [
     match: /^\/settings\/?$/,
     hops: [
       () => import("@/pages/ceyo/CeyoAppsSettings"),
+      () => import("@/pages/ceyo/GiftCardsPage"),
+      () => import("@/pages/ceyo/CheckoutPage"),
     ],
   },
 ];
@@ -85,7 +87,7 @@ function whenIdle(fn: () => void): void {
     .requestIdleCallback;
   // Generous idle deadline: forcing warm-up at 1.2s made it compete with
   // the current screen's mount on weak CPUs instead of waiting for idle.
-  if (typeof ric === "function") ric(fn, { timeout: 1500 });
+  if (typeof ric === "function") ric(fn, { timeout: 800 });
   else setTimeout(fn, 300);
 }
 
@@ -118,5 +120,5 @@ export function prefetchNextHop(pathname: string): void {
       .then(() => whenIdle(step));
   };
   // Give the current screen room to finish painting and settle first.
-  window.setTimeout(() => whenIdle(step), 600);
+  window.setTimeout(() => whenIdle(step), 250);
 }
