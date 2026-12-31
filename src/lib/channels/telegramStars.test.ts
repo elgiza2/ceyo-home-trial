@@ -7,9 +7,9 @@ const UID = "123e4567-e89b-12d3-a456-426614174000";
 
 describe("Stars pricing/payload", () => {
   it("prices mirror USD plans", () => {
-    expect(starsOf("plus", "monthly")).toBe(1000);
-    expect(starsOf("pro", "monthly")).toBe(3000);
-    expect(starsOf("ultra", "monthly")).toBe(6000);
+    expect(starsOf("plus", "monthly")).toBe(1539);
+    expect(starsOf("pro", "monthly")).toBe(4616);
+    expect(starsOf("ultra", "monthly")).toBe(9231);
     expect(starsOf("nope", "monthly")).toBeNull();
   });
   it("payload round-trips and rejects junk", () => {
@@ -20,7 +20,7 @@ describe("Stars pricing/payload", () => {
   it("monthly invoice is XTR recurring 30d", () => {
     const inv = starsInvoice(42, UID, "plus", "monthly")!;
     expect(inv.currency).toBe("XTR");
-    expect(inv.prices[0].amount).toBe(1000);
+    expect(inv.prices[0].amount).toBe(1539);
     expect(inv.subscription_period).toBe(2592000);
     expect(starsInvoice(42, UID, "plus", "yearly")!.subscription_period).toBeUndefined();
   });

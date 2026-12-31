@@ -85,3 +85,13 @@ export function referralLadder(paidReferrals: number, claimedStages: number, cre
     nextReward: referralRewardForStage(nextStage, credit),
   };
 }
+
+/** Custom Telegram referral link: t.me/Ceyoai?start=ref_<code> */
+export function telegramReferralLink(code: string): string | null {
+  const c = cleanRefCode(code);
+  return c ? `https://t.me/Ceyoai?start=ref_${c}` : null;
+}
+export function parseTelegramStartRef(text: string | null | undefined): string | null {
+  const m = String(text ?? "").trim().match(/^\/start(?:@\w+)?\s+ref_([a-z0-9]{2,32})$/i);
+  return m ? cleanRefCode(m[1]) : null;
+}

@@ -182,11 +182,11 @@ describe("receiveTelegram", () => {
   }, 30000);
 
   const STARS_UID = "123e4567-e89b-12d3-a456-426614174000";
-  const starsPayment = () => update({ text: undefined, successful_payment: { currency: "XTR", total_amount: 1000, invoice_payload: `ceyo:plus:monthly:${STARS_UID}`, telegram_payment_charge_id: "charge-1" } });
+  const starsPayment = () => update({ text: undefined, successful_payment: { currency: "XTR", total_amount: 1539, invoice_payload: `ceyo:plus:monthly:${STARS_UID}`, telegram_payment_charge_id: "charge-1" } });
 
   it("rejects Stars pre-checkout when the payer is not the invoice account", async () => {
     adminDb.identity = { id: "ident-1", user_id: "someone-else", bot_id: "b1", conversation_id: null };
-    const res = await receiveTelegram({ update_id: 7, pre_checkout_query: { id: "pc-1", from: { id: 42 }, currency: "XTR", total_amount: 1000, invoice_payload: `ceyo:plus:monthly:${STARS_UID}` } }, "tok", "origin");
+    const res = await receiveTelegram({ update_id: 7, pre_checkout_query: { id: "pc-1", from: { id: 42 }, currency: "XTR", total_amount: 1539, invoice_payload: `ceyo:plus:monthly:${STARS_UID}` } }, "tok", "origin");
     expect(res.status).toBe(200);
     expect(tgMock.calls[0].method).toBe("answerPreCheckoutQuery");
     expect((tgMock.calls[0].body as Record<string, unknown>).ok).toBe(false);

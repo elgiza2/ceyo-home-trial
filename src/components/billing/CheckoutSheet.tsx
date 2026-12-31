@@ -28,6 +28,8 @@ import { trackMetaEvent } from "@/lib/analytics/metaPixel";
 import { trackTikTokCompletePayment, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
 import { readAttribution } from "@/lib/analytics/attribution";
 import { track } from "@/lib/observability/client";
+import { isInsideTelegram, initTelegramWebApp } from "@/lib/telegramAuth";
+import { starsForUsd, starsOf, WEB_PAY_NOTE, WEB_PAY_URL } from "@/lib/channels/telegramStars";
 import { OBS_EVENTS } from "@/lib/observability/events";
 
 type PlayApi = { purchase?: (json: string) => void };
@@ -391,6 +393,43 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   );
   // Android shows only Google Play's own sheet while paying; success above is Ceyo's page.
   if (androidBilling) return null;
+  if (isInsideTelegram() && !gift) {
+    const xmasUsd = tier === "plus" ? 1 : tier === "pro" ? 5 : 10;
+    const stars = offer ? (interval === "yearly" ? Math.ceil((starsOf(tier, "yearly") ?? 0) / 2) : starsForUsd(xmasUsd)) : (starsOf(tier, interval) ?? starsForUsd(usd));
+    const payStars = async () => {
+      if (offer || paying.current) return; paying.current = true; setState("loading"); setError("");
+      try {
+        const { data } = await supabase.auth.getSession();
+        const r = await fetch("/api/telegram/payments", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action: "stars_invoice", tier, interval }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.invoiceUrl) throw new Error(j?.error || "Stars payment could not start");
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg?.openInvoice) tg.openInvoice(j.invoiceUrl, (st: string) => { paying.current = false; if (st === "paid") done(); else { setState("idle"); if (st !== "cancelled") setError("Payment did not complete."); } });
+        else window.location.href = j.invoiceUrl;
+      } catch (e) { paying.current = false; setState("error"); setError(userErrorText(e)); }
+    };
+    const openWeb = () => { const tg = (window as any).Telegram?.WebApp; if (tg?.openLink) tg.openLink(WEB_PAY_URL); else window.open(WEB_PAY_URL, "_blank"); };
+    initTelegramWebApp();
+    const tgScreen = (
+      <section className={page ? "cbox-screen cbox-page" : "cbox-screen"} dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}>
+        <div className="cbox-wrap">
+          <Button variant="ghost" type="button" className="cbox-close" aria-label="Close" disabled={state === "loading"} onClick={requestClose}><X /></Button>
+          <div className="cbox" role="group" aria-label="Telegram Stars payment">
+            <div className="cbox-head"><h2>Configure your plan</h2></div>
+            <div className="cbox-summary"><div className="cbox-plan"><b>Ceyo {name}</b><small>{interval === "yearly" ? "Yearly subscription" : "Monthly subscription"}</small></div><strong className="cbox-price">⭐ {stars.toLocaleString()}</strong></div>
+            <p className="cbox-note" role="note">Pay with Telegram Stars</p>
+            {errorBox}
+            <Button variant="ghost" type="button" className="cbox-cta" disabled={state === "loading" || !!offer} onClick={() => void payStars()}>{state === "loading" ? <Loader2 className="cbox-spin" /> : `⭐ Pay ${stars.toLocaleString()} Stars`}</Button>
+            <div className="cbox-or" role="separator" aria-label="or"><span>OR</span></div>
+            <p className="cbox-note" role="note">{WEB_PAY_NOTE}</p>
+            <Button variant="ghost" type="button" className="cbox-option" onClick={openWeb}><span><b>Pay on web</b><small>Visa / Mastercard / other methods</small></span></Button>
+            <p className="cbox-terms">By subscribing you agree to the <a href="/subscription-terms">Subscription terms</a> and <a href="/terms">Terms</a>. Cancel anytime.</p>
+          </div>
+        </div>
+      </section>
+    );
+    return page ? tgScreen : createPortal(tgScreen, document.body);
+  }
   const screen = (
     <section className={page ? "cbox-screen cbox-page" : "cbox-screen"} dir={ar ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-label="Checkout" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <div className="cbox-wrap">

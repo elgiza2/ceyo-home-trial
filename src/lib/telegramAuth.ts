@@ -73,9 +73,10 @@ export function initTelegramWebApp(): void {
   if (!tg || !isInsideTelegram()) return;
   try { tg.ready?.(); } catch { /* ignore */ }
   try { tg.expand?.(); } catch { /* ignore */ }
-  try {
-    if (tg.requestFullscreen && (tg.isVersionAtLeast?.("8.0") ?? true)) tg.requestFullscreen();
-  } catch { /* fullscreen unsupported: expanded view remains */ }
+  const goFullscreen = () => { try { if (!tg.isFullscreen && tg.requestFullscreen && (tg.isVersionAtLeast?.("8.0") ?? true)) tg.requestFullscreen(); } catch { /* unsupported */ } };
+  goFullscreen();
+  // SDK/client may not be ready on first tick: retry until fullscreen lands.
+  for (const ms of [300, 1000, 2500]) setTimeout(goFullscreen, ms);
   try {
     const onBack = () => { if (window.history.length > 1) window.history.back(); };
     tg.BackButton?.offClick?.(onBack); tg.BackButton?.onClick?.(onBack);

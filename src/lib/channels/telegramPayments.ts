@@ -23,11 +23,8 @@ export const telegramPlans = (interval: BillingInterval = "monthly"): TelegramPl
   }));
 
 /**
- * Stars economics (estimate, not a Telegram guarantee): retail is roughly
- * 50 Stars/$1; developer withdrawal value varies by Fragment/TON rate and
- * hold/fees. At an illustrative $0.013/Star net, 1000/3000/6000 Stars net
- * about $13/$39/$78 before withdrawal costs — below $20/$60/$120 list.
- * Keep prices unchanged until Hamza approves a change; show him this math.
+ * Stars gross-up: payout $0.013/Star (user buys ~$0.02), price =
+ * ceil(plan USD / 0.013) so net matches $20/$60/$120. See telegramStars.ts.
  */
 export const starsNetEstimateUsd = (stars: number, usdPerStar = 0.013) =>
   Math.round(stars * usdPerStar * 100) / 100;

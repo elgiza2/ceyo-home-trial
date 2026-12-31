@@ -9,13 +9,13 @@ describe("telegram payments isolation/pricing", () => {
     expect(isTelegramPaymentHost("telegram.ceyo.si")).toBe(true);
     for (const h of ["ceyo.si", "web.ceyo.si", "app.ceyo.si"]) expect(isTelegramPaymentHost(h)).toBe(false);
   });
-  it("plans keep $20/$60/$120 and 1000/3000/6000 Stars", () => {
+  it("plans keep $20/$60/$120 and grossed-up Stars", () => {
     expect(telegramPlans()).toEqual([
-      { tier: "plus", usd: 20, stars: 1000 },
-      { tier: "pro", usd: 60, stars: 3000 },
-      { tier: "ultra", usd: 120, stars: 6000 },
+      { tier: "plus", usd: 20, stars: 1539 },
+      { tier: "pro", usd: 60, stars: 4616 },
+      { tier: "ultra", usd: 120, stars: 9231 },
     ]);
-    expect(starsNetEstimateUsd(1000)).toBe(13);
+    expect(starsNetEstimateUsd(1539)).toBe(20.01);
   });
   it("invoice link is XTR recurring without chat_id", () => {
     const inv = starsInvoiceLink(UID, "plus", "monthly")!;

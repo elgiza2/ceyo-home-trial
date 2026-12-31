@@ -2,13 +2,18 @@
  *  Never import this into the main site/app checkout. */
 import { PLAN_PRICES, type BillingInterval, type Tier } from "@/lib/payments/plans";
 
-/** Stars per plan. ~50 Stars ≈ $1 at retail, so these mirror the USD prices.
- *  Owner can tune here; invoices are always priced server-side from this map. */
+/** Gross-up: user buys Stars at ~$0.02/Star, Telegram payout is $0.013/Star,
+ *  so price = ceil(plan USD / 0.013) and the net matches the plan price.
+ *  Plus $20→1539⭐ (net $20.01), Pro $60→4616⭐ ($60.01), Ultra $120→9231⭐ ($120.00). */
+export const STARS_PAYOUT_USD = 0.013;
+export const starsForUsd = (usd: number) => Math.ceil(usd / STARS_PAYOUT_USD);
 export const STARS_PRICES: Record<Tier, Partial<Record<BillingInterval, number>>> = {
-  plus: { monthly: 1000, yearly: 9950 },
-  pro: { monthly: 3000, yearly: 29950 },
-  ultra: { monthly: 6000, yearly: 49950 },
+  plus: { monthly: starsForUsd(PLAN_PRICES.plus.monthly!), yearly: starsForUsd(PLAN_PRICES.plus.yearly!) },
+  pro: { monthly: starsForUsd(PLAN_PRICES.pro.monthly!), yearly: starsForUsd(PLAN_PRICES.pro.yearly!) },
+  ultra: { monthly: starsForUsd(PLAN_PRICES.ultra.monthly!), yearly: starsForUsd(PLAN_PRICES.ultra.yearly!) },
 };
+export const WEB_PAY_URL = "https://web.ceyo.si/pricing";
+export const WEB_PAY_NOTE = "💳 Visa / Mastercard / other methods: pay on the web.";
 
 export const starsOf = (tier: string, interval: string): number | null => {
   const v = STARS_PRICES[tier as Tier]?.[interval as BillingInterval];
@@ -100,11 +105,16 @@ export function plansText() {
     `Ultra — ${STARS_PRICES.ultra.monthly} ⭐/شهر`,
     "",
     "اختار خطتك 👇 التجديد كل 30 يوم وتقدر تلغي من إعدادات تيليجرام.",
+    "",
+    WEB_PAY_NOTE,
   ].join("\n");
 }
 
 export const plansKeyboard = () => ({
-  inline_keyboard: (Object.keys(STARS_PRICES) as Tier[]).map((tier) => [
-    { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
-  ]),
+  inline_keyboard: [
+    ...(Object.keys(STARS_PRICES) as Tier[]).map((tier) => [
+      { text: `⭐ ${TIER_LABEL[tier]} — ${STARS_PRICES[tier].monthly} Stars/شهر`, callback_data: `pay:${tier}:monthly` },
+    ]),
+    [{ text: "💳 Pay on web (Visa/Mastercard)", url: WEB_PAY_URL }],
+  ],
 });

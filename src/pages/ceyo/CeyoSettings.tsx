@@ -41,6 +41,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { BROWSER_MINUTE_LIMITS, dailyTokenLimitForPlan, priceOf, discountPercentForPrices, introStepEgp, introStepUsd } from "@/lib/payments/plans";
+import { isInsideTelegram } from "@/lib/telegramAuth";
+import { starsForUsd, starsOf } from "@/lib/channels/telegramStars";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -522,10 +524,12 @@ function Plans({ nav }: { nav: Nav }) {
   // user turned the Christmas gift switch on, so the monthly card always
   // headlines the server-quoted monthly amount (the offer price while a
   // step remains), never the full price the checkout would not charge.
-  const shownPrice = pricePending ? "…" : fmt(offerPrice !== null ? offerPrice
+  const inTelegram = isInsideTelegram();
+  const tgStars = offerPrice !== null ? (yearly ? Math.ceil((starsOf(p.id, "yearly") ?? 0) / 2) : starsForUsd(introStepUsd(1, p.id))) : (starsOf(p.id, interval) ?? starsForUsd(priceOf(p.id, interval) ?? 0));
+  const shownPrice = inTelegram ? `⭐ ${tgStars.toLocaleString()}` : pricePending ? "…" : fmt(offerPrice !== null ? offerPrice
     : yearly ? localPrices.yearly
     : localPrices.monthly);
-  const regularMonthly = fmt(localPrices.fullMonthly);
+  const regularMonthly = inTelegram ? `⭐ ${(starsOf(p.id, "monthly") ?? 0).toLocaleString()}` : fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
   // when available; otherwise the published ladder text is the fallback.
