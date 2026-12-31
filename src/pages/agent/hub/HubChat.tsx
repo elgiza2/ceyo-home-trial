@@ -81,9 +81,9 @@ import { collapseAckFlood } from "./ackFlood";
 // Speed: markdown+KaTeX and card UIs are split out of the chat chunk so the
 // shell/messages paint first; plain text shows until formatting arrives.
 const FormattedAnswerLazy = lazy(() => import("@/components/chat/FormattedAnswer").then((m) => ({ default: m.FormattedAnswer })));
-function FormattedAnswer(props: { text: string; decorate?: (children: ReactNode) => ReactNode; onSend?: (text: string) => void }) {
+const FormattedAnswer = memo(function FormattedAnswer(props: { text: string; decorate?: (children: ReactNode) => ReactNode; onSend?: (text: string) => void }) {
   return <Suspense fallback={<p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{props.text}</p>}><FormattedAnswerLazy {...props} /></Suspense>;
-}
+});
 const MediaCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.MediaCard })));
 const TaskCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.TaskCard })));
 const VideoProposalCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.VideoProposalCard })));

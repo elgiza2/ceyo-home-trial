@@ -42,7 +42,7 @@ export function detectPerfTier(): PerfTier {
   let tier: PerfTier = "mid";
   if (reducedMotion || slowNetwork || (cores > 0 && cores <= 4) || (memory > 0 && memory <= 4)) {
     tier = "low";
-  } else if ((cores >= 8 && memory >= 8) || (cores >= 8 && memory === 0)) {
+  } else if (cores >= 8 && memory >= 8) {
     tier = "high";
   }
 

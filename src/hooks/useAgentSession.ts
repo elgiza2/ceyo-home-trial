@@ -263,8 +263,12 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     };
     const queueEvent = (e: RawEvent) => {
       pending.push(e);
-      if (Date.now() - lastFlush >= 16) { flushPending(); return; }
-      if (!frame) frame = requestAnimationFrame(flushPending);
+      // Coalesce stream bursts to ~20 renders/s: every flush re-renders
+      // the whole chat, and 60/s token flushes were the main typing/scroll
+      // jank on phones. Text still appears smooth at 48ms batches.
+      const wait = 48 - (Date.now() - lastFlush);
+      if (wait <= 0) { flushPending(); return; }
+      if (!frame) frame = window.setTimeout(flushPending, wait);
     };
 
     const loop = async () => {
@@ -322,7 +326,7 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
       generation.current++;
       olderCancel.current?.();
       ctl.abort();
-      if (frame) cancelAnimationFrame(frame);
+      if (frame) window.clearTimeout(frame);
       pending = [];
     };
   }, [sessionId, reload, loadRequests, setRunningBoth]);
