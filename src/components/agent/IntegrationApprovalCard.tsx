@@ -33,7 +33,13 @@ export function IntegrationApprovalCard({ data, onDone, onApproved, ar = false }
   const site = typeof data.host === "string" && data.host ? data.host : null;
   const name = site || item.name;
   const action = site ? String(data.action || data.description || "") : human(String(data.action || ""), item.app);
-  const description = typeof data.description === "string" ? data.description : action;
+  const rawDescription = typeof data.description === "string" ? data.description : action;
+  // Plain language only: never show code or a foreign-language explanation.
+  const description = ar
+    ? (data.kind === "code" || /code|python|javascript|bash/i.test(rawDescription)
+        ? "أكمل الشغل اللي طلبته على الكمبيوتر؟"
+        : /[\u0600-\u06FF]/.test(rawDescription) ? rawDescription : "أكمل الخطوة دي؟")
+    : (/import |function |const |=>|\{"/.test(rawDescription) ? "Continue this step on the computer?" : rawDescription);
   const decide = async (approved: boolean, always = false) => {
     setStatus("running"); setError("");
     try {

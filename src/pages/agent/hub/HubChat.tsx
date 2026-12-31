@@ -1476,13 +1476,10 @@ function workingLabel(steps: { kind: string; label: string; status: string }[], 
   const active = [...steps].reverse().find((st) => st.status === "active" && st.kind !== "thought");
   if (active) {
     const exact = liveStepText(active.label, ar);
-    if (exact) return exact;
-    const w = STEP_WORDS[active.kind];
-    if (w) return ar ? w[1] : w[0];
-    return ar ? "براجع المطلوب" : "Checking your request";
+    if (exact) return clampStatus(exact);
+    // Real current tool label only — never a canned status.
+    return clampStatus(active.label);
   }
-  if (state === "talking") return ar ? "بكتب الرد" : "Writing the reply";
-  const recent = [...steps].reverse().find((st) => st.status === "done" && st.kind !== "thought");
-  if (recent) return ar ? "براجع اللي لقيته" : "Reviewing the findings";
-  return ar ? "بفكر في طلبك" : "Thinking it through";
+  if (state === "talking") return ar ? "بكتب الرد" : "Writing reply";
+  return "";
 }

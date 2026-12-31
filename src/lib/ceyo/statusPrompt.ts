@@ -20,6 +20,8 @@ const AR = /[\u0600-\u06FF]/;
 export function preReplyText(userText: string): string {
   const t = userText || "";
   const ar = AR.test(t);
+  if (/ايميل|إيميل|بريد|email|inbox/i.test(t))
+    return ar ? "تمام، هفتح الإيميلات وألخصهالك." : "Got it — opening your email to summarize it.";
   if (/ابحث|دور|دوّر|أخبار|اخبار|search|find|news|look up/i.test(t))
     return ar ? "تمام، هدوّر دلوقتي وأرجعلك باللي ألاقيه." : "Got it — searching now, I'll bring back what I find.";
   if (/ملف|pdf|صورة|ارسم|فيديو|file|image|draw|video|picture/i.test(t))

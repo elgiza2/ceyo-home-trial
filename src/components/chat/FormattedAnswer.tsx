@@ -93,7 +93,8 @@ export function cleanAnswerText(text: string): string {
     seen.add(key); return m;
   });
   out = out.replace(/^\s*(?:المصادر|Sources)\s*:\s*$/gim, "");
-  out = out.split("\n").filter((l) => !/^\s*[.·•\-–—]\s*$/.test(l)).join("\n");
+  out = out.split("\n").filter((l) => !/^\s*(?:[.·•\-–—*+]|\d+[.)])\s*$/.test(l)).join("\n");
+  out = out.replace(/\n\s*[.·•]\s*$/g, "");
   return out.replace(/\n{3,}/g, "\n\n").trim();
 }
 
