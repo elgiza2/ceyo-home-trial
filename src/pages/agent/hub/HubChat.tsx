@@ -129,6 +129,9 @@ type Bubble = {
   deleted?: boolean;
   hasCards?: boolean;
   foldedAcks?: number;
+  speakerId?: string;
+  /** Cards deduped by id (within the turn and across turns, last copy wins). */
+  cards?: any[];
 };
 
 function fmtTime(atMs?: number) {
@@ -703,6 +706,13 @@ export function HubChat({
     if (!demo && firstMessage && (!firstMessage.sessionId || firstMessage.sessionId === sessionId) && !isPendingMessageConfirmed(source, firstMessage.id)) {
       source.push({ ...firstMessage, type: "user", delivery: firstMessage.failed ? "failed" : "sending" });
     }
+    // The same card (secure-login / approval / question box) can be
+    // persisted on several turns; rendering every copy stacks identical
+    // boxes. Keep only the last copy of each card id.
+    const lastCardTurn = new Map<string, number>();
+    source.forEach((turn: any, turnIndex) => {
+      if (Array.isArray(turn.cards)) for (const card of turn.cards) if (card?.id) lastCardTurn.set(String(card.id), turnIndex);
+    });
     source.forEach((turn: any, turnIndex) => {
       if (turn.type === "user") {
         if (/^\[reacted \S+ to: /.test(turn.text || "")) return;
@@ -729,7 +739,15 @@ export function HubChat({
         const speaker = group && part.speaker ? agents.find((a) => group.memberIds.includes(a.id) && a.name === part.speaker) : undefined;
         const messageId = demo ? undefined : turn.messageId;
         const at = turn.at || lastAt;
-        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at, atMs: at ? Date.parse(at) : undefined, speaker: speaker || agent, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(turn.cards?.length) });
+        const seenCardIds = new Set<string>();
+        const cards = Array.isArray(turn.cards) ? turn.cards.filter((card: any) => {
+          if (!card?.id) return true;
+          const id = String(card.id);
+          if (seenCardIds.has(id) || lastCardTurn.get(id) !== turnIndex) return false;
+          seenCardIds.add(id);
+          return true;
+        }) : undefined;
+        out.push({ key: `${turn.id}-${partIndex}`, turnId: turn.id, role: "agent", text: part.text, at, atMs: at ? Date.parse(at) : undefined, speaker: speaker || agent, speakerId: (speaker || agent)?.id, turn, partIndex, lastPart: partIndex === parts.length - 1, turnIndex, messageId, pinned: messageId ? pinOverrides[messageId] ?? turn.pinned === true : false, hasCards: Boolean(cards?.length), cards });
       });
     });
     // Existing ack floods collapse to one bubble so the real chat is visible again.
@@ -1094,7 +1112,7 @@ export function HubChat({
                       </div>
                     )}
                     {b.delivery === "sending" && <p className="cx-sending" role="status">{ar ? "بيتبعت" : "Sending"}</p>}
-                  </>) : !b.text && !(b.lastPart && b.turn.cards?.length) ? null : (
+                  </>) : !b.text && !(b.lastPart && (b.cards ?? b.turn.cards)?.length) ? null : (
                     <div className="cx-row cx-row-agent" {...swipeReply(b.text)}>
                       <div className="cx-avatar">{showAvatar ? <BotAvatar agent={b.speaker || agent} size={29} state="idle" context="chat" /> : null}</div>
                       {interrupted ? (
@@ -1132,12 +1150,12 @@ export function HubChat({
                               )}
                               {b.turn.running && isLastAgent && <span className="cx-stream-caret" aria-hidden />}
                               {reaction && <em className="cx-reaction">{reaction}</em>}
-                              {b.foldedAcks ? <small className="cx-edited">{ar ? `و${b.foldedAcks} تأكيد مكرر مطوي` : `${b.foldedAcks} duplicate confirmations folded`}</small> : null}
+                              {b.foldedAcks ? <small className="cx-edited">{ar ? `و${b.foldedAcks} رسالة مكررة مطوية` : `${b.foldedAcks} duplicate messages folded`}</small> : null}
                             </div>
                             {isLastAgent && <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />}
                           </div>
                         )}
-                        {b.lastPart && b.turn.cards?.map((card: any) => {
+                        {b.lastPart && (b.cards ?? b.turn.cards)?.map((card: any) => {
                           if (card.kind === "agent-proposal") return <AgentProposalCard key={card.id} proposal={card.proposal} />;
                           if (card.kind === "media") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><Suspense fallback={null}><MediaCard media={card.media} lang={lang} onAction={sendAnswer} /></Suspense></ReportableCard>;
                           if (card.kind === "file") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.mime === "text/html" || card.mime === "image/svg+xml" || /\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} url={card.url} mime={card.mime} /></ReportableCard>;
@@ -1164,7 +1182,7 @@ export function HubChat({
                           if (card.kind === "task") return <Suspense key={card.id} fallback={null}><TaskCard title={card.title} dueAt={card.dueAt} status={card.status} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} /></Suspense>;
                           return null;
                         })}
-                        {!b.text && !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file") && isLastAgent && <ReplyMoreMenu />}
+                        {!b.text && !(b.cards ?? b.turn.cards)?.some((c: any) => c.kind === "media" || c.kind === "file") && isLastAgent && <ReplyMoreMenu />}
                       </div></ReportTargetScope>
                       )}
                       <span className="cx-time">{time}</span>

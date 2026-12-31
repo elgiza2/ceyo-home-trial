@@ -29,6 +29,8 @@ export interface AckCollapsible {
   text: string;
   /** Cards/attachments make a bubble substantive even with ack text. */
   hasCards?: boolean;
+  /** Group replies from different bots may legitimately repeat a line. */
+  speakerId?: string;
 }
 
 /**
@@ -48,6 +50,21 @@ export function collapseAckFlood<T extends AckCollapsible>(bubbles: readonly T[]
       }
       openAck = bubble;
       visible.push(bubble);
+      continue;
+    }
+    // Duplicate boxes: the same agent reply persisted twice in a row
+    // (pre-reply + final, retry, history/live overlap) renders as two
+    // identical bubbles. Fold consecutive identical agent bubbles from
+    // the same speaker into one; cards make a bubble substantive, and a
+    // user message in between means it is a real repeat, not a dupe.
+    const prev = visible[visible.length - 1];
+    if (
+      bubble.role === "agent" && !bubble.hasCards && normalize(bubble.text) &&
+      prev?.role === "agent" && !prev.hasCards &&
+      normalize(prev.text) === normalize(bubble.text) &&
+      (prev.speakerId ?? "") === (bubble.speakerId ?? "")
+    ) {
+      folded.set(prev, (folded.get(prev) ?? 0) + 1);
       continue;
     }
     // A substantive agent reply closes the ack run; user messages don't.

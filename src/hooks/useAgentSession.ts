@@ -263,10 +263,11 @@ export function useAgentSession(sessionId: string | null, lang: Lang, botIdHint?
     };
     const queueEvent = (e: RawEvent) => {
       pending.push(e);
-      // Coalesce stream bursts to ~20 renders/s: every flush re-renders
-      // the whole chat, and 60/s token flushes were the main typing/scroll
-      // jank on phones. Text still appears smooth at 48ms batches.
-      const wait = 48 - (Date.now() - lastFlush);
+      // Coalesce stream bursts to ~10 renders/s: every flush re-renders
+      // the whole chat (transcript rebuild + bubble list), and faster
+      // token flushes were the main typing/scroll lag on phones. Text
+      // still streams smoothly in 96ms batches.
+      const wait = 96 - (Date.now() - lastFlush);
       if (wait <= 0) { flushPending(); return; }
       if (!frame) frame = window.setTimeout(flushPending, wait);
     };

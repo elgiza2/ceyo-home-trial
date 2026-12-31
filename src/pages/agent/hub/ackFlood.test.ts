@@ -36,4 +36,28 @@ describe("ack flood collapse", () => {
     const { visible } = collapseAckFlood([ack(1), { id: 2, role: "user" as const, text: ACK }, withCard, ack(4)]);
     expect(visible.map((b) => b.id)).toEqual([1, 2, 3, 4]);
   });
+  it("folds consecutive identical agent replies into one box", () => {
+    const bubbles = [user(1), agent(2, "خلصت، النتيجة جاهزة."), agent(3, "خلصت، النتيجة جاهزة."), agent(4, "  خلصت،   النتيجة جاهزة. ")];
+    const { visible, folded } = collapseAckFlood(bubbles);
+    expect(visible.map((b) => b.id)).toEqual([1, 2]);
+    expect(folded.get(bubbles[1])).toBe(2);
+  });
+
+  it("keeps a real repeat after a user message and different group speakers", () => {
+    const bubbles = [
+      agent(1, "تمام"), user(2), agent(3, "تمام"),
+      { id: 4, role: "agent" as const, text: "تمام", speakerId: "a" },
+      { id: 5, role: "agent" as const, text: "تمام", speakerId: "b" },
+    ];
+    const { visible } = collapseAckFlood(bubbles);
+    expect(visible.map((b) => b.id)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("never folds identical replies carrying cards", () => {
+    const bubbles = [
+      { id: 1, role: "agent" as const, text: "سجل هنا", hasCards: true },
+      { id: 2, role: "agent" as const, text: "سجل هنا", hasCards: true },
+    ];
+    expect(collapseAckFlood(bubbles).visible.map((b) => b.id)).toEqual([1, 2]);
+  });
 });

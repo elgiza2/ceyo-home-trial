@@ -50,6 +50,12 @@ describe("agentPrompt", () => {
     expect(prompt).toContain("**bold label**");
     expect(prompt).toContain("never give searched facts with no source link");
   });
+  it("fixes Ceyo's own identity so ceyo.si is never confused with cey.si", () => {
+    expect(prompt).toContain("ceyo.si is Ceyo itself");
+    expect(prompt).toContain("web.ceyo.si/auth?mode=signup");
+    expect(prompt).toContain("Never confuse ceyo.si with cey.si");
+    expect(prompt).toContain("never tell the user ceyo.si is not an AI service");
+  });
   it("includes the wake-up and scheduling guidance", () => {
     expect(prompt).toContain("call_user");
     expect(prompt).toContain("create_routine");
