@@ -516,7 +516,16 @@ export const agentApi = {
       if (!page?.length) break;
     }
     const primary = prof?.primary_bot_id ?? null;
-    return { agents: visibleBots(bots, primary).map((b: any) => toAgent(b, primary)), tier: "free" as const, models: [] as MediaModelInfo[] };
+    // Bots that a group uses are never hidden; if groups cannot be read, keep all.
+    let inGroups: Set<string>;
+    try {
+      const { data: groups, error: groupError } = await db.from("bot_groups").select("coordinator_id,bot_group_members(bot_id)").eq("owner_id", user);
+      if (groupError) throw groupError;
+      inGroups = new Set((groups ?? []).flatMap((g: any) => [g.coordinator_id, ...(g.bot_group_members ?? []).map((m: any) => m.bot_id)]));
+    } catch {
+      inGroups = new Set(bots.map((b) => b.id));
+    }
+    return { agents: visibleBots(bots, primary, inGroups).map((b: any) => toAgent(b, primary)), tier: "free" as const, models: [] as MediaModelInfo[] };
   },
   groups: async () => {
     const user = await uid();

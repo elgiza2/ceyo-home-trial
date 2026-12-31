@@ -13,7 +13,7 @@ import SEOHead from "@/components/common/SEOHead";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileAuthIntro from "@/components/mobile-showcase/MobileAuthIntro";
 import MobileAuthFlow from "@/components/auth/mobile/MobileAuthFlow";
-import MobileAuthExtras from "@/components/auth/mobile/MobileAuthExtras";
+import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
 import DesktopAuth from "@/components/auth/DesktopAuth";
 import DesktopAuthExtras from "@/components/auth/DesktopAuthExtras";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -1085,11 +1085,12 @@ const AuthPage = () => {
       step === "reset-password" ||
       step === "forgot-password")
   ) {
-    const Extras = isMobile ? MobileAuthExtras : DesktopAuthExtras;
     return (
       <>
         <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
-        <Extras
+        <AuthBackdrop />
+        <div className="glass-extras">
+        <DesktopAuthExtras
           screen={step}
           email={email}
           otpValues={otpValues}
@@ -1110,6 +1111,7 @@ const AuthPage = () => {
           onBack={handleBack}
           error={mobileError}
         />
+        </div>
       </>
     );
   }

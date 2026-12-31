@@ -1,4 +1,23 @@
-/** Archived bots carry `look.hidden: true`. Nothing is deleted, and the primary bot always stays. */
-export function visibleBots<T extends { id: string; look?: unknown }>(bots: T[], primary: string | null): T[] {
-  return bots.filter((b) => b.id === primary || (b.look as { hidden?: unknown } | null | undefined)?.hidden !== true);
+/** Archived bots carry `look.hidden`. Nothing is deleted, and the primary bot
+ *  and bots used by a group always stay. */
+type Bot = { id: string; name?: string | null; created_at?: string | null; look?: unknown };
+
+// The launch QA run (26-30 Dec 2026) left a pile of throwaway bots. Hide them
+// only where that pile exists (5 or more), so an ordinary user who names one
+// bot "Test" keeps it. `look.hidden: false` brings any of them back.
+const QA_NAME = /\b(qa|test|verify)/i;
+const QA_FROM = Date.parse("2026-12-26T00:00:00Z");
+const QA_TO = Date.parse("2026-12-31T00:00:00Z");
+const QA_PILE = 5;
+
+const hidden = (b: Bot) => (b.look as { hidden?: unknown } | null | undefined)?.hidden;
+
+export function visibleBots<T extends Bot>(bots: T[], primary: string | null, inGroups: ReadonlySet<string> = new Set()): T[] {
+  const qa = bots.filter((b) => {
+    const at = Date.parse(b.created_at ?? "");
+    return QA_NAME.test(b.name ?? "") && at >= QA_FROM && at < QA_TO;
+  });
+  const pile = new Set(qa.length >= QA_PILE ? qa.map((b) => b.id) : []);
+  return bots.filter((b) => b.id === primary || inGroups.has(b.id) ||
+    (hidden(b) !== true && !(pile.has(b.id) && hidden(b) !== false)));
 }
