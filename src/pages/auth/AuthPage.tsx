@@ -15,6 +15,7 @@ import MobileAuthIntro from "@/components/mobile-showcase/MobileAuthIntro";
 import MobileAuthFlow from "@/components/auth/mobile/MobileAuthFlow";
 import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
 import DesktopAuth from "@/components/auth/DesktopAuth";
+import { getTelegramUser, isTelegramVersion } from "@/lib/telegramAuth";
 import DesktopAuthExtras from "@/components/auth/DesktopAuthExtras";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { usePrefetchOnIdle } from "@/hooks/usePrefetchOnIdle";
@@ -1047,7 +1048,8 @@ const AuthPage = () => {
             onSubmitEmail={handleCheckEmail}
             onSubmitPassword={creatingPassword ? handleSignupPassword : handlePasswordLogin}
             onGoogle={handleGoogleLogin}
-            onTelegram={() => { void handleTelegramLogin(); }}
+            onTelegram={isTelegramVersion() ? () => { void handleTelegramLogin(); } : undefined}
+            telegramUser={isTelegramVersion() ? getTelegramUser() : null}
             onForgotPassword={() => setStep("forgot-password")}
             onBack={() => { if (!isSubmitting && !providerSubmitting) setStep("email"); }}
             error={mobileError}
@@ -1065,7 +1067,8 @@ const AuthPage = () => {
           onClose={() => navigate("/auth?mode=signup", { replace: true })}
           onBack={() => { if (!isSubmitting && !providerSubmitting) setStep(step === "password" || creatingPassword ? "email" : "intro1"); }}
           onEmail={() => setStep("email")}
-          onTelegram={() => { void handleTelegramLogin(); }}
+          onTelegram={isTelegramVersion() ? () => { void handleTelegramLogin(); } : undefined}
+            telegramUser={isTelegramVersion() ? getTelegramUser() : null}
           expanded={isExpanded}
           showPasswordField={step === "password" || creatingPassword}
           email={email}

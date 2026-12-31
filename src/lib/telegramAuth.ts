@@ -68,6 +68,9 @@ async function waitForInitData(timeoutMs = 5000): Promise<string | null> {
   return null;
 }
 
+export type TelegramUser={first_name?:string;last_name?:string;username?:string;photo_url?:string};
+export function getTelegramUser():TelegramUser|null{const u=tgWebApp()?.initDataUnsafe?.user as TelegramUser|undefined;return u&&typeof u==='object'?u:null}
+export function isTelegramVersion():boolean{return isInsideTelegram()||(typeof window!=='undefined'&&window.location.hostname==='telegram.ceyo.si')}
 export function getTelegramInitData(): string | null {
   const tg = tgWebApp();
   if (tg?.initData && tg.initData.length > 0) return tg.initData;
