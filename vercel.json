@@ -2,7 +2,43 @@
   "buildCommand": "bun run build",
   "installCommand": "bun install",
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs",
-  "headers": [{"source":"/route-assets/auth/(rose-water.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},{"source":"/((?!assets/|route-assets/auth/rose-water).*)","headers":[{"key":"Cache-Control","value":"private, no-store, max-age=0, must-revalidate"}]},
+  "headers": [{"source":"/route-assets/auth/(rose-water.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},{"source":"/((?!assets/|route-assets/auth/rose-water|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|sitemap-seo\\.xml).*)","headers":[{"key":"Cache-Control","value":"private, no-store, max-age=0, must-revalidate"}]},
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "has": [
