@@ -52,7 +52,7 @@ export const WelcomeEmail = ({ name }: WelcomeProps) => {
           <strong style={{ fontSize: 28 }}>${INTRO_LADDER_USD[0]}</strong> first month
         </Text>
         <Text style={{ fontSize: 15, lineHeight: '1.65', color: muted, margin: '0 0 18px' }}>
-          Plus intro: $1/$2/$6; Pro $5/$10/$18; Ultra $10/$20/$36 for months one to three, then the regular price from month four: Plus ${PLAN_PRICES.plus.monthly}/mo, Pro ${PLAN_PRICES.pro.monthly}/mo, Ultra ${PLAN_PRICES.ultra.monthly}/mo. In Egypt the intro months are charged at the EGP equivalent of your tier's step, then EGP {EGYPT_PLAN_PRICES_EGP.plus.monthly?.toLocaleString('en-US')}/{EGYPT_PLAN_PRICES_EGP.pro.monthly?.toLocaleString('en-US')}/{EGYPT_PLAN_PRICES_EGP.ultra.monthly?.toLocaleString('en-US')} a month, paid by Vodafone Cash or card. Your exact total is always shown before you pay.
+          Start for $1. Your exact total is always shown before you pay.
         </Text>
         <Pill href={`${APP_URL}/settings/plans`}>See your price</Pill>
       </Section>

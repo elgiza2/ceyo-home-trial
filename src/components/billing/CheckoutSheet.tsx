@@ -322,20 +322,13 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const egyptRegular = tzEgypt ? egyptPriceOf(tier, "monthly") : null;
   const monthFourPrice = egyptRegular !== null ? money(egyptRegular, "EGP") : `$${priceOf(tier, "monthly") ?? usd}`;
   const ladderEgp = quote?.ladderEgp?.length === 3 ? quote.ladderEgp : region === "EG" ? introLadderEgpForTier(tier) : null;
-  const ladderNote = !gift && interval === "monthly" && (introStep || offer) && quote && (region === "EG" ? quote.currency === "EGP" : quote.currency !== "EGP") ? (
-    <p className="cbox-renewal" role="note" dir="auto">{region === "EG" && ladderEgp
-      ? (ar ? `الشهر الأول ${money(ladderEgp[0], "EGP")}، والثاني ${money(ladderEgp[1], "EGP")}، والثالث ${money(ladderEgp[2], "EGP")}، ومن الشهر الرابع ${monthFourPrice}/شهر. الغِ في أي وقت.`
-        : `Month one ${money(ladderEgp[0], "EGP")}, month two ${money(ladderEgp[1], "EGP")}, month three ${money(ladderEgp[2], "EGP")}, then ${monthFourPrice}/month from month four. Cancel anytime.`)
-      : ar
-      ? `الشهر الأول $${ladderUsd[0]}، والثاني $${ladderUsd[1]}، والثالث $${ladderUsd[2]}، ومن الشهر الرابع ${monthFourPrice}/شهر. الغِ في أي وقت.`
-      : `Month one $${ladderUsd[0]}, month two $${ladderUsd[1]}, month three $${ladderUsd[2]}, then ${monthFourPrice}/month from month four. Cancel anytime.`}</p>
-  ) : null;
+  const ladderNote = null; // Owner Dec 31: intro ladder is not shown anywhere, including payment.
   // Without a ladder the renewal line is the regular price for the period.
   const regularNote = !gift && quote && !ladderNote && quote.fullAmount > 0 ? (
     <p className="cbox-renewal" role="note" dir="auto">{ar ? "السعر العادي" : "Regular price"} <strong dir="ltr">{regularPrice}</strong>{interval === "yearly" ? (ar ? " في السنة" : " per year") : (ar ? " في الشهر" : " per month")}. {ar ? "الغِ في أي وقت." : "Cancel anytime."}</p>
   ) : null;
-  const renewalNote = androidBilling ? null : ladderNote ?? regularNote;
-  const disclosureNote = discountNote || renewalNote ? <>{discountNote}{renewalNote}</> : null;
+  const renewalNote = null;
+  const disclosureNote = null;
   const noDiscountNote = null;
   // Non-Egypt web buyers are charged in EGP through Kashier while the
   // international (Dodo/USD) checkout is paused — say it before card entry,
