@@ -1,25 +1,42 @@
-/** Referral invite landing (owner-approved preview Dec 29, 2026):
- * Hamza's original live bots on top, inviter name from the link,
- * $1 first month ladder, no trial claim. */
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { BOT_SHAPES } from "@/pages/agent/hub/botLooks";
+/** Referral invite page: the main landing page design (owner Dec 31),
+ * with the inviter's name and the $1 first-month offer. Every app link
+ * carries the referral code so signup/checkout attribute the invite. */
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import { buildLandingHtml } from "@/components/landing/buildLanding";
+import { detectLandingLang } from "@/components/landing/landingContent";
 import { cleanRefCode, REF_STORAGE_KEY } from "@/lib/referrals/rules";
-import { introLadderForTier, priceOf } from "@/lib/payments/plans";
-import { getAuthState } from "@/lib/authStore";
-import "@/styles/referral-invite.css";
 
-const BOTS = ["shodi-anchor", "shodi-challenger", "shodi-wildcard", "shodi-sunbeam", "shodi-quietflame", "landing-ceyo"];
-const JOBS = ["Research", "Build an app", "Write and edit", "Browse the web", "Plan a project", "Automate routines"];
+// Links inside the isolated landing frame must navigate the top page,
+// not the frame itself; in-page anchors keep scrolling the frame.
+const TOP_LINK_SCRIPT = `<script>
+document.addEventListener("click", function (e) {
+  var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+  if (!a) return;
+  var raw = a.getAttribute("href") || "";
+  if (!raw || raw.charAt(0) === "#") {
+    if (raw.charAt(0) === "#") {
+      var target = document.getElementById(raw.slice(1));
+      if (target) { e.preventDefault(); window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: "smooth" }); }
+    }
+    return;
+  }
+  var u;
+  try { u = new URL(a.href, window.top.location.href); } catch (err) { return; }
+  if (u.origin !== window.top.location.origin && !u.hostname.endsWith(".ceyo.si") && u.hostname !== "ceyo.si") return;
+  e.preventDefault();
+  try { window.top.location.href = u.href; } catch (err) { location.href = u.href; }
+});
+</script>`;
 
 export default function InvitePage() {
   const { code: raw } = useParams();
   const code = cleanRefCode(raw);
   const [inviter, setInviter] = useState<string | null>(null);
-  const ladder = introLadderForTier("plus");
-  const regular = priceOf("plus", "monthly") ?? 20;
-  const signedIn = Boolean(getAuthState().userId);
+  const lang = detectLandingLang(localStorage.getItem("ceyo-landing-lang"), new URLSearchParams(location.search).get("lang"), navigator.language);
+
   useEffect(() => {
+    document.title = lang === "ar" ? "أنت مدعو إلى Ceyo — ابدأ بدولار" : "You're invited to Ceyo — Start for $1";
     if (!code) return;
     try { localStorage.setItem(REF_STORAGE_KEY, code); } catch { /* private mode */ }
     let live = true;
@@ -28,31 +45,22 @@ export default function InvitePage() {
       .then((j) => { if (live && typeof j?.inviterName === "string" && j.inviterName) setInviter(j.inviterName); })
       .catch(() => { /* generic invite still works */ });
     return () => { live = false; };
-  }, [code]);
-  const cta = signedIn ? "/settings/plans" : `/auth?mode=signup${code ? `&ref=${code}` : ""}&redirect=${encodeURIComponent("/settings/plans")}`;
+  }, [code, lang]);
+
+  const html = useMemo(() => {
+    const built = buildLandingHtml({
+      lang,
+      invite: { inviter },
+      appLink: (p) => (code ? `${p}${p.includes("?") ? "&" : "?"}ref=${code}` : p),
+    });
+    return built.includes("</body>") ? built.replace("</body>", `${TOP_LINK_SCRIPT}</body>`) : built + TOP_LINK_SCRIPT;
+  }, [lang, inviter, code]);
+
   return (
-    <main className="ref-invite">
-      <div className="ref-bots" aria-hidden>
-        {BOTS.map((id, i) => {
-          const live = BOT_SHAPES.find((b) => b.id === id)?.live;
-          if (!live) return null;
-          return (
-            <span key={id} className="ref-bot" style={{ animationDelay: `${i * 0.35}s` }}>
-              <img src={live.body} alt="" />
-              <img className="ref-eyes" src={live.eyes} alt="" style={{ top: live.eyeY }} />
-            </span>
-          );
-        })}
-      </div>
-      <h1>{inviter ? `${inviter} invited you to Ceyo` : "You're invited to Ceyo"}</h1>
-      <p className="ref-sub">Give each Bot a job. Your own team of bots finishes whole projects for you.</p>
-      <Link className="ref-cta" to={cta}>Get your first month for ${ladder[0]}</Link>
-      <p className="ref-terms">
-        Your <Link to="/settings/plans">Plus plan</Link> starts at ${ladder[0]} for the first month, then ${ladder[1]}, then ${ladder[2]},
-        and renews at ${regular}/month after that. <Link to="/subscription-terms">Cancel anytime</Link> before renewal. <Link to="/terms">Terms apply</Link>.
-      </p>
-      <h2>Give each Bot a job</h2>
-      <div className="ref-jobs">{JOBS.map((j) => <span key={j}>{j}</span>)}</div>
-    </main>
+    <iframe
+      title="Ceyo"
+      srcDoc={html}
+      style={{ display: "block", width: "100%", height: "100dvh", border: 0 }}
+    />
   );
 }

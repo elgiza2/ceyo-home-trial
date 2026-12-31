@@ -18,6 +18,8 @@ export type LandingOptions = {
   /** Builds a link into the web app for a path like /welcome (guest Start entry). */
   appLink: (path: string) => string;
   mode?: "home" | "pricing";
+  /** Referral invite page: same landing design, inviter + offer copy. */
+  invite?: { inviter?: string | null };
   country?: Country;
   /** SEO head for crawlable pages; omitted inside the app's preview frame. */
   seo?: { origin: string; path: string; alternates?: { hreflang: string; path: string }[] };
@@ -108,6 +110,13 @@ export function buildLandingHtml(o: LandingOptions): string {
   };
   Object.assign(values, chrome[lang] ?? chrome.en);
   if (o.country) { values.heroEyebrow = fill(t.inCountry, "c", cname); values.heroBody = fill(t.countryBody, "c", cname); }
+  if (o.invite) {
+    const who = o.invite.inviter?.trim();
+    values.heroEyebrow = who ? (ar ? `${who} دعاك إلى Ceyo` : `${who} invited you to Ceyo`) : (ar ? "أنت مدعو إلى Ceyo" : "You're invited to Ceyo");
+    values.heroBody = ar ? "ابدأ بدولار واحد لأول شهر Plus، وبعده 2 ثم 6 دولارات، ومن الشهر الرابع السعر المعتاد. مجانًا للبداية، من غير بطاقة، والغِ في أي وقت." : "Start for $1 for your first month of Plus, then $2, then $6, and the regular price from month four. Free to start, no card. Cancel anytime.";
+    values.ctaTitle = ar ? "ابدأ شهرك الأول بدولار" : "Start your first month for $1";
+    values.ctaBody = ar ? "اعمل حسابك واختر Plus، وهيتطبق عرض الدعوة على اشتراكك." : "Create your account and choose Plus, and your invite offer applies to your subscription.";
+  }
   if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = ar ? "ابدأ بدولار واحد. مجانًا للبداية، من غير بطاقة." : "Start for $1. Free to start, no card."; }
   values.heroEyebrowTag = values.heroEyebrow ? `<p class="eyebrow">${esc(values.heroEyebrow)}</p>` : "";
 

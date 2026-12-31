@@ -248,3 +248,14 @@ describe("pricing unification guards (Dec 28)", () => {
     expect(html).not.toContain("Your own bots. Your own groups.");
   });
 });
+
+describe("referral invite landing (Dec 31)", () => {
+  it("same landing design with inviter and $1 offer", () => {
+    const html = buildLandingHtml({ lang: "en", appLink: (p) => `${p}${p.includes("?") ? "&" : "?"}ref=gello`, invite: { inviter: "Hamza" } });
+    expect(html).toContain("Hamza invited you to Ceyo");
+    expect(html).toContain("Start for $1");
+    expect(html).toContain("ref=gello");
+    expect(html).toContain('id="abilities"');
+    expect(html).not.toContain("ceyo-downloads");
+  });
+});
