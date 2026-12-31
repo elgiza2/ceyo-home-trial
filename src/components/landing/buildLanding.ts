@@ -111,6 +111,10 @@ export function buildLandingHtml(o: LandingOptions): string {
   Object.assign(values, chrome[lang] ?? chrome.en);
   if (o.country) { values.heroEyebrow = fill(t.inCountry, "c", cname); values.heroBody = fill(t.countryBody, "c", cname); }
   if (o.invite) {
+    // Referral Start (owner Dec 31): normal signup first, never payment
+    // immediately. appLink appends ?ref=<code>, and AuthPage honours
+    // ?redirect= after signup, landing the new user on Plans/pricing.
+    values.appUrl = o.appLink("/auth?mode=signup&redirect=%2Fsettings%2Fplans");
     const who = o.invite.inviter?.trim();
     values.heroEyebrow = who ? (ar ? `${who} دعاك إلى Ceyo` : `${who} invited you to Ceyo`) : (ar ? "أنت مدعو إلى Ceyo" : "You're invited to Ceyo");
     values.heroBody = ar ? "ابدأ بدولار واحد." : "Start for $1.";

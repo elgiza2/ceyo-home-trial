@@ -1,3 +1,14 @@
+# Ceyo — Referral Start goes to signup, then Plans (31 Dec 2026)
+
+## Current work
+Owner: on the referral invite page (/referral/:code) the "Start for $1" CTA must go to normal signup first, not payment immediately. Invite-mode landing links now point to /auth?mode=signup&redirect=/settings/plans with ?ref=<code> appended (InvitePage appLink), so the code is stored/attributed through signup and AuthPage lands the new user on Plans/pricing after signup. absoluteAuthRedirect also preserves a valid ?ref= through OAuth/email-confirmation round trips. Main landing Start, header brand-only, and removed ladder explanation are unchanged.
+
+## Verification
+- Vitest referral invite (2) + authNavigation (3) pass; publish guard OK; production build succeeds. Full buildLanding file has 8 pre-existing failures from the Dec 31 priceless/header changes (Egypt/pricing-table/mobile-header expectations), untouched by this change.
+- Pending: production publish + live referral proof; no real payment.
+
+---
+
 # Ceyo — Reply order organized (31 Dec 2026)
 
 ## Current work

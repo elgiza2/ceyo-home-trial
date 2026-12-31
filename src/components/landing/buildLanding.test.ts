@@ -258,4 +258,12 @@ describe("referral invite landing (Dec 31)", () => {
     expect(html).toContain('id="abilities"');
     expect(html).not.toContain("ceyo-downloads");
   });
+  it("Start goes to normal signup with the code, then Plans — not payment", () => {
+    const html = buildLandingHtml({ lang: "en", appLink: (p) => `${p}${p.includes("?") ? "&" : "?"}ref=gello`, invite: { inviter: "Hamza" } });
+    expect(html).toContain("/auth?mode=signup&amp;redirect=%2Fsettings%2Fplans&amp;ref=gello");
+    expect(html).not.toContain('href="/checkout');
+    // Header stays brand-only and the ladder explanation stays removed.
+    expect(html).not.toContain('class="links"');
+    expect(html).not.toMatch(/\$1\/\$2\/\$6|Month two|Month three/);
+  });
 });

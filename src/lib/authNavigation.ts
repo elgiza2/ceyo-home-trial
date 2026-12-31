@@ -36,6 +36,11 @@ export function absoluteAuthRedirect(
   const destination = getPostAuthPath(redirect, currentSearch);
   // OAuth lands publicly; the destination is only followed after session verification.
   const params = new URLSearchParams({ oauth: "1", redirect: destination });
+  // Keep a referral code through OAuth / email-confirmation round trips
+  // (which may finish in another browser, where localStorage has no code);
+  // authStore reads ?ref= on return and attributes it once signed in.
+  const ref = new URLSearchParams(currentSearch ?? (typeof window !== "undefined" ? window.location.search : "")).get("ref")?.trim().toLowerCase();
+  if (ref && /^[a-z0-9]{2,32}$/.test(ref)) params.set("ref", ref);
   const path = `/auth?${params}`;
   if (typeof window === "undefined") return path;
   return `${window.location.origin}${path}`;
