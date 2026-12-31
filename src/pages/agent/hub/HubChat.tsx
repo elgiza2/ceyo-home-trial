@@ -1335,20 +1335,43 @@ export function HubChat({
   );
 }
 
-/** "Scroll to latest": its own state, driven by an IntersectionObserver on a bottom sentinel,
- *  so scrolling never re-renders the chat and the button cannot flicker from layout feedback. */
+/** "Scroll to latest": its own state, driven by the scroller's real distance
+ *  from the bottom, so scrolling never re-renders the chat. It shows only
+ *  when the reader has scrolled up away from the latest message — at the
+ *  bottom (or in a chat too short to scroll) it stays hidden. The old
+ *  IntersectionObserver-on-sentinel version could stick on "away" and leave
+ *  the button visible at the bottom. */
 function LatestButton({ scroller, sentinel, ar, onJump }: { scroller: React.RefObject<HTMLDivElement | null>; sentinel: React.RefObject<HTMLDivElement | null>; ar: boolean; onJump: () => void }) {
   const [away, setAway] = useState(false);
   useEffect(() => {
     const root = scroller.current;
-    const target = sentinel.current;
-    if (!root || !target || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting), { root, rootMargin: "0px 0px 240px 0px" });
-    io.observe(target);
-    return () => io.disconnect();
+    if (!root) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      setAway(!isNearBottom(root.scrollHeight, root.scrollTop, root.clientHeight, 140));
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    // New/streamed messages grow the column: re-check so the button appears
+    // if the reader is scrolled up, and stays hidden while following latest.
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(schedule);
+      ro.observe(root);
+      if (sentinel.current?.parentElement) ro.observe(sentinel.current.parentElement);
+    }
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      root.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      ro?.disconnect();
+    };
   }, [scroller, sentinel]);
   if (!away) return null;
-  return <button type="button" className="cx-circle cx-glass cx-latest" aria-label={ar ? "انزل لآخر رسالة" : "Scroll to latest"} onClick={onJump}><ChevronDown size={20} /></button>;
+  return <button type="button" className="cx-circle cx-glass cx-latest" aria-label={ar ? "انزل لآخر رسالة" : "Scroll to latest"} onClick={() => { setAway(false); onJump(); }}><ChevronDown size={20} /></button>;
 }
 
 function WorkingStatus({ steps, state, ar, groupName, others }: {
