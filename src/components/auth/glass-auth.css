@@ -10,7 +10,7 @@
   /* Flower centre sits at 51.9% of the portrait frame; lift the frame so
      the flower itself lands on the exact screen centre, scaled to cover. */
   .glass-bg img, .glass-bg video { object-position: 50% 50%; transform: translateY(-1.9dvh) scale(1.05); }
-  .glass-auth-title { position: absolute; top: calc(50% - 168px); left: 50%; transform: translateX(-50%); margin: 0; font-size: 44px; z-index: 1; pointer-events: none; }
+  .glass-auth-title { position: absolute; top: calc(50% - 205px); left: 50%; transform: translateX(-50%); margin: 0; font-size: 44px; z-index: 1; pointer-events: none; }
 }
 .glass-auth-column { display: flex; flex-direction: column; gap: 12px; width: min(400px, 100%); margin: auto auto 0; }
 html body .glass-auth .glass-back { position: absolute; top: max(18px, env(safe-area-inset-top)); inset-inline-start: 16px; width: 44px; height: 44px; padding: 0; border-radius: 999px; }
