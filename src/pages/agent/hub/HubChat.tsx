@@ -593,7 +593,7 @@ export function HubChat({
     // Android app: never pre-open about:blank — the shell hands it to
     // Chrome as a tab we cannot navigate, stranding the user blank.
     // startIntegrationConnection opens the real URL externally instead.
-    const popup = shouldUseExternalBrowser() ? null : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+    const popup = shouldUseExternalBrowser() ? null : window.open("about:blank", "_blank");
     try {
       const [{ integrations }, backend] = await Promise.all([import("@/lib/integrationsData"), import("@/lib/integrationBackend")]);
       const key = (app.id || app.name).toLowerCase().replace(/[\s_-]+/g, "");

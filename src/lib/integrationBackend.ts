@@ -147,7 +147,7 @@ export async function startIntegrationConnection(integration: Integration, preop
   // Web callers that must await anything first (chat connect card) open the
   // popup synchronously inside the tap and pass it in: opening it after an
   // await loses the user gesture and the browser blocks it as a popup.
-  const popup = preopened !== undefined ? preopened : window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+  const popup = preopened !== undefined ? preopened : window.open("about:blank", "_blank");
   try {
     const result = await integrationConnect({ data: { app: integration.app, lang: getUserLang() } });
     if ("needsOAuthApp" in result && result.needsOAuthApp) {
@@ -156,12 +156,7 @@ export async function startIntegrationConnection(integration: Integration, preop
     }
     const url = (result as { url?: string }).url;
     if (!isHttpsUrl(url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
-    if (!popup) {
-      // Popup blocked: go in this tab instead of dead-ending on
-      // "Allow popups". /connected returns to Settings on web.
-      window.location.assign(url);
-      return { mode: "redirect" as const, popup: null };
-    }
+    if (!popup) throw new Error("Allow popups for Ceyo, then try connecting again.");
     popup.location.href = url;
     return { mode: "oauth" as const, popup };
   } catch (error) { popup?.close(); throw error; }
@@ -175,11 +170,11 @@ export async function startOAuthAppConnection(integration: Integration, clientId
     const mode = await openExternalBrowser(result.url);
     return { mode, popup: null };
   }
-  const popup = window.open("about:blank", "ceyo-connect", "popup,width=720,height=820");
+  const popup = window.open("about:blank", "_blank");
   try {
     const result = await integrationConnectOAuthApp({ data: { app: integration.app, lang: getUserLang(), clientId, clientSecret } });
     if (!isHttpsUrl(result.url)) { popup?.close(); throw new Error("Connection link is unavailable. Try again."); }
-    if (!popup) { window.location.assign(result.url); return { mode: "redirect" as const, popup: null }; }
+    if (!popup) throw new Error("Allow popups for Ceyo, then try connecting again.");
     popup.location.href = result.url;
     return { mode: "oauth" as const, popup };
   } catch (error) { popup?.close(); throw error; }

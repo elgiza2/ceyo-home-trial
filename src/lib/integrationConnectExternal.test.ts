@@ -69,6 +69,16 @@ describe("integration connect opening", () => {
     expect(result.mode).toBe("oauth");
   });
 
+  it("web: connect opens a new tab, never this tab", async () => {
+    connectFn.mockResolvedValue({ url: "https://connect.composio.dev/link/tab" });
+    const popup = { location: { href: "" }, close: vi.fn() } as unknown as Window;
+    const open = vi.spyOn(window, "open").mockReturnValue(popup);
+    const result = await startIntegrationConnection(gmail);
+    expect(open).toHaveBeenCalledWith("about:blank", "_blank");
+    expect(result.mode).toBe("oauth");
+    open.mockRestore();
+  });
+
   it("web: invalid URL closes the popup instead of stranding it blank", async () => {
     connectFn.mockResolvedValue({ url: "about:blank" });
     const popup = { location: { href: "" }, close: vi.fn() } as unknown as Window;
