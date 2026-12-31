@@ -881,6 +881,14 @@ const AuthPage = () => {
   };
 
   const handleGoogleLogin = () => { void handleProviderLogin("google"); };
+  const handleTelegramLogin = async () => {
+    if (isSubmitting || providerSubmitting) return;
+    clearMobileError();
+    const { signInWithTelegram } = await import("@/lib/telegramAuth");
+    const r = await signInWithTelegram();
+    if (r.ok) await finishSignIn();
+    else if (r.error && r.error !== "not_in_telegram" && r.error !== "no_init_data") notifyMobileIntroError(translateAuthError(new Error(r.error), "loginFailed"));
+  };
 
   const handleGithubLogin = async () => {
     if (isSubmitting || providerSubmitting) return;
@@ -1039,6 +1047,7 @@ const AuthPage = () => {
             onSubmitEmail={handleCheckEmail}
             onSubmitPassword={creatingPassword ? handleSignupPassword : handlePasswordLogin}
             onGoogle={handleGoogleLogin}
+            onTelegram={() => { void handleTelegramLogin(); }}
             onForgotPassword={() => setStep("forgot-password")}
             onBack={() => { if (!isSubmitting && !providerSubmitting) setStep("email"); }}
             error={mobileError}
@@ -1056,7 +1065,7 @@ const AuthPage = () => {
           onClose={() => navigate("/auth?mode=signup", { replace: true })}
           onBack={() => { if (!isSubmitting && !providerSubmitting) setStep(step === "password" || creatingPassword ? "email" : "intro1"); }}
           onEmail={() => setStep("email")}
-          onTelegram={undefined}
+          onTelegram={() => { void handleTelegramLogin(); }}
           expanded={isExpanded}
           showPasswordField={step === "password" || creatingPassword}
           email={email}

@@ -16,6 +16,7 @@ export interface DesktopAuthProps {
   onSubmitEmail: () => void;
   onSubmitPassword: () => void;
   onGoogle: () => void;
+  onTelegram?: () => void;
   onForgotPassword: () => void;
   onBack: () => void;
   error: string | null;

@@ -10,7 +10,7 @@ const SUPABASE_URL = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined
 // Publishable (public) fallback for the same project, as in native/googleAuth.
 const ANON_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) || "sb_publishable_qoVkpETZyG-dHOq_XYnFPw_vrxR_aJC";
 
-const BOT_USERNAME = "Megsyaibot";
+const BOT_USERNAME = "Ceyoai";
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/telegram-tasks-bot/harmony/auth`;
 const BOT_MINI_APP_URL = `https://t.me/${BOT_USERNAME}?startapp=login`;
 

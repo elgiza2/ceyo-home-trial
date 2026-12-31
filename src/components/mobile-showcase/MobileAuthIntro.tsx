@@ -1,5 +1,5 @@
 /** Sign-in and registration over the rose video, on phones and computers. */
-import { ArrowLeft, Eye, EyeOff, Mail } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Mail, Send } from "lucide-react";
 import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
 import { useUserLang } from "@/lib/authI18n";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ export default function MobileAuthIntro(p: Props) {
   const ar = useUserLang() === "ar-eg";
   const creating = p.authMode === "signup";
   const busy = p.isSubmitting || p.googleSubmitting;
+  const telegram = p.onTelegram ? <Button variant="ghost" type="button" className="glass-btn" disabled={busy} onClick={p.onTelegram}><Send size={20} /><span>{ar ? "التسجيل باستخدام Telegram" : creating ? "Sign up with Telegram" : "Continue with Telegram"}</span></Button> : null;
   const google = <GoogleSignInButton className="glass-btn" label={ar ? "متابعة باستخدام Google" : "Continue with Google"} onClick={p.onGoogle} disabled={p.isSubmitting} loading={p.googleSubmitting} />;
   const emailLabel = ar ? "البريد الإلكتروني" : "Email address";
   const passwordLabel = ar ? "كلمة المرور" : "Password";
@@ -30,9 +31,10 @@ export default function MobileAuthIntro(p: Props) {
         {p.error && <p role="alert" className="glass-error">{p.error}</p>}
         {!p.expanded ? <>
           {google}
+          {telegram}
           <Button variant="ghost" type="button" className="glass-btn glass-primary" disabled={busy} onClick={p.onEmail}><Mail size={20} /><span>{ar ? "التسجيل بالبريد الإلكتروني" : "Continue with email"}</span></Button>
         </> : <form className="glass-auth-column" onSubmit={e => { e.preventDefault(); if (!busy) (p.showPasswordField ? p.onSubmitPassword : p.onSubmitEmail)?.(); }}>
-          {p.googleWithEmail && !p.showPasswordField && google}
+          {p.googleWithEmail && !p.showPasswordField && <>{google}{telegram}</>}
           {p.showPasswordField
             ? <p className="glass-note" dir="ltr">{p.email}</p>
             : <input className="glass-input" type="email" name="email" aria-label={emailLabel} placeholder={emailLabel} autoComplete="email" value={p.email ?? ""} onChange={e => p.setEmail?.(e.target.value)} required disabled={busy} autoFocus dir="ltr" />}
