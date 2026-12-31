@@ -5,6 +5,7 @@ import { introStepUsd, priceOf, type BillingInterval, type Tier } from "./plans"
 import { DODO_PRODUCTS } from "./regions";
 import { PaymentsUnavailable, trackPaymentCompleted } from "./kashier.server";
 import { runtimeCredential } from "@/lib/ceyo/runtimeCredentials.server";
+import { notifyCeyoWebhook } from "@/lib/webhooks/svix.server";
 import { cancellationAction, classifyDodoLifecycle, decideDodoRenewal, isRenewalPayment, refundDowngrades, renewalOrderId } from "./dodoWebhookLogic";
 
 const db = () => supabaseAdmin as any;
@@ -97,7 +98,7 @@ export async function confirmDodo(userId: string, orderId: string) {
     // consent-gated Meta CAPI Purchase, event_id = order id, value from
     // the order row). Dodo previously settled with NO server event, so
     // re-enabling it would have made every Purchase browser-only again.
-    if (settled.data === true) trackPaymentCompleted({ id: o.id, user_id: o.user_id, tier: o.tier, interval: o.interval, amount: o.amount, currency: o.currency, purpose: o.purpose }, "dodo");
+    if (settled.data === true) { trackPaymentCompleted({ id: o.id, user_id: o.user_id, tier: o.tier, interval: o.interval, amount: o.amount, currency: o.currency, purpose: o.purpose }, "dodo"); notifyCeyoWebhook(o.user_id, "subscription.activated", { plan: o.tier, interval: o.interval, provider: "dodo" }, `sub_${o.id}`); }
     return { status: "paid" };
   }
   if (st === "failed" || st === "cancelled") {
@@ -206,7 +207,7 @@ export async function handleDodoWebhook(raw: string, headers: Headers): Promise<
         if (ins.error && ins.error.code !== "23505") throw new Error(ins.error.message);
         const settled = await db().rpc("settle_payment_order", { p_order: rid, p_ref: paymentId });
         if (settled.error) throw new Error(settled.error.message);
-        if (settled.data === true) trackPaymentCompleted({ id: rid, user_id: userId, tier: order.tier, interval: order.interval, amount: decision.amountUsd, currency: "USD", purpose: "subscription" }, "dodo");
+        if (settled.data === true) { trackPaymentCompleted({ id: rid, user_id: userId, tier: order.tier, interval: order.interval, amount: decision.amountUsd, currency: "USD", purpose: "subscription" }, "dodo"); notifyCeyoWebhook(userId, "subscription.renewed", { plan: order.tier, interval: order.interval, provider: "dodo" }, `sub_${rid}`); }
       }
     } else if (kind === "refund") {
       await db().from("payment_orders").update({ status: "refunded" }).eq("id", orderId).in("status", ["paid", "pending", "failed"]);
