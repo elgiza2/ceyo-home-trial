@@ -227,3 +227,12 @@
 .ceyo-paywall[data-xmas=true] .paywall-yearly{background:rgba(12,14,24,.55)!important}
 @keyframes xmas-smooth-in{from{opacity:.12;filter:blur(7px);transform:translateY(14px) scale(.986)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
 @keyframes xmas-smooth-back{from{opacity:.18;filter:blur(6px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+
+/* Christmas: no green anywhere. Pro = deep indigo/navy, harmonising with Plus pink and Ultra purple. */
+.ceyo-paywall[data-xmas=true]{--pw-pro:#b9c6ff}
+.ceyo-paywall[data-xmas=true][data-tier=pro]{background:linear-gradient(180deg,#0a1230,#101c4a 55%,#0a1230)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card{background:linear-gradient(155deg,#0b1538,#1d2a6b 55%,#2f4bd8)!important;box-shadow:0 26px 60px -20px rgba(47,75,216,.65)!important;color:#e8edff!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-card *{color:inherit}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a3200!important;box-shadow:0 14px 34px -12px rgba(255,183,3,.65)!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-yearly em{background:#b9c6ff!important;color:#101c4a!important}
+.ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-yearly i[aria-checked=true]{background:#2f4bd8!important}
