@@ -9,6 +9,7 @@ import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { traceAgentStep, reportProvidersDown, trackServerFunnelOnce } from "@/lib/observability/server.server";
 import { OBS_EVENTS } from "@/lib/observability/events";
 import { replyLanguageInstruction } from "./replyLanguage";
+import { STATUS_SYSTEM_PROMPT, PRE_REPLY_SYSTEM_PROMPT, preReplyText } from "./statusPrompt";
 import { distributionDirective, languageMismatch, planDistribution } from "./orchestrator";
 import { citationNoteForTool, cleanNewsTopic, extractToolSources, formatReadPage, formatSearchResults, freshDatedCount, hasFreshNews, inferNewsLang, mergeNewsResults, missingSourcesBlock, sourcesFromToolTranscript, type SearchSource } from "./searchSources";
 export { appendSourcesIfMissing, extractToolSources, formatReadPage, formatSearchResults, missingSourcesBlock, SOURCE_CITATION_NOTE } from "./searchSources";
@@ -1629,6 +1630,13 @@ async function runLoopCore(
   const sliceExhausted = () => Boolean(slice) && !verifyPending && stepsThisSlice > 0
     && (stepsThisSlice >= (slice?.maxSteps ?? 0) || Date.now() > sliceDeadlineAt);
 
+  // Separate reply BEFORE execution (owner order Dec 31): one short
+  // natural reply reaches the user first, distinct from the live status
+  // line; plain conversation answers directly with no pre-reply.
+  if (!plainConversation && !resume && !slice && !signal.aborted) {
+    emit({ id: `${turn}-pre-reply`, type: "agent.message", parts: [{ type: "text", text: preReplyText(lastUserText) + "\n\n", stream_id: `${turn}-pre-reply` }] });
+  }
+
   // Internal orchestrator (owner order Dec 15): every substantive request
   // is distributed into lanes by the server before the first model step —
   // parallel where independent, verified, synthesized in the user's exact
@@ -1788,7 +1796,7 @@ async function runLoopCore(
     if (verifyFinal) verified = true;
     const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
-    messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages.${userPhotos ? " The user attached image(s) to the latest message and they ARE included in this request: look at them and answer about their actual contents. Never say no image was attached, and never generate a representative/substitute image unless the user explicitly asked to draw/edit one." : ""} Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
+    messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages.${userPhotos ? " The user attached image(s) to the latest message and they ARE included in this request: look at them and answer about their actual contents. Never say no image was attached, and never generate a representative/substitute image unless the user explicitly asked to draw/edit one." : ""} Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${STATUS_SYSTEM_PROMPT}\n\n${PRE_REPLY_SYSTEM_PROMPT}\n\n${replyLanguageInstruction(messages)}` };
     const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? tools.filter((t: any) => !opts.disabledTools?.has(t?.function?.name)) : [...allTools, ...activated])
       .filter((t: any) => !plainConversation || !["update_plan","start_background_task","start_long_task"].includes(t?.function?.name))
       .filter((t: any) => !(userPhotos && t?.function?.name === "generate_image" && !/draw|paint|design|generate|edit (this|the) (image|photo|picture)|ارسم|صمم|عدل الصورة/i.test(lastUserText)));
