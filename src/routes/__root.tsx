@@ -91,7 +91,7 @@ const GARAMOND_STYLE = `
 
 const TELEGRAM_SCRIPT = `(function () {
   try {
-    var inTelegram = /[?#&]tgWebApp/.test(location.href) || "TelegramWebviewProxy" in window || /Telegram/i.test(navigator.userAgent);
+    var inTelegram = /[?#&]tgWebApp/.test(location.href) || "TelegramWebviewProxy" in window || /Telegram/i.test(navigator.userAgent) || sessionStorage.getItem("ceyo-in-telegram")==="1"; if(inTelegram){try{sessionStorage.setItem("ceyo-in-telegram","1")}catch(e){}}
     if (!inTelegram) return;
     document.documentElement.classList.add("in-telegram");
     document.documentElement.style.setProperty("--safe-top", "140px");
@@ -116,9 +116,11 @@ const TELEGRAM_SCRIPT = `(function () {
     document.addEventListener("play", function (e) { try { if (e.target && e.target.tagName === "VIDEO") { e.target.pause(); } } catch (err) {} }, true);
     try { new MutationObserver(noPip).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
     setInterval(noPip, 1000);
+    try{var cur=(document.querySelector('meta[name="ceyo-build"]')||{}).content||"";fetch(location.pathname+"?__ceyo_v="+Date.now(),{cache:"no-store",headers:{"cache-control":"no-cache"}}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="ceyo-build" content="([^"]+)"/);if(m&&cur&&m[1]!==cur&&sessionStorage.getItem("ceyo-vtried")!==m[1]){sessionStorage.setItem("ceyo-vtried",m[1]);var u=new URL(location.href);u.searchParams.set("v",m[1].split(" ")[0]);location.replace(u.toString())}}).catch(function(){})}catch(e){}
   } catch (e) {}
 })();`;
 
+const TELEGRAM_STYLE = `html.in-telegram{--safe-top:140px!important}html.in-telegram [data-app-sidebar-panel]>:first-child{padding-top:152px!important;height:auto!important;min-height:56px}html.in-telegram .app-floating-controls{top:152px!important}html.in-telegram :is(.hub-home-header,.hub-chat-header,.ceyo-top,.cx-head,.cx-sub-head,header.sticky,[data-app-header],.app-header,.mobile-header){padding-top:150px!important}html body section.cbox-screen.cbox-tg{background:rgb(0 0 0/45%)!important;backdrop-filter:blur(8px) saturate(1.2)!important;align-items:flex-end!important;padding-top:152px!important}`;
 const GTM_SCRIPT = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -471,6 +473,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <style dangerouslySetInnerHTML={{ __html: CRITICAL_STYLE }} />
         <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
         <style dangerouslySetInnerHTML={{ __html: GARAMOND_STYLE }} />
+        <style dangerouslySetInnerHTML={{ __html: TELEGRAM_STYLE }} />
         <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SCRIPT }} />
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: DEFERRED_FONTS_SCRIPT }} />
