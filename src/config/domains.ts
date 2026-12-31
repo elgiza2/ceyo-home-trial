@@ -85,7 +85,13 @@ export function showsLanding(host: string, search = "", phone = isPhoneDevice())
   void phone;
   if (isAndroidShell()) return false;
   if (surfaceFor(host) === "landing") return true;
-  return !isProductionHost(host) && new URLSearchParams(search).get("landing") === "1";
+  if (isProductionHost(host)) return false;
+  const q = new URLSearchParams(search);
+  if (q.get("landing") === "0" || q.get("app") === "1") return false;
+  if (q.get("landing") === "1") return true;
+  // Preview/local root is the public landing for signed-out visitors;
+  // a saved session keeps opening the app.
+  try { return !Object.keys(localStorage).some((k) => k.includes("-auth-token")); } catch { return true; }
 }
 
 /** On a landing domain only "/" and public pages stay; app paths move to the web app with the same path. */

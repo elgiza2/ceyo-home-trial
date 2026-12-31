@@ -90,7 +90,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   const copy = { ...rawCopy, text: Object.fromEntries(Object.entries(rawCopy.text).map(([k, v]) => [k, priceFill(v)])), faqs: rawCopy.faqs.map((f) => ({ q: priceFill(f.q), a: priceFill(f.a) })) };
   const cname = o.country ? countryName(o.country, lang, LANDING_I18N[lang]?.countries) : "";
   const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/welcome") };
-  const home = o.mode !== "pricing" && !o.country;
+  const home = true; // Owner Dec 31: no plan prices on any public landing/pricing/about surface; Start for $1 only.
   if (home) { values.startCta = ar ? "ابدأ بدولار" : "Start for $1"; values.appUrl = o.appLink("/checkout?tier=plus&interval=monthly"); }
   // Accessibility chrome (skip link, nav label, download buttons) in the page
   // language; the i18n copy tables do not carry these keys yet.
@@ -108,7 +108,7 @@ export function buildLandingHtml(o: LandingOptions): string {
   };
   Object.assign(values, chrome[lang] ?? chrome.en);
   if (o.country) { values.heroEyebrow = fill(t.inCountry, "c", cname); values.heroBody = fill(t.countryBody, "c", cname); }
-  if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = t.pricingBody; }
+  if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = ar ? "ابدأ بدولار واحد. مجانًا للبداية، من غير بطاقة." : "Start for $1. Free to start, no card."; }
   values.heroEyebrowTag = values.heroEyebrow ? `<p class="eyebrow">${esc(values.heroEyebrow)}</p>` : "";
 
   const egypt = o.country?.code === "eg";
@@ -302,7 +302,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     .replace('<html lang="en">', `<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">`);
 
   const title = o.country ? fill(t.countryTitle, "c", cname) : o.mode === "pricing" ? t.pricingTitle : t.title;
-  const desc = o.country ? fill(t.countryBody, "c", cname) : o.mode === "pricing" ? t.pricingBody : t.desc;
+  const desc = ar ? "ابدأ بدولار واحد. مجانًا للبداية، من غير بطاقة." : "Start for $1. Free to start, no card.";
   let head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">`;
   if (o.seo) {
     const abs = (p: string) => `${o.seo!.origin}${p}`;

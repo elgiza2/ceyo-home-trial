@@ -1,6 +1,6 @@
 /** Big-company presence pages: About, Research, Advisors, News, Contact.
  *  Plain anchors only, so the same component renders in SSR and in the SPA.
- *  Copy rules: English, prices $20/$60/$120, "Free to start, no card",
+ *  Copy rules: English, Start for $1, no plan prices, "Free to start, no card",
  *  no token numbers, no invented people, benchmarks or investors. */
 import type { ReactNode } from "react";
 import TornSky from "./TornSky";
@@ -42,7 +42,7 @@ function Shell({ slug, kicker, heading, lede, children }: { slug: CompanySlug; k
         {children}
         <section className="cp-band">
           <h2>Your bot team is waiting.</h2>
-          <p>Free to start, no card. Plans at $20, $60 and $120 a month (in Egypt from EGP 350 a month from month four). Monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18 and Ultra $10/$20/$36 for months one to three, then the regular price from month four.</p>
+          <p>Free to start, no card. Start for $1.</p>
           <a className="cp-cta cp-cta-big" href="/auth?mode=signup">Create your first bot</a>
         </section>
       </main>
@@ -185,7 +185,7 @@ function Advisors() {
 const NEWS: Array<[string, string, string]> = [
   ["December 11, 2026", "Accepted into the Nimble startup program", "Ceyo was accepted into Nimble's startup program for web search and extraction. Production rollout is verified feature by feature before we claim it live."],
   ["December 11, 2026", "Ceyo on Meta", "Ceyo's official Facebook Page and Meta business presence are live as we prepare our first campaigns."],
-  ["December 7, 2026", "Ceyo opens to the public", "Free to start, no card: one personal bot, renewing daily allowance, and plans at $20, $60 and $120 a month."],
+  ["December 7, 2026", "Ceyo opens to the public", "Free to start, no card: one personal bot, renewing daily allowance, and start for $1."],
   ["November 30, 2026", "Ceyo is founded", "Hamza Hassan Elgzairy starts building Ceyo — personal AI bot teams that do real work end to end — from Egypt."],
 ];
 
