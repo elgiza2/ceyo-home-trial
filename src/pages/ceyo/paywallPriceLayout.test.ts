@@ -15,6 +15,12 @@ describe("paywall price layout", () => {
     expect(css).toContain(".ceyo-paywall .paywall-price-per{white-space:nowrap}");
   });
 
+  it("headlines the offer monthly price whether or not the gift switch is on", () => {
+    expect(settings).toContain(": localPrices.monthly);");
+    expect(settings).not.toContain("xmas ? localPrices.monthly");
+    expect(settings).not.toContain("(localPrices.fullMonthly ?? localPrices.monthly)");
+  });
+
   it("keeps the usage pill in flow and the discount badge readable", () => {
     expect(css).toContain(".ceyo-paywall .paywall-card-head .paywall-usage{flex:none");
     expect(css).toContain(".ceyo-paywall .paywall-discount{");

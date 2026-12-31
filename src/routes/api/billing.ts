@@ -196,7 +196,9 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const dCountry = countryOf(request) ?? (/^[A-Za-z]{2}$/.test(i.country) ? i.country.toUpperCase() : "US");
           if (isArabCountry(dCountry)) throw new Error("Payment for your country runs through Kashier. Please use the payment methods shown for your country.");
           const { createDodoCheckout } = await import("@/lib/payments/dodo.server");
-          const dStep = await k.subscriptionIntroStep(auth.userId, i.interval).catch(() => 0 as const);
+          // No silent full-price fallback: if the intro step cannot be
+          // verified, checkout stops instead of charging without the offer.
+          const dStep = await k.subscriptionIntroStep(auth.userId, i.interval);
           const checkout = await createDodoCheckout(auth.userId, await email(), i.tier, i.interval, dCountry, origin, dStep);
           await persistOrderAttribution(checkout.orderId, i.attribution);
           return Response.json(checkout);

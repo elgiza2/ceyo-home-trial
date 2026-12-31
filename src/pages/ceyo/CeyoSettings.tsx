@@ -518,10 +518,13 @@ function Plans({ nav }: { nav: Nav }) {
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
+  // Owner Dec 31: the intro offer applies to payment whether or not the
+  // user turned the Christmas gift switch on, so the monthly card always
+  // headlines the server-quoted monthly amount (the offer price while a
+  // step remains), never the full price the checkout would not charge.
   const shownPrice = pricePending ? "…" : fmt(offerPrice !== null ? offerPrice
     : yearly ? localPrices.yearly
-    : xmas ? localPrices.monthly
-    : (localPrices.fullMonthly ?? localPrices.monthly));
+    : localPrices.monthly);
   const regularMonthly = fmt(localPrices.fullMonthly);
   // Monthly intro ladder (per tier, then the regular price from month
   // four). The current step and its USD price come from the server quote
