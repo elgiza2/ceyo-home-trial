@@ -130,6 +130,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     await waitFor(() => expect(card).toBeEnabled());
     expect(screen.getByRole("button", { name: /Vodafone Cash/ })).toBeEnabled();
     fireEvent.click(card);
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(
       await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
@@ -164,6 +165,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     const card = await screen.findByRole("button", { name: /^Card/ });
     await waitFor(() => expect(card).toBeEnabled());
     fireEvent.click(card);
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(
       await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
@@ -222,6 +224,7 @@ describe("CheckoutSheet billing region (Dec 28)", () => {
     const card = await screen.findByRole("button", { name: /^Card/ });
     await waitFor(() => expect(card).toBeEnabled());
     fireEvent.click(card);
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(
       await screen.findByRole("button", { name: /Agree, Subscribe & Pay/ }),
     ).toBeTruthy();
