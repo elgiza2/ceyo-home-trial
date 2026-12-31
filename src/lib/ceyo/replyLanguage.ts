@@ -1,4 +1,4 @@
-type LanguageMessage = { role: string; content?: string | null };
+type LanguageMessage = { role: string; content?: string | null; metadata?: unknown };
 
 /** Internal user-role nudges injected by the loop (verification, action,
  * hand-off, recap, steering notes) are NOT the user speaking: they must
@@ -6,13 +6,17 @@ type LanguageMessage = { role: string; content?: string | null };
 export function isInternalNudge(text: string): boolean {
   const t = text.trim();
   return /^\[(?:internal-orchestrator|hand-off|rejected|earlier conversation recap|the connection dropped|my previous attempt|card |[^\]]*card\]|server (?:already ran|ran|tried)|not finished yet|your reply was cut off|that draft is not a complete report|the user just sent new instructions|finalize only this request)/i.test(t)
-    || /^(?:before your final answer, verify|you only replied with text|you wrote a tool call as text|don't decline or hand me|i'm not technical|your last reply was empty|continue the task from where|the user sent a voice|teammates above already answered|you claimed this is done|do not claim a file was created)/i.test(t);
+    || /^(?:before your final answer, verify|you only replied with text|you wrote a tool call as text|don't decline or hand me|i'm not technical|your last reply was empty|continue the task from where|the user sent a voice|teammates above already answered|you claimed this is done|do not claim a file was created)/i.test(t)
+    // Card continuations (secure-login box saved, browser hand-off done,
+    // approval granted) are app-generated English, never the user speaking:
+    // they flipped an Arabic chat to English replies (live Dec 31).
+    || /^(?:i saved my \S+ login in the secure|i set my permanent password in the secure|i finished in the browser|i approved the|connection completed for)/i.test(t);
 }
 
 /** Recomputed per turn: old assistant/tool English must never set the user's language. */
 export function replyLanguageInstruction(messages: LanguageMessage[]): string {
   const textOf = (c: unknown): string => typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => (p && typeof p === "object" && "text" in p ? String((p as { text: unknown }).text) : "")).join(" ") : "";
-  const latest = [...messages].reverse().map(m => m.role === "user" ? textOf(m.content).trim() : "").find((t) => t && !isInternalNudge(t));
+  const latest = [...messages].reverse().map(m => m.role === "user" && (m.metadata as { internal?: unknown } | null)?.internal !== true ? textOf(m.content).trim() : "").find((t) => t && !isInternalNudge(t));
   if (!latest) return "Reply in the user's own language and dialect. Never use the app display language as a default.";
   const prose = latest.replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "").replace(/https?:\/\/\S+/g, "").replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, "").replace(/@[\w.-]+/g, "");
   const arabic = (prose.match(/\p{Script=Arabic}/gu) || []).length;

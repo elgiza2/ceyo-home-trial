@@ -99,6 +99,9 @@ export function workspaceTools(ctx: Context): AgentTool[] {
   const localTime = (iso: string, tz?: string) => { const zone = validTimeZone(tz || ctx.timeZone); return new Date(iso).toLocaleString("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " (" + zone + ")"; };
   const list: AgentTool[] = [];
   const add = (name: string, description: string, props: object, required: string[], run: AgentTool["run"]) => list.push({ name, def: tool(name, description, props, required), run });
+  // One secure account box per site per run: a second call must never ask
+  // the user for the same account again (live Dec 31, asked twice).
+  const secureBoxShown = new Set<string>();
   // Phase 5: bot-level connector allowlist (bots.look.connectorAllowlist)
   // on top of the user's per-app Allow/Ask/Deny. Cached per turn.
   let botLookCache: PromiseLike<unknown> | null = null;
@@ -248,12 +251,19 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     } catch { /* identity check unavailable */ }
     let savedLoginSites: string[] = [];
     try {
-      const { data } = await (db as any).from("vault_items").select("title,secret_ciphertext").eq("user_id", userId).eq("kind", "login").limit(100);
-      savedLoginSites = (data || []).filter((r: any) => r.secret_ciphertext).map((r: any) => String(r.title));
+      // Admin read, owner-bound, titles only: the user-scoped client must
+      // never select secret_ciphertext, and a denied/empty read there made
+      // a saved login invisible — the box was asked for twice (Dec 31).
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data } = await (supabaseAdmin as any).from("vault_items").select("title").eq("user_id", userId).eq("kind", "login").not("secret_ciphertext", "is", null).limit(100);
+      savedLoginSites = (data || []).map((r: any) => String(r.title));
     } catch { /* vault column/table not applied yet */ }
     const route = secureLoginRoute({ site: input.site, supportsGoogle: input.supports_google, googleLinked, connectedApps, savedLoginSites, mode: input.mode });
     const instruction = secureLoginInstruction(route, normalizeSite(input.site));
     if (route !== "secure_box") return JSON.stringify({ route, instruction });
+    const boxKey = `${input.mode}:${normalizeSite(input.site)}`;
+    if (secureBoxShown.has(boxKey)) return JSON.stringify({ route, instruction: "The secure account box for this site is already shown in chat. Do not ask again; stop and wait for the user to save it there." });
+    secureBoxShown.add(boxKey);
     return JSON.stringify({ type: "ceyo.widget", widget: "secure_login", data: { site: normalizeSite(input.site), username: input.username || "", mode: input.mode }, instruction });
   });
   add("list_routines", "List the user's saved routines, intervals and execution errors. schedule_mismatch means the saved next run cannot match the weekday/time named in the routine's own title or goal — fix it with update_routine and an explicit time_of_day.", {}, [], async () => {

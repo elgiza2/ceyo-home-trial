@@ -36,7 +36,8 @@
 .cx-formatted-answer .katex-display{max-width:100%;margin:14px 0;padding:10px 4px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
 .cx-formatted-answer .katex-display>.katex{white-space:nowrap}
 
-.cx-pins{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 62px);inset-inline:14px;z-index:36;display:flex;justify-content:center;pointer-events:none}
+/* Pins bar in flow under the header too — never over messages. */
+.cx-pins{position:relative;z-index:36;flex:none;display:flex;justify-content:center;padding:0 14px 8px}
 .cx-pins-bar{pointer-events:auto;display:flex;align-items:center;gap:7px;width:min(100%,560px);height:34px;padding:0 11px;border:1px solid var(--cv-line);border-radius:12px;background:var(--cv-panel);color:var(--cv-ink);text-align:start}
 .cx-pins-bar>svg{flex:none;color:var(--cv-muted)}
 .cx-pins-bar>svg:last-child{transition:transform .16s ease}
@@ -53,4 +54,4 @@
 .cx-pins-unpin{display:grid;place-items:center;flex:none;width:34px;height:34px;margin-inline-end:4px;border:0;border-radius:9px;background:transparent;color:var(--cv-muted)}
 .cx-pins-open:hover,.cx-pins-unpin:hover{background:var(--cv-pricing-panel);color:var(--cv-ink)}
 .cx-pins-bar:focus-visible,.cx-pins-open:focus-visible,.cx-pins-unpin:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
-.cx-chat[data-has-pins=true] .cx-column{padding-top:calc(var(--cx-head-clear, calc(max(14px,env(safe-area-inset-top)) + 96px)) + 42px)}
+.cx-chat[data-has-pins=true] .cx-column{padding-top:14px}

@@ -88,3 +88,10 @@ describe("Dec 31 PASS and dots never reach user", () => {
     expect(cleanReplyText("...")).toBe("");
   });
 });
+
+describe("Dec 31 internal machinery narration never reaches user", () => {
+  it("strips Search engine/Vault lines, keeps plain result", () => {
+    const dirty = "Search engine: قراءة الحساب المحفوظ في Vault.\nCeyo: في قراءة الحساب المحفوظ في Vault.\nI have successfully retrieved your ceyo.si credentials from the vault and am signing you in now.\nSigned in to ceyo.si using your vault credentials — you're all set.\nتم تسجيل الدخول بنجاح.";
+    expect(cleanReplyText(dirty)).toBe("تم تسجيل الدخول بنجاح.");
+  });
+});

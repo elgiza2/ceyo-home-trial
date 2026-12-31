@@ -391,7 +391,9 @@ html[data-ceyo-surface="bot"] .agent-hub.ceyo-page{--ceyo-page-bg:#1c1c1e;--ceyo
 /* ===== Chat ===== */
 .cx-chat{--cx-bg:var(--hub-bg);--cx-card:var(--hub-surface);--cx-card2:var(--hub-surface-raised);--cx-line:var(--hub-line);--cx-mute:var(--hub-muted);--cx-head-clear:calc(max(14px,env(safe-area-inset-top)) + 96px);
   position:relative;display:flex;flex-direction:column;height:100dvh;min-width:0;background:var(--cx-bg);color:#fff;overflow:hidden}
-.cx-head{position:absolute;inset:0 0 auto;z-index:40;display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 16px 10px;pointer-events:none;background:linear-gradient(var(--cx-bg) 40%,transparent)}
+/* Header sits IN FLOW above the scroller (owner Dec 31: it covered the
+   messages). It can never overlap a bubble, scrolled or pinned. */
+.cx-head{position:relative;z-index:40;flex:none;display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 16px 10px;background:var(--cx-bg)}
 .cx-head>*{pointer-events:auto}
 .cx-circle{display:grid;flex:none;width:40px;height:40px;place-items:center;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer}
 .cx-circle:disabled{opacity:.4}
@@ -422,7 +424,7 @@ html[data-ceyo-surface="bot"] .agent-hub.ceyo-page{--ceyo-page-bg:#1c1c1e;--ceyo
 .cx-scroll{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .cx-scroll::-webkit-scrollbar{display:none}
 .cx-empty{display:grid;height:100%;place-items:center}
-.cx-column{display:flex;max-width:760px;min-height:100%;flex-direction:column;justify-content:flex-end;gap:10px;margin:0 auto;padding:var(--cx-head-clear, calc(max(14px,env(safe-area-inset-top)) + 96px)) 16px 8px;transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.cx-column{display:flex;max-width:760px;min-height:100%;flex-direction:column;justify-content:flex-end;gap:10px;margin:0 auto;padding:14px 16px 20px;transition:transform .25s cubic-bezier(.16,1,.3,1)}
 .cx-row-wrap{position:relative}
 /* No content-visibility on chat rows: estimated heights made the list jump while scrolling. */
 /* overflow-anchor:none — HubChat anchors manually (pinned follow + prepend

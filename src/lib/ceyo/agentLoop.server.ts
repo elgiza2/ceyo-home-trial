@@ -1318,7 +1318,9 @@ async function runLoopCore(
   // the user: language, greeting and pre-reply decisions use the last REAL
   // user message, so an Arabic greeting never gets an English pre-reply
   // from the English hand-off note (live Dec 31).
-  const isInternalNote = (m: any) => m?.role === "user" && typeof m?.content === "string" && /^\s*\[(?:Hand-off|Team assignment|Coordinator|Finalize ONLY|Server already|Server ran|The connection dropped)/.test(m.content);
+  const isInternalNote = (m: any) => m?.role === "user" && ((m?.metadata as { internal?: unknown } | null)?.internal === true
+    || (typeof m?.content === "string" && (/^\s*\[(?:Hand-off|Team assignment|Coordinator|Finalize ONLY|Server already|Server ran|The connection dropped)/.test(m.content)
+      || /^\s*(?:I saved my \S+ login in the secure|I set my permanent password in the secure|I finished in the browser|I approved the|Connection completed for)/i.test(m.content))));
   const internalTurn = isInternalNote([...history].reverse().find((m: any) => m.role === "user"));
   const earlyLastUser = [...history].reverse().find((m: any) => m.role === "user" && !isInternalNote(m)) as any;
   const earlyLastUserText = typeof earlyLastUser?.content === "string" ? earlyLastUser.content : Array.isArray(earlyLastUser?.content) ? earlyLastUser.content.map((x: any) => x?.text ?? "").join(" ") : "";

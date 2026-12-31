@@ -45,3 +45,11 @@ it("internal English nudges never flip an Arabic user's reply language", () => {
     expect(out).toContain("MUST be Arabic, not English");
   }
 });
+
+it("secure-login card continuation never flips Arabic to English", () => {
+  const out = replyLanguageInstruction([
+    { role: "user", content: "ادخل جربه وقولي رأيك فيه" },
+    { role: "user", content: "[Hand-off] I saved my ceyo.si login in the secure vault box. Sign in directly and do not ask me for email or password.", metadata: { internal: true } },
+  ]);
+  expect(out).toContain("MUST be Arabic, not English");
+});
