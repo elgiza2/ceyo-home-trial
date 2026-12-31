@@ -57,6 +57,23 @@ describe("cleanReplyText", () => {
     expect(cleanReplyText("ده **مهم جدًا** فعلًا")).toBe("ده **مهم جدًا** فعلًا");
   });
 
+  it("strips stray Chinese fragments from an Arabic reply, keeps a Chinese reply intact", () => {
+    expect(cleanReplyText("والمعلومة دي للتنبيه بس -單獨 يمكنك مراجعة الأنشطة و权限 من هذا الرابط"))
+      .toBe("والمعلومة دي للتنبيه بس يمكنك مراجعة الأنشطة و من هذا الرابط");
+    expect(cleanReplyText("你好，今天怎么样？")).toBe("你好，今天怎么样？");
+    expect(cleanReplyText("Here is the result 权限 for you")).toBe("Here is the result for you");
+  });
+
+  it("keeps each source link once and drops the orphan sources heading", () => {
+    const dirty = "**الخلاصة:** السعر نزل [المصدر](https://example.com/a) وده تأكيد تاني [نفس المصدر](https://example.com/a/)\n.\nالمصادر:\n- [المصدر](https://example.com/a)";
+    expect(cleanReplyText(dirty)).toBe("**الخلاصة:** السعر نزل [المصدر](https://example.com/a) وده تأكيد تاني");
+  });
+
+  it("keeps a sources list that carries the only links", () => {
+    const text = "دي الخلاصة.\nالمصادر:\n- [موقع](https://example.com/b)";
+    expect(cleanReplyText(text)).toBe(text);
+  });
+
   it("a plain hi stays a single clean reply with no markup", () => {
     expect(cleanReplyText("أهلًا! عامل إيه؟")).toBe("أهلًا! عامل إيه؟");
     expect(hasReplyLeak("أهلًا! عامل إيه؟")).toBe(false);

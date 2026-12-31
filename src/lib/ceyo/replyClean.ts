@@ -162,6 +162,25 @@ export function hasReplyLeak(text: string): boolean {
 }
 
 const THEATRICAL_LINE = /^\s*(?:\*[^*\n]{2,80}\*|_[^_\n]{2,80}_|\([^()\n]{2,80}\)|\[[^\[\]\n]{2,80}\])\s*[.!؟?]*\s*$/;
+const LONE_PUNCT_LINE = /^\s*[.!؟?،,;:·•\-–—]+\s*$/;
+const EMPTY_BULLET_LINE = /^\s*(?:[-*•]|\d+[.)])\s*$/;
+const SOURCES_HEADING_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:المصادر|sources|references)(?:\*\*)?\s*:?\s*$/i;
+/** Han / kana / hangul runs — the stray Chinese fragments weak models leak
+ *  into Arabic/English replies (owner report Dec 31). */
+const CJK_RUN = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]+/g;
+
+/** True when CJK text is a leak, not the reply's language: the reply is
+ *  Arabic, or mostly Latin with only stray CJK fragments. A reply actually
+ *  written in Chinese/Japanese/Korean is left untouched. */
+function cjkIsLeak(text: string): boolean {
+  const cjk = (text.match(CJK_RUN) ?? []).join("").length;
+  if (!cjk) return false;
+  if (/[\u0600-\u06FF]/.test(text)) return true;
+  const latin = (text.match(/[A-Za-z]/g) ?? []).length;
+  return latin > cjk * 2;
+}
+
+const normalizeUrl = (u: string) => u.trim().replace(/\/+$/, "").toLowerCase();
 const STEP_NARRATION = /^\s*(?:الخطوة|خطوة|step)\s*(?:الأولى|الثانية|الثالثة|الرابعة|الخامسة|\d+|[٠-٩]+)\s*[:：.\-]/i;
 const TOOL_NARRATION = /^\s*(?:🔧|⚙️|🛠️|📋|🔍)\s*(?:جاري|بستخدم|بشغّل|بشغل|using|running|calling)\b/i;
 
@@ -174,15 +193,35 @@ const TOOL_NARRATION = /^\s*(?:🔧|⚙️|🛠️|📋|🔍)\s*(?:جاري|بس
 export function cleanReplyText(text: string): string {
   if (!text) return text;
   const { text: withoutAsks } = extractAskUser(text);
+  const stripCjk = cjkIsLeak(withoutAsks);
+  // Each source link appears ONCE in the whole reply: the first mention
+  // (inline, beside its fact) stays, repeats — including a trailing
+  // sources list re-linking the same pages — are removed.
+  const seenUrls = new Set<string>();
   const segments = withoutAsks.split(/(```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$)/g);
   const cleaned = segments.map((seg) => {
     if (/^(```|`|\$)/.test(seg)) return seg; // code / math: untouched
     let s = seg;
+    if (stripCjk) {
+      s = s.replace(new RegExp(`[ \\t]*[-–—·,،]?[ \\t]*${CJK_RUN.source}[ \\t]*`, "g"), " ");
+    }
+    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, _label: string, url: string) => {
+      const key = normalizeUrl(url);
+      if (seenUrls.has(key)) return "";
+      seenUrls.add(key);
+      return m;
+    });
+    s = s.replace(/(?<![\w(])(https?:\/\/[^\s)\]]+)/g, (m, url: string) => {
+      const key = normalizeUrl(url.replace(/[.,;:!?]+$/, ""));
+      if (seenUrls.has(key)) return "";
+      seenUrls.add(key);
+      return m;
+    });
     s = s.replace(/\[\[speaker:[^\]]*\]\]\s*/g, "");
     s = s.replace(/\[\s*(?:hand-off|rejected|earlier conversation recap)[^\]]*\]\s*/gi, "");
     s = s
       .split("\n")
-      .filter((line) => !THEATRICAL_LINE.test(line) && !STEP_NARRATION.test(line) && !TOOL_NARRATION.test(line))
+      .filter((line) => !THEATRICAL_LINE.test(line) && !STEP_NARRATION.test(line) && !TOOL_NARRATION.test(line) && !LONE_PUNCT_LINE.test(line) && !EMPTY_BULLET_LINE.test(line))
       .join("\n");
     // Inline stage directions mid-sentence: "تمام *يبتسم* هعمل كده"
     s = s.replace(/(?<!\*)\s*\*[^*\n]{2,40}\*(?!\*)(?=\s|$)/g, (m) => {
@@ -196,5 +235,14 @@ export function cleanReplyText(text: string): string {
     s = s.replace(/(?:^|\s)(?:كذكاء اصطناعي|بصفتي ذكاءً? اصطناعيًا?)[,،]?\s*/g, " ");
     return s;
   });
-  return cleaned.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const lines = cleaned.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().split("\n");
+  // A trailing "المصادر / Sources" heading whose links were all duplicates
+  // (removed above) is an orphan — drop it. A sources list that carries
+  // the only links stays: each source still appears exactly once.
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].trim()) continue;
+    if (SOURCES_HEADING_LINE.test(lines[i])) lines.splice(i, 1);
+    break;
+  }
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }

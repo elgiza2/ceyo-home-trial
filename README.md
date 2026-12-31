@@ -1,3 +1,13 @@
+# Ceyo — Reply order organized (31 Dec 2026)
+
+## Current work
+Owner: organize how replies work. One fixed sequence now stated in prompt.ts: (1) separate short reply before execution, (2) live thinking status from its dedicated system prompt, max 3 words naming the real current action, (3) final reply short and organized — answer first, at most 3 bullets each starting with a bold label, user's language only, each source linked once inline. Enforcement in replyClean.ts (applied before save/stream): stray Chinese/CJK fragments stripped from Arabic/English replies (a reply actually in Chinese is untouched), duplicate source links removed keeping the first inline mention, orphan trailing sources heading and lone-punctuation/empty-bullet lines dropped.
+
+## Verification
+- Vitest replyClean + statusPrompt targeted (see commit). Pending: production publish + owner phone verdict on a real Arabic task reply.
+
+---
+
 # Ceyo — Separate checkout page actually reachable (30 Dec 2026)
 
 ## Current work
