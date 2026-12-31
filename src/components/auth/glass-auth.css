@@ -6,6 +6,9 @@
 
 .glass-auth { position: relative; z-index: 1; display: flex; flex-direction: column; width: 100%; height: 100dvh; box-sizing: border-box; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); color: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .glass-auth-title { margin: 6px auto 0; font-size: 30px; font-weight: 650; letter-spacing: -.02em; color: #fff; text-shadow: 0 1px 12px rgb(0 0 0 / 35%); }
+@media (max-width: 767px) {
+  .glass-auth-title { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: 44px; z-index: 1; pointer-events: none; }
+}
 .glass-auth-column { display: flex; flex-direction: column; gap: 12px; width: min(400px, 100%); margin: auto auto 0; }
 html body .glass-auth .glass-back { position: absolute; top: max(18px, env(safe-area-inset-top)); inset-inline-start: 16px; width: 44px; height: 44px; padding: 0; border-radius: 999px; }
 html body .glass-auth .glass-btn, html body .glass-auth .glass-back, .glass-auth .glass-input {
