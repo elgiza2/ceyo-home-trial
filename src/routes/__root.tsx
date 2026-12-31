@@ -220,14 +220,7 @@ const ORG_JSON_LD = JSON.stringify({
       operatingSystem: "Web",
       url: "https://ceyo.si/",
       description:
-        "Personal AI bots that work on whole projects in a cloud workspace. Free to start, no card; monthly intro pricing: Plus $1/$2/$6, Pro $5/$10/$18, Ultra $10/$20/$36 for months one to three, then Plus $20, Pro $60, Ultra $120 a month (Egypt from EGP 350/month).",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "USD",
-        lowPrice: "1",
-        highPrice: "120",
-        availability: "https://schema.org/InStock",
-      },
+        "Personal AI bots that work on whole projects in a cloud workspace. Free to start, no card. Start for $1.",
       publisher: { "@id": "https://ceyo.si/#organization" },
     },
   ],
