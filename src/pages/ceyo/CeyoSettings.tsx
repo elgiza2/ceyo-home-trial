@@ -505,17 +505,20 @@ function Plans({ nav }: { nav: Nav }) {
   const savingMonthly = localPrices.fullMonthly ?? localPrices.monthly;
   // The Christmas prices show only when the server says this is a preview;
   // checkout asks the same server for the same offer.
-  const xmasActive = xmas && "xmasPreview" in localPrices && localPrices.xmasPreview === true;
+  const xmasActive = xmas && localPrices.confirmed && localPrices.xmasPreview;
+  // Never print a price that may change: wait for the server. Without
+  // Christmas, a failed quote still shows the catalogue price with Retry.
+  const pricePending = !localPrices.confirmed && (xmas || !localPrices.failed);
   const offerPrice = !xmasActive ? null
     : yearly ? (localPrices.yearly !== null ? Math.round(localPrices.yearly / 2) : null)
     : localPrices.currency === "EGP" ? introStepEgp(1, p.id) : introStepUsd(1, p.id);
   const offerRegular = yearly ? localPrices.yearly : localPrices.fullMonthly;
-  const bestSaving = xmasActive && yearly ? 50 : savingMonthly && localPrices.yearly
+  const bestSaving = pricePending ? 0 : xmasActive && yearly ? 50 : savingMonthly && localPrices.yearly
     ? Math.max(0, Math.round((1 - localPrices.yearly / (savingMonthly * 12)) * 100)) : 0;
   const current = plan?.toLowerCase() === p.id;
   const ar = useUserLang().startsWith("ar");
   const fmt = (v: number | null) => (v !== null && localPrices.currency ? formatLocalPrice(v, localPrices.currency, ar ? "ar" : "en") : "…");
-  const shownPrice = fmt(offerPrice !== null ? offerPrice
+  const shownPrice = pricePending ? "…" : fmt(offerPrice !== null ? offerPrice
     : yearly ? localPrices.yearly
     : xmas ? localPrices.monthly
     : (localPrices.fullMonthly ?? localPrices.monthly));
@@ -524,7 +527,7 @@ function Plans({ nav }: { nav: Nav }) {
   // four). The current step and its USD price come from the server quote
   // when available; otherwise the published ladder text is the fallback.
   const introStep = !yearly && localPrices.introEligible ? Math.min(3, Math.max(1, localPrices.introStep ?? 1)) : null;
-  const wasPrice = offerPrice !== null ? fmt(offerRegular) : introStep ? regularMonthly : null;
+  const wasPrice = pricePending ? null : offerPrice !== null ? fmt(offerRegular) : introStep ? regularMonthly : null;
   const wasPercent = offerPrice !== null ? discountPercentForPrices(offerRegular, offerPrice) : localPrices.discountPercent;
   const per = yearly ? (ar ? "/سنة" : "/yr") : (ar ? "/شهر" : "/mo");
   // The paywall's display face loads only when this page opens.
@@ -584,12 +587,12 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}% on ${p.name}`}</em>}</span>
             <i aria-hidden />
           </button>
-          <button type="button" className="paywall-cta" aria-busy={!current && (!localPrices.ready || usage.isPending)} disabled={current || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
-            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
+          <button type="button" className="paywall-cta" aria-busy={!current && (pricePending || !localPrices.ready || usage.isPending)} disabled={current || pricePending || !localPrices.ready || usage.isPending || usage.isError} onClick={() => setPaying(true)}>
+            <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : pricePending && localPrices.failed ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : pricePending || !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
         <button type="button" role="switch" aria-checked={xmas} className={`paywall-yearly${xmas ? " is-on" : ""}`} onClick={() => { setXmas(!xmas); if (!xmas) setWantYearly(false); }}><span>Christmas gift</span><i aria-hidden /></button>{xmas && <div className="paywall-snow" aria-hidden>{Array.from({ length: 50 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, width: 2 + (i % 3), height: 2 + (i % 3), animationDuration: `${7 + (i % 6)}s`, animationDelay: `${-(i % 9)}s` }} />)}</div>}<footer className="paywall-foot">
-          {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
+          {(localPrices.error || localPrices.failed) && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>

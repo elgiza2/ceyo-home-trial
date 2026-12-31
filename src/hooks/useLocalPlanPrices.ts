@@ -50,6 +50,14 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
     if (!rates.data) return null;
     try { return convertDisplayPrice(usd, currency, rates.data); } catch { return null; }
   };
+  // What the screen may claim: a price is confirmed only once the server
+  // quotes (and any FX rates) are in. Until then the numbers below are
+  // placeholders, and the Christmas flag is unknown rather than false.
+  const status = {
+    confirmed: !!monthly.data && (!hasYearly || !!yearly.data) && (!needsConversion || !!rates.data),
+    failed: monthly.isError || (hasYearly && yearly.isError) || (!!monthly.data && needsConversion && rates.isError),
+    xmasPreview: (yearly.data ?? monthly.data)?.xmasPreview === true,
+  };
   const rawMonth = local(monthly.data), rawYear = hasYearly ? local(yearly.data) : null;
   // Egypt lock (Dec 24, 2026): an Egyptian display must never be FX-derived.
   // Headline (owner Dec 29, 2026): the intro offer must be visible on the
@@ -80,9 +88,9 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
     // from the first paint — never the USD catalogue relabelled or flipped
     // in later (Plus yearly USD 199 read as "EGP 199"). Display only:
     // ready stays false until the server quote confirms the charge.
-    if (egyptDisplay && egyptMonthly !== null) return { monthly: egyptMonthly, fullMonthly: egyptMonthly, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: hasYearly ? egyptYearly : null, currency: "EGP", country: "EG", methods: methodsFor("EG"), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    if (egyptDisplay && egyptMonthly !== null) return { ...status, monthly: egyptMonthly, fullMonthly: egyptMonthly, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: hasYearly ? egyptYearly : null, currency: "EGP", country: "EG", methods: methodsFor("EG"), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
     const m = priceOf(tier, "monthly"), y = hasYearly ? priceOf(tier, "yearly") : null;
-    if (m !== null) return { monthly: m, fullMonthly: m, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: y, currency: "USD", country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: true, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    if (m !== null) return { ...status, monthly: m, fullMonthly: m, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: y, currency: "USD", country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: true, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
   }
   // When the local quote or exchange rates fail, show the catalogue USD price instead of "…".
   const fallback = !monthly.isFetching && !(hasYearly && yearly.isFetching) && !rates.isFetching && (month === null || (hasYearly && year === null));
@@ -90,9 +98,9 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
     // Egypt lock on error (v2): no USD fallback for an Egyptian display and
     // checkout stays disabled (ready: false, error: true) until a quote
     // succeeds — the fixed EGP price is shown, never charged from here.
-    if (egyptDisplay && egyptMonthly !== null) return { monthly: egyptMonthly, fullMonthly: egyptMonthly, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: hasYearly ? egyptYearly : null, currency: "EGP", country: "EG", methods: methodsFor("EG"), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: true, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    if (egyptDisplay && egyptMonthly !== null) return { ...status, monthly: egyptMonthly, fullMonthly: egyptMonthly, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: hasYearly ? egyptYearly : null, currency: "EGP", country: "EG", methods: methodsFor("EG"), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: true, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
     const m = priceOf(tier, "monthly"), y = hasYearly ? priceOf(tier, "yearly") : null;
-    if (m !== null) return { monthly: m, fullMonthly: m, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: y, currency: "USD", country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: !hasYearly || y !== null, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    if (m !== null) return { ...status, monthly: m, fullMonthly: m, discountPercent: 0, introEligible: false, firstMonthUsd: null, introStep: null, introUsd: null, ladderUsd: null, yearly: y, currency: "USD", country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: false, error: false, ready: !hasYearly || y !== null, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
   }
   // Yearly quote (or the FX rates it needs) still in flight after the monthly
   // price resolved: keep the catalogue yearly price as the placeholder instead
@@ -102,13 +110,12 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
     // Egypt: the yearly placeholder is the fixed EGP yearly price, never
     // the USD yearly catalogue (199/599/999) under an EGP currency label.
     const y = egyptDisplay ? egyptYearly : priceOf(tier, "yearly");
-    if (y !== null) return { monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: y, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : true, error, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+    if (y !== null) return { ...status, monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: y, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : true, error, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
   }
   // Badge percent is derived from the displayed pair only (Egypt intro
   // EGP 54 vs regular EGP 350 = -85%). The server percent is never
   // trusted next to a different-currency pair.
-  return { xmasPreview: yearly.data?.xmasPreview === true,
-    monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: year, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : needsConversion || monthly.data?.approximate === true, error,
+  return { ...status, monthly: month, fullMonthly, discountPercent: discountPercentForPrices(fullMonthly, month), introEligible: monthly.data?.introEligible === true, firstMonthUsd: monthly.data?.firstMonthUsd ?? null, introStep: monthly.data?.introStep ?? null, introUsd: monthly.data?.introUsd ?? null, ladderUsd: monthly.data?.ladderUsd ?? null, yearly: year, currency, country: displayCountry, methods: displayCountry ? methodsFor(displayCountry) : (monthly.data?.methods ?? []), provider: monthly.data?.provider ?? null, approximate: egyptDisplay ? false : needsConversion || monthly.data?.approximate === true, error,
     // Fail closed (egypt-v2): an errored quote/rates fetch never enables
     // checkout, even when a locked display price is on screen.
     ready: !error && month !== null && (!hasYearly || year !== null),
