@@ -83,3 +83,10 @@ separate, explicit decision after trying this.
   (`cosmic-momentum-compass` / ceyo.si) and the perf branch are untouched.
   Prices, the `+` menu (New Bot / New Group) and flat borderless bot rows are
   unchanged.
+
+## Mobile fix live (1 Jan 2027, later)
+
+- Source: main `96058594` (`trial(home): mobile homepage is a full page — no drawer surface, no drawer footer`).
+- Published trial build: gh-pages `38ddf135`, entry `assets/index-BMrHN4WT.js`; shell doc regenerated from the v1 boot-shell doc with the two changed chunk hashes (`index-*`, `routes-*`) updated to this build.
+- Live mobile check (Playwright, 390×844, touch) on https://elgiza2.github.io/ceyo-home-trial/?demo=1&app=1: homepage is a `<section>` 390/390 with `position:relative`, `transform:none`; header and scroll full width; 0 drawer-bottom elements, 0 scrims, 0 `aside.hub-home`; 5 flat rows (border-radius 0); `+` menu exactly New Bot / New Group and New Bot opens the create form full-width; tapping a bot opens its chat full-width; the chat header button returns to the homepage page (390 wide again); zero console/page errors. No desktop check was run for this fix (out of scope by owner instruction).
+- Production (`cosmic-momentum-compass` / ceyo.si) and `fix/perf-lazy-brand-icons` (e4dd7ba) untouched.
