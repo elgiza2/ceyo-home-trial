@@ -53,3 +53,11 @@ separate, explicit decision after trying this.
 - Bot avatars load under the trial subpath: `botLooks.ts` prefixes every
   character image with Vite's `BASE_URL`, so `/ceyo-home-trial/brand/...`
   resolves instead of 404ing at the domain root.
+
+## Live trial published (1 Jan 2027)
+
+- Separate repo: https://github.com/elgiza2/ceyo-home-trial (main = source at 77e509f1 + this doc commit; gh-pages = built output).
+- Live preview: https://elgiza2.github.io/ceyo-home-trial/?demo=1&app=1 (GitHub Pages, built; entry assets/index-5aCWRHF_.js).
+- Live Playwright check passed: 5 flat rows (border-radius 0, transparent, hairline only) in dark and light, bot avatars loaded under the subpath, no integrations capsule, no drawer/scrim, + menu exactly New Bot / New Group, zero mobile console errors.
+- Static shell note: the build emits no root index.html; index.html/404.html on gh-pages are the production SSR document for "/" captured from the built worker (25,248 bytes) and regenerated after every rebuild. A hand-written shell without the router payload does not boot.
+- Production (cosmic-momentum-compass / ceyo.si) untouched.
