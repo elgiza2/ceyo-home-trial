@@ -445,8 +445,15 @@ export function LiquidGlassFull() {
                 <ArrowRight size={20} />
               </GlassButton>
             </div>
-            <div style={{ alignSelf: "center", fontSize: 17, fontWeight: 700 }}>
-              {screen === "profile" ? "الملف الشخصي" : screen === "security" ? "الأمان" : screen === "connect" ? "التطبيقات المتصلة" : "الإعدادات"}
+            <div style={{ alignSelf: "center" }}>
+              <GlassCard
+                className="rounded-full"
+                style={{ display: "flex", alignItems: "center", padding: "7px 16px" }}
+              >
+                <span style={{ fontSize: 16, fontWeight: 700 }}>
+                  {screen === "profile" ? "الملف الشخصي" : screen === "security" ? "الأمان" : screen === "connect" ? "التطبيقات المتصلة" : "الإعدادات"}
+                </span>
+              </GlassCard>
             </div>
             <div style={{ flex: 1 }} />
           </>
@@ -885,17 +892,26 @@ export function LiquidGlassFull() {
               <GlassCard className="p-4">
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <div style={{ fontSize: 14, color: "rgba(255,255,255,.75)" }}>حذف الحساب نهائي ومش هينفع يرجع. دي نسخة تجريبية — التأكيد هنا للعرض فقط ومش هيحذف حاجة.</div>
-                  <GlassSlideToConfirm
-                    fillClassName="bg-red-500 text-white"
-                    pendingLabel="جاري التأكيد…"
-                    successLabel="تجريبي فقط"
-                    onConfirm={() => {
-                      toast.success("تجريبي فقط — لم يتم حذف شيء");
-                      return new Promise((r) => setTimeout(r, 600));
+                  <div
+                    style={{
+                      padding: 6,
+                      borderRadius: 999,
+                      background: "rgba(255,255,255,.06)",
+                      border: "1px solid rgba(255,255,255,.14)",
                     }}
                   >
-                    مرّر لحذف الحساب
-                  </GlassSlideToConfirm>
+                    <GlassSlideToConfirm
+                      fillClassName="bg-red-500 text-white"
+                      pendingLabel="جاري التأكيد…"
+                      successLabel="تجريبي فقط"
+                      onConfirm={() => {
+                        toast.success("تجريبي فقط — لم يتم حذف شيء");
+                        return new Promise((r) => setTimeout(r, 600));
+                      }}
+                    >
+                      مرّر لحذف الحساب
+                    </GlassSlideToConfirm>
+                  </div>
                 </div>
               </GlassCard>
             </div>
