@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { replyLanguageInstruction } from "./replyLanguage";
 
-const AR = "The latest user message is primarily Arabic: your conversational reply MUST be Arabic, not English.";
-const EN = "MUST be in the same language as that message (English if it is English), not Arabic";
-const MIX = "mirror that mix";
+const AR = "The latest user message is primarily Arabic: your conversational reply MUST be entirely in Arabic, not English and not a mix of languages.";
+const EN = "MUST be entirely in that same language (English if it is English), not Arabic and not a mix of languages.";
+const MIX = "MUST be entirely in that same language (English if it is English), not Arabic and not a mix of languages.";
 const FALLBACK = "Use the language of the latest user's own prose, not quoted material, code, tool results or previous replies.";
 
 describe("replyLanguageInstruction", () => {
