@@ -1,0 +1,1 @@
+import{t as e}from"./createServerFn-D0gq73dA.js";import{E as t,O as n}from"./index-Df-n8GSM.js";var r=t({type:`function`}),i=e({method:`POST`}).middleware([r]).handler(n(`60f4e0c315f117bee30b8fbaa33fea15de9cfa1c27295774469b56f18f48443a`));export{i as attributeReferral};
