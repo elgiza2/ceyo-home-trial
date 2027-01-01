@@ -10,7 +10,7 @@
 // transparent chat header (each button/pill keeps its own clean surface),
 // bot-name pill with its icon, one clean circle for the pink gift button,
 // messages passing under the bottom-fixed composer, no functional bounce.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import {
   ArrowRight,
   Bell,
@@ -42,7 +42,6 @@ import {
 } from "lucide-react";
 import { GlassActionButton, GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
 import { GlassTabBar } from "@/components/liquid-glass/glass-tab-bar";
-import { GlassSearch } from "@/components/liquid-glass/glass-search";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import {
   GlassMenu,
@@ -139,6 +138,33 @@ const circleBtn: React.CSSProperties = {
   flex: "none",
 };
 
+
+// Light CSS glass surface used for LONG lists and scrolling content in the
+// full copy: same translucent look (blur over the page gradient, clean
+// border, soft shadow) but compositor-cheap, unlike a full WebGL refraction
+// surface per card. WebGL GlassCard stays on small/floating surfaces only
+// (header pill, composer, tab bar, transient popups). Props/styles only;
+// the copied kit engine is untouched.
+function CssGlass({ children, className, style, lazy }: { children?: ReactNode; className?: string; style?: CSSProperties; lazy?: boolean }) {
+  return (
+    <div
+      className={className}
+      style={{
+        background: "rgba(255,255,255,.07)",
+        border: "1px solid rgba(255,255,255,.14)",
+        borderRadius: 22,
+        boxShadow: "0 12px 32px rgba(0,0,0,.28)",
+        backdropFilter: "blur(14px) saturate(1.35)",
+        WebkitBackdropFilter: "blur(14px) saturate(1.35)",
+        ...(lazy ? { contentVisibility: "auto", containIntrinsicSize: "auto 340px" } as CSSProperties : null),
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function Orb({ grad, size, children }: { grad: string; size: number; children: ReactNode }) {
   return (
     <span
@@ -192,6 +218,7 @@ export function LiquidGlassFull() {
 
   const [msgs, setMsgs] = useState<Msg[]>(INITIAL_MSGS);
   const [composer, setComposer] = useState("");
+  const [homeQuery, setHomeQuery] = useState("");
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [streamText, setStreamText] = useState<string | null>(null);
   const replyIdx = useRef(0);
@@ -497,9 +524,8 @@ export function LiquidGlassFull() {
               <div style={{ fontSize: 21, fontWeight: 800 }}>Ceyo</div>
             </div>
 
-            <GlassCard
-              className="p-4"
-              style={{ background: "linear-gradient(135deg, rgba(236,72,153,.92), rgba(124,58,237,.92))" }}
+            <CssGlass
+              style={{ padding: 16, background: "linear-gradient(135deg, rgba(236,72,153,.92), rgba(124,58,237,.92))" }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span style={{ display: "grid", placeItems: "center", width: 42, height: 42, borderRadius: "50%", background: "rgba(255,255,255,.2)", flex: "none" }}>
@@ -513,52 +539,51 @@ export function LiquidGlassFull() {
                   شوف العرض
                 </GlassButton>
               </div>
-            </GlassCard>
+            </CssGlass>
 
-            <GlassSearch
-              className="w-full"
-              label="بحث"
-              placeholder="ابحث عن بوت أو إجراء…"
-              layers={[
-                {
-                  value: "bots",
-                  label: "البوتات",
-                  icon: <MessageCircle size={16} />,
-                  items: visibleBots.map((b) => ({ value: b.id, label: b.name })),
-                },
-                {
-                  value: "actions",
-                  label: "إجراءات",
-                  icon: <Sparkles size={16} />,
-                  items: [
-                    { value: "open-settings", label: "الإعدادات" },
-                    { value: "open-profile", label: "الملف الشخصي" },
-                    { value: "open-security", label: "الأمان" },
-                  ],
-                },
-              ]}
-              onAction={(item, layer) => {
-                if (layer.value === "bots") {
-                  const b = visibleBots.find((x) => x.id === item.value);
-                  if (b) openBot(b);
-                } else if (item.value === "open-settings") setScreen("settings");
-                else if (item.value === "open-profile") setScreen("profile");
-                else if (item.value === "open-security") setScreen("security");
-              }}
-            />
+                        <div>
+              <GlassInput
+                placeholder="ابحث عن بوت أو إجراء…"
+                aria-label="بحث"
+                value={homeQuery}
+                onValueChange={(v: string) => setHomeQuery(v)}
+                start={<Search size={18} />}
+                clearLabel="مسح البحث"
+              />
+              {homeQuery.trim() !== "" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+                  {visibleBots.filter((b) => b.name.includes(homeQuery.trim())).map((b) => (
+                    <button key={b.id} type="button" onClick={() => openBot(b)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "right", padding: "10px 12px", borderRadius: 14, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.07)", color: "inherit", fontSize: 14, cursor: "pointer" }}>
+                      <MessageCircle size={16} />
+                      <span style={{ flex: 1 }}>{b.name}</span>
+                    </button>
+                  ))}
+                  {[
+                    { v: "settings", t: "الإعدادات" },
+                    { v: "profile", t: "الملف الشخصي" },
+                    { v: "security", t: "الأمان" },
+                  ].map((a) => (
+                    <button key={a.v} type="button" onClick={() => { if (a.v === "settings") setScreen("settings"); else if (a.v === "profile") setScreen("profile"); else setScreen("security"); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "right", padding: "10px 12px", borderRadius: 14, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.07)", color: "inherit", fontSize: 14, cursor: "pointer" }}>
+                      <Sparkles size={16} />
+                      <span style={{ flex: 1 }}>{a.t}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {sectionNames.map((name) => (
               <div key={name}>
                 <div style={sectionLabel}>{name}</div>
-                <GlassCard className="p-1.5">{botsIn(name).map(botRow)}</GlassCard>
+                <CssGlass style={{ padding: 6 }} lazy>{botsIn(name).map(botRow)}</CssGlass>
               </div>
             ))}
             {visibleBots.length === 0 && (
-              <GlassCard className="p-5">
+              <CssGlass style={{ padding: 20 }}>
                 <div style={{ textAlign: "center", color: "rgba(255,255,255,.7)", fontSize: 14 }}>
                   مفيش بوتات ظاهرة دلوقتي.
                 </div>
-              </GlassCard>
+              </CssGlass>
             )}
             <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.6, color: "rgba(255,255,255,.45)", textAlign: "center" }}>
               نسخة تجريبية كاملة منفصلة بالزجاج السائل — الإنتاج لم يُلمس.
@@ -576,9 +601,9 @@ export function LiquidGlassFull() {
                 </div>
               ) : (
                 <div key={m.id} style={{ alignSelf: "flex-start", maxWidth: "86%" }}>
-                  <GlassCard className="p-3">
+                  <CssGlass style={{ padding: 12 }}>
                     <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>{m.text}</div>
-                  </GlassCard>
+                  </CssGlass>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
                     <GlassMenu>
                       <GlassMenuTrigger aria-label="خيارات الرسالة" style={{ ...circleBtn, width: 34, height: 34 }}>
@@ -609,7 +634,7 @@ export function LiquidGlassFull() {
             )}
             {streamText !== null && (
               <div style={{ alignSelf: "flex-start", maxWidth: "86%" }}>
-                <GlassCard className="p-3">
+                <CssGlass style={{ padding: 12 }}>
                   <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>
                     {streamText}
                     <span
@@ -617,7 +642,7 @@ export function LiquidGlassFull() {
                       style={{ display: "inline-block", width: 2, height: 16, borderRadius: 1, background: "rgba(255,255,255,.85)", marginInlineStart: 2, verticalAlign: -3 }}
                     />
                   </div>
-                </GlassCard>
+                </CssGlass>
               </div>
             )}
           </>
@@ -651,7 +676,7 @@ export function LiquidGlassFull() {
               size="md"
             />
 
-            <GlassCard className="p-4">
+            <CssGlass style={{ padding: 16 }}>
               {profileTab === "about" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 14, lineHeight: 1.7 }}>
                   <div>مساعد ذكي بيشتغل على مهامك اليومية: الشات والملفات والبحث والأتمتة — بنفس لغة الزجاج السائل في النسخة دي.</div>
@@ -710,7 +735,7 @@ export function LiquidGlassFull() {
                   </button>
                 </div>
               )}
-            </GlassCard>
+            </CssGlass>
           </>
         )}
 
@@ -728,7 +753,7 @@ export function LiquidGlassFull() {
             {filterMatch("الحساب الملف الشخصي البريد") && (
               <div>
                 <div style={sectionLabel}>الحساب</div>
-                <GlassCard className="p-1.5">
+                <CssGlass style={{ padding: 6 }}>
                   <button type="button" style={rowBtn} onClick={() => setScreen("profile")}>
                     <User size={18} />
                     <span style={{ flex: 1, fontSize: 14.5 }}>الملف الشخصي</span>
@@ -747,7 +772,7 @@ export function LiquidGlassFull() {
                     <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.55)" }}>كلمة المرور والمصادقة</span>
                     <ChevronLeft size={16} style={{ opacity: 0.55 }} />
                   </button>
-                </GlassCard>
+                </CssGlass>
               </div>
             )}
 
@@ -755,7 +780,7 @@ export function LiquidGlassFull() {
               filterMatch("الإشعارات المزامنة سرعة الرد")) && (
               <div>
                 <div style={sectionLabel}>التفضيلات</div>
-                <GlassCard className="p-4">
+                <CssGlass style={{ padding: 16 }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     {filterMatch("الإشعارات") && (
                       <Switch label="الإشعارات" description="تنبيهات الردود الجديدة" checked={notifyOn} onChange={setNotifyOn} color="#f43f8e" />
@@ -800,14 +825,14 @@ export function LiquidGlassFull() {
                       />
                     )}
                   </div>
-                </GlassCard>
+                </CssGlass>
               </div>
             )}
 
             {filterMatch("عام التطبيقات المتصلة عن") && (
               <div>
                 <div style={sectionLabel}>عام</div>
-                <GlassCard className="p-1.5">
+                <CssGlass style={{ padding: 6 }}>
                   <button type="button" style={rowBtn} onClick={() => setScreen("connect")}>
                     <Link2 size={18} />
                     <span style={{ flex: 1, fontSize: 14.5 }}>التطبيقات المتصلة</span>
@@ -819,13 +844,13 @@ export function LiquidGlassFull() {
                     <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.55)" }}>تجريبي</span>
                     <ChevronLeft size={16} style={{ opacity: 0.55 }} />
                   </button>
-                </GlassCard>
+                </CssGlass>
               </div>
             )}
             {settingsQuery.trim() && !filterMatch("الحساب") && !filterMatch("التفضيلات") && !filterMatch("عام") && (
-              <GlassCard className="p-5">
+              <CssGlass style={{ padding: 20 }}>
                 <div style={{ textAlign: "center", color: "rgba(255,255,255,.7)", fontSize: 14 }}>مفيش نتايج مطابقة للبحث.</div>
-              </GlassCard>
+              </CssGlass>
             )}
           </>
         )}
@@ -834,7 +859,7 @@ export function LiquidGlassFull() {
           <>
             <div>
               <div style={sectionLabel}>كلمة المرور</div>
-              <GlassCard className="p-1.5">
+              <CssGlass style={{ padding: 6 }}>
                 <button
                   type="button"
                   style={rowBtn}
@@ -861,12 +886,12 @@ export function LiquidGlassFull() {
                     </GlassButton>
                   </div>
                 )}
-              </GlassCard>
+              </CssGlass>
             </div>
 
             <div>
               <div style={sectionLabel}>البريد والمصادقة</div>
-              <GlassCard className="p-1.5">
+              <CssGlass style={{ padding: 6 }}>
                 <button
                   type="button"
                   style={rowBtn}
@@ -893,12 +918,12 @@ export function LiquidGlassFull() {
                 <div style={{ padding: "12px" }}>
                   <Switch label="المصادقة الثنائية" description="رمز إضافي عند تسجيل الدخول" checked={twoFaOn} onChange={setTwoFaOn} color="#f43f8e" />
                 </div>
-              </GlassCard>
+              </CssGlass>
             </div>
 
             <div>
               <div style={sectionLabel}>منطقة الخطر</div>
-              <GlassCard className="p-4">
+              <CssGlass style={{ padding: 16 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <div style={{ fontSize: 14, color: "rgba(255,255,255,.75)" }}>حذف الحساب نهائي ومش هينفع يرجع. دي نسخة تجريبية — التأكيد هنا للعرض فقط ومش هيحذف حاجة.</div>
                   <div
@@ -922,7 +947,7 @@ export function LiquidGlassFull() {
                     </GlassSlideToConfirm>
                   </div>
                 </div>
-              </GlassCard>
+              </CssGlass>
             </div>
           </>
         )}
@@ -932,7 +957,7 @@ export function LiquidGlassFull() {
             <div style={{ fontSize: 13.5, color: "rgba(255,255,255,.65)", lineHeight: 1.7 }}>
               وصّل خدماتك عشان البوتات تقدر تشتغل عليها من الشات مباشرة. التوصيل هنا للعرض التجريبي بس.
             </div>
-            <GlassCard className="p-1.5">
+            <CssGlass style={{ padding: 6 }}>
               {apps.map((a) => (
                 <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 12px" }}>
                   <Orb grad={a.grad} size={42}>
@@ -965,7 +990,7 @@ export function LiquidGlassFull() {
                   )}
                 </div>
               ))}
-            </GlassCard>
+            </CssGlass>
             <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: "rgba(255,255,255,.55)" }}>
               <Calendar size={15} />
               <span>Google Calendar وخدمات تانية ممكن تتضاف هنا بعد اشتراكك.</span>
