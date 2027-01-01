@@ -131,14 +131,17 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).toContain("Plus EGP 350/month");
     expect(html).not.toContain("from month four");
     expect(html).not.toMatch(/\d+k tokens|tokens\/day|messages\/day/i);
-    // JSON-LD lowPrice matches the visible $1 intro month one, not regular $20.
-    expect(html).toContain('"lowPrice":1');
+    // Approved SEO batch: /pricing schema mirrors the visible regular prices.
+    expect(html).toContain('"lowPrice":20');
     expect(html).toContain('"highPrice":120');
-    expect(html).not.toContain('"lowPrice":20');
+    expect(html).not.toContain('"lowPrice":1,');
   });
-  it("pricing shows Start for $1 only, no ladder explanation, cancel anytime and honest tier limits", () => {
+  it("pricing carries no intro-price copy, no ladder explanation, cancel anytime and honest tier limits", () => {
     const html = buildLandingHtml({ lang: "en", appLink, mode: "pricing" });
-    expect(html).toContain("Start for $1");
+    expect(html).not.toContain("Start for $1");
+    expect(html).not.toMatch(/\$1(?![0-9])/);
+    expect(html).toContain("Free to start, no card");
+    expect(html).toContain("Plus $20");
     expect(html).not.toMatch(/\$1\/\$2\/\$6|months one to three|from month four|first month[^<]{0,40}one dollar/);
     expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");

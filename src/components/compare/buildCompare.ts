@@ -2,6 +2,7 @@ import { requestHostOrigin, canonicalOrigin } from "@/config/domains";
 import { withMarketingTags } from "@/lib/analytics/marketingTags";
 /** Full server-rendered HTML for /compare and /compare/<tool>, in the main landing page's look. */
 import { TOOLS, FEATURE_LABELS, CEYO_FEATURES, type Tool } from "./tools";
+import { CLEAN_PAGES, CEYO_PRICING_BOX, CLEAN_CTA, type CleanPage } from "./cleanPages";
 import { BROWSER_MINUTE_LIMITS, EGYPT_PLAN_PRICES_EGP, PLAN_PRICES } from "@/lib/payments/plans";
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -15,7 +16,33 @@ function shell(o: { origin: string; path: string; title: string; desc: string; b
 
 const cta = `<a class="btn" href="/pricing">Free to start, no card</a><a class="btn ghost" href="/compare">All comparisons</a>`;
 
+
+const cleanCta = `<a class="btn" href="/pricing">${CLEAN_CTA}</a><a class="btn ghost" href="/compare">All comparisons</a>`;
+
+function renderCleanComparePage(page: CleanPage, origin: string): string {
+  const rows = page.rows
+    .map(
+      ([label, competitor, ceyo]) =>
+        `<tr><th scope="row" style="font-weight:400">${esc(label)}</th><td>${esc(competitor)}</td><td>${esc(ceyo)}</td></tr>`,
+    )
+    .join("");
+  const body = `<section class="hero" style="border:0"><p class="eyebrow">Comparison</p><h1>Ceyo vs ${esc(page.name)}</h1><p class="lead">${esc(page.shortAnswer)}</p>${cleanCta}</section>
+<section><h2>${esc(page.name)} vs Ceyo at a glance</h2><table><thead><tr><th scope="col"></th><th scope="col">${esc(page.name)}</th><th scope="col">Ceyo</th></tr></thead><tbody>${rows}</tbody></table></section>
+<section><h2>Same job, twice (illustrative workflow)</h2><p class="lead" style="margin-bottom:16px"><em>Job: ${esc(page.workflowJob)}</em></p><div class="two"><div><h3>In ${esc(page.name)}:</h3><p>${esc(page.workflowCompetitor)}</p></div><div><h3>In Ceyo:</h3><p>${esc(page.workflowCeyo)}</p></div></div></section>
+<section><h2>Pricing</h2><p class="lead" style="margin-bottom:12px">${esc(page.pricingCompetitor)}</p><p>${esc(CEYO_PRICING_BOX)}</p>${cleanCta}</section>
+<section><h2>When ${esc(page.name)} is better</h2><p class="lead">${esc(page.whenBetter)}</p></section>
+<section><h2>Questions</h2>${page.faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>
+<section><h2>Alternatives</h2><p class="lead">${esc(page.alternatives)}</p>${cleanCta}</section>`;
+  const ld = [
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: page.faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: "Compare", item: `${origin}/compare` }, { "@type": "ListItem", position: 3, name: `Ceyo vs ${page.name}`, item: `${origin}/compare/${page.slug}` }] },
+  ];
+  return shell({ origin, path: `/compare/${page.slug}`, title: page.metaTitle, desc: page.metaDescription, body, ld });
+}
+
 export function comparePage(tool: Tool, origin: string): string {
+  const clean = CLEAN_PAGES[tool.slug];
+  if (clean) return renderCleanComparePage(clean, origin);
   const title = `Ceyo vs ${tool.name} (2026): features, use cases and which to choose`;
   const desc = `Ceyo vs ${tool.name} compared side by side: ${tool.name} is a ${tool.kind} by ${tool.maker}; Ceyo gives you personal AI bots with a cloud workspace for each conversation and task, a browser, Telegram, voice in the app and app connections you approve.`;
   const rows = CEYO_FEATURES.map((f) => { const y = tool.has.includes(f); return `<tr><th scope="row" style="font-weight:400">${esc(FEATURE_LABELS[f])}</th><td class="c yes">✓</td><td class="c ${y ? "yes" : "no"}">${y ? "✓" : "—"}</td></tr>`; }).join("");
@@ -28,17 +55,17 @@ export function comparePage(tool: Tool, origin: string): string {
     [`Is Ceyo a ${tool.name} alternative?`, `Yes, if you want more than a ${tool.kind}. ${tool.name} is strong for ${tool.bestFor}. Ceyo is built for work that keeps running: bots working in a cloud workspace that browse, code and follow schedules for you.`],
     [`What can Ceyo do that ${tool.name} does not?`, missing.length ? `Out of the box, ${tool.name} does not focus on: ${missing.slice(0, 5).join("; ")}.` : `Both cover similar ground; Ceyo bundles everything in one place with personal bots.`],
     [`When should I choose ${tool.name}?`, `Choose ${tool.name} for ${tool.bestFor}. Choose Ceyo when you want bots that work for you around the clock across your apps and the web.`],
-    ["How much does Ceyo cost?", `Plans start at $${PLAN_PRICES.plus.monthly}/month (Plus), with Pro at $${PLAN_PRICES.pro.monthly} and Ultra at $${PLAN_PRICES.ultra.monthly}; in Egypt plans start at EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month. Free to start with one bot, no card needed. Start for $1. Plus $20, Pro $60 and Ultra $120 a month. `],
+    ["How much does Ceyo cost?", `Plans start at $${PLAN_PRICES.plus.monthly}/month (Plus), with Pro at $${PLAN_PRICES.pro.monthly} and Ultra at $${PLAN_PRICES.ultra.monthly}; in Egypt plans start at EGP ${EGYPT_PLAN_PRICES_EGP.plus.monthly}/month. Free to start with one bot, no card needed. Plus $20, Pro $60 and Ultra $120 a month. `],
     ["Can I use both?", `Yes. Many people keep ${tool.name} for ${tool.bestFor} and use Ceyo bots for tasks that run in the background.`],
     [`Can Ceyo fully replace ${tool.name}?`, `It can, if you want ongoing work done for you — not just answers in a chat. If you only ever need ${tool.bestFor}, ${tool.name} on its own is enough and Ceyo would be overkill. Ceyo earns its place when tasks repeat, run in the background, or span several apps at once.`],
     [tool.has.includes("cloudComputer") ? `Does Ceyo keep working after I close the app, like ${tool.name}?` : `Does Ceyo keep working when I close the app?`, tool.has.includes("cloudComputer") ? `Both run in the cloud. The difference is what they do there: Ceyo's bots are personal — you talk to them in the app or in Telegram, by text or voice — and they handle whole projects across your apps, on routines you set, instead of a single session.` : `${tool.name}'s main offering is a ${tool.kind} for ${tool.bestFor}: it works while you are talking to it. Ceyo's bots work in a cloud workspace, so a task you hand over keeps running after you close the app, and the result lands in your chat.`],
-    [`Is there a free plan if I am switching from ${tool.name}?`, `Yes — free to start with one bot, no card needed, so you can try Ceyo while you keep using ${tool.name}. Start for $1. Plus $20, Pro $60 and Ultra $120 a month. `],
+    [`Is there a free plan if I am switching from ${tool.name}?`, `Yes — free to start with one bot, no card needed, so you can try Ceyo while you keep using ${tool.name}. Plus $20, Pro $60 and Ultra $120 a month. `],
   ];
   const body = `<section class="hero" style="border:0"><p class="eyebrow">Comparison · ${esc(tool.kind)}</p><h1>Ceyo vs ${esc(tool.name)}</h1><p class="lead">${esc(tool.name)} by ${esc(tool.maker)}: ${esc(tool.about)} Ceyo gives you personal AI bots that work in a cloud workspace for each conversation and task, so they keep working after you close the app.</p>${cta}</section>
 <section><h2>The short answer</h2><div class="two"><div><h3>Pick ${esc(tool.name)} if…</h3><p>You mainly need ${esc(tool.bestFor)}.</p></div><div><h3>Pick Ceyo if…</h3><p>You want bots that browse websites, write and run code, talk with you by voice in the app, connect to your apps after you approve each account and repeat tasks on a schedule — 24/7, from the web or Telegram.</p></div></div></section>
 <section><h2>Feature by feature</h2><table><caption style="text-align:left;padding-bottom:10px;color:var(--muted)">Feature comparison: Ceyo and ${esc(tool.name)}</caption><thead><tr><th scope="col">Capability</th><th scope="col" class="c">Ceyo</th><th scope="col" class="c">${esc(tool.name)}</th></tr></thead><tbody>${rows}</tbody></table></section>
 <section><h2>What actually changes if you switch</h2><p class="lead">${esc(switchText)}</p></section>
-<section><h2>Pricing</h2><p class="lead">Ceyo: free to start with one bot, no card; Start for $1. Plus $20, Pro $60 and Ultra $120 a month. </p>${cta}</section>
+<section><h2>Pricing</h2><p class="lead">Ceyo: free to start with one bot, no card; Plus $20, Pro $60 and Ultra $120 a month. </p>${cta}</section>
 <section><h2>Questions</h2>${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
   const ld = [
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -49,7 +76,7 @@ export function comparePage(tool: Tool, origin: string): string {
 
 export function compareIndex(origin: string): string {
   const body = `<section class="hero" style="border:0"><p class="eyebrow">Comparisons</p><h1>Ceyo vs every AI tool</h1><p class="lead">Honest side-by-side comparisons of Ceyo with ${TOOLS.length} popular AI assistants, coding agents, app builders and automation tools.</p>${cta}</section><section><h2>How to choose</h2><p class="lead">Start from the job, not the brand: if you need one answer or one file edited, a chat assistant or a code editor is the fastest tool. If the work keeps coming back — research every morning, content every week, code and follow-ups across your apps — that is the job Ceyo's bots are built for: they work in a cloud workspace, so whole projects keep moving after you close the app. Every page below compares one tool with Ceyo feature by feature, with pricing and the questions people actually ask before switching.</p></section><section><div class="grid">${TOOLS.map((t) => `<a class="card" href="/compare/${t.slug}"><h3>Ceyo vs ${esc(t.name)}</h3><p>${esc(t.kind)} · ${esc(t.maker)}</p></a>`).join("")}</div></section>`;
-  return shell({ origin, path: "/compare", title: "Ceyo vs ChatGPT, Claude Code, Manus and 27 more AI tools", desc: `Compare Ceyo with ${TOOLS.length} AI tools: ChatGPT, Claude Code, Gemini, Cursor, Manus, Devin, Perplexity and more.`, body, ld: [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${origin}/compare/${t.slug}`, name: `Ceyo vs ${t.name}` })) }] });
+  return shell({ origin, path: "/compare", title: `Ceyo vs ChatGPT, Claude Code, Manus and ${TOOLS.length - 3} more AI tools (${TOOLS.length} comparisons)`, desc: `Compare Ceyo with ${TOOLS.length} AI tools: ChatGPT, Claude Code, Gemini, Cursor, Manus, Devin, Perplexity and more.`, body, ld: [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${origin}/compare/${t.slug}`, name: `Ceyo vs ${t.name}` })) }] });
 }
 
 export function compareResponse(request: Request, slug?: string): Response {

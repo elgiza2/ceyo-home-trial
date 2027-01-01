@@ -95,6 +95,26 @@ export function buildLandingHtml(o: LandingOptions): string {
   const rawCopy = LANDING_COPY[lang as "en" | "ar"] ?? LANDING_I18N[lang]?.copy ?? LANDING_COPY.en;
   const copy = { ...rawCopy, text: Object.fromEntries(Object.entries(rawCopy.text).map(([k, v]) => [k, priceFill(v)])), faqs: rawCopy.faqs.map((f) => ({ q: priceFill(f.q), a: priceFill(f.a) })) };
   const cname = o.country ? countryName(o.country, lang, LANDING_I18N[lang]?.countries) : "";
+  // Approved SEO batch (1 Jan 2027): /pricing carries no intro-price copy.
+  // Home/country/SEO surfaces keep their existing wording untouched.
+  if (o.mode === "pricing" && (ar || lang === "en")) {
+    t.tblNote = ar
+      ? "\u0627\u0644\u0628\u0627\u0642\u0627\u062a \u0627\u0644\u0633\u0646\u0648\u064a\u0629 \u0648\u0628\u0637\u0627\u0642\u0627\u062a \u0627\u0644\u0647\u062f\u0627\u064a\u0627 \u0645\u0646 \u063a\u064a\u0631 \u062e\u0635\u0645. Plus \u0648Pro \u0628\u064a\u0636\u064a\u0641\u0648\u0627 \u0628\u0648\u062a\u0627\u062a \u0648\u0648\u0642\u062a \u062a\u0635\u0641\u062d\u060c \u0648Ultra \u0628\u0633 \u0647\u064a \u0627\u0644\u0644\u064a \u0628\u062a\u0631\u0641\u0639 \u062d\u062f \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u064a\u0648\u0645\u064a."
+      : "Yearly plans and gift cards are not discounted. Plus and Pro add bots and browser time; only Ultra raises the daily usage allowance.";
+    t.note = ar
+      ? `\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0628\u0627\u0644\u062f\u0648\u0644\u0627\u0631. \u0648\u0641\u064a \u0645\u0635\u0631 Plus \u0628${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)} \u062c\u0646\u064a\u0647 \u0641\u064a \u0627\u0644\u0634\u0647\u0631 \u0623\u0648 ${egp(EGYPT_PLAN_PRICES_EGP.plus.yearly)} \u0641\u064a \u0627\u0644\u0633\u0646\u0629\u060c \u0648Pro \u0628${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)} \u0641\u064a \u0627\u0644\u0634\u0647\u0631 \u0623\u0648 ${egp(EGYPT_PLAN_PRICES_EGP.pro.yearly)} \u0641\u064a \u0627\u0644\u0633\u0646\u0629 \u0648Ultra \u0628${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)} \u062c\u0646\u064a\u0647 \u0641\u064a \u0627\u0644\u0634\u0647\u0631 \u0623\u0648 ${egp(EGYPT_PLAN_PRICES_EGP.ultra.yearly)} \u0641\u064a \u0627\u0644\u0633\u0646\u0629\u060c \u0648\u062a\u062f\u0641\u0639 \u0645\u062d\u0644\u064a\u064b\u0627 \u0628\u0627\u0644\u0628\u0637\u0627\u0642\u0629 \u0623\u0648 \u0641\u0648\u062f\u0627\u0641\u0648\u0646 \u0643\u0627\u0634. \u0643\u0644 \u0627\u0644\u0628\u0627\u0642\u0627\u062a \u0645\u062a\u0627\u062d\u0629 \u0643\u0645\u0627\u0646 \u0628\u0627\u0634\u062a\u0631\u0627\u0643 \u0633\u0646\u0648\u064a. \u0627\u0644\u063a\u0650 \u0641\u064a \u0623\u064a \u0648\u0642\u062a.`
+      : `Prices in USD. In Egypt, plans are Plus EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.monthly)}/month or EGP ${egp(EGYPT_PLAN_PRICES_EGP.plus.yearly)}/year, Pro EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.monthly)}/month or EGP ${egp(EGYPT_PLAN_PRICES_EGP.pro.yearly)}/year and Ultra EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.monthly)}/month or EGP ${egp(EGYPT_PLAN_PRICES_EGP.ultra.yearly)}/year, paid locally by card or Vodafone Cash. Every plan is also available yearly. Cancel anytime.`;
+    t.pricingBody = ar
+      ? t.pricingBody
+      : `See everything Ceyo bots can do and pick a plan. Free to start, no card. Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly}, Ultra $${PLAN_PRICES.ultra.monthly} a month. Cancel anytime.`;
+  }
+
+  if (o.mode === "pricing" && lang !== "en" && lang !== "ar") {
+    const stripIntro = (v: string) => v.replace(/^[^.!?\n]*(\$1|1 \$|US\$ ?1)[^.!?\n]*[.!?]\s*/, "");
+    t.tblNote = stripIntro(t.tblNote ?? "");
+    t.note = stripIntro(t.note ?? "");
+    t.pricingBody = stripIntro(t.pricingBody ?? "");
+  }
   const values: Record<string, string> = { ...copy.text, skyPainting, appUrl: o.appLink("/auth?mode=signup") };
   const home = !o.seoPage && o.mode !== "pricing" && !o.country; // Owner Dec 31: no plan prices on home landing; Start for $1 only. Pricing/country/SEO carry regular prices, never the ladder.
   // Owner Dec 31: Start for $1 opens the signup page directly, never
@@ -128,7 +148,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     values.ctaTitle = ar ? "ابدأ بدولار واحد" : "Start for $1";
     values.ctaBody = ar ? "اعمل حسابك واختر Plus، وهيتطبق عرض الدعوة على اشتراكك." : "Create your account and choose Plus, and your invite offer applies to your subscription.";
   }
-  if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = ar ? "ابدأ بدولار واحد." : "Start for $1."; }
+  if (o.mode === "pricing") { values.heroEyebrow = ""; values.heroBody = ar ? `ابدأ مجانًا من غير بطاقة. Plus بـ${PLAN_PRICES.plus.monthly} دولار، وPro بـ${PLAN_PRICES.pro.monthly} دولار، وUltra بـ${PLAN_PRICES.ultra.monthly} دولار في الشهر. الغِ في أي وقت.` : `Free to start, no card. Plus $${PLAN_PRICES.plus.monthly}, Pro $${PLAN_PRICES.pro.monthly}, Ultra $${PLAN_PRICES.ultra.monthly} a month. Cancel anytime.`; }
   if (o.seoPage) {
     values.heroEyebrow = o.seoPage.kicker; values.heroBody = o.seoPage.lede;
     values.startCta = o.seoPage.ctaLabel; values.appUrl = o.seoPage.ctaUrl;
@@ -290,7 +310,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     .replace('<html lang="en">', `<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">`);
 
   const title = o.seoPage ? o.seoPage.title : o.country ? fill(t.countryTitle, "c", cname) : o.mode === "pricing" ? t.pricingTitle : t.title;
-  const desc = o.seoPage ? o.seoPage.description : ar ? "ابدأ بدولار واحد." : "Start for $1.";
+  const desc = o.seoPage ? o.seoPage.description : o.mode === "pricing" ? (ar ? `أسعار Ceyo: مجاني (بوت واحد، من غير بطاقة)، Plus بـ${PLAN_PRICES.plus.monthly} دولار في الشهر، Pro بـ${PLAN_PRICES.pro.monthly} دولار، Ultra بـ${PLAN_PRICES.ultra.monthly} دولار. الغِ في أي وقت.` : `Ceyo pricing: Free (1 bot, no card), Plus $${PLAN_PRICES.plus.monthly}/month, Pro $${PLAN_PRICES.pro.monthly}/month, Ultra $${PLAN_PRICES.ultra.monthly}/month. Cancel anytime.`) : ar ? "ابدأ بدولار واحد." : "Start for $1.";
   let head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">`;
   if (o.seo) {
     const abs = (p: string) => `${o.seo!.origin}${p}`;
@@ -311,7 +331,7 @@ export function buildLandingHtml(o: LandingOptions): string {
       { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqList.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: abs("/") }, { "@type": "ListItem", position: 2, name: o.seoPage.h1, item: abs(o.seo.path) }] },
     ] : [
-      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: home ? undefined : { "@type": "AggregateOffer", priceCurrency: o.country?.code === "eg" ? "EGP" : "USD", lowPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.plus.monthly : 1, highPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.ultra.monthly : PLAN_PRICES.ultra.monthly, offerCount: regularOffers.length, offers: regularOffers } },
+      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Ceyo", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", inLanguage: lang, description: desc, areaServed: o.country?.en, offers: home ? undefined : { "@type": "AggregateOffer", priceCurrency: o.country?.code === "eg" ? "EGP" : "USD", lowPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.plus.monthly : o.mode === "pricing" ? PLAN_PRICES.plus.monthly : 1, highPrice: o.country?.code === "eg" ? EGYPT_PLAN_PRICES_EGP.ultra.monthly : PLAN_PRICES.ultra.monthly, offerCount: regularOffers.length, offers: regularOffers } },
       // The FAQ is already visible on the page (details elements above); mirror it as structured data.
       { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: visibleFaqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ceyo", item: abs("/") }, { "@type": "ListItem", position: 2, name: title, item: abs(o.seo.path) }] },
