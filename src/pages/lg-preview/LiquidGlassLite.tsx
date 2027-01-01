@@ -79,6 +79,20 @@ const botBubble: CSSProperties = {
 // height and long text scrolls inside the box instead.
 const TA_MAX_H = 96;
 
+// Hamza (2 Jan): messages must pass under the floating header and the
+// composer cleanly and consistently at every scroll position — never a
+// hard horizontal slice, never a sudden disappearance, and never text
+// showing distorted through the glass. The solid black backing covers
+// only the glass rows themselves (header glass ends at 56px: 12px pad
+// + 44px buttons, +8px margin) and a long 40px fade below/above it
+// darkens bubbles gradually to black before they ever reach a glass
+// surface. Scroller padding matches solid+fade at both ends so content
+// resting at the very top/bottom is fully clear of the fade.
+const HEADER_SOLID_H = 64;
+const HEADER_FADE_H = 40;
+const HEADER_FADE_END = HEADER_SOLID_H + HEADER_FADE_H;
+const COMPOSER_FADE_H = 40;
+
 export function LiquidGlassLite() {
   const [msgs, setMsgs] = useState<Msg[]>(INITIAL_MSGS);
   const [composer, setComposer] = useState("");
@@ -178,9 +192,10 @@ export function LiquidGlassLite() {
           Real WebGL glass only on back, bot pill, gift, input, send. */}
       {/* Hamza: things behind the glass were distorting it — a calm solid
           black backing now sits directly behind the header glass (same
-          positions/sizes), with a short fade where messages reappear. */}
-      <div aria-hidden style={{ position: "absolute", top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 76, zIndex: 30, background: "#000" }} />
-      <div aria-hidden style={{ position: "absolute", top: 76, insetInlineStart: 0, insetInlineEnd: 0, height: 22, zIndex: 29, background: "linear-gradient(to bottom,#000,transparent)", pointerEvents: "none" }} />
+          positions/sizes), with a long fade where messages pass under
+          and reappear gradually — no hard slice at any scroll spot. */}
+      <div aria-hidden style={{ position: "absolute", top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: HEADER_SOLID_H, zIndex: 30, background: "#000" }} />
+      <div aria-hidden style={{ position: "absolute", top: HEADER_SOLID_H, insetInlineStart: 0, insetInlineEnd: 0, height: HEADER_FADE_H, zIndex: 29, background: "linear-gradient(to bottom,#000,transparent)", pointerEvents: "none" }} />
 
       <div
         style={{
@@ -242,8 +257,8 @@ export function LiquidGlassLite() {
           overflowY: "auto",
           position: "relative",
           zIndex: 10,
-          paddingTop: 76,
-          paddingBottom: 118,
+          paddingTop: HEADER_FADE_END,
+          paddingBottom: 124,
           paddingInline: 14,
           display: "flex",
           flexDirection: "column",
@@ -306,7 +321,7 @@ export function LiquidGlassLite() {
             box, grows with the container) + fade strip above it, so the
             glass refracts only calm black. */}
         <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000" }} />
-        <div aria-hidden style={{ position: "absolute", top: -24, insetInlineStart: 0, insetInlineEnd: 0, height: 24, zIndex: -1, background: "linear-gradient(to bottom,transparent,#000)", pointerEvents: "none" }} />
+        <div aria-hidden style={{ position: "absolute", top: -COMPOSER_FADE_H, insetInlineStart: 0, insetInlineEnd: 0, height: COMPOSER_FADE_H, zIndex: -1, background: "linear-gradient(to bottom,transparent,#000)", pointerEvents: "none" }} />
         {replyTo && (
           <div
             style={{
