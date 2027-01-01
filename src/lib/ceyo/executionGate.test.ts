@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import {
+  hasExecutionEvidence,
+  requiredExecutionCategory,
+  toolRecordFromResult,
+} from "./taskReliability";
+
+/**
+ * Execution-to-end gate detection: a do-it ask needs matching tool
+ * evidence (file/send/publish/book/code/routine/media/action) before
+ * any final may stand. Pure conversation and in-chat text deliverables
+ * must never be gated.
+ */
+describe("requiredExecutionCategory", () => {
+  it.each([
+    ["اعمل لي ملف تقرير PDF عن المبيعات", "file"],
+    ["اعمل جدول بيانات Excel بالمصاريف", "file"],
+    ["جهز عرض تقديمي عن المشروع", "file"],
+    ["ابعت إيميل لعميل بقول فيه إن الشغل خلص", "send"],
+    ["send this report to the client by email", "send"],
+    ["انشر البوست الجديد على لينكدإن", "publish"],
+    ["deploy the website to production", "publish"],
+    ["احجزلي طيران للقاهرة يوم الخميس", "book"],
+    ["book a table for two tonight", "book"],
+    ["شغل الكود ده ببايثون وقولي الناتج", "code_run"],
+    ["run this python script and show me the output", "code_run"],
+    ["ذكرني كل يوم الساعة 9 أراجع الإيميلات", "routine"],
+    ["اعمل فيديو قصير عن المنتج", "media"],
+    ["ابني موقع لمتجري واعرضهولي", "action"],
+    ["صلح الكود بتاع المشروع ده", "action"],
+  ])("%j -> %s", (text, expected) => {
+    expect(requiredExecutionCategory(text)).toBe(expected);
+  });
+
+  it.each([
+    "اكتب لي مسودة إيميل أشكره فيها", // draft in chat, not a send
+    "اشرح لي يعني ايه تسويق بالمحتوى",
+    "إيه رأيك في الفكرة دي؟",
+    "لخص المقال ده في سطرين",
+    "what is the capital of France?",
+    "tell me a joke",
+  ])("%j needs no execution evidence", (text) => {
+    expect(requiredExecutionCategory(text)).toBeNull();
+  });
+});
+
+describe("hasExecutionEvidence", () => {
+  const ok = (name: string, result: unknown = "done") => toolRecordFromResult(name, "ok", result);
+
+  it("search/read/plan never count as execution", () => {
+    const ledger = [ok("web_search", "[a](https://example.com)"), ok("read_url", "page text"), ok("update_plan", "Plan saved.")];
+    for (const cat of ["file", "send", "publish", "book", "code_run", "routine", "media", "action"] as const) {
+      expect(hasExecutionEvidence(cat, ledger)).toBe(false);
+    }
+  });
+
+  it("file needs a verified Library file record, not sandbox writes", () => {
+    expect(hasExecutionEvidence("file", [ok("run_code", "wrote /home/user/x.pdf")])).toBe(false);
+    expect(hasExecutionEvidence("file", [ok("file_editor", "saved")])).toBe(false);
+    const saved = toolRecordFromResult("export_file", "ok", JSON.stringify({ type: "ceyo.file", id: "f1", name: "x.pdf" }));
+    expect(hasExecutionEvidence("file", [saved])).toBe(true);
+  });
+
+  it("code_run needs a real run_code; action accepts computer work", () => {
+    expect(hasExecutionEvidence("code_run", [ok("run_code", "42")])).toBe(true);
+    expect(hasExecutionEvidence("code_run", [ok("calculate", "42")])).toBe(false);
+    expect(hasExecutionEvidence("action", [ok("run_code", "built ok")])).toBe(true);
+    expect(hasExecutionEvidence("action", [ok("file_editor", "edited main.ts")])).toBe(true);
+    expect(hasExecutionEvidence("action", [ok("git", "committed abc123")])).toBe(true);
+  });
+
+  it("send/publish/book accept their category or a generic action", () => {
+    expect(hasExecutionEvidence("send", [ok("request_integration_action", "sent")])).toBe(true);
+    expect(hasExecutionEvidence("publish", [ok("publish_website", "https://example.com")])).toBe(true);
+    expect(hasExecutionEvidence("book", [ok("browser", "booking confirmed")])).toBe(true);
+    expect(hasExecutionEvidence("send", [ok("publish_website", "live")])).toBe(false);
+  });
+
+  it("failed or approval-pending records are not evidence", () => {
+    const failed = toolRecordFromResult("run_code", "error", "boom");
+    expect(hasExecutionEvidence("code_run", [failed])).toBe(false);
+    const pending = toolRecordFromResult("request_integration_action", "ok", JSON.stringify({ widget: "integration_approval" }));
+    expect(hasExecutionEvidence("send", [pending])).toBe(false);
+  });
+
+  it("routine and media need their own tools", () => {
+    expect(hasExecutionEvidence("routine", [ok("create_routine", "created")])).toBe(true);
+    expect(hasExecutionEvidence("routine", [ok("web_search", "x")])).toBe(false);
+    expect(hasExecutionEvidence("media", [ok("create_video_montage", "rendered")])).toBe(true);
+    expect(hasExecutionEvidence("media", [ok("web_search", "x")])).toBe(false);
+  });
+});

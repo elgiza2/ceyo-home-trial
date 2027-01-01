@@ -16,9 +16,9 @@ export type Computer = {
   run: (code: string, language?: ComputerLanguage, timeoutMs?: number, signal?: AbortSignal) => Promise<{ ok: boolean; output: string }>;
   readFile: (path: string) => Promise<Uint8Array>;
   writeFile: (path: string, bytes: Uint8Array, mime?: string) => Promise<void>;
-  prepareMedia: () => Promise<{ ok: boolean; output: string }>;
-  prepareVideoStack: () => Promise<{ ok: boolean; output: string }>;
-  prepareDevEnv: () => Promise<{ ok: boolean; output: string }>;
+  prepareMedia: (signal?: AbortSignal) => Promise<{ ok: boolean; output: string }>;
+  prepareVideoStack: (signal?: AbortSignal) => Promise<{ ok: boolean; output: string }>;
+  prepareDevEnv: (signal?: AbortSignal) => Promise<{ ok: boolean; output: string }>;
   close: () => Promise<void>;
 };
 
@@ -104,11 +104,11 @@ export function createComputer(scope?: ThreadScope): Computer {
         signal?.removeEventListener("abort", onAbort);
       }
     },
-    async prepareMedia() {
-      return computer.run("%pip -q install imageio-ffmpeg pillow arabic-reshaper python-bidi\nimport imageio_ffmpeg,os\nff=imageio_ffmpeg.get_ffmpeg_exe()\nos.makedirs('/home/user/.local/bin',exist_ok=True)\nlink='/home/user/.local/bin/ffmpeg'\nif not os.path.exists(link): os.symlink(ff,link)\nimport urllib.request\nos.makedirs('/home/user/fonts',exist_ok=True)\nfp='/home/user/fonts/NotoNaskhArabic-Bold.ttf'\nif not os.path.exists(fp): urllib.request.urlretrieve('https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoNaskhArabic/hinted/ttf/NotoNaskhArabic-Bold.ttf',fp)\nprint('ffmpeg ready:',ff,'| Arabic font:',fp,'| for Arabic in PIL use get_display(arabic_reshaper.reshape(text))')", "python", 120000);
+    async prepareMedia(signal?: AbortSignal) {
+      return computer.run("%pip -q install imageio-ffmpeg pillow arabic-reshaper python-bidi\nimport imageio_ffmpeg,os\nff=imageio_ffmpeg.get_ffmpeg_exe()\nos.makedirs('/home/user/.local/bin',exist_ok=True)\nlink='/home/user/.local/bin/ffmpeg'\nif not os.path.exists(link): os.symlink(ff,link)\nimport urllib.request\nos.makedirs('/home/user/fonts',exist_ok=True)\nfp='/home/user/fonts/NotoNaskhArabic-Bold.ttf'\nif not os.path.exists(fp): urllib.request.urlretrieve('https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoNaskhArabic/hinted/ttf/NotoNaskhArabic-Bold.ttf',fp)\nprint('ffmpeg ready:',ff,'| Arabic font:',fp,'| for Arabic in PIL use get_display(arabic_reshaper.reshape(text))')", "python", 120000, signal);
     },
-    async prepareVideoStack() {
-      const media = await computer.prepareMedia();
+    async prepareVideoStack(signal?: AbortSignal) {
+      const media = await computer.prepareMedia(signal);
       if (!media.ok) return media;
       // Cached in the thread's sandbox: later calls only verify. chrome-headless-shell comes from puppeteer.
       return computer.run(`set -e
@@ -120,10 +120,10 @@ if [ ! -f .ready ]; then
   npx --yes puppeteer browsers install chrome-headless-shell >/dev/null 2>&1 || true
   touch .ready
 fi
-echo "video stack ready: $(ls node_modules | grep -E '^(puppeteer|gsap|three|remotion|hyperframes)$' | tr '\\n' ' ') ffmpeg=$(command -v ffmpeg || echo bundled)"`, "bash", 300000);
+echo "video stack ready: $(ls node_modules | grep -E '^(puppeteer|gsap|three|remotion|hyperframes)$' | tr '\\n' ' ') ffmpeg=$(command -v ffmpeg || echo bundled)"`, "bash", 300000, signal);
     },
 
-    async prepareDevEnv() {
+    async prepareDevEnv(signal?: AbortSignal) {
       // Full dev environment, cached per thread sandbox. Never claim a project
       // cannot build/preview before this + install/build/preview fallbacks ran.
       return computer.run(`set +e
@@ -141,7 +141,7 @@ if [ ! -f /home/user/.dev-env-ready ]; then
   touch /home/user/.dev-env-ready
 fi
 echo "node $(node -v 2>/dev/null) npm $(npm -v 2>/dev/null) bun $(bun -v 2>/dev/null || echo missing) pnpm $(pnpm -v 2>/dev/null || echo missing) yarn $(yarn -v 2>/dev/null || echo missing) wrangler $(wrangler -v 2>/dev/null | head -1 || echo missing) supabase $(supabase -v 2>/dev/null || echo missing) git $(git --version 2>/dev/null)"
-echo "WORKFLOW: clone into /home/user/<repo>; detect lockfile (bun.lockb/bun.lock->bun install, pnpm-lock->pnpm i, yarn.lock->yarn, else npm i; on failure try next manager and --ignore-scripts only if native build blocks); build with package.json build script (Rolldown/Vite/Next/etc all run here); preview: start dev/preview server on 0.0.0.0:4173 in background (wrangler dev --port 4173 --ip 0.0.0.0 for Workers, else <pm> run preview/dev -- --host 0.0.0.0 --port 4173), curl localhost:4173, screenshot it, export dist zip/html. Resource limits: split installs, NODE_OPTIONS=--max-old-space-size=3072, retry with bun<->npm. Only report a blocker with the exact failing command+error after all fallbacks."`, "bash", 300000);
+echo "WORKFLOW: clone into /home/user/<repo>; detect lockfile (bun.lockb/bun.lock->bun install, pnpm-lock->pnpm i, yarn.lock->yarn, else npm i; on failure try next manager and --ignore-scripts only if native build blocks); build with package.json build script (Rolldown/Vite/Next/etc all run here); preview: start dev/preview server on 0.0.0.0:4173 in background (wrangler dev --port 4173 --ip 0.0.0.0 for Workers, else <pm> run preview/dev -- --host 0.0.0.0 --port 4173), curl localhost:4173, screenshot it, export dist zip/html. Resource limits: split installs, NODE_OPTIONS=--max-old-space-size=3072, retry with bun<->npm. Only report a blocker with the exact failing command+error after all fallbacks."`, "bash", 300000, signal);
     },
     async readFile(path) {
       if (!path.startsWith("/home/user/") || path.split("/").includes("..")) throw new Error("Export files only from /home/user/");

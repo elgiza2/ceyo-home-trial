@@ -24,7 +24,7 @@
  * 6. A second task while one is running is queued (priority, then FIFO),
  *    never swallowed and never run over the first.
  */
-import { looksLikeActionRequest } from "./selfHealing";
+import { isFileRequest, looksLikeActionRequest, wantsCodeRun, wantsRoutine } from "./selfHealing";
 
 export type TaskSource = "chat" | "group" | "telegram" | "xchat" | "voice" | "background" | "routine";
 export type TaskKind = "quick" | "long" | "background";
@@ -586,6 +586,102 @@ export function ledgerReport(ledger: readonly ToolRecord[], lang: TaskLang): str
     done.length ? `What actually got done: ${done.join(", ")}.` : "Nothing has actually been done yet.",
     notDone.length ? `What didn’t: ${notDone.join(", ")}.` : "",
   ].filter(Boolean).join(" ");
+}
+
+/* ------------------------------------------------------------------ */
+/* 3b. Execution-to-end gate: a do-it ask needs matching tool evidence */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The deliverable kind a "do it" request needs before any final answer
+ * may stand (Grok-style operator rule): searching/reading/planning or
+ * describing the work never counts as executing it. Returns null for
+ * pure conversation, questions and text-only deliverables (a draft
+ * written in chat, an explanation, an opinion) — those are complete
+ * as plain replies and must never be gated.
+ */
+export type ExecutionCategory =
+  | "file" | "send" | "publish" | "book" | "code_run" | "routine" | "media" | "action";
+
+const EXECUTE_VERB =
+  /(اعمل|اعملي|جهز|جهّز|أنشئ|انشئ|اصنع|اكتب|اكتبلي|ابنِ|ابني|صمم|صمّم|شغل|شغّل|نفذ|نفّذ|حوّل|حول|ابعت|أرسل|ارسل|create|make|generate|build|write|design|produce|prepare|fix|edit)/i;
+
+export function requiredExecutionCategory(text: string): ExecutionCategory | null {
+  const t = (text || "").trim();
+  if (!t) return null;
+  if (wantsRoutine(t)) return "routine";
+  if (wantsCodeRun(t)) return "code_run";
+  if (isFileRequest(t)) return "file";
+  const apply = EXECUTE_VERB.test(t);
+  if (apply && /(ملف|تقرير|مستند|جدول بيانات|عرض تقديمي|شرائح|\bpdf\b|excel|spreadsheet|presentation|powerpoint|\bcsv\b|document|report|\bfile\b)/i.test(t)) return "file";
+  if (apply && /(فيديو|فيلم|أنيميشن|انيميشن|ريلز|صورة|صور|رسمة|تعليق صوتي|\bvideo\b|animation|motion graphic|\breel\b|\bimage\b|picture|illustration|voiceover)/i.test(t)) return "media";
+  if (/\b(publish|deploy|launch|host|go live)\b/i.test(t) || /(انشر|نشر|ارفع الموقع|ارفع الصفحة|خليه لايف|خلي الموقع لايف|اعمله لايف)/.test(t)) return "publish";
+  if (/\b(book|reserve|order|buy|purchase|checkout)\b/i.test(t) || /(احجز|اطلب|اشتري|اشترِ|اعمل طلب|حجز)/.test(t)) return "book";
+  if (/\b(send|post|message|tweet)\b/i.test(t)
+    || /\be-?mail\b[^.!?\n]{0,30}\b(send|to|for)\b/i.test(t)
+    || /(ابعت|أرسل|ارسل|رسّل|ابعتها|ابعتله|ارسلها)/.test(t)) return "send";
+  if (/\b(call|phone|ring)\b[^.!?\n]{0,20}\b(me|him|her|them)\b/i.test(t) || /(كلمني|اتصل بيا|اتصل عليا)/.test(t)) return "send";
+  if (apply && /(موقع|تطبيق|بوت|مشروع|صفحة|متجر|نظام|لعبة|website|web ?site|\bapp\b|\bbot\b|project|\bpage\b|\bstore\b|\bsystem\b|\bgame\b|code|كود|برنامج|script)/i.test(t)) return "action";
+  if (/(صلّح|صلح|عدّل|عدل)[^.!?\n]{0,40}(الكود|المشروع|الموقع|التطبيق|الصفحة|الملف|code|project|site|app|file)/i.test(t)) return "action";
+  return null;
+}
+
+/** Tool names that could produce evidence for each execution category. */
+export function executionEvidenceTools(category: ExecutionCategory): string[] {
+  switch (category) {
+    case "file": return ["save_file", "generate_pdf", "export_file", "create_document"];
+    case "media": return ["generate_image", "create_full_video", "create_video_montage", "create_motion_video", "render_html_video", "make_promo_video", "create_voiceover", "export_file", "save_file"];
+    case "send": return ["request_integration_action", "browser", "send_thing", "message_person", "dispatch_webhook", "call_user", "phone_call"];
+    case "publish": return ["publish_website", "host_telegram_bot", "browser", "run_code", "request_integration_action"];
+    case "book": return ["browser", "request_integration_action", "run_code"];
+    case "code_run": return ["run_code"];
+    case "routine": return ["create_routine", "update_routine", "set_routine_active", "call_user"];
+    case "action": return ["run_code", "file_editor", "git", "browser", "request_integration_action", "http_request", "desktop_command", "publish_website", "export_file", "save_file", "generate_pdf"];
+  }
+}
+
+/**
+ * Does the ledger already prove this execution category happened?
+ * Search/read/plan/plumbing records never count; a sandbox-only write
+ * (run_code/file_editor) proves code/action work but never a delivered
+ * Library file (same rule as the completion gate's file category).
+ */
+export function hasExecutionEvidence(category: ExecutionCategory, ledger: readonly ToolRecord[]): boolean {
+  const ok = (ledger || []).filter((r) => !NON_EVIDENCE_TOOLS.has(r.name) && isEvidenceRecord(r));
+  switch (category) {
+    case "file":
+      return ok.some((r) => ["save_file", "export_file", "generate_pdf"].includes(r.name) && recordCategory(r) === "file");
+    case "media":
+      return ok.some((r) => recordCategory(r) === "file"
+        || /video|image|audio|voiceover|motion|montage|promo|render/i.test(r.name)
+        || ["export_file", "save_file"].includes(r.name));
+    case "code_run":
+      return ok.some((r) => r.name === "run_code");
+    case "routine":
+      return ok.some((r) => ["create_routine", "update_routine", "set_routine_active", "call_user"].includes(r.name));
+    case "action":
+      return ok.some((r) => ["action", "file", "publish", "send", "book", "calculate"].includes(recordCategory(r))
+        || ["file_editor", "git"].includes(r.name));
+    case "send":
+    case "publish":
+    case "book":
+      return ok.some((r) => {
+        const c = recordCategory(r);
+        return c === category || c === "action";
+      });
+  }
+}
+
+/** True when the text itself plainly admits the work is not finished. */
+export function textAdmitsIncomplete(text: string): boolean {
+  return INCOMPLETE_ADMISSION.test(text || "");
+}
+
+/** Honest standalone final when an execution ask never got evidence. */
+export function executionNotDoneText(lang: TaskLang): string {
+  return lang === "ar"
+    ? "لسه ما نفذتش ده فعليًا لحد دلوقتي، فمش هقول إنه خلص. قولي «كمل» وهكمل التنفيذ على طول من نفس النقطة."
+    : "I haven't actually executed this yet, so I won't say it's done. Say 'continue' and I'll carry on executing from exactly this point.";
 }
 
 /* ------------------------------------------------------------------ */
