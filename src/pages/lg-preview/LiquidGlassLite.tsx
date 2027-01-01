@@ -82,16 +82,19 @@ const TA_MAX_H = 96;
 // Hamza (2 Jan): messages must pass under the floating header and the
 // composer cleanly and consistently at every scroll position — never a
 // hard horizontal slice, never a sudden disappearance, and never text
-// showing distorted through the glass. The solid black backing covers
-// only the glass rows themselves (header glass ends at 56px: 12px pad
-// + 44px buttons, +8px margin) and a long 40px fade below/above it
-// darkens bubbles gradually to black before they ever reach a glass
-// surface. Scroller padding matches solid+fade at both ends so content
-// resting at the very top/bottom is fully clear of the fade.
-const HEADER_SOLID_H = 64;
-const HEADER_FADE_H = 40;
-const HEADER_FADE_END = HEADER_SOLID_H + HEADER_FADE_H;
-const COMPOSER_FADE_H = 40;
+// showing distorted through the glass. No solid backing rectangles and
+// no borders under the header row or the composer: only the buttons'
+// and input's own glass surfaces sit there. One borderless gradient at
+// each end is near-black where the glass rows are (header glass ends
+// at 56px: 12px pad + 44px buttons; composer box is ~73px tall) and
+// fades all the way to fully transparent away from them, so bubbles
+// darken gradually before they reach any glass and no element edge or
+// cut line is ever visible. Scroller padding matches the full fade
+// length at both ends so resting content is fully clear of it.
+const HEADER_FADE_H = 132;
+const HEADER_DARK_H = 60;
+const COMPOSER_FADE_H = 152;
+const COMPOSER_DARK_H = 76;
 
 export function LiquidGlassLite() {
   const [msgs, setMsgs] = useState<Msg[]>(INITIAL_MSGS);
@@ -190,12 +193,11 @@ export function LiquidGlassLite() {
           adjacent at the same 44px height with a small clean gap
           (separate glass pieces, not one merged surface, not apart).
           Real WebGL glass only on back, bot pill, gift, input, send. */}
-      {/* Hamza: things behind the glass were distorting it — a calm solid
-          black backing now sits directly behind the header glass (same
-          positions/sizes), with a long fade where messages pass under
-          and reappear gradually — no hard slice at any scroll spot. */}
-      <div aria-hidden style={{ position: "absolute", top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: HEADER_SOLID_H, zIndex: 30, background: "#000" }} />
-      <div aria-hidden style={{ position: "absolute", top: HEADER_SOLID_H, insetInlineStart: 0, insetInlineEnd: 0, height: HEADER_FADE_H, zIndex: 29, background: "linear-gradient(to bottom,#000,transparent)", pointerEvents: "none" }} />
+      {/* No backing rectangle or border under the header: a single
+          borderless gradient, near-black behind the glass row itself
+          and fading to fully transparent below it, so messages darken
+          gradually as they pass under with no cut-off strip. */}
+      <div aria-hidden style={{ position: "absolute", top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: HEADER_FADE_H, zIndex: 29, pointerEvents: "none", background: `linear-gradient(to bottom,#000 0,#000 ${HEADER_DARK_H}px,transparent ${HEADER_FADE_H}px)` }} />
 
       <div
         style={{
@@ -257,8 +259,8 @@ export function LiquidGlassLite() {
           overflowY: "auto",
           position: "relative",
           zIndex: 10,
-          paddingTop: HEADER_FADE_END,
-          paddingBottom: 124,
+          paddingTop: HEADER_FADE_H,
+          paddingBottom: COMPOSER_FADE_H,
           paddingInline: 14,
           display: "flex",
           flexDirection: "column",
@@ -298,6 +300,11 @@ export function LiquidGlassLite() {
         )}
       </main>
 
+      {/* No backing rectangle or border under the composer: a single
+          borderless gradient, near-black behind the composer box itself
+          and fading to fully transparent above it. */}
+      <div aria-hidden style={{ position: "absolute", bottom: 0, insetInlineStart: 0, insetInlineEnd: 0, height: COMPOSER_FADE_H, zIndex: 29, pointerEvents: "none", background: `linear-gradient(to top,#000 0,#000 ${COMPOSER_DARK_H}px,transparent ${COMPOSER_FADE_H}px)` }} />
+
       {/* Bottom-fixed composer: real WebGL glass only on the input box;
           attach and send are plain CSS circles. */}
       <div
@@ -317,11 +324,9 @@ export function LiquidGlassLite() {
           boxSizing: "border-box",
         }}
       >
-        {/* Solid black backing directly behind the composer glass (same
-            box, grows with the container) + fade strip above it, so the
-            glass refracts only calm black. */}
-        <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000" }} />
-        <div aria-hidden style={{ position: "absolute", top: -COMPOSER_FADE_H, insetInlineStart: 0, insetInlineEnd: 0, height: COMPOSER_FADE_H, zIndex: -1, background: "linear-gradient(to bottom,transparent,#000)", pointerEvents: "none" }} />
+        {/* No background/border strip under the composer itself: only
+            the + button, the input glass and the voice/send glass sit
+            here, over the borderless gradient behind the container. */}
         {replyTo && (
           <div
             style={{
