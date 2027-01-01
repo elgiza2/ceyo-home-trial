@@ -4,6 +4,9 @@
 import { describe, it, expect } from "vitest";
 import { comparePage, compareIndex } from "./buildCompare";
 import { TOOLS } from "./tools";
+import { CLEAN_PAGES } from "./cleanPages";
+
+const CLEAN_SLUGS = new Set(Object.keys(CLEAN_PAGES));
 
 const strip = (html: string) =>
   html
@@ -15,13 +18,28 @@ const strip = (html: string) =>
 
 describe("compare pages", () => {
   it("every tool page answers complex questions in depth", () => {
-    for (const t of TOOLS) {
+    // The six rebuilt clean pages carry approved draft copy (short answer,
+    // table, illustrative workflow, pricing, FAQ) instead of the template.
+    for (const t of TOOLS.filter((x) => !CLEAN_SLUGS.has(x.slug))) {
       const html = comparePage(t, "https://ceyo.si");
       const words = strip(html).split(" ").filter(Boolean).length;
       expect(words).toBeGreaterThanOrEqual(700);
       expect((html.match(/<details>/g) || []).length).toBeGreaterThanOrEqual(8);
       expect(html).toContain("What actually changes if you switch");
       expect(html).toContain("FAQPage");
+    }
+  });
+
+  it("the six rebuilt pages carry complete draft sections", () => {
+    for (const slug of CLEAN_SLUGS) {
+      const t = TOOLS.find((x) => x.slug === slug)!;
+      const html = comparePage(t, "https://ceyo.si");
+      const words = strip(html).split(" ").filter(Boolean).length;
+      expect(words, slug).toBeGreaterThanOrEqual(350);
+      expect(html, slug).toContain("Same job, twice (illustrative workflow)");
+      expect(html, slug).toContain("When " + t.name + " is better");
+      expect((html.match(/<details>/g) || []).length).toBeGreaterThanOrEqual(4);
+      expect(html, slug).toContain("FAQPage");
     }
   });
 
