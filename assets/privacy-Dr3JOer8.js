@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-CeMY_SNz.js";var t=e(`privacy`);export{t as component};
