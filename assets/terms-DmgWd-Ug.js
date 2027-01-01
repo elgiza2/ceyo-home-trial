@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-CZ48ljsQ.js";var t=e(`terms`);export{t as component};
