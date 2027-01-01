@@ -84,6 +84,7 @@ export function LiquidGlassLite() {
   const [streamText, setStreamText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [plusPressed, setPlusPressed] = useState(false);
   const [multiline, setMultiline] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const replyIdx = useRef(0);
@@ -351,7 +352,11 @@ export function LiquidGlassLite() {
               aria-expanded={attachOpen}
               data-open={attachOpen}
               className="lg-plus"
-              style={cssCircleBtn}
+              style={plusPressed ? { ...cssCircleBtn, transform: "scale(.94)", borderColor: "rgba(255,255,255,.5)", background: "rgba(255,255,255,.16)" } : cssCircleBtn}
+              onPointerDown={() => setPlusPressed(true)}
+              onPointerUp={() => setPlusPressed(false)}
+              onPointerLeave={() => setPlusPressed(false)}
+              onPointerCancel={() => setPlusPressed(false)}
               onClick={() => setAttachOpen((v) => !v)}
             >
               <Plus size={22} />
