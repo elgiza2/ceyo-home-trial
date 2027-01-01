@@ -1,0 +1,1 @@
+import{SpaMount as e}from"./spaMount--zGeo_te.js";var t=e;export{t as component};
