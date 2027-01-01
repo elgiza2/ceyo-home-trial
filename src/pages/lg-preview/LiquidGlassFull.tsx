@@ -620,8 +620,8 @@ export function LiquidGlassFull() {
                   بدء محادثة
                 </GlassButton>
                 <div dir="ltr">
-                  <GlassActionButton size="md" successLabel="تم" onAction={() => new Promise((r) => setTimeout(r, 700))}>
-                    جرّبها
+                  <GlassActionButton size="md" successLabel={<span>تم</span>} onAction={() => new Promise((r) => setTimeout(r, 700))}>
+                    <span>جرّبها</span>
                   </GlassActionButton>
                 </div>
               </div>
