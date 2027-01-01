@@ -1,1 +1,0 @@
-import{WelcomeGate as e}from"./WelcomeGate-D_FTChJG.js";var t=e;export{t as component};

@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-DSPrN14C.js";var t=e(`subscription-terms`);export{t as component};
