@@ -83,8 +83,8 @@ export function LiquidGlassPreview() {
             اشترك دلوقتي
           </GlassButton>
           <div dir="ltr">
-            <GlassActionButton size="lg" successLabel="تم بنجاح" onAction={() => new Promise((r) => setTimeout(r, 900))}>
-              جرّب الضغطة
+            <GlassActionButton size="lg" successLabel="تم" onAction={() => new Promise((r) => setTimeout(r, 900))}>
+              جرّبها
             </GlassActionButton>
           </div>
         </div>
