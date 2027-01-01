@@ -311,7 +311,7 @@ const App = () => {
     <TranslationWrapper>
       <TooltipProvider>
           <ErrorBoundary>
-            <BrowserRouter basename={typeof window !== "undefined" && window.location.hostname.endsWith("github.io") ? "/ceyo-home-trial" : undefined}>
+            <BrowserRouter basename={typeof window !== "undefined" && (window.location.hostname.endsWith("github.io") || window.location.pathname.startsWith("/ceyo-home-trial")) ? "/ceyo-home-trial" : undefined}>
               <ZoneProvider>
                 <PromoBannerProvider>
                   <ConfirmProvider>
