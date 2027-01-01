@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-Bad4Gukt.js";var t=e(`subscription-terms`);export{t as component};
