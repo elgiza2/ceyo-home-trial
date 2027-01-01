@@ -1369,7 +1369,7 @@ async function runLoopCore(
   // Catalogue tools stay hidden until find_tools activates the few that match, keeping the model focused.
   const catalog = catalogTools({ userId: opts.usageOwner, conversationId: opts.conversationId, botId: opts.botId });
   const activated: object[] = [];
-  addComputerTool("find_tools", "Find and switch on extra ready-made tools for this task (web page reader, GitHub, npm/PyPI, Stack Overflow, arXiv, Hacker News, diagrams, webhooks, dictionary, countries, holidays, web archive, IP/DNS lookup, books, prayer times, Quran, recipes, food barcodes, TV shows, app store, medical and scholarly papers, deep research reports, air quality, link shortener...). Describe what you need in a few words; the matching tools become callable right away.", { query: { type: "string" } }, ["query"], async (args) => {
+  addComputerTool("find_tools", "Find and switch on extra ready-made tools for this task (web page reader, GitHub, npm/PyPI, Stack Overflow, arXiv, Hacker News, diagrams, webhooks, dictionary, countries, holidays, web archive, IP/DNS lookup, books, prayer times, Quran, recipes, food barcodes, TV shows, app store, medical and scholarly papers, deep research reports, air quality, link shortener, colour contrast, unit converter, JSON formatter, text stats, URL slugifier...). Describe what you need in a few words; the matching tools become callable right away.", { query: { type: "string" } }, ["query"], async (args) => {
     const hits = searchCatalog(catalog.map((t) => t.entry), String(args?.query ?? ""), 5);
     const added = new Set<string>();
     const already = new Set<string>();

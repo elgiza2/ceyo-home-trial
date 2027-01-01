@@ -24,8 +24,9 @@ playbook judges what exists and returns fixes in priority order.
    no crowding, no orphan elements, no horizontal scroll on mobile.
 4. **Typography & readability:** readable sizes (body ≥14px on web, ≥16px
    preferred for mobile body text), line length, weight used for hierarchy.
-5. **Colour & contrast:** AA contrast for text (4.5:1 body, 3:1 large),
-   colour never the only status signal, one accent doing one job.
+5. **Colour & contrast:** AA contrast for text (4.5:1 body, 3:1 large) —
+   verify each pair with the color_contrast tool (find_tools), never by
+   eye — colour never the only status signal, one accent doing one job.
 6. **Touch & interaction:** tap targets ≥44px, destructive actions separated
    and confirmed, visible focus, loading/empty/error/success states present.
 7. **Consistency:** same button style, radius, icon style and spacing recipe
