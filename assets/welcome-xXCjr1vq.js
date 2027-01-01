@@ -1,0 +1,1 @@
+import{WelcomeGate as e}from"./WelcomeGate-BED_Godg.js";var t=e;export{t as component};
