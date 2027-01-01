@@ -485,7 +485,7 @@ function Plans({ nav }: { nav: Nav }) {
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
   const [paying, setPaying] = useState(false);
-  const [wantYearly, setWantYearly] = useState(false); const [xmas, setXmas] = useState(() => isInsideTelegram());
+  const [wantYearly, setWantYearly] = useState(false); const [xmas] = useState(() => isInsideTelegram()); // trial: no Christmas view switch (owner 1 Jan 2027); Telegram default unchanged
   const swipeX = useRef<{ id: number; x: number; y: number; locked: boolean | null; dx: number } | null>(null);
   const swipeClickBlock = useRef(0);
   useEffect(() => { const saved = readPageState(getAuthState().userId, "/settings/plans"); if (saved?.tab !== undefined) setTab(saved.tab); }, []);
@@ -598,7 +598,7 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{current ? (ar ? "باقتك الحالية" : "Current plan") : pricePending && localPrices.failed ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : pricePending || !localPrices.ready || usage.isPending ? (ar ? "بيحمّل السعر…" : "Loading price…") : usage.isError ? (ar ? "السعر مش متاح دلوقتي" : "Price unavailable") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
           </button>
         </section>
-        <button type="button" role="switch" aria-checked={xmas} className={`paywall-yearly${xmas ? " is-on" : ""}`} onClick={() => { setXmas(!xmas); if (!xmas) setWantYearly(false); }}><span>Christmas gift</span><i aria-hidden /></button>{xmas && <div className="paywall-snow" aria-hidden>{Array.from({ length: 50 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, width: 2 + (i % 3), height: 2 + (i % 3), animationDuration: `${7 + (i % 6)}s`, animationDelay: `${-(i % 9)}s` }} />)}</div>}<footer className="paywall-foot">
+        {/* trial: Christmas view switch removed (owner 1 Jan 2027) */}<footer className="paywall-foot">
           {(localPrices.error || localPrices.failed) && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" disabled={cancellingAutoCharge} onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>

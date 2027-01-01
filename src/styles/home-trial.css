@@ -5,8 +5,9 @@
    left, square + button right, Unassigned/Trading sections, flat small
    mascot rows, star/.../search bottom bar. The Wabi wordmark/orb/bottom-+
    homepage is removed.
-   Chat stays exactly as delivered in the ca4354b3 pass: transparent
-   header bar (only its buttons keep surfaces), texts pass under the
+   Chat: header bar and bot-name pill have no background/border
+   (owner rule 1 Jan 2027, corrected after production publish); each
+   header button keeps its own clean circular surface. Texts pass under the
    fixed bottom composer, one short clean animation. Prices, the +
    menu (New Bot / New Group), the back behaviour and every other
    screen keep production behaviour.
@@ -127,7 +128,7 @@ html.light .agent-hub.hub-homepage-root .hub-list-row-main {
 html:not(.light) .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button,
 html.light .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button {
   width: 44px !important; height: 44px !important;
-  border: 1px solid var(--hub-line-strong) !important;
+  border: 1px solid var(--hub-line-strong) !important; border-radius: 999px !important;
   background: var(--hub-surface) !important; color: var(--hub-ink) !important;
 }
 .hub-homepage-root .hub-plus-menu {
@@ -135,7 +136,7 @@ html.light .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button {
   background: var(--hub-surface-raised) !important; border: 1px solid var(--hub-line-strong) !important;
   box-shadow: var(--hub-shadow, 0 18px 40px rgb(0 0 0 / 35%)) !important;
 }
-.hub-homepage-root .hub-plus-menu button { padding: 14px 22px !important; font-size: 16px !important; }
+.hub-homepage-root .hub-plus-menu button { padding: 11px 18px !important; font-size: 15px !important; }
 
 .hub-homepage-root .hub-home-scroll { padding: 0 12px 130px !important; }
 .hub-homepage-root .hub-primary-button {
@@ -211,7 +212,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   .hub-homepage-root .hub-user-avatar { width: 48px !important; height: 48px !important; }
   html:not(.light) .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button,
   html.light .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button {
-    width: 48px !important; height: 48px !important;
+    width: 48px !important; height: 48px !important; border-radius: 999px !important;
   }
 
   /* Scroll: a little more side air, and the last row always clears the
@@ -338,23 +339,23 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
   }
   .hub-homepage-root .hub-apps-menu button {
-    min-height: 52px !important; padding: 10px 14px !important; border-radius: 16px;
+    min-height: 46px !important; padding: 8px 12px !important; border-radius: 14px;
     touch-action: manipulation;
   }
 
   /* Bot row (long-press) menu: soft card, 52px comfortable items. */
   html:not(.light) .agent-hub.hub-homepage-root .hub-row-menu,
   html.light .agent-hub.hub-homepage-root .hub-row-menu {
-    min-width: min(280px, calc(100vw - 28px)) !important;
-    padding: 10px !important; border-radius: 26px !important;
+    min-width: min(248px, calc(100vw - 28px)) !important;
+    padding: 8px !important; border-radius: 22px !important;
     background: var(--hub-surface-raised) !important;
     border: 1px solid color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
     box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
   }
-  .hub-homepage-root .hub-row-menu-head { padding: 10px 20px 8px; }
+  .hub-homepage-root .hub-row-menu-head { padding: 8px 16px 6px; }
   .hub-homepage-root .hub-row-menu button {
-    min-height: 52px !important; margin: 0 2px; padding: 0 18px !important;
-    gap: 14px; border-radius: 16px; font-size: 16px;
+    min-height: 46px !important; margin: 0 2px; padding: 0 14px !important;
+    gap: 11px; border-radius: 13px; font-size: 15px;
     touch-action: manipulation;
     transition: background-color .15s ease, transform .15s ease;
   }
@@ -366,7 +367,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
   }
   .hub-homepage-root .hub-row-menu-sep {
-    margin: 8px 18px;
+    margin: 6px 14px;
     background: color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent);
   }
 
@@ -467,8 +468,12 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     touch-action: manipulation;
   }
 
-  /* Header OWNER RULE: the bar itself has NO background, border, shadow
-     or blur — only its buttons keep their own surfaces. */
+  /* Header OWNER RULE (1 Jan 2027, corrected after production publish):
+     the header BAR and the bot-name TITLE PILL have no background,
+     border, shadow, blur or capsule — avatar + name sit bare over the
+     chat. Each BUTTON on its own (back / star / more) keeps its own
+     clean circular surface: fill + hairline border + soft shadow on
+     that button only. 44px touch targets, all actions unchanged. */
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head {
     background: transparent !important; background-image: none !important;
@@ -477,9 +482,20 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     padding: max(10px, env(safe-area-inset-top)) 12px 6px !important;
     gap: 8px !important;
   }
-  html:root .hub-homepage-root .hub-content .cx-chat .cx-head::before {
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-head::before,
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-head::after {
     content: none !important; background: transparent !important;
   }
+  /* Title pill: bare — no capsule fill, border, shadow or blur around
+     the bot avatar + name (the avatar image itself stays). */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-title-pill,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-title-pill {
+    background: transparent !important; background-image: none !important;
+    border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  /* Each header button keeps its OWN clean circular surface (fill +
+     hairline + soft shadow on the button itself only). */
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle {
     width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
@@ -489,7 +505,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill {
     height: 44px !important; min-height: 44px !important;
-    padding: 4px 14px 4px 6px !important; gap: 9px !important;
+    padding: 4px 4px 4px 2px !important; gap: 9px !important;
     font-size: 15px !important;
     transition: transform .15s ease, background-color .15s ease;
   }
@@ -497,11 +513,11 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   .hub-homepage-root .hub-content .cx-chat .cx-head-actions { gap: 6px !important; }
   /* Audit P2: preview-exact hides .cx-head-actions on dark mobile, leaving
      Earn + More (View Profile / Find in Chat / Delete) unreachable. Show the
-     row inside the trial root; the bar stays transparent, only the buttons
-     keep their surfaces (owner header rule above). */
+     row inside the trial root; the bar stays transparent and only the
+     buttons keep their surfaces (owner header rule above). */
   .hub-homepage-root .hub-content .cx-chat .cx-head-actions { display: flex !important; margin-inline-start: auto; }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head-actions .cx-circle,
-  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head-actions .cx-circle {
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle {
     background: var(--hub-surface, #1c1c1f) !important; background-image: none !important;
     border: 1px solid var(--hub-line-strong, #2c2c30) !important;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
@@ -631,7 +647,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
 
   /* Audit P9: reaction buttons were ~29px wide. The sheet is widened to
      336px (JS clamp matches) and each reaction gets a 39px+ tap width. */
-  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu { width: min(336px, calc(100vw - 24px)) !important; }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu { width: min(300px, calc(100vw - 32px)) !important; padding: 8px 10px !important; border-radius: 20px !important; }
   html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions button { min-width: 39px !important; height: 44px !important; }
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu { background: #262626 !important; }
 
