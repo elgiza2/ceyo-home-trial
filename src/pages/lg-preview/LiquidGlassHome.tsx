@@ -1,89 +1,117 @@
-// TRIAL-ONLY homepage Liquid Glass preview (?lg=home): the approved T155
-// homepage design (C avatar top-left, clean circular + top-right, centered
-// Ceyo mascot + wordmark, visual discount card, Unassigned/Trading bot
-// rows, bottom Search pill) with real WebGL glass ONLY on the floating
-// header buttons (+ avatar), the discount card and the search input.
-// Bot rows are light CSS glass look-alikes (no per-row canvas, no render
-// loop), so this preview measures the lag cost of just those surfaces.
-// Props/classes only; the copied kit engine in
-// src/components/liquid-glass/ is never edited. Without WebGL2 the kit
-// keeps its plain CSS look; prefers-reduced-motion removes transitions.
-// Excluded from any production publish; demo rows below mirror the trial
-// demo seed data only.
-import { useMemo, useState, type CSSProperties } from "react";
-import { BadgePercent, Plus } from "lucide-react";
+// TRIAL-ONLY homepage Liquid Glass preview (?lg=home): the approved
+// homepage rebuilt to that page's exact measured layout (header 76px,
+// C avatar and + at 48px, 104px Ceyo mascot with gold star badge, 72px
+// discount card, flat 75px bot rows with real bot/group avatars, bottom
+// star / ... / Search bar at 50/50/52px). Real WebGL glass ONLY on the
+// C avatar button, the + button, the discount card and the search
+// input; rows stay flat with no card boxes. Props/classes only; the
+// copied kit engine in src/components/liquid-glass/ is never edited.
+// Demo seed mirrors the ordinary trial demo exactly (same agents,
+// group, sessions and row order). Excluded from any production publish.
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { BadgePercent, ChevronDown, ChevronRight, Crown, Gift, MoreHorizontal, Plus, Search, Star, Ticket } from "lucide-react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { BotAvatar, GroupRowAvatar } from "@/pages/agent/hub/HubParts";
+import { SubscriptionStar } from "@/components/common/SubscriptionStar";
+import type { AgentInfo } from "@/lib/agentsky/client";
 
 const BG = "#000";
+const INK = "#fff";
+const MUTED = "oklch(0.62 0 0)";
+const FONT = '"DM Sans","Readex Pro",system-ui,sans-serif';
 
-const circleBtn: CSSProperties = {
-  width: 44,
-  height: 44,
-  minWidth: 44,
-  minHeight: 44,
-  padding: 0,
-  borderRadius: "50%",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flex: "none",
+const headerBtn: CSSProperties = {
+  width: 48, height: 48, minWidth: 48, minHeight: 48, padding: 0,
+  borderRadius: "50%", display: "inline-flex", alignItems: "center",
+  justifyContent: "center", flex: "none", color: INK,
 };
 
-interface Row {
-  id: string;
-  name: string;
-  sub: string;
-  time: string;
-  initials: string;
-  color: string;
-}
+const bottomBtn: CSSProperties = {
+  width: 50, height: 50, minWidth: 50, minHeight: 50, padding: 0,
+  borderRadius: "50%", display: "inline-grid", placeItems: "center",
+  flex: "none", border: "1px solid rgba(255,255,255,.08)",
+  background: "oklch(0.2 0 0)", color: INK, cursor: "pointer",
+  boxShadow: "0 12px 30px rgb(0 0 0 / .28)",
+};
 
-// Demo seed rows (same names/descriptions as the ordinary trial demo).
-const SECTIONS: { title: string; rows: Row[] }[] = [
+const DEMO_MAIN: AgentInfo = { id: "demo-main", name: "Ceyo", description: "Your main assistant", color: "mono", prompt: "", isDefault: true, createdAt: "" };
+const DEMO_HELPER: AgentInfo = { id: "demo-helper", name: "Helper", description: "Organizes tasks and replies", color: "ember", prompt: "", isDefault: false, createdAt: "" };
+const DEMO_ANALYST: AgentInfo = { id: "demo-analyst", name: "Analyst", description: "Research and data analysis", color: "mint", prompt: "", isDefault: false, createdAt: "" };
+const DEMO_LEAD: AgentInfo = { id: "demo-lead", name: "Trading Lead", description: "Group coordinator", color: "rose", prompt: "", isDefault: false, createdAt: "" };
+const GROUP_MEMBERS = [DEMO_MAIN, DEMO_ANALYST, DEMO_HELPER];
+
+interface RowDef { id: string; name: string; sub: string; time: string; agent?: AgentInfo; group?: boolean; }
+
+const SECTIONS: { title: string; rows: RowDef[] }[] = [
   {
     title: "Unassigned",
     rows: [
-      { id: "main", name: "Ceyo", sub: "Your main assistant", time: "now", initials: "C", color: "linear-gradient(145deg,#f43f8e,#7c3aed)" },
-      { id: "helper", name: "Helper", sub: "Organizes tasks and replies", time: "", initials: "H", color: "linear-gradient(145deg,#f97316,#dc2626)" },
-      { id: "analyst", name: "Analyst", sub: "Research and data analysis", time: "", initials: "A", color: "linear-gradient(145deg,#10b981,#0d9488)" },
+      { id: "lead-bot", name: "Trading Lead", sub: "Transfer order approved", time: "now", agent: DEMO_LEAD },
+      { id: "helper", name: "Helper", sub: "Cleanup done, next step agreed", time: "12m", agent: DEMO_HELPER },
+      { id: "analyst", name: "Analyst", sub: "Research and data analysis", time: "", agent: DEMO_ANALYST },
     ],
   },
   {
     title: "Trading",
     rows: [
-      { id: "group", name: "Trading Lead", sub: "Group · Ceyo, Analyst, Helper", time: "now", initials: "T", color: "linear-gradient(145deg,#3b82f6,#6366f1)" },
+      { id: "lead-group", name: "Trading Lead", sub: "Transfer order approved", time: "now", group: true },
     ],
   },
 ];
 
-const rowCss: CSSProperties = {
-  width: "100%",
-  display: "flex",
-  alignItems: "center",
-  gap: 12,
-  minHeight: 72,
-  padding: "10px 14px",
-  borderRadius: 20,
-  border: "1px solid rgba(255,255,255,.12)",
-  background: "rgba(255,255,255,.06)",
-  backdropFilter: "blur(14px) saturate(1.3)",
-  WebkitBackdropFilter: "blur(14px) saturate(1.3)",
-  color: "#fff",
-  cursor: "pointer",
-  textAlign: "left",
-  boxSizing: "border-box",
+const rowMain: CSSProperties = {
+  width: "100%", display: "flex", alignItems: "center", gap: 14,
+  padding: "14px 12px", minHeight: 72, background: "transparent",
+  border: 0, borderRadius: 0, boxShadow: "none", color: INK,
+  textAlign: "left", cursor: "pointer", boxSizing: "border-box", fontFamily: FONT,
 };
+
+const plusMenuBtn: CSSProperties = {
+  display: "block", width: "100%", padding: "11px 18px", fontSize: 15,
+  fontFamily: FONT, border: 0, background: "transparent", color: INK,
+  textAlign: "left", cursor: "pointer",
+};
+
+const appsMenuBtn: CSSProperties = {
+  display: "flex", width: "100%", minHeight: 46, alignItems: "center",
+  gap: 11, padding: "8px 12px", borderRadius: 14, border: 0,
+  background: "transparent", color: INK, fontSize: 15, fontFamily: FONT,
+  textAlign: "left", cursor: "pointer",
+};
+
+function RowAvatar({ row }: { row: RowDef }) {
+  if (row.group) {
+    return (
+      <GroupRowAvatar
+        label={row.name}
+        portraits={GROUP_MEMBERS.map((m) => <BotAvatar key={m.id} agent={m} size={22} />)}
+      />
+    );
+  }
+  return <span className="hub-row-avatar-wrap"><BotAvatar agent={row.agent!} size={36} /></span>;
+}
 
 export function LiquidGlassHome() {
   const [query, setQuery] = useState("");
   const [plusOpen, setPlusOpen] = useState(false);
+  const [appsOpen, setAppsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState("");
+  const noticeTimer = useRef<number | null>(null);
 
   const showNotice = (text: string) => {
     setNotice(text);
-    window.setTimeout(() => setNotice(""), 2000);
+    if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(""), 2000);
   };
+
+  const toggleSection = (title: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(title)) next.delete(title); else next.add(title);
+      return next;
+    });
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -95,244 +123,159 @@ export function LiquidGlassHome() {
   }, [query]);
 
   return (
-            <div
-          dir="ltr"
-          lang="en"
-          className="lg-home"
-          style={{
-            height: "100dvh",
-            color: "#fff",
-            position: "relative",
-            overflow: "hidden",
-            background: BG,
-            fontFamily: "inherit",
-            display: "flex",
-            flexDirection: "column",
-            maxWidth: 430,
-            margin: "0 auto",
-            width: "100%",
-            boxSizing: "border-box",
-          }}
-        >
-          <style>{"@media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; } }"}</style>
+    <div
+      dir="ltr"
+      lang="en"
+      className="lg-home"
+      style={{
+        height: "100dvh", color: INK, position: "relative", overflow: "hidden",
+        background: BG, fontFamily: FONT, display: "flex", flexDirection: "column",
+        maxWidth: 430, margin: "0 auto", width: "100%", boxSizing: "border-box",
+      }}
+    >
+      <style>{"@media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; } }"}</style>
 
-          {/* Header preserves T155 literally: C avatar top-left, clean
-              circular + top-right, centered Ceyo mascot + wordmark. Real
-              glass only on the two header buttons. */}
-          <header style={{ position: "relative", padding: "14px 16px 4px" }}>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-              <GlassButton aria-label="Profile" style={circleBtn} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
-                <span
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: "50%",
-                    background: "linear-gradient(145deg,#f43f8e,#7c3aed)",
-                    display: "grid",
-                    placeItems: "center",
-                    fontSize: 13,
-                    fontWeight: 800,
-                    color: "#fff",
-                  }}
-                >
-                  C
-                </span>
-              </GlassButton>
-              <div style={{ position: "relative" }}>
-                <GlassButton aria-label="New" style={circleBtn} onClick={() => setPlusOpen((v) => !v)}>
-                  <Plus size={22} />
-                </GlassButton>
-                {plusOpen && (
-                  <div
-                    role="menu"
-                    style={{
-                      position: "absolute",
-                      top: 52,
-                      right: 0,
-                      zIndex: 50,
-                      width: 190,
-                      borderRadius: 18,
-                      border: "1px solid rgba(255,255,255,.14)",
-                      background: "rgba(20,20,24,.94)",
-                      boxShadow: "0 18px 40px rgba(0,0,0,.5)",
-                      padding: 6,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 4,
-                    }}
-                  >
-                    {["New Bot", "New Group"].map((label) => (
-                      <button
-                        key={label}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setPlusOpen(false);
-                          showNotice(`${label} — preview only`);
-                        }}
-                        style={{
-                          minHeight: 44,
-                          padding: "0 14px",
-                          borderRadius: 12,
-                          border: 0,
-                          background: "transparent",
-                          color: "#fff",
-                          fontSize: 14.5,
-                          textAlign: "left",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Centered mascot + wordmark */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginTop: -44, pointerEvents: "none" }}>
-              <span
-                aria-hidden
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 16,
-                  background: "linear-gradient(150deg,#ff9a3d,#f43f8e)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
-                  boxShadow: "0 10px 28px rgba(244,63,142,.35)",
-                }}
-              >
-                <i style={{ width: 5, height: 9, borderRadius: 99, background: "#2b0a1a", display: "block" }} />
-                <i style={{ width: 5, height: 9, borderRadius: 99, background: "#2b0a1a", display: "block" }} />
-              </span>
-              <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.01em" }}>Ceyo</span>
-            </div>
-          </header>
-
-          <main
-            style={{
-              flex: 1,
-              overflowY: "auto",
-              position: "relative",
-              padding: "12px 16px 118px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 18,
-              boxSizing: "border-box",
-            }}
-          >
-            {/* Visual-only discount card (no percentage, no terms, no price
-                changes) — real glass surface. */}
-            <GlassCard
-              className="rounded-3xl"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                minHeight: 72,
-                padding: "12px 16px",
-                cursor: "pointer",
-                background: "linear-gradient(120deg, rgba(124,58,237,.55), rgba(244,63,142,.45))",
-              }}
-              onClick={() => showNotice("Offer details coming soon")}
-            >
-              <BadgePercent size={26} aria-hidden />
-              <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 15.5, fontWeight: 700 }}>Big discount offer</span>
-                <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.75)" }}>Offer details coming soon</span>
-              </span>
-            </GlassCard>
-
-            {sections.map((section) => (
-              <section key={section.title} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{section.title}</h2>
-                {section.rows.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    style={rowCss}
-                    aria-label={`Open ${row.name}`}
-                    onClick={() => showNotice("Preview only — open the normal trial to chat")}
-                  >
-                    <span
-                      aria-hidden
-                      style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: "50%",
-                        background: row.color,
-                        display: "grid",
-                        placeItems: "center",
-                        fontSize: 16,
-                        fontWeight: 800,
-                        color: "#fff",
-                        flex: "none",
-                      }}
-                    >
-                      {row.initials}
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                      <span style={{ fontSize: 15.5, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</span>
-                      <span style={{ fontSize: 13, color: "rgba(255,255,255,.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.sub}</span>
-                    </span>
-                    {row.time && <span style={{ fontSize: 11.5, color: "rgba(255,255,255,.45)", flex: "none" }}>{row.time}</span>}
-                  </button>
-                ))}
-              </section>
-            ))}
-
-            {sections.length === 0 && (
-              <div style={{ textAlign: "center", color: "rgba(255,255,255,.55)", fontSize: 14, padding: "24px 0" }}>No bots match “{query}”</div>
-            )}
-          </main>
-
-          {/* Bottom-fixed search: real glass only on the input box. */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: 0,
-              insetInlineStart: 0,
-              insetInlineEnd: 0,
-              zIndex: 40,
-              padding: "10px 16px 16px",
-              boxSizing: "border-box",
-            }}
-          >
-            <GlassInput
-              placeholder="Search"
-              aria-label="Search bots"
-              value={query}
-              onValueChange={(v: string) => setQuery(v)}
-              clearable={false}
-            />
-          </div>
-
-          {notice && (
-            <div
-              role="status"
-              style={{
-                position: "absolute",
-                left: "50%",
-                bottom: 96,
-                transform: "translateX(-50%)",
-                zIndex: 60,
-                padding: "9px 14px",
-                borderRadius: 999,
-                border: "1px solid rgba(255,255,255,.16)",
-                background: "rgba(20,20,24,.92)",
-                color: "#fff",
-                fontSize: 12.5,
-                whiteSpace: "nowrap",
-                boxShadow: "0 12px 32px rgba(0,0,0,.4)",
-              }}
-            >
-              {notice}
+      {/* Header: measured 76px, padding 12px 16px 4px, buttons 48px at y18. */}
+      <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", zIndex: 45, boxSizing: "border-box" }}>
+        <GlassButton aria-label="Account" style={headerBtn} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
+          <span style={{ fontSize: 17, fontWeight: 600 }}>C</span>
+        </GlassButton>
+        <div style={{ position: "relative" }}>
+          <GlassButton aria-label="Create" style={headerBtn} onClick={() => setPlusOpen((v) => !v)}>
+            <Plus size={22} />
+          </GlassButton>
+          {plusOpen && (
+            <div role="menu" style={{ position: "absolute", top: 54, right: 0, zIndex: 90, minWidth: 240, padding: "8px 0", borderRadius: 22, background: "#2a2a2c", border: "1px solid rgba(255,255,255,.06)", boxShadow: "0 18px 40px rgba(0,0,0,.6)" }}>
+              {["New Bot", "New Group"].map((label) => (
+                <button key={label} type="button" role="menuitem" style={plusMenuBtn} onClick={() => { setPlusOpen(false); showNotice(`${label} — preview only`); }}>
+                  {label}
+                </button>
+              ))}
             </div>
           )}
         </div>
-      );
-    }
+      </header>
+
+      <main style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "0 16px 124px", boxSizing: "border-box", position: "relative" }}>
+        {/* Primary mascot: measured button y84 h150, character 104px, star badge 26px. */}
+        <button
+          type="button"
+          aria-label="Open Ceyo"
+          onClick={() => showNotice("Preview only — open the normal trial to chat")}
+          style={{ display: "flex", width: "100%", alignItems: "center", flexDirection: "column", margin: "8px 0 18px", padding: "6px 16px 10px", border: 0, background: "transparent", color: INK, cursor: "pointer", fontFamily: FONT, boxSizing: "border-box" }}
+        >
+          <span style={{ position: "relative", display: "grid", placeItems: "center", marginBottom: 9 }}>
+            <BotAvatar agent={DEMO_MAIN} size={104} state="idle" />
+            <i style={{ position: "absolute", inset: "auto -2px 2px auto", width: 26, height: 26, display: "grid", placeItems: "center", borderRadius: "50%", background: "#f5b400", color: "#fff", border: "3px solid #000" }}>
+              <Star size={13} fill="currentColor" strokeWidth={0} />
+            </i>
+          </span>
+          <strong style={{ fontSize: 16, fontWeight: 500, lineHeight: 1.3 }}>Ceyo</strong>
+        </button>
+
+        {/* Discount card: measured 358x72, radius 22, solid gradient (visual only). */}
+        <GlassCard
+          className="rounded-[22px]"
+          style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", margin: "14px 0 2px", padding: "14px 16px", border: 0, background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", textAlign: "left", cursor: "pointer", boxShadow: "0 10px 24px rgba(124,58,237,.35)", boxSizing: "border-box" }}
+          onClick={() => showNotice("Offer details coming soon")}
+        >
+          <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, flex: "none", borderRadius: 14, background: "rgba(255,255,255,.18)" }}>
+            <BadgePercent size={26} aria-hidden />
+          </span>
+          <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+            <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>Big discount offer</span>
+            <span style={{ fontSize: 12.5, opacity: 0.85 }}>Offer details coming soon</span>
+          </span>
+          <ChevronRight size={18} aria-hidden style={{ flex: "none", opacity: 0.8 }} />
+        </GlassCard>
+
+        {sections.map((section) => {
+          const isCollapsed = collapsed.has(section.title);
+          return (
+            <section key={section.title} style={{ margin: "0 0 6px" }}>
+              <button
+                type="button"
+                aria-expanded={!isCollapsed}
+                onClick={() => toggleSection(section.title)}
+                style={{ display: "flex", width: "100%", minHeight: 48, alignItems: "center", justifyContent: "space-between", padding: "16px 12px 8px", border: 0, background: "transparent", color: MUTED, fontSize: 13, fontFamily: FONT, cursor: "pointer", boxSizing: "border-box" }}
+              >
+                <span>{section.title}</span>
+                <ChevronDown size={14} aria-hidden style={{ transform: isCollapsed ? "rotate(-90deg)" : "none", transition: "transform .2s ease" }} />
+              </button>
+              {!isCollapsed && (
+                <div style={{ display: "grid", gap: 4 }}>
+                  {section.rows.map((row) => (
+                    <button
+                      key={row.id}
+                      type="button"
+                      style={rowMain}
+                      aria-label={`Open ${row.name}`}
+                      onClick={() => showNotice("Preview only — open the normal trial to chat")}
+                    >
+                      <RowAvatar row={row} />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: "flex", minWidth: 0, alignItems: "baseline", gap: 8, lineHeight: 1.3 }}>
+                          <strong style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 16, fontWeight: 600 }}>{row.name}</strong>
+                          {row.time && <time style={{ flex: "none", fontSize: 13, color: MUTED }}>{row.time}</time>}
+                        </span>
+                        <span style={{ display: "block", marginTop: 4, color: MUTED, fontSize: 14, lineHeight: 1.45, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.sub}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+
+        {sections.length === 0 && (
+          <div style={{ textAlign: "center", color: MUTED, fontSize: 14, padding: "24px 0" }}>No bots match “{query}”</div>
+        )}
+      </main>
+
+      {/* Bottom bar: measured capsule y766 h66 padding7; star/... 50px, search 52px. */}
+      <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, zIndex: 35, display: "flex", alignItems: "center", gap: 10, padding: 7, boxSizing: "border-box" }}>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
+          <button type="button" aria-label="Subscriptions" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
+            <SubscriptionStar />
+          </button>
+          <button type="button" aria-label="More" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => setAppsOpen((v) => !v)}>
+            <MoreHorizontal size={22} strokeWidth={1.8} />
+          </button>
+          {appsOpen && (
+            <div role="menu" style={{ position: "absolute", left: 0, bottom: 62, zIndex: 90, minWidth: 220, padding: 8, borderRadius: 24, border: "1px solid rgba(255,255,255,.09)", background: "#202024", boxShadow: "0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16)" }}>
+              {[
+                { label: "Ceyo Pro", Icon: Crown },
+                { label: "Win Pro", Icon: Gift },
+                { label: "Gift cards", Icon: Ticket },
+              ].map(({ label, Icon }) => (
+                <button key={label} type="button" role="menuitem" style={appsMenuBtn} onClick={() => { setAppsOpen(false); showNotice(`${label} — preview only`); }}>
+                  <Icon size={17} aria-hidden style={{ color: MUTED, flex: "none" }} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <GlassInput
+            size="lg"
+            placeholder="Search"
+            aria-label="Search bots"
+            value={query}
+            onValueChange={(v: string) => setQuery(v)}
+            clearable={false}
+            start={<Search size={18} aria-hidden />}
+            className="w-full h-[52px]! text-white/70"
+          />
+        </div>
+      </div>
+
+      {notice && (
+        <div role="status" style={{ position: "absolute", left: "50%", bottom: 96, transform: "translateX(-50%)", zIndex: 60, padding: "9px 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(20,20,24,.92)", color: INK, fontSize: 12.5, whiteSpace: "nowrap", boxShadow: "0 12px 32px rgba(0,0,0,.4)" }}>
+          {notice}
+        </div>
+      )}
+    </div>
+  );
+}
