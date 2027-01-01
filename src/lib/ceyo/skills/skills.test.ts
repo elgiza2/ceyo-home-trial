@@ -68,10 +68,10 @@ describe("skill library loader", () => {
 
 /** Ceyo's own original playbooks (content-ceyo/), merged over the generated catalogue. */
 describe("ceyo original playbooks", () => {
-  it("adds 11 originals on top of the 353 imported, with no id clash", () => {
-    expect(CEYO_PLAYBOOKS.length).toBe(11);
-    expect(LIBRARY_SKILL_COUNT).toBe(364);
-    expect(LIBRARY_CATALOG.length).toBe(364);
+  it("adds 18 originals on top of the 353 imported, with no id clash", () => {
+    expect(CEYO_PLAYBOOKS.length).toBe(18);
+    expect(LIBRARY_SKILL_COUNT).toBe(371);
+    expect(LIBRARY_CATALOG.length).toBe(371);
     const ids = LIBRARY_CATALOG.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of CEYO_PLAYBOOKS) {
@@ -105,6 +105,20 @@ describe("ceyo original playbooks", () => {
       ["سفر رحلة حجز", "ceyo-travel-planning"],
       ["health fitness workout sleep", "ceyo-health-fitness-basics"],
       ["صحة لياقة تمرين", "ceyo-health-fitness-basics"],
+      ["video montage edit reel captions", "ceyo-video-montage-editing"],
+      ["مونتاج فيديو ريلز", "ceyo-video-montage-editing"],
+      ["generate image edit photo logo", "ceyo-images-generation-editing"],
+      ["تعديل صورة لوجو شعار", "ceyo-images-generation-editing"],
+      ["create file send download deliver", "ceyo-file-creation-delivery"],
+      ["اعمل ملف ابعت تنزيل", "ceyo-file-creation-delivery"],
+      ["programming code bug fix test build", "ceyo-programming-code"],
+      ["برمجة كود سكربت اختبار", "ceyo-programming-code"],
+      ["build app widget prototype interactive", "ceyo-apps-building"],
+      ["بناء تطبيق ابلكيشن", "ceyo-apps-building"],
+      ["website landing page publish site", "ceyo-websites-building-publishing"],
+      ["بناء موقع نشر صفحة هبوط", "ceyo-websites-building-publishing"],
+      ["long task computer background hours", "ceyo-long-running-computer-tasks"],
+      ["شغل طويل كمبيوتر ساعات", "ceyo-long-running-computer-tasks"],
     ];
     for (const [query, id] of cases) {
       expect(searchLibrarySkills(query, 8).map((s) => s.id), query).toContain(id);
