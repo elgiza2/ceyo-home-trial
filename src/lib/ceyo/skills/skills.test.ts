@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -68,10 +68,10 @@ describe("skill library loader", () => {
 
 /** Ceyo's own original playbooks (content-ceyo/), merged over the generated catalogue. */
 describe("ceyo original playbooks", () => {
-  it("adds 20 originals on top of the 353 imported, with no id clash", () => {
-    expect(CEYO_PLAYBOOKS.length).toBe(20);
-    expect(LIBRARY_SKILL_COUNT).toBe(373);
-    expect(LIBRARY_CATALOG.length).toBe(373);
+  it("adds 22 originals on top of the 353 imported, with no id clash", () => {
+    expect(CEYO_PLAYBOOKS.length).toBe(22);
+    expect(LIBRARY_SKILL_COUNT).toBe(375);
+    expect(LIBRARY_CATALOG.length).toBe(375);
     const ids = LIBRARY_CATALOG.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of CEYO_PLAYBOOKS) {
@@ -123,10 +123,38 @@ describe("ceyo original playbooks", () => {
       ["بحث ريديت ساب ريديت مجتمع", "ceyo-reddit-research-community"],
       ["x twitter post thread draft", "ceyo-x-research-posting"],
       ["نشر بوست تويتر ثريد اكس", "ceyo-x-research-posting"],
+      ["ui ux interface design design system mobile first", "ceyo-ui-ux-design"],
+      ["تصميم واجهة تجربة مستخدم موبايل", "ceyo-ui-ux-design"],
+      ["ux review design audit usability critique", "ceyo-ui-ux-review-audit"],
+      ["مراجعة تصميم تدقيق تجربة مستخدم", "ceyo-ui-ux-review-audit"],
     ];
     for (const [query, id] of cases) {
       expect(searchLibrarySkills(query, 8).map((s) => s.id), query).toContain(id);
     }
+  });
+  it("stays organized: taxonomy, Arabic keywords, headings and synced counts", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const categories = new Set(["business", "coding", "data", "design", "health", "language", "media", "research", "social", "travel"]);
+    for (const s of CEYO_PLAYBOOKS) {
+      expect(categories.has(s.category), s.id).toBe(true);
+      expect(s.keywords.some((k) => /[\u0600-\u06FF]/.test(k)), s.id).toBe(true);
+      const heading = readFileSync(path.join(here, "content-ceyo", s.file), "utf8").split("\n").find((l) => l.trim()) ?? "";
+      expect(heading, s.id).toBe(`# ${s.name} (Ceyo)`);
+    }
+    // One source of truth for the total: the runtime strings template
+    // LIBRARY_SKILL_COUNT instead of hard-coding it, and the docs repeat it.
+    const promptSrc = readFileSync(path.join(here, "..", "prompt.ts"), "utf8");
+    const loopSrc = readFileSync(path.join(here, "..", "agentLoop.server.ts"), "utf8");
+    for (const src of [promptSrc, loopSrc]) {
+      expect(src).toContain("LIBRARY_SKILL_COUNT");
+      expect(src).not.toMatch(new RegExp(`\\b${LIBRARY_SKILL_COUNT}\\b[^\\n]{0,24}(built-in|playbooks)`));
+    }
+    expect(promptSrc).toContain("${LIBRARY_SKILL_COUNT} built-in skill playbooks");
+    expect(loopSrc).toContain("${LIBRARY_SKILL_COUNT} playbooks");
+    const readme = readFileSync(path.join(here, "README.md"), "utf8");
+    const agents = readFileSync(path.join(here, "..", "AGENTS.md"), "utf8");
+    expect(readme).toContain(String(LIBRARY_SKILL_COUNT));
+    expect(agents).toContain(String(LIBRARY_SKILL_COUNT));
   });
   it("loads every new playbook's full text", async () => {
     for (const s of CEYO_PLAYBOOKS) {

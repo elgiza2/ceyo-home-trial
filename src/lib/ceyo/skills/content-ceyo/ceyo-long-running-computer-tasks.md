@@ -1,4 +1,4 @@
-# Long-running computer and background tasks (Ceyo)
+# Long-running computer tasks (Ceyo)
 
 Use when the work will take many steps or a long time: multi-hour jobs, long
 computer commands, big builds/researches, or anything the user expects to keep

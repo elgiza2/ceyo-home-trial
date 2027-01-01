@@ -1,4 +1,4 @@
-# Internal browser driving
+# Internal browser driving (Ceyo)
 
 Ceyo has its own browser inside the chat. The user watches it live and can
 take over, hand control back, or stop at any moment.

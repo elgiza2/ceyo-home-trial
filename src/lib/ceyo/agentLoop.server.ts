@@ -29,7 +29,7 @@ import { capToolResultForModel, compactMessages, createFailureTracker, looksLike
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
-import { getLibrarySkill as getSkill, searchLibrarySkills as searchSkills } from "./skills/library";
+import { getLibrarySkill as getSkill, searchLibrarySkills as searchSkills, LIBRARY_SKILL_COUNT } from "./skills/library";
 import { loadSkillContent, skillChunk } from "./skills/loader";
 import { isInteractiveHandoff } from "./taskOutcome";
 import { userErrorText } from "@/lib/errors";
@@ -1403,10 +1403,10 @@ async function runLoopCore(
           : "No catalogue tool matches; use your other tools.",
     });
   });
-  // Bundled skill library (373 playbooks: 353 imported + 20 Ceyo originals): search the catalogue, then load one
+  // Bundled skill library (total from LIBRARY_SKILL_COUNT in skills/library.ts): search the catalogue, then load one
   // playbook's full text. Only the loaded playbook reaches the model, so the
   // library never bloats the prompt — same on-demand pattern as find_tools.
-  addComputerTool("find_skills", "Search your built-in skill library (373 playbooks: coding, design, video montage/editing, images, file creation and delivery, apps, websites, long-running computer work, Reddit and X research/posting, business, research, marketing, Arabic copywriting, study, travel, health, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words, in English or Arabic; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.", { query: { type: "string" } }, ["query"], async (args) => {
+  addComputerTool("find_skills", `Search your built-in skill library (${LIBRARY_SKILL_COUNT} playbooks: coding, UI/UX design and review, video montage/editing, images, file creation and delivery, apps, websites, long-running computer work, Reddit and X research/posting, business, research, marketing, Arabic copywriting, study, travel, health, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words, in English or Arabic; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.`, { query: { type: "string" } }, ["query"], async (args) => {
     const hits = searchSkills(String(args?.query ?? ""), 5);
     return JSON.stringify({ skills: hits.map((h) => ({ id: h.id, name: h.name, description: h.description, category: h.category })), note: hits.length ? "Call load_skill with the best id to read its full steps." : "No skill matches; use your other tools." });
   });
