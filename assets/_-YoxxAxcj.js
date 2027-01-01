@@ -1,1 +1,0 @@
-import{SpaMount as e}from"./spaMount-DunDCIqC.js";var t=e;export{t as component};
