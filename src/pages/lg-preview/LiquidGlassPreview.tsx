@@ -6,7 +6,7 @@
 // with prefers-reduced-motion the springs stand still (kit behaviour).
 import { useState } from "react";
 import { Gift, Sparkles } from "lucide-react";
-import { GlassActionButton, GlassBadge, GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
+import { GlassActionButton, GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
 import { Checkbox } from "@/components/liquid-glass/controls/Checkbox";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
@@ -76,18 +76,17 @@ export function LiquidGlassPreview() {
               </div>
             </div>
           </GlassCard>
-          <div style={{ position: "absolute", top: -10, insetInlineStart: 14 }}>
-            <GlassBadge className="bg-blue-500 text-white">جديد</GlassBadge>
-          </div>
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <GlassButton material="tinted" className="bg-pink-500 text-white" size="lg" icon={<Sparkles size={18} />}>
             اشترك دلوقتي
           </GlassButton>
-          <GlassActionButton size="lg" successLabel="تم بنجاح" onAction={() => new Promise((r) => setTimeout(r, 900))}>
-            جرّب الضغطة
-          </GlassActionButton>
+          <div dir="ltr">
+            <GlassActionButton size="lg" successLabel="تم بنجاح" onAction={() => new Promise((r) => setTimeout(r, 900))}>
+              جرّب الضغطة
+            </GlassActionButton>
+          </div>
         </div>
 
         <GlassCard className="p-5">
