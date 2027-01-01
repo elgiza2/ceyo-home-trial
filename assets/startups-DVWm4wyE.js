@@ -1,0 +1,1 @@
+import{StartupsPage as e}from"./StartupsPage-BcABSnt4.js";var t=e;export{t as component};

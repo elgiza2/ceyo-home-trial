@@ -1,1 +1,0 @@
-import{StartupsPage as e}from"./StartupsPage-RZ07jhk5.js";var t=e;export{t as component};
