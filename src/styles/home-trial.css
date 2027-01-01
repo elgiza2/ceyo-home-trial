@@ -64,28 +64,34 @@ html.light .agent-hub.hub-homepage-root .hub-list-row-main {
 .hub-homepage-root .hub-integrations-capsule { display: none !important; }
 
 @media (max-width: 860px) {
-  /* Mobile homepage is a full page, never the drawer surface under a chat.
-     preview-exact.css pins .hub-home fixed under .hub-content on phones and
-     caps header/scroll/bottom at min(78vw,330px); the plain
-     .hub-homepage-root selectors lost that fight visually. Selectors below
-     are raised (html + .agent-hub + .hub-homepage-root) to outrank it in
-     dark and light, so the homepage fills the screen edge to edge. */
-  html:not(.light) .agent-hub.hub-homepage-root,
-  html.light .agent-hub.hub-homepage-root,
-  html[data-theme="light"] .agent-hub.hub-homepage-root { display: block !important; }
+  .hub-homepage-root .hub-home { max-width: none !important; }
+  .hub-homepage-root[data-content-open="true"] .hub-home { display: none !important; }
+  .hub-homepage-root[data-content-open="true"] .hub-content {
+    transform: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (min-width: 861px) {
+  .hub-homepage-root[data-content-open="true"] .hub-home { display: none !important; }
+  .hub-homepage-root[data-content-open="true"] .hub-content { width: 100% !important; }
+}
+
+/* Mobile homepage full width (restore-old-design pass): preview-exact.css
+   caps the drawer header/scroll/bottom at min(78vw,330px) !important and
+   shifts .hub-home by -4% — raised selectors above the theme's win the
+   width back on phones. Scoped to the homepage surface only; .hub-content,
+   the chat and every other screen keep the restored production CSS. */
+@media (max-width: 860px) {
   html:not(.light) .agent-hub.hub-homepage-root .hub-home,
   html.light .agent-hub.hub-homepage-root .hub-home,
   html[data-theme="light"] .agent-hub.hub-homepage-root .hub-home {
-    position: relative !important;
-    inset: auto !important;
     width: 100% !important;
     max-width: none !important;
-    height: 100dvh !important;
     transform: none !important;
     opacity: 1 !important;
     visibility: visible !important;
-    contain: none !important;
-    z-index: auto !important;
   }
   html:not(.light) .agent-hub.hub-homepage-root .hub-home-header,
   html:not(.light) .agent-hub.hub-homepage-root .hub-home-scroll,
@@ -99,24 +105,4 @@ html.light .agent-hub.hub-homepage-root .hub-list-row-main {
     width: 100% !important;
     max-width: none !important;
   }
-  html:not(.light) .agent-hub.hub-homepage-root[data-content-open="false"] .hub-content,
-  html.light .agent-hub.hub-homepage-root[data-content-open="false"] .hub-content,
-  html[data-theme="light"] .agent-hub.hub-homepage-root[data-content-open="false"] .hub-content { display: none !important; }
-  html:not(.light) .agent-hub.hub-homepage-root[data-content-open="true"] .hub-home,
-  html.light .agent-hub.hub-homepage-root[data-content-open="true"] .hub-home,
-  html[data-theme="light"] .agent-hub.hub-homepage-root[data-content-open="true"] .hub-home { display: none !important; }
-  html:not(.light) .agent-hub.hub-homepage-root[data-content-open="true"] .hub-content,
-  html.light .agent-hub.hub-homepage-root[data-content-open="true"] .hub-content,
-  html[data-theme="light"] .agent-hub.hub-homepage-root[data-content-open="true"] .hub-content {
-    width: 100% !important;
-    transform: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    opacity: 1 !important;
-  }
-}
-
-@media (min-width: 861px) {
-  .hub-homepage-root[data-content-open="true"] .hub-home { display: none !important; }
-  .hub-homepage-root[data-content-open="true"] .hub-content { width: 100% !important; }
 }

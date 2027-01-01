@@ -90,3 +90,34 @@ separate, explicit decision after trying this.
 - Published trial build: gh-pages `38ddf135`, entry `assets/index-BMrHN4WT.js`; shell doc regenerated from the v1 boot-shell doc with the two changed chunk hashes (`index-*`, `routes-*`) updated to this build.
 - Live mobile check (Playwright, 390×844, touch) on https://elgiza2.github.io/ceyo-home-trial/?demo=1&app=1: homepage is a `<section>` 390/390 with `position:relative`, `transform:none`; header and scroll full width; 0 drawer-bottom elements, 0 scrims, 0 `aside.hub-home`; 5 flat rows (border-radius 0); `+` menu exactly New Bot / New Group and New Bot opens the create form full-width; tapping a bot opens its chat full-width; the chat header button returns to the homepage page (390 wide again); zero console/page errors. No desktop check was run for this fix (out of scope by owner instruction).
 - Production (`cosmic-momentum-compass` / ceyo.si) and `fix/perf-lazy-brand-icons` (e4dd7ba) untouched.
+
+## Restore old homepage design (1 Jan 2027, later)
+
+- Owner rejected the `96058594` build: deleting the drawer logic from
+  `AgentHubPage.tsx` broke the chat (composer stranded mid-screen) and the
+  create view (blank). Owner asked to bring back the old homepage design
+  from the old commits as it was, with only the bot borders removed.
+- Restore: `AgentHubPage.tsx`, `home-trial.css`, and the p10/p13 test
+  expectations are back to the first-trial state (`42090073` lineage:
+  aside homepage, drawer logic intact, integrations capsule off the
+  homepage, flat borderless rows, `+` menu New Bot/New Group, prices
+  untouched). The rebuilt entry JS matches the first trial build hash
+  family, confirming the same code is live again.
+- One surgical mobile-only CSS addition in `home-trial.css`: raised
+  dark/light selectors (`html:not(.light) .agent-hub.hub-homepage-root …`)
+  inside `@media (max-width:860px)` restore full width for `.hub-home`,
+  header, scroll and drawer-bottom (preview-exact.css capped them at
+  `min(78vw,330px) !important` and shifted `.hub-home` -4%). Nothing on
+  `.hub-content`, the chat composer, or any other screen was changed.
+- Verified locally BEFORE publishing (Playwright, 390×844, touch, demo):
+  homepage ASIDE 390 wide, 5 flat rows (radius 0, hairline only), 0
+  integrations capsules; chat composer bottom at 832/844 (Ask box
+  y=783 h=42); back button returns to homepage; `+` menu exactly
+  New Bot/New Group; New Bot opens a visible create form (Name input,
+  Shape, Color). Console: only absolute-path favicon/app-icon 404s at
+  the local server root (pre-existing trial subpath caveat).
+- `tsc --noEmit` 0 errors; publish-guard passed; p10/p13 tests 8 passed,
+  1 pre-existing static-seo failure (also present in production).
+- Separate trial repo only. Production (`cosmic-momentum-compass` /
+  ceyo.si), desktop layout, and `fix/perf-lazy-brand-icons` (e4dd7ba)
+  untouched.
