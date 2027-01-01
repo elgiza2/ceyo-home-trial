@@ -332,13 +332,13 @@ html:root body .cx-chat .cx-row-wrap:has(> .cx-row-user) + .cx-row-wrap:has(> .c
 html:root body .cx-chat .cx-row-wrap:has(> .cx-row-agent) + .cx-row-wrap:has(> .cx-row-user){margin-top:12px}
 html:root body .cx-chat .cx-row-agent{padding-inline-end:0}
 html:root body .cx-chat .cx-avatar{display:none!important}
-html:root body .cx-chat .cx-bubble{font-size:15.5px;line-height:1.5;padding:10px 14px;border-radius:20px;box-shadow:none}
+html:root body .cx-chat .cx-bubble{text-align:start;font-size:15.5px;line-height:1.5;padding:10px 14px;border-radius:20px;box-shadow:none}
 html:root body .cx-chat .cx-bubble-agent{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 2px;max-width:94%;border-radius:0}
 html:root body .cx-chat .cx-bubble-agent a{color:var(--ceyo-accent,#f472b6);text-underline-offset:2px}
 html[data-theme="light"]:root body .cx-chat .cx-bubble-agent code{background:rgba(0,0,0,.06)}
 html:root body .cx-chat .cx-bubble-user{background:var(--cx-card2,#2c2c2e)!important;background-image:none!important;color:inherit!important;max-width:82%;border-radius:20px;border-end-end-radius:6px;box-shadow:none!important}
 html:root body .cx-chat .cx-bubble-user[data-deleted="true"]{background:transparent!important;border:1px dashed rgba(127,127,127,.45)}
-html:root body .cx-chat .cx-time{position:static;transform:none;width:auto;top:auto;inset-inline-end:auto;font-size:11px;opacity:.55;align-self:flex-end;padding-bottom:2px}
+html:root body .cx-chat .cx-time{position:static;transform:none;width:auto;top:auto;inset-inline-end:auto;font-size:11px;opacity:.55;align-self:flex-end;padding-bottom:2px;white-space:nowrap;flex:none}
 html:root body .cx-chat .cx-day{width:fit-content;margin:14px auto 10px;padding:4px 12px;border-radius:999px;background:var(--cx-card,#262628);font-size:12px}
 html:root body .cx-chat .cx-head{background:var(--cx-bg,transparent);border-bottom:1px solid var(--cx-line,transparent)}
 html:root body .cx-chat .cx-title-pill{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -351,3 +351,5 @@ html:root body .cx-chat .cx-composer textarea::placeholder{color:var(--cx-mute,#
 html[data-theme="light"]:root body .cx-chat .cx-composer textarea{color:#111!important}
 html:root body .cx-chat .cx-composer .cx-send{background:var(--ceyo-accent,#ec4899)!important}
 @keyframes cx-msg-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Title pill must beat the glass-controls :is() layer (higher specificity). */
+html:root body .agent-hub .cx-chat .cx-title-pill{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
