@@ -1,1 +1,0 @@
-import{t as e}from"./createServerFn-rY2S8hOb.js";import{E as t,O as n}from"./index-BekT-G7h.js";var r=t({type:`function`}),i=e({method:`POST`}).middleware([r]).handler(n(`60f4e0c315f117bee30b8fbaa33fea15de9cfa1c27295774469b56f18f48443a`));export{i as attributeReferral};
