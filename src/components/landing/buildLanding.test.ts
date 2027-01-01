@@ -142,6 +142,8 @@ describe("Egypt landing pricing (EGP 350)", () => {
     expect(html).not.toMatch(/\$1(?![0-9])/);
     expect(html).toContain("Free to start, no card");
     expect(html).toContain("Plus $20");
+    for (const slug of ["chatgpt", "manus", "crewai", "zapier", "lovable", "claude"])
+      expect(html).toContain(`href="/compare/${slug}"`);
     expect(html).not.toMatch(/\$1\/\$2\/\$6|months one to three|from month four|first month[^<]{0,40}one dollar/);
     expect(html).not.toMatch(/7-day|free trial|try Plus free/i);
     expect(html).toContain("Cancel anytime");
