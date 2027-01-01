@@ -741,12 +741,32 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         const vh = typeof window !== "undefined" ? window.innerHeight : 844;
         const cardW = Math.min(268, vw - 24);
         const left = Math.max(12, Math.min(rowMenu.rect.x + 16, vw - cardW - 12));
-        const wrapStyle: React.CSSProperties = vh - rowMenu.rect.y < 380
-          ? { left, bottom: Math.max(12, vh - rowMenu.rect.y + 10), width: cardW }
-          : { left, top: rowMenu.rect.y + rowMenu.rect.h + 10, width: cardW };
+        const wrapStyle: React.CSSProperties = { left, top: rowMenu.rect.y + rowMenu.rect.h + 10, width: cardW };
+        // Peek placement (owner 1 Jan 2027: "بيفتح غلط"): the old 380px
+        // threshold used the row top, but the real peek (card + actions)
+        // is ~390-430px tall, so upper rows pushed Hide off the bottom
+        // edge. The wrap ref below measures the real heights (offsetHeight,
+        // transform-independent) on mount: below the row if it fits, above
+        // the row if that fits, otherwise clamped inside the viewport
+        // overlapping the blurred list instead of spilling off-screen.
+        const placePeek = (el: HTMLDivElement | null) => {
+          if (!el) return;
+          const cardEl = el.querySelector(".hub-peek-card");
+          const actEl = el.querySelector(".hub-peek-actions");
+          const h = (cardEl instanceof HTMLElement ? cardEl.offsetHeight : 0) + (actEl instanceof HTMLElement ? actEl.offsetHeight : 0) + 10;
+          if (!h) return;
+          const belowTop = rowMenu.rect.y + rowMenu.rect.h + 10;
+          let mode: "below" | "above" | "clamp";
+          if (belowTop + h <= vh - 8) mode = "below";
+          else if (rowMenu.rect.y - 10 - h >= 8) mode = "above";
+          else mode = "clamp";
+          if (mode === "above") { el.style.top = "auto"; el.style.bottom = `${vh - rowMenu.rect.y + 10}px`; }
+          else { el.style.bottom = "auto"; el.style.top = `${mode === "clamp" ? Math.max(8, Math.min(belowTop, vh - 8 - h)) : belowTop}px`; }
+          if (cardEl instanceof HTMLElement) cardEl.style.transformOrigin = mode === "above" ? "50% 100%" : "50% 0";
+        };
         return (
-          <div className="hub-peek" style={wrapStyle} role="menu" aria-label={rowName}>
-            <button type="button" className="hub-peek-card" style={{ transformOrigin: vh - rowMenu.rect.y < 380 ? "50% 100%" : "50% 0" }} onClick={() => { close(); openChat(rowMenu.kind, rowMenu.id); }} aria-label={`${ar ? "افتح" : "Open"} ${rowName}`}>
+          <div className="hub-peek" style={wrapStyle} ref={placePeek} role="menu" aria-label={rowName}>
+            <button type="button" className="hub-peek-card" style={{ transformOrigin: "50% 0" }} onClick={() => { close(); openChat(rowMenu.kind, rowMenu.id); }} aria-label={`${ar ? "افتح" : "Open"} ${rowName}`}>
               <span className="hub-peek-head">
                 {group ? <GroupRowAvatar label={group.name} portraits={members.map((m) => <BotAvatar key={m.id} agent={m} size={22} />)} /> : agent ? <BotAvatar agent={agent} size={32} /> : null}
                 <strong>{rowName}</strong>

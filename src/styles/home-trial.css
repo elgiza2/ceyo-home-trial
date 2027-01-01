@@ -1244,11 +1244,15 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
 .hub-homepage-root .hub-peek-head time { margin-inline-start: auto; font-size: 11px; color: color-mix(in srgb, var(--hub-ink, #fff) 55%, transparent); }
 .hub-homepage-root .hub-peek-chat {
   display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
-  height: 124px; padding: 10px 2px 2px; overflow: hidden;
+  /* No fixed height (peek clip fix): the old 124px box squeezed the last
+     three bubbles (flex-shrink) and cut the second text line inside them.
+     The card now grows to the bubbles' natural height instead. */
+  padding: 10px 2px 2px;
 }
 .hub-homepage-root .hub-peek-msg {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  max-width: 84%; padding: 6px 10px; border-radius: 14px;
+  flex: none;
+  max-width: 84%; padding: 6px 10px 7px; border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent);
   background: color-mix(in srgb, var(--hub-ink, #fff) 8%, transparent);
   font-size: 12px; line-height: 1.45; overflow-wrap: anywhere;
