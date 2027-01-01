@@ -891,6 +891,215 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
 
 }
 
+
+/* ---- Cleanup + documented motion physics (owner 1 Jan 2027, trial only).
+   Visual cleanup from the delivered settings/menu/profile screenshots:
+   password eye toggle was computed position:relative (Tailwind absolute/
+   top/translate lost), sitting below-left of the field on its border;
+   AI-menu reactions overflowed the pill (8 x 39px min-width in a 300px
+   sheet) and clipped at the right edge; bot-profile edit badge covered
+   the mascot's eye. Motion values below follow the official docs reviewed
+   1 Jan 2027: Apple HIG Motion + WWDC23 "Animate with springs" (brief
+   purposeful feedback; bounce 0 is the general-purpose default, caution
+   above ~0.4; avoid motion on frequent interactions), Material 3 motion
+   (standard scheme = minimal/no bounce for utilitarian UI; effects tokens
+   150ms cubic-bezier(.31,.94,.34,1) for opacity/color; emphasized
+   decelerate cubic-bezier(.05,.7,.1,1) entering / accelerate
+   cubic-bezier(.3,0,.8,.15) exiting; short 50-200ms for small utility,
+   medium 250-400ms for larger elements), Microsoft Fluent (ControlFast
+   167ms, ControlNormal 250ms; entrance Fast-Out-Slow-In
+   cubic-bezier(0,0,0,1); larger elements get more time), web.dev/Chrome
+   prefers-reduced-motion + physics-based easing (transform/opacity only;
+   under reduce remove spatial/scale movement but keep color/opacity
+   cues, meaningful motion becomes fade). No production values change:
+   scoped to the trial surfaces below, mobile only. */
+@media (max-width: 860px) {
+  /* Password fields (GX security pages): eye toggle guaranteed inside
+     the field, vertically centered, clear of the typed dots. */
+  html:root .gx-root /* GX token guarantees: settings-glass vars are defined in settings-home.css, which security sub-pages do not load on a cold visit (values mirrored from settings-home.css :root + dark). */
+  .gx-root {
+    --settings-canvas: oklch(.95 .008 240); --settings-surface: oklch(1 0 0 / .48);
+    --settings-glass-edge: oklch(1 0 0 / .8); --settings-reflection: oklch(1 0 0 / .46);
+    --settings-backdrop: linear-gradient(145deg, oklch(.96 .012 220), oklch(.92 .016 300) 48%, oklch(.96 .01 155));
+    --settings-frost: blur(24px) saturate(1.3); --settings-ink: oklch(.19 .003 255);
+    --settings-muted: oklch(.61 .005 255); --settings-line: oklch(.4 .01 255 / .09);
+    --settings-icon-ink: oklch(1 0 0); --settings-gray: oklch(.62 .007 255);
+    --settings-violet: oklch(.56 .23 295); --settings-pink: oklch(.65 .22 350);
+    --settings-green: oklch(.71 .16 148); --settings-blue: oklch(.63 .2 255);
+    --settings-yellow: oklch(.82 .16 87); --settings-red: oklch(.65 .21 28);
+    --settings-shadow: inset 0 1px 0 var(--settings-glass-edge), inset 0 -1px 0 var(--settings-reflection), 0 8px 28px oklch(.25 .005 255 / .055);
+  }
+  html.dark .gx-root, html[data-theme="dark"] .gx-root {
+    --settings-canvas: #1c1c1e; --settings-surface: oklch(0.30 0 0 / .42);
+    --settings-glass-edge: oklch(1 0 0 / .16); --settings-reflection: oklch(1 0 0 / .025);
+    --settings-backdrop: #1c1c1e; --settings-ink: oklch(.97 .003 255);
+    --settings-muted: oklch(.65 .005 255); --settings-line: oklch(1 0 0 / .075);
+  }
+  .gx-pwd-wrap { position: relative !important; }
+  html:root .gx-root .gx-pwd-wrap input { padding-inline-end: 52px !important; }
+  html:root .gx-root .gx-pwd-eye {
+    position: absolute !important;
+    inset-inline-end: 6px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important; translate: none !important;
+    width: 40px !important; height: 40px !important;
+    min-width: 40px !important; min-height: 40px !important;
+    display: grid !important; place-items: center;
+    border: 0 !important; border-radius: 999px !important;
+    background: transparent !important;
+    cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html:root .gx-root .gx-pwd-eye svg { width: 20px !important; height: 20px !important; flex: none; }
+
+  /* AI-message long-press menu: pill and item card share the sheet's
+     content width exactly (100%, border-box); reactions flex evenly
+     inside the pill with overflow clipped, so nothing spills over the
+     pill edge or the chat behind it. Sheet widened to the JS clamp
+     (336px) so targets stay ~37-44px. Items/touch sizes unchanged. */
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu {
+    width: min(336px, calc(100vw - 24px)) !important;
+    box-sizing: border-box !important;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions {
+    display: flex !important; justify-content: space-between !important; align-items: center !important;
+    width: 100% !important; box-sizing: border-box !important; overflow: hidden !important;
+    gap: 0 !important; padding: 6px 8px !important; margin: 0 !important;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions button {
+    flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;
+    height: 44px !important; padding: 0 !important;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-group {
+    width: 100% !important; box-sizing: border-box !important; margin: 0 !important;
+  }
+
+  /* Bot profile: edit badge clear of the mascot's face (was covering
+     its right eye). Badge center moves out past the avatar corner. */
+  .hub-homepage-root .hub-content .bp-avatar-edit {
+    inset-inline-end: -12px !important; bottom: -6px !important;
+  }
+
+  /* Native scroll only (Fluent/Material: motion follows the gesture):
+     containers keep platform inertia, containment stops page chaining.
+     No fake smooth scrolling is added anywhere. */
+  .hub-homepage-root .hub-content .bp-tabs { overscroll-behavior: contain; scroll-behavior: auto; }
+  .hub-homepage-root .hub-content .cx-chat .cx-scroll { scroll-behavior: auto; }
+
+  /* --- Motion physics tokens (documented values above) --- */
+  /* Press feedback: settle on release with emphasized-decelerate 160ms;
+     color/opacity/shadow use the 150ms Material effects curve. */
+  .hub-homepage-root .hub-home-header .hub-icon-button,
+  .hub-homepage-root .hub-user-avatar,
+  .hub-homepage-root .hub-home-bottom .hub-subscription-star,
+  .hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  .hub-homepage-root .hub-search-trigger,
+  .hub-homepage-root .hub-primary-button,
+  .hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle,
+  .hub-homepage-root .hub-content .cx-chat .cx-title-pill,
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle,
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send,
+  .hub-homepage-root .hub-row-menu button,
+  .hub-homepage-root .hub-apps-menu button,
+  .hub-homepage-root .gx-create .gx-round,
+  .hub-homepage-root .gx-create .gx-shapes button,
+  .hub-homepage-root .gx-create .gx-colors button,
+  .hub-homepage-root .gx-create .gx-create-cta,
+  .hub-homepage-root .hub-list-row-main,
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round,
+  html:root .gx-root .gx-hbtn,
+  html:root .cn-page .cn-round,
+  html:root .ceyo-paywall .paywall-close,
+  html:root .gx-root .gx-pwd-eye {
+    transition: transform 160ms cubic-bezier(.05,.7,.1,1), background-color 150ms cubic-bezier(.31,.94,.34,1), opacity 150ms cubic-bezier(.31,.94,.34,1), border-color 150ms cubic-bezier(.31,.94,.34,1), box-shadow 150ms cubic-bezier(.31,.94,.34,1), color 150ms cubic-bezier(.31,.94,.34,1) !important;
+  }
+  /* Press-in is immediate: emphasized-accelerate 90ms while held.
+     Scale amounts are the owner-approved ones, unchanged. */
+  .hub-homepage-root .hub-home-header .hub-icon-button:active,
+  .hub-homepage-root .hub-user-avatar:active,
+  .hub-homepage-root .hub-home-bottom .hub-subscription-star:active,
+  .hub-homepage-root .hub-home-bottom .hub-apps-btn:active,
+  .hub-homepage-root .hub-search-trigger:active,
+  .hub-homepage-root .hub-primary-button:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-title-pill:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send:active,
+  .hub-homepage-root .hub-row-menu button:active,
+  .hub-homepage-root .gx-create .gx-round:active,
+  .hub-homepage-root .gx-create .gx-shapes button:active,
+  .hub-homepage-root .gx-create .gx-colors button:active,
+  .hub-homepage-root .gx-create .gx-create-cta:active,
+  .hub-homepage-root .hub-list-row-main:active,
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round:active,
+  html:root .gx-root .gx-hbtn:active,
+  html:root .cn-page .cn-round:active,
+  html:root .ceyo-paywall .paywall-close:active,
+  html:root .gx-root .gx-pwd-eye:active {
+    transition-duration: 90ms !important;
+    transition-timing-function: cubic-bezier(.3,0,.8,.15) !important;
+  }
+
+  /* Entrances: frequent message arrivals stay brief (167ms Fluent
+     fast-out-slow-in, no travel beyond the existing 6px); larger
+     popovers/sheets get the 250ms normal scale with emphasized
+     decelerate and NO bounce (functional surfaces, Apple bounce-0
+     default / Material standard scheme). */
+  @keyframes trial-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-row-wrap[data-enter="true"] {
+    animation: trial-in 167ms cubic-bezier(0,0,0,1) both !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pop,
+  .hub-homepage-root .hub-content .cx-chat .cx-plus-pop,
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu,
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-list,
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet,
+  .hub-homepage-root .hub-content .cx-chat .cx-emoji-picker,
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog,
+  .hub-homepage-root .hub-content .cx-chat .cx-mentions,
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-bar {
+    animation: trial-pop 250ms cubic-bezier(.05,.7,.1,1) both !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Spatial/scale movement out; meaningful entrances become a short
+     fade and buttons keep color/opacity feedback (web.dev reduced
+     motion; Apple: replace meaningful motion with dissolve/fade,
+     stop decorative motion). The final global block below still
+     kills any remaining animation/transition not covered here. */
+  .hub-homepage-root .hub-content .cx-chat .cx-row-wrap[data-enter="true"],
+  .hub-homepage-root .hub-content .cx-chat .cx-pop,
+  .hub-homepage-root .hub-content .cx-chat .cx-plus-pop,
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu,
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-list,
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet,
+  .hub-homepage-root .hub-content .cx-chat .cx-emoji-picker,
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog,
+  .hub-homepage-root .hub-content .cx-chat .cx-mentions,
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-bar {
+    animation: trial-fade 120ms ease-out both !important;
+  }
+  .hub-homepage-root :is(button, [role="button"], a, input, textarea, select) {
+    transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+  }
+}
+
+@media (max-width: 860px) {
+  /* Trial discount placeholder card: visual only, no percentage/terms/prices. */
+  .hub-discount { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 2px; padding: 14px 16px; border: 0; border-radius: 22px; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; text-align: start; cursor: pointer; box-shadow: 0 10px 24px rgba(124, 58, 237, .35); transition: transform 160ms cubic-bezier(.05, .7, .1, 1), opacity 150ms ease; }
+  .hub-discount:active { transform: scale(.98); }
+  .hub-discount-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: rgba(255, 255, 255, .18); }
+  .hub-discount-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .hub-discount-text strong { font-size: 17px; font-weight: 700; line-height: 1.25; }
+  .hub-discount-text small { font-size: 12.5px; opacity: .85; }
+  .hub-discount-arrow { flex: none; opacity: .8; }
+  [dir="rtl"] .hub-discount-arrow { transform: scaleX(-1); }
+}
+
 /* Focus + reduced motion, everywhere in the trial root. */
 .hub-homepage-root :is(button, [role="button"], a, input, textarea, select):focus-visible {
   outline: 2px solid var(--hub-accent, #f5b400) !important;

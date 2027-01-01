@@ -223,7 +223,7 @@ function Main({ nav }: { nav: Nav }) {
     <Shell title="Settings" className="ceyo-settings-main" back={() => backToPrevious(() => nav("/", { replace: true }))}>
       <Group>
         <MeCard onClick={() => nav("/settings/account")} />
-        <Row label="Usage" value={usage.isPending ? "…" : usage.isError ? "Unavailable" : usage.data?.isPaid ? "Subscribed" : "Free plan"} onClick={() => nav("/settings/usage")} />
+        <Row label="Usage" value={usage.isError ? "Unavailable" : usage.data?.isPaid ? "Subscribed" : "Free plan"} onClick={() => nav("/settings/usage")} />
         <Row label="Manage Subscription" onClick={() => nav("/settings/subscription")} />
         <Row label="Storage" sub="Files, memories and cache" onClick={() => nav("/settings/storage")} />
         <Row label="Vault" sub="Saved labels and contact info on this device" onClick={() => nav("/settings/vault")} />
@@ -328,10 +328,10 @@ function Account({ nav }: { nav: Nav }) {
       <Group>
         <Row label="Name" value={me.name || "Add"} onClick={() => { setDraft(me.name); setEditing("name"); }} />
         <Row label="Username" value={me.username ? `@${me.username}` : "Choose"} onClick={() => { setDraft(me.username); setCheck(""); setEditing("username"); }} />
-        <Row label="Email" value={me.email} right={<span />} />
+        <Row label="Email" value={me.email || "Not signed in"} right={<span />} />
       </Group>
       <Group title="Switch Account">
-        <Row label={me.email || "—"} right={<Check size={18} />} />
+        <Row label={me.email || me.name || "Current account"} right={<Check size={18} />} />
         <Row icon={<Plus size={20} />} label="Add Account" onClick={() => void addAccount()} right={<span />} />
       </Group>
       <Group><Row label="Sign Out" danger onClick={() => void signOut(nav)} /></Group>
@@ -485,7 +485,7 @@ function Plans({ nav }: { nav: Nav }) {
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
   const [paying, setPaying] = useState(false);
-  const [wantYearly, setWantYearly] = useState(false); const [xmas] = useState(() => isInsideTelegram()); // trial: no Christmas view switch (owner 1 Jan 2027); Telegram default unchanged
+  const [wantYearly, setWantYearly] = useState(false); const [xmas] = useState(() => false); // trial: Christmas offer removed everywhere incl. Telegram (owner 1 Jan 2027); catalogue prices shown
   const swipeX = useRef<{ id: number; x: number; y: number; locked: boolean | null; dx: number } | null>(null);
   const swipeClickBlock = useRef(0);
   useEffect(() => { const saved = readPageState(getAuthState().userId, "/settings/plans"); if (saved?.tab !== undefined) setTab(saved.tab); }, []);

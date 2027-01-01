@@ -82,6 +82,43 @@ const FormattedAnswerLazy = lazy(() => import("@/components/chat/FormattedAnswer
 const FormattedAnswer = memo(function FormattedAnswer(props: { text: string; decorate?: (children: ReactNode) => ReactNode; onSend?: (text: string) => void }) {
   return <Suspense fallback={<p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{props.text}</p>}><FormattedAnswerLazy {...props} /></Suspense>;
 });
+
+// Progressive reveal for the live agent bubble: the full text lives in turn
+// state (saved as-is), this only smooths what is painted while streaming.
+// Same bubble element throughout (stable key in the list), so no interim
+// bubble and no flicker; reduced motion renders the full text at once.
+const StreamReveal = memo(function StreamReveal(props: { text: string; active: boolean; fromStart?: boolean; reduced?: boolean; decorate?: (children: ReactNode) => ReactNode; onSend?: (text: string) => void }) {
+  const { text, active, fromStart, reduced, decorate, onSend } = props;
+  const [shownLen, setShownLen] = useState(() => (reduced || !active || !fromStart ? text.length : 0));
+  const shownRef = useRef(shownLen);
+  const textRef = useRef(text);
+  textRef.current = text;
+  useEffect(() => {
+    if (reduced || !active) {
+      if (shownRef.current !== textRef.current.length) { shownRef.current = textRef.current.length; setShownLen(shownRef.current); }
+      return;
+    }
+    let alive = true;
+    let raf = 0;
+    const schedule = (cb: () => void): number => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(cb) : window.setTimeout(cb, 16));
+    const cancel = (id: number) => { if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(id); else window.clearTimeout(id); };
+    const step = () => {
+      if (!alive) return;
+      const target = textRef.current.length;
+      const cur = shownRef.current;
+      if (cur < target) {
+        const next = Math.min(target, cur + Math.max(1, Math.ceil((target - cur) * 0.06)));
+        shownRef.current = next;
+        setShownLen(next);
+      }
+      raf = schedule(step);
+    };
+    raf = schedule(step);
+    return () => { alive = false; cancel(raf); };
+  }, [active, reduced]);
+  const display = reduced || !active ? text : text.slice(0, Math.max(shownLen, fromStart ? 1 : 0));
+  return <FormattedAnswer text={display} decorate={decorate} onSend={onSend} />;
+});
 const MediaCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.MediaCard })));
 const TaskCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.TaskCard })));
 const VideoProposalCard = lazy(() => import("@/components/agent/Cards").then((m) => ({ default: m.VideoProposalCard })));
@@ -378,6 +415,7 @@ export function HubChat({
   const [toast, setToast] = useState<{ title: string; body?: string; tone?: "error"; id?: string } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [demoExtra, setDemoExtra] = useState<any[]>([]);
+  const [reducedMotion] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   // Close on outside tap / Escape. The scrim must close on click, not
   // pointerdown: unmounting it on pointerdown let the following click
   // fall through to the three-dot button and toggle the menu back open.
@@ -978,8 +1016,22 @@ export function HubChat({
     ? (ar ? ["جهزوا خطة الأسبوع مع بعض", "قسموا المهمة دي بينكم", "راجعوا شغلي وقولوا رأيكم", "لخصوا أهم حاجة النهارده"] : ["Plan this week together", "Split this task between you", "Review my work and tell me what you think", "Summarize what matters today"])
     : (ar ? ["نظم يومي ورتب أولوياتي", "لخصلي آخر حاجة اشتغلنا عليها", "ساعدني أكتب رسالة مهمة", "ابحثلي عن موضوع وجيب الخلاصة"] : ["Organize my day and priorities", "Summarize what we worked on last", "Help me write an important message", "Research a topic and give me the gist"]);
   const appendDemoTurn = useCallback((text: string) => {
-    setDemoExtra((prev) => [...prev, { id: `demo-live-${Date.now()}-${prev.length}`, type: "user", text, images: [], at: new Date().toISOString() }]);
-  }, []);
+    const at = new Date().toISOString();
+    setDemoExtra((prev) => [...prev, { id: `demo-live-${Date.now()}-${prev.length}`, type: "user", text, images: [], at }]);
+    // Demo-only agent reply: full text is stored in the turn at once and
+    // StreamReveal paints it progressively while `running` is true, then
+    // the same turn settles with the complete text saved.
+    const reply = ar
+      ? "تمام يا حمزة، فهمت عليك. هنفّذ الخطوة دي دلوقتي بنفس الطريقة، وبعد ما تخلص هبعتلك الخلاصة على طول من غير ما تحتاج تسأل تاني."
+      : "Got it — I'll do that step now the same way, and once it's done I'll send you the summary right away, no need to ask again.";
+    const replyId = `demo-live-agent-${Date.now()}`;
+    window.setTimeout(() => {
+      setDemoExtra((prev) => [...prev, { id: replyId, type: "agent", text: reply, steps: [], cards: [], at: new Date().toISOString(), running: true, demoStream: true }]);
+      window.setTimeout(() => {
+        setDemoExtra((prev) => prev.map((turn) => (turn.id === replyId ? { ...turn, running: false } : turn)));
+      }, 800 + reply.length * 7);
+    }, 500);
+  }, [ar]);
   const sendSuggestion = (text: string) => {
     if (!actionGuard.current.claim("suggestion")) return;
     followLatest();
@@ -1175,7 +1227,7 @@ export function HubChat({
                           <div className="cx-bubble-wrap">
                             <div data-no-translate className="cx-bubble cx-bubble-agent" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
                               {q ? <p><Highlight text={b.text} q={q} /></p> : (
-                                <FormattedAnswer text={b.text} decorate={decorateAnswer} onSend={sendAnswer} />
+                                <StreamReveal text={b.text} active={Boolean(b.turn.running && isLastAgent)} fromStart={Boolean(b.turn.demoStream)} reduced={reducedMotion} decorate={decorateAnswer} onSend={sendAnswer} />
                               )}
                               {b.turn.running && isLastAgent && <span className="cx-stream-caret" aria-hidden />}
                               {reaction && <em className="cx-reaction">{reaction}</em>}
