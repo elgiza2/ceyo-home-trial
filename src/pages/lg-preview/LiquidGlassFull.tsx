@@ -191,9 +191,9 @@ function CssSwitch({ label, description, checked, onChange, color }: { label?: s
         aria-checked={checked}
         aria-label={label || "تبديل"}
         onClick={() => onChange(!checked)}
-        style={{ flex: "none", width: 48, height: 28, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)", background: checked ? accent : "rgba(255,255,255,.12)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", position: "relative", cursor: "pointer", padding: 0, transition: "background-color .25s cubic-bezier(.05,.7,.1,1)" }}
+        style={{ flex: "none", width: 48, height: 28, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)", background: checked ? accent : "rgba(255,255,255,.12)", overflow: "hidden", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", position: "relative", cursor: "pointer", padding: 0, transition: "background-color .25s cubic-bezier(.05,.7,.1,1)" }}
       >
-        <span style={{ position: "absolute", top: 2, insetInlineStart: 3, width: 22, height: 22, borderRadius: "50%", background: "rgba(255,255,255,.95)", boxShadow: "0 2px 6px rgba(0,0,0,.35)", transform: checked ? "translateX(-20px)" : "translateX(0)", transition: "transform .25s cubic-bezier(.05,.7,.1,1)" }} />
+        <span style={{ position: "absolute", top: 2, right: 3, width: 22, height: 22, borderRadius: "50%", background: "rgba(255,255,255,.95)", boxShadow: "0 2px 6px rgba(0,0,0,.35)", transform: checked ? "translateX(-20px)" : "translateX(0)", transition: "transform .25s cubic-bezier(.05,.7,.1,1)" }} />
       </button>
     </div>
   );
