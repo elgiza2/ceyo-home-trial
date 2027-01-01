@@ -469,7 +469,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   }
 
   /* Header OWNER RULE (1 Jan 2027, corrected after production publish):
-     the header BAR and the bot-name TITLE PILL have no background,
+     the header BAR has no background,
      border, shadow, blur or capsule — avatar + name sit bare over the
      chat. Each BUTTON on its own (back / star / more) keeps its own
      clean circular surface: fill + hairline border + soft shadow on
@@ -499,12 +499,16 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   html:root .hub-homepage-root .hub-content .cx-chat .cx-head::after {
     content: none !important; background: transparent !important;
   }
-  /* Title pill: bare — no capsule fill, border, shadow or blur around
-     the bot avatar + name (the avatar image itself stays). */
+  /* Title pill (owner 1 Jan 2027): bot avatar + name sit together in
+     ONE clean bordered capsule with the same surface as the header
+     buttons (fill + hairline + soft shadow on the pill only). The
+     header BAR itself stays floating/transparent over the messages. */
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-title-pill,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-title-pill {
-    background: transparent !important; background-image: none !important;
-    border: 0 !important; box-shadow: none !important;
+    background: var(--hub-surface, #1c1c1f) !important; background-image: none !important;
+    border: 1px solid var(--hub-line-strong, #2c2c30) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
   /* Each header button keeps its OWN clean circular surface (fill +
@@ -518,7 +522,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill {
     height: 44px !important; min-height: 44px !important;
-    padding: 4px 4px 4px 2px !important; gap: 9px !important;
+    padding: 4px 14px 4px 4px !important; gap: 9px !important;
     font-size: 15px !important;
     transition: transform .15s ease, background-color .15s ease;
   }
@@ -1122,5 +1126,57 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   .hub-homepage-root *, .hub-homepage-root *::before, .hub-homepage-root *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---- Chat-page physics pass (owner 1 Jan 2027): inside the chat the
+   press physics must match the documented motion rules everywhere, not
+   only on the header/composer buttons already listed above. The global
+   page-transitions sheet gives EVERY button a spring press
+   (cubic-bezier(.34,1.4,.64,1) — overshoot/bounce, Apple bounce-0
+   default; Material standard scheme = no bounce for functional UI).
+   Buttons inside the chat that the trial list above does not name
+   (reactions, retry, pins, attach chips, sheet items...) were still
+   bouncing. One rule for every pressable in the chat: emphasized
+   decelerate 160ms on release, effects curve 150ms for color/opacity,
+   immediate emphasized-accelerate 90ms press-in, scale .96, NO
+   overshoot anywhere. Existing stronger header/composer rules keep
+   their own values (higher specificity). Native scroll only: the
+   scroller keeps platform inertia, scroll-behavior stays auto and
+   overscroll stays contained; streaming follow sets scrollTop per
+   frame in HubChat (instant, gesture-faithful), unchanged. The
+   streaming caret becomes a thin bar attached to the last character
+   (was a 7px dot that wrapped onto its own line). */
+@media (max-width: 860px) {
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]) {
+    transition: transform 160ms cubic-bezier(.05,.7,.1,1), background-color 150ms cubic-bezier(.31,.94,.34,1), opacity 150ms cubic-bezier(.31,.94,.34,1), border-color 150ms cubic-bezier(.31,.94,.34,1), box-shadow 150ms cubic-bezier(.31,.94,.34,1), color 150ms cubic-bezier(.31,.94,.34,1) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]):active:not(:disabled) {
+    transform: scale(.96);
+    transition-duration: 90ms !important;
+    transition-timing-function: cubic-bezier(.3,0,.8,.15) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-scroll {
+    scroll-behavior: auto !important; overscroll-behavior-y: contain;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-stream-caret {
+    display: inline-block !important; width: 2px !important; height: 1em !important;
+    margin-inline-start: 3px !important; border-radius: 1px !important;
+    vertical-align: -0.14em !important;
+    animation: cx-caret 1.1s ease-in-out infinite !important;
+  }
+}
+/* Reduced motion in chat: spatial/scale movement out, but color/opacity
+   feedback and a short fade entrance stay (web.dev / Apple dissolve);
+   the caret sits still instead of blinking. */
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]) {
+    transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-row-wrap[data-enter="true"] {
+    animation: trial-fade 120ms ease-out both !important;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-stream-caret {
+    animation: none !important; opacity: .7 !important;
   }
 }
