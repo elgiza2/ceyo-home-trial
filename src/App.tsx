@@ -289,6 +289,10 @@ const useAuthSession = () => {
   return currentUserId;
 };
 
+// TRIAL-ONLY (?lg=1): external Liquid Glass preview; excluded from any
+// production publish. Lazy so the engine (~WebGL2) never loads for the app.
+const LiquidGlassPreview = lazyWithRetry(() => import("@/pages/lg-preview/LiquidGlassPreview").then((m) => ({ default: m.LiquidGlassPreview })));
+
 const App = () => {
   useAppChrome();
   const currentUserId = useAuthSession();
@@ -306,6 +310,14 @@ const App = () => {
       }
     } catch {}
   }, []);
+
+  if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("lg") === "1") {
+    return (
+      <Suspense fallback={null}>
+        <LiquidGlassPreview />
+      </Suspense>
+    );
+  }
 
   return (
     <TranslationWrapper>

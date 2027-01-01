@@ -42,6 +42,7 @@
     "src/lib/seed-templates",
     "src/routeTree.gen.ts",
     "src/router.tsx",
+    "src/components/liquid-glass",
     "src/start.ts",
     "src/routes"
   ]
