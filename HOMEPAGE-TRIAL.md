@@ -285,7 +285,7 @@ separate, explicit decision after trying this.
   own buttons. Prices, the + menu (New Bot / New Group), back navigation
   and attach items (Camera/Photos/Videos/Files) are unchanged.
 - Verified locally BEFORE publishing (Playwright, 390x844, touch, demo,
-  static gh-pages-style assembly served at root): homepage metrics
+  static gh-pages-style assembly served under /ceyo-home-trial/ (build with --base=/ceyo-home-trial/)): homepage metrics
   identical to the Wabi-match baseline (wordmark `ceyo`, white + 56px at
   x313 y769, rows 76px); chat header computed transparent, head circle
   and title pill 44px, scroll extends under the composer, composer radius
