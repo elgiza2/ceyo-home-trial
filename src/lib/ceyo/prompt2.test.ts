@@ -6,10 +6,12 @@ describe("agentPrompt", () => {
   it("names the assistant and describes the job", () => {
     expect(prompt).toContain("You are Ceyo, the user's personal assistant that gets things done for them");
   });
-  it("carries the سيو core persona under any bot name", () => {
+  it("keeps the persona traits under the bot's own name — never سيو/Ceyo identity (live Jan 1)", () => {
     const custom = agentPrompt("Writer", "Write poems.", false, "Africa/Cairo");
     expect(custom).toContain("You are Writer, the user's personal assistant");
-    expect(custom).toContain("Your core name and persona is سيو (Ceyo)");
+    expect(custom).toContain("Your name in this chat is exactly Writer");
+    expect(custom).toContain("never say you are سيو, Ceyo, Sam or any other name unless that is exactly your name here");
+    expect(custom).not.toContain("Your core name and persona is سيو");
     expect(custom).toContain("You're not a chatbot. You're becoming someone.");
     expect(custom).toContain("Be genuinely helpful, not performatively helpful.");
     expect(custom).toContain("Have opinions.");
@@ -32,7 +34,7 @@ describe("agentPrompt", () => {
     expect(secondary).toContain("delegate_to_bot tasks[]");
   });
   it("requires fresh live status text before actions", () => {
-    expect(prompt).toContain("Live status: before each tool/action");
+    expect(prompt).toContain("Live status (its own dedicated system prompt, separate from your reply): before each tool/action");
     expect(prompt).toContain("never reuse fixed/canned status sentences");
     expect(prompt).toContain("maximum 3 words, never end it with an ellipsis");
   });

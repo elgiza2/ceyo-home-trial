@@ -236,3 +236,6 @@
 .ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-cta{background:linear-gradient(135deg,#ffd166,#ffb703)!important;color:#4a3200!important;box-shadow:0 14px 34px -12px rgba(255,183,3,.65)!important}
 .ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-yearly em{background:#b9c6ff!important;color:#101c4a!important}
 .ceyo-paywall[data-xmas=true][data-tier=pro] .paywall-yearly i[aria-checked=true]{background:#2f4bd8!important}
+
+/* Earn (referrals) follows the selected accent instead of the pink Plus tier. */
+.ceyo-paywall.ceyo-earn{--pw-tier:var(--ceyo-accent,#e9e9ec);--pw-on-tier:var(--ceyo-accent-ink,#141416)}
