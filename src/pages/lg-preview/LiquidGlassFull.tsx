@@ -65,12 +65,8 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
 } from "@/components/liquid-glass/glass-dialog";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { GlassSlideToConfirm } from "@/components/liquid-glass/glass-slide-to-confirm";
 import { GlassToaster, toast } from "@/components/liquid-glass/glass-toast";
-import { Checkbox } from "@/components/liquid-glass/controls/Checkbox";
-import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
-import { Switch } from "@/components/liquid-glass/controls/Switch";
 
 type Screen = "home" | "chat" | "profile" | "settings" | "security" | "connect";
 type TabValue = "home" | "chat" | "profile" | "settings";
@@ -161,6 +157,91 @@ function CssGlass({ children, className, style, lazy }: { children?: ReactNode; 
       }}
     >
       {children}
+    </div>
+  );
+}
+
+
+// Light CSS controls for long settings/security/connect lists in the full
+// copy: same labels, colours and glassy surfaces, but no per-control WebGL
+// renderer. Kit Switch/Checkbox/RangeSlider/GlassSelect remain showcased on
+// the preview page (?lg=preview); here they cost continuous render loops on
+// every long page. Props only; kit engine untouched.
+const LG_LITE_STYLE = "<media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; } }";
+
+function LiteRowText({ label, description }: { label?: string; description?: string }) {
+  if (!label) return null;
+  return (
+    <span style={{ flex: 1, minWidth: 0 }}>
+      <span style={{ display: "block", fontSize: 14.5, fontWeight: 600 }}>{label}</span>
+      {description ? <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,.6)", marginTop: 2 }}>{description}</span> : null}
+    </span>
+  );
+}
+
+function CssSwitch({ label, description, checked, onChange, color }: { label?: string; description?: string; checked: boolean; onChange: (v: boolean) => void; color?: string }) {
+  const accent = color || "#f43f8e";
+  return (
+    <div className="lg-lite" style={{ display: "flex", alignItems: "center", gap: 12, width: "100%" }}>
+      <style>{LG_LITE_STYLE}</style>
+      <LiteRowText label={label} description={description} />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label || "تبديل"}
+        onClick={() => onChange(!checked)}
+        style={{ flex: "none", width: 48, height: 28, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)", background: checked ? accent : "rgba(255,255,255,.12)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", position: "relative", cursor: "pointer", padding: 0, transition: "background-color .25s cubic-bezier(.05,.7,.1,1)" }}
+      >
+        <span style={{ position: "absolute", top: 2, insetInlineStart: 3, width: 22, height: 22, borderRadius: "50%", background: "rgba(255,255,255,.95)", boxShadow: "0 2px 6px rgba(0,0,0,.35)", transform: checked ? "translateX(-20px)" : "translateX(0)", transition: "transform .25s cubic-bezier(.05,.7,.1,1)" }} />
+      </button>
+    </div>
+  );
+}
+
+function CssCheckbox({ label, description, checked, onChange, color }: { label?: string; description?: string; checked: boolean; onChange: (v: boolean) => void; color?: string }) {
+  const accent = color || "#0a84ff";
+  return (
+    <div className="lg-lite" style={{ display: "flex", alignItems: "center", gap: 12, width: "100%" }}>
+      <style>{LG_LITE_STYLE}</style>
+      <LiteRowText label={label} description={description} />
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={label || "خيار"}
+        onClick={() => onChange(!checked)}
+        style={{ flex: "none", width: 26, height: 26, borderRadius: 8, border: "1px solid rgba(255,255,255,.25)", background: checked ? accent : "rgba(255,255,255,.06)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, transition: "background-color .2s cubic-bezier(.05,.7,.1,1)" }}
+      >
+        {checked ? (
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 12.5l5 5L20 6.5" />
+          </svg>
+        ) : null}
+      </button>
+    </div>
+  );
+}
+
+function CssRange({ label, value, onChange, color }: { label?: string; value: number; onChange: (v: number) => void; color?: string; showValue?: boolean }) {
+  return (
+    <div style={{ width: "100%" }}>
+      {label ? <div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 6 }}>{label}</div> : null}
+      <input type="range" min={0} max={100} value={value} aria-label={label || "سلايدر"} onChange={(e) => onChange(Number(e.target.value))} style={{ width: "100%", accentColor: color || "#f43f8e", height: 28, cursor: "pointer" }} />
+    </div>
+  );
+}
+
+function CssSelect({ label, placeholder, options, value, onValueChange }: { label?: string; placeholder?: string; search?: string; options: { value: string; label: string; group?: string }[]; value: string | null; onValueChange: (v: string) => void }) {
+  return (
+    <div style={{ width: "100%" }}>
+      {label ? <div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 6 }}>{label}</div> : null}
+      <select value={value ?? ""} aria-label={label || placeholder || "اختيار"} onChange={(e) => onValueChange(e.target.value)} style={{ width: "100%", padding: "10px 12px", borderRadius: 14, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.08)", color: "inherit", fontSize: 14, cursor: "pointer" }}>
+        <option value="" disabled>{placeholder || "اختار"}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -783,16 +864,16 @@ export function LiquidGlassFull() {
                 <CssGlass style={{ padding: 16 }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     {filterMatch("الإشعارات") && (
-                      <Switch label="الإشعارات" description="تنبيهات الردود الجديدة" checked={notifyOn} onChange={setNotifyOn} color="#f43f8e" />
+                      <CssSwitch label="الإشعارات" description="تنبيهات الردود الجديدة" checked={notifyOn} onChange={setNotifyOn} color="#f43f8e" />
                     )}
                     {filterMatch("المزامنة") && (
-                      <Checkbox label="مزامنة تلقائية" description="حدّث البوتات أول ما توصل" checked={syncOn} onChange={setSyncOn} color="#0a84ff" />
+                      <CssCheckbox label="مزامنة تلقائية" description="حدّث البوتات أول ما توصل" checked={syncOn} onChange={setSyncOn} color="#0a84ff" />
                     )}
                     {filterMatch("سرعة الرد") && (
-                      <RangeSlider label="سرعة الرد" value={speed} onChange={setSpeed} color="#f43f8e" showValue={false} />
+                      <CssRange label="سرعة الرد" value={speed} onChange={setSpeed} color="#f43f8e" showValue={false} />
                     )}
                     {filterMatch("اللغة language") && (
-                      <GlassSelect
+                      <CssSelect
                         label="اللغة"
                         placeholder="اختار اللغة"
                         options={[
@@ -807,7 +888,7 @@ export function LiquidGlassFull() {
                       />
                     )}
                     {filterMatch("المنطقة الزمنية timezone") && (
-                      <GlassSelect
+                      <CssSelect
                         label="المنطقة الزمنية"
                         placeholder="اختار المنطقة الزمنية"
                         search="دوّر في المناطق الزمنية"
@@ -916,7 +997,7 @@ export function LiquidGlassFull() {
                   </div>
                 )}
                 <div style={{ padding: "12px" }}>
-                  <Switch label="المصادقة الثنائية" description="رمز إضافي عند تسجيل الدخول" checked={twoFaOn} onChange={setTwoFaOn} color="#f43f8e" />
+                  <CssSwitch label="المصادقة الثنائية" description="رمز إضافي عند تسجيل الدخول" checked={twoFaOn} onChange={setTwoFaOn} color="#f43f8e" />
                 </div>
               </CssGlass>
             </div>
@@ -968,7 +1049,7 @@ export function LiquidGlassFull() {
                     <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,.6)" }}>{a.desc}</span>
                   </span>
                   {a.connected ? (
-                    <Switch
+                    <CssSwitch
                       label=""
                       checked={a.connected}
                       onChange={(v) => {
