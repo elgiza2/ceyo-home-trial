@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BdxMnOeJ.js";import t from"./CompanyPages-M9E0wb-Q.js";var n=e();function r(e){return function(){return(0,n.jsx)(t,{slug:e})}}var i=r(`about`),a=r(`research`),o=r(`advisors`),s=r(`news`),c=r(`contact`);export{i as AboutPage,o as AdvisorsPage,c as ContactPage,s as NewsPage,a as ResearchPage,r as companyRouteComponent};
