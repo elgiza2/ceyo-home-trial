@@ -10,7 +10,7 @@
 // appears in full instead of streaming. Excluded from any production
 // publish; demo messages below are preview content only.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Ellipsis, Gift, Plus, Send } from "lucide-react";
+import { ArrowRight, Ellipsis, Gift, Plus, ArrowUp } from "lucide-react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 
@@ -37,10 +37,9 @@ const REPLIES = [
   "ماشي، كمّلت. لو الشكل ده عجبك من غير لاج، ننقله للإنتاج بعد موافقتك الصريحة بس.",
 ];
 
-const BG =
-  "radial-gradient(620px 420px at 85% -5%, rgba(244,63,142,.55), transparent 60%)," +
-  "radial-gradient(560px 460px at -10% 25%, rgba(10,132,255,.5), transparent 60%)," +
-  "radial-gradient(520px 520px at 55% 110%, rgba(124,58,237,.5), transparent 62%), #070708";
+// Hamza: pure black chat page; colour/glass live only on the button and
+// input surfaces, never as page gradients behind the conversation.
+const BG = "#000";
 
 const circleBtn: CSSProperties = {
   width: 44,
@@ -71,8 +70,6 @@ const botBubble: CSSProperties = {
   border: "1px solid rgba(255,255,255,.14)",
   borderRadius: 22,
   boxShadow: "0 12px 32px rgba(0,0,0,.28)",
-  backdropFilter: "blur(14px) saturate(1.35)",
-  WebkitBackdropFilter: "blur(14px) saturate(1.35)",
   padding: 12,
 };
 
@@ -128,6 +125,8 @@ export function LiquidGlassLite() {
     }, 350);
   };
 
+  const hasText = composer.trim().length > 0;
+
   return (
     <div
       dir="rtl"
@@ -147,7 +146,10 @@ export function LiquidGlassLite() {
       <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; } }"}</style>
 
       {/* Floating transparent header: no background/borders on the bar
-          itself; real WebGL glass only on back, bot pill and gift. */}
+          itself. Segmented group at the start: back piece + bot pill
+          adjacent at the same 44px height with a small clean gap
+          (separate glass pieces, not one merged surface, not apart).
+          Real WebGL glass only on back, bot pill, gift, input, send. */}
       <div
         style={{
           position: "absolute",
@@ -156,18 +158,18 @@ export function LiquidGlassLite() {
           insetInlineEnd: 0,
           zIndex: 40,
           display: "flex",
-          alignItems: "flex-start",
+          alignItems: "center",
           gap: 8,
           padding: "12px 14px",
           pointerEvents: "none",
         }}
       >
-        <div style={{ pointerEvents: "auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><div style={{ pointerEvents: "auto" }}>
           <GlassButton aria-label="رجوع" style={circleBtn} onClick={() => showNotice("دي معاينة الشات بس")}>
             <ArrowRight size={20} />
           </GlassButton>
         </div>
-        <div style={{ pointerEvents: "auto", display: "flex", justifyContent: "center", flex: 1 }}>
+        <div style={{ pointerEvents: "auto", display: "flex" }}>
           <GlassCard
             className="rounded-full"
             style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44 }}
@@ -190,7 +192,7 @@ export function LiquidGlassLite() {
             </span>
             <span style={{ fontSize: 15, fontWeight: 700, background: "none" }}>سيو · Ceyo</span>
           </GlassCard>
-        </div>
+        </div></div><div style={{ flex: 1 }} />
         <div style={{ pointerEvents: "auto", display: "flex", gap: 8 }}>
           <GlassButton aria-label="هدية" style={circleBtn} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
             <Gift size={21} color="#f43f8e" strokeWidth={2.2} />
@@ -225,7 +227,7 @@ export function LiquidGlassLite() {
           m.from === "me" ? (
             <div
               key={m.id}
-              style={{ alignSelf: "flex-end", maxWidth: "82%", background: "#ec4899", borderRadius: 20, padding: "10px 14px", fontSize: 14.5, lineHeight: 1.55 }}
+              style={{ alignSelf: "flex-end", maxWidth: "82%", background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.16)", color: "#fff", borderRadius: 20, padding: "10px 14px", fontSize: 14.5, lineHeight: 1.55 }}
             >
               {m.text}
             </div>
@@ -316,7 +318,7 @@ export function LiquidGlassLite() {
               aria-label="رسالتك إلى Ceyo"
               value={composer}
               onValueChange={(v: string) => setComposer(v)}
-              clearLabel="مسح النص"
+              clearable={false}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -325,22 +327,23 @@ export function LiquidGlassLite() {
               }}
             />
           </div>
-          <button
-            type="button"
-            aria-label="إرسال"
-            disabled={!composer.trim()}
-            onClick={sendMsg}
-            style={{
-              ...circleBtn,
-              border: "1px solid rgba(255,255,255,.18)",
-              background: composer.trim() ? "#ec4899" : "rgba(255,255,255,.1)",
-              color: "#fff",
-              cursor: composer.trim() ? "pointer" : "default",
-              boxShadow: "0 8px 24px rgba(0,0,0,.28)",
-            }}
+          <GlassButton
+            aria-label={hasText ? "إرسال" : "رسالة صوتية"}
+            style={circleBtn}
+            onClick={hasText ? sendMsg : () => showNotice("الرسالة الصوتية للعرض فقط في المعاينة")}
           >
-            <Send size={18} />
-          </button>
+            <span style={{ position: "relative", width: 20, height: 20, display: "block" }}>
+              <span aria-hidden style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, opacity: hasText ? 0 : 1, transform: hasText ? "scale(.6)" : "scale(1)", transition: "opacity .16s cubic-bezier(.05,.7,.1,1), transform .16s cubic-bezier(.05,.7,.1,1)" }}>
+                <i style={{ width: 2, height: 8, borderRadius: 99, background: "currentColor", display: "block" }} />
+                <i style={{ width: 2, height: 15, borderRadius: 99, background: "currentColor", display: "block" }} />
+                <i style={{ width: 2, height: 11, borderRadius: 99, background: "currentColor", display: "block" }} />
+                <i style={{ width: 2, height: 6, borderRadius: 99, background: "currentColor", display: "block" }} />
+              </span>
+              <span aria-hidden style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", opacity: hasText ? 1 : 0, transform: hasText ? "scale(1)" : "scale(.6)", transition: "opacity .16s cubic-bezier(.05,.7,.1,1), transform .16s cubic-bezier(.05,.7,.1,1)" }}>
+                <ArrowUp size={18} />
+              </span>
+            </span>
+          </GlassButton>
         </div>
       </div>
 
