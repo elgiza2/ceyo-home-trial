@@ -79,7 +79,7 @@ const DEMO_AGENTS: AgentInfo[] = [
   { id: "demo-analyst", name: "Analyst", description: "Research and data analysis", color: "mint", prompt: "", isDefault: false, createdAt: "" },
   { id: "demo-lead", name: "Trading Lead", description: "Group coordinator", color: "rose", prompt: "", isDefault: false, createdAt: "" },
 ];
-const DEMO_GROUP: AgentGroup = { id: "demo-group", name: "Trading team", coordinatorId: "demo-lead", memberIds: ["demo-main", "demo-analyst", "demo-helper"], category: "Trading", createdAt: "" };
+const DEMO_GROUP: AgentGroup = { id: "demo-group", name: "Trading Lead", coordinatorId: "demo-lead", memberIds: ["demo-main", "demo-analyst", "demo-helper"], category: "Trading", createdAt: "" };
 const DEMO_SESSIONS: SessionInfo[] = [
   { id: "demo-session-1", agentId: "demo-lead", title: "Transfer order approved", status: "idle", createdAt: new Date().toISOString() },
   { id: "demo-session-2", agentId: "demo-helper", title: "Cleanup done, next step agreed", status: "idle", createdAt: new Date(Date.now() - 720000).toISOString() },
@@ -579,9 +579,11 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const listContent = (
     <aside className="hub-home hub-homepage" id="hub-homepage" aria-label="Bots and groups">
       <header className="hub-home-header">
-        <span className="hub-home-wordmark" aria-hidden="true">ceyo</span>
-        <HubIconButton label="Search" className="hub-home-search-btn" onClick={() => setSearchOpen(true)}><Search size={19} /></HubIconButton>
         <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
+        <div className="hub-plus-wrap" ref={plusRef}>
+          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={22} /></HubIconButton></span>
+          {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "group" })}>New Group</button></div>}
+        </div>
       </header>
 
       <button type="button" className="ceyo-desktop-only ceyo-desktop-search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>Search</span></button>
@@ -590,10 +592,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         {primary && matchesDrawer(primary.name, primary.description || "") ? (
           <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>
             <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star"><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
-            <span className="hub-primary-copy">
-              <span className="hub-primary-title"><strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong><time>{relativeTime(latestFor(primary.id)?.createdAt || latestFor(primary.id)?.updatedAt, lang)}</time></span>
-              <span className="hub-primary-preview">{latestFor(primary.id)?.title || primary.description || "Start a conversation"}</span>
-            </span>
+            <strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong>
           </button>
         ) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
 
@@ -668,10 +667,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           )}
         </div>
         <button type="button" className="hub-search-trigger" onClick={() => setSearchOpen(true)}><Search size={18} /><span>Search</span></button>
-        <div className="hub-plus-wrap hub-bottom-plus-wrap" ref={plusRef}>
-          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" className="hub-bottom-plus-btn" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={24} /></HubIconButton></span>
-          {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "group" })}>New Group</button></div>}
-        </div>
       </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
       {rowMenu && (() => {

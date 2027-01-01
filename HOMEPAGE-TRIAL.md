@@ -294,3 +294,39 @@ separate, explicit decision after trying this.
   back returns home, 0 console errors. `tsc --noEmit` 0 errors; targeted
   vitest (chatComfort + p10/p13) 14 passed, 1 pre-existing static-seo
   failure in p13Fixes also present in production.
+
+## Homepage restore to the T155 version (2027-01-01, trial only)
+
+- Owner rejected the Wabi-match homepage and asked explicitly for the
+  homepage from the earlier delivery (live-chat-home.png, published
+  state afe58485/45e258f8): centered Ceyo mascot with gold star and
+  "Ceyo" under it, circular C avatar top-left, square rounded +
+  button top-right, Unassigned section (Trading Lead / Helper /
+  Analyst) and Trading section with the Trading Lead group row, flat
+  small-mascot rows, and a star / "..." / Search bottom bar. The
+  Wabi wordmark header, glossy orb rows and white round bottom + are
+  removed.
+- Restore method: `src/pages/agent/AgentHubPage.tsx` back to
+  afe58485 (header + with New Bot / New Group menu, simple centered
+  primary row, group name "Trading Lead"); `src/styles/home-trial.css`
+  reassembled as HEAD structure + the afe bot-row no-edge rules + the
+  afe Starlight/mobile-comfort/soft-touch homepage sections + the
+  current chat section byte-identical to HEAD. `HubChat.tsx` untouched.
+  The current delivered chat (transparent header except its 44px
+  buttons, texts passing under the fixed bottom input, clean
+  animation) is kept exactly as-is; prices, the + menu and back
+  navigation unchanged. Production (`cosmic-momentum-compass` /
+  ceyo.si) untouched.
+- Verified locally BEFORE publishing (Playwright, 390x844, touch,
+  demo, static gh-pages-style assembly served under
+  /ceyo-home-trial/, build with --base=/ceyo-home-trial/): homepage
+  visually matches the reference screenshot (centered mascot/star,
+  C avatar left, square + right opening exactly New Bot / New Group,
+  Unassigned/Trading flat rows, star/.../Search bottom, no wordmark,
+  no orbs, no white bottom +); chat opens from a row, scroll extends
+  under the composer (scroll bottom 844/844, composer bottom 834/844),
+  bubbles radius 20px, attach exactly Camera/Photos/Videos/Files,
+  typing shows the send button (not sent), back returns home,
+  0 console/page errors. `tsc --noEmit` (raised heap) 0 errors;
+  targeted vitest (chatComfort + p10/p13) 14 passed, 1 pre-existing
+  static-seo failure in p13Fixes also present in production.

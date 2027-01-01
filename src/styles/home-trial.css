@@ -1,17 +1,15 @@
 /* Homepage trial (separate repo only — NOT production).
-   Rebuilt from scratch 1 Jan 2027 (clean pass): ONE quiet layer over the
-   production design — no inflated sizes, no stacked overrides.
-   - The bots list IS the homepage page; a chat opens on row tap and back
-     returns here. No drawer/sidebar/scrim anywhere.
-   - Mobile only visual tuning (Wabi home reference, 1 Jan 2027): simple
-     header (ceyo wordmark, search icon, round avatar), big glossy orb
-     avatars in flat list rows (white title, grey preview/time, blue
-     unread dot), and a bottom pill search strip with a white round +
-     button that opens the unchanged + menu.
-   - Chat: transparent header bar (only its buttons keep surfaces),
-     messages scroll under the fixed bottom composer, one short clean
-     fade-in animation. Prices, the + menu (New Bot / New Group), the
-     back behaviour and every other screen keep production behaviour.
+   Homepage restored 1 Jan 2027 to the exact T155 version Hamza picked
+   ("عايز الصفحه الرئيسيه الي هنا" — live-chat-home.png, published state
+   afe58485/45e258f8): centered Ceyo mascot with star up top, C avatar
+   left, square + button right, Unassigned/Trading sections, flat small
+   mascot rows, star/.../search bottom bar. The Wabi wordmark/orb/bottom-+
+   homepage is removed.
+   Chat stays exactly as delivered in the ca4354b3 pass: transparent
+   header bar (only its buttons keep surfaces), texts pass under the
+   fixed bottom composer, one short clean animation. Prices, the +
+   menu (New Bot / New Group), the back behaviour and every other
+   screen keep production behaviour.
    Scoped under .hub-homepage-root, loaded last (see app-lazy.css). */
 
 /* ---- Structure: one column, homepage page or opened screen ---- */
@@ -77,399 +75,380 @@
   .hub-homepage-root[data-content-open="true"] .hub-content { width: 100% !important; }
 }
 
-/* Wabi-style home additions (trial only): wordmark + bottom + button.
-   Base look outside the mobile media query so wider screens stay sane;
-   the mobile media query below tunes sizes and placement. */
-.hub-homepage-root .hub-home-wordmark {
-  display: block; opacity: 1; text-transform: none;
-  font-size: 25px; font-weight: 800; letter-spacing: -.045em; line-height: 1;
-  color: var(--hub-ink, #fff); user-select: none;
+/* Bot rows: no edges around them — no border, no fill, no radius, no shadow.
+   Selectors are raised above the app theme's: preview-exact.css caps mobile
+   rows at 18px radius with html:not(.light) + !important, which outranked the
+   plain .hub-homepage-root selectors. Dark and light counterparts included. */
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row,
+html:not(.light) .agent-hub.hub-homepage-root .hub-pinned-row,
+html.light .agent-hub.hub-homepage-root .hub-list-row,
+html.light .agent-hub.hub-homepage-root .hub-pinned-row {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  margin-bottom: 0 !important;
 }
-.hub-homepage-root .hub-bottom-plus-btn {
-  width: 48px; height: 48px; min-width: 48px; min-height: 48px;
-  border-radius: 999px; background: #fff; color: #141414; border: 0;
-  display: inline-grid; place-items: center; cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0,0,0,.35);
-}
-.hub-homepage-root .hub-bottom-plus-wrap .hub-plus-menu {
-  top: auto; bottom: calc(100% + 10px);
-  inset-inline-start: auto; inset-inline-end: 0;
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row:hover,
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row[data-active="true"],
+html.light .agent-hub.hub-homepage-root .hub-list-row:hover,
+html.light .agent-hub.hub-homepage-root .hub-list-row[data-active="true"] { background: transparent !important; }
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row-main,
+html.light .agent-hub.hub-homepage-root .hub-list-row-main {
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
-/* ---- Mobile homepage ---- */
+/* Belt and braces: no integrations capsule on the homepage in the trial. */
+.hub-homepage-root .hub-integrations-capsule { display: none !important; }
+
+/* Starlight homepage design — ported from elgiza2/starlight-momentum-compass
+   (agent-hub.css "Grok-bot home" + "Grok-exact home polish"), scoped to the
+   trial homepage root only. Chat and every other screen keep production CSS. */
+.hub-homepage-root .hub-section-label,
+.hub-homepage-root .hub-drawer-bottom,
+.hub-homepage-root .hub-drawer-title { display: none !important; }
+
+.hub-homepage-root .hub-home-header {
+  min-height: 84px !important;
+  padding: max(14px, env(safe-area-inset-top)) 20px 8px !important;
+  justify-content: space-between !important;
+}
+.hub-homepage-root .hub-user-avatar {
+  width: 44px; height: 44px; border-radius: 999px; overflow: hidden; flex: none;
+  display: grid; place-items: center; border: 0; cursor: pointer; padding: 0;
+  background: var(--hub-surface, #1c1c1e); color: var(--hub-ink, #fff);
+  font-weight: 600; font-size: 17px; box-shadow: 0 0 0 2px var(--hub-line-strong, #2a2a2c);
+}
+.hub-homepage-root .hub-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+html:not(.light) .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button,
+html.light .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button {
+  width: 44px !important; height: 44px !important;
+  border: 1px solid var(--hub-line-strong) !important;
+  background: var(--hub-surface) !important; color: var(--hub-ink) !important;
+}
+.hub-homepage-root .hub-plus-menu {
+  min-width: 240px !important; padding: 8px 0 !important; border-radius: 22px !important;
+  background: var(--hub-surface-raised) !important; border: 1px solid var(--hub-line-strong) !important;
+  box-shadow: var(--hub-shadow, 0 18px 40px rgb(0 0 0 / 35%)) !important;
+}
+.hub-homepage-root .hub-plus-menu button { padding: 14px 22px !important; font-size: 16px !important; }
+
+.hub-homepage-root .hub-home-scroll { padding: 0 12px 130px !important; }
+.hub-homepage-root .hub-primary-button {
+  display: flex !important; width: 100% !important; align-items: center !important; flex-direction: column !important;
+  margin: 18px 0 40px !important; padding: 8px 16px 18px !important; border: 0 !important;
+  background: transparent !important; color: var(--hub-ink) !important; cursor: pointer !important;
+}
+.hub-homepage-root .hub-primary-character { position: relative; display: grid; place-items: center; margin-bottom: 13px; }
+.hub-homepage-root .hub-primary-character > i.hub-primary-star {
+  position: absolute; inset: auto -2px 2px auto; width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 50%; background: #f5b400; color: #fff; border: 3px solid var(--hub-bg, #000);
+}
+.hub-homepage-root .hub-primary-button > strong {
+  display: flex !important; align-items: center !important; gap: 7px !important;
+  font-size: 15px !important; font-weight: 500 !important;
+}
+.hub-homepage-root .hub-unread-dot { width: 9px; height: 9px; border-radius: 50%; background: #2f7bf6; display: inline-block; flex: none; }
+
+.hub-homepage-root .hub-category-rows { gap: 18px !important; }
+.hub-homepage-root .hub-list-row-main { gap: 16px !important; padding: 8px 10px !important; }
+.hub-homepage-root .hub-row-title strong { font-size: 16px !important; font-weight: 500 !important; }
+.hub-homepage-root .hub-row-title time { font-size: 13px !important; color: var(--hub-muted) !important; flex: none; }
+.hub-homepage-root .hub-pin { display: inline !important; margin-inline-end: 5px; color: var(--hub-muted); vertical-align: -1px; }
+html:not(.light) .agent-hub.hub-homepage-root .hub-row-preview,
+html.light .agent-hub.hub-homepage-root .hub-row-preview {
+  display: block !important; font-size: 14px !important; margin-top: 6px !important; color: var(--hub-muted) !important;
+}
+.hub-homepage-root .hub-category-title { font-size: 13px !important; padding: 14px 10px 8px !important; color: var(--hub-muted) !important; }
+
+.hub-homepage-root .hub-home-bottom {
+  position: absolute !important; z-index: 35 !important; inset-inline: 18px !important;
+  bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  display: flex !important; align-items: center !important; gap: 12px !important; pointer-events: none !important;
+}
+.hub-homepage-root .hub-home-bottom > * { pointer-events: auto !important; }
+.hub-homepage-root .hub-apps-wrap { position: relative !important; }
+.hub-homepage-root .hub-subscription-tools { display: flex; align-items: center; gap: 4px; }
+.hub-homepage-root .hub-subscription-star {
+  width: 46px; height: 46px; display: inline-grid; place-items: center; flex: none;
+  border: 0; background: transparent; color: var(--hub-ink); cursor: pointer; padding: 0;
+}
+.hub-homepage-root .hub-home-bottom .hub-apps-btn,
+.hub-homepage-root .hub-home-bottom .hub-apps-btn:hover,
+.hub-homepage-root .hub-home-bottom .hub-apps-btn[data-active="true"] {
+  width: 46px !important; height: 46px !important; border: 0 !important; background: transparent !important;
+  box-shadow: none !important; color: var(--hub-ink) !important;
+}
+.hub-homepage-root .hub-search-trigger {
+  display: flex !important; height: 48px !important; min-width: 0 !important; flex: 1 !important;
+  align-items: center !important; gap: 10px !important; padding: 0 17px !important;
+  border: 1px solid var(--hub-line-strong) !important; border-radius: 999px !important;
+  background: var(--hub-surface) !important; box-shadow: none !important;
+  color: var(--hub-muted) !important; font-size: 16px !important; cursor: pointer !important; text-align: start !important;
+}
+.hub-homepage-root .hub-apps-menu { inset-inline-start: 0 !important; bottom: 54px !important; top: auto !important; }
+.hub-homepage-root .hub-menu-glyph { display: inline-grid; place-items: center; flex: none; color: var(--hub-muted); }
+.hub-homepage-root .hub-menu-label { flex: 1; }
+.hub-homepage-root .hub-backdrop { position: fixed !important; inset: 0 !important; z-index: 60 !important; background: transparent !important; }
+
+/* Mobile comfort pass (1 Jan 2027, trial only): bigger easy tap rows,
+   calmer vertical rhythm, everything reachable without crowding.
+   Homepage surface only — chat, prices and the + menu are untouched.
+   Raised dark/light selectors match the rules above so they outrank
+   preview-exact.css (which caps mobile rows at 54-58px). */
 @media (max-width: 860px) {
-  .hub-homepage-root .hub-home {
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
+  .hub-homepage-root .hub-home { -webkit-tap-highlight-color: transparent; }
 
-  /* Header (Wabi home reference): ceyo wordmark at the start, search
-     icon and round orange avatar at the end. The + trigger now lives on
-     the bottom pill (see bottom bar below). */
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home-wordmark,
-  html.light .agent-hub.hub-homepage-root .hub-home-wordmark {
-    display: block !important; opacity: 1 !important; text-transform: none !important;
-    margin-inline-end: auto; font-size: 27px;
-  }
+  /* Header targets: 48px thumbs, safe-area aware. */
   .hub-homepage-root .hub-home-header {
-    min-height: 62px !important;
-    padding: max(12px, env(safe-area-inset-top)) 16px 6px !important;
-    justify-content: flex-start !important;
-    gap: 10px !important;
+    min-height: 76px !important;
+    padding: max(12px, env(safe-area-inset-top)) 16px 4px !important;
   }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-user-avatar,
-  html.light .agent-hub.hub-homepage-root .hub-user-avatar {
-    width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important;
-    border-radius: 999px !important; overflow: hidden; flex: none;
-    display: grid; place-items: center; border: 0 !important; box-shadow: none !important; cursor: pointer; padding: 0;
-    background: #ec5b29 !important; color: #fff !important;
-    font-weight: 700; font-size: 16px;
-    transition: transform .15s ease;
-  }
-  .hub-homepage-root .hub-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
-  .hub-homepage-root .hub-user-avatar:active { transform: scale(.93); }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home-header .hub-home-search-btn,
-  html.light .agent-hub.hub-homepage-root .hub-home-header .hub-home-search-btn {
-    width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important;
-    border-radius: 999px !important;
-    border: 1px solid color-mix(in srgb, var(--hub-line-strong, #363636) 60%, transparent) !important;
-    background: var(--hub-surface, #262626) !important;
-    color: var(--hub-ink, #fff) !important;
-    box-shadow: none !important;
-    transition: transform .15s ease;
-  }
-  .hub-homepage-root .hub-home-header .hub-home-search-btn:active { transform: scale(.93); }
-
-  /* + menu (unchanged items: New Bot / New Group): compact card anchored
-     above the white round + button on the bottom pill, 44px rows. */
-  .hub-homepage-root .hub-plus-menu {
-    width: 208px !important; min-width: 0 !important; padding: 6px !important;
-    border-radius: 18px !important;
-    top: auto !important; bottom: calc(100% + 12px) !important;
-    inset-inline-start: auto !important; inset-inline-end: 0 !important;
-  }
-  .hub-homepage-root .hub-plus-menu button {
-    min-height: 44px !important; padding: 0 14px !important;
-    border-radius: 12px !important; font-size: 15px !important;
-    transition: background-color .15s ease;
-  }
-  .hub-homepage-root .hub-plus-menu button:active {
-    background: color-mix(in srgb, var(--hub-ink, #fff) 8%, transparent) !important;
+  .hub-homepage-root .hub-user-avatar { width: 48px !important; height: 48px !important; }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button,
+  html.light .agent-hub.hub-homepage-root .hub-home-header .hub-icon-button {
+    width: 48px !important; height: 48px !important;
   }
 
-  /* Scroll + primary bot: the primary is a normal first list row now
-     (Wabi home style) — flat, glossy orb avatar, name/preview/time. */
-  .hub-homepage-root .hub-home-scroll {
-    padding: 2px 10px calc(108px + env(safe-area-inset-bottom)) !important;
+  /* Scroll: a little more side air, and the last row always clears the
+     floating bottom bar on notched phones too. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-home-scroll,
+  html.light .agent-hub.hub-homepage-root .hub-home-scroll {
+    padding: 0 16px calc(124px + env(safe-area-inset-bottom)) !important;
     overscroll-behavior: contain;
   }
+
+  /* Hero: same starlight look, less dead air above the bots so more of
+     the list is on screen without scrolling. */
   .hub-homepage-root .hub-primary-button {
-    position: relative !important;
-    display: flex !important; flex-direction: row !important; align-items: center !important;
-    justify-content: flex-start !important; gap: 14px !important;
-    width: 100% !important;
-    margin: 0 !important; padding: 9px 6px !important;
-    border: 0 !important; box-shadow: none !important;
-    background: transparent !important; border-radius: 12px !important;
-    text-align: start !important;
-    color: var(--hub-ink, #fff) !important; cursor: pointer !important;
-    transition: transform .15s ease, background-color .15s ease;
+    margin: 8px 0 18px !important; padding: 6px 16px 10px !important;
+    touch-action: manipulation;
   }
-  .hub-homepage-root .hub-primary-button:active {
-    transform: scale(.98);
-    background: color-mix(in srgb, var(--hub-ink, #fff) 7%, transparent) !important;
-  }
-  .hub-homepage-root .hub-primary-character {
-    position: relative; display: grid; place-items: center; flex: none; margin: 0 !important;
-    width: 58px; height: 58px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.32), rgba(255,255,255,.07) 40%, rgba(0,0,0,.20) 82%), color-mix(in srgb, var(--hub-surface, #2a2a2c) 90%, #fff 3%);
-    box-shadow: inset 0 1px 1px rgba(255,255,255,.32), inset 0 -6px 12px rgba(0,0,0,.26), 0 4px 14px rgba(0,0,0,.32);
-  }
-  .hub-homepage-root .hub-primary-character::after {
-    content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(ellipse 46% 27% at 32% 17%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%);
-  }
-  .hub-homepage-root .hub-primary-character .hub-bot-avatar,
-  .hub-homepage-root .hub-primary-character .hub-bot-img,
-  .hub-homepage-root .hub-primary-character img {
-    width: 46px !important; height: 46px !important;
-  }
-  .hub-homepage-root .hub-primary-character > i.hub-primary-star { display: none !important; }
-  .hub-homepage-root .hub-primary-copy {
-    flex: 1; min-width: 0;
-    display: flex !important; flex-direction: column !important;
-    align-items: flex-start !important; gap: 2px; text-align: start;
-  }
-  .hub-homepage-root .hub-primary-title { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; }
-  .hub-homepage-root .hub-primary-title strong {
-    display: flex !important; align-items: center !important; gap: 7px; flex: 1; min-width: 0;
-    font-size: 16.5px !important; font-weight: 600 !important; line-height: 1.3 !important;
-    color: var(--hub-ink, #fff) !important;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .hub-homepage-root .hub-primary-title time {
-    font-size: 12.5px !important; color: var(--hub-muted, #a8a8a8) !important; flex: none;
-  }
-  .hub-homepage-root .hub-primary-preview {
-    display: -webkit-box !important; max-width: 100%;
-    font-size: 13.5px !important; line-height: 1.35 !important;
-    color: var(--hub-muted, #a8a8a8) !important;
-    overflow: hidden; text-overflow: ellipsis;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  }
-  .hub-homepage-root .hub-primary-skeleton {
-    height: 76px !important; margin: 0 !important; border-radius: 18px !important;
-  }
-  .hub-homepage-root .hub-unread-dot {
-    width: 8px; height: 8px; border-radius: 50%; background: #2f7bf6; display: inline-block; flex: none;
-  }
+  .hub-homepage-root .hub-primary-character { margin-bottom: 9px; }
+  .hub-homepage-root .hub-primary-button > strong { font-size: 16px !important; line-height: 1.3; }
 
-  /* Category labels hidden: the Wabi home list is one continuous list.
-     Rows stay grouped in the DOM; only the labels go. */
-  .hub-homepage-root .hub-category-title { display: none !important; }
+  /* Section headers are real buttons: give them a full 48px+ tap height. */
+  .hub-homepage-root .hub-category-title {
+    min-height: 48px !important; padding: 16px 12px 8px !important;
+    touch-action: manipulation;
+  }
+  .hub-homepage-root .hub-category-rows { gap: 4px !important; }
 
-  /* Bot rows: flat Wabi-style list rows — big glossy orb avatar, white
-     title, grey preview, grey time, blue unread dot, hairline between
-     rows. No boxes. */
+  /* Bot rows: 54px -> a comfortable 72px touch row, text breathes,
+     still flat (no border/fill/radius reintroduced). Press feedback is
+     transform-only so no box ever paints around a bot. */
   html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-list-row,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-list-row,
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-pinned-row,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-pinned-row {
-    border: 0 !important; box-shadow: none !important;
-    background: transparent !important; border-radius: 0 !important;
-    margin: 0 !important; height: auto !important;
+  html.light .agent-hub.hub-homepage-root .hub-home .hub-list-row {
+    height: auto !important; min-height: 72px !important; margin-bottom: 0 !important;
   }
   html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-list-row-main,
   html.light .agent-hub.hub-homepage-root .hub-home .hub-list-row-main {
-    position: relative !important;
-    min-height: 76px !important; height: auto !important;
-    gap: 14px !important; padding: 9px 6px !important;
-    border: 0 !important; box-shadow: none !important;
-    background: transparent !important; border-radius: 12px !important;
-    transition: background-color .15s ease;
+    height: auto !important; min-height: 72px !important;
+    padding: 14px 12px !important; gap: 14px !important;
+    touch-action: manipulation; transition: transform .12s ease;
   }
-  .hub-homepage-root .hub-home .hub-list-row-main:active {
-    background: color-mix(in srgb, var(--hub-ink, #fff) 7%, transparent) !important;
-  }
-  .hub-homepage-root .hub-home .hub-list-row-main:hover,
-  .hub-homepage-root .hub-home .hub-list-row[data-active="true"] .hub-list-row-main {
-    background: transparent !important;
-  }
-  /* hairline between rows, starting after the orb */
-  .hub-homepage-root .hub-home .hub-list-row-main::before {
-    content: ""; position: absolute; bottom: 0;
-    inset-inline-start: 80px; inset-inline-end: 6px; height: 1px; pointer-events: none;
-    background: color-mix(in srgb, var(--hub-line-strong, #363636) 42%, transparent);
-  }
-  /* blue unread dot at the inline-end edge (Wabi home) */
-  .hub-homepage-root .hub-home .hub-list-row-main[data-unread="true"]::after {
-    content: ""; position: absolute; top: 57%; transform: translateY(-50%);
-    inset-inline-end: 8px; width: 9px; height: 9px; border-radius: 50%;
-    background: #2f7bf6; pointer-events: none;
-  }
-  /* single-bot orb: glossy spherical shell, mascot inside */
-  .hub-homepage-root .hub-home .hub-row-avatar-wrap {
-    position: relative; display: grid; place-items: center; flex: none;
-    width: 58px; height: 58px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.32), rgba(255,255,255,.07) 40%, rgba(0,0,0,.20) 82%), color-mix(in srgb, var(--hub-surface, #2a2a2c) 90%, #fff 3%);
-    box-shadow: inset 0 1px 1px rgba(255,255,255,.32), inset 0 -6px 12px rgba(0,0,0,.26), 0 4px 14px rgba(0,0,0,.32);
-  }
-  .hub-homepage-root .hub-home .hub-row-avatar-wrap::after {
-    content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 2;
-    background: radial-gradient(ellipse 46% 27% at 32% 17%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%);
-  }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-wrap .hub-bot-avatar,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-wrap .hub-bot-avatar,
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-wrap .hub-bot-img,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-wrap .hub-bot-img {
-    width: 46px !important; height: 46px !important; flex: none !important;
-  }
-  /* group orb: same 58px glossy shell, members inside */
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatars,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatars {
-    position: relative !important; width: 58px !important; height: 58px !important; flex: none !important;
-    border-radius: 50%; overflow: hidden;
-    background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.32), rgba(255,255,255,.07) 40%, rgba(0,0,0,.20) 82%), color-mix(in srgb, var(--hub-surface, #2a2a2c) 90%, #fff 3%);
-    box-shadow: inset 0 1px 1px rgba(255,255,255,.32), inset 0 -6px 12px rgba(0,0,0,.26), 0 4px 14px rgba(0,0,0,.32);
-  }
-  .hub-homepage-root .hub-home .hub-row-avatars::after {
-    content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 5;
-    background: radial-gradient(ellipse 46% 27% at 32% 17%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%);
-  }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member {
-    width: 34px !important; height: 34px !important;
-    border-radius: 50% !important; overflow: hidden !important;
-    background: transparent !important; box-shadow: none !important;
-  }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member:nth-child(1),
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member:nth-child(1) { left: 3px !important; top: 3px !important; }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member:nth-child(2),
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member:nth-child(2) { right: 3px !important; top: 8px !important; }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member:nth-child(3),
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member:nth-child(3) { left: 14px !important; bottom: 3px !important; }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member :is(.hub-bot-avatar, .hub-bot-img, svg, img),
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-avatar-member :is(.hub-bot-avatar, .hub-bot-img, svg, img) {
-    width: 34px !important; height: 34px !important; max-width: none !important;
-  }
-  .hub-homepage-root .hub-row-copy { min-width: 0; flex: 1; }
-  .hub-homepage-root .hub-row-title { line-height: 1.3; }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-title strong,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-title strong {
-    font-size: 16.5px !important; font-weight: 600 !important; color: var(--hub-ink, #fff) !important;
-  }
-  .hub-homepage-root .hub-row-title time {
-    font-size: 12.5px !important; color: var(--hub-muted, #a8a8a8) !important; flex: none;
-  }
-  .hub-homepage-root .hub-pin { display: inline !important; margin-inline-end: 5px; color: var(--hub-muted, #a8a8a8); vertical-align: -1px; }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-home .hub-row-preview,
-  html.light .agent-hub.hub-homepage-root .hub-home .hub-row-preview {
-    display: -webkit-box !important; font-size: 13.5px !important; line-height: 1.35 !important;
-    margin-top: 3px !important; color: var(--hub-muted, #a8a8a8) !important;
-    overflow: hidden; text-overflow: ellipsis;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  }
-  .hub-homepage-root .hub-category-rows { gap: 0 !important; }
-  .hub-homepage-root .hub-workspace-error { border-radius: 18px; padding: 18px 16px; }
-  .hub-homepage-root .hub-workspace-error button {
-    min-height: 44px !important; padding: 0 18px; border-radius: 999px;
-  }
+  .hub-homepage-root .hub-home .hub-list-row-main:active { transform: scale(.985); }
+  .hub-homepage-root .hub-home .hub-row-title { line-height: 1.3; }
+  .hub-homepage-root .hub-home .hub-row-preview { line-height: 1.45; margin-top: 4px !important; }
 
-  /* Bottom bar (Wabi home): dark pill search strip with a white round
-     + button overlapping its end. Star / "..." keep their spots left of
-     the pill; the + opens the unchanged New Bot / New Group menu. */
+  /* Bottom bar: 50px thumb targets, sits above the home indicator. */
   .hub-homepage-root .hub-home-bottom {
-    position: absolute !important; z-index: 35 !important;
     inset-inline: 14px !important;
     bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)) !important;
-    display: flex !important; align-items: center !important; gap: 8px !important;
-    pointer-events: none !important;
+    gap: 10px !important;
   }
-  .hub-homepage-root .hub-home-bottom > * { pointer-events: auto !important; }
-  .hub-homepage-root .hub-apps-wrap { position: relative !important; }
-  .hub-homepage-root .hub-subscription-tools { display: flex; align-items: center; gap: 8px; }
-  .hub-homepage-root .hub-home-bottom .hub-subscription-star,
+  .hub-homepage-root .hub-home-bottom .hub-subscription-star { width: 50px !important; min-width: 50px !important; height: 50px !important; min-height: 50px !important; touch-action: manipulation; }
   .hub-homepage-root .hub-home-bottom .hub-apps-btn,
   .hub-homepage-root .hub-home-bottom .hub-apps-btn:hover,
   .hub-homepage-root .hub-home-bottom .hub-apps-btn[data-active="true"] {
-    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
-    border-radius: 999px !important; padding: 0 !important;
-    border: 1px solid color-mix(in srgb, var(--hub-line-strong, #363636) 60%, transparent) !important;
-    background: var(--hub-surface, #262626) !important;
-    color: var(--hub-ink, #fff) !important; box-shadow: none !important;
-    display: inline-grid; place-items: center; cursor: pointer;
-    transition: transform .15s ease, background-color .15s ease;
+    width: 50px !important; height: 50px !important; touch-action: manipulation;
   }
+  .hub-homepage-root .hub-search-trigger { height: 52px !important; touch-action: manipulation; }
+
+  .hub-homepage-root .hub-home :is(button, [role="button"]):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-home .hub-list-row-main,
+  .hub-homepage-root .hub-primary-character { transition: none !important; transform: none !important; }
+}
+
+/* Soft-touch pass (1 Jan 2027, trial mobile only): buttons, squares and
+   cards tuned so they are comfortable to touch and comfortable to use —
+   48px+ targets, gentle press feedback, soft tiles/cards, diffuse shadows
+   and no hard edges. Homepage surface + the bot create form only; the
+   chat, prices and the + menu are untouched. The bot row menu's
+   "Mark Unread" and "Move to" items are deleted in AgentHubPage.tsx. */
+@media (max-width: 860px) {
+  /* Gentle tactile feedback on every homepage button. */
+  .hub-homepage-root .hub-home :is(button, [role="button"]) {
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .hub-homepage-root .hub-home-header .hub-icon-button,
+  .hub-homepage-root .hub-user-avatar,
+  .hub-homepage-root .hub-home-bottom .hub-subscription-star,
+  .hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  .hub-homepage-root .hub-search-trigger,
+  .hub-homepage-root .hub-primary-button {
+    transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+  .hub-homepage-root .hub-home-header .hub-icon-button:active,
+  .hub-homepage-root .hub-user-avatar:active,
   .hub-homepage-root .hub-home-bottom .hub-subscription-star:active,
   .hub-homepage-root .hub-home-bottom .hub-apps-btn:active { transform: scale(.93); }
-  .hub-homepage-root .hub-search-trigger {
-    display: flex !important; height: 52px !important; min-width: 0 !important; flex: 1 !important;
-    align-items: center !important; gap: 9px !important; padding: 0 18px !important;
-    border-radius: 999px !important; text-align: start !important; cursor: pointer !important;
-    border: 1px solid color-mix(in srgb, var(--hub-line-strong, #363636) 55%, transparent) !important;
-    background: color-mix(in srgb, var(--hub-surface, #262626) 90%, transparent) !important;
-    backdrop-filter: blur(14px) saturate(1.25) !important;
-    color: var(--hub-muted, #a8a8a8) !important; font-size: 15.5px !important;
-    box-shadow: 0 10px 30px rgba(0,0,0,.32) !important;
-    transition: transform .15s ease;
-  }
-  .hub-homepage-root .hub-search-trigger:active { transform: scale(.98); }
-  /* white round + overlapping the pill's end (Wabi home signature) */
-  .hub-homepage-root .hub-bottom-plus-wrap {
-    position: relative !important; flex: none; z-index: 2;
-    margin-inline-start: -24px !important;
-  }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-bottom-plus-btn,
-  html.light .agent-hub.hub-homepage-root .hub-bottom-plus-btn {
-    width: 56px !important; height: 56px !important; min-width: 56px !important; min-height: 56px !important;
-    border-radius: 999px !important; padding: 0 !important;
-    border: 0 !important; background: #ffffff !important; color: #141414 !important;
-    box-shadow: 0 8px 24px rgba(0,0,0,.38) !important;
-    display: inline-grid; place-items: center; cursor: pointer;
-    transition: transform .15s ease;
-  }
-  .hub-homepage-root .hub-bottom-plus-btn:active { transform: scale(.93); }
-  .hub-homepage-root .hub-bottom-plus-btn svg { width: 26px !important; height: 26px !important; }
+  .hub-homepage-root .hub-search-trigger:active,
+  .hub-homepage-root .hub-primary-button:active { transform: scale(.98); }
 
-  /* Apps ("...") menu + bot row menu: same compact card language. */
-  .hub-homepage-root .hub-backdrop {
-    position: fixed !important; inset: 0 !important; z-index: 60 !important; background: transparent !important;
+  /* Search pill: soft edge + diffuse shadow instead of a hard ring. */
+  .hub-homepage-root .hub-search-trigger {
+    border-color: color-mix(in srgb, var(--hub-line-strong) 60%, transparent) !important;
+    box-shadow: 0 12px 30px rgb(0 0 0 / .28) !important;
   }
+
+  /* The "..." button gets the same soft filled circle as its neighbours
+     instead of bare dots floating between them. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  html.light .agent-hub.hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-home-bottom .hub-subscription-star,
+  html.light .agent-hub.hub-homepage-root .hub-home-bottom .hub-subscription-star {
+    background: var(--hub-surface) !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong) 60%, transparent) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 12px 30px rgb(0 0 0 / .28) !important;
+  }
+
+  /* Section headers: soft pressed wash instead of a hard state change. */
+  .hub-homepage-root .hub-category-title {
+    border-radius: 14px; transition: background-color .16s ease;
+  }
+  .hub-homepage-root .hub-category-title:active {
+    background: color-mix(in srgb, var(--hub-ink, #fff) 6%, transparent);
+  }
+
+  /* "..." apps menu: soft card, roomy 52px rows. */
   .hub-homepage-root .hub-apps-menu {
-    inset-inline-start: 0 !important; bottom: 52px !important; top: auto !important;
-    width: 216px !important; min-width: 0 !important; padding: 6px !important; border-radius: 18px !important;
+    padding: 8px !important; border-radius: 24px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
   }
-  .hub-homepage-root .hub-apps-menu button,
-  .hub-homepage-root .hub-row-menu button {
-    min-height: 44px !important; padding: 0 14px !important; gap: 12px !important;
-    border-radius: 12px !important; font-size: 15px !important;
-    transition: background-color .15s ease;
+  .hub-homepage-root .hub-apps-menu button {
+    min-height: 52px !important; padding: 10px 14px !important; border-radius: 16px;
+    touch-action: manipulation;
   }
-  .hub-homepage-root .hub-apps-menu button:active,
-  .hub-homepage-root .hub-row-menu button:active {
-    background: color-mix(in srgb, var(--hub-ink, #fff) 8%, transparent) !important;
-  }
-  .hub-homepage-root .hub-menu-glyph { display: inline-grid; place-items: center; flex: none; color: var(--hub-muted, #a8a8a8); }
-  .hub-homepage-root .hub-menu-label { flex: 1; }
+
+  /* Bot row (long-press) menu: soft card, 52px comfortable items. */
   html:not(.light) .agent-hub.hub-homepage-root .hub-row-menu,
   html.light .agent-hub.hub-homepage-root .hub-row-menu {
-    width: min(264px, calc(100vw - 28px)) !important; min-width: 0 !important;
-    padding: 6px !important; border-radius: 18px !important;
+    min-width: min(280px, calc(100vw - 28px)) !important;
+    padding: 10px !important; border-radius: 26px !important;
+    background: var(--hub-surface-raised) !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
   }
-  .hub-homepage-root .hub-row-menu-head { padding: 8px 14px 4px; font-size: 14px; }
+  .hub-homepage-root .hub-row-menu-head { padding: 10px 20px 8px; }
+  .hub-homepage-root .hub-row-menu button {
+    min-height: 52px !important; margin: 0 2px; padding: 0 18px !important;
+    gap: 14px; border-radius: 16px; font-size: 16px;
+    touch-action: manipulation;
+    transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-row-menu button:active {
+    background: color-mix(in srgb, var(--hub-ink, #fff) 9%, transparent) !important;
+    transform: scale(.98);
+  }
+  .hub-homepage-root .hub-row-menu button:focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
   .hub-homepage-root .hub-row-menu-sep {
-    margin: 6px 14px; height: 1px;
+    margin: 8px 18px;
     background: color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent);
   }
 
-  /* Bot create form (.gx-create): compact, calm, 44–50px fields. */
-  .hub-homepage-root .gx-create .gx-round {
-    width: 40px; height: 40px; touch-action: manipulation;
-    transition: transform .15s ease, background-color .15s ease;
+  /* Homepage soft card (empty/error state) + its buttons. */
+  .hub-homepage-root .hub-workspace-error { border-radius: 24px; padding: 22px 20px; }
+  .hub-homepage-root .hub-workspace-error button {
+    min-height: 48px !important; padding: 0 20px; border-radius: 999px; touch-action: manipulation;
   }
-  .hub-homepage-root .gx-create .gx-round:active { transform: scale(.93); }
+
+  /* Bot create form: close button, name square, shape tiles, the colour
+     card + swatches and the Create pill — soft and easy to press. */
+  .hub-homepage-root .gx-create .gx-round {
+    width: 48px; height: 48px; touch-action: manipulation;
+    transition: transform .16s ease, background-color .16s ease;
+  }
+  .hub-homepage-root .gx-create .gx-round:active { transform: scale(.92); }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create input.gx-name,
   html.light .agent-hub.hub-homepage-root .gx-create input.gx-name {
-    height: 50px !important; min-height: 50px !important; line-height: 1.4 !important;
-    border-radius: 16px !important; padding: 0 16px !important; font-size: 16px !important;
+    height: 56px !important; min-height: 56px !important; line-height: 56px !important;
+    border-radius: 20px !important; padding: 0 20px !important;
+    transition: box-shadow .16s ease;
   }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes,
   html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes {
-    grid-template-columns: repeat(5, 46px) !important; gap: 10px !important;
-    justify-content: center; padding: 12px !important; border-radius: 18px !important;
+    grid-template-columns: repeat(5, 52px) !important; gap: 10px !important;
+    justify-content: center; padding: 16px !important; border-radius: 26px !important;
     background: color-mix(in srgb, var(--hub-ink, #fff) 4%, transparent) !important;
-    border-color: color-mix(in srgb, var(--hub-line-strong, #363636) 55%, transparent) !important;
+    border-color: color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
   }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes button,
   html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes button {
-    width: 46px !important; height: 46px !important;
-    border: 1.5px solid transparent !important; border-radius: 14px !important;
+    width: 52px !important; height: 52px !important;
+    border: 1.5px solid transparent !important; border-radius: 18px !important;
     background: color-mix(in srgb, var(--hub-ink, #fff) 5%, transparent) !important;
-    opacity: .8; touch-action: manipulation;
-    transition: transform .15s ease, opacity .15s ease, border-color .15s ease;
+    opacity: .78; touch-action: manipulation;
+    transition: transform .16s ease, opacity .16s ease, background-color .16s ease, border-color .16s ease;
   }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"],
   html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"] {
     opacity: 1; transform: none !important;
-    border-color: color-mix(in srgb, var(--hub-ink, #fff) 60%, transparent) !important;
-    background: color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent) !important;
+    background: color-mix(in srgb, var(--hub-ink, #fff) 11%, transparent) !important;
+    border-color: color-mix(in srgb, var(--hub-ink, #fff) 65%, transparent) !important;
   }
-  .hub-homepage-root .gx-create .gx-shapes button:active { transform: scale(.93) !important; opacity: 1; }
-  .hub-homepage-root .gx-create .gx-colors { border-radius: 18px !important; padding: 14px 10px !important; gap: 8px 4px !important; }
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes button:active,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes button:active { transform: scale(.92) !important; opacity: 1; }
+  .hub-homepage-root .gx-create .gx-colors {
+    border-radius: 26px !important; padding: 20px 14px !important; gap: 10px 4px !important;
+  }
+  /* 48px tap area with the visible colour circle inset by a transparent
+     border, so the swatches are easy to hit without growing on screen. */
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-colors button,
   html.light .agent-hub.hub-homepage-root .gx-create .gx-colors button {
-    width: 44px !important; height: 44px !important; padding: 0 !important;
-    border: 9px solid transparent !important; border-radius: 999px !important;
-    background-clip: padding-box; touch-action: manipulation;
-    transition: transform .15s ease;
+    width: 48px !important; height: 48px !important; padding: 0 !important;
+    border: 11px solid transparent !important; background-clip: padding-box;
+    touch-action: manipulation; transition: transform .15s ease;
   }
-  .hub-homepage-root .gx-create .gx-colors button:active { transform: scale(.9); }
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-colors button:active,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-colors button:active { transform: scale(.88); }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-create-cta,
   html.light .agent-hub.hub-homepage-root .gx-create .gx-create-cta {
-    height: 50px !important; min-height: 50px; border-radius: 999px !important;
+    height: 56px !important; min-height: 56px; border-radius: 999px !important;
     touch-action: manipulation; transition: transform .15s ease, opacity .15s ease;
   }
-  .hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled) { transform: scale(.98); }
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled),
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled) { transform: scale(.97); }
+  .hub-homepage-root .gx-create :is(.gx-round, .gx-shapes button, .gx-colors button, .gx-create-cta):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-home :is(.hub-icon-button, .hub-user-avatar, .hub-subscription-star, .hub-apps-btn, .hub-search-trigger, .hub-primary-button, .hub-category-title),
+  .hub-homepage-root .hub-row-menu button,
+  .hub-homepage-root .hub-apps-menu button,
+  .hub-homepage-root .gx-create :is(.gx-round, .gx-shapes button, .gx-colors button, .gx-create-cta) {
+    transition: none !important;
+  }
+  .hub-homepage-root .hub-home :is(.hub-icon-button:active, .hub-user-avatar:active, .hub-subscription-star:active, .hub-apps-btn:active, .hub-search-trigger:active, .hub-primary-button:active),
+  .hub-homepage-root .hub-row-menu button:active,
+  .hub-homepage-root .gx-create :is(.gx-round:active, .gx-shapes button:active, .gx-colors button:active, .gx-create-cta:active) {
+    transform: none !important;
+  }
 }
 
 /* ---- Mobile chat (inside the trial root only) ---- */
