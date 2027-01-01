@@ -1,0 +1,1 @@
+import{SpaMount as e}from"./spaMount-hzLyv1gi.js";var t=e;export{t as component};
