@@ -25,7 +25,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, isExactShortFileContent, requestedFileName, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -2353,17 +2353,18 @@ async function runLoopCore(
         && (toolsUsed === 0 || verified)
         && !toolLedger.some((r) => r.status === "ok" && ["generate_pdf", "save_file", "export_file"].includes(r.name))) {
         const claimOnly = text.trim().length < 600 && /(لقد قمت|قمت بإنشاء|تم إنشاء|أنشأت|i (?:have )?(?:created|saved|generated)|file (?:created|saved))/i.test(text);
+        const exactShort = isExactShortFileContent(lastUserText, text);
         // A claim-only or stub draft ("تمام هعملك الملف") is not file
         // content: send it back for the full text, up to twice, instead
         // of falling through to the action nudge / a file-less final.
-        if ((claimOnly || text.trim().length < 80) && fileContentNudges < 2 && left > 1) {
+        if ((claimOnly || text.trim().length < 80) && !exactShort && fileContentNudges < 2 && left > 1) {
           fileContentNudges++;
           answer = answer.slice(0, answer.length - text.length).trimEnd();
           messages.push({ role: "assistant", content: text });
           messages.push({ role: "user", content: "Do not claim a file was created and do not promise one. Write the FULL actual content of the requested report/document now, in the user's language, complete to the end. The server will save it as the real file itself." });
           continue;
         }
-        if (!claimOnly && reportNudges < 2 && left > 2 && looksIncompleteReport(lastUserText, text)) {
+        if (!claimOnly && !exactShort && reportNudges < 2 && left > 2 && looksIncompleteReport(lastUserText, text)) {
           // Incomplete report (short / no sections / "no information" padding):
           // research properly and write the full structured report first.
           reportNudges++;
@@ -2372,7 +2373,7 @@ async function runLoopCore(
           messages.push({ role: "user", content: "[That draft is not a complete report — too short, unstructured, or it says information is unavailable and pads with unrelated sources. Do the research properly now: search with specific queries about the exact subject, open the relevant sources, then write the FULL report in the user's language: title, short summary, clear sections with headings, the concrete facts/numbers/dates you verified, analysis, conclusion, and a sources list with only relevant [title](URL) links. Never save a report that admits it found nothing without first searching harder with different queries.]" });
           continue;
         }
-        if (text.trim().length >= 20 && !claimOnly) {
+        if ((text.trim().length >= 20 || exactShort) && !claimOnly) {
           serverFileDone = true;
           const canPdf = seenTools.has("generate_pdf") && !opts.disabledTools?.has("generate_pdf");
           const canSave = seenTools.has("save_file") && !opts.disabledTools?.has("save_file");
@@ -2382,11 +2383,12 @@ async function runLoopCore(
             ? [...(canSave ? ["generate_pdf", "save_file"] : ["generate_pdf"])]
             : canSave ? ["save_file"] : canPdf ? ["generate_pdf"] : [];
           const title = (text.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).find((l) => l.length > 3) || "Ceyo report").slice(0, 80);
+          const requestedName = requestedFileName(lastUserText);
           let status = "error";
           for (const name of attempts) {
             const args = name === "generate_pdf"
-              ? { title, content: text, name: "report.pdf" }
-              : { name: /[\u0600-\u06FF]/.test(lastUserText) ? "تقرير Ceyo جاهز.txt" : "Ceyo report ready.txt", mime: "text/plain", content: text };
+              ? { title, content: text, name: requestedName && requestedName.toLowerCase().endsWith(".pdf") ? requestedName : "report.pdf" }
+              : { name: requestedName && !requestedName.toLowerCase().endsWith(".pdf") ? requestedName : (/[\u0600-\u06FF]/.test(lastUserText) ? "تقرير Ceyo جاهز.txt" : "Ceyo report ready.txt"), mime: "text/plain", content: text };
             const cid = `server-${name}-${turn}`;
             emit({ id: `${cid}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: cid, tool_name: name, args: { title } } });
             let result: string; status = "ok";

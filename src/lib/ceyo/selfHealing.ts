@@ -399,6 +399,15 @@ export function forcedToolCandidates(text: string): string[] {
     && /(ابحث|دور|search|look up|google|أخبار|اخبار|news|سعر|أسعار|اسعار|price|طقس|weather)/i.test(t);
   if (news) return ["news_search", "web_search"];
   if (search) return ["web_search", "news_search"];
+  // A requested file/PDF deliverable wins over run-code: Arabic/English
+  // asks like "جواه الكود LIVE-OK … نفذ بالكمبيوتر" mention a code word and
+  // a run verb, but the deliverable is a Library file, not sandbox output
+  // (live Jan 1: Arabic file ask classified code_run, sandbox-only, no
+  // file delivered, while the English twin delivered a real file).
+  const pdf = /\bpdf\b|بي دي اف/i.test(t);
+  const file = isFileRequest(t);
+  if (pdf && file) return ["generate_pdf", "save_file", "run_code"];
+  if (file) return ["save_file", "generate_pdf", "run_code"];
   // Explicit run-code / routine / exact-math asks: live Dec 15 the model
   // claimed "الناتج من التشغيل هو 1060", "تم إنشاء تذكير وروتين" and a
   // garbled 654321×789 with NO tool event behind any of them. Server-direct
@@ -407,22 +416,41 @@ export function forcedToolCandidates(text: string): string[] {
   if (wantsCodeRun(t) && !extractCodeRunRequest(t)) return ["run_code"];
   if (wantsRoutine(t) && !parseRoutineRequest(t)) return ["create_routine"];
   if (wantsCalculation(t) && !extractCalculations(t).length) return ["calculate", "run_code"];
-  const pdf = /\bpdf\b|بي دي اف/i.test(t);
-  const file = isFileRequest(t);
-  if (pdf && file) return ["generate_pdf", "save_file", "run_code"];
-  if (file) return ["save_file", "generate_pdf", "run_code"];
   return [];
 }
 
 /** Explicit file/PDF deliverable ask (also when combined with a search ask). */
 export function isFileRequest(text: string): boolean {
   const t = text || "";
-  return /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|create|make|generate|save|احفظ)[^.!؟?\n]{0,40}(ملف|file|تقرير|report|مستند|document)/i.test(t)
+  return /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|ابعت|أرسل|ارسل|سلّم|سلم|create|make|generate|save|احفظ)[^.!؟?\n]{0,60}(ملف|file|تقرير|report|مستند|document)/i.test(t)
     || /(اكتب|عايز|محتاج|نزّل|نزل|حمّل|حمل|write|want|need|download)[^.!؟?\n]{0,40}(ملف|file|\bpdf\b)/i.test(t)
     || /(في ملف|كملف|as a file|in a file)/i.test(t)
-    || /(ملف|file)\s+(تقرير|نصي|pdf)/i.test(t);
+    || /(ملف|file)\s+(تقرير|نصي|pdf)/i.test(t)
+    || /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|اكتب|create|make|generate|write)[^.!؟?\n]{0,60}\b[\w-]+\.(txt|pdf|csv|md|docx?|xlsx?)\b/i.test(t);
 }
 export function wantsPdf(text: string): boolean { return /\bpdf\b|بي دي اف/i.test(text || ""); }
+
+/** A short draft that IS the whole requested file content: the request
+ *  names the exact token/line ("جواه الكود LIVE-OK", "containing only the
+ *  code …") and the draft is that token, not a promise/stub. Such drafts
+ *  must be saved as-is — treating length <80 as a stub made the server
+ *  demand a full report and drop the file (live Jan 1 Arabic file ask). */
+export function isExactShortFileContent(request: string, draft: string): boolean {
+  const d = (draft || "").trim().replace(/^```[a-z]*\s*/i, "").replace(/```$/, "").trim();
+  if (!d || d.length > 80) return false;
+  if (/(هعمل|هجهز|هجهّز|هبعت|هحفظ|سأعمل|سأنشئ|I'll|I will|preparing|working on)/i.test(d)) return false;
+  const req = request || "";
+  if (d.length >= 4 && req.includes(d)) return true;
+  return /(containing only|only (?:the )?(?:code|text|content|word|line)|جواه|محتواه|فيه بس|يحتوي فقط|الكود بس|النص بس)/i.test(req);
+}
+
+/** The filename the user actually asked for ("اسمه LIVE126.txt"), if any. */
+export function requestedFileName(text: string): string | null {
+  const m = /\b([A-Za-z0-9][\w-]*\.(?:txt|pdf|csv|md|docx?|xlsx?))\b/i.exec(text || "");
+  if (!m) return null;
+  const name = m[1].replace(/[\\/]+/g, "").trim();
+  return name.length >= 3 && name.length <= 120 ? name : null;
+}
 
 /** A report draft that is not a complete report yet: too short, no sections,
  *  or it admits it found nothing and pads with unrelated sources (live

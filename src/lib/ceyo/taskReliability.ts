@@ -604,14 +604,18 @@ export type ExecutionCategory =
   | "file" | "send" | "publish" | "book" | "code_run" | "routine" | "media" | "action";
 
 const EXECUTE_VERB =
-  /(اعمل|اعملي|جهز|جهّز|أنشئ|انشئ|اصنع|اكتب|اكتبلي|ابنِ|ابني|صمم|صمّم|شغل|شغّل|نفذ|نفّذ|حوّل|حول|ابعت|أرسل|ارسل|create|make|generate|build|write|design|produce|prepare|fix|edit)/i;
+  /(اعمل|اعملي|جهز|جهّز|أنشئ|انشئ|اصنع|اكتب|اكتبلي|ابنِ|ابني|صمم|صمّم|شغل|شغّل|نفذ|نفّذ|حوّل|حول|ابعت|أرسل|ارسل|هات|جيب|سلّم|سلم|create|make|generate|build|write|design|produce|prepare|fix|edit)/i;
 
 export function requiredExecutionCategory(text: string): ExecutionCategory | null {
   const t = (text || "").trim();
   if (!t) return null;
   if (wantsRoutine(t)) return "routine";
-  if (wantsCodeRun(t)) return "code_run";
+  // A file deliverable wins over code_run: "ملف جواه الكود … ونفذ
+  // بالكمبيوتر" is a file ask (needs a verified Library file), not a
+  // sandbox code run — sandbox output alone delivered no file live
+  // Jan 1 while the English twin, saved to the Library, succeeded.
   if (isFileRequest(t)) return "file";
+  if (wantsCodeRun(t)) return "code_run";
   const apply = EXECUTE_VERB.test(t);
   if (apply && /(ملف|تقرير|مستند|جدول بيانات|عرض تقديمي|شرائح|\bpdf\b|excel|spreadsheet|presentation|powerpoint|\bcsv\b|document|report|\bfile\b)/i.test(t)) return "file";
   if (apply && /(فيديو|فيلم|أنيميشن|انيميشن|ريلز|صورة|صور|رسمة|تعليق صوتي|\bvideo\b|animation|motion graphic|\breel\b|\bimage\b|picture|illustration|voiceover)/i.test(t)) return "media";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf } from "./selfHealing";
+import { looksLikeActionRequest, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, isExactShortFileContent, requestedFileName } from "./selfHealing";
 import { detectCompletionClaims } from "./taskReliability";
 import { rotateChain, STREAM_FIRST_CHUNK_MS, STREAM_STALL_MS } from "./agentLoop.server";
 
@@ -43,6 +43,21 @@ describe("forcedToolCandidates (live Dec 15 invented news/file)", () => {
     expect(isFileRequest("اكتب خطة الإطلاق في ملف")).toBe(true);
     expect(isFileRequest("ابحث عن أحدث الأخبار وحطها في ملف")).toBe(true);
     expect(wantsPdf("اعملي ملف PDF بخطة الإطلاق")).toBe(true);
+    expect(isFileRequest("ابعت الملف نفسه هنا جاهز للتنزيل")).toBe(true);
+  });
+  it("Arabic file ask with a code word + run verb still delivers a file first (live Jan 1 gap)", () => {
+    const ar = "اعمل فعليا ملف نصي اسمه LIVE126.txt جواه الكود LIVE126-OK وابعت الملف نفسه هنا جاهز للتنزيل. نفذ بالكمبيوتر لحد ما يخلص";
+    expect(isFileRequest(ar)).toBe(true);
+    expect(forcedToolCandidates(ar)[0]).toBe("save_file");
+    expect(requestedFileName(ar)).toBe("LIVE126.txt");
+    expect(requestedFileName("اعمل تقرير عن الماء")).toBeNull();
+  });
+  it("exact short file content is saved as-is, stubs are not", () => {
+    const ar = "اعمل فعليا ملف نصي اسمه LIVE126.txt جواه الكود LIVE126-OK وابعت الملف نفسه هنا";
+    expect(isExactShortFileContent(ar, "LIVE126-OK")).toBe(true);
+    expect(isExactShortFileContent(ar, "تمام هجهزهولك دلوقتي وأبعتهولك")).toBe(false);
+    expect(isExactShortFileContent("اعمل ملف تقرير عن الماء", "LIVE126-OK")).toBe(false);
+    expect(isExactShortFileContent("create a file containing only the word READY", "READY")).toBe(true);
   });
   it("catches the exact invented claims", () => {
     expect(detectCompletionClaims("لقد قمت بالبحث في الإنترنت ووجدت بعض الأخبار")).toContain("generic");
