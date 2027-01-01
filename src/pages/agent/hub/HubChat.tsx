@@ -17,7 +17,6 @@ import {
   Clock,
   Copy,
   Flag,
-  Gift,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -369,6 +368,32 @@ export const Composer = memo(ComposerInner);
 // audit). It warms on call intent instead: hover/focus/pointer-down on the
 // call button (warmCallIntent below), or immediately on voice=1/prewarm
 // entry (App.tsx). The call path itself still loads it on tap.
+
+// Chat Earn button glyph: flat filled gift (bow + lid + box with ribbon
+// cut-outs) at 24px, pink like the Win Pro glyph — deliberately bolder and
+// cleaner in the 44px circle than a thin outline icon (owner 1 Jan 2027
+// found the outline gift not nice); same button surface and Earn action.
+function EarnGiftIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" className="cx-earn-gift" style={{ display: "block" }} aria-hidden="true" focusable="false">
+      <defs>
+        <mask id="cx-earn-gift-cut">
+          <rect width="24" height="24" fill="#fff" />
+          <ellipse cx="7.6" cy="4.6" rx="1.45" ry="0.95" transform="rotate(-30 7.6 4.6)" fill="#000" />
+          <ellipse cx="16.4" cy="4.6" rx="1.45" ry="0.95" transform="rotate(30 16.4 4.6)" fill="#000" />
+          <rect x="11.05" y="7.2" width="1.9" height="14" fill="#000" />
+        </mask>
+      </defs>
+      <g mask="url(#cx-earn-gift-cut)" fill="#f43f8e">
+        <path d="M12 7.2C10.2 7.1 6.9 6.4 5.4 4.9 4.2 3.7 4.9 2 6.6 2.2 8.9 2.5 11.2 4.9 12 7.2Z" />
+        <path d="M12 7.2C13.8 7.1 17.1 6.4 18.6 4.9 19.8 3.7 19.1 2 17.4 2.2 15.1 2.5 12.8 4.9 12 7.2Z" />
+        <circle cx="12" cy="6.9" r="1.65" />
+        <rect x="3.3" y="7.5" width="17.4" height="3.7" rx="1.85" />
+        <rect x="4.8" y="12" width="14.4" height="9.1" rx="1.9" />
+      </g>
+    </svg>
+  );
+}
 
 export function HubChat({
   lang,
@@ -1081,7 +1106,7 @@ export function HubChat({
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
-          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass cx-earn-star" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => { if (demo) { notify(ar ? "المعاينة: القسم ده مش متاح هنا" : "Preview: this section is not available here"); return; } nav("/settings/referrals"); }}><Gift size={22} strokeWidth={2} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass cx-earn-star" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => { if (demo) { notify(ar ? "المعاينة: القسم ده مش متاح هنا" : "Preview: this section is not available here"); return; } nav("/settings/referrals"); }}><EarnGiftIcon /></Button>
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-head-menu" aria-label="Menu" title={ar ? "المزيد" : "More"} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></Button>
         </div>
         {menuOpen && <div className="cx-scrim" data-testid="cx-menu-scrim" onClick={() => setMenuOpen(false)} />}
