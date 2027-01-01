@@ -191,7 +191,7 @@ function CssSwitch({ label, description, checked, onChange, color }: { label?: s
         aria-checked={checked}
         aria-label={label || "تبديل"}
         onClick={() => onChange(!checked)}
-        style={{ flex: "none", width: 48, height: 28, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)", background: checked ? accent : "rgba(255,255,255,.12)", overflow: "hidden", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", position: "relative", cursor: "pointer", padding: 0, transition: "background-color .25s cubic-bezier(.05,.7,.1,1)" }}
+        style={{ flex: "none", width: 48, height: 28, minWidth: 48, minHeight: 28, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)", background: checked ? accent : "rgba(255,255,255,.12)", overflow: "hidden", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", position: "relative", cursor: "pointer", padding: 0, transition: "background-color .25s cubic-bezier(.05,.7,.1,1)" }}
       >
         <span style={{ position: "absolute", top: 2, right: 3, width: 22, height: 22, borderRadius: "50%", background: "rgba(255,255,255,.95)", boxShadow: "0 2px 6px rgba(0,0,0,.35)", transform: checked ? "translateX(-20px)" : "translateX(0)", transition: "transform .25s cubic-bezier(.05,.7,.1,1)" }} />
       </button>
@@ -211,7 +211,7 @@ function CssCheckbox({ label, description, checked, onChange, color }: { label?:
         aria-checked={checked}
         aria-label={label || "خيار"}
         onClick={() => onChange(!checked)}
-        style={{ flex: "none", width: 26, height: 26, borderRadius: 8, border: "1px solid rgba(255,255,255,.25)", background: checked ? accent : "rgba(255,255,255,.06)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, transition: "background-color .2s cubic-bezier(.05,.7,.1,1)" }}
+        style={{ flex: "none", width: 26, height: 26, minWidth: 26, minHeight: 26, borderRadius: 8, border: "1px solid rgba(255,255,255,.25)", background: checked ? accent : "rgba(255,255,255,.06)", display: "grid", placeItems: "center", cursor: "pointer", padding: 0, transition: "background-color .2s cubic-bezier(.05,.7,.1,1)" }}
       >
         {checked ? (
           <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
