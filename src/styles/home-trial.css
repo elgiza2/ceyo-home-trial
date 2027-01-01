@@ -564,19 +564,35 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     line-height: 1.2 !important;
     white-space: nowrap !important; text-align: center;
   }
-  /* Chat Earn button: clean homepage star (SubscriptionStar), centered 24px,
-     no shadow/offset — same circular button and Earn action as before. */
-  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-loader,
-  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-loader {
-    position: relative !important; display: block !important;
-    width: 24px !important; height: 24px !important;
-    overflow: visible !important; filter: none !important; contain: none !important;
+  /* Chat Earn/gift button (owner 1 Jan 2027: strange square edges around
+     the gift box): the old homepage-star rules below the removed star are
+     dead (loader/flow elements no longer render). Give the gift button one
+     explicit clean circle — exactly the same 44px surface, hairline border
+     and soft shadow rule above already gives every header circle — plus no
+     pseudo-element square overflow and no clipped glyph. Earn action and
+     the pink filled gift glyph are unchanged. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star {
+    width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    isolation: isolate;
+    background: var(--hub-surface, #1c1c1f) !important; background-image: none !important;
+    border: 1px solid var(--hub-line-strong, #2c2c30) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-flow,
-  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-flow {
-    position: static !important; inset: auto !important;
-    display: block !important; width: 24px !important; height: 24px !important;
-    transform: none !important; filter: none !important;
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star::before,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star::before,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star::after,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star::after {
+    content: none !important; display: none !important;
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .cx-earn-gift,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .cx-earn-gift {
+    width: 22px !important; height: 22px !important;
+    display: block !important; flex: none !important;
   }
   /* Audit minor: search filter chips started flush at the screen edge. */
   .hub-homepage-root .hub-search-filters { padding-inline: 18px !important; scroll-padding-inline: 18px !important; }
