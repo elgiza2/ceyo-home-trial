@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-CeMY_SNz.js";var t=e(`terms`);export{t as component};
