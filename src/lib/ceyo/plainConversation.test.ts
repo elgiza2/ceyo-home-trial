@@ -10,7 +10,7 @@ describe("plain conversation never creates/resumes a task", () => {
     expect(isPlainConversation(t)).toBe(false);
   });
 });
-import { isExplicitContinuation, isExplicitCancel } from "./selfHealing";
+import { isExplicitContinuation, isExplicitCancel, planMatchesLatestTask } from "./selfHealing";
 import { looksLikeCancelRequest } from "./taskReliability";
 import { detectCardIntent } from "./cardIntent";
 describe("old tasks never resurrect (Dec 20 screenshots)", () => {
@@ -33,5 +33,29 @@ describe("old tasks never resurrect (Dec 20 screenshots)", () => {
 describe("Dec 31 weird replies", () => {
   it("هلا is plain conversation, no pre-reply", () => {
     for (const t of ["هلا", "هلا والله", "يا هلا", "هلا بيك"]) expect(isPlainConversation(t)).toBe(true);
+  });
+});
+
+describe("bare continue never resurrects a stale stored plan (live Jan 1)", () => {
+  const staleBrowserPlan = ["[~] Open example.org in the browser", "[ ] Report the exact page title"];
+  it("drops the old browser plan when the latest exchange is a named text file", () => {
+    expect(planMatchesLatestTask(staleBrowserPlan, [
+      "Use your computer to actually create a text file named LIVE141EN.txt containing exactly this text: LIVE141EN-OK. Deliver the actual file here ready to download.",
+      "I ran into a technical issue while trying to create the file. Please say continue so I can finish creating LIVE141EN.txt for you.",
+    ])).toBe(false);
+  });
+  it("keeps the plan when the latest ask is that same browser task", () => {
+    expect(planMatchesLatestTask(staleBrowserPlan, [
+      "Use your computer browser to open https://example.com and tell me the exact page title.",
+    ])).toBe(true);
+  });
+  it("keeps a plan that names the current artifact", () => {
+    expect(planMatchesLatestTask(["[~] Create LIVE141EN.txt on the computer", "[ ] Deliver the file"], [
+      "create a text file named LIVE141EN.txt",
+    ])).toBe(true);
+  });
+  it("keeps generic-step plans and rejects fully completed ones", () => {
+    expect(planMatchesLatestTask(["[ ] Create the file", "[ ] Finish"], ["create the file please"])).toBe(true);
+    expect(planMatchesLatestTask(["[x] Open example.org"], ["open example.org"])).toBe(false);
   });
 });

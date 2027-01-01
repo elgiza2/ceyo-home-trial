@@ -25,7 +25,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, isExplicitNoFile, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, isExactShortFileContent, requestedFileName, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, isExplicitNoFile, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, isExactShortFileContent, requestedFileName, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText, planMatchesLatestTask } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -1352,6 +1352,16 @@ async function runLoopCore(
   const explicitContinuation = Boolean(slice || resume) || isExplicitContinuation(earlyLastUserText);
   if (planScope && opts.planDb && !plainConversation && explicitContinuation) {
     plan = await promiseTimeout(loadAgentPlan(opts.planDb, planScope), 5_000, "plan load timed out").catch(() => []);
+  }
+  // A bare "continue" must not resurrect a stored plan from an older task
+  // when the latest exchange is about a different one (live Jan 1). The
+  // full history still reaches the model, so dropping a stale plan only
+  // removes the wrong steering, never the current task's context.
+  if (plan.length && !resume && explicitContinuation) {
+    const msgText = (m: any) => typeof m?.content === "string" ? m.content : Array.isArray(m?.content) ? m.content.map((x: any) => x?.text ?? "").join(" ") : "";
+    const substantiveUser = [...history].reverse().find((m: any) => m.role === "user" && !isInternalNote(m) && !isExplicitContinuation(msgText(m)));
+    const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant");
+    if (!planMatchesLatestTask(plan, [substantiveUser ? msgText(substantiveUser) : "", lastAssistant ? msgText(lastAssistant) : ""])) plan = [];
   }
   // A resumed slice's checkpoint plan is fresher than the conversation plan.
   if (resume?.plan.length) plan = resume.plan.slice(0, 20);
