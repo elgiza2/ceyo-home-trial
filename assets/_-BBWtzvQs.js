@@ -1,0 +1,1 @@
+import{SpaMount as e}from"./spaMount-CTBgxiSi.js";var t=e;export{t as component};
