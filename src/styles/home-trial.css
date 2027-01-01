@@ -337,7 +337,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
   }
   .hub-homepage-root .hub-apps-menu button {
-    min-height: 52px; padding: 10px 14px !important; border-radius: 16px;
+    min-height: 52px !important; padding: 10px 14px !important; border-radius: 16px;
     touch-action: manipulation;
   }
 
@@ -352,7 +352,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   }
   .hub-homepage-root .hub-row-menu-head { padding: 10px 20px 8px; }
   .hub-homepage-root .hub-row-menu button {
-    min-height: 52px; margin: 0 2px; padding: 0 18px !important;
+    min-height: 52px !important; margin: 0 2px; padding: 0 18px !important;
     gap: 14px; border-radius: 16px; font-size: 16px;
     touch-action: manipulation;
     transition: background-color .15s ease, transform .15s ease;
@@ -372,7 +372,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   /* Homepage soft card (empty/error state) + its buttons. */
   .hub-homepage-root .hub-workspace-error { border-radius: 24px; padding: 22px 20px; }
   .hub-homepage-root .hub-workspace-error button {
-    min-height: 48px; padding: 0 20px; border-radius: 999px; touch-action: manipulation;
+    min-height: 48px !important; padding: 0 20px; border-radius: 999px; touch-action: manipulation;
   }
 
   /* Bot create form: close button, name square, shape tiles, the colour
@@ -382,43 +382,55 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     transition: transform .16s ease, background-color .16s ease;
   }
   .hub-homepage-root .gx-create .gx-round:active { transform: scale(.92); }
-  .hub-homepage-root .gx-create .gx-name {
-    height: 56px !important; line-height: 56px;
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create input.gx-name,
+  html.light .agent-hub.hub-homepage-root .gx-create input.gx-name {
+    height: 56px !important; min-height: 56px !important; line-height: 56px !important;
     border-radius: 20px !important; padding: 0 20px !important;
     transition: box-shadow .16s ease;
   }
-  .hub-homepage-root .gx-create .gx-shapes {
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes {
     grid-template-columns: repeat(5, 52px) !important; gap: 10px !important;
+    justify-content: center; padding: 16px !important; border-radius: 26px !important;
+    background: color-mix(in srgb, var(--hub-ink, #fff) 4%, transparent) !important;
+    border-color: color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
   }
-  .hub-homepage-root .gx-create .gx-shapes button {
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes button,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes button {
     width: 52px !important; height: 52px !important;
     border: 1.5px solid transparent !important; border-radius: 18px !important;
     background: color-mix(in srgb, var(--hub-ink, #fff) 5%, transparent) !important;
     opacity: .78; touch-action: manipulation;
     transition: transform .16s ease, opacity .16s ease, background-color .16s ease, border-color .16s ease;
   }
-  .hub-homepage-root .gx-create .gx-shapes button[data-active="true"] {
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"],
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"] {
     opacity: 1; transform: none !important;
     background: color-mix(in srgb, var(--hub-ink, #fff) 11%, transparent) !important;
     border-color: color-mix(in srgb, var(--hub-ink, #fff) 65%, transparent) !important;
   }
-  .hub-homepage-root .gx-create .gx-shapes button:active { transform: scale(.92) !important; opacity: 1; }
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-shapes button:active,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-shapes button:active { transform: scale(.92) !important; opacity: 1; }
   .hub-homepage-root .gx-create .gx-colors {
     border-radius: 26px !important; padding: 20px 14px !important; gap: 10px 4px !important;
   }
   /* 48px tap area with the visible colour circle inset by a transparent
      border, so the swatches are easy to hit without growing on screen. */
-  .hub-homepage-root .gx-create .gx-colors button {
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-colors button,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-colors button {
     width: 48px !important; height: 48px !important; padding: 0 !important;
     border: 11px solid transparent !important; background-clip: padding-box;
     touch-action: manipulation; transition: transform .15s ease;
   }
-  .hub-homepage-root .gx-create .gx-colors button:active { transform: scale(.88); }
-  .hub-homepage-root .gx-create .gx-create-cta {
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-colors button:active,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-colors button:active { transform: scale(.88); }
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-create-cta,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-create-cta {
     height: 56px !important; min-height: 56px; border-radius: 999px !important;
     touch-action: manipulation; transition: transform .15s ease, opacity .15s ease;
   }
-  .hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled) { transform: scale(.97); }
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled),
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled) { transform: scale(.97); }
   .hub-homepage-root .gx-create :is(.gx-round, .gx-shapes button, .gx-colors button, .gx-create-cta):focus-visible {
     outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
   }
