@@ -266,16 +266,6 @@ export function LiquidGlassLite() {
               <div style={botBubble}>
                 <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>{m.text}</div>
               </div>
-              <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
-                <button
-                  type="button"
-                  aria-label="رد"
-                  onClick={() => setReplyTo(m)}
-                  style={{ minHeight: 28, padding: "4px 12px", borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.07)", color: "#fff", fontSize: 12, cursor: "pointer" }}
-                >
-                  رد
-                </button>
-              </div>
             </div>
           ),
         )}
