@@ -423,6 +423,12 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     border: 11px solid transparent !important; background-clip: padding-box;
     touch-action: manipulation; transition: transform .15s ease;
   }
+  /* Audit P7: the near-black swatch vanished on the dark card. A faint inner
+     ring keeps every swatch readable; the active outline still marks the pick. */
+  html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-colors button,
+  html.light .agent-hub.hub-homepage-root .gx-create .gx-colors button {
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45) !important;
+  }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-colors button:active,
   html.light .agent-hub.hub-homepage-root .gx-create .gx-colors button:active { transform: scale(.88); }
   html:not(.light) .agent-hub.hub-homepage-root .gx-create .gx-create-cta,
@@ -489,6 +495,26 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   }
   .hub-homepage-root .hub-content .cx-chat .cx-title-pill:active { transform: scale(.96); }
   .hub-homepage-root .hub-content .cx-chat .cx-head-actions { gap: 6px !important; }
+  /* Audit P2: preview-exact hides .cx-head-actions on dark mobile, leaving
+     Earn + More (View Profile / Find in Chat / Delete) unreachable. Show the
+     row inside the trial root; the bar stays transparent, only the buttons
+     keep their surfaces (owner header rule above). */
+  .hub-homepage-root .hub-content .cx-chat .cx-head-actions { display: flex !important; margin-inline-start: auto; }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head-actions .cx-circle,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head-actions .cx-circle {
+    background: var(--hub-surface, #1c1c1f) !important; background-image: none !important;
+    border: 1px solid var(--hub-line-strong, #2c2c30) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  /* Audit P6: profile tabs scroll-capsule hid Scheduled/Identity offscreen
+     with no hint. Wrap them inside the trial root so all five are visible. */
+  .hub-homepage-root .hub-content .bp-tabs {
+    flex-wrap: wrap !important; overflow-x: visible !important; overflow-y: visible !important;
+    border-radius: 22px !important;
+  }
+  /* Audit minor: search filter chips started flush at the screen edge. */
+  .hub-homepage-root .hub-search-filters { padding-inline: 18px !important; scroll-padding-inline: 18px !important; }
 
   /* Messages scroll UNDER the composer: the scroll area runs to the
      bottom of the screen behind the floating composer box, and the
@@ -545,7 +571,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer textarea,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer textarea {
     font-size: 16px !important; line-height: 1.45 !important;
-    padding: 10px 8px !important; box-shadow: none !important;
+    padding: 10px 8px !important; min-height: 44px !important; box-shadow: none !important;
   }
 
   /* Attach (+) popover: compact card, 44px rows (items unchanged:
@@ -570,6 +596,12 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     width: 24px !important; height: 24px !important; flex: none;
     display: inline-grid; place-items: center;
   }
+
+  /* Audit P9: reaction buttons were ~29px wide. The sheet is widened to
+     336px (JS clamp matches) and each reaction gets a 39px+ tap width. */
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu { width: min(336px, calc(100vw - 24px)) !important; }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions button { min-width: 39px !important; height: 44px !important; }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu { background: #262626 !important; }
 
   /* Clean entrance animation: messages fade-rise 4px, menus fade-scale
      from .98 — one short motion, no bounce, no layout shift. */

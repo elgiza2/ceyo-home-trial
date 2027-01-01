@@ -330,3 +330,45 @@ separate, explicit decision after trying this.
   0 console/page errors. `tsc --noEmit` (raised heap) 0 errors;
   targeted vitest (chatComfort + p10/p13) 14 passed, 1 pre-existing
   static-seo failure in p13Fixes also present in production.
+
+## Full mobile audit fixes (1 Jan 2027, trial only)
+
+- Hamza asked to review the whole mobile app, fix the issues found in the
+  separate trial, preserve the selected T155 homepage, make the chat's top-left
+  menu icon a back arrow, and keep production untouched.
+- Audit found and fixed: (1) chat header action row was hidden on dark mobile,
+  making Earn/More/Find in Chat unreachable; trial-only CSS now shows the
+  buttons while keeping the bar transparent. (2) demo sends cleared text and
+  silently discarded it; sent text now appears as a local demo bubble. (3) demo
+  voice call did nothing; it now gives a clear preview-unavailable toast.
+  (4) demo account/star/Pro/Gift/computer navigation led to auth dead ends;
+  trial demo now explains those destinations are unavailable without leaving the
+  preview. (5) profile tab capsule hid Scheduled and Identity; tabs now wrap so
+  all five are visible. (6) near-black New Bot swatch had no visible edge; it
+  now has a subtle ring. (7) message more-menu opened below the last message,
+  behind the composer; it now opens above it. (8) bubble reaction controls were
+  too narrow and the menu translucent; reaction targets are 40x44px and the
+  panel has a solid dark background. (9) composer textarea now meets 44px height.
+  The chat top-left hamburger is now a 44px back arrow labelled Back, with its
+  existing return-home action preserved.
+- Safety for the demo preview: Delete is hidden from demo bot/chat menus; it
+  remains available in the real signed-in app. The Home T155 layout, row data,
+  + menu (New Bot / New Group), prices, attachments, and chat scroll/composer
+  behavior remain unchanged.
+- Live/mobile verification, 390x844 touch and 360x800: the back button is an
+  arrow and returns to the T155 home; More is visible and opens View Profile /
+  Find in Chat; Find opens; demo send adds a bubble; voice call and settings
+  routes show a clear message and stay in the preview; all five profile tabs fit
+  within 390px; Copy/Report message menu opens above the last bubble; reaction
+  buttons measure 40x44; no horizontal overflow at 390 or 360; zero console
+  errors. New Group supports selecting two members and advancing to its naming
+  step. Trial homepage still shows Ceyo, Unassigned/Trading rows, and no
+  wordmark. No destructive demo action was performed.
+- Local checks: `tsc --noEmit` passed; targeted tests were 25 passed / 1 failed
+  (pre-existing static-SEO expectation also fails against unmodified production);
+  publish guard passed. The requested trial is published only to the separate
+  `ceyo-home-trial` repository. The production `cosmic-momentum-compass` /
+  `ceyo.si` remote is not changed. Separate production deployment still needs
+  Hamza's explicit confirmation after reviewing the trial.
+- Audit items not claimed fixed: chat swipe-to-open drawer was not exercised;
+  duplicate Trading Lead bot/group rows are part of the chosen T155 demo data.

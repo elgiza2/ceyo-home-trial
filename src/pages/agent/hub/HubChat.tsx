@@ -9,6 +9,7 @@ import { appCopyRestricted } from "@/lib/appInteractionPolicy";
 import { ChatLink } from "@/components/chat/ChatLink";
 import { PinnedMessages } from "@/components/chat/PinnedMessages";
 import {
+  ArrowLeft,
   ArrowUp,
   ChevronDown,
   ChevronLeft,
@@ -379,6 +380,7 @@ export function HubChat({
   const actionGuard = useRef(createTapGuard(700));
   const [toast, setToast] = useState<{ title: string; body?: string; tone?: "error"; id?: string } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [demoExtra, setDemoExtra] = useState<any[]>([]);
   // Close on outside tap / Escape. The scrim must close on click, not
   // pointerdown: unmounting it on pointerdown let the following click
   // fall through to the three-dot button and toggle the menu back open.
@@ -474,7 +476,7 @@ export function HubChat({
   }, [demo, s.running, lastAgent, orb, ar, agent.id, agent.name, group?.id, sessionId]);
 
 
-  useEffect(() => { setMenuOpen(false); setFindOpen(false); setFindQuery(""); setSheet(null); setReplyTo(null); setPinOverrides({}); seenBubbleKeys.current = null; }, [agent.id, sessionId]);
+  useEffect(() => { setMenuOpen(false); setFindOpen(false); setFindQuery(""); setSheet(null); setReplyTo(null); setPinOverrides({}); setDemoExtra([]); seenBubbleKeys.current = null; }, [agent.id, sessionId]);
   // Auto-follow state lives in a ref: scrolling never re-renders the message list.
   const pinnedRef = useRef(true);
   // Entrance animation only for messages that arrive after history loads —
@@ -726,7 +728,7 @@ export function HubChat({
           { id: "d8", type: "user", text: "Perfect, send the summary tonight", images: [], at: now },
           demoAgent("d9", 0, "Will do — summary at 9pm with Monday's tasks."),
         ];
-    const source: any[] = demo ? demoTurns : [...s.turns];
+    const source: any[] = demo ? [...demoTurns, ...demoExtra] : [...s.turns];
     if (!demo && firstMessage && (!firstMessage.sessionId || firstMessage.sessionId === sessionId) && !isPendingMessageConfirmed(source, firstMessage.id)) {
       source.push({ ...firstMessage, type: "user", delivery: firstMessage.failed ? "failed" : "sending" });
     }
@@ -777,7 +779,7 @@ export function HubChat({
     // Existing ack floods collapse to one bubble so the real chat is visible again.
     const { visible, folded } = collapseAckFlood(out);
     return visible.map((b) => folded.has(b) ? { ...b, foldedAcks: folded.get(b) } : b);
-  }, [s.turns, group, agents, agent, demo, ar, firstMessage, sessionId, pinOverrides]);
+  }, [s.turns, group, agents, agent, demo, ar, firstMessage, sessionId, demoExtra, pinOverrides]);
   const lastAgentIndex = (() => { for (let k = bubbles.length - 1; k >= 0; k--) if (bubbles[k].role === "agent") return k; return -1; })();
   // Per-bubble lookups computed once per list change, not once per bubble
   // per render (the old slice/reverse/find inside the row map was O(n^2)
@@ -978,11 +980,15 @@ export function HubChat({
   const suggestions = group
     ? (ar ? ["جهزوا خطة الأسبوع مع بعض", "قسموا المهمة دي بينكم", "راجعوا شغلي وقولوا رأيكم", "لخصوا أهم حاجة النهارده"] : ["Plan this week together", "Split this task between you", "Review my work and tell me what you think", "Summarize what matters today"])
     : (ar ? ["نظم يومي ورتب أولوياتي", "لخصلي آخر حاجة اشتغلنا عليها", "ساعدني أكتب رسالة مهمة", "ابحثلي عن موضوع وجيب الخلاصة"] : ["Organize my day and priorities", "Summarize what we worked on last", "Help me write an important message", "Research a topic and give me the gist"]);
+  const appendDemoTurn = useCallback((text: string) => {
+    setDemoExtra((prev) => [...prev, { id: `demo-live-${Date.now()}-${prev.length}`, type: "user", text, images: [], at: new Date().toISOString() }]);
+  }, []);
   const sendSuggestion = (text: string) => {
     if (!actionGuard.current.claim("suggestion")) return;
     followLatest();
-    if (!sessionId && !demo) void startConversation(text);
-    else if (!demo) s.send(text);
+    if (demo) { appendDemoTurn(text); return; }
+    if (!sessionId) void startConversation(text);
+    else s.send(text);
   };
   const usagePercent = demo ? null : usage.percent;
   const showUsageNote = shouldWarnUsage(usagePercent) && !usageDismissed;
@@ -995,17 +1001,19 @@ export function HubChat({
   const composerSend = useCallback((text: string, origin?: RecordingOrigin, images?: string[]) => {
     followLatest(); setSelectable(null);
     const v = liveRef.current;
-    if (!v.sessionId && !v.demo) void v.startConversation(text, origin, images);
+    if (v.demo) { appendDemoTurn(text); return; }
+    if (!v.sessionId) void v.startConversation(text, origin, images);
     else v.s.send(text, images || [], origin);
   }, []);
   const composerCall = useCallback(() => {
     const v = liveRef.current;
+    if (v.demo) { notify(ar ? "المكالمات الصوتية مش متاحة في المعاينة" : "Voice calls are not available in this preview"); return; }
     unlockCallAudio(); setMenuOpen(false);
     const coord = v.group ? (v.agents.find((a) => a.id === v.group!.coordinatorId && v.group!.memberIds.includes(a.id)) || v.agents.find((a) => v.group!.memberIds.includes(a.id)) || v.agent) : v.agent;
     calls.start({ kind: "voice", agent: coord, agentIds: v.group ? v.group.memberIds : v.agents.map((a) => a.id), conversationId: v.sessionId, groupId: v.group?.id ?? null });
     try { navigator.vibrate?.(15); } catch {}
   }, []);
-  const composerConnect = useCallback(() => nav("/settings/apps"), [nav]);
+  const composerConnect = useCallback(() => { if (demo) { notify(ar ? "المعاينة: القسم ده مش متاح هنا" : "Preview: this section is not available here"); return; } nav("/settings/apps"); }, [nav, demo, ar]);
   const cancelReply = useCallback(() => setReplyTo(null), []);
   const unqueueCb = useCallback((id: string) => liveRef.current.s.unqueue(id), []);
   const jumpLatest = useCallback(() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, []);
@@ -1018,13 +1026,13 @@ export function HubChat({
   return (
     <section ref={sectionRef} className="cx-chat" data-has-pins={pinnedBubbles.length > 0 || undefined} aria-label={`${title} conversation`}>
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
-        <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "فتح القائمة" : "Open menu"} aria-controls="hub-drawer" onClick={onBack}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M4 6.5h16" /><path d="M4 12h10" /><path d="M4 17.5h16" /></svg></Button>
+        <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass cx-back-btn" aria-label={ar ? "رجوع" : "Back"} onClick={onBack}><ArrowLeft size={22} strokeWidth={2.1} aria-hidden="true" style={{ transform: ar ? "scaleX(-1)" : undefined }} /></Button>
         <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile} onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}>
           {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={34} state="idle" context="chat" />}
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
-          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => nav("/settings/referrals")}><Gift size={20} /></Button>
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => { if (demo) { notify(ar ? "المعاينة: القسم ده مش متاح هنا" : "Preview: this section is not available here"); return; } nav("/settings/referrals"); }}><Gift size={20} /></Button>
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-head-menu" aria-label="Menu" title={ar ? "المزيد" : "More"} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></Button>
         </div>
         {menuOpen && <div className="cx-scrim" data-testid="cx-menu-scrim" onClick={() => setMenuOpen(false)} />}
@@ -1281,7 +1289,7 @@ export function HubChat({
               // fully above the message when it fits, else below, always
               // clamped inside the viewport. First paint uses a safe
               // full-height estimate, then the measured position applies.
-              const w = Math.min(300, window.innerWidth - 24);
+              const w = Math.min(336, window.innerWidth - 24);
               const h = sheet.role === "user" ? 520 : 470;
               const left = sheetPos?.left ?? (sheet.role === "user"
                 ? Math.max(12, Math.min(sheetAnchor.right - w, window.innerWidth - w - 12))
