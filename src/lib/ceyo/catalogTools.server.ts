@@ -3,6 +3,7 @@ import { publicBrowserUrl } from "@/lib/computer/browserRules";
 import type { CatalogEntry } from "./toolCatalog";
 import { tool, type AgentTool } from "./toolSchemas";
 import { formatReadPage, isCitableUrl, markdownSourceLink } from "./searchSources";
+import { contrastRatio, convertUnits, formatJson, slugify as slugifyText, textStats } from "./toolUtils";
 
 /** @doc Keyless catalogue tools, activated on demand through find_tools so the model's tool list stays small. */
 export type CatalogTool = AgentTool & { entry: CatalogEntry };
@@ -219,6 +220,30 @@ export function catalogTools(ctx?: { userId?: string; conversationId?: string; b
     const p = geo.results?.[0]; if (!p) throw new Error("City not found");
     const j: any = await getJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.latitude}&longitude=${p.longitude}&current=european_aqi,pm2_5,pm10,ozone`);
     return JSON.stringify({ place: `${p.name}, ${p.country}`, current: j.current, units: j.current_units });
+  });
+
+  // Everyday utilities: pure, keyless and deterministic (logic in toolUtils.ts).
+  add("color_contrast", "design", ["contrast", "colour", "color", "wcag", "accessibility", "hex", "تباين", "ألوان", "الوان"], "Compute the WCAG contrast ratio between two hex colours and whether it passes AA/AAA for normal and large text. Use this instead of estimating contrast in design work.", { foreground: str, background: str }, ["foreground", "background"], async (args) => {
+    const i = z.object({ foreground: z.string().min(1).max(20), background: z.string().min(1).max(20) }).parse(args);
+    return JSON.stringify({ foreground: i.foreground, background: i.background, ...contrastRatio(i.foreground, i.background) });
+  });
+  add("unit_converter", "data", ["convert", "unit", "units", "length", "weight", "temperature", "celsius", "fahrenheit", "تحويل", "وحدات", "وزن", "طول", "حرارة"], "Convert a value between units: length (mm, cm, m, km, in, ft, yd, mi), mass (g, kg, lb, oz, t), volume (ml, l, gal, cup), data (b, kb, mb, gb, tb, kib, mib, gib; kb = 1000 bytes) and temperature (c, f, k).", { value: { type: "number" }, from: str, to: str }, ["value", "from", "to"], async (args) => {
+    const i = z.object({ value: z.number().finite(), from: z.string().min(1).max(30), to: z.string().min(1).max(30) }).parse(args);
+    return JSON.stringify(convertUnits(i.value, i.from, i.to));
+  });
+  add("json_tools", "code", ["json", "format", "pretty", "minify", "validate", "تنسيق", "تحقق"], "Validate JSON and format it pretty (2-space indent) or minify it. Invalid input returns valid:false with the parse error instead of a guess.", { text: str, mode: { type: "string", enum: ["pretty", "minify", "validate"] } }, ["text"], async (args) => {
+    const i = z.object({ text: z.string().min(1).max(50000), mode: z.enum(["pretty", "minify", "validate"]).default("validate") }).parse(args);
+    return clip(JSON.stringify(formatJson(i.text, i.mode)), 15000);
+  });
+  add("text_stats", "language", ["word count", "reading time", "characters", "sentences", "إحصاء", "عدد الكلمات", "قراءة"], "Count words, characters, sentences and paragraphs in a text and estimate reading time at 200 words per minute.", { text: str }, ["text"], async (args) => {
+    const i = z.object({ text: z.string().min(1).max(100000) }).parse(args);
+    return JSON.stringify(textStats(i.text));
+  });
+  add("slugify_url", "web", ["slug", "slugify", "url", "seo", "permalink", "رابط"], "Turn a title into a URL slug (lowercase, hyphen-separated, Arabic letters kept) plus its percent-encoded form for links.", { title: str }, ["title"], async (args) => {
+    const i = z.object({ title: z.string().min(1).max(500) }).parse(args);
+    const slug = slugifyText(i.title);
+    if (!slug) throw new Error("Title has no letters or numbers to slugify");
+    return JSON.stringify({ slug, encoded: encodeURIComponent(slug) });
   });
   return list;
 }

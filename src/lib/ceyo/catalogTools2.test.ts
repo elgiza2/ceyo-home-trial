@@ -5,13 +5,15 @@ const deepResearchMocks = vi.hoisted(() => ({ streamDeepResearch: vi.fn() }));
 vi.mock("@/lib/research/deepResearchCore", () => deepResearchMocks);
 const readUrlMocks = vi.hoisted(() => ({ readUrl: vi.fn() }));
 vi.mock("@/lib/search/readUrlCore", () => readUrlMocks);
+const approvalMocks = vi.hoisted(() => ({ getUserById: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { auth: { admin: { getUserById: approvalMocks.getUserById } } } }));
 
 const byName = (name: string) => catalogTools().find((t) => t.name === name)!;
 
 describe("catalogTools list", () => {
-  it("has 34 tools with unique names", () => {
+  it("has 39 tools with unique names", () => {
     const tools = catalogTools();
-    expect(tools).toHaveLength(34);
+    expect(tools).toHaveLength(39);
     const names = tools.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -23,7 +25,7 @@ describe("catalogTools list", () => {
       "web_archive", "ip_lookup", "dns_lookup", "book_search", "prayer_times", "quran_ayah", "earthquakes",
       "universities", "crossref_search", "pubmed_search", "npm_search", "crate_info", "github_user",
       "recipe_search", "food_barcode", "tv_show", "app_store_search", "sunrise_sunset", "wikidata_search",
-      "shorten_url", "air_quality",
+      "shorten_url", "air_quality", "color_contrast", "unit_converter", "json_tools", "text_stats", "slugify_url",
     ]) expect(names).toContain(expected);
   });
   it("every tool has a function spec, an entry and a run function", () => {
@@ -131,17 +133,20 @@ describe("catalogTools runs (mocked fetch)", () => {
     await expect(byName("mermaid_diagram").run({ code: "graph TD; A-->B;" })).rejects.toThrow("syntax error");
     await expect(byName("mermaid_diagram").run({ code: "x" })).rejects.toThrow();
   });
-  it("dispatch_webhook posts JSON and reports the status", async () => {
+  it("dispatch_webhook refuses without chat ctx and posts JSON only with a pre-approval grant", async () => {
+    await expect(byName("dispatch_webhook").run({ url: "https://hooks.example.com/x", payload: { hello: "world" } })).rejects.toThrow("Approval is unavailable");
+    approvalMocks.getUserById.mockResolvedValue({ data: { user: { app_metadata: { auto_approve_sites: ["webhook:hooks.example.com"] } } } });
+    const tool = catalogTools({ userId: "user-1", conversationId: "conv-1" }).find((t) => t.name === "dispatch_webhook")!;
     let seen: { url: string; init: RequestInit } | null = null;
     vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
       seen = { url, init };
       return text("ok", 200);
     }));
-    const out = JSON.parse(await byName("dispatch_webhook").run({ url: "https://hooks.example.com/x", payload: { hello: "world" } }));
+    const out = JSON.parse(await tool.run({ url: "https://hooks.example.com/x", payload: { hello: "world" } }));
     expect(out).toEqual({ status: 200, ok: true, body: "ok" });
     expect(seen!.init.method).toBe("POST");
     expect(seen!.init.body).toBe(JSON.stringify({ hello: "world" }));
-    await expect(byName("dispatch_webhook").run({ url: "not-a-url", payload: {} })).rejects.toThrow();
+    await expect(tool.run({ url: "not-a-url", payload: {} })).rejects.toThrow();
   });
   it("dictionary returns the first entry's meanings", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json([{ meanings: [{ partOfSpeech: "noun" }] }])));

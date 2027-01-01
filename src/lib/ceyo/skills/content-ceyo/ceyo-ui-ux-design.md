@@ -32,7 +32,9 @@ the user supplied it and asked for that.
 Write the small token set down in the delivered file or a short note:
 - Colour: background, surface, text, muted text, accent, danger/success —
   each with a job. Check text contrast reaches WCAG AA (4.5:1 body text,
-  3:1 large text); never put grey text on a busy/photo background.
+  3:1 large text) with the color_contrast tool (find_tools) — compute
+  the ratio for every text/background pair you ship, never estimate it;
+  never put grey text on a busy/photo background.
 - Type: one scale (e.g. 28/20/16/14/12), one family stack, weights only for
   hierarchy: title > body > caption, never colour-as-hierarchy alone.
 - Space: a 4pt/8pt spacing scale; radius scale (small/medium/large/pill);
