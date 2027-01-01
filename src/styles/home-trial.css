@@ -649,21 +649,38 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
      336px (JS clamp matches) and each reaction gets a 39px+ tap width. */
   html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu { width: min(300px, calc(100vw - 32px)) !important; padding: 8px 10px !important; border-radius: 20px !important; }
   html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions button { min-width: 39px !important; height: 44px !important; }
-  /* Owner 1 Jan 2027: long-press message menu has NO background at all —
-     sheet, reactions pill and item groups are all transparent; the items
-     and reactions themselves (and their touch sizes) are unchanged. The
-     dim scrim behind the menu stays so white labels stay readable. */
-  html:root .hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu,
-  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions,
-  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-group {
-    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  /* Owner correction 1 Jan 2027 (reply to nobg-aimenu.png): making the
+     whole sheet transparent left the items floating unreadably over the
+     chat. The OUTER sheet stays bare — transparent, no border/shadow —
+     while EACH part carries its own clean surface on itself only (same
+     rule as the chat header buttons): the reactions pill and every item
+     group are separate rounded cards with their own fill, hairline
+     border and soft shadow, spaced apart over the bare sheet. Items,
+     reactions and touch sizes unchanged; dim scrim behind stays. */
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu {
+    background: transparent !important; background-image: none !important;
+    border: 0 !important; box-shadow: none !important;
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    gap: 10px !important;
   }
-  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-group,
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions,
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-group {
-    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    background: var(--hub-surface-raised, #262626) !important; background-image: none !important;
+    border: 1px solid var(--hub-line-strong, #363636) !important;
+    box-shadow: 0 18px 40px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    box-sizing: border-box !important;
+  }
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-reactions {
+    border-radius: 999px !important; margin: 0 !important; padding: 6px 10px !important;
+  }
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-group,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet.cx-press-menu .cx-sheet-group {
+    border-radius: 22px !important; margin: 0 !important; overflow: hidden !important; width: 100% !important;
   }
 
   /* Clean entrance animation: messages fade-rise 4px, menus fade-scale
