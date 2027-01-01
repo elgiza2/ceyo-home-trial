@@ -28,6 +28,7 @@ import {
   Pencil,
   Settings,
   X,
+  Mic,
 } from "lucide-react";
 import { clampDrawerP, drawerDragLocked, drawerSnapTarget, drawerWidthPx } from "./hub/drawerDrag";
 import SEOHead from "@/components/common/SEOHead";
@@ -37,6 +38,9 @@ import { cachedOwner, readCache, writeCache } from "@/lib/offlineCache";
 import { agentApi, type AgentInfo, type SessionInfo } from "@/lib/agentsky/client";
 import { loadWorkspace, useWorkspaceStore, workspace } from "@/lib/agentsky/store";
 import { dedupeById, sessionActivity, sortChatRows, sortSessions } from "@/lib/agentsky/chatOrder";
+import { useAgentSession } from "@/hooks/useAgentSession";
+import type { Lang } from "@/lib/agentsky/transcript";
+import { buildDemoTurns } from "./hub/demoTurns";
 // HubChat is lazy: it drags markdown/KaTeX, AttachMenu and the integrations
 // catalogue (~2MB of deps) and the chat only opens on a tap. Importing it
 // statically made first paint of the bot home pay for all of it (ANR on
@@ -101,6 +105,28 @@ function parseTarget(value: string | null): { kind: "bot" | "group"; id: string 
   const [kind, ...rest] = value.split(":");
   const id = rest.join(":");
   return (kind === "bot" || kind === "group") && id ? { kind, id } : null;
+}
+
+
+// Miniature real chat inside the long-press peek card: the same demo seed
+// turns HubChat opens with (demo mode) or the latest real session turns.
+// No invented messages; falls back to the session title line when a bot has
+// no turns yet.
+function HubPeekMiniChat({ demo, ar, lang, agent, group, agents, sessionId, fallbackLine }: { demo: boolean; ar: boolean; lang: Lang; agent: AgentInfo | undefined; group: any; agents: AgentInfo[]; sessionId: string | null; fallbackLine: string }) {
+  const s = useAgentSession(demo ? null : sessionId, lang, demo ? null : agent?.id || null);
+  const turns: any[] = demo ? buildDemoTurns(ar, group, agents) : [...(s.turns || [])];
+  const clean = (t: any) => String(t?.text || "").replace(/^\[\[speaker:[^\]]*\]\]\s*/, "").replace(/^<\S+\s+/, "").trim();
+  const msgs = turns.map((t) => ({ mine: t?.type === "user", text: clean(t) })).filter((m) => m.text).slice(-3);
+  if (!msgs.length) {
+    return <span className="hub-peek-msg hub-peek-msg-bot">{fallbackLine}</span>;
+  }
+  return (
+    <>
+      {msgs.map((m, i) => (
+        <span key={i} className={m.mine ? "hub-peek-msg hub-peek-msg-me" : "hub-peek-msg hub-peek-msg-bot"}>{m.text}</span>
+      ))}
+    </>
+  );
 }
 
 export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
@@ -720,14 +746,20 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           : { left, top: rowMenu.rect.y + rowMenu.rect.h + 10, width: cardW };
         return (
           <div className="hub-peek" style={wrapStyle} role="menu" aria-label={rowName}>
-            <button type="button" className="hub-peek-card" onClick={() => { close(); openChat(rowMenu.kind, rowMenu.id); }} aria-label={`${ar ? "افتح" : "Open"} ${rowName}`}>
+            <button type="button" className="hub-peek-card" style={{ transformOrigin: vh - rowMenu.rect.y < 380 ? "50% 100%" : "50% 0" }} onClick={() => { close(); openChat(rowMenu.kind, rowMenu.id); }} aria-label={`${ar ? "افتح" : "Open"} ${rowName}`}>
               <span className="hub-peek-head">
                 {group ? <GroupRowAvatar label={group.name} portraits={members.map((m) => <BotAvatar key={m.id} agent={m} size={22} />)} /> : agent ? <BotAvatar agent={agent} size={32} /> : null}
                 <strong>{rowName}</strong>
                 <time>{relativeTime(rowSessions[0]?.createdAt || rowSessions[0]?.updatedAt, lang)}</time>
               </span>
-              <span className="hub-peek-line">{line1}</span>
-              {line2 && <span className="hub-peek-line hub-peek-line-2">{line2}</span>}
+              <span className="hub-peek-chat">
+                <HubPeekMiniChat demo={demo} ar={ar} lang={lang} agent={agent} group={group} agents={ws.agents} sessionId={rowSessions[0]?.id || null} fallbackLine={line1} />
+              </span>
+              <span className="hub-peek-input" aria-hidden="true">
+                <Plus size={14} />
+                <span>{ar ? "اكتب رسالة" : "Message"}</span>
+                <Mic size={14} />
+              </span>
             </button>
             <div className="hub-peek-actions" role="none">
               <button type="button" role="menuitem" onClick={() => { updateLocal((c) => ({ ...c, pinned: c.pinned.includes(key) ? c.pinned.filter((k) => k !== key) : [...c.pinned, key] })); close(); }}><Pin size={20} />{local.pinned.includes(key) ? "Unpin" : "Pin"}</button>
