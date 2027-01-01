@@ -41,7 +41,6 @@ export function LiquidGlassPreview() {
     }}>
       <main style={{ maxWidth: 430, margin: "0 auto", padding: "26px 18px 44px", display: "flex", flexDirection: "column", gap: 16 }}>
         <header style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <GlassBadge className="bg-pink-500 text-white" speed={0.25}>Liquid Glass · تجربة Ceyo</GlassBadge>
           <h1 style={{ fontSize: 26, lineHeight: 1.25, margin: 0, fontWeight: 750 }}>معاينة Ceyo بالزجاج السائل</h1>
           <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: "rgba(255,255,255,.74)" }}>
             نفس مكوّنات Liquid Glass الرسمية منسوخة حرفيًا، معروضة على أسطح Ceyo: الشات والإعدادات.
@@ -95,7 +94,7 @@ export function LiquidGlassPreview() {
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <Switch label="الإشعارات" description="تنبيهات الردود الجديدة" checked={notifyOn} onChange={setNotifyOn} color="#f43f8e" />
             <Checkbox label="مزامنة تلقائية" description="حدّث البوتات أول ما توصل" checked={syncOn} onChange={setSyncOn} color="#0a84ff" />
-            <RangeSlider label="سرعة الرد" value={speed} onChange={setSpeed} color="#f43f8e" showValue />
+            <RangeSlider label="سرعة الرد" value={speed} onChange={setSpeed} color="#f43f8e" showValue={false} />
           </div>
         </GlassCard>
 
