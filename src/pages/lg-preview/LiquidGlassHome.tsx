@@ -2,9 +2,10 @@
 // homepage rebuilt to that page's exact measured layout (header 76px,
 // C avatar and + at 48px, 104px Ceyo mascot with gold star badge, 72px
 // discount card, flat 75px bot rows with real bot/group avatars, bottom
-// star / ... / Search bar at 50/50/52px). Real WebGL glass ONLY on the
-// C avatar button, the + button, the discount card and the search
-// input; rows stay flat with no card boxes. Props/classes only; the
+// star / ... / Search bar at 50/50/52px). Real WebGL glass on every
+// homepage button: the C avatar button, the + button, the discount
+// card, the bottom-bar star and ... buttons, and the search input;
+// rows stay flat with no card boxes. Props/classes only; the
 // copied kit engine in src/components/liquid-glass/ is never edited.
 // Demo seed mirrors the ordinary trial demo exactly (same agents,
 // group, sessions and row order). Excluded from any production publish.
@@ -28,12 +29,14 @@ const headerBtn: CSSProperties = {
   justifyContent: "center", flex: "none", color: INK,
 };
 
+// Hamza (2 Jan): glass on ALL homepage buttons, not only C, + and
+// search — the bottom-bar star and ... buttons are GlassButtons too,
+// at their exact measured 50px size. Same treatment as the header
+// GlassButtons (size/centre only; the glass owns surface/border).
 const bottomBtn: CSSProperties = {
   width: 50, height: 50, minWidth: 50, minHeight: 50, padding: 0,
-  borderRadius: "50%", display: "inline-grid", placeItems: "center",
-  flex: "none", border: "1px solid rgba(255,255,255,.08)",
-  background: "oklch(0.2 0 0)", color: INK, cursor: "pointer",
-  boxShadow: "0 12px 30px rgb(0 0 0 / .28)",
+  borderRadius: "50%", display: "inline-flex", alignItems: "center",
+  justifyContent: "center", flex: "none", color: INK,
 };
 
 const DEMO_MAIN: AgentInfo = { id: "demo-main", name: "Ceyo", description: "Your main assistant", color: "mono", prompt: "", isDefault: true, createdAt: "" };
@@ -242,12 +245,12 @@ export function LiquidGlassHome() {
       {/* Bottom bar: measured capsule y766 h66 padding7; star/... 50px, search 52px. */}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, zIndex: 35, display: "flex", alignItems: "center", gap: 10, padding: 7, boxSizing: "border-box" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
-          <button type="button" aria-label="Subscriptions" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
+          <GlassButton aria-label="Subscriptions" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
             <SubscriptionStar />
-          </button>
-          <button type="button" aria-label="More" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => setAppsOpen((v) => !v)}>
+          </GlassButton>
+          <GlassButton aria-label="More" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => setAppsOpen((v) => !v)}>
             <MoreHorizontal size={22} strokeWidth={1.8} />
-          </button>
+          </GlassButton>
           {appsOpen && (
             <div role="menu" style={{ position: "absolute", left: 0, bottom: 62, zIndex: 90, minWidth: 220, padding: 8, borderRadius: 24, border: "1px solid rgba(255,255,255,.09)", background: "#202024", boxShadow: "0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16)" }}>
               {[
