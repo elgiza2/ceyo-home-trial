@@ -144,7 +144,7 @@ export function LiquidGlassLite() {
         flexDirection: "column",
       }}
     >
-      <style>{"<media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; } }"}</style>
+      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; } }"}</style>
 
       {/* Floating transparent header: no background/borders on the bar
           itself; real WebGL glass only on back, bot pill and gift. */}
@@ -342,9 +342,6 @@ export function LiquidGlassLite() {
             <Send size={18} />
           </button>
         </div>
-        <p style={{ margin: 0, fontSize: 11, lineHeight: 1.5, color: "rgba(255,255,255,.45)", textAlign: "center" }}>
-          معاينة خفيفة: زجاج حقيقي في الهيدر ومربع الإدخال بس — الإنتاج لم يُلمس.
-        </p>
       </div>
 
       {notice && (
