@@ -25,7 +25,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, isExactShortFileContent, requestedFileName, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, looksLikeActionRequest, isPlainConversation, isExplicitContinuation, isExplicitCancel, isExplicitNoFile, forcedToolCandidates, serverDirectSearch, isFileRequest, wantsPdf, isExactShortFileContent, requestedFileName, looksIncompleteReport, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES, BIG_TASK_PLAN_DIRECTIVE, STEER_PLAN_NOTE, askGateRejection, alternativeRouteDirective, isRouteTool, looksLikeGiveUp, looksLikeContinuationAsk, looksLikeContinuationPromise, unfinishedPlanSteps, isMultiStepTask, toolRoute, extractCalculations, extractCodeRunRequest, parseRoutineRequest, salvageAnswerText } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -1537,6 +1537,7 @@ async function runLoopCore(
   // code/routine/media/build) only counts as done with matching tool
   // evidence in the ledger — talk/search/plan alone never delivers it.
   const executionCategory = requiredExecutionCategory(lastUserText);
+  const explicitNoFile = isExplicitNoFile(lastUserText);
   const executionTools = executionCategory ? executionEvidenceTools(executionCategory) : [];
   const executionToolsAvailable = () => executionTools.some((n) => seenTools.has(n));
   const approvalPending = () => messages.some((m) => m.role === "tool" && typeof m.content === "string"
@@ -1595,6 +1596,14 @@ async function runLoopCore(
     // gathered results; approval handoffs are exempt.
     if (!keepProgress && !steered && executionCategory && executionToolsAvailable()
       && !hasExecutionEvidence(executionCategory, toolLedger) && !approvalPending() && !textAdmitsIncomplete(base)) {
+      return { done: true, text: executionNotDoneText(taskLang(lastUserText)), stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
+    }
+    // Explicit no-file backstop: a compute ask answered by re-delivering
+    // an earlier file (live Jan 1) must not stand as the final. File-ready
+    // claims and stray filenames are blocked; the numbers stay in chat.
+    if (!keepProgress && !steered && explicitNoFile && executionCategory === "code_run"
+      && !approvalPending() && !textAdmitsIncomplete(base)
+      && /(?:\b[\w-]+\.(?:txt|pdf|csv|md|docx?|xlsx?)\b|(?:ملف|file)[^.!؟?\n]{0,40}(?:جاهز|تم إنشاء|أنشئ|created|ready|download)|(?:تم إنشاء|أنشأت|created|ready for download)[^.!؟?\n]{0,30}(?:ملف|file)|حمّله من|تحميله من|download it (?:from|here))/i.test(base)) {
       return { done: true, text: executionNotDoneText(taskLang(lastUserText)), stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
     }
     // Deterministic citations: when search/read tools returned sources and
@@ -1745,7 +1754,7 @@ async function runLoopCore(
       noteEvidence(action.name, status, result);
       emit({ id: `${cid}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: cid, tool_name: action.name, status, result: result.slice(0, 30000) } });
       messages.push({ role: "user", content: status === "ok"
-        ? `[Server already ran the real ${action.name} for this request. Result: ${capToolResultForModel(result, 4000)}\nReport ${action.note} exactly as shown — copy numbers verbatim, never recompute or invent a different result. Do not claim anything beyond this result.]`
+        ? `[Server already ran the real ${action.name} for this request. Result: ${capToolResultForModel(result, 4000)}\nReport ${action.note} exactly as shown — copy numbers verbatim, never recompute or invent a different result. Do not claim anything beyond this result.${explicitNoFile ? "\nThe user explicitly asked for NO file: answer in this chat only, with the result(s) above. Do not create, attach, deliver or mention any earlier file." : ""}]`
         : `[Server tried the real ${action.name} for this request and it FAILED: ${result.slice(0, 500)}\nTell the user plainly, in their language, that it failed and why in simple words. Do NOT invent a result, output or saved reminder. If the request has other parts, still complete every remaining part with your tools.]` });
     }
   }

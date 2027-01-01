@@ -18,6 +18,13 @@ describe("requiredExecutionCategory", () => {
     ["Create a text file named LIVE126EN.txt containing only the code LIVE126EN-OK. Execute it on your computer and deliver the actual file here ready to download. Do not just reply with the code in text.", "file"],
     ["ابعت الملف نفسه هنا جاهز للتنزيل", "file"],
     ["نفذ الكود ده وشغل البرنامج", "code_run"],
+    // Live Jan 1 gap: Arabic compute with explicit no-file. The negated
+    // ملف used to classify "file" (execute verb + word ملف), so the gate
+    // demanded a Library file and the bot re-delivered the previous file
+    // instead of answering 221 and 30 in chat.
+    ["شغّل بالكمبيوتر واحسب 17×13 و23+7، وقولي النتيجتين بس — من غير ملف", "code_run"],
+    ["run it on the computer and calculate 17*13 and 23+7, just tell me the two results, no file", "code_run"],
+    ["شغّل كود بايثون يحسب 5 في 5 وقولي الناتج من غير ما تعمل ملف", "code_run"],
     ["اعمل جدول بيانات Excel بالمصاريف", "file"],
     ["جهز عرض تقديمي عن المشروع", "file"],
     ["ابعت إيميل لعميل بقول فيه إن الشغل خلص", "send"],
@@ -43,6 +50,7 @@ describe("requiredExecutionCategory", () => {
     "لخص المقال ده في سطرين",
     "what is the capital of France?",
     "tell me a joke",
+    "قولي رأيك في الفكرة دي من غير ملف", // explicit no-file, nothing to execute
   ])("%j needs no execution evidence", (text) => {
     expect(requiredExecutionCategory(text)).toBeNull();
   });
@@ -65,9 +73,11 @@ describe("hasExecutionEvidence", () => {
     expect(hasExecutionEvidence("file", [saved])).toBe(true);
   });
 
-  it("code_run needs a real run_code; action accepts computer work", () => {
+  it("code_run needs a real run_code or calculate; action accepts computer work", () => {
     expect(hasExecutionEvidence("code_run", [ok("run_code", "42")])).toBe(true);
-    expect(hasExecutionEvidence("code_run", [ok("calculate", "42")])).toBe(false);
+    // Exact-math asks run for real through calculate (server-direct);
+    // that is genuine execution evidence for a compute/no-file ask.
+    expect(hasExecutionEvidence("code_run", [ok("calculate", "42")])).toBe(true);
     expect(hasExecutionEvidence("action", [ok("run_code", "built ok")])).toBe(true);
     expect(hasExecutionEvidence("action", [ok("file_editor", "edited main.ts")])).toBe(true);
     expect(hasExecutionEvidence("action", [ok("git", "committed abc123")])).toBe(true);

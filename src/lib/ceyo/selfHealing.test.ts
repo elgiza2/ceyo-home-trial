@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capToolResultForModel, compactMessages, createFailureTracker, looksIncompleteReport } from "./selfHealing";
+import { capToolResultForModel, compactMessages, createFailureTracker, forcedToolCandidates, isExplicitNoFile, isFileRequest, looksIncompleteReport } from "./selfHealing";
 
 describe("self healing", () => {
   it("gives up after 3 identical failures", () => {
@@ -178,5 +178,27 @@ describe("looksIncompleteReport", () => {
     const full = "# تقرير\n## ملخص\n" + "حقيقة موثقة. ".repeat(160) + "\n## الخلاصة\nانتهى.\nالمصادر:\n* [مصدر](https://example.com)";
     expect(looksIncompleteReport("اعمل تقرير", full)).toBe(false);
     expect(looksIncompleteReport("احفظ ملف نصي", "قصير")).toBe(false);
+  });
+});
+
+describe("explicit no-file asks", () => {
+  const FAILING = "شغّل بالكمبيوتر واحسب 17×13 و23+7، وقولي النتيجتين بس — من غير ملف";
+  it("detects Arabic and English no-file phrasing", () => {
+    expect(isExplicitNoFile(FAILING)).toBe(true);
+    expect(isExplicitNoFile("احسب 5 في 5 بدون ملف، قولي الناتج بس")).toBe(true);
+    expect(isExplicitNoFile("calculate 17*13 and tell me, no file")).toBe(true);
+    expect(isExplicitNoFile("run it and answer without a file")).toBe(true);
+    expect(isExplicitNoFile("اعمل ملف LIVE999.txt وابعت الملف")).toBe(false);
+    expect(isExplicitNoFile("ابعت الملف من غير ما تحذفه من الدرايف")).toBe(false);
+  });
+  it("a no-file ask is never a file request, so no server-direct save fires", () => {
+    expect(isFileRequest(FAILING)).toBe(false);
+    expect(isFileRequest("اعمل لي ملف تقرير PDF عن المبيعات")).toBe(true);
+  });
+  it("forced first tool for a no-file calc is real execution, never save_file", () => {
+    const c = forcedToolCandidates("احسبلي الجذر التكعيبي لـ 27 من غير ملف وقولي الناتج بس");
+    expect(c[0]).toBe("calculate");
+    expect(c).not.toContain("save_file");
+    expect(forcedToolCandidates(FAILING)).not.toContain("save_file");
   });
 });
