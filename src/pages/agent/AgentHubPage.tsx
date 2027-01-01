@@ -2,7 +2,6 @@ import { getCachedUser } from "@/lib/cachedUser";
 import { useMyProfile } from "@/lib/profile/myProfile";
 import { askConfirm, askText } from "@/components/common/CeyoConfirm";
 import { toast } from "sonner";
-import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 /** Grok-style home for Ceyo bots and multi-bot groups, backed by real AgentSky chats. */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -26,7 +25,6 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { clampDrawerP, drawerDragLocked, drawerSnapTarget, drawerWidthPx } from "./hub/drawerDrag";
 import SEOHead from "@/components/common/SEOHead";
 import { Button } from "@/components/ui/button";
 import "@/styles/subscriptions.css";
@@ -124,50 +122,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [plusOpen, setPlusOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false); // Dec28: back opens side menu, no homepage
-  const [drawerQuery, setDrawerQuery] = useState("");
+  const [homeQuery] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const drawerAnimTimer = useRef<number | null>(null);
-  // Menu v5: --drawer-p (0..1) drives drawer + chat shift/scale/rounding.
-  // Written straight to the DOM during a drag so the chat never re-renders
-  // per finger move; React state only tracks open/dragging/animating.
-  const drawerRaf = useRef(0);
-  const drawerLatestP = useRef(0);
-  const setDrawerP = useCallback((p: number) => {
-    // Coalesce finger moves to one style write per frame, always with the
-    // latest position; no React re-render while dragging.
-    drawerLatestP.current = p;
-    if (drawerRaf.current) return;
-    drawerRaf.current = requestAnimationFrame(() => {
-      drawerRaf.current = 0;
-      rootRef.current?.style.setProperty("--drawer-p", String(drawerLatestP.current));
-    });
-  }, []);
-  const setDrawerPNow = useCallback((p: number) => {
-    if (drawerRaf.current) cancelAnimationFrame(drawerRaf.current);
-    drawerRaf.current = 0;
-    rootRef.current?.style.setProperty("--drawer-p", String(p));
-  }, []);
-  const snapDrawer = useCallback((open: boolean) => {
-    const root = rootRef.current;
-    const wasDragging = !!root?.classList.contains("drawer-dragging");
-    root?.classList.remove("drawer-dragging");
-    // Tapped open/close must animate from the settled end, not from
-    // wherever a previous drag left --drawer-p (the visible jump).
-    if (!wasDragging) setDrawerPNow(open ? 0 : 1);
-    root?.classList.add("drawer-anim");
-    root?.classList.toggle("drawer-closing", !open);
-    if (open) setDrawerOpen(true);
-    else { setDrawerQuery(""); }
-    // Next frame so the transition starts from the finger position.
-    requestAnimationFrame(() => setDrawerPNow(open ? 1 : 0));
-    if (drawerAnimTimer.current) window.clearTimeout(drawerAnimTimer.current);
-    drawerAnimTimer.current = window.setTimeout(() => {
-      root?.classList.remove("drawer-anim", "drawer-closing");
-      if (!open) setDrawerOpen(false);
-    }, 440);
-  }, [setDrawerPNow]);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   // Idle warm-up of likely next hops only (profile + panels + chat), well
   // after first paint: a 4s forced idle deadline fired while the home list
@@ -334,7 +290,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     const key = itemKey(kind, id);
     updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
     go(next, replace);
-  }, [go, local.groups, ws.sessions, updateLocal, snapDrawer]);
+  }, [go, local.groups, ws.sessions, updateLocal]);
 
   // Homepage trial (separate repo, owner-approved): the app opens on the
   // bots homepage. A chat opens only when its row is tapped (or an explicit
@@ -481,70 +437,11 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   ]);
 
   // Menu v5 search: the expanding field filters the real bot/group list.
-  const drawerQ = drawerQuery.trim().toLowerCase();
-  const matchesDrawer = (name: string, extra = "") => !drawerQ || name.toLowerCase().includes(drawerQ) || extra.toLowerCase().includes(drawerQ);
-  const visibleAgents = orderedAgents.filter((agent) => matchesDrawer(agent.name, agent.description || ""));
-  const visibleGroups = local.groups.filter((group) => matchesDrawer(group.name));
-  const drawerNoResults = !!drawerQ && ws.ready && !visibleAgents.length && !visibleGroups.length;
-
-  // Menu v5 drag: finger-following drawer. Dragging the chat right opens,
-  // dragging the drawer/scrim left closes; velocity + position snap.
-  // Message rows are excluded so swipe-to-reply keeps owning them.
-  const dragRef = useRef<{ id: number; sx: number; sy: number; startP: number; locked: boolean; lastX: number; lastT: number; vel: number; p: number } | null>(null);
-  const suppressClickRef = useRef(false);
-  const drawerDragProps = (mode: "chat" | "drawer" | "scrim") => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.pointerType === "mouse" || window.innerWidth > 860) return;
-      if (mode === "chat" ? drawerOpen || !chatTarget : !drawerOpen) return;
-      const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, select")) return;
-      if (mode === "chat" && e.clientX > 32 && target.closest(".cx-row, .pp-row")) return; // edge swipe opens; swipe-to-reply keeps the rest
-      const startP = drawerOpen ? 1 : 0;
-      dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, startP, locked: false, lastX: e.clientX, lastT: performance.now(), vel: 0, p: startP };
-    },
-    onPointerMove: (e: React.PointerEvent) => {
-      const drag = dragRef.current;
-      if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.sx;
-      const dy = e.clientY - drag.sy;
-      const now = performance.now();
-      const dt = now - drag.lastT;
-      if (dt >= 8) {
-        drag.vel = drag.vel * 0.6 + ((e.clientX - drag.lastX) / dt) * 0.4;
-        drag.lastX = e.clientX;
-        drag.lastT = now;
-      }
-      if (!drag.locked) {
-        if (!drawerDragLocked(dx, dy)) {
-          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) dragRef.current = null; // vertical scroll wins
-          return;
-        }
-        if (mode === "chat" ? dx < 0 : dx > 0) { dragRef.current = null; return; }
-        drag.locked = true;
-        rootRef.current?.classList.add("drawer-dragging");
-        if (pressTimer.current) window.clearTimeout(pressTimer.current); // no long-press menu mid-drag
-        if (rowMenu) setRowMenu(null);
-        try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* already released */ }
-      }
-      drag.p = clampDrawerP(drag.startP + dx / drawerWidthPx(window.innerWidth));
-      setDrawerP(drag.p);
-    },
-    onPointerUp: (e: React.PointerEvent) => {
-      const drag = dragRef.current;
-      if (!drag || e.pointerId !== drag.id) return;
-      dragRef.current = null;
-      if (!drag.locked) return;
-      suppressClickRef.current = true;
-      window.setTimeout(() => { suppressClickRef.current = false; }, 350);
-      snapDrawer(drawerSnapTarget(drag.p, drag.vel, drag.startP) === 1);
-    },
-    onPointerCancel: (e: React.PointerEvent) => {
-      const drag = dragRef.current;
-      if (!drag || e.pointerId !== drag.id) return;
-      dragRef.current = null;
-      if (drag.locked) snapDrawer(drag.startP === 1);
-    },
-  });
+  const homeQ = homeQuery.trim().toLowerCase();
+  const matchesHome = (name: string, extra = "") => !homeQ || name.toLowerCase().includes(homeQ) || extra.toLowerCase().includes(homeQ);
+  const visibleAgents = orderedAgents.filter((agent) => matchesHome(agent.name, agent.description || ""));
+  const visibleGroups = local.groups.filter((group) => matchesHome(group.name));
+  const homeNoResults = !!homeQ && ws.ready && !visibleAgents.length && !visibleGroups.length;
 
   const renderBotRow = (agent: AgentInfo, hidden = false, pinned = false) => {
     const latest = latestFor(agent.id);
@@ -576,9 +473,9 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   };
 
   const listContent = (
-    <aside className="hub-home hub-homepage" id="hub-homepage" aria-label="Bots and groups">
+    <section className="hub-home hub-homepage" id="hub-homepage" aria-label="Bots and groups">
       <header className="hub-home-header">
-        <h2 className="hub-drawer-title">Ceyo</h2>
+        <h2 className="hub-home-title hub-drawer-title">Ceyo</h2>
         <div className="hub-plus-wrap" ref={plusRef}>
           <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={20} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "group" })}>New Group</button></div>}
@@ -589,7 +486,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
         <div className="hub-section-label">Pinned</div>
-        {primary && matchesDrawer(primary.name, primary.description || "") ? renderBotRow(primary, false, true) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
+        {primary && matchesHome(primary.name, primary.description || "") ? renderBotRow(primary, false, true) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
         <div className="hub-section-label">All bots</div>
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
@@ -611,9 +508,9 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           return <div className="hub-category-rows hub-flat-rows">{sortRows(bots, groups).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>;
         })()}
 
-        {drawerNoResults && <p className="hub-no-results">No bots match your search.</p>}
+        {homeNoResults && <p className="hub-no-results">No bots match your search.</p>}
 
-        {!drawerQ && local.hidden.length > 0 && (
+        {!homeQ && local.hidden.length > 0 && (
           <section className="hub-hidden-section">
             <button type="button" className="hub-hidden-title" onClick={() => setHiddenOpen((open) => !open)}><span>Hidden chats<small>{local.hidden.length}</small></span><ChevronRight size={15} /></button>
             {hiddenOpen && <div className="hub-category-rows">{sortRows(orderedAgents.filter((agent) => local.hidden.includes(itemKey("bot", agent.id))), local.groups.filter((group) => local.hidden.includes(itemKey("group", group.id)))).map((row) => row.group ? renderGroupRow(row.group, true) : renderBotRow(row.agent!, true))}</div>}
@@ -631,15 +528,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           <Settings size={18} />
         </button>
       </nav>
-      <div className="hub-drawer-bottom">
-        <div className="hub-drawer-bottom-row">
-          <button type="button" className="hub-drawer-user" onClick={() => nav("/settings")} aria-label="Account and settings">
-            <span className="hub-drawer-user-avatar">{myProfile?.avatarUrl ? <img src={myProfile.avatarUrl} alt="" /> : <span>{(myProfile?.displayName?.[0] || "A").toUpperCase()}</span>}</span>
-            <strong>{(myProfile?.displayName || "").trim().split(/\s+/)[0] || "Account"}</strong>
-          </button>
-          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><SubscriptionStar /></button>
-        </div>
-      </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
       {rowMenu && (() => {
         const key = itemKey(rowMenu.kind, rowMenu.id);
@@ -687,7 +575,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           </div>
         );
       })()}
-    </aside>
+    </section>
   );
 
   let content: ReactNode = null;
@@ -708,7 +596,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       data-first-screen-ready={ws.ready && storageReady}
       data-content-open={contentOpen}
       dir="ltr"
-      onClickCapture={(e) => { if (suppressClickRef.current) { suppressClickRef.current = false; e.preventDefault(); e.stopPropagation(); } }}
     >
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       <CrystalSnow />

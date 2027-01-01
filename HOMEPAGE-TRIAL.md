@@ -16,7 +16,8 @@ are untouched by this change).
   desktop Plugins footer button were removed from the homepage. Integrations
   stay where they belong, in Settings → apps.
 - The Earn capsule was also removed from the homepage bottom (referrals stay
-  in Settings). The account row + subscription star stay.
+  in Settings). The account row + subscription star were removed with the
+  drawer footer in the mobile fix below.
 - **Unchanged by design**: current prices (no pricing file touched), the `+`
   button menu (New Bot / New Group, exactly as production), the app theme
   colours, and every other screen (chat, profile, settings, plans).
@@ -61,3 +62,24 @@ separate, explicit decision after trying this.
 - Live Playwright check passed: 5 flat rows (border-radius 0, transparent, hairline only) in dark and light, bot avatars loaded under the subpath, no integrations capsule, no drawer/scrim, + menu exactly New Bot / New Group, zero mobile console errors.
 - Static shell note: the build emits no root index.html; index.html/404.html on gh-pages are the production SSR document for "/" captured from the built worker (25,248 bytes) and regenerated after every rebuild. A hand-written shell without the router payload does not boot.
 - Production (cosmic-momentum-compass / ceyo.si) untouched.
+
+
+## Mobile fix (later 1 Jan 2027) — homepage is a full page on phones
+
+- Owner re-check: on mobile the homepage still showed the drawer surface (the
+  list capped at a left column, account pill at the bottom), because
+  `preview-exact.css` (max-width:860px) pins `.hub-home` fixed *under* the chat
+  and caps header/scroll/bottom at `min(78vw,330px)`, outranking the plain
+  trial selectors. The trial CSS now uses raised dark/light selectors
+  (`html:not(.light) .agent-hub.hub-homepage-root …`) inside the mobile media
+  query, so on phones the root is block, `.hub-home` is a relative 100%-width
+  page (100dvh, no transform), header/scroll are full width, and an opened
+  chat is full-width with no drawer shift/scale/radius.
+- The drawer is gone from the code, not just hidden: the aside became a
+  `<section>`, the drawer-bottom account/star block was removed from the
+  homepage, and the dead drawer state/drag/snap logic (`drawerOpen`,
+  `snapDrawer`, `drawerDragProps`, scrim) was deleted from `AgentHubPage.tsx`.
+- Scoped to the trial repo and to mobile CSS: production
+  (`cosmic-momentum-compass` / ceyo.si) and the perf branch are untouched.
+  Prices, the `+` menu (New Bot / New Group) and flat borderless bot rows are
+  unchanged.
