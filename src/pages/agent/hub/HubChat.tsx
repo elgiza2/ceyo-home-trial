@@ -17,7 +17,6 @@ import {
   Clock,
   Copy,
   Flag,
-  MessageSquareDot,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -25,8 +24,6 @@ import {
   PinOff,
   Reply,
   Search,
-  Share2,
-  TextCursor,
   Trash2,
   UserRound,
   X,
@@ -1309,11 +1306,7 @@ export function HubChat({
             <div className="cx-sheet-group">
               {sheet.messageId && !demo && <button type="button" className="cx-sheet-extra" onClick={() => void togglePin(sheet)}>{sheet.pinned ? <PinOff size={20} /> : <Pin size={20} />}{sheet.pinned ? (ar ? "إلغاء التثبيت" : "Unpin") : (ar ? "تثبيت" : "Pin")}</button>}
               <button type="button" onClick={() => { setReplyTo(sheet.text); setSheet(null); }}><Reply size={20} />{ar ? "رد" : "Reply"}</button>
-              <button type="button" className="cx-sheet-extra" onClick={() => { onMarkUnread?.(); setSheet(null); setToast({ title: ar ? "اتعلمت غير مقروءة" : "Marked as unread" }); }}><MessageSquareDot size={20} />{ar ? "علّمها غير مقروءة" : "Mark as unread"}</button>
               <button type="button" onClick={() => void copy(sheet.text, ar ? "اتنسخت" : "Copied")}><Copy size={20} />{ar ? "نسخ" : "Copy"}</button>
-              {!appCopyRestricted() && <button type="button" onClick={() => { setSelectable(sheet.key); setSheet(null); }}><TextCursor size={20} />{ar ? "تحديد" : "Select"}</button>}
-              <button type="button" onClick={async () => { const text = sheet.text; setSheet(null); try { if (navigator.share) await navigator.share({ text }); else await copy(text, ar ? "اتنسخت" : "Copied"); } catch { /* user cancelled share */ } }}><Share2 size={20} />{ar ? "مشاركة" : "Share"}</button>
-              {!appCopyRestricted() && <button type="button" className="cx-sheet-extra" onClick={() => void copy(sheet.turnId, ar ? "اتنسخ رقم الطلب" : "Request ID copied")}><Copy size={20} />{ar ? "نسخ رقم الطلب" : "Copy Request ID"}</button>}
             {canMutateOwnMessage({ role: sheet.role, deleted: sheet.deleted, failed: sheet.delivery === "failed", messageId: sheet.messageId }) && !demo && (
               <>
                 <button type="button" onClick={() => { setEditing(sheet); setEditText(sheet.text); setSheet(null); }}><Pencil size={20} />{ar ? "تعديل" : "Edit"}</button>
