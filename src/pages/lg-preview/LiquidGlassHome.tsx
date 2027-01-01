@@ -15,6 +15,7 @@ import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { BotAvatar, GroupRowAvatar } from "@/pages/agent/hub/HubParts";
 import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 import type { AgentInfo } from "@/lib/agentsky/client";
+import "@/styles/subscriptions.css"; // sizes SubscriptionStar exactly as on the ordinary homepage
 
 const BG = "#000";
 const INK = "#fff";
