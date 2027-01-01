@@ -1,0 +1,89 @@
+# Ceyo
+
+> Ceyo is a team of personal AI bots, that work on whole projects in a cloud workspace — research, writing, code, images, files and web browsing — and keep working after you close the app.
+
+Ceyo gives every user personal bots organized in group chats. A main bot can create specialist bots and split a project between them; bots work in a cloud workspace for each conversation and task, browse the web, write and run code, create files and media, connect to apps such as Gmail, Slack, Shopify, Notion and GitHub where a connection is available (each connection needs the owner to approve the account, and some apps need the owner's own API key), remember what matters, repeat tasks on a schedule, and talk by text or by voice in the app. Sensitive actions wait for the user's approval.
+
+Free to start, no card: one personal bot with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time — Plus 120, Pro 300 and Ultra 600 browser minutes a month — and only Ultra raises the daily usage allowance: Plus $20/month or $199/year, Pro $60/month or $599/year, Ultra $120/month or $999/year. Start for $1. Cancel anytime. Prices are in USD, except in Egypt where plans are fixed local prices paid by card or Vodafone Cash: Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Outside Egypt, web checkout currently charges by card in EGP at the converted USD price, shown before you pay.
+
+Ceyo by Megsy is built by Hamza Hassan Elgzairy, founder and sole CEO of Megsy LLC, from Egypt. Ceyo is owned and operated by Megsy LLC. The web app is at https://web.ceyo.si and Ceyo also works in Telegram. The Android app is available as a direct APK download from ceyo.si; it is not on Google Play yet. A Windows app (EXE) is also available from ceyo.si. There is no iOS, macOS or Linux app today; on those devices use the web app.
+
+## Pages
+
+- [Ceyo](https://ceyo.si/): Product overview, capabilities, pricing and frequently asked questions.
+- [Pricing](https://ceyo.si/pricing): Free plan and Plus/Pro/Ultra plans.
+- [Guides](https://ceyo.si/guides): Practical AI agent guides — workflows, briefs, examples and costs for real work.
+- [Compare](https://ceyo.si/compare): Honest side-by-side comparisons with 30 AI tools (ChatGPT, Claude, Manus, Devin, Cursor and more).
+- [Countries](https://ceyo.si/countries): 195 country pages, each in the country's own language; 22 curated markets are indexable, the other pages are served but noindex and kept out of the sitemap.
+- [About](https://ceyo.si/about): Ceyo by Megsy, Megsy LLC and founder Hamza Hassan Elgzairy.
+- [Research](https://ceyo.si/research): The Ceyo system paper — agent loop, tools, memory, skills, multi-bot teams, safety and voice.
+- [News](https://ceyo.si/news): Company milestones and launch news.
+- [Advisors](https://ceyo.si/advisors): Advisory board and open seats.
+- [Docs](https://ceyo.si/docs): Product documentation.
+- [Developers](https://api.ceyo.si/developers): Ceyo API — text, voice and image through one key.
+- [Startups](https://startups.ceyo.si): Startup credits program.
+- [Contact](https://ceyo.si/contact): Contact and support — hello@ceyo.si.
+
+## Topic pages
+
+- [Personal AI Assistant](https://ceyo.si/personal-ai-assistant): A personal team of AI bots that carries whole projects, not just answers.
+- [AI Research Assistant](https://ceyo.si/ai-research-assistant): Bots that search the live web, read sources and return cited research.
+- [Autonomous AI Agents for Projects](https://ceyo.si/autonomous-ai-agents-for-projects): Agents that plan, split and finish whole projects in a cloud workspace.
+- [AI Agents for Business](https://ceyo.si/ai-agents-for-business): Bot teams for business operations, support, sales and reporting.
+- [Telegram AI Bot Team](https://ceyo.si/telegram-ai-bot-team): Your Ceyo bot team inside Telegram group chats.
+- [AI Bot Team](https://ceyo.si/ai-bot-team): A coordinator bot delegating to specialist bots in one group chat.
+- [AI Agents for Freelancers](https://ceyo.si/ai-agents-for-freelancers): Leverage for solo client work: research, drafts, code and follow-ups.
+- [AI Agents for Founders](https://ceyo.si/ai-agents-for-founders): A bot team for founders running product, marketing and operations.
+- [AI Project Assistant](https://ceyo.si/ai-project-assistant): An assistant that keeps a project moving between your check-ins.
+- [AI Automation Assistant](https://ceyo.si/ai-automation-assistant): Routines and automations that run on a schedule, with approvals.
+- [ChatGPT Alternative for Whole Projects](https://ceyo.si/chatgpt-alternative-for-whole-projects): Why a bot team that does the work differs from a chatbot.
+- [Manus Alternative for Ongoing Projects](https://ceyo.si/manus-alternative-for-ongoing-projects): Always-on bot teams for work that continues week after week.
+- [OpenClaw Alternative](https://ceyo.si/openclaw-alternative): Personal AI agents without running your own agent infrastructure.
+- [Always-On AI Agent](https://ceyo.si/always-on-ai-agent): Agents that keep working after you close the app or your phone is off.
+- [Agentic AI](https://ceyo.si/agentic-ai): What agentic AI means in practice: planning, tools, memory and approvals.
+- [AI Digital Employee](https://ceyo.si/ai-digital-employee): A digital employee team for repeatable business work.
+- [Browser AI Agent](https://ceyo.si/browser-ai-agent): Bots that browse real websites and complete web tasks for you.
+- [AI Agent with Memory](https://ceyo.si/ai-agent-with-memory): Agents that remember what matters across chats and projects.
+- [Telegram AI Assistant](https://ceyo.si/telegram-ai-assistant): A personal AI assistant you talk to in Telegram.
+- [AI Agents 2027](https://ceyo.si/ai-agents-2027): Where personal AI agents are heading in 2027.
+
+## Policies
+
+- [Privacy](https://ceyo.si/privacy): Data handling and privacy.
+- [Terms](https://ceyo.si/terms): Terms of use.
+- [Subscription terms](https://ceyo.si/subscription-terms): Plans, billing and cancellation.
+- [Security](https://ceyo.si/security): How Ceyo protects accounts and data.
+- [Cookies](https://ceyo.si/cookies): Browser storage and measurement tools.
+
+## Full text
+
+- [llms-full.txt](https://ceyo.si/llms-full.txt): Longer machine-readable summary with FAQs.
+
+## Frequently asked questions
+
+**What is Ceyo?**
+Ceyo is a place to create personal AI bots, chat with them alone or in groups, and give them whole projects. Bots work in a cloud workspace for each conversation and task, so they keep working after you close the app.
+
+**How is Ceyo different from ChatGPT or Claude?**
+A chatbot answers while you talk to it. Ceyo bots plan a project, split it between specialists, browse websites themselves, run code, create files and repeat tasks on a schedule — then report back in chat or Telegram.
+
+**Is Ceyo free?**
+Yes — free to start with one bot, no card needed, with a daily allowance that renews every day. Paid plans remove the one-bot limit with no fixed bot cap and add browser time (Plus 120, Pro 300, Ultra 600 browser minutes a month), and only Ultra raises the daily usage allowance: Plus $20, Pro $60, Ultra $120 a month, also available yearly. In Egypt the fixed local prices are Plus EGP 350/month or EGP 3,500/year, Pro EGP 1,050/month or EGP 10,500/year, Ultra EGP 2,100/month or EGP 21,000/year. Start for $1. Cancel anytime.
+
+**Can a bot work when I'm not in the app, or my phone is off?**
+Yes. Bots work in the cloud, not on your phone, so routines and long tasks keep running around the clock. Results arrive in your chat or in Telegram.
+
+**Do I need to mention a bot for it to reply in a group?**
+No. Bots reply when they are relevant to the message — greetings get one voice, questions get the bots that can answer, and work is split between the team. Mentioning a bot narrows the reply to that bot.
+
+**Does Ceyo know my passwords?**
+No. When a website needs a login, you sign in yourself on a secure screen. Bots never ask for your password, and sensitive actions wait for your approval.
+
+**Is there a phone app?**
+Ceyo is available on the web now and in Telegram. The Android app is available as a direct APK download from ceyo.si; it is not on Google Play yet, and a Windows app (EXE) is available from ceyo.si. There is no iOS, macOS or Linux app today; on iPhone, open web.ceyo.si in your browser, and on those devices use the web app.
+
+**What happens when I use up my daily usage?**
+Your allowance renews the next day. Plus and Pro mainly unlock more bots and more browser time; only Ultra raises the daily usage allowance.
+
+**Who founded Ceyo?**
+Hamza Hassan Elgzairy, an Egyptian founder who started coding at 15 and shipped his first real product at 17. He founded Megsy AI and is the sole CEO of Ceyo by Megsy (Megsy LLC).

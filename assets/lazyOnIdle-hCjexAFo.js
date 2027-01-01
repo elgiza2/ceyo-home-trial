@@ -1,0 +1,1 @@
+function e(e,t=2e3){if(typeof window>`u`)return;let n=window.requestIdleCallback;n?n(()=>e(),{timeout:t}):setTimeout(e,200)}export{e as t};

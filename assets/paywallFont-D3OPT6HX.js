@@ -1,0 +1,1 @@
+function e(){if(typeof document>`u`||document.getElementById(`ceyo-paywall-font`))return;let e=document.createElement(`link`);e.id=`ceyo-paywall-font`,e.rel=`stylesheet`,e.href=`https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Readex+Pro:wght@400;500;600&display=swap`,document.head.appendChild(e)}export{e as t};

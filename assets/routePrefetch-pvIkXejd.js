@@ -1,0 +1,1 @@
+var e=[],t=new Set;function n(){if(typeof navigator>`u`)return!0;let e=navigator.connection;return!!(e?.saveData||e?.effectiveType&&/2g/i.test(e.effectiveType))}function r(r){if(!(!r||n())&&!(typeof window<`u`&&window.location.pathname===r)&&!t.has(r)){t.add(r);for(let{match:t,load:n}of e)t.test(r)&&Promise.resolve().then(n).catch(()=>void 0)}}export{r as t};

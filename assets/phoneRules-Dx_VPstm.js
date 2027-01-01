@@ -1,0 +1,1 @@
+var e=/^\+[1-9]\d{7,14}$/;function t(t){if(!t)return null;let n=t.trim().replace(/[\s\-().]/g,``);return n.startsWith(`00`)&&(n=`+${n.slice(2)}`),e.test(n)?n:null}export{t as normalizeE164};

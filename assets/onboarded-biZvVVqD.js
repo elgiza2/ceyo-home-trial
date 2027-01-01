@@ -1,0 +1,1 @@
+import{r as e}from"./offlineCache-CJoxWvu8.js";var t=new Set;function n(e){return t.has(e)}function r(n){t.add(n),e(`onboarded`,!0,n)}function i(n){t.delete(n),e(`onboarded`,!1,n)}export{n,r,i as t};

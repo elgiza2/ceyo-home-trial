@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-Cs9C_Ekf.js";var t=e(`subscription-terms`);export{t as component};

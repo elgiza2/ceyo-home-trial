@@ -1,0 +1,1 @@
+import{n as e}from"./client-C-NODMZF.js";import{d as t}from"./chatStability-CXwIJs-D.js";async function n(n){try{let{data:r,error:i}=await t(e.auth.mfa.getAuthenticatorAssuranceLevel(),1e4,`MFA check timed out`);return i?null:r?.nextLevel===`aal2`&&r.currentLevel!==`aal2`?`/auth/mfa${n?`?redirect=${encodeURIComponent(n)}`:``}`:null}catch{return null}}export{n as getMfaRedirect};

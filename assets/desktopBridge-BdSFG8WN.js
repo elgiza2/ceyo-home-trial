@@ -1,0 +1,1 @@
+var e={"computer.read":`allow`,"computer.write":`ask`,"computer.shell":`ask`,"web.read":`allow`,"web.write":`ask`},t=e=>e===`allow`?`ask`:e===`ask`?`deny`:`allow`;function n(){if(typeof window>`u`)return null;let e=window.ceyoDesktop;return e?.isDesktop?e:null}export{e as PERMISSION_DEFAULTS,n as desktopBridge,t as nextPermission};

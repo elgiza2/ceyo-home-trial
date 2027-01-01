@@ -1,0 +1,1 @@
+import{n as e}from"./route-Cmg9ci1x.js";function t(t){return t=>{let n=e(t);return n.isRoot=!1,n}}export{t};

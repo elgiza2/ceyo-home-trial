@@ -1,0 +1,1 @@
+function e(e){if(!e||typeof e!=`string`)return null;let t=e.trim();return t.length===0||t.length>2048||!t.startsWith(`/`)||t.startsWith(`//`)||t.startsWith(`/\\`)||/[\u0000-\u001f]/.test(t)||/^\/[a-z][a-z0-9+.\-]*:/i.test(t)?null:t}export{e as t};
