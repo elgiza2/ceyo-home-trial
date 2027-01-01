@@ -59,7 +59,7 @@ export interface SkillChunk {
 }
 
 /**
- * One page of a playbook. 31 of the 373 playbooks exceed one page (the
+ * One page of a playbook. 31 of the 375 playbooks exceed one page (the
  * longest is ~115k chars); truncating them silently dropped every step
  * past 15k. Pages break at a line boundary near the limit when one exists,
  * and nextOffset lets the model page through the rest. Concatenating pages
