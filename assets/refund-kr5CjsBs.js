@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-Bad4Gukt.js";var t=e(`refund`);export{t as component};

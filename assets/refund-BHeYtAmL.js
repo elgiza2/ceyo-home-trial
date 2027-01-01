@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-9RDrldaA.js";var t=e(`refund`);export{t as component};

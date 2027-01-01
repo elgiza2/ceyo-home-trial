@@ -1,1 +1,0 @@
-import{WelcomeGate as e}from"./WelcomeGate-C3891zIM.js";var t=e;export{t as component};

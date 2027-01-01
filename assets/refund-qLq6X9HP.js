@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-CLM8g50V.js";var t=e(`refund`);export{t as component};

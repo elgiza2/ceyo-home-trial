@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-DFh4Ax_q.js";var t=e(`security`);export{t as component};
