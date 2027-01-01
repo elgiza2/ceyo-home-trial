@@ -497,13 +497,13 @@
   }
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle {
-    width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important;
+    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
     transition: transform .15s ease, background-color .15s ease;
   }
   .hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle:active { transform: scale(.93); }
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill {
-    height: 42px !important; min-height: 42px !important;
+    height: 44px !important; min-height: 44px !important;
     padding: 4px 14px 4px 6px !important; gap: 9px !important;
     font-size: 15px !important;
     transition: transform .15s ease, background-color .15s ease;
@@ -520,36 +520,43 @@
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-scroll,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-scroll {
     padding-top: calc(max(10px, env(safe-area-inset-top)) + 58px) !important;
-    padding-bottom: calc(var(--cx-composer-h, 84px) + 10px) !important;
+    padding-bottom: calc(var(--cx-composer-h, 84px) + 14px) !important;
   }
   html:root .hub-homepage-root .hub-content .cx-chat .cx-composer-wrap {
+    position: absolute !important; inset: auto 0 0 !important;
     background: transparent !important; background-image: none !important;
     border: 0 !important; box-shadow: none !important;
     padding-inline: 10px !important;
     padding-bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px)) !important;
+    pointer-events: none !important;
   }
+  .hub-homepage-root .hub-content .cx-chat .cx-composer-wrap > * { pointer-events: auto !important; }
   html:root .hub-homepage-root .hub-content .cx-chat .cx-composer-wrap::before {
     content: none !important; background: transparent !important;
   }
 
   /* Bubbles: production colours/sizes, quiet — no coloured glow shadows. */
-  .hub-homepage-root .hub-content .cx-chat .cx-bubble { line-height: 1.45; }
+  .hub-homepage-root .hub-content .cx-chat .cx-bubble { line-height: 1.5; }
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-bubble,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-bubble {
     box-shadow: none !important;
-    border-radius: 18px !important;
-    padding: 8px 12px !important;
+    border-radius: 20px !important;
+    padding: 10px 14px !important;
   }
   html:root .hub-homepage-root .hub-content .cx-chat .cx-msg-more {
-    width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
   }
 
-  /* Composer: fixed at the very bottom, compact round controls. */
+  /* Composer: fixed at the very bottom, soft round shell, 44px controls. */
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-composer {
+    border-radius: 22px !important;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .30) !important;
+  }
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle,
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send {
-    width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important;
+    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
     box-shadow: none !important;
     transition: transform .15s ease, opacity .15s ease, background-color .15s ease;
   }
@@ -559,7 +566,7 @@
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer textarea,
   html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer textarea {
     font-size: 16px !important; line-height: 1.45 !important;
-    padding: 10px 6px !important; box-shadow: none !important;
+    padding: 10px 8px !important; box-shadow: none !important;
   }
 
   /* Attach (+) popover: compact card, 44px rows (items unchanged:
@@ -570,7 +577,7 @@
     padding: 6px !important; border-radius: 18px !important;
   }
   .hub-homepage-root .hub-content .cx-chat .cx-plus-pop .cx-pop-row {
-    min-height: 42px !important; padding: 6px 12px !important; gap: 12px !important;
+    min-height: 44px !important; padding: 6px 12px !important; gap: 12px !important;
     border-radius: 12px !important; font-size: 15px !important;
     transition: background-color .15s ease;
   }
@@ -588,7 +595,7 @@
   /* Clean entrance animation: messages fade-rise 4px, menus fade-scale
      from .98 — one short motion, no bounce, no layout shift. */
   @keyframes trial-in {
-    from { opacity: 0; transform: translateY(4px); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
   @keyframes trial-pop {
@@ -596,7 +603,7 @@
     to { opacity: 1; transform: none; }
   }
   .hub-homepage-root .hub-content .cx-chat .cx-row-wrap[data-enter="true"] {
-    animation: trial-in .16s ease-out both;
+    animation: trial-in .18s ease-out both;
   }
   .hub-homepage-root .hub-content .cx-chat .cx-pop,
   .hub-homepage-root .hub-content .cx-chat .cx-plus-pop,
@@ -607,7 +614,7 @@
   .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog,
   .hub-homepage-root .hub-content .cx-chat .cx-mentions,
   .hub-homepage-root .hub-content .cx-chat .cx-pins-bar {
-    animation: trial-pop .16s ease-out both;
+    animation: trial-pop .18s ease-out both;
   }
 }
 

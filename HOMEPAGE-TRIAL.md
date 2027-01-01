@@ -265,3 +265,32 @@ separate, explicit decision after trying this.
   assets/index-W5pEM0lN.js); shell index/404 regenerated from the live
   shell with the new index-*/routes-* hashes; production
   (`cosmic-momentum-compass` / ceyo.si) untouched.
+
+## Chat-page comfort pass (2027-01-01, trial only)
+
+- Hamza decided to keep the Wabi-matched homepage exactly as delivered
+  and focus all coming work on the chat page. The homepage rules are
+  byte-unchanged in this pass; production (`cosmic-momentum-compass` /
+  ceyo.si) untouched.
+- Chat-only changes in the mobile chat section of
+  `src/styles/home-trial.css`: header/back/title-pill and composer
+  controls are comfortable 44px targets; bubbles are softer (20px radius,
+  10px/14px padding, 1.5 line-height); the composer is a 22px pill with a
+  soft shadow; the composer wrap is explicitly absolute, transparent and
+  pass-through (`pointer-events: none`, children auto) so texts pass
+  under the fixed bottom input (scroll bottom 844/844, composer bottom
+  834/844); attach rows are 44px; the clean entry animation is .18s
+  (6px rise), still disabled under reduced motion. Header bar itself
+  stays transparent with no background, border, shadow or blur except its
+  own buttons. Prices, the + menu (New Bot / New Group), back navigation
+  and attach items (Camera/Photos/Videos/Files) are unchanged.
+- Verified locally BEFORE publishing (Playwright, 390x844, touch, demo,
+  static gh-pages-style assembly served at root): homepage metrics
+  identical to the Wabi-match baseline (wordmark `ceyo`, white + 56px at
+  x313 y769, rows 76px); chat header computed transparent, head circle
+  and title pill 44px, scroll extends under the composer, composer radius
+  22px bottom 834, bubbles radius 20px, attach exactly
+  Camera/Photos/Videos/Files, typing shows the send button (not sent),
+  back returns home, 0 console errors. `tsc --noEmit` 0 errors; targeted
+  vitest (chatComfort + p10/p13) 14 passed, 1 pre-existing static-seo
+  failure in p13Fixes also present in production.
