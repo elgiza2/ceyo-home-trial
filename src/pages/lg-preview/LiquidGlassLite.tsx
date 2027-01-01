@@ -66,8 +66,10 @@ const cssCircleBtn: CSSProperties = {
 };
 
 const botBubble: CSSProperties = {
-  background: "#17171b",
-  border: "1px solid rgba(255,255,255,.10)",
+  background: "#2563eb",
+  backgroundImage: "none",
+  color: "#fff",
+  border: "1px solid rgba(37,99,235,.9)",
   borderRadius: 22,
   boxShadow: "0 8px 24px rgba(0,0,0,.25)",
   padding: 12,
