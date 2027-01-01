@@ -24,7 +24,7 @@
  * 6. A second task while one is running is queued (priority, then FIFO),
  *    never swallowed and never run over the first.
  */
-import { isFileRequest, looksLikeActionRequest, wantsCodeRun, wantsRoutine } from "./selfHealing";
+import { isExplicitNoFile, isFileRequest, looksLikeActionRequest, wantsCalculation, wantsCodeRun, wantsRoutine } from "./selfHealing";
 
 export type TaskSource = "chat" | "group" | "telegram" | "xchat" | "voice" | "background" | "routine";
 export type TaskKind = "quick" | "long" | "background";
@@ -610,6 +610,10 @@ export function requiredExecutionCategory(text: string): ExecutionCategory | nul
   const t = (text || "").trim();
   if (!t) return null;
   if (wantsRoutine(t)) return "routine";
+  // Explicit no-file ("من غير ملف" / "no file"): a compute ask answered in
+  // chat, never a file deliverable — wins over the file branch below
+  // (live Jan 1: the negated ملف made EXECUTE_VERB+ملف classify "file").
+  if (isExplicitNoFile(t)) return wantsCodeRun(t) || wantsCalculation(t) ? "code_run" : null;
   // A file deliverable wins over code_run: "ملف جواه الكود … ونفذ
   // بالكمبيوتر" is a file ask (needs a verified Library file), not a
   // sandbox code run — sandbox output alone delivered no file live
@@ -638,7 +642,10 @@ export function executionEvidenceTools(category: ExecutionCategory): string[] {
     case "send": return ["request_integration_action", "browser", "send_thing", "message_person", "dispatch_webhook", "call_user", "phone_call"];
     case "publish": return ["publish_website", "host_telegram_bot", "browser", "run_code", "request_integration_action"];
     case "book": return ["browser", "request_integration_action", "run_code"];
-    case "code_run": return ["run_code"];
+    // calculate counts: exact-math asks are executed for real by the
+    // calculate tool (server-direct before the first model step), which
+    // is genuine execution, not narration.
+    case "code_run": return ["run_code", "calculate"];
     case "routine": return ["create_routine", "update_routine", "set_routine_active", "call_user"];
     case "action": return ["run_code", "file_editor", "git", "browser", "request_integration_action", "http_request", "desktop_command", "publish_website", "export_file", "save_file", "generate_pdf"];
   }
@@ -660,7 +667,7 @@ export function hasExecutionEvidence(category: ExecutionCategory, ledger: readon
         || /video|image|audio|voiceover|motion|montage|promo|render/i.test(r.name)
         || ["export_file", "save_file"].includes(r.name));
     case "code_run":
-      return ok.some((r) => r.name === "run_code");
+      return ok.some((r) => r.name === "run_code" || r.name === "calculate");
     case "routine":
       return ok.some((r) => ["create_routine", "update_routine", "set_routine_active", "call_user"].includes(r.name));
     case "action":

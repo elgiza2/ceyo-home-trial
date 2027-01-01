@@ -419,9 +419,24 @@ export function forcedToolCandidates(text: string): string[] {
   return [];
 }
 
+/** The user explicitly said NO file ("من غير ملف", "بدون ملف", "no file") —
+ *  the word ملف/file appears only to exclude it. Live Jan 1: "احسب …
+ *  من غير ملف" was classified file (execute verb + the word ملف), so the
+ *  gate demanded a Library file and the bot re-delivered the previous
+ *  turn's file instead of answering the numbers in chat. An explicit
+ *  no-file ask must win over every file pattern below. */
+export function isExplicitNoFile(text: string): boolean {
+  const t = text || "";
+  return /(من غير|بدون|دون|بلا)\s*(?:ما\s+)?(?:تعمل|تعمله|تعمللي|تبعت|تبعته|أعمل|تجهز|ما تجهز)?\s*ملف/.test(t)
+    || /(مش|ما)\s*(?:عايز|عاوز|محتاج|هتعمل|هعمل|هنعمل)\s*ملف/.test(t)
+    || /ملف\s*(?:لأ|لا|مش مطلوب|مش لازم)/.test(t)
+    || /\bno file\b|\bwithout (?:a |any )?(?:file|creating(?: a file)?|making(?: a file)?)\b|\bdon'?t (?:create|make|send|attach)(?:\s+\w+){0,3}\s+file\b|\bnot a file\b/i.test(t);
+}
+
 /** Explicit file/PDF deliverable ask (also when combined with a search ask). */
 export function isFileRequest(text: string): boolean {
   const t = text || "";
+  if (isExplicitNoFile(t)) return false;
   return /(اعمل|اعملي|أنشئ|انشئ|جهز|جهّز|ابعت|أرسل|ارسل|سلّم|سلم|create|make|generate|save|احفظ)[^.!؟?\n]{0,60}(ملف|file|تقرير|report|مستند|document)/i.test(t)
     || /(اكتب|عايز|محتاج|نزّل|نزل|حمّل|حمل|write|want|need|download)[^.!؟?\n]{0,40}(ملف|file|\bpdf\b)/i.test(t)
     || /(في ملف|كملف|as a file|in a file)/i.test(t)
