@@ -1,1 +1,0 @@
-import{WelcomeGate as e}from"./WelcomeGate-D2dokXAt.js";var t=e;export{t as component};
