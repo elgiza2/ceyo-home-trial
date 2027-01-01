@@ -82,6 +82,21 @@ const ARABIC_SKILL_SYNONYMS: Record<string, string> = {
   "شكوي": "complaint customer support",
   "قانون": "legal law contract",
   "عقد": "contract legal",
+  "ريلز": "reels short vertical video",
+  "تيك توك": "tiktok short video reel",
+  "يوتيوب": "youtube video",
+  "لوجو": "logo image design brand",
+  "شعار": "logo brand image design",
+  "ابلكيشن": "app mobile application build",
+  "سكربت": "script code programming",
+  "انشاء ملف": "create file deliver download",
+  "تسليم ملف": "file delivery download create",
+  "كمبيوتر": "computer code run command",
+  "شغل طويل": "long task background computer hours",
+  "مهام طويله": "long task background hours",
+  "ريديت": "reddit subreddit community thread forum",
+  "تويتر": "twitter x post tweet thread social",
+  "بوست": "post tweet thread social reddit",
 };
 
 /** Query plus English expansions for any Arabic task words it contains. */

@@ -1,22 +1,22 @@
 # Ceyo skill library
 
-The Ceyo agent's built-in skill playbooks: **363** in total — **353** of the
+The Ceyo agent's built-in skill playbooks: **373** in total — **353** of the
 **358** playbooks found in Muse's skill library (301 custom + 52 system; the 5
 not imported are listed in `SKIPPED.md`, all five only work inside Muse
-itself) plus **10 original Ceyo playbooks** written for Ceyo bots
+itself) plus **20 original Ceyo playbooks** written for Ceyo bots
 (`ceyoPlaybooks.ts` + `content-ceyo/`: sourced research reports, spreadsheets
 and budgets, marketing plans, Arabic copywriting, file analysis, meetings and
 follow-up, customer support, study coach, travel planning, health and fitness
-basics).
+basics, video, images, files, programming, apps, websites, long tasks, Reddit and X).
 
 ## How the agent uses them
 
-The agent does **not** get all 363 playbooks in its prompt — that would be
+The agent does **not** get all 373 playbooks in its prompt — that would be
 ~2.6 MB of text on every turn. Instead it works on demand, exactly like the
 existing `find_tools` catalogue:
 
 1. The system prompt (`src/lib/ceyo/prompt.ts`) tells the agent it has a
-   363-playbook library and to search it when a task matches a specialised
+   373-playbook library and to search it when a task matches a specialised
    workflow.
 2. `find_skills` (in `src/lib/ceyo/agentLoop.server.ts`) searches the merged
    catalogue in `library.ts` — the generated `index.ts` plus the Ceyo
