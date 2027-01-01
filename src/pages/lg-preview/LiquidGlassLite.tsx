@@ -10,9 +10,8 @@
 // appears in full instead of streaming. Excluded from any production
 // publish; demo messages below are preview content only.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Ellipsis, Gift, Plus, ArrowUp } from "lucide-react";
+import { ArrowRight, Ellipsis, Gift, Plus, ArrowUp, ImagePlus, FileUp, Camera } from "lucide-react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
 
 interface Msg {
   id: number;
@@ -25,7 +24,7 @@ const INITIAL_MSGS: Msg[] = [
   { id: 2, from: "me", text: "تمام، جرّبنا الشكل الكامل. شوف الخفيف ده بقى من غير لاج." },
   { id: 3, from: "bot", text: "جاهز — الفقاعات هنا CSS خفيف بنفس الشكل، من غير ما نلمس الإنتاج." },
   { id: 4, from: "me", text: "حلو، كمّل بقى ونشوف السرعة في السكرول والإرسال." },
-  { id: 5, from: "bot", text: "يلا بينا — اسكرول لفوق وتحت، النصوص بتعدي تحت الهيدر العائم، ومربع الإدخال ثابت تحت." },
+  { id: 5, from: "bot", text: "يلا بينا — اسكرول لفوق وتحت براحتك: ورا الهيدر ومربع الإدخال خلفية سودا ثابتة، فالزجاج نضيف من غير تشويه." },
   { id: 6, from: "me", text: "ممتاز، والهدية الوردية فوق زي ما هي؟" },
   { id: 7, from: "bot", text: "أيوة، الهدية وزر الرجوع وكبسولة اسم البوت بأيقونته — دول بس اللي زجاج حقيقي هنا." },
   { id: 8, from: "me", text: "تمام، ابعت رد كامل بقى وأشوف الستريمينج." },
@@ -63,15 +62,20 @@ const cssCircleBtn: CSSProperties = {
   color: "#fff",
   cursor: "pointer",
   boxShadow: "0 8px 24px rgba(0,0,0,.28)",
+  transition: "transform .16s cubic-bezier(.05,.7,.1,1), border-color .15s cubic-bezier(.31,.94,.34,1), background-color .15s cubic-bezier(.31,.94,.34,1), opacity .15s cubic-bezier(.31,.94,.34,1)",
 };
 
 const botBubble: CSSProperties = {
-  background: "rgba(255,255,255,.07)",
-  border: "1px solid rgba(255,255,255,.14)",
+  background: "#17171b",
+  border: "1px solid rgba(255,255,255,.10)",
   borderRadius: 22,
-  boxShadow: "0 12px 32px rgba(0,0,0,.28)",
+  boxShadow: "0 8px 24px rgba(0,0,0,.25)",
   padding: 12,
 };
+
+// Hamza: composer never becomes an egg — autogrow stops at this content
+// height and long text scrolls inside the box instead.
+const TA_MAX_H = 96;
 
 export function LiquidGlassLite() {
   const [msgs, setMsgs] = useState<Msg[]>(INITIAL_MSGS);
@@ -79,6 +83,9 @@ export function LiquidGlassLite() {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [streamText, setStreamText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [multiline, setMultiline] = useState(false);
+  const taRef = useRef<HTMLTextAreaElement>(null);
   const replyIdx = useRef(0);
   const msgId = useRef(100);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -95,6 +102,21 @@ export function LiquidGlassLite() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [msgs, streamText]);
 
+  // Capped autogrow: height follows content up to TA_MAX_H, then the
+  // textarea scrolls internally (caret kept at the end while typing).
+  useEffect(() => {
+    const ta = taRef.current;
+    if (!ta) return;
+    ta.style.height = "auto";
+    const sh = ta.scrollHeight;
+    ta.style.height = `${Math.min(sh, TA_MAX_H)}px`;
+    ta.style.overflowY = sh > TA_MAX_H ? "auto" : "hidden";
+    setMultiline(sh > 30);
+    if (sh > TA_MAX_H && document.activeElement === ta && ta.selectionStart === ta.value.length) {
+      ta.scrollTop = ta.scrollHeight;
+    }
+  }, [composer]);
+
   const sendMsg = () => {
     const text = composer.trim();
     if (!text || streamText !== null) return;
@@ -102,6 +124,7 @@ export function LiquidGlassLite() {
     setMsgs((m) => [...m, mine]);
     setComposer("");
     setReplyTo(null);
+    setAttachOpen(false);
     const full = REPLIES[replyIdx.current % REPLIES.length];
     replyIdx.current += 1;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -143,13 +166,19 @@ export function LiquidGlassLite() {
         flexDirection: "column",
       }}
     >
-      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; } }"}</style>
+      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; animation: none !important; } } .lg-lite .lg-plus:active{ transform: scale(.94); border-color: rgba(255,255,255,.5) !important; background: rgba(255,255,255,.16) !important; } .lg-lite .lg-plus[data-open=\"true\"]{ border-color: rgba(255,255,255,.45) !important; background: rgba(255,255,255,.15) !important; } @keyframes lg-icon-in{ from{ opacity:.3; transform:scale(.7);} to{ opacity:1; transform:scale(1);} } .lg-lite .lg-icon-in{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; animation: lg-icon-in .16s cubic-bezier(.05,.7,.1,1); } .lg-lite textarea.lg-ta{ scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }"}</style>
 
       {/* Floating transparent header: no background/borders on the bar
           itself. Segmented group at the start: back piece + bot pill
           adjacent at the same 44px height with a small clean gap
           (separate glass pieces, not one merged surface, not apart).
           Real WebGL glass only on back, bot pill, gift, input, send. */}
+      {/* Hamza: things behind the glass were distorting it — a calm solid
+          black backing now sits directly behind the header glass (same
+          positions/sizes), with a short fade where messages reappear. */}
+      <div aria-hidden style={{ position: "absolute", top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 76, zIndex: 30, background: "#000" }} />
+      <div aria-hidden style={{ position: "absolute", top: 76, insetInlineStart: 0, insetInlineEnd: 0, height: 22, zIndex: 29, background: "linear-gradient(to bottom,#000,transparent)", pointerEvents: "none" }} />
+
       <div
         style={{
           position: "absolute",
@@ -227,7 +256,7 @@ export function LiquidGlassLite() {
           m.from === "me" ? (
             <div
               key={m.id}
-              style={{ alignSelf: "flex-end", maxWidth: "82%", background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.16)", color: "#fff", borderRadius: 20, padding: "10px 14px", fontSize: 14.5, lineHeight: 1.55 }}
+              style={{ alignSelf: "flex-end", maxWidth: "82%", background: "#db2777", border: "1px solid #db2777", color: "#fff", borderRadius: 20, padding: "10px 14px", fontSize: 14.5, lineHeight: 1.55, boxShadow: "none" }}
             >
               {m.text}
             </div>
@@ -280,6 +309,11 @@ export function LiquidGlassLite() {
           boxSizing: "border-box",
         }}
       >
+        {/* Solid black backing directly behind the composer glass (same
+            box, grows with the container) + fade strip above it, so the
+            glass refracts only calm black. */}
+        <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000" }} />
+        <div aria-hidden style={{ position: "absolute", top: -24, insetInlineStart: 0, insetInlineEnd: 0, height: 24, zIndex: -1, background: "linear-gradient(to bottom,transparent,#000)", pointerEvents: "none" }} />
         {replyTo && (
           <div
             style={{
@@ -308,40 +342,90 @@ export function LiquidGlassLite() {
             </button>
           </div>
         )}
-        <div dir="ltr" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button type="button" aria-label="إرفاق" style={cssCircleBtn} onClick={() => showNotice("الإرفاق للعرض فقط")}>
-            <Plus size={22} />
-          </button>
+        <div dir="ltr" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+          <div style={{ position: "relative", flex: "none" }}>
+            <button
+              type="button"
+              aria-label="إرفاق"
+              aria-haspopup="menu"
+              aria-expanded={attachOpen}
+              data-open={attachOpen}
+              className="lg-plus"
+              style={cssCircleBtn}
+              onClick={() => setAttachOpen((v) => !v)}
+            >
+              <Plus size={22} />
+            </button>
+            {attachOpen && (
+              <div
+                role="menu"
+                aria-label="خيارات الإرفاق"
+                style={{ position: "absolute", bottom: 54, left: 0, zIndex: 70, minWidth: 196, padding: 6, borderRadius: 18, background: "#1c1c20", border: "1px solid rgba(255,255,255,.10)", boxShadow: "0 18px 40px rgba(0,0,0,.5)" }}
+              >
+                {[
+                  { label: "صورة", Icon: ImagePlus },
+                  { label: "ملف", Icon: FileUp },
+                  { label: "كاميرا", Icon: Camera },
+                ].map(({ label, Icon }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="menuitem"
+                    style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 12, border: 0, background: "transparent", color: "#fff", fontSize: 14, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}
+                    onClick={() => { setAttachOpen(false); showNotice(`${label} — للعرض فقط في المعاينة`); }}
+                  >
+                    <Icon size={18} aria-hidden />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <GlassInput
-              placeholder="Ask Ceyo…"
-              aria-label="رسالتك إلى Ceyo"
-              value={composer}
-              onValueChange={(v: string) => setComposer(v)}
-              clearable={false}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  sendMsg();
-                }
-              }}
-            />
+            {/* GlassCard shell around a real textarea: pill radius while
+                single-line, 24px radius once multiline — capped growth
+                with internal scroll, never an egg over the messages. */}
+            <GlassCard
+              className={multiline ? "rounded-[24px]" : "rounded-full"}
+              style={{ display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "13px 18px" }}
+            >
+              <textarea
+                ref={taRef}
+                className="lg-ta w-full outline-none placeholder:text-white/40"
+                aria-label="رسالتك إلى Ceyo"
+                placeholder="Ask Ceyo…"
+                value={composer}
+                rows={1}
+                onChange={(e) => setComposer(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMsg();
+                  }
+                }}
+                style={{ border: 0, background: "transparent", color: "#fff", fontSize: 16, lineHeight: 1.45, padding: 0, margin: 0, resize: "none", height: 24, maxHeight: TA_MAX_H, overflowY: "hidden", fontFamily: "inherit", display: "block" }}
+              />
+            </GlassCard>
           </div>
           <GlassButton
             aria-label={hasText ? "إرسال" : "رسالة صوتية"}
             style={circleBtn}
             onClick={hasText ? sendMsg : () => showNotice("الرسالة الصوتية للعرض فقط في المعاينة")}
           >
-            <span style={{ position: "relative", width: 20, height: 20, display: "block" }}>
-              <span aria-hidden style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, opacity: hasText ? 0 : 1, transform: hasText ? "scale(.6)" : "scale(1)", transition: "opacity .16s cubic-bezier(.05,.7,.1,1), transform .16s cubic-bezier(.05,.7,.1,1)" }}>
-                <i style={{ width: 2, height: 8, borderRadius: 99, background: "currentColor", display: "block" }} />
-                <i style={{ width: 2, height: 15, borderRadius: 99, background: "currentColor", display: "block" }} />
-                <i style={{ width: 2, height: 11, borderRadius: 99, background: "currentColor", display: "block" }} />
-                <i style={{ width: 2, height: 6, borderRadius: 99, background: "currentColor", display: "block" }} />
-              </span>
-              <span aria-hidden style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", opacity: hasText ? 1 : 0, transform: hasText ? "scale(1)" : "scale(.6)", transition: "opacity .16s cubic-bezier(.05,.7,.1,1), transform .16s cubic-bezier(.05,.7,.1,1)" }}>
+            {/* Exactly one icon at a time on the same fixed surface:
+                waveform when empty, ArrowUp when text — keyed swap, no
+                stacked crossfade ghost underneath. */}
+            <span key={hasText ? "send" : "voice"} className="lg-icon-in" aria-hidden>
+              {hasText ? (
                 <ArrowUp size={18} />
-              </span>
+              ) : (
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
+                  <i style={{ width: 2, height: 8, borderRadius: 99, background: "currentColor", display: "block", flex: "none" }} />
+                  <i style={{ width: 2, height: 15, borderRadius: 99, background: "currentColor", display: "block", flex: "none" }} />
+                  <i style={{ width: 2, height: 11, borderRadius: 99, background: "currentColor", display: "block", flex: "none" }} />
+                  <i style={{ width: 2, height: 6, borderRadius: 99, background: "currentColor", display: "block", flex: "none" }} />
+                </span>
+              )}
             </span>
           </GlassButton>
         </div>
