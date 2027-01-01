@@ -167,3 +167,31 @@ separate, explicit decision after trying this.
 - Checks: `tsc --noEmit` 0 errors; p10/p13 8 passed with the same
   pre-existing static-seo failure also present in production; build
   succeeded and was published to this separate trial repo only.
+
+## Chat soft-touch pass (1 Jan 2027, later)
+
+- Owner approved the soft-touch homepage and asked for the same treatment
+  on the mobile chat page, in this separate trial only: the header bar has
+  no background, border, shadow or blur (only its buttons keep their own
+  surfaces), messages scroll underneath the floating composer (transparent
+  wrap, no fade gradient, scroll area runs to the bottom behind the box),
+  every chat element is soft and clean (48px targets, diffuse shadows,
+  soft cards/menus/sheets, calmer bubbles), and entrances use one clean
+  fade/rise (messages) and scale-fade (menus) animation, disabled under
+  `prefers-reduced-motion`.
+- CSS-only in `src/styles/home-trial.css`, scoped to
+  `.hub-homepage-root .hub-content .cx-chat` under `max-width: 860px`.
+  Composer positioning is untouched (anchored at the very bottom), the
+  chat-internal "Mark as unread" sheet item stays, and prices, the
+  homepage `+` menu (New Bot / New Group), app theme, desktop (out of
+  scope) and production are unchanged.
+- Verified locally before publishing (Playwright, 390×844, touch, demo):
+  header computed background transparent / border 0 / no shadow, title
+  pill and header circle 48px with their own surfaces; composer buttons
+  48px, textarea 16px, composer bottom at 832/844, wrap transparent at
+  844; per-message "..." target 48px; attach (+) menu opens with
+  Camera/Photos/Videos/Files; typing shows the send button; a bot row
+  opens its chat and the header button returns to the homepage; homepage
+  `+` menu is exactly New Bot / New Group. `tsc --noEmit` (heap raised)
+  0 errors; p10/p13 + chat comfort tests 23 passed with the same
+  pre-existing static-seo failure also present in production.

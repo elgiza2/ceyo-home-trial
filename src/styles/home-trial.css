@@ -449,3 +449,413 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     transform: none !important;
   }
 }
+
+/* Chat soft-touch pass (1 Jan 2027, trial mobile only): the same comfort
+   as the homepage pass, applied to the opened chat — 48px header/composer
+   targets, calmer bubbles with soft diffuse shadows, gentle press states
+   and roomy soft cards/menus. Scoped to .hub-content .cx-chat inside the
+   trial root only; the composer stays anchored at the very bottom
+   (positioning untouched), prices and the homepage + menu are unchanged,
+   and the chat-internal "Mark as unread" sheet item stays as it is. */
+@media (max-width: 860px) {
+  .hub-homepage-root .hub-content .cx-chat {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]) {
+    touch-action: manipulation;
+  }
+
+  /* Header: 48px comfortable targets, soft press, clear focus. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-title-pill {
+    min-height: 48px !important; height: 48px !important;
+    transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-title-pill:active { transform: scale(.94); }
+  .hub-homepage-root .hub-content .cx-chat .cx-head-actions { gap: 8px; }
+  .hub-homepage-root .hub-content .cx-chat .cx-head :is(button, [role="button"]):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+
+  /* Scroll area: contain overscroll so a swipe never pulls the page. */
+  .hub-homepage-root .hub-content .cx-chat .cx-scroll { overscroll-behavior: contain; }
+
+  /* Bubbles: a little more air inside, softer diffuse shadow, calmer text. */
+  .hub-homepage-root .hub-content .cx-chat .cx-bubble {
+    line-height: 1.55;
+    transition: box-shadow .16s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-bubble-agent {
+    box-shadow: 0 12px 30px rgb(0 0 0 / .20), 0 2px 8px rgb(0 0 0 / .10);
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-bubble-user {
+    box-shadow: 0 12px 28px rgb(219 39 119 / .26), 0 2px 8px rgb(219 39 119 / .18);
+  }
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-bubble-agent {
+    box-shadow: 0 10px 26px rgb(0 0 0 / .08), 0 2px 6px rgb(0 0 0 / .05);
+  }
+
+  /* Per-message "..." : a full 48px soft circular tap target instead of
+     bare dots, with a gentle press wash. */
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-msg-more {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    border-radius: 999px;
+    transition: transform .16s ease, background-color .16s ease, color .16s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-msg-more:active { transform: scale(.92); }
+  .hub-homepage-root .hub-content .cx-chat .cx-latest {
+    transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-latest:active { transform: scale(.92); }
+
+  /* Composer: same bottom anchor, roomier box and 48px round controls
+     with soft diffuse shadows and calm press feedback. Textarea stays a
+     rounded rectangle (18px owner rule, softened to 20px) at 16px so iOS
+     never zooms on focus. */
+  .hub-homepage-root .hub-content .cx-chat .cx-composer-wrap {
+    padding-inline: 14px !important;
+    padding-bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)) !important;
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-plus-wrap > .cx-circle,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-plus-wrap > .cx-circle,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-mic,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-mic,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    box-shadow: 0 12px 28px rgb(0 0 0 / .26), 0 3px 10px rgb(0 0 0 / .12) !important;
+    transition: transform .16s ease, opacity .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle:active:not(:disabled),
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-plus-wrap > .cx-circle:active:not(:disabled) {
+    transform: scale(.92);
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer textarea,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer textarea {
+    font-size: 16px !important; line-height: 1.5 !important;
+    padding: 13px 18px !important; border-radius: 20px !important;
+    box-shadow: 0 14px 32px rgb(0 0 0 / .24), 0 3px 10px rgb(0 0 0 / .10) !important;
+    transition: box-shadow .16s ease;
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer[data-multiline="true"] textarea,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-composer[data-multiline="true"] textarea {
+    border-radius: 20px !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-composer :is(.cx-circle, textarea):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+
+  /* Attach (+) menu above the composer: soft card, roomy 52px rows. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-plus-pop,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-plus-pop {
+    padding: 8px !important; border-radius: 24px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(127,127,127,.4)) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-plus-pop .cx-pop-row {
+    min-height: 52px !important; padding: 10px 14px !important; border-radius: 16px;
+    transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-plus-pop .cx-pop-row:active { transform: scale(.98); }
+
+  /* Mentions, queued/reply chips, file chips: comfortable dismiss targets. */
+  .hub-homepage-root .hub-content .cx-chat .cx-mentions button {
+    min-height: 52px !important; padding-block: 10px !important;
+    touch-action: manipulation; transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-mentions button:active { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat :is(.cx-queued button, .cx-reply-chip button) {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    margin: -10px -12px -10px 0;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-thumb button {
+    width: 36px !important; height: 36px !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-file-chip button {
+    width: 44px !important; height: 44px !important; min-width: 44px !important;
+  }
+
+  /* Header "..." menu and the long-press sheet: soft cards, 52px rows,
+     calm pressed wash. The sheet keeps every item, Mark as unread included. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-pop,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-pop,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-sheet {
+    padding: 8px !important; border-radius: 26px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(127,127,127,.4)) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pop button,
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet-extra,
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet .cx-sheet-group button {
+    min-height: 52px !important; padding-block: 10px !important; border-radius: 16px;
+    transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pop button:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet-extra:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet .cx-sheet-group button:active { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet-reactions button,
+  .hub-homepage-root .hub-content .cx-chat .cx-reaction-more {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet-reactions button:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-reaction-more:active { transform: scale(.9); }
+  .hub-homepage-root .hub-content .cx-chat .cx-emoji-grid button {
+    min-width: 44px; min-height: 44px;
+  }
+
+  /* In-chat cards and bars: soft tiles instead of hard-edged boxes. */
+  .hub-homepage-root .hub-content .cx-chat .chat-file-preview,
+  .hub-homepage-root .hub-content .cx-chat .chat-attachment-open,
+  .hub-homepage-root .hub-content .cx-chat .cx-chat-error,
+  .hub-homepage-root .hub-content .cx-chat .cx-usage-note {
+    border-radius: 22px;
+    box-shadow: 0 14px 32px rgb(0 0 0 / .18), 0 3px 10px rgb(0 0 0 / .08);
+  }
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu-btn {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    border-radius: 999px; touch-action: manipulation;
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu-btn:active { transform: scale(.92); }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .chat-file-menu,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .chat-file-menu {
+    padding: 8px !important; border-radius: 24px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(127,127,127,.4)) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu button {
+    min-height: 52px !important; padding-block: 10px !important; border-radius: 16px;
+    touch-action: manipulation; transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu button:active { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat .cx-suggestion-list button {
+    min-height: 52px !important; border-radius: 20px !important;
+    box-shadow: 0 10px 24px rgb(0 0 0 / .12);
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-suggestion-list button:active { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat .cx-older {
+    min-height: 48px !important; padding: 10px 20px !important; border-radius: 999px !important;
+    touch-action: manipulation; transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-older:active { transform: scale(.97); }
+  .hub-homepage-root .hub-content .cx-chat .cx-retry {
+    min-height: 48px !important; padding: 10px 18px !important; border-radius: 999px !important;
+    touch-action: manipulation; transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-retry:active { transform: scale(.97); }
+  .hub-homepage-root .hub-content .cx-chat .cx-more {
+    min-height: 48px !important; padding: 10px 16px !important; border-radius: 999px !important;
+    touch-action: manipulation;
+  }
+
+  /* Find-in-chat bar + edit dialog: same soft, roomy treatment. */
+  .hub-homepage-root .hub-content .cx-chat .cx-find-input {
+    min-height: 52px; border-radius: 20px;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-find .cx-circle,
+  .hub-homepage-root .hub-content .cx-chat .cx-done {
+    min-width: 48px !important; min-height: 48px !important;
+    touch-action: manipulation; transition: transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-done { padding-inline: 18px !important; border-radius: 999px !important; }
+  .hub-homepage-root .hub-content .cx-chat .cx-find .cx-circle:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-done:active { transform: scale(.94); }
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog {
+    border-radius: 26px !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog textarea {
+    border-radius: 20px !important; padding: 14px 16px !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog button {
+    min-height: 48px !important; padding-inline: 18px !important; border-radius: 999px !important;
+    touch-action: manipulation; transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog button:active { transform: scale(.97); }
+
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"], textarea, input):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-content .cx-chat :is(.cx-head .cx-circle, .cx-title-pill, .cx-msg-more, .cx-latest, .cx-composer .cx-circle, .cx-composer textarea, .cx-pop button, .cx-sheet-extra, .cx-sheet-reactions button, .cx-reaction-more, .chat-file-menu-btn, .cx-suggestion-list button, .cx-older, .cx-retry, .cx-find .cx-circle, .cx-done, .cx-edit-dialog button) {
+    transition: none !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat :is(.cx-head .cx-circle:active, .cx-title-pill:active, .cx-msg-more:active, .cx-latest:active, .cx-composer .cx-circle:active, .cx-pop button:active, .cx-sheet-extra:active, .cx-sheet-reactions button:active, .chat-file-menu-btn:active, .cx-suggestion-list button:active, .cx-older:active, .cx-retry:active) {
+    transform: none !important;
+  }
+}
+
+/* Chat refinements round 2 (1 Jan 2027, trial mobile only, owner adds):
+   - The header bar itself has NO background, border, shadow or blur —
+     only its buttons (circles + title pill) keep their own surfaces.
+   - Messages scroll underneath the floating composer: the wrap and its
+     fade gradient are transparent, and the scroll area runs to the very
+     bottom of the screen behind the composer box.
+   - Everything soft and clean: cards, pinned bar, working/idle rows,
+     day chips and in-chat card buttons get the same diffuse shadows,
+     soft radii and 48px targets as the rest of the trial.
+   - Clean animation: one gentle fade/rise for new messages and one
+     short scale-fade for menus/sheets/popovers; nothing bouncy, and
+     reduced-motion disables all of it. */
+@media (max-width: 860px) {
+  /* Header: bare container, buttons keep their look. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head {
+    background: transparent !important; background-image: none !important;
+    border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-head::before {
+    content: none !important; background: transparent !important;
+  }
+
+  /* Messages pass under the composer box. */
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-composer-wrap {
+    background: transparent !important; background-image: none !important;
+    border: 0 !important; box-shadow: none !important;
+  }
+  html:root .hub-homepage-root .hub-content .cx-chat .cx-composer-wrap::before {
+    content: none !important; background: transparent !important;
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-scroll,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-scroll {
+    padding-bottom: calc(var(--cx-composer-h, 110px) + 6px) !important;
+    padding-top: calc(max(12px, env(safe-area-inset-top)) + 64px) !important;
+  }
+
+  /* Clean entrance animation for anything that appears: messages rise
+     6px while fading in; menus/sheets scale from .97 with a fade.
+     Transform+opacity only, .18s, no bounce, no layout shift. */
+  @keyframes trial-chat-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes trial-pop-in {
+    from { opacity: 0; transform: scale(.97) translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pop,
+  .hub-homepage-root .hub-content .cx-chat .cx-plus-pop,
+  .hub-homepage-root .hub-content .cx-chat .chat-file-menu,
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-list {
+    animation: trial-pop-in .18s ease-out both;
+    transform-origin: top end;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-sheet,
+  .hub-homepage-root .hub-content .cx-chat .cx-emoji-picker,
+  .hub-homepage-root .hub-content .cx-chat .cx-edit-dialog {
+    animation: trial-pop-in .18s ease-out both;
+    transform-origin: bottom center;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-mentions,
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-bar {
+    animation: trial-pop-in .18s ease-out both;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-row-wrap[data-enter="true"] {
+    animation: trial-chat-in .22s ease-out both;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-card,
+  .hub-homepage-root .hub-content .cx-chat .chat-file-preview,
+  .hub-homepage-root .hub-content .cx-chat .chat-attachment {
+    animation: trial-chat-in .22s ease-out both;
+  }
+
+  /* Pinned-messages bar/list: soft card, roomy rows. */
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-bar {
+    border-radius: 20px;
+    box-shadow: 0 14px 32px rgb(0 0 0 / .18), 0 3px 10px rgb(0 0 0 / .08);
+    touch-action: manipulation;
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-bar:active { transform: scale(.99); }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-pins-list,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-pins-list {
+    padding: 8px !important; border-radius: 24px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(127,127,127,.4)) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-open {
+    min-height: 52px !important; padding-block: 10px !important; border-radius: 16px;
+    touch-action: manipulation; transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-open:active { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-unpin {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important;
+    border-radius: 999px; touch-action: manipulation;
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pins-unpin:active { transform: scale(.92); }
+
+  /* In-chat cards (connect/secret/question/approval/file): one soft
+     surface language — 24px radius, diffuse shadow, calm buttons. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-card,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-card {
+    border-radius: 24px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(127,127,127,.4)) 45%, transparent) !important;
+    box-shadow: 0 16px 36px rgb(0 0 0 / .18), 0 3px 10px rgb(0 0 0 / .08) !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pill-btn,
+  .hub-homepage-root .hub-content .cx-chat .cx-choice {
+    min-height: 48px !important; border-radius: 18px !important;
+    touch-action: manipulation;
+    transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-pill-btn:active:not(:disabled),
+  .hub-homepage-root .hub-content .cx-chat .cx-choice:active:not(:disabled) { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat .cx-choice-input input {
+    min-height: 48px; border-radius: 18px; font-size: 16px; padding-inline: 16px;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-choice-input button {
+    width: 48px !important; height: 48px !important; min-width: 48px !important; border-radius: 999px !important;
+    touch-action: manipulation; transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-choice-input button:active { transform: scale(.92); }
+
+  /* Working / interrupted / day / reaction rows: quiet and airy. */
+  .hub-homepage-root .hub-content .cx-chat .cx-working { padding-block: 10px; }
+  .hub-homepage-root .hub-content .cx-chat .cx-day { line-height: 1.4; padding-block: 4px; }
+  .hub-homepage-root .hub-content .cx-chat .cx-reaction {
+    min-width: 36px; min-height: 36px; display: inline-grid; place-items: center;
+    border-radius: 999px; padding-inline: 8px;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-interrupted button,
+  .hub-homepage-root .hub-content .cx-chat .cx-send-failed button {
+    min-height: 48px !important; padding: 0 18px !important; border-radius: 999px !important;
+    touch-action: manipulation; transition: transform .15s ease, background-color .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-interrupted button:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-send-failed button:active { transform: scale(.97); }
+  .hub-homepage-root .hub-content .cx-chat .chat-attachment-open {
+    border-radius: 22px; touch-action: manipulation;
+    transition: transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .chat-attachment-open:active { transform: scale(.99); }
+  .hub-homepage-root .hub-content .cx-chat .cx-user-image-btn {
+    border-radius: 20px; touch-action: manipulation;
+    transition: transform .15s ease;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-user-image-btn:active { transform: scale(.98); }
+  .hub-homepage-root .hub-content .cx-chat .cx-grip,
+  .hub-homepage-root .hub-content .cx-chat .cx-emoji-grip {
+    width: 44px; height: 5px; border-radius: 999px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-content .cx-chat :is(.cx-pop, .cx-plus-pop, .chat-file-menu, .cx-pins-list, .cx-sheet, .cx-emoji-picker, .cx-edit-dialog, .cx-mentions, .cx-pins-bar, .cx-row-wrap[data-enter="true"], .cx-card, .chat-file-preview, .chat-attachment) {
+    animation: none !important;
+  }
+}
