@@ -195,3 +195,37 @@ separate, explicit decision after trying this.
   `+` menu is exactly New Bot / New Group. `tsc --noEmit` (heap raised)
   0 errors; p10/p13 + chat comfort tests 23 passed with the same
   pre-existing static-seo failure also present in production.
+
+## Clean rebuild (1 Jan 2027, later) — thrown away and redone
+
+- Owner rejected the soft-touch trial outright ("كله زباله") — homepage,
+  chat and every screen. The trial design was discarded entirely and
+  rebuilt from scratch in this separate repo only; production untouched.
+- `src/styles/home-trial.css` rewritten as ONE clean layer (the old
+  860-line stack of inflation passes deleted): compact 38–46px targets,
+  42–44px menu rows, flat 62px bot rows, the primary bot is a slim row
+  (42px avatar, no hero, no star badge), slim 46px search pill, and a
+  compact bot-create form. No more 48–56px everything.
+- Chat keeps the owner's standing rules, now quiet: header bar fully
+  transparent (only its 40px buttons and 42px title pill have surfaces),
+  messages scroll under the fixed bottom composer (transparent wrap, no
+  fade bar), production bubble colours with no glow shadows and 18px
+  corners, attach popover 206px with 42px rows, and one short .16s
+  fade/rise (messages) + fade/scale (menus) animation, off under
+  `prefers-reduced-motion`.
+- Demo polish only (`?demo=1`): the demo group is renamed "Trading team"
+  (it duplicated the "Trading Lead" bot row), and the demo chat seed is a
+  short realistic conversation instead of two bubbles over a black void.
+- Unchanged: prices, the `+` menu (New Bot / New Group exactly), back
+  navigation, app theme, desktop (out of scope), production
+  (`cosmic-momentum-compass` / ceyo.si).
+- Verified locally BEFORE publishing (Playwright, 390×844, touch, demo):
+  home 390/390 full page, primary row slim, 4 compact rows, no duplicate
+  names; chat header button 40×40, title pill 42px, composer 370×55 at
+  the very bottom, back returns home; `+` menu exactly New Bot/New Group;
+  attach menu Camera/Photos/Videos/Files; typing shows send (not sent);
+  0 console/page errors. `tsc --noEmit` 0 errors; p10/p13 + hub tests
+  23 passed, 1 pre-existing static-seo failure also present in production.
+- Published to this separate trial repo only (main source + gh-pages
+  build, entry `assets/index-Kx8jzHYn.js`); shell index/404 regenerated
+  from the live shell with the new `index-*`/`routes-*` hashes.
