@@ -14,6 +14,10 @@ import {
 describe("requiredExecutionCategory", () => {
   it.each([
     ["اعمل لي ملف تقرير PDF عن المبيعات", "file"],
+    ["اعمل فعليا ملف نصي اسمه LIVE126.txt جواه الكود LIVE126-OK وابعت الملف نفسه هنا جاهز للتنزيل. نفذ بالكمبيوتر لحد ما يخلص، وردك النهائي يكون واحد نضيف فيه النتيجة والملف بس.", "file"],
+    ["Create a text file named LIVE126EN.txt containing only the code LIVE126EN-OK. Execute it on your computer and deliver the actual file here ready to download. Do not just reply with the code in text.", "file"],
+    ["ابعت الملف نفسه هنا جاهز للتنزيل", "file"],
+    ["نفذ الكود ده وشغل البرنامج", "code_run"],
     ["اعمل جدول بيانات Excel بالمصاريف", "file"],
     ["جهز عرض تقديمي عن المشروع", "file"],
     ["ابعت إيميل لعميل بقول فيه إن الشغل خلص", "send"],
