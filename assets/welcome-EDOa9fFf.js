@@ -1,0 +1,1 @@
+import{WelcomeGate as e}from"./WelcomeGate-Bvh96dV0.js";var t=e;export{t as component};
