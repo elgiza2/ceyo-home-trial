@@ -1,0 +1,46 @@
+# Ceyo homepage trial (separate repo — not production)
+
+A disposable trial forked from production `main` (merge of PR #134,
+`9c61d29`) so the new homepage can be tried live **before** any real publish.
+Nothing here is merged or deployed to production (`web.ceyo.si` / `ceyo.si`
+are untouched by this change).
+
+## What changed (homepage only)
+
+- The bots list is now the **homepage page itself**: the app opens on it, a
+  chat opens only when a bot row is tapped, and back returns to the homepage.
+  The old side drawer/sidebar (and its scrim + swipe-to-open) is gone.
+- **No edges around the bots**: rows are flat — no border, fill, radius or
+  shadow, separated only by a hairline. The pinned primary row is not filled.
+- **No integrations on the homepage**: the Integrations capsule and the
+  desktop Plugins footer button were removed from the homepage. Integrations
+  stay where they belong, in Settings → apps.
+- The Earn capsule was also removed from the homepage bottom (referrals stay
+  in Settings). The account row + subscription star stay.
+- **Unchanged by design**: current prices (no pricing file touched), the `+`
+  button menu (New Bot / New Group, exactly as production), the app theme
+  colours, and every other screen (chat, profile, settings, plans).
+
+## Trial-only scaffolding (remove before any real port)
+
+- `src/styles/home-trial.css` — the scoped homepage overrides above.
+- `?demo=1` on the trial URL opens the homepage signed-out with the built-in
+  demo bots (Ceyo, Helper, Analyst, Trading Lead group), so the design can be
+  judged without an account. Real data still needs sign-in on the real domain.
+- `BrowserRouter` basename is set only when the host ends in `github.io`
+  (GitHub Pages project path). It is `undefined` everywhere else.
+
+## Checks run for this trial commit
+
+- `tsc --noEmit` (raised heap): 0 errors.
+- `publish-guard`: OK.
+- Targeted vitest (p10/p13 + hub files): the two drawer-design assertions were
+  updated to the homepage design; remaining failures in those files
+  (lazyPages count, static-seo, country pages) also fail on unmodified
+  production code — pre-existing, unrelated.
+
+## Publishing (trial only)
+
+Built with `npm run build -- --base=/ceyo-home-trial/` and published to the
+`gh-pages` branch of this repo (GitHub Pages). Production publishing is a
+separate, explicit decision after trying this.

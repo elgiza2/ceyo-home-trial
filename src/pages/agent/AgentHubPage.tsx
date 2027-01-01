@@ -11,7 +11,6 @@ import { capturePhonePrompt, phoneBotIdentity } from "@/lib/native/assistantBrid
 import { captureVoiceCallIntent } from "@/lib/calls/voiceIntent";
 import {
   ChevronDown,
-  Gift,
   ChevronLeft,
   ChevronRight,
   EyeOff,
@@ -22,13 +21,11 @@ import {
   Plus,
   Search,
   Monitor,
-  Plug,
   Library,
   Pencil,
   Settings,
   X,
 } from "lucide-react";
-import { SiDiscord, SiGithub, SiGmail, SiGooglecalendar, SiGoogledrive, SiNotion, SiTelegram, SiWhatsapp } from "react-icons/si";
 import { clampDrawerP, drawerDragLocked, drawerSnapTarget, drawerWidthPx } from "./hub/drawerDrag";
 import SEOHead from "@/components/common/SEOHead";
 import { Button } from "@/components/ui/button";
@@ -82,20 +79,6 @@ const DEMO_AGENTS: AgentInfo[] = [
   { id: "demo-lead", name: "Trading Lead", description: "Group coordinator", color: "rose", prompt: "", isDefault: false, createdAt: "" },
 ];
 const DEMO_GROUP: AgentGroup = { id: "demo-group", name: "Trading Lead", coordinatorId: "demo-lead", memberIds: ["demo-main", "demo-analyst", "demo-helper"], category: "Trading", createdAt: "" };
-/** Integrations capsule (menu v5): real brand glyphs bundled via
- *  react-icons (Simple Icons), each in its brand color — no CDN fetch. */
-
-const DRAWER_INTEGRATIONS = [
-  { label: "Notion", Icon: SiNotion, color: "#000000" },
-  { label: "Google Calendar", Icon: SiGooglecalendar, color: "#4285f4" },
-  { label: "Google Drive", Icon: SiGoogledrive, color: "#34a853" },
-  { label: "Gmail", Icon: SiGmail, color: "#ea4335" },
-  { label: "WhatsApp", Icon: SiWhatsapp, color: "#25d366" },
-  { label: "GitHub", Icon: SiGithub, color: "#181717" },
-  { label: "Telegram", Icon: SiTelegram, color: "#26a5e4" },
-  { label: "Discord", Icon: SiDiscord, color: "#5865f2" },
-];
-
 const DEMO_SESSIONS: SessionInfo[] = [
   { id: "demo-session-1", agentId: "demo-lead", title: "Transfer order approved", status: "idle", createdAt: new Date().toISOString() },
   { id: "demo-session-2", agentId: "demo-helper", title: "Cleanup done, next step agreed", status: "idle", createdAt: new Date(Date.now() - 720000).toISOString() },
@@ -332,8 +315,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       const key = itemKey(chatTarget.kind, chatTarget.id);
       updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
     }
-    snapDrawer(true);
-  }, [chatTarget, updateLocal, snapDrawer]);
+    go({}, true);
+  }, [chatTarget, updateLocal, go]);
 
   // A chat that no longer exists (deleted bot/group, stale link) drops back to the home list.
   useEffect(() => {
@@ -350,15 +333,12 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     if (chosen) next.session = chosen;
     const key = itemKey(kind, id);
     updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
-    snapDrawer(false);
     go(next, replace);
   }, [go, local.groups, ws.sessions, updateLocal, snapDrawer]);
 
-  // Dec28 Hamza: app always opens on primary bot; homepage deleted.
-  useEffect(() => {
-    if (demo || !ws.ready || !storageReady || !primary || chatTarget || profileTarget || editTarget || newKind) return;
-    openChat("bot", primary.id, true, undefined, true);
-  }, [demo, ws.ready, storageReady, primary, chatTarget, profileTarget, editTarget, newKind, params, openChat]);
+  // Homepage trial (separate repo, owner-approved): the app opens on the
+  // bots homepage. A chat opens only when its row is tapped (or an explicit
+  // phone/voice intent asks for the primary bot, below).
 
   // Assistant/widget prompts continue the same bot thread.
   const phonePrompt = useRef<boolean | null>(null);
@@ -596,7 +576,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   };
 
   const listContent = (
-    <aside className={"hub-home" + (drawerOpen ? " hub-drawer-open" : "")} id="hub-drawer" aria-label="Bots and groups" aria-hidden={!drawerOpen} {...drawerDragProps("drawer")}>
+    <aside className="hub-home hub-homepage" id="hub-homepage" aria-label="Bots and groups">
       <header className="hub-home-header">
         <h2 className="hub-drawer-title">Ceyo</h2>
         <div className="hub-plus-wrap" ref={plusRef}>
@@ -643,7 +623,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
 
       <nav className="ceyo-desktop-only ceyo-desktop-hub-footer" aria-label={ar ? "أقسام سيو" : "Ceyo sections"}>
         <div className="ceyo-desktop-footer-links">
-          <button type="button" onClick={() => nav("/settings/apps")}><Plug size={17} />{ar ? "التكاملات" : "Plugins"}</button>
           <button type="button" onClick={() => nav("/library")}><Library size={17} />{ar ? "المكتبة" : "Library"}</button>
         </div>
         <button type="button" className="ceyo-desktop-profile" onClick={() => nav("/settings")} aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
@@ -653,18 +632,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         </button>
       </nav>
       <div className="hub-drawer-bottom">
-        <button type="button" className="hub-integrations-pill hub-integrations-capsule" aria-label={ar ? "اربح" : "Earn"} onClick={() => nav("/settings/referrals")}>
-          <strong>{ar ? "اربح" : "Earn"}</strong>
-          <span className="hub-integrations-apps" aria-hidden="true"><span className="hub-app-icon"><Gift size={17} color="#e11d63" /></span></span><ChevronRight size={17} className="hub-integrations-chev" aria-hidden />
-        </button>
-        <button type="button" className="hub-integrations-pill hub-integrations-capsule" aria-label="Integrations" onClick={() => nav("/settings/apps")}>
-          <strong>Integrations</strong>
-          <span className="hub-integrations-apps" aria-hidden="true">
-            {DRAWER_INTEGRATIONS.slice(0, 5).map(({ label, Icon, color }) => (
-              <span className="hub-app-icon" key={label} title={label}><Icon size={17} color={color} /></span>
-            ))}
-          </span><ChevronRight size={17} className="hub-integrations-chev" aria-hidden />
-        </button>
         <div className="hub-drawer-bottom-row">
           <button type="button" className="hub-drawer-user" onClick={() => nav("/settings")} aria-label="Account and settings">
             <span className="hub-drawer-user-avatar">{myProfile?.avatarUrl ? <img src={myProfile.avatarUrl} alt="" /> : <span>{(myProfile?.displayName?.[0] || "A").toUpperCase()}</span>}</span>
@@ -737,7 +704,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   return (
     <div
       ref={rootRef}
-      className={"agent-hub" + (drawerOpen ? " drawer-open" : "")}
+      className="agent-hub hub-homepage-root"
       data-first-screen-ready={ws.ready && storageReady}
       data-content-open={contentOpen}
       dir="ltr"
@@ -746,8 +713,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       <CrystalSnow />
       {listContent}
-      {drawerOpen && <button type="button" className="hub-drawer-scrim" aria-label="Close menu" aria-controls="hub-drawer" aria-expanded="true" onClick={() => snapDrawer(false)} {...drawerDragProps("scrim")} />}
-      <main className="hub-content" {...drawerDragProps("chat")}><Suspense fallback={<div className="hub-primary-skeleton" aria-hidden />}>{content || <div className="hub-primary-skeleton" aria-hidden />}</Suspense></main>
+      <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton" aria-hidden />}>{content || <div className="hub-primary-skeleton" aria-hidden />}</Suspense></main>
       {(activeAgent || primary) && <aside className="ceyo-desktop-inspector" aria-label={ar ? "البوت والروتين" : "Bot and routines"}>
         <div className="ceyo-inspector-head"><BotAvatar agent={(activeAgent || primary)!} size={42} /><span><strong>{(activeGroup?.name || (activeAgent || primary)!.name)}</strong><small>{ar ? "كمبيوتر البوت والروتين" : "Bot computer and routines"}</small></span></div>
         <div className="ceyo-inspector-screen"><Monitor size={30} /><p>{ar ? "لما البوت يستخدم الكمبيوتر أو المتصفح، خطواته وشاشته بيظهروا في كروت جوه الشات — مش في اللوحة دي." : "When your bot uses its computer or browser, its steps and screen appear as cards inside the chat — not in this panel."}</p></div>

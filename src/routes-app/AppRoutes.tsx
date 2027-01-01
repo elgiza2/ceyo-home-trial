@@ -51,11 +51,17 @@ export function ChatRedirect() {
 const isComputerHost = () =>
   typeof window !== "undefined" && window.location.hostname === "computer.ceyo.si";
 
+/** Homepage trial only (separate repo): ?demo=1 opens the homepage with the
+ *  built-in demo bots so the design can be tried signed-out on the trial URL.
+ *  Production hosts never use this — real users go through the guard below. */
+const isHomeTrialDemo = () =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1";
+
 export const AppRoutes = (_props: { currentUserId: string | null }) => (
   <>
     {/* computer.ceyo.si is the dedicated Agent Computer / pairing surface;
         /computer serves the same page on every host. */}
-    <Route path="/" element={isComputerHost() ? <ComputerPage /> : guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
+    <Route path="/" element={isComputerHost() ? <ComputerPage /> : isHomeTrialDemo() ? <AgentHubPage demo /> : guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
     <Route path="/computer" element={<ComputerPage />} /><Route path="/bots" element={home} /><Route path="/bots" element={home} />
     <Route path="/index" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />
     <Route path="/g/:username" element={guard(<OnboardingGate><AgentHubPage /></OnboardingGate>, "/auth?mode=signup")} />

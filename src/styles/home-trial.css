@@ -1,0 +1,70 @@
+/* Homepage trial (separate repo only — NOT production):
+   - The bots list is the homepage page itself, not a side drawer/sidebar.
+     Closing/opening a chat goes back to this page; there is no menu to swipe.
+   - Bot rows have no boxes, borders or edges around them: flat app-theme
+     rows separated only by a hairline. The pinned row is not filled either.
+   - Colours stay the app's own theme tokens (dark/light untouched otherwise);
+     prices, the + menu and every other screen are unchanged.
+   Scoped under .hub-homepage-root and loaded last, after preview-exact.css. */
+
+/* One column root in both states: homepage, or the opened screen full-width. */
+.hub-homepage-root { display: block; }
+.hub-homepage-root[data-content-open="false"] .hub-content { display: none; }
+.hub-homepage-root .ceyo-desktop-inspector { display: none !important; }
+
+/* The homepage surface: a page, never a panel under/over the chat. */
+.hub-homepage-root .hub-home {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  max-width: 680px !important;
+  height: 100dvh !important;
+  margin: 0 auto !important;
+  transform: none !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.hub-homepage-root .hub-home-header,
+.hub-homepage-root .hub-home-scroll,
+.hub-homepage-root .hub-drawer-bottom { width: 100% !important; }
+
+/* Bot rows: no edges around them — no border, no fill, no radius, no shadow. */
+.hub-homepage-root .hub-list-row,
+.hub-homepage-root .hub-pinned-row {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  margin-bottom: 0 !important;
+}
+.hub-homepage-root .hub-list-row:hover,
+.hub-homepage-root .hub-list-row[data-active="true"] { background: transparent !important; }
+.hub-homepage-root .hub-list-row-main {
+  border: 0 !important;
+  border-bottom: 1px solid var(--hub-line, rgb(255 255 255 / 8%)) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.light .hub-homepage-root .hub-list-row-main {
+  border-bottom-color: rgb(0 0 0 / 8%) !important;
+}
+
+/* Belt and braces: no integrations capsule on the homepage in the trial. */
+.hub-homepage-root .hub-integrations-capsule { display: none !important; }
+
+@media (max-width: 860px) {
+  .hub-homepage-root .hub-home { max-width: none !important; }
+  .hub-homepage-root[data-content-open="true"] .hub-home { display: none !important; }
+  .hub-homepage-root[data-content-open="true"] .hub-content {
+    transform: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (min-width: 861px) {
+  .hub-homepage-root[data-content-open="true"] .hub-home { display: none !important; }
+  .hub-homepage-root[data-content-open="true"] .hub-content { width: 100% !important; }
+}
