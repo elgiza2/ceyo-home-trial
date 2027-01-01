@@ -44,3 +44,12 @@ are untouched by this change).
 Built with `npm run build -- --base=/ceyo-home-trial/` and published to the
 `gh-pages` branch of this repo (GitHub Pages). Production publishing is a
 separate, explicit decision after trying this.
+
+## Fixes after the first trial build
+
+- Bot rows are flat on mobile too: the raised dark/light selectors in
+  `src/styles/home-trial.css` now outrank the app theme's 18px mobile row
+  radius (specificity), so no rounded boxes remain around the bots.
+- Bot avatars load under the trial subpath: `botLooks.ts` prefixes every
+  character image with Vite's `BASE_URL`, so `/ceyo-home-trial/brand/...`
+  resolves instead of 404ing at the domain root.

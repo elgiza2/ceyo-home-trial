@@ -30,24 +30,33 @@
 .hub-homepage-root .hub-home-scroll,
 .hub-homepage-root .hub-drawer-bottom { width: 100% !important; }
 
-/* Bot rows: no edges around them — no border, no fill, no radius, no shadow. */
-.hub-homepage-root .hub-list-row,
-.hub-homepage-root .hub-pinned-row {
+/* Bot rows: no edges around them — no border, no fill, no radius, no shadow.
+   Selectors are raised above the app theme's: preview-exact.css caps mobile
+   rows at 18px radius with html:not(.light) + !important, which outranked the
+   plain .hub-homepage-root selectors. Dark and light counterparts included. */
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row,
+html:not(.light) .agent-hub.hub-homepage-root .hub-pinned-row,
+html.light .agent-hub.hub-homepage-root .hub-list-row,
+html.light .agent-hub.hub-homepage-root .hub-pinned-row {
   border: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
   border-radius: 0 !important;
   margin-bottom: 0 !important;
 }
-.hub-homepage-root .hub-list-row:hover,
-.hub-homepage-root .hub-list-row[data-active="true"] { background: transparent !important; }
-.hub-homepage-root .hub-list-row-main {
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row:hover,
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row[data-active="true"],
+html.light .agent-hub.hub-homepage-root .hub-list-row:hover,
+html.light .agent-hub.hub-homepage-root .hub-list-row[data-active="true"] { background: transparent !important; }
+html:not(.light) .agent-hub.hub-homepage-root .hub-list-row-main,
+html.light .agent-hub.hub-homepage-root .hub-list-row-main {
   border: 0 !important;
   border-bottom: 1px solid var(--hub-line, rgb(255 255 255 / 8%)) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  background: transparent !important;
 }
-html.light .hub-homepage-root .hub-list-row-main {
+html.light .agent-hub.hub-homepage-root .hub-list-row-main {
   border-bottom-color: rgb(0 0 0 / 8%) !important;
 }
 
