@@ -229,3 +229,39 @@ separate, explicit decision after trying this.
 - Published to this separate trial repo only (main source + gh-pages
   build, entry `assets/index-Kx8jzHYn.js`); shell index/404 regenerated
   from the live shell with the new `index-*`/`routes-*` hashes.
+
+## Wabi home match (1 Jan 2027, later) — homepage restyled to the reference screenshot
+
+- Owner sent a screenshot of the Wabi home page (dark list: simple header
+  with wordmark, search icon and round avatar; large glossy orb avatars;
+  white titles, grey previews/times, blue unread dots; bottom pill with a
+  white round +) and said the design is very good, asking for the trial
+  homepage adjusted to match it exactly.
+- Mobile homepage in `src/styles/home-trial.css` + `AgentHubPage.tsx`
+  (trial repo only): `ceyo` wordmark at the start of the header, search
+  icon button and round orange account avatar at the end; the primary bot
+  is now a normal first list row (name/preview/time, no filled pill);
+  bot/group rows are flat 76px rows with 58px glossy orb shells (radial
+  highlight + soft shadow, mascot inside), white 16.5px titles, grey
+  13.5px two-line previews, grey times, hairline separators starting after
+  the orb, and a blue unread dot at the inline-end edge for unread rows;
+  category labels are hidden so the list reads as one continuous list.
+- Bottom bar: the search trigger is a translucent blurred pill and the
+  existing + button (same ref/handlers/menu: New Bot / New Group exactly)
+  moved onto it as a white 56px round button overlapping the pill's end.
+  Star (plans) and "..." (apps menu) keep their places. Prices, back
+  navigation, chat and every other screen are unchanged; desktop is out
+  of scope; production untouched.
+- Verified locally BEFORE publishing (Playwright, 390x844, touch, demo):
+  home 390/390; wordmark visible, search/avatar at the end edge (40px);
+  primary + 4 rows at 76px with orb avatars (46px mascots in 58px shells,
+  group members 34px in the 58px shell); category labels hidden; bottom
+  white + (56px) opens the menu with exactly New Bot / New Group; chat
+  opens from a row (composer bottom 834/844), attach menu
+  Camera/Photos/Videos/Files, header button returns home; 0 console/page
+  errors. `tsc --noEmit` 0 errors; p10/p13 8 passed, 1 pre-existing
+  static-seo failure also present in production.
+- Published to this separate trial repo only (entry
+  assets/index-W5pEM0lN.js); shell index/404 regenerated from the live
+  shell with the new index-*/routes-* hashes; production
+  (`cosmic-momentum-compass` / ceyo.si) untouched.
