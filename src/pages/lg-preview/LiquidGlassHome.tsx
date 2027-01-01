@@ -4,7 +4,8 @@
 // discount card, flat 75px bot rows with real bot/group avatars, bottom
 // star / ... / Search bar at 50/50/52px). Real WebGL glass on every
 // homepage button: the C avatar button, the + button, the discount
-// card, the bottom-bar star and ... buttons, and the search input;
+// card, the bottom-bar star and ... buttons, and the search bar (a
+// GlassCard pill shell around the native input, same kit glass);
 // rows stay flat with no card boxes. Props/classes only; the
 // copied kit engine in src/components/liquid-glass/ is never edited.
 // Demo seed mirrors the ordinary trial demo exactly (same agents,
@@ -12,7 +13,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { BadgePercent, ChevronDown, ChevronRight, Crown, Gift, MoreHorizontal, Plus, Search, Star, Ticket } from "lucide-react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { BotAvatar, GroupRowAvatar } from "@/pages/agent/hub/HubParts";
 import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 import type { AgentInfo } from "@/lib/agentsky/client";
@@ -267,16 +267,24 @@ export function LiquidGlassHome() {
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <GlassInput
-            size="lg"
-            placeholder="Search"
-            aria-label="Search bots"
-            value={query}
-            onValueChange={(v: string) => setQuery(v)}
-            clearable={false}
-            start={<Search size={18} aria-hidden />}
-            className="w-full h-[52px]! text-white/70"
-          />
+          {/* Hamza (2 Jan): the search bar is real visible glass like
+              every other homepage button — a GlassCard pill shell at
+              the same measured 52px height/place, with the native
+              input inside it; filtering behaviour is unchanged. */}
+          <GlassCard
+            className="rounded-full"
+            style={{ display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box" }}
+          >
+            <Search size={18} aria-hidden style={{ flex: "none", opacity: 0.65 }} />
+            <input
+              type="text"
+              placeholder="Search"
+              aria-label="Search bots"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ width: "100%", minWidth: 0, border: 0, background: "transparent", color: "rgba(255,255,255,.78)", fontSize: 16, fontFamily: "inherit", outline: "none", padding: 0, margin: 0 }}
+            />
+          </GlassCard>
         </div>
       </div>
 
