@@ -184,7 +184,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     return next;
   });
   const [hiddenOpen, setHiddenOpen] = useState(false);
-  const [rowMenu, setRowMenu] = useState<{ kind: "bot" | "group"; id: string; x: number; y: number } | null>(null);
+  const [rowMenu, setRowMenu] = useState<{ kind: "bot" | "group"; id: string; x: number; y: number; rect: { x: number; y: number; w: number; h: number } } | null>(null);
+  const [pressingKey, setPressingKey] = useState<string | null>(null);
   const pressTimer = useRef<number | null>(null);
   const plusRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -468,11 +469,14 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       void loadHubChat().catch(() => {});
       pressed.current = false;
       const x = e.clientX, y = e.clientY;
-      pressTimer.current = window.setTimeout(() => { pressed.current = true; setRowMenu({ kind, id, x, y }); }, 450);
+      const r = e.currentTarget.getBoundingClientRect();
+      setPressingKey(itemKey(kind, id));
+      pressTimer.current = window.setTimeout(() => { pressed.current = true; setPressingKey(null); setRowMenu({ kind, id, x, y, rect: { x: r.x, y: r.y, w: r.width, h: r.height } }); }, 480);
     },
-    onPointerUp: () => { if (pressTimer.current) window.clearTimeout(pressTimer.current); },
-    onPointerLeave: () => { if (pressTimer.current) window.clearTimeout(pressTimer.current); },
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setRowMenu({ kind, id, x: e.clientX, y: e.clientY }); },
+    onPointerUp: () => { if (pressTimer.current) window.clearTimeout(pressTimer.current); setPressingKey(null); },
+    onPointerCancel: () => { if (pressTimer.current) window.clearTimeout(pressTimer.current); setPressingKey(null); },
+    onPointerLeave: () => { if (pressTimer.current) window.clearTimeout(pressTimer.current); setPressingKey(null); },
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setRowMenu({ kind, id, x: e.clientX, y: e.clientY, rect: { x: r.x, y: r.y, w: r.width, h: r.height } }); },
     onClickCapture: (e: React.MouseEvent) => { if (pressed.current) { e.stopPropagation(); e.preventDefault(); pressed.current = false; } },
   });
   // One ordering for every section: pinned, latest activity, name.
@@ -557,7 +561,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     const key = itemKey("bot", agent.id);
     return (
       <div className={"hub-list-row" + (pinned ? " hub-pinned-row" : "")} key={key} data-active={chatTarget?.kind === "bot" && chatTarget.id === agent.id}>
-        <button type="button" className="hub-list-row-main" {...pressProps("bot", agent.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("bot", agent.id)} aria-label={`Open ${agent.name}`}>
+        <button type="button" className={"hub-list-row-main" + (pressingKey === key ? " is-pressing" : "")} {...pressProps("bot", agent.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("bot", agent.id)} aria-label={`Open ${agent.name}`}>
           <span className="hub-row-avatar-wrap"><BotAvatar agent={agent} size={36} /></span>
           <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{agent.name}</strong><time>{relativeTime(latest?.createdAt || latest?.updatedAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || agent.description || "Start a conversation"}</span></span>
         </button>
@@ -572,7 +576,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     const members = group.memberIds.map((id) => ws.agents.find((agent) => agent.id === id)).filter((agent): agent is AgentInfo => !!agent);
     return (
       <div className="hub-list-row" key={key} data-active={chatTarget?.kind === "group" && chatTarget.id === group.id}>
-        <button type="button" className="hub-list-row-main" {...pressProps("group", group.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("group", group.id)} aria-label={`${ar ? "افتح" : "Open"} ${group.name}`}>
+        <button type="button" className={"hub-list-row-main" + (pressingKey === key ? " is-pressing" : "")} {...pressProps("group", group.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("group", group.id)} aria-label={`${ar ? "افتح" : "Open"} ${group.name}`}>
           <GroupRowAvatar label={group.name} portraits={members.map((member) => <BotAvatar key={member.id} agent={member} size={22} />)} />
           <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong><time>{relativeTime(latest?.createdAt || latest?.updatedAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || members.map((member) => member.name).join(" · ")}</span></span>
         </button>
@@ -680,14 +684,18 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         </div>
         <button type="button" className="hub-search-trigger" onClick={() => setSearchOpen(true)}><Search size={18} /><span>Search</span></button>
       </div>
-      {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
+      {rowMenu && <div className="hub-peek-backdrop" onPointerDown={() => setRowMenu(null)} />}
       {rowMenu && (() => {
         const key = itemKey(rowMenu.kind, rowMenu.id);
         const group = rowMenu.kind === "group" ? local.groups.find((g) => g.id === rowMenu.id) : undefined;
         const agent = rowMenu.kind === "bot" ? ws.agents.find((a) => a.id === rowMenu.id) : undefined;
         const close = () => setRowMenu(null);
-        const top = Math.min(rowMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 330);
         const rowName = group?.name || agent?.name || "";
+        const members = group ? group.memberIds.map((id) => ws.agents.find((a) => a.id === id)).filter((a): a is AgentInfo => !!a) : [];
+        const rowSessions = ws.sessions.filter((session) => session.agentId === (group ? group.coordinatorId : agent?.id));
+        const line1 = rowSessions[0]?.title || agent?.description || members.map((m) => m.name).join(" · ") || "Start a conversation";
+        const line2raw = rowSessions[1]?.title || "";
+        const line2 = line2raw && line2raw !== line1 ? line2raw : agent?.description && agent.description !== line1 ? agent.description : "";
         const renameRow = async () => {
           close();
           const name = (await askText({ title: group ? "Rename group" : "Rename bot", placeholder: group ? "Group name" : "Bot name", value: rowName, confirm: "Rename", cancel: "Cancel" }))?.trim();
@@ -703,15 +711,29 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
             toast.error(error instanceof Error ? error.message : "Could not rename");
           }
         };
+        const vw = typeof window !== "undefined" ? window.innerWidth : 390;
+        const vh = typeof window !== "undefined" ? window.innerHeight : 844;
+        const cardW = Math.min(268, vw - 24);
+        const left = Math.max(12, Math.min(rowMenu.rect.x + 16, vw - cardW - 12));
+        const wrapStyle: React.CSSProperties = vh - rowMenu.rect.y < 380
+          ? { left, bottom: Math.max(12, vh - rowMenu.rect.y + 10), width: cardW }
+          : { left, top: rowMenu.rect.y + rowMenu.rect.h + 10, width: cardW };
         return (
-          <div className="hub-menu hub-row-menu" role="menu" style={{ top: Math.max(12, top) }}>
-            <>
-              <div className="hub-row-menu-head">{rowName}</div>
+          <div className="hub-peek" style={wrapStyle} role="menu" aria-label={rowName}>
+            <button type="button" className="hub-peek-card" onClick={() => { close(); openChat(rowMenu.kind, rowMenu.id); }} aria-label={`${ar ? "افتح" : "Open"} ${rowName}`}>
+              <span className="hub-peek-head">
+                {group ? <GroupRowAvatar label={group.name} portraits={members.map((m) => <BotAvatar key={m.id} agent={m} size={22} />)} /> : agent ? <BotAvatar agent={agent} size={32} /> : null}
+                <strong>{rowName}</strong>
+                <time>{relativeTime(rowSessions[0]?.createdAt || rowSessions[0]?.updatedAt, lang)}</time>
+              </span>
+              <span className="hub-peek-line">{line1}</span>
+              {line2 && <span className="hub-peek-line hub-peek-line-2">{line2}</span>}
+            </button>
+            <div className="hub-peek-actions" role="none">
               <button type="button" role="menuitem" onClick={() => { updateLocal((c) => ({ ...c, pinned: c.pinned.includes(key) ? c.pinned.filter((k) => k !== key) : [...c.pinned, key] })); close(); }}><Pin size={20} />{local.pinned.includes(key) ? "Unpin" : "Pin"}</button>
               <button type="button" role="menuitem" onClick={() => void renameRow()}><Pencil size={20} />Rename</button>
               <button type="button" role="menuitem" onClick={() => { toggleHidden(key, true); close(); }}><EyeOff size={20} />Hide</button>
-              {!demo && !(agent?.isDefault) && <><div className="hub-row-menu-sep" /><button type="button" role="menuitem" data-danger="true" onClick={() => { close(); if (group) void deleteGroup(group); else if (agent) void deleteBot(agent); }}><Trash2 size={20} />Delete</button></>}
-            </>
+            </div>
           </div>
         );
       })()}

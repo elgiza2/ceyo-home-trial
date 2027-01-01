@@ -197,6 +197,15 @@ export function LiquidGlassFull() {
   const replyIdx = useRef(0);
   const msgId = useRef(100);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  // A new screen starts at the top: the shared <main> keeps its scroll
+  // position across screens, which left shorter screens (connect) scrolled
+  // past the floating header. Declared before the chat auto-scroll effect
+  // below so entering chat still lands at the latest message.
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   const [notifyOn, setNotifyOn] = useState(true);
   const [syncOn, setSyncOn] = useState(false);
@@ -461,7 +470,7 @@ export function LiquidGlassFull() {
       </div>
 
       <main
-        ref={screen === "chat" ? chatScrollRef : undefined}
+        ref={(el) => { mainRef.current = el; if (screen === "chat") chatScrollRef.current = el as HTMLDivElement | null; }}
         style={{
           flex: 1,
           overflowY: "auto",

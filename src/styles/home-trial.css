@@ -1208,3 +1208,83 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     animation: none !important; opacity: .7 !important;
   }
 }
+
+/* Lucian UX/UI Prompt #358 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#358
+   Long-press peek on homepage bot rows, adapted to real data and the real
+   actions (Pin / Rename / Hide). Short press still opens the chat. */
+.hub-homepage-root .hub-list-row-main {
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), background-color .3s ease !important;
+}
+.hub-homepage-root .hub-list-row-main.is-pressing {
+  transform: scale(.97) !important;
+  background: color-mix(in srgb, var(--hub-ink, #fff) 7%, transparent) !important;
+}
+.hub-homepage-root .hub-peek-backdrop {
+  position: fixed; inset: 0; z-index: 70;
+  background: color-mix(in srgb, var(--hub-surface, #0b0b0f) 38%, transparent) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+}
+.hub-homepage-root .hub-peek {
+  position: fixed; z-index: 71;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.hub-homepage-root .hub-peek-card {
+  display: block; width: 100%; padding: 14px;
+  border-radius: 22px; border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(255,255,255,.18)) 55%, transparent);
+  background: var(--hub-surface-raised);
+  box-shadow: 0 24px 50px -16px rgb(0 0 0 / .45);
+  color: var(--hub-ink, #fff); text-align: left; cursor: pointer;
+  transform-origin: 24px 0;
+  animation: hub-peek-in .44s cubic-bezier(.3,1.25,.5,1) both;
+}
+.hub-homepage-root .hub-peek-head {
+  display: flex; align-items: center; gap: 9px; padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent);
+}
+.hub-homepage-root .hub-peek-head strong { font-size: 14px; font-weight: 850; }
+.hub-homepage-root .hub-peek-head time { margin-inline-start: auto; font-size: 11px; color: color-mix(in srgb, var(--hub-ink, #fff) 55%, transparent); }
+.hub-homepage-root .hub-peek-line {
+  display: block; max-width: 82%; margin-top: 12px; padding: 8px 11px;
+  border-radius: 15px; border-bottom-left-radius: 5px;
+  background: color-mix(in srgb, var(--hub-ink, #fff) 8%, transparent);
+  font-size: 12.5px; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hub-homepage-root .hub-peek-line-2 {
+  margin-inline-start: auto;
+  border-bottom-left-radius: 15px; border-bottom-right-radius: 5px;
+  background: color-mix(in srgb, var(--hub-accent, #f5b400) 22%, transparent);
+}
+.hub-homepage-root .hub-peek-actions {
+  width: 210px; max-width: 100%; overflow: hidden;
+  border-radius: 16px; border: 1px solid color-mix(in srgb, var(--hub-line-strong, rgba(255,255,255,.18)) 55%, transparent);
+  background: var(--hub-surface-raised);
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / .4);
+}
+.hub-homepage-root .hub-peek-actions button {
+  display: flex; width: 100%; min-height: 46px; align-items: center; gap: 11px;
+  padding: 0 14px; border: 0; border-top: 1px solid color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent);
+  background: transparent; color: var(--hub-ink, #fff); font-size: 15px;
+  touch-action: manipulation;
+  animation: hub-peek-act .35s cubic-bezier(.3,1.2,.4,1) both;
+}
+.hub-homepage-root .hub-peek-actions button:first-child { border-top: 0; }
+.hub-homepage-root .hub-peek-actions button:nth-child(2) { animation-delay: .04s; }
+.hub-homepage-root .hub-peek-actions button:nth-child(3) { animation-delay: .08s; }
+.hub-homepage-root .hub-peek-actions button:active { background: color-mix(in srgb, var(--hub-ink, #fff) 9%, transparent) !important; }
+.hub-homepage-root .hub-peek-actions button:focus-visible { outline: 2px solid var(--hub-accent, #f5b400); outline-offset: -2px; }
+@keyframes hub-peek-in {
+  from { opacity: .5; transform: translateY(10px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hub-peek-act {
+  from { opacity: 0; transform: translateY(-8px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-peek-card,
+  .hub-homepage-root .hub-peek-actions button {
+    animation-duration: .001ms !important; animation-delay: 0s !important;
+  }
+  .hub-homepage-root .hub-list-row-main.is-pressing { transform: none !important; }
+}
