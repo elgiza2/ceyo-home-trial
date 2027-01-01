@@ -20,6 +20,16 @@ const RULES: { kind: InteractiveCardKind; needsSearch: boolean; re: RegExp }[] =
   { kind: "comparison", needsSearch: true, re: /(قارن|مقارنة|compare|comparison|\bvs\.?\b|أفضل\s+\d|احسن\s+\d|best\s+\d|top\s+\d)/i },
 ];
 
+/** The user explicitly said NO quiz/poll ("Do not add a quiz", "من غير كويز").
+ * Live Jan 1: every test prompt negated the quiz in words that still contain
+ * "quiz/كويز", so the keyword rule read the negation as a quiz request and an
+ * unprompted Identity Quiz card slipped through the gate 5/5. */
+const QUIZ_NEGATED = /(من غير|بدون|بلاش|من دون)[^.\n]{0,30}(كويز|اختبار|امتحان|أسئلة|اسئلة|استطلاع)|(متعملش|ما تعملش|متضيفش|ما تضيفش|لا تضف)[^.\n]{0,30}(كويز|اختبار|امتحان|أسئلة|اسئلة)|no\s+(quiz|poll|questions?|extra questions?)|don'?t\s+(add|include|ask)[^.\n]{0,40}(quiz|poll|question)|do not\s+(add|include|ask)[^.\n]{0,40}(quiz|poll|question)|without\s+(a\s+)?(quiz|poll)|never\s+(add|append)[^.\n]{0,40}(quiz|poll)|skip\s+(the\s+)?(quiz|questions?)/i;
+
+export function negatesQuizOrPoll(text: string): boolean {
+  return QUIZ_NEGATED.test(text || "");
+}
+
 /** Detect a request that must be answered with an interactive card. */
 export function detectCardIntent(text: string): CardIntent | null {
   const t = (text || "").trim();
@@ -27,7 +37,11 @@ export function detectCardIntent(text: string): CardIntent | null {
   if (/(وقف|الغي|إلغي|كنسل|stop|cancel|افتح|open\s+\w+\s+(app|في|ف\s))/i.test(t) && !/(مطعم|فندق|رحلة|قارن|اختبار|restaurant|hotel|flight|compare|quiz)/i.test(t)) return null;
   // Card action events already carry their own instruction.
   if (/^\[(كارت|hotel|flight|product|restaurant|place|movie|music|job|weather|news|event|form|comparison|map|file|quiz|poll|generic)/.test(t)) return null;
-  for (const r of RULES) if (r.re.test(t)) return { kind: r.kind, needsSearch: r.needsSearch };
+  const quizOff = negatesQuizOrPoll(t);
+  for (const r of RULES) {
+    if (quizOff && (r.kind === "quiz" || r.kind === "poll")) continue;
+    if (r.re.test(t)) return { kind: r.kind, needsSearch: r.needsSearch };
+  }
   return null;
 }
 

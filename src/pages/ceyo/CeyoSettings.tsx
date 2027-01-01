@@ -258,7 +258,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label={ar ? "سياسة الاسترجاع" : "Refund Policy"} onClick={() => nav("/refund")} right={<Ext />} />
         <Row label="Cookies & Local Storage" onClick={() => nav("/cookies")} right={<Ext />} />
         {!(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid) && <Row label={ar ? "إعدادات الكوكيز" : "Cookie Settings"} sub={ar ? "قبول أو رفض كوكيز التحليلات والإعلانات" : "Accept or reject analytics and advertising cookies"} onClick={() => window.dispatchEvent(new Event("ceyo:open-cookie-settings"))} />}
-        <Row label="Security" onClick={() => nav("/security")} right={<Ext />} />
+        <Row label="Security" onClick={() => nav("/settings/security")} />
         <Row label={t("reportContent", lang)} sub={ar ? "الإبلاغ عن محتوى الذكاء الاصطناعي" : "Report AI-generated content"} onClick={() => nav("/settings/report-content")} />
       </Group>
       <p className="ceyo-legal-note">Ceyo by Megsy — owned and operated by Megsy LLC.</p>
@@ -1537,7 +1537,7 @@ function Referrals({ nav }: { nav: Nav }) {
     ? (ar ? "15 يوم مجانًا" : "15 free days")
     : (ar ? "رصيد استخدام 10$" : "$10 usage credit");
   return (
-    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier="plus" dir={ar ? "rtl" : "ltr"}>
+    <div className="agent-hub ceyo-page subscription-page ceyo-paywall ceyo-earn" dir={ar ? "rtl" : "ltr"}>
       <div className="paywall-scroll">
         <header className="paywall-top">
           <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => nav("/settings", { replace: true }))}><PhCaretLeft weight="bold" /></button>

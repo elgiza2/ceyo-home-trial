@@ -39,7 +39,7 @@ import { loadAgentPlan, saveAgentPlan, type AgentPlanDb, type AgentPlanScope } f
 import { fingerprintToolCall, isEffectfulTool } from "./jobEffects";
 import { isUsageExhausted } from "./usage";
 import { createTokenMeter, type StepUsage } from "./tokenMetering";
-import { detectCardIntent, cardDirective, looksLikeStaticCardAnswer, cardFromMarkdownTable, cardFromQuizText } from "./cardIntent";
+import { detectCardIntent, cardDirective, looksLikeStaticCardAnswer, cardFromMarkdownTable, cardFromQuizText, negatesQuizOrPoll } from "./cardIntent";
 import { cleanReplyText, extractAskUser, hasReplyLeak, type ExtractedAsk } from "./replyClean";
 import { completionGate, taskLang, toolRecordFromResult, type ToolRecord } from "./taskReliability";
 export { promiseTimeout };
@@ -1641,7 +1641,11 @@ async function runLoopCore(
   // Separate reply BEFORE execution (owner order Dec 31): one short
   // natural reply reaches the user first, distinct from the live status
   // line; plain conversation answers directly with no pre-reply.
-  if (!plainConversation && !internalTurn && !resume && !slice && !signal.aborted) {
+  // Only real work gets the separate pre-reply bubble: a simple question
+  // answered directly reads smoother (pre-reply + final was two bubbles
+  // for one short answer — Jan 1 chat-comfort pass).
+  if (!plainConversation && !internalTurn && !resume && !slice && !signal.aborted
+    && (actionAsk || bigTask || isMultiStepTask(lastUserText) || isFileRequest(lastUserText))) {
     emit({ id: `${turn}-pre-reply`, type: "agent.message", parts: [{ type: "text", text: preReplyText(lastUserText) + "\n\n", stream_id: `${turn}-pre-reply` }] });
   }
 
@@ -2653,8 +2657,8 @@ async function runLoopCore(
       // user's own message explicitly asked (cardIntent), or continuing a
       // card the user tapped. No tool_use event, so no card is built.
       if (c.name === "show_card" && (args.kind === "quiz" || args.kind === "poll")
-        && cardIntent?.kind !== args.kind
-        && !/^\[(quiz|poll|كارت)/.test(lastUserText.trim())) {
+        && (negatesQuizOrPoll(lastUserText)
+          || (cardIntent?.kind !== args.kind && !/^\[(quiz|poll|كارت)/.test(lastUserText.trim())))) {
         messages.push({ role: "tool", tool_call_id: c.id, content: `Not executed: the user did not ask for a ${args.kind}. Never append unprompted quizzes/polls. Answer in plain text only, respecting any exact format requested.` });
         continue;
       }

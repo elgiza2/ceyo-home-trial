@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectCardIntent, cardDirective, looksLikeStaticCardAnswer, cardFromMarkdownTable, cardFromQuizText } from "./cardIntent";
+import { detectCardIntent, cardDirective, looksLikeStaticCardAnswer, cardFromMarkdownTable, cardFromQuizText, negatesQuizOrPoll } from "./cardIntent";
 
 describe("detectCardIntent", () => {
   it("hotels + comparison + quiz (the live failure)", () => {
@@ -11,6 +11,15 @@ describe("detectCardIntent", () => {
   it("ignores ordinary chat and card events", () => {
     expect(detectCardIntent("ازيك عامل ايه")).toBeNull();
     expect(detectCardIntent("[كارت hotel] المستخدم ضغط \"book\"")).toBeNull();
+  });
+  it("a negated quiz is NOT a quiz request (live Jan 1: unprompted Identity Quiz 5/5)", () => {
+    expect(detectCardIntent("من أنت؟ رد بجملة عربية قصيرة، من غير كويز ولا أسئلة زيادة")).toBeNull();
+    expect(detectCardIntent("Hello, who are you? Reply in one line. Do not add a quiz or extra questions.")).toBeNull();
+    expect(detectCardIntent("No quiz please — just answer: what is 2+2?")).toBeNull();
+    expect(negatesQuizOrPoll("بلاش امتحان، اشرحلي الدرس")).toBe(true);
+    // Explicit positive requests still count.
+    expect(detectCardIntent("اعمل لي كويز في التاريخ")).toMatchObject({ kind: "quiz" });
+    expect(detectCardIntent("quiz me on history")).toMatchObject({ kind: "quiz" });
   });
   it("directive forbids tables/text quiz", () => {
     expect(cardDirective({ kind: "hotel", needsSearch: true })).toMatch(/NEVER present options as a markdown table/);

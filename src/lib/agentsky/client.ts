@@ -289,14 +289,25 @@ async function startReply(sessionId: string, claimed?: Live, triggerMessageId?: 
         // A non-200 means no run ever started (a live run is always a 200
         // SSE stream): fail at once instead of waiting 120s for a saved
         // reply that cannot exist, then showing the generic error.
-        const httpError = new Error(typeof body?.error === "string" ? body.error : `Reply failed (${res.status})`) as Error & { httpStatus?: number };
+        const httpError = new Error(typeof body?.error === "string" ? body.error : `Reply failed (${res.status})`) as Error & { httpStatus?: number; retryAfterMs?: number };
         httpError.httpStatus = res.status;
+        const retryAfterSec = Number(res.headers.get("Retry-After") || "");
+        httpError.retryAfterMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? Math.min(60_000, Math.max(1_000, retryAfterSec * 1000)) : 5_000;
         throw httpError;
       }
       if (!res.body) throw new Error("The agent returned no response stream.");
       await readEventStream(res.body, (e) => { push(e); });
     } catch (e: any) {
       if (live.ctl.signal.aborted && !header.timedOut()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "interrupted" } });
+      else if (e?.httpStatus === 429 && !retry && triggerMessageId && !live.ctl.signal.aborted) {
+        // Burst limit hit before any run started: keep the message queued
+        // and resubmit once automatically after Retry-After instead of
+        // leaving the user to spot and tap Retry (Jan 1 slow-banner fix).
+        void markMessageQueued(triggerMessageId).catch(() => {});
+        push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } } as RawEvent);
+        const delay = typeof e.retryAfterMs === "number" ? e.retryAfterMs : 5_000;
+        setTimeout(() => { if (!live.ctl.signal.aborted) void startReply(sessionId, undefined, triggerMessageId, true).catch(() => {}); }, delay);
+      }
       else if (typeof e?.httpStatus === "number") push({ id: crypto.randomUUID(), type: "session.error", message: String(e.message || "Something went wrong. Please send it again.") } as RawEvent);
       else if (await (async () => { push({ id: crypto.randomUUID(), type: "session.status" }); return waitForSavedReply(sessionId, live.ctl.signal, triggerMessageId, startedAtMs); })()) push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
       else push({ id: crypto.randomUUID(), type: "session.error", message: /^(fetch failed|failed to fetch|network|load failed)/i.test(String(e?.message)) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : "Something went wrong. Please send it again." } as RawEvent);
