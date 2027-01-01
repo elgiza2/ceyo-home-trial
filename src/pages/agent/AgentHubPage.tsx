@@ -17,6 +17,11 @@ import {
   Folder,
   MessageSquareDot,
   Pin,
+  Star,
+  MoreHorizontal,
+  Crown,
+  Gift,
+  Ticket,
   Trash2,
   Plus,
   Search,
@@ -60,7 +65,6 @@ const BotProfilePage = lazyWithRetry(() => loadBotProfile().then((m) => ({ defau
 const preloadCreate = () => { void loadPanels().catch(() => {}); };
 import { EMPTY_PROFILE_DATA } from "./hub/botProfileData";
 import { BotAvatar, GroupRowAvatar, HubIconButton, type HubLang } from "./hub/HubParts";
-import { CrystalSnow } from "./hub/CrystalSnow";
 import {
   EMPTY_HUB_LOCAL,
   itemKey,
@@ -552,8 +556,8 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     return (
       <div className={"hub-list-row" + (pinned ? " hub-pinned-row" : "")} key={key} data-active={chatTarget?.kind === "bot" && chatTarget.id === agent.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("bot", agent.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("bot", agent.id)} aria-label={`Open ${agent.name}`}>
-          <span className="hub-row-avatar-wrap"><BotAvatar agent={agent} size={42} /></span>
-          <span className="hub-row-copy"><span className="hub-row-title"><strong>{agent.name}</strong></span><span className="hub-row-preview">{agent.description || latest?.title || "Start a conversation"}</span></span>{(pinned || local.pinned.includes(key)) && <Pin size={18} className="hub-row-pin" aria-hidden />}
+          <span className="hub-row-avatar-wrap"><BotAvatar agent={agent} size={36} /></span>
+          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{agent.name}</strong><time>{relativeTime(latest?.createdAt || latest?.updatedAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || agent.description || "Start a conversation"}</span></span>
         </button>
         {hidden && <HubIconButton label="Unhide" onClick={() => toggleHidden(key, false)}><EyeOff size={16} /></HubIconButton>}
       </div>
@@ -568,7 +572,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <div className="hub-list-row" key={key} data-active={chatTarget?.kind === "group" && chatTarget.id === group.id}>
         <button type="button" className="hub-list-row-main" {...pressProps("group", group.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("group", group.id)} aria-label={`${ar ? "افتح" : "Open"} ${group.name}`}>
           <GroupRowAvatar label={group.name} portraits={members.map((member) => <BotAvatar key={member.id} agent={member} size={22} />)} />
-          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong></span><span className="hub-row-preview">{members.map((member) => member.name).join(" · ")}</span></span>
+          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong><time>{relativeTime(latest?.createdAt || latest?.updatedAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || members.map((member) => member.name).join(" · ")}</span></span>
         </button>
         {hidden && <HubIconButton label={ar ? "إظهار" : "Unhide"} onClick={() => toggleHidden(key, false)}><EyeOff size={16} /></HubIconButton>}
       </div>
@@ -578,9 +582,9 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const listContent = (
     <aside className="hub-home hub-homepage" id="hub-homepage" aria-label="Bots and groups">
       <header className="hub-home-header">
-        <h2 className="hub-drawer-title">Ceyo</h2>
+        <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
         <div className="hub-plus-wrap" ref={plusRef}>
-          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={20} /></HubIconButton></span>
+          <span onMouseEnter={preloadCreate} onFocus={preloadCreate}><HubIconButton label="Create" onClick={() => { setAppsOpen(false); setPlusOpen((open) => !open); }} active={plusOpen}><Plus size={22} /></HubIconButton></span>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>New Bot</button><button type="button" role="menuitem" onClick={() => go({ new: "group" })}>New Group</button></div>}
         </div>
       </header>
@@ -588,9 +592,12 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <button type="button" className="ceyo-desktop-only ceyo-desktop-search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>Search</span></button>
       {!demo && permissionQueueReady(ws.ready, true) && <PermissionPromptQueue ar={ar} ready={ws.ready} />}
       <div className="hub-home-scroll">
-        <div className="hub-section-label">Pinned</div>
-        {primary && matchesDrawer(primary.name, primary.description || "") ? renderBotRow(primary, false, true) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
-        <div className="hub-section-label">All bots</div>
+        {primary && matchesDrawer(primary.name, primary.description || "") ? (
+          <button type="button" className="hub-primary-button" onClick={() => openChat("bot", primary.id)}>
+            <span className="hub-primary-character"><BotAvatar agent={primary} size={104} state="idle" /><i className="hub-primary-star"><Star size={13} fill="currentColor" strokeWidth={0} /></i></span>
+            <strong>{isUnread(itemKey("bot", primary.id), latestFor(primary.id)?.createdAt) && <span className="hub-unread-dot" />}{primary.name}</strong>
+          </button>
+        ) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
 
@@ -605,11 +612,27 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         )}
 
         {ws.ready && (() => {
-          const bots = visibleAgents.filter((agent) => agent.id !== primary?.id && !local.hidden.includes(itemKey("bot", agent.id)));
-          const groups = visibleGroups.filter((group) => !local.hidden.includes(itemKey("group", group.id)));
-          if (!bots.length && !groups.length) return null;
-          return <div className="hub-category-rows hub-flat-rows">{sortRows(bots, groups).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>;
+          const botsU = visibleAgents.filter((agent) => agent.id !== primary?.id && categoryFor("bot", agent.id) === "Unassigned" && !local.hidden.includes(itemKey("bot", agent.id)));
+          const groupsU = visibleGroups.filter((group) => categoryFor("group", group.id, group) === "Unassigned" && !local.hidden.includes(itemKey("group", group.id)));
+          if (!botsU.length && !groupsU.length) return null;
+          const hasSections = [...categories].some((c) => c !== "Unassigned" && (visibleAgents.some((a) => a.id !== primary?.id && categoryFor("bot", a.id) === c && !local.hidden.includes(itemKey("bot", a.id))) || visibleGroups.some((g) => categoryFor("group", g.id, g) === c && !local.hidden.includes(itemKey("group", g.id)))));
+          const rowsU = <div className="hub-category-rows hub-flat-rows">{sortRows(botsU, groupsU).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>;
+          const unCollapsed = collapsed.has("Unassigned");
+          return hasSections ? <section className="hub-category" data-collapsed={unCollapsed}><button type="button" className="hub-category-title" onClick={(e) => { e.stopPropagation(); toggleCategory("Unassigned"); }} aria-expanded={!unCollapsed}><span>Unassigned</span><ChevronDown size={14} /></button>{!unCollapsed && rowsU}</section> : rowsU;
         })()}
+
+        {ws.ready && [...categories].filter((category) => category !== "Unassigned").sort((a, b) => a.localeCompare(b)).map((category) => {
+          const bots = visibleAgents.filter((agent) => agent.id !== primary?.id && categoryFor("bot", agent.id) === category && !local.hidden.includes(itemKey("bot", agent.id)));
+          const groups = visibleGroups.filter((group) => categoryFor("group", group.id, group) === category && !local.hidden.includes(itemKey("group", group.id)));
+          if (!bots.length && !groups.length) return null;
+          const isCollapsed = collapsed.has(category);
+          return (
+            <section className="hub-category" key={category} data-collapsed={isCollapsed}>
+              <button type="button" className="hub-category-title" onClick={(e) => { e.stopPropagation(); toggleCategory(category); }} aria-expanded={!isCollapsed}><span>{category}</span><ChevronDown size={14} /></button>
+              {!isCollapsed && <div className="hub-category-rows">{sortRows(bots, groups).map((row) => row.group ? renderGroupRow(row.group) : renderBotRow(row.agent!))}</div>}
+            </section>
+          );
+        })}
 
         {drawerNoResults && <p className="hub-no-results">No bots match your search.</p>}
 
@@ -631,14 +654,22 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           <Settings size={18} />
         </button>
       </nav>
-      <div className="hub-drawer-bottom">
-        <div className="hub-drawer-bottom-row">
-          <button type="button" className="hub-drawer-user" onClick={() => nav("/settings")} aria-label="Account and settings">
-            <span className="hub-drawer-user-avatar">{myProfile?.avatarUrl ? <img src={myProfile.avatarUrl} alt="" /> : <span>{(myProfile?.displayName?.[0] || "A").toUpperCase()}</span>}</span>
-            <strong>{(myProfile?.displayName || "").trim().split(/\s+/)[0] || "Account"}</strong>
-          </button>
-          <button type="button" className="hub-drawer-star" aria-label="Subscription" title="Subscription" onClick={() => nav("/settings/plans")}><SubscriptionStar /></button>
+      <div className="hub-home-bottom">
+        <div className="hub-apps-wrap">
+          <div className="hub-subscription-tools">
+            <button type="button" className="hub-subscription-star" aria-label="Subscriptions" title="Subscriptions" onClick={() => { setAppsOpen(false); nav("/settings/plans"); }}><SubscriptionStar /></button>
+            <HubIconButton label="More" className="hub-apps-btn" active={appsOpen} onClick={() => setAppsOpen((open) => !open)}><MoreHorizontal size={22} strokeWidth={1.8} /></HubIconButton>
+          </div>
+          {appsOpen && <div className="hub-backdrop" onPointerDown={() => setAppsOpen(false)} />}
+          {appsOpen && (
+            <div className="hub-menu hub-apps-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/plans"); }}><span className="hub-menu-glyph" data-tone="lime"><Crown size={17} /></span><span className="hub-menu-label">Ceyo Pro</span></button>
+              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/referrals"); }}><span className="hub-menu-glyph" data-tone="pink"><Gift size={17} /></span><span className="hub-menu-label">Win Pro</span></button>
+              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/gift-cards"); }}><span className="hub-menu-glyph" data-tone="violet"><Ticket size={17} /></span><span className="hub-menu-label">Gift cards</span></button>
+            </div>
+          )}
         </div>
+        <button type="button" className="hub-search-trigger" onClick={() => setSearchOpen(true)}><Search size={18} /><span>Search</span></button>
       </div>
       {rowMenu && <div className="hub-backdrop" onPointerDown={() => setRowMenu(null)} />}
       {rowMenu && (() => {
@@ -711,7 +742,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       onClickCapture={(e) => { if (suppressClickRef.current) { suppressClickRef.current = false; e.preventDefault(); e.stopPropagation(); } }}
     >
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
-      <CrystalSnow />
       {listContent}
       <main className="hub-content"><Suspense fallback={<div className="hub-primary-skeleton" aria-hidden />}>{content || <div className="hub-primary-skeleton" aria-hidden />}</Suspense></main>
       {(activeAgent || primary) && <aside className="ceyo-desktop-inspector" aria-label={ar ? "البوت والروتين" : "Bot and routines"}>
