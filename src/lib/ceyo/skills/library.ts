@@ -94,6 +94,9 @@ const ARABIC_SKILL_SYNONYMS: Record<string, string> = {
   "كمبيوتر": "computer code run command",
   "شغل طويل": "long task background computer hours",
   "مهام طويله": "long task background hours",
+  "ريديت": "reddit subreddit community thread forum",
+  "تويتر": "twitter x post tweet thread social",
+  "بوست": "post tweet thread social reddit",
 };
 
 /** Query plus English expansions for any Arabic task words it contains. */

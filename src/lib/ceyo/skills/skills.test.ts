@@ -68,10 +68,10 @@ describe("skill library loader", () => {
 
 /** Ceyo's own original playbooks (content-ceyo/), merged over the generated catalogue. */
 describe("ceyo original playbooks", () => {
-  it("adds 18 originals on top of the 353 imported, with no id clash", () => {
-    expect(CEYO_PLAYBOOKS.length).toBe(18);
-    expect(LIBRARY_SKILL_COUNT).toBe(371);
-    expect(LIBRARY_CATALOG.length).toBe(371);
+  it("adds 20 originals on top of the 353 imported, with no id clash", () => {
+    expect(CEYO_PLAYBOOKS.length).toBe(20);
+    expect(LIBRARY_SKILL_COUNT).toBe(373);
+    expect(LIBRARY_CATALOG.length).toBe(373);
     const ids = LIBRARY_CATALOG.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of CEYO_PLAYBOOKS) {
@@ -119,6 +119,10 @@ describe("ceyo original playbooks", () => {
       ["بناء موقع نشر صفحة هبوط", "ceyo-websites-building-publishing"],
       ["long task computer background hours", "ceyo-long-running-computer-tasks"],
       ["شغل طويل كمبيوتر ساعات", "ceyo-long-running-computer-tasks"],
+      ["reddit subreddit community research threads", "ceyo-reddit-research-community"],
+      ["بحث ريديت ساب ريديت مجتمع", "ceyo-reddit-research-community"],
+      ["x twitter post thread draft", "ceyo-x-research-posting"],
+      ["نشر بوست تويتر ثريد اكس", "ceyo-x-research-posting"],
     ];
     for (const [query, id] of cases) {
       expect(searchLibrarySkills(query, 8).map((s) => s.id), query).toContain(id);
