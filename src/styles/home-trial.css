@@ -277,3 +277,163 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   .hub-homepage-root .hub-home .hub-list-row-main,
   .hub-homepage-root .hub-primary-character { transition: none !important; transform: none !important; }
 }
+
+/* Soft-touch pass (1 Jan 2027, trial mobile only): buttons, squares and
+   cards tuned so they are comfortable to touch and comfortable to use —
+   48px+ targets, gentle press feedback, soft tiles/cards, diffuse shadows
+   and no hard edges. Homepage surface + the bot create form only; the
+   chat, prices and the + menu are untouched. The bot row menu's
+   "Mark Unread" and "Move to" items are deleted in AgentHubPage.tsx. */
+@media (max-width: 860px) {
+  /* Gentle tactile feedback on every homepage button. */
+  .hub-homepage-root .hub-home :is(button, [role="button"]) {
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .hub-homepage-root .hub-home-header .hub-icon-button,
+  .hub-homepage-root .hub-user-avatar,
+  .hub-homepage-root .hub-home-bottom .hub-subscription-star,
+  .hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  .hub-homepage-root .hub-search-trigger,
+  .hub-homepage-root .hub-primary-button {
+    transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+  .hub-homepage-root .hub-home-header .hub-icon-button:active,
+  .hub-homepage-root .hub-user-avatar:active,
+  .hub-homepage-root .hub-home-bottom .hub-subscription-star:active,
+  .hub-homepage-root .hub-home-bottom .hub-apps-btn:active { transform: scale(.93); }
+  .hub-homepage-root .hub-search-trigger:active,
+  .hub-homepage-root .hub-primary-button:active { transform: scale(.98); }
+
+  /* Search pill: soft edge + diffuse shadow instead of a hard ring. */
+  .hub-homepage-root .hub-search-trigger {
+    border-color: color-mix(in srgb, var(--hub-line-strong) 60%, transparent) !important;
+    box-shadow: 0 12px 30px rgb(0 0 0 / .28) !important;
+  }
+
+  /* The "..." button gets the same soft filled circle as its neighbours
+     instead of bare dots floating between them. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  html.light .agent-hub.hub-homepage-root .hub-home-bottom .hub-apps-btn,
+  html:not(.light) .agent-hub.hub-homepage-root .hub-home-bottom .hub-subscription-star,
+  html.light .agent-hub.hub-homepage-root .hub-home-bottom .hub-subscription-star {
+    background: var(--hub-surface) !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong) 60%, transparent) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 12px 30px rgb(0 0 0 / .28) !important;
+  }
+
+  /* Section headers: soft pressed wash instead of a hard state change. */
+  .hub-homepage-root .hub-category-title {
+    border-radius: 14px; transition: background-color .16s ease;
+  }
+  .hub-homepage-root .hub-category-title:active {
+    background: color-mix(in srgb, var(--hub-ink, #fff) 6%, transparent);
+  }
+
+  /* "..." apps menu: soft card, roomy 52px rows. */
+  .hub-homepage-root .hub-apps-menu {
+    padding: 8px !important; border-radius: 24px !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-apps-menu button {
+    min-height: 52px; padding: 10px 14px !important; border-radius: 16px;
+    touch-action: manipulation;
+  }
+
+  /* Bot row (long-press) menu: soft card, 52px comfortable items. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-row-menu,
+  html.light .agent-hub.hub-homepage-root .hub-row-menu {
+    min-width: min(280px, calc(100vw - 28px)) !important;
+    padding: 10px !important; border-radius: 26px !important;
+    background: var(--hub-surface-raised) !important;
+    border: 1px solid color-mix(in srgb, var(--hub-line-strong) 55%, transparent) !important;
+    box-shadow: 0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16) !important;
+  }
+  .hub-homepage-root .hub-row-menu-head { padding: 10px 20px 8px; }
+  .hub-homepage-root .hub-row-menu button {
+    min-height: 52px; margin: 0 2px; padding: 0 18px !important;
+    gap: 14px; border-radius: 16px; font-size: 16px;
+    touch-action: manipulation;
+    transition: background-color .15s ease, transform .15s ease;
+  }
+  .hub-homepage-root .hub-row-menu button:active {
+    background: color-mix(in srgb, var(--hub-ink, #fff) 9%, transparent) !important;
+    transform: scale(.98);
+  }
+  .hub-homepage-root .hub-row-menu button:focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+  .hub-homepage-root .hub-row-menu-sep {
+    margin: 8px 18px;
+    background: color-mix(in srgb, var(--hub-ink, #fff) 10%, transparent);
+  }
+
+  /* Homepage soft card (empty/error state) + its buttons. */
+  .hub-homepage-root .hub-workspace-error { border-radius: 24px; padding: 22px 20px; }
+  .hub-homepage-root .hub-workspace-error button {
+    min-height: 48px; padding: 0 20px; border-radius: 999px; touch-action: manipulation;
+  }
+
+  /* Bot create form: close button, name square, shape tiles, the colour
+     card + swatches and the Create pill — soft and easy to press. */
+  .hub-homepage-root .gx-create .gx-round {
+    width: 48px; height: 48px; touch-action: manipulation;
+    transition: transform .16s ease, background-color .16s ease;
+  }
+  .hub-homepage-root .gx-create .gx-round:active { transform: scale(.92); }
+  .hub-homepage-root .gx-create .gx-name {
+    height: 56px !important; line-height: 56px;
+    border-radius: 20px !important; padding: 0 20px !important;
+    transition: box-shadow .16s ease;
+  }
+  .hub-homepage-root .gx-create .gx-shapes {
+    grid-template-columns: repeat(5, 52px) !important; gap: 10px !important;
+  }
+  .hub-homepage-root .gx-create .gx-shapes button {
+    width: 52px !important; height: 52px !important;
+    border: 1.5px solid transparent !important; border-radius: 18px !important;
+    background: color-mix(in srgb, var(--hub-ink, #fff) 5%, transparent) !important;
+    opacity: .78; touch-action: manipulation;
+    transition: transform .16s ease, opacity .16s ease, background-color .16s ease, border-color .16s ease;
+  }
+  .hub-homepage-root .gx-create .gx-shapes button[data-active="true"] {
+    opacity: 1; transform: none !important;
+    background: color-mix(in srgb, var(--hub-ink, #fff) 11%, transparent) !important;
+    border-color: color-mix(in srgb, var(--hub-ink, #fff) 65%, transparent) !important;
+  }
+  .hub-homepage-root .gx-create .gx-shapes button:active { transform: scale(.92) !important; opacity: 1; }
+  .hub-homepage-root .gx-create .gx-colors {
+    border-radius: 26px !important; padding: 20px 14px !important; gap: 10px 4px !important;
+  }
+  /* 48px tap area with the visible colour circle inset by a transparent
+     border, so the swatches are easy to hit without growing on screen. */
+  .hub-homepage-root .gx-create .gx-colors button {
+    width: 48px !important; height: 48px !important; padding: 0 !important;
+    border: 11px solid transparent !important; background-clip: padding-box;
+    touch-action: manipulation; transition: transform .15s ease;
+  }
+  .hub-homepage-root .gx-create .gx-colors button:active { transform: scale(.88); }
+  .hub-homepage-root .gx-create .gx-create-cta {
+    height: 56px !important; min-height: 56px; border-radius: 999px !important;
+    touch-action: manipulation; transition: transform .15s ease, opacity .15s ease;
+  }
+  .hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled) { transform: scale(.97); }
+  .hub-homepage-root .gx-create :is(.gx-round, .gx-shapes button, .gx-colors button, .gx-create-cta):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400); outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-homepage-root .hub-home :is(.hub-icon-button, .hub-user-avatar, .hub-subscription-star, .hub-apps-btn, .hub-search-trigger, .hub-primary-button, .hub-category-title),
+  .hub-homepage-root .hub-row-menu button,
+  .hub-homepage-root .hub-apps-menu button,
+  .hub-homepage-root .gx-create :is(.gx-round, .gx-shapes button, .gx-colors button, .gx-create-cta) {
+    transition: none !important;
+  }
+  .hub-homepage-root .hub-home :is(.hub-icon-button:active, .hub-user-avatar:active, .hub-subscription-star:active, .hub-apps-btn:active, .hub-search-trigger:active, .hub-primary-button:active),
+  .hub-homepage-root .hub-row-menu button:active,
+  .hub-homepage-root .gx-create :is(.gx-round:active, .gx-shapes button:active, .gx-colors button:active, .gx-create-cta:active) {
+    transform: none !important;
+  }
+}

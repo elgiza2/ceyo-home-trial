@@ -11,11 +11,8 @@ import { capturePhonePrompt, phoneBotIdentity } from "@/lib/native/assistantBrid
 import { captureVoiceCallIntent } from "@/lib/calls/voiceIntent";
 import {
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   EyeOff,
-  Folder,
-  MessageSquareDot,
   Pin,
   Star,
   MoreHorizontal,
@@ -185,7 +182,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     return next;
   });
   const [hiddenOpen, setHiddenOpen] = useState(false);
-  const [rowMenu, setRowMenu] = useState<{ kind: "bot" | "group"; id: string; x: number; y: number; move?: boolean } | null>(null);
+  const [rowMenu, setRowMenu] = useState<{ kind: "bot" | "group"; id: string; x: number; y: number } | null>(null);
   const pressTimer = useRef<number | null>(null);
   const plusRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -678,12 +675,6 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         const agent = rowMenu.kind === "bot" ? ws.agents.find((a) => a.id === rowMenu.id) : undefined;
         const close = () => setRowMenu(null);
         const top = Math.min(rowMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 330);
-        const setCategory = (category: string) => {
-          if (group) updateLocal((c) => ({ ...c, groups: c.groups.map((g) => g.id === group.id ? { ...g, category } : g) }));
-          else updateLocal((c) => ({ ...c, categories: { ...c.categories, [key]: category } }));
-          close();
-        };
-        const existing = [...categories].filter((c) => c !== "Unassigned");
         const rowName = group?.name || agent?.name || "";
         const renameRow = async () => {
           close();
@@ -702,19 +693,13 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
         };
         return (
           <div className="hub-menu hub-row-menu" role="menu" style={{ top: Math.max(12, top) }}>
-            {!rowMenu.move ? (<>
+            <>
               <div className="hub-row-menu-head">{rowName}</div>
               <button type="button" role="menuitem" onClick={() => { updateLocal((c) => ({ ...c, pinned: c.pinned.includes(key) ? c.pinned.filter((k) => k !== key) : [...c.pinned, key] })); close(); }}><Pin size={20} />{local.pinned.includes(key) ? "Unpin" : "Pin"}</button>
               <button type="button" role="menuitem" onClick={() => void renameRow()}><Pencil size={20} />Rename</button>
-              <button type="button" role="menuitem" onClick={() => { updateLocal((c) => ({ ...c, unread: [...new Set([...c.unread, key])] })); close(); }}><MessageSquareDot size={20} />Mark Unread</button>
-              <button type="button" role="menuitem" onClick={() => setRowMenu({ ...rowMenu, move: true })}><Folder size={20} />Move to<ChevronRight size={18} className="hub-menu-chev" /></button>
               <button type="button" role="menuitem" onClick={() => { toggleHidden(key, true); close(); }}><EyeOff size={20} />Hide</button>
               {!(agent?.isDefault) && <><div className="hub-row-menu-sep" /><button type="button" role="menuitem" data-danger="true" onClick={() => { close(); if (group) void deleteGroup(group); else if (agent) void deleteBot(agent); }}><Trash2 size={20} />Delete</button></>}
-            </>) : (<>
-              <button type="button" role="menuitem" onClick={() => setRowMenu({ ...rowMenu, move: false })}><ChevronLeft size={20} />Back</button>
-              {existing.map((c) => <button type="button" role="menuitem" key={c} onClick={() => setCategory(c)}><Folder size={20} />{c}</button>)}
-              {existing.length > 0 && <button type="button" role="menuitem" onClick={() => setCategory("Unassigned")}><Folder size={20} />Unassigned</button>}
-            </>)}
+            </>
           </div>
         );
       })()}

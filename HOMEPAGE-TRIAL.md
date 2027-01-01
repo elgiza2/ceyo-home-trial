@@ -140,3 +140,30 @@ separate, explicit decision after trying this.
   chat (composer bottom 825/844), back returns home, `+` menu exactly
   New Bot / New Group, New Bot opens the create form. `tsc` 0 errors;
   p10/p13 8 passed, 1 pre-existing static-seo failure (also in production).
+
+## Soft-touch pass (1 Jan 2027, later)
+
+- Owner asked to delete the bot row menu's "Move to" and "Mark Unread"
+  items, tune the buttons and squares/cards, and make the mobile trial
+  very soft: comfortable to touch and comfortable to interact with.
+- `AgentHubPage.tsx`: both row-menu items removed, together with the
+  now-dead Move-to submenu (`setCategory`, the category list branch and
+  the unused icon imports). Pin / Rename / Hide / Delete stay. The
+  separate "Mark as unread" inside the chat sheet is untouched because
+  the chat itself stays exactly as it is.
+- `src/styles/home-trial.css` (mobile media only, trial only): 48px+
+  comfortable targets and gentle press feedback on the header, bottom
+  star / "..." / Search buttons; the "..." button now has the same soft
+  filled circle as its neighbours; the apps menu and the bot row menu
+  became soft cards (26px radius, diffuse shadow, 52px rows); the create
+  form's close button is 48px, the name field 56px/20px radius, shape
+  tiles are soft 52px squares with a calm active state (no jump scale),
+  colour swatches keep a 26px visible circle inside a 48px tap area,
+  and the Create pill is 56px. Bot rows stay flat with no borders, fill
+  or radius. Reduced-motion preferences disable the new transitions.
+- Unchanged: chat and composer, current prices, the `+` menu
+  (New Bot / New Group exactly), app theme, desktop (out of scope) and
+  production (`cosmic-momentum-compass` / ceyo.si).
+- Checks: `tsc --noEmit` 0 errors; p10/p13 8 passed with the same
+  pre-existing static-seo failure also present in production; build
+  succeeded and was published to this separate trial repo only.
