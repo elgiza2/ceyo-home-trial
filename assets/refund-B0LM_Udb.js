@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-DFh4Ax_q.js";var t=e(`refund`);export{t as component};
