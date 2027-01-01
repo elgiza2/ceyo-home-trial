@@ -112,7 +112,7 @@ export function BotProfilePage(props: BotProfilePageProps) {
   useEffect(() => {
     const bar = tabsRef.current;
     const active = bar?.querySelector<HTMLElement>('[data-active="true"]');
-    if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
+    if (!bar || !active) return;
     bar.scrollTo?.({ left: active.offsetLeft - (bar.clientWidth - active.clientWidth) / 2, behavior: "smooth" });
   }, [tab, sub]);
   const data = props.data !== undefined ? props.data : loaded;

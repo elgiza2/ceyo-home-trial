@@ -391,3 +391,13 @@ separate, explicit decision after trying this.
 - Checks: `tsc --noEmit` 0 errors; BotProfilePage + chatComfort tests
   13 passed. Live mobile verification after publish. Production
   (`cosmic-momentum-compass` / `ceyo.si`) untouched.
+
+## Profile tabs correction: single scrollable row (1 Jan 2027, trial only)
+
+- Owner correction after the 3+2 grid: the profile tab bar must be ONE
+  horizontal row (Activity / Approvals / Browser tasks / Scheduled /
+  Identity) that the user scrolls sideways; no second-row wrap and no grid.
+  `home-trial.css` now forces a nowrap flex row with native horizontal
+  scrolling inside the capsule, and `BotProfilePage` again scroll-centers
+  the active tab. The chat star button, back arrow, send, menus and the
+  T155 homepage are unchanged. Production untouched.

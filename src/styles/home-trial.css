@@ -507,24 +507,30 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
-  /* Profile tabs, organized (owner 1 Jan 2027): deliberate symmetric grid —
-     first three tabs span 2 of 6 columns, last two span 3 — so all five are
-     visible, equal-height, edges aligned, no random wrap or hidden scroll. */
+  /* Profile tabs (owner 1 Jan 2027 correction): ONE horizontal row only —
+     Activity / Approvals / Browser tasks / Scheduled / Identity — and the
+     user scrolls sideways inside the capsule; never wrap to a second row,
+     never a 3+2 grid. */
   .hub-homepage-root .hub-content .bp-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    overflow: visible !important;
-    border-radius: 28px !important;
-    padding: 6px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    border-radius: 999px !important;
+    padding: 5px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-inline: 5px;
   }
+  .hub-homepage-root .hub-content .bp-tabs::-webkit-scrollbar { display: none; }
   .hub-homepage-root .hub-content .bp-tabs button {
-    min-width: 0 !important; min-height: 44px !important;
-    padding: 0 4px !important; font-size: 13px !important; line-height: 1.2 !important;
-    white-space: normal !important; text-align: center;
+    flex: 0 0 auto !important;
+    min-width: max-content !important; min-height: 44px !important;
+    padding: 0 16px !important; font-size: 14px !important; font-weight: 650;
+    line-height: 1.2 !important;
+    white-space: nowrap !important; text-align: center;
   }
-  .hub-homepage-root .hub-content .bp-tabs button:nth-child(-n + 3) { grid-column: span 2; }
-  .hub-homepage-root .hub-content .bp-tabs button:nth-child(n + 4) { grid-column: span 3; }
   /* Chat Earn button: clean homepage star (SubscriptionStar), centered 24px,
      no shadow/offset — same circular button and Earn action as before. */
   html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-loader,
