@@ -507,11 +507,37 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
     box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
-  /* Audit P6: profile tabs scroll-capsule hid Scheduled/Identity offscreen
-     with no hint. Wrap them inside the trial root so all five are visible. */
+  /* Profile tabs, organized (owner 1 Jan 2027): deliberate symmetric grid —
+     first three tabs span 2 of 6 columns, last two span 3 — so all five are
+     visible, equal-height, edges aligned, no random wrap or hidden scroll. */
   .hub-homepage-root .hub-content .bp-tabs {
-    flex-wrap: wrap !important; overflow-x: visible !important; overflow-y: visible !important;
-    border-radius: 22px !important;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    border-radius: 28px !important;
+    padding: 6px !important;
+  }
+  .hub-homepage-root .hub-content .bp-tabs button {
+    min-width: 0 !important; min-height: 44px !important;
+    padding: 0 4px !important; font-size: 13px !important; line-height: 1.2 !important;
+    white-space: normal !important; text-align: center;
+  }
+  .hub-homepage-root .hub-content .bp-tabs button:nth-child(-n + 3) { grid-column: span 2; }
+  .hub-homepage-root .hub-content .bp-tabs button:nth-child(n + 4) { grid-column: span 3; }
+  /* Chat Earn button: clean homepage star (SubscriptionStar), centered 24px,
+     no shadow/offset — same circular button and Earn action as before. */
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-loader,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-loader {
+    position: relative !important; display: block !important;
+    width: 24px !important; height: 24px !important;
+    overflow: visible !important; filter: none !important; contain: none !important;
+  }
+  html:not(.light) .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-flow,
+  html.light .agent-hub.hub-homepage-root .hub-content .cx-chat .cx-head .cx-earn-star .subscription-star-flow {
+    position: static !important; inset: auto !important;
+    display: block !important; width: 24px !important; height: 24px !important;
+    transform: none !important; filter: none !important;
   }
   /* Audit minor: search filter chips started flush at the screen edge. */
   .hub-homepage-root .hub-search-filters { padding-inline: 18px !important; scroll-padding-inline: 18px !important; }

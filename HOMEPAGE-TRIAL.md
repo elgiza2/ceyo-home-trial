@@ -372,3 +372,22 @@ separate, explicit decision after trying this.
   Hamza's explicit confirmation after reviewing the trial.
 - Audit items not claimed fixed: chat swipe-to-open drawer was not exercised;
   duplicate Trading Lead bot/group rows are part of the chosen T155 demo data.
+
+## Profile tabs organized + chat Earn star (1 Jan 2027, trial only)
+
+- Owner asked to organize the bot profile page more, and to make the chat
+  gift (Earn) button a clean star like the homepage star.
+- Profile tabs (`home-trial.css`, trial mobile root): the five tabs are now a
+  deliberate symmetric grid — Activity / Approvals / Browser tasks span 2 of 6
+  columns on the first row, Scheduled / Identity span 3 on the second — all
+  visible, equal-height (44px), edges aligned, no random wrap and no hidden
+  horizontal scroll. `BotProfilePage` no longer scroll-centers the active tab
+  when the bar does not scroll.
+- Chat header Earn button (`HubChat.tsx`): the Gift icon is replaced by the
+  homepage `SubscriptionStar` (clean blue star, centered 24px, no shadow or
+  offset in `home-trial.css`). Same 44px circular button, same Earn label and
+  referrals/demo-toast action; the back arrow, send, menus, T155 homepage and
+  prices are unchanged.
+- Checks: `tsc --noEmit` 0 errors; BotProfilePage + chatComfort tests
+  13 passed. Live mobile verification after publish. Production
+  (`cosmic-momentum-compass` / `ceyo.si`) untouched.

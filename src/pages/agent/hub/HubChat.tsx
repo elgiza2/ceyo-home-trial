@@ -26,7 +26,6 @@ import {
   Reply,
   Search,
   Share2,
-  Gift,
   TextCursor,
   Trash2,
   UserRound,
@@ -74,6 +73,7 @@ import { readTextAttachment } from "@/lib/ceyo/content";
 import { parseDocumentAttachment, saveDocument } from "@/lib/ceyo/resources";
 import { toast as notify } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
 import { isPendingMessageConfirmed } from "@/lib/chat/pendingMessage";
 import { isInterruptedReply } from "./interruptedReply";
@@ -1032,7 +1032,7 @@ export function HubChat({
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
-          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => { if (demo) { notify(ar ? "المعاينة: القسم ده مش متاح هنا" : "Preview: this section is not available here"); return; } nav("/settings/referrals"); }}><Gift size={20} /></Button>
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass cx-earn-star" aria-label={ar ? "اربح" : "Earn"} title={ar ? "اربح" : "Earn"} onClick={() => { if (demo) { notify(ar ? "المعاينة: القسم ده مش متاح هنا" : "Preview: this section is not available here"); return; } nav("/settings/referrals"); }}><SubscriptionStar /></Button>
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-head-menu" aria-label="Menu" title={ar ? "المزيد" : "More"} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></Button>
         </div>
         {menuOpen && <div className="cx-scrim" data-testid="cx-menu-scrim" onClick={() => setMenuOpen(false)} />}
