@@ -121,3 +121,22 @@ separate, explicit decision after trying this.
 - Separate trial repo only. Production (`cosmic-momentum-compass` /
   ceyo.si), desktop layout, and `fix/perf-lazy-brand-icons` (e4dd7ba)
   untouched.
+
+## Mobile comfort pass (1 Jan 2027, later)
+
+- Owner approved the starlight homepage design ("ممتاز") and asked for it
+  to be made more comfortable on mobile. CSS-only, scoped to the trial
+  homepage surface in `src/styles/home-trial.css` (`@media (max-width:860px)`):
+  bot rows 54px -> 72px+ touch rows (flat, still no border/fill/radius),
+  calmer hero spacing (list starts ~56px higher on screen), section
+  headers 48px tap height, header avatar/+ 48px, bottom star/… 50px,
+  Search 52px, safe-area-aware bottom spacing, press feedback via
+  transform only, `prefers-reduced-motion` respected.
+- Unchanged: chat and composer (bottom-anchored), prices, the `+` menu
+  (New Bot / New Group), app theme, desktop (out of scope), production.
+- Verified locally before publishing (Playwright, 390×844, touch, demo):
+  4 rows at 75px, category headers 48px, header targets 48px, bottom
+  targets 50/50/52px, 0 console/page errors; tapping a row opens its
+  chat (composer bottom 825/844), back returns home, `+` menu exactly
+  New Bot / New Group, New Bot opens the create form. `tsc` 0 errors;
+  p10/p13 8 passed, 1 pre-existing static-seo failure (also in production).
