@@ -1,1 +1,0 @@
-import{WelcomeGate as e}from"./WelcomeGate-DozVt2AL.js";var t=e;export{t as component};
