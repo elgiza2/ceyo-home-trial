@@ -35,6 +35,11 @@ describe("toolTimeoutMs", () => {
     ["search_documents", 30_000],
     ["deep_research", 300_000],
     ["git", 200_000],
+    ["run_code", 300_000],
+    ["prepare_dev_env", 300_000],
+    ["prepare_media", 180_000],
+    ["prepare_video_stack", 300_000],
+    ["create_voiceover", 300_000],
     ["create_video_montage", 300_000],
     ["create_motion_video", 300_000],
     ["create_full_video", 300_000],
@@ -49,7 +54,7 @@ describe("toolTimeoutMs", () => {
   ])("%s -> %d ms", (name, expected) => {
     expect(toolTimeoutMs(name)).toBe(expected);
   });
-  it.each(["unknown_tool", "", "web_search ", "WEB_SEARCH", "run_code", "ask_user", "browser"])(
+  it.each(["unknown_tool", "", "web_search ", "WEB_SEARCH", "ask_user", "browser"])(
     "%j falls back to the default",
     (name) => {
       expect(toolTimeoutMs(name)).toBe(120_000);

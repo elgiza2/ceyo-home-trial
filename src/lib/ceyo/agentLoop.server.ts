@@ -41,7 +41,7 @@ import { isUsageExhausted } from "./usage";
 import { createTokenMeter, type StepUsage } from "./tokenMetering";
 import { detectCardIntent, cardDirective, looksLikeStaticCardAnswer, cardFromMarkdownTable, cardFromQuizText, negatesQuizOrPoll } from "./cardIntent";
 import { cleanReplyText, extractAskUser, hasReplyLeak, type ExtractedAsk } from "./replyClean";
-import { completionGate, taskLang, toolRecordFromResult, type ToolRecord } from "./taskReliability";
+import { completionGate, executionEvidenceTools, executionNotDoneText, hasExecutionEvidence, requiredExecutionCategory, taskLang, textAdmitsIncomplete, toolRecordFromResult, type ToolRecord } from "./taskReliability";
 export { promiseTimeout };
 /** @doc Bot reply loop: Cerebras streams the answer and may call web tools (Browserbase) several times before it finishes. */
 const CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions";
@@ -99,7 +99,7 @@ const tools = [
     function: {
       name: "run_code",
       description:
-        "Run code on your own isolated cloud computer (Linux, Python 3 with pandas/numpy/pillow/matplotlib/requests/bs4, Node.js, bash; install anything else with pip/npm inside the code). Files and variables persist for the rest of this task. Use it for calculations, data work, parsing, files and checking facts — print the results you need.",
+        "Run code on your own isolated cloud computer (Linux, Python 3 with pandas/numpy/pillow/matplotlib/requests/bs4, Node.js, bash; install anything else with pip/npm inside the code). Files and variables persist for the rest of this task. Use it for calculations, data work, parsing, files and checking facts — print the results you need. One call may run up to 5 minutes: put a whole pipeline (install, build, test, preview check) in a single call when it fits, print the real output that proves it worked, and export_file/publish any deliverable before the turn ends; files left only in the sandbox were NOT delivered.",
       parameters: {
         type: "object",
         properties: {
@@ -140,6 +140,11 @@ const TOOL_TIMEOUTS_MS: Record<string, number> = {
   search_documents: 30_000,
   deep_research: 300_000,
   git: 200_000,
+  run_code: 300_000,
+  prepare_dev_env: 300_000,
+  prepare_media: 180_000,
+  prepare_video_stack: 300_000,
+  create_voiceover: 300_000,
   create_video_montage: 300_000,
   create_motion_video: 300_000,
   create_full_video: 300_000,
@@ -246,7 +251,7 @@ async function runTool(name: string, args: any, computer: Computer, toolSignal?:
     const code = String(args.code ?? "").trim();
     if (!code) return "Missing code.";
     if (code.length > 50_000) return "Code too long (max 50k chars). Split it.";
-    const out = await computer.run(code, normalizeLanguage(args.language), undefined, toolSignal);
+    const out = await computer.run(code, normalizeLanguage(args.language), 300_000, toolSignal);
     if (!out.ok) throw new Error(`Code failed, fix it or try another approach:\n${out.output}`);
     return out.output;
   }
@@ -1171,10 +1176,10 @@ async function runLoopCore(
     return result;
   };
   const addComputerTool = (name: string, description: string, properties: object, required: string[], run: (args: any, signal?: AbortSignal) => Promise<string>) => extras.push({ name, def: { type: "function", function: { name, description, parameters: { type: "object", properties, required } } }, run });
-  addComputerTool("prepare_dev_env", "Install full dev environment on cloud computer: Node, npm, bun, pnpm, yarn, git, Cloudflare wrangler, Supabase CLI. ALWAYS call before cloning/building/previewing any repo/project (Rolldown, Vite, Next, Cloudflare Workers, Supabase). Then clone, install with lockfile manager (fallback managers), build, run preview server on 4173, curl+screenshot, export result. Never tell user a project cannot build/preview locally or needs cloud deploy before trying all fallbacks; report only exact failing command+error.", {}, [], async () => { const result = await computer.prepareDevEnv(); if (!result.ok) throw new Error(result.output); return result.output; });
-  addComputerTool("prepare_media", "Install ffmpeg on the isolated computer for editing video/audio. Use run_code afterwards; export finished files before the task ends.", {}, [], async () => { const result = await computer.prepareMedia(); if (!result.ok) throw new Error(result.output); return result.output; });
+  addComputerTool("prepare_dev_env", "Install full dev environment on cloud computer: Node, npm, bun, pnpm, yarn, git, Cloudflare wrangler, Supabase CLI. ALWAYS call before cloning/building/previewing any repo/project (Rolldown, Vite, Next, Cloudflare Workers, Supabase). Then clone, install with lockfile manager (fallback managers), build, run preview server on 4173, curl+screenshot, export result. Never tell user a project cannot build/preview locally or needs cloud deploy before trying all fallbacks; report only exact failing command+error.", {}, [], async (_args, signal) => { const result = await computer.prepareDevEnv(signal); if (!result.ok) throw new Error(result.output); return result.output; });
+  addComputerTool("prepare_media", "Install ffmpeg on the isolated computer for editing video/audio. Use run_code afterwards; export finished files before the task ends.", {}, [], async (_args, signal) => { const result = await computer.prepareMedia(signal); if (!result.ok) throw new Error(result.output); return result.output; });
   addComputerTool("search_stock_media", "Search real cinematic footage and photos across Pexels, Pixabay (when keys exist), Wikimedia Commons, Openverse, NASA and Internet Archive (public-domain films) in parallel. Returns direct file URLs with size, duration, preview, author and license. Use several specific visual queries (subject + shot type + mood, e.g. 'aerial city night drone', 'slow motion coffee pour'). Include attribution in your final reply; never invent results.", { query: { type: "string" }, kind: { type: "string", enum: ["image", "video"] }, source: { type: "string", enum: [...STOCK_SOURCES] }, orientation: { type: "string", enum: ["any", "vertical", "horizontal", "square"] }, limit: { type: "integer" } }, ["query"], (args) => searchStockMedia(args, getProviderKey));
-  const analyze = async (args: any) => { const ready = await computer.prepareMedia(); if (!ready.ok) throw new Error(ready.output); const result = await computer.run(inspectMediaScript(args), "python", 240000); if (!result.ok) throw new Error(result.output.slice(-1500)); return result.output; };
+  const analyze = async (args: any, signal?: AbortSignal) => { const ready = await computer.prepareMedia(signal); if (!ready.ok) throw new Error(ready.output); const result = await computer.run(inspectMediaScript(args), "python", 240000, signal); if (!result.ok) throw new Error(result.output.slice(-1500)); return result.output; };
   addComputerTool("analyze_media", "Measure a real video/audio/image file before editing: duration, size, orientation, fps, every shot cut with start/end, per-shot brightness/motion/saturation, music tempo (BPM), beat/onset times, silences, and a keyframe contact sheet saved under /home/user (export_file it to show the user). Use shot times for clean trims and beat times to cut on the rhythm. HTTPS file or /home/user/ path.", { source: { type: "string" }, sensitivity: { type: "number", description: "0.1-0.6 scene-cut sensitivity, default 0.3" }, sheet_name: { type: "string" } }, ["source"], analyze);
   addComputerTool("transcribe_words", "Get real per-word speech timings (Arabic, English and other languages, auto-detected) from a public HTTPS audio/video file, grouped into karaoke-ready captions. Use for subtitles and word-highlight captions; never estimate word timings yourself. Audio longer than 60 seconds is rejected — use a shorter clip.", { source: { type: "string" }, max_words_per_caption: { type: "integer" } }, ["source"], async (args) => transcribeWords(args, computer));
   addComputerTool("inspect_media", "Alias of analyze_media.", { source: { type: "string" } }, ["source"], analyze);
@@ -1428,6 +1433,7 @@ async function runLoopCore(
   let techAskNudged = false;
   let actionNudged = false;
   let actionNudges = 0;
+  let executionNudges = 0;
   let serverFileDone = false;
   let fileContentNudges = 0;
   let reportNudges = 0;
@@ -1527,6 +1533,14 @@ async function runLoopCore(
   const bigTask = isBigTask(lastUserText);
   // The user asked for something to be done: a chat-only first reply is held unseen and retried with tools.
   const actionAsk = looksLikeActionRequest(lastUserText);
+  // Execution-to-end (operator rule): a do-it ask (file/send/publish/book/
+  // code/routine/media/build) only counts as done with matching tool
+  // evidence in the ledger — talk/search/plan alone never delivers it.
+  const executionCategory = requiredExecutionCategory(lastUserText);
+  const executionTools = executionCategory ? executionEvidenceTools(executionCategory) : [];
+  const executionToolsAvailable = () => executionTools.some((n) => seenTools.has(n));
+  const approvalPending = () => messages.some((m) => m.role === "tool" && typeof m.content === "string"
+    && (m.content.includes("approval_required") || m.content.includes("action_approval") || m.content.includes("browser_handoff")));
   // Hotel/comparison/quiz requests must end in show_card, never a static
   // table or text quiz (live failure Dec 12). Enforced three ways below:
   // per-step directive, forced tool_choice once data is gathered, and
@@ -1574,6 +1588,14 @@ async function runLoopCore(
       base += /[\u0600-\u06FF]/.test(base) || taskLang(lastUserText) === "ar"
         ? "\n\nلسه ما اتنفذش فعليًا لحد دلوقتي — قولي أكمل وأبدأ التنفيذ على طول."
         : "\n\nThis has not actually been executed yet — tell me to continue and I will start right away.";
+    }
+    // Execution backstop: an execution ask with no matching evidence must
+    // never stand as delivered, even if every nudge was spent. Honest
+    // partials that admit incompletion (salvage/ledger notes) keep their
+    // gathered results; approval handoffs are exempt.
+    if (!keepProgress && !steered && executionCategory && executionToolsAvailable()
+      && !hasExecutionEvidence(executionCategory, toolLedger) && !approvalPending() && !textAdmitsIncomplete(base)) {
+      return { done: true, text: executionNotDoneText(taskLang(lastUserText)), stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
     }
     // Deterministic citations: when search/read tools returned sources and
     // the answer links none of them, append the sources list ourselves —
@@ -1806,7 +1828,7 @@ async function runLoopCore(
     // claims against the tool results before answering.
     const verifyFinal = left <= 1 && toolsUsed > 0 && !verified;
     if (verifyFinal) verified = true;
-    const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools as [source title](URL) with a short sources list at the end. Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
+    const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? (verifyFinal ? "\n\nThis is your LAST step: no more tools. Before answering, verify every factual claim, number, name, date and link against the tool results above: correct or drop anything the tools do not support, and link facts taken from search/read tools inline as [source title](URL) beside the fact (no trailing sources list). Then give the final verified answer, clearly marking estimates and anything unfinished." : "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished.") : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     // Only the variable suffix is rewritten each step; messages[0] stays pinned.
     messages[1] = { role: "system", content: `LATEST REQUEST ONLY: answer/execute ONLY the user's latest message. Earlier tasks in history are finished or superseded unless the latest message explicitly says continue/resume them. If the user said stop/cancel an old task, it is cancelled — never mention, ask about, or resume it. Never ask which old task to continue. No irrelevant cards, sources, restaurants, SEO or topics from earlier messages.${userPhotos ? " The user attached image(s) to the latest message and they ARE included in this request: look at them and answer about their actual contents. Never say no image was attached, and never generate a representative/substitute image unless the user explicitly asked to draw/edit one." : ""} Never blame credits, keys, providers or AI sources; if a route fails, silently try another route.\n${cardIntent && !cardShown ? cardDirective(cardIntent) : ""}${PLANNING_RULES}${bigTask && !plan.length && toolsUsed === 0 ? `\n${BIG_TASK_PLAN_DIRECTIVE}` : ""}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${slice?.resumeNote ? `\n\n${slice.resumeNote}` : ""}${budget}\n\n${STATUS_SYSTEM_PROMPT}\n\n${PRE_REPLY_SYSTEM_PROMPT}\n\n${replyLanguageInstruction(messages)}` };
     const stepTools = (left <= 1 || forceFallback || verifyPending || toolsDegraded >= 2 ? [] : toolsDegraded === 1 ? tools.filter((t: any) => !opts.disabledTools?.has(t?.function?.name)) : [...allTools, ...activated])
@@ -2397,6 +2419,21 @@ async function runLoopCore(
         answer = answer.slice(0, answer.length - text.length).trimEnd();
         messages.push({ role: "assistant", content: text });
         messages.push({ role: "user", content: ACTION_NUDGE });
+        continue;
+      }
+      // Execution-to-end gate: tools ran (search/read) but nothing proves the
+      // requested deliverable/effect happened. Hold the unseen draft and make
+      // the model actually execute on its tools/computer, verify, deliver —
+      // then ONE clean complete final. Give-ups go to their own gate below;
+      // approval/browser handoffs (awaiting the user) are exempt.
+      if (!live && !steer.length && !steered && executionNudges < 2 && executionCategory && executionToolsAvailable()
+        && !hasExecutionEvidence(executionCategory, toolLedger) && !approvalPending()
+        && text.trim() && left > 2 && stepTools.length > 0 && !pendingAsks.length && !looksLikeGiveUp(text)
+        && executionTools.some((n) => stepTools.some((t: any) => t?.function?.name === n))) {
+        executionNudges++;
+        answer = answer.slice(0, answer.length - text.length).trimEnd();
+        messages.push({ role: "assistant", content: text });
+        messages.push({ role: "user", content: `[EXECUTE NOW — do not just describe it, and do not repeat a search/read: the request needs a real ${executionCategory} delivered. Use your tools and your cloud computer (run_code, file_editor, git, browser, connected apps) to actually DO the whole request in this same turn, verify the real result from tool output (run it, open it, check the file/link exists), and deliver the artifact itself (export_file/publish/send/book/schedule as the request needs). Only then write ONE clean final: result first, the delivered file/link, and at most one plain blocker line if a part truly failed after trying another route.]` });
         continue;
       }
       if (!live && !steer.length && !refusalNudged && toolsUsed === 0 && left > 1 && looksLikeRefusal(text)) {

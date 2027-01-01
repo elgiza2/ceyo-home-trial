@@ -139,12 +139,13 @@ describe("ask/plan/give-up gates (items 1, 2, 6)", () => {
       .mockResolvedValueOnce(call("p1", "update_plan", { steps: ["Design", "Pages", "Publish"] }))
       .mockResolvedValueOnce(call("s2", "web_search", { query: "shops" }))
       .mockResolvedValueOnce(call("p2", "update_plan", { steps: ["[x] Design", "[x] Pages", "[x] Publish"] }))
+      .mockResolvedValueOnce(call("c1", "run_code", { code: "npm run build", language: "bash" }))
       .mockResolvedValueOnce(reply({ content: "Site is ready." }))
       .mockResolvedValueOnce(reply({ content: "Site is ready." }));
     vi.stubGlobal("fetch", fetcher);
     const events: Record<string, unknown>[] = [];
     const result = await runAgentLoop("Partner", [{ role: "user", content: "Build a website for my shop" }], (e) => events.push(e), new AbortController().signal, async () => [], {
-      extras: [{ name: "web_search", def: toolDef("web_search"), run: searchRun }],
+      extras: [{ name: "web_search", def: toolDef("web_search"), run: searchRun }, { name: "run_code", def: toolDef("run_code"), run: async () => "build ok" }],
     });
     expect(searchRun).toHaveBeenCalledTimes(1);
     expect(events.some((e) => e.type === "agent.plan")).toBe(true);
