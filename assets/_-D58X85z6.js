@@ -1,1 +1,0 @@
-import{SpaMount as e}from"./spaMount-C_GyNfyE.js";var t=e;export{t as component};
