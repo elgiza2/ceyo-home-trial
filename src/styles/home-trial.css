@@ -709,6 +709,188 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   }
 }
 
+
+/* ---- Settings unification (owner 1 Jan 2027): every settings surface that
+   opens on mobile shares ONE system with the chat page — header BAR bare
+   (transparent, no border/shadow/blur), each header/back button its own
+   clean 44px circular surface, group/card radius 22 with hairline, rows
+   52px+ min-height with 15.5/13 type, inputs 50px radius 16, 16px content
+   inset and one 18px group rhythm. CSS only: no JSX, no behavior change,
+   no setting removed, Christmas button stays removed. Desktop untouched. */
+@media (max-width: 860px) {
+  /* Header bars: bare — no background, border, shadow or blur on the bar. */
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top,
+  html:root .gx-root .gx-top,
+  html:root .cn-page .cn-head,
+  html:root .ceyo-paywall .paywall-top,
+  html:root .hub-homepage-root .hub-content .bp-head {
+    background: transparent !important; background-image: none !important;
+    border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top {
+    padding: max(10px, env(safe-area-inset-top)) 12px 6px !important; gap: 8px !important;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top-action:empty { width: 44px !important; }
+  /* Connect-apps head scrolls away with the page (like ceyo-top) so its
+     transparent bar never sits over scrolling rows. */
+  html:root .cn-page .cn-head {
+    position: relative !important; top: auto !important;
+    padding: max(10px, env(safe-area-inset-top)) 12px 6px !important;
+  }
+  /* Each header/back button keeps its OWN clean circular surface. */
+  html:not(.light) .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round,
+  html:not(.light) .gx-root .gx-hbtn,
+  html:not(.light) .cn-page .cn-round,
+  html:not(.light) .ceyo-paywall .paywall-close {
+    background: var(--hub-surface-raised, #262626) !important; background-image: none !important;
+    border: 1px solid var(--hub-line-strong, #363636) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html.light .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round,
+  html.light .gx-root .gx-hbtn,
+  html.light .cn-page .cn-round,
+  html.light .ceyo-paywall .paywall-close {
+    background: #ffffff !important; background-image: none !important;
+    border: 1px solid rgba(0, 0, 0, .08) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .08) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round,
+  html:root .gx-root .gx-hbtn,
+  html:root .cn-page .cn-round,
+  html:root .ceyo-paywall .paywall-close {
+    width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important;
+    border-radius: 999px !important;
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round:active,
+  html:root .gx-root .gx-hbtn:active,
+  html:root .cn-page .cn-round:active,
+  html:root .ceyo-paywall .paywall-close:active { transform: scale(.93) !important; }
+  .hub-homepage-root .hub-content .bp-head .bp-round {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
+  }
+
+  /* Titles: one size everywhere (main settings keeps its hidden title). */
+  html:root .agent-hub.ceyo-page.ceyo-settings .app-page-title {
+    font-size: 22px !important; font-weight: 700 !important;
+    letter-spacing: -.02em !important; margin: 2px 4px 14px !important;
+  }
+  html:root .gx-root .gx-title { font-size: 22px !important; margin: 2px 0 2px !important; }
+  html:root .cn-page .cn-head h1 { font-size: 20px !important; }
+
+  /* Groups/cards: one radius, one rhythm. Surfaces/borders stay themed. */
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-group { margin: 0 0 18px !important; }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-group > div { border-radius: 22px !important; }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-card,
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-account-card,
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-usage-panel { border-radius: 22px !important; }
+  html:root .gx-root .gx-card { border-radius: 22px !important; }
+  html:root .cn-page .cn-card { border-radius: 22px !important; }
+  html:root .cn-page .cn-scroll { padding-inline: 16px !important; }
+  html:root .agent-hub.ceyo-page.ceyo-settings-main .ceyo-avatar {
+    width: 44px !important; height: 44px !important;
+  }
+
+  /* Section titles: one small muted label style. */
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-group h2 {
+    margin: 0 4px 8px !important; font-size: 13px !important;
+    font-weight: 600 !important; letter-spacing: .01em !important;
+  }
+  html:root .gx-root .gx-section-title {
+    margin: 0 4px 8px !important; font-size: 13px !important;
+    font-weight: 600 !important; color: var(--settings-muted) !important;
+  }
+  html:root .cn-page .cn-sec { margin: 18px 2px 8px !important; }
+  html:root .cn-page .cn-label { margin: 18px 4px 8px !important; }
+
+  /* Rows: 52px+ comfortable targets, one type rhythm (main == sub-pages). */
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-row {
+    min-height: 52px !important; padding: 12px 16px !important; gap: 12px !important;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-row-label strong {
+    font-size: 15.5px !important; font-weight: 500 !important;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-row-label small { font-size: 13px !important; }
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-row-value { font-size: 14px !important; }
+  html:root .agent-hub.ceyo-page.ceyo-settings .st-line {
+    min-height: 52px !important; padding: 10px 16px !important;
+  }
+  html:root .agent-hub.ceyo-page.ceyo-settings .st-line-copy strong {
+    font-size: 15.5px !important; font-weight: 500 !important;
+  }
+  html:root .gx-root .gx-row {
+    min-height: 52px !important; padding: 10px 16px !important; gap: 12px !important;
+  }
+  html:root .gx-root .gx-row-label { font-size: 15.5px !important; font-weight: 500 !important; }
+  html:root .gx-root .gx-row-hint { font-size: 13px !important; }
+  html:root .gx-root .gx-tile {
+    width: 36px !important; height: 36px !important; border-radius: 12px !important;
+  }
+  html:root .gx-root .gx-row + .gx-row::before { inset-inline-start: 64px !important; }
+  html:root .cn-page .cn-row {
+    min-height: 56px !important; padding: 10px 16px !important; gap: 12px !important;
+  }
+  html:root .cn-page .cn-featured .cn-row,
+  html:root .cn-page .cn-row-featured { min-height: 72px !important; }
+  html:root .cn-page .cn-perm-row {
+    min-height: 52px !important; padding: 10px 16px !important;
+  }
+
+  /* Inputs: one height and radius. */
+  html:root .agent-hub.ceyo-page.ceyo-settings .ceyo-input {
+    min-height: 50px !important; border-radius: 16px !important;
+  }
+  html:root .gx-root .gx-input {
+    min-height: 50px !important; border-radius: 16px !important; padding: 12px 16px !important;
+  }
+  html:root .cn-page .cn-oauth input {
+    min-height: 50px !important; border-radius: 16px !important;
+  }
+  html:root .cn-page .cn-search {
+    min-height: 48px !important; padding: 10px 16px !important;
+  }
+
+  /* Focus ring across settings scopes (the trial-root rule covers chat only). */
+  .agent-hub.ceyo-page.ceyo-settings :is(button, [role="button"], a, input, textarea, select):focus-visible,
+  .gx-root :is(button, [role="button"], a, input, textarea, select):focus-visible,
+  .cn-page :is(button, [role="button"], a, input, textarea, select):focus-visible,
+  .ceyo-paywall :is(button, [role="button"], a, input, textarea, select):focus-visible {
+    outline: 2px solid var(--hub-accent, #f5b400) !important;
+    outline-offset: 2px;
+  }
+  /* GX layout basics: settings-glass.css ships only in the CeyoSettings
+     chunk, so a cold load of the security pages (change-password /
+     change-email / two-factor / delete-account) rendered with no screen
+     padding and the back button flush to the edge. Guarantee the shell
+     layout here (mobile shell only) so those pages match everywhere. */
+  html:root .gx-root .gx-screen {
+    width: 100% !important; max-width: 520px !important; min-height: 100dvh !important;
+    margin: 0 auto !important; padding: 0 16px !important;
+    display: flex !important; flex-direction: column !important; position: relative !important;
+  }
+  html:root .gx-root .gx-top {
+    display: flex !important; align-items: center !important;
+    justify-content: space-between !important; gap: 10px !important;
+    position: sticky !important; top: 0 !important; z-index: 20 !important;
+    padding: max(10px, env(safe-area-inset-top)) 0 6px !important;
+  }
+  html:root .gx-root .gx-content {
+    display: flex !important; flex-direction: column !important; gap: 16px !important;
+  }
+  /* Beat glass-controls' borderless rule for the back button only. */
+  html:not(.light) body .gx-root .gx-top .gx-hbtn {
+    border: 1px solid var(--hub-line-strong, #363636) !important;
+  }
+  html.light body .gx-root .gx-top .gx-hbtn {
+    border: 1px solid rgba(0, 0, 0, .08) !important;
+  }
+
+}
+
 /* Focus + reduced motion, everywhere in the trial root. */
 .hub-homepage-root :is(button, [role="button"], a, input, textarea, select):focus-visible {
   outline: 2px solid var(--hub-accent, #f5b400) !important;
