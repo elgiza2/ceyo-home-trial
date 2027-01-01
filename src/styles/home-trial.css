@@ -1170,8 +1170,20 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
    feedback and a short fade entrance stay (web.dev / Apple dissolve);
    the caret sits still instead of blinking. */
 @media (prefers-reduced-motion: reduce) {
-  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]) {
+  /* Specificity matches the head/composer motion rules above it, which
+     also carry !important transform transitions — without this the
+     header circles and title pill kept scaling under reduced motion. */
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]),
+  .hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle,
+  .hub-homepage-root .hub-content .cx-chat .cx-title-pill,
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-circle,
+  .hub-homepage-root .hub-content .cx-chat .cx-composer .cx-send {
     transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+  }
+  .hub-homepage-root .hub-content .cx-chat .cx-head .cx-circle:active,
+  .hub-homepage-root .hub-content .cx-chat .cx-title-pill:active,
+  .hub-homepage-root .hub-content .cx-chat :is(button, [role="button"]):active:not(:disabled) {
+    transform: none !important;
   }
   .hub-homepage-root .hub-content .cx-chat .cx-row-wrap[data-enter="true"] {
     animation: trial-fade 120ms ease-out both !important;
