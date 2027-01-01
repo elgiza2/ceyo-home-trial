@@ -52,7 +52,7 @@ export function LiquidGlassPreview() {
         <GlassTabs aria-label="أقسام المعاينة" options={TABS} value={tab} onValueChange={(v) => setTab(v as TabValue)} size="lg" />
 
         <div style={{ position: "relative" }}>
-          <GlassCard className="p-5" live>
+          <GlassCard className="p-5">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{
                 width: 46, height: 46, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center",
