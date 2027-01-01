@@ -11,6 +11,7 @@ import { COUNTRY_PROFILES } from "./countryProfiles";
 import { footerPanels } from "@/components/countries/footerPanels";
 import { MARKETING_I18N } from "./marketingI18n";
 import { organizationSchema, websiteSchema } from "@/lib/seo/identity";
+import { CLEAN_PAGES } from "@/components/compare/cleanPages";
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const orb = (color: string, size: number, state = "idle") => `<span class="o" data-c="${color}" data-s="${size}" data-st="${state}"></span>`;
@@ -284,6 +285,9 @@ export function buildLandingHtml(o: LandingOptions): string {
     html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, `<h1 class="hero-title">${esc(t.plansTitle)}</h1>`).replace(`<h2>${esc(t.plansTitle)}</h2>`, `<h2>${esc(t.tblTitle)}</h2>`);
     for (const id of ["offer", "abilities", "before-after", "execution", "comment-ceyo"])
       html = html.replace(new RegExp(`<section[^>]*id="${id}"[\\s\\S]*?</section>\\n?`), "");
+    // Approved SEO batch: /pricing links into the six rebuilt comparisons.
+    const compareLinks = `<section class="section" id="compare-six"><div class="wrap"><div class="story-heading reveal"><h2>Compare Ceyo with other AI tools</h2><p>Side-by-side comparisons with honest pricing and when each tool is better.</p></div><ul class="local-uses">${Object.values(CLEAN_PAGES).map((cp) => `<li><a href="/compare/${cp.slug}">Ceyo vs ${esc(cp.name)}</a></li>`).join("")}</ul></div></section>`;
+    html = html.replace('<section class="section" id="faq">', `${compareLinks}<section class="section" id="faq">`);
     html = html.replace(/<section class="triptych"[\s\S]*?<\/section>\n?/, "");
   }
 
