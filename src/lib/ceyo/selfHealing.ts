@@ -246,6 +246,36 @@ export function unfinishedPlanSteps(plan: readonly string[]): string[] {
   return (plan || []).map((s) => String(s).trim()).filter((s) => s && !/^\[x\]/i.test(s) && !/\[x\]\s*$/i.test(s) && !/^~~/.test(s));
 }
 
+const PLAN_TOKEN_STOP = new Set([
+  "continue", "resume", "carry", "task", "file", "files", "text", "create", "make", "build", "write", "download", "ready", "deliver", "finish", "complete", "computer", "browser", "page", "title", "open", "send", "user", "assistant", "please", "using", "then", "first", "next", "step", "steps", "plan", "report", "tell", "result", "results", "exact", "org", "com", "www", "txt", "html", "png", "mp4", "py",
+  "كمل", "كمّل", "المهمة", "المهمه", "الشغل", "ملف", "اعمل", "إنشاء", "انشاء", "ابعت", "أرسل", "ارسل", "جاهز", "للتنزيل", "كمبيوتر", "بالكمبيوتر", "دلوقتي", "الآن", "اولا", "أولا",
+]);
+function salientPlanTokens(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const raw of String(text || "").toLowerCase().match(/[a-z0-9]+(?:[._-][a-z0-9]+)+|[a-z0-9]{4,}|[\u0600-\u06FF]{4,}/g) ?? []) {
+    if (!PLAN_TOKEN_STOP.has(raw)) out.add(raw);
+    for (const part of raw.split(/[._-]+/)) if (part.length >= 4 && !PLAN_TOKEN_STOP.has(part)) out.add(part);
+  }
+  return out;
+}
+/** Does a stored conversation plan belong to the latest substantive task?
+ *  A bare "continue" reloads the saved plan, but the saved plan can belong
+ *  to an older unfinished task while the immediately preceding exchange is
+ *  about a different one (live Jan 1: "continue" for a named text file
+ *  resumed a stale browser-title plan and answered the old task). Salient
+ *  tokens (artifact names, hosts, distinctive nouns) must overlap the
+ *  latest user ask or the last assistant message; generic-step plans with
+ *  no salient tokens keep the old behavior. */
+export function planMatchesLatestTask(plan: readonly string[], texts: readonly string[]): boolean {
+  const open = unfinishedPlanSteps(plan);
+  if (!open.length) return false;
+  const planTokens = salientPlanTokens(open.join("\n"));
+  if (!planTokens.size) return true;
+  const taskTokens = new Set<string>();
+  for (const t of texts) for (const tok of salientPlanTokens(t)) taskTokens.add(tok);
+  return [...planTokens].some((tok) => taskTokens.has(tok));
+}
+
 /** A no-tool-call reply that only promises the next step ("Now I'll search…",
  *  "دلوقتي هبحث…") is a progress note, not a final answer: accepting it ends
  *  the task mid-way with nothing done after it. */
