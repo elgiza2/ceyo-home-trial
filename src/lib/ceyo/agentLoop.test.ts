@@ -32,8 +32,20 @@ describe("steerable execution", () => {
   it("does not mark step exhaustion as completion", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => reply({ content: "Starting", tool_calls: [{ index: 0, id: "c", function: { name: "test_tool", arguments: "{}" } }] })));
+    // Real tool work succeeded, then the step budget ran out: the reply is
+    // an honest ledger partial (what ran + limit reached + say continue),
+    // never a clean "done" and never a false "nothing was completed".
+    const result = await runAgentLoop("Partner", [], () => {}, new AbortController().signal, async () => [], { maxSteps: 2, extras: [{ name: "test_tool", def: { type: "function", function: { name: "test_tool", parameters: { type: "object", properties: {} } } }, run: async () => "done" }] });
+    expect(result).toContain("What actually got done");
+    expect(result).toContain("time/attempt limit");
+    expect(result).not.toContain("Nothing was completed");
+  });
+  it("keeps the throw when steps exhaust with no evidence at all", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ content: "Starting", tool_calls: [{ index: 0, id: "c", function: { name: "test_tool", arguments: "{}" } }] })));
-    await expect(runAgentLoop("Partner", [], () => {}, new AbortController().signal, async () => [], { maxSteps: 1, extras: [{ name: "test_tool", def: {}, run: async () => "done" }] })).rejects.toThrow("Nothing was completed or recorded as done");
+    await expect(runAgentLoop("Partner", [], () => {}, new AbortController().signal, async () => [], { maxSteps: 1, extras: [{ name: "test_tool", def: { type: "function", function: { name: "test_tool", parameters: { type: "object", properties: {} } } }, run: async () => { throw new Error("boom"); } }] })).rejects.toThrow("Nothing was completed or recorded as done");
   });
   it("rejects an empty final response even after successful tools", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");

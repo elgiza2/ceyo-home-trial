@@ -695,6 +695,27 @@ export function executionNotDoneText(lang: TaskLang): string {
     : "I haven't actually executed this yet, so I won't say it's done. Say 'continue' and I'll carry on executing from exactly this point.";
 }
 
+/**
+ * End-of-run file-delivery check: the final text claims a file is ready
+ * but neither a verified Library file (ledger) nor the end-of-run sweep
+ * actually attached one. Returns the honest note to append, or null when
+ * delivery is proven. (Live Jan 1: an English file ask was answered
+ * "file ready" in text with no card and nothing in the Library.)
+ */
+export function fileDeliveryGapNote(input: {
+  text: string;
+  ledger: readonly ToolRecord[];
+  attached: number;
+  lang: TaskLang;
+}): string | null {
+  if (input.attached > 0) return null;
+  if (hasExecutionEvidence("file", input.ledger)) return null;
+  if (!detectCompletionClaims(input.text || "").includes("file")) return null;
+  return input.lang === "ar"
+    ? "ملحوظة: الملف ما اترفقش في الرد ده فعليًا، فاعتبره لسه ما تسلّمش. قولي «كمل» وهسلّمه على طول."
+    : "Note: the file wasn't actually attached to this reply, so it hasn't been delivered yet. Say “continue” and I'll deliver it right away.";
+}
+
 /* ------------------------------------------------------------------ */
 /* 4. Voice task-update packets (interface for the voice phase)        */
 /* ------------------------------------------------------------------ */

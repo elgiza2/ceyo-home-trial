@@ -1,16 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  FILE_ATTACH_TIMEOUT_MS,
   MODEL_FETCH_TIMEOUT_MS,
   STREAM_CONTENT_STALL_MS,
   STREAM_FIRST_CHUNK_MS,
   STREAM_STALL_MS,
   STREAM_STEP_MAX_MS,
   TOOL_TIMEOUT_DEFAULT_MS,
+  normalizeLoopCheckpoint,
   promiseTimeout,
   runAgentLoop,
   toolTimeoutMs,
   withToolTimeout,
 } from "./agentLoop.server";
+import { hasExecutionEvidence } from "./taskReliability";
 
 /**
  * Regression tests for the Dec 8, 2026 hang: the Ceyo agent sat on a
@@ -153,5 +156,38 @@ describe("no step spins forever", () => {
     expect(result).toContain("Finished without search results.");
     expect(events.some((event) => event.type === "agent.tool_result" && (event.part as Record<string, unknown>)?.status === "error")).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("long-run checkpoint evidence survives slicing", () => {
+  it("normalizeLoopCheckpoint keeps evidence verdicts + categories from earlier slices", () => {
+    const cp = normalizeLoopCheckpoint({
+      v: 1,
+      messages: [{ role: "user", content: "make the file" }],
+      plan: [],
+      stepsUsed: 12,
+      toolsUsed: 3,
+      verified: false,
+      answer: "",
+      toolLedger: [
+        // A polite failure in slice 1 (status ok, no Library file landed):
+        // after resume it must NOT count as file evidence again.
+        { name: "save_file", status: "ok", evidence: false, category: "file" },
+        { name: "run_code", status: "ok", evidence: true, category: "action" },
+        // Untrusted/garbled fields are dropped, never trusted.
+        { name: "browser", status: "error", evidence: "yes", category: "bogus" },
+      ],
+    });
+    expect(cp?.toolLedger).toEqual([
+      { name: "save_file", status: "ok", evidence: false, category: "file" },
+      { name: "run_code", status: "ok", evidence: true, category: "action" },
+      { name: "browser", status: "error" },
+    ]);
+    expect(hasExecutionEvidence("file", cp!.toolLedger)).toBe(false);
+    expect(hasExecutionEvidence("code_run", cp!.toolLedger)).toBe(true);
+  });
+
+  it("the end-of-run file sweep gets a budget that fits real exports", () => {
+    expect(FILE_ATTACH_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000);
   });
 });
