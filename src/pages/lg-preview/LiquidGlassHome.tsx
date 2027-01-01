@@ -62,7 +62,7 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
 
 const rowMain: CSSProperties = {
   width: "100%", display: "flex", alignItems: "center", gap: 14,
-  padding: "14px 12px", minHeight: 72, background: "transparent",
+  padding: "14px 12px", minHeight: 75, background: "transparent",
   border: 0, borderRadius: 0, boxShadow: "none", color: INK,
   textAlign: "left", cursor: "pointer", boxSizing: "border-box", fontFamily: FONT,
 };
@@ -176,17 +176,22 @@ export function LiquidGlassHome() {
         {/* Discount card: measured 358x72, radius 22, solid gradient (visual only). */}
         <GlassCard
           className="rounded-[22px]"
-          style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", margin: "14px 0 2px", padding: "14px 16px", border: 0, background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", textAlign: "left", cursor: "pointer", boxShadow: "0 10px 24px rgba(124,58,237,.35)", boxSizing: "border-box" }}
+          style={{ width: "100%", margin: "14px 0 2px", padding: 0, border: 0, color: "#fff", cursor: "pointer", boxShadow: "0 10px 24px rgba(124,58,237,.35)", boxSizing: "border-box" }}
           onClick={() => showNotice("Offer details coming soon")}
         >
-          <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, flex: "none", borderRadius: 14, background: "rgba(255,255,255,.18)" }}>
-            <BadgePercent size={26} aria-hidden />
-          </span>
-          <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>Big discount offer</span>
-            <span style={{ fontSize: 12.5, opacity: 0.85 }}>Offer details coming soon</span>
-          </span>
-          <ChevronRight size={18} aria-hidden style={{ flex: "none", opacity: 0.8 }} />
+          {/* Approved face exactly: the purple-pink gradient sits above the
+              glass canvas so the card never turns dark (the ffee4bba build
+              painted the gradient under the canvas and lost it). */}
+          <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", borderRadius: 22, background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", textAlign: "left", boxSizing: "border-box" }}>
+            <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, flex: "none", borderRadius: 14, background: "rgba(255,255,255,.18)" }}>
+              <BadgePercent size={26} aria-hidden />
+            </span>
+            <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+              <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>Big discount offer</span>
+              <span style={{ fontSize: 12.5, opacity: 0.85 }}>Offer details coming soon</span>
+            </span>
+            <ChevronRight size={18} aria-hidden style={{ flex: "none", opacity: 0.8 }} />
+          </div>
         </GlassCard>
 
         {sections.map((section) => {
