@@ -289,11 +289,13 @@ const useAuthSession = () => {
   return currentUserId;
 };
 
-// TRIAL-ONLY (?lg=1 full Liquid Glass copy, ?lg=preview component preview):
-// excluded from any production publish. Lazy so the engine (~WebGL2) never
-// loads for the normal app.
+// TRIAL-ONLY (?lg=1 full Liquid Glass copy, ?lg=preview component preview,
+// ?lg=lite lightweight input+header-only glass preview): excluded from any
+// production publish. Lazy so the engine (~WebGL2) never loads for the
+// normal app.
 const LiquidGlassPreview = lazyWithRetry(() => import("@/pages/lg-preview/LiquidGlassPreview").then((m) => ({ default: m.LiquidGlassPreview })));
 const LiquidGlassFull = lazyWithRetry(() => import("@/pages/lg-preview/LiquidGlassFull").then((m) => ({ default: m.LiquidGlassFull })));
+const LiquidGlassLite = lazyWithRetry(() => import("@/pages/lg-preview/LiquidGlassLite").then((m) => ({ default: m.LiquidGlassLite })));
 
 const App = () => {
   useAppChrome();
@@ -314,10 +316,10 @@ const App = () => {
   }, []);
 
   const lgParam = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lg") : null;
-  if (lgParam === "1" || lgParam === "preview") {
+  if (lgParam === "1" || lgParam === "preview" || lgParam === "lite") {
     return (
       <Suspense fallback={null}>
-        {lgParam === "preview" ? <LiquidGlassPreview /> : <LiquidGlassFull />}
+        {lgParam === "preview" ? <LiquidGlassPreview /> : lgParam === "lite" ? <LiquidGlassLite /> : <LiquidGlassFull />}
       </Suspense>
     );
   }
