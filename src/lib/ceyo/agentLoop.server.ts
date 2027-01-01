@@ -41,7 +41,7 @@ import { isUsageExhausted } from "./usage";
 import { createTokenMeter, type StepUsage } from "./tokenMetering";
 import { detectCardIntent, cardDirective, looksLikeStaticCardAnswer, cardFromMarkdownTable, cardFromQuizText, negatesQuizOrPoll } from "./cardIntent";
 import { cleanReplyText, extractAskUser, hasReplyLeak, type ExtractedAsk } from "./replyClean";
-import { completionGate, executionEvidenceTools, executionNotDoneText, hasExecutionEvidence, requiredExecutionCategory, taskLang, textAdmitsIncomplete, toolRecordFromResult, type ToolRecord } from "./taskReliability";
+import { botTaskUpdateText, completionGate, executionEvidenceTools, executionNotDoneText, fileDeliveryGapNote, hasExecutionEvidence, isEvidenceRecord, ledgerReport, requiredExecutionCategory, taskLang, textAdmitsIncomplete, toolRecordFromResult, type ToolRecord } from "./taskReliability";
 export { promiseTimeout };
 /** @doc Bot reply loop: Cerebras streams the answer and may call web tools (Browserbase) several times before it finishes. */
 const CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions";
@@ -59,6 +59,7 @@ const MAX_STEPS = 16;
  * actions other than login/show_user) is refused, never executed.
  */
 export const LAST_STEP_HANDOFF_TOOLS = new Set(["ask_user", "connect_app", "request_secure_login", "browser"]);
+const LOOP_CHECKPOINT_CATEGORIES = new Set<string>(["send", "publish", "book", "file", "action", "search", "calculate", "generic"]);
 export function isLastStepHandoffCall(name: string, args: unknown): boolean {
   if (!LAST_STEP_HANDOFF_TOOLS.has(name)) return false;
   if (name !== "browser") return true;
@@ -212,6 +213,11 @@ export const STREAM_STALL_MS = 30_000;
  */
 export const STREAM_STEP_MAX_MS = 300_000;
 export const STREAM_CONTENT_STALL_MS = 180_000;
+/** End-of-run sweep that attaches produced files: exporting up to 6 files
+ *  (sandbox read + storage upload each) cannot fit in a few seconds — the
+ *  old 10s cap timed out silently and left a "file is ready" reply with no
+ *  card behind it (live Jan 1). 90s stays well inside every run deadline. */
+export const FILE_ATTACH_TIMEOUT_MS = 90_000;
 async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stall = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("model stream stalled")), ms); });
@@ -1009,7 +1015,18 @@ export function normalizeLoopCheckpoint(raw: unknown): LoopCheckpoint | null {
     answer: typeof cp.answer === "string" ? cp.answer : "",
     toolLedger: Array.isArray(cp.toolLedger)
       ? cp.toolLedger.filter((r): r is ToolRecord => Boolean(r) && typeof r === "object" && typeof (r as ToolRecord).name === "string")
-          .map((r) => ({ name: r.name, status: r.status === "ok" ? "ok" as const : "error" as const })).slice(-100)
+          // Keep the semantic verdicts: dropping `evidence` here made a
+          // resumed slice count earlier polite failures (approval cards,
+          // "no library file", empty searches) as successful evidence
+          // again by status alone — a false "done" after hours of slices.
+          .map((r) => ({
+            name: r.name,
+            status: r.status === "ok" ? ("ok" as const) : ("error" as const),
+            ...(typeof r.evidence === "boolean" ? { evidence: r.evidence } : {}),
+            ...(typeof r.category === "string" && LOOP_CHECKPOINT_CATEGORIES.has(r.category)
+              ? { category: r.category as ToolRecord["category"] }
+              : {}),
+          })).slice(-100)
       : [],
   };
 }
@@ -1564,6 +1581,7 @@ async function runLoopCore(
   const totalSteps = () => (resume?.stepsUsed ?? 0) + stepsThisSlice;
   const checkpointNow = (): LoopCheckpoint => buildLoopCheckpoint({ messages, plan, stepsUsed: totalSteps(), toolsUsed, verified, answer, toolLedger });
   let attachProducedFiles = false;
+  let finalOutcome: LoopSliceOutcome | null = null;
   const doneOutcome = (text: string, keepProgress = false): LoopSliceOutcome => {
     if (!keepProgress) attachProducedFiles = true;
     let final = text;
@@ -1623,7 +1641,8 @@ async function runLoopCore(
     if (!keepProgress && base.trim() && opts.usageOwner) {
       void trackServerFunnelOnce(OBS_EVENTS.firstTask, opts.usageOwner, { tools_used: toolsUsed });
     }
-    return { done: true, text: base + sourcesBlock, stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
+    finalOutcome = { done: true, text: base + sourcesBlock, stepsUsed: totalSteps(), toolLedger: [...toolLedger], ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) };
+    return finalOutcome;
   };
   const pauseOutcome = (reason: "slice" | "waiting_user" | "cancelled" | "quota", detail?: string): LoopSliceOutcome =>
     ({ done: false, reason, ...(detail ? { detail } : {}), checkpoint: checkpointNow(), stepsUsed: totalSteps(), ...(lastProvider ? { provider: lastProvider.provider, model: lastProvider.model } : {}) });
@@ -2811,13 +2830,36 @@ async function runLoopCore(
   // raw evidence and never a "say continue" hand-back (Dec 19 drift bug).
   const salvaged = salvageOutcome();
   if (salvaged) return salvaged;
+  // Step budget spent after REAL work: deliver an honest partial built
+  // from the ledger (what ran, what didn't, say continue to resume)
+  // instead of throwing "nothing was completed" over tools that did
+  // succeed. No evidence at all keeps the throw — nothing true to report.
+  if (toolLedger.some((r) => isEvidenceRecord(r))) {
+    const lang = taskLang(lastUserText);
+    const partial = [ledgerReport(toolLedger, lang), botTaskUpdateText("completed_partial", lang)].join("\n\n");
+    const outcome = doneOutcome(partial, true);
+    attachProducedFiles = true;
+    return outcome;
+  }
   throw new Error("This task is bigger than one reply and I could not finish it this time. Nothing was completed or recorded as done.");
   } finally {
     // Teardown must never hold the reply open: a hung sandbox/browser close
     // used to leave the session spinning after the answer had already arrived.
     await promiseTimeout(browser?.close() ?? Promise.resolve(), 10_000, "browser close timed out").catch(() => {});
     // Every file the agent made this run reaches the chat, even if it forgot export_file.
-    if (attachProducedFiles && opts.usageOwner && !signal.aborted) await promiseTimeout(attachNewFiles(computer, opts.usageOwner, opts.botId, startedAt, emit), 10_000, "file attach timed out").catch(() => undefined);
+    if (attachProducedFiles && opts.usageOwner && !signal.aborted) {
+      const attached = await promiseTimeout(attachNewFiles(computer, opts.usageOwner, opts.botId, startedAt, emit), FILE_ATTACH_TIMEOUT_MS, "file attach timed out").catch(() => 0);
+      // The final text may already promise a ready file (streamed live):
+      // if neither the ledger nor this sweep actually delivered one, say
+      // so plainly instead of leaving a file claim with no card behind it.
+      const gapNote = finalOutcome && finalOutcome.done
+        ? fileDeliveryGapNote({ text: finalOutcome.text, ledger: toolLedger, attached, lang: taskLang(lastUserText) })
+        : null;
+      if (gapNote && finalOutcome && finalOutcome.done) {
+        finalOutcome.text += `\n\n${gapNote}`;
+        emit({ id: `${turn}-file-undelivered`, type: "agent.message", parts: [{ type: "text", text: gapNote, stream_id: `${turn}-file-undelivered` }] });
+      }
+    }
     await promiseTimeout(computer.close(), 10_000, "computer close timed out").catch(() => {});
   }
 }
@@ -2825,11 +2867,12 @@ async function runLoopCore(
 /** Sweep /home/user for files created during this run that were never exported and attach them (max 6, 20 MB each). */
 async function attachNewFiles(computer: Computer, owner: string, botId: string | null | undefined, since: number, emit: (e: LoopEvent) => void) {
   const out = await computer.run(`find /home/user -type f -newermt @${Math.floor(since / 1000)} -size -20M -size +0 -not -path '*/.*' -not -path '*/node_modules/*' -not -path '/home/user/vstack/*' -not -path '/home/user/fonts/*' -not -name '*.pyc' -not -name '*.log' 2>/dev/null | head -40`, "bash", 30_000);
-  if (!out.ok) return;
+  if (!out.ok) return 0;
   const done = exportedPaths.get(computer) ?? new Set<string>();
   const MIME: Record<string, string> = { pdf: "application/pdf", csv: "text/csv", txt: "text/plain", md: "text/markdown", json: "application/json", html: "text/html", py: "text/x-python", js: "text/javascript", ts: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", mp3: "audio/mpeg", wav: "audio/wav", zip: "application/zip", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
   const sensitiveName = /(^|[/._-])(env|credentials?|secrets?|tokens?|passwords?|passwd|private|api[-_]?key|auth|cookies?|session)([/._-]|$)/i;
   const files = out.output.split("\n").map((l) => l.trim()).filter((p) => p.startsWith("/home/user/") && !done.has(p) && !sensitiveName.test(p) && MIME[p.split(".").pop()!.toLowerCase()]).slice(0, 6);
+  let attached = 0;
   for (const path of files) {
     const name = path.split("/").pop()!;
     try {
@@ -2837,6 +2880,8 @@ async function attachNewFiles(computer: Computer, owner: string, botId: string |
       const id = `auto-${crypto.randomUUID().slice(0, 8)}`;
       emit({ id: `${id}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: id, tool_name: "export_file", args: { path, name } } } as LoopEvent);
       emit({ id: `${id}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: id, tool_name: "export_file", status: "ok", result } } as LoopEvent);
+      attached++;
     } catch { /* one bad file must not block the others */ }
   }
+  return attached;
 }

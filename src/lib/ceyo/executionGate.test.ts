@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fileDeliveryGapNote,
   hasExecutionEvidence,
   requiredExecutionCategory,
   toolRecordFromResult,
@@ -102,5 +103,30 @@ describe("hasExecutionEvidence", () => {
     expect(hasExecutionEvidence("routine", [ok("web_search", "x")])).toBe(false);
     expect(hasExecutionEvidence("media", [ok("create_video_montage", "rendered")])).toBe(true);
     expect(hasExecutionEvidence("media", [ok("web_search", "x")])).toBe(false);
+  });
+});
+
+describe("fileDeliveryGapNote", () => {
+  const savedFile = toolRecordFromResult("save_file", "ok", JSON.stringify({ type: "ceyo.file", id: "f1", name: "x.txt" }));
+  const sandboxOnly = toolRecordFromResult("run_code", "ok", "wrote /home/user/x.txt");
+
+  it("flags a file-ready claim with no delivered file behind it", () => {
+    const note = fileDeliveryGapNote({ text: "Done — your file is ready above.", ledger: [sandboxOnly], attached: 0, lang: "en" });
+    expect(note).toContain("wasn't actually attached");
+  });
+
+  it("flags it in Arabic too", () => {
+    const note = fileDeliveryGapNote({ text: "خلصت، الملف جاهز فوق.", ledger: [], attached: 0, lang: "ar" });
+    expect(note).toContain("ما اترفقش");
+  });
+
+  it("stays silent when the sweep attached a file or the ledger proves one", () => {
+    expect(fileDeliveryGapNote({ text: "file is ready", ledger: [], attached: 1, lang: "en" })).toBeNull();
+    expect(fileDeliveryGapNote({ text: "file is ready", ledger: [savedFile], attached: 0, lang: "en" })).toBeNull();
+  });
+
+  it("stays silent when the final makes no file claim", () => {
+    expect(fileDeliveryGapNote({ text: "Here is the summary you asked for.", ledger: [sandboxOnly], attached: 0, lang: "en" })).toBeNull();
+    expect(fileDeliveryGapNote({ text: "I haven't actually executed this yet, so I won't say it's done.", ledger: [], attached: 0, lang: "en" })).toBeNull();
   });
 });
