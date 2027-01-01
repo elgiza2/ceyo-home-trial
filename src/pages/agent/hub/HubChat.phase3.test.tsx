@@ -129,12 +129,11 @@ describe("phase 3 HubChat", () => {
     expect(onSend.mock.calls[0][0]).toBe("أهلا");
   });
 
-  it("stylesheet pins composer direction, Wabi-style bubbles and ghost buttons", () => {
+  it("stylesheet pins composer direction, pink user bubble and ghost buttons", () => {
     const css = readFileSync("src/styles/chat-comfort.css", "utf8");
     expect(css).toMatch(/\.cx-composer \{ direction: ltr; \}/);
-    expect(css).toContain(".cx-bubble-agent{background:transparent!important");
-    expect(css).toContain("background:var(--cx-card2,#2c2c2e)!important");
-    expect(css).toContain("background:var(--ceyo-accent,#ec4899)!important");
+    expect(css).toMatch(/\.cx-bubble-user[\s\S]*?background: #db2777 !important/);
+    expect(css).toMatch(/\.cx-send[\s\S]*?background: #ec4899 !important/);
   });
 });
 
