@@ -71,12 +71,22 @@ function SheetHeroIcons({ item }: { item: Integration }) {
     el.style.zIndex = "";
   };
   const Glyph = brandIconFor(item.app || item.id);
+  // Brand glyphs are coloured for white tiles; on the dark glass tile a
+  // near-black brand colour (GitHub) would vanish, so lift it to near-white.
+  const rawGlyphColor = brandColorFor(item.app || item.id) || "#fff";
+  const glyphColor = (() => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(rawGlyphColor.trim());
+    if (!m) return rawGlyphColor;
+    const n = parseInt(m[1], 16);
+    const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+    return lum < 0.38 ? "#f5f5f7" : rawGlyphColor;
+  })();
   return (
     <div className="cn-sheet-icons">
       <span className="cn-ceyo-icon" aria-hidden="true"><img src={ceyoIconOfficial} alt="" /></span>
       <span className="cn-drag-icon" data-cn-drag-icon aria-label={`Drag ${item.name} icon`}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-        {Glyph ? <Glyph size={54} color={brandColorFor(item.app || item.id) || "#fff"} aria-hidden="true" /> : <Logo item={item} size={68} large />}
+        {Glyph ? <Glyph size={54} color={glyphColor} aria-hidden="true" /> : <Logo item={item} size={68} large />}
       </span>
       <span className="cn-sheet-icons-hint" aria-hidden="true">Drag the glass icon</span>
     </div>
