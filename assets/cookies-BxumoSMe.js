@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-BplJV6EV.js";var t=e(`cookies`);export{t as component};

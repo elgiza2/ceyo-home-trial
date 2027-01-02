@@ -1,0 +1,1 @@
+var e=`/assets/ceyo-icon-official-CA_PjPtt.png`;export{e as t};
