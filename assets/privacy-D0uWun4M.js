@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-CuXMS-zG.js";var t=e(`privacy`);export{t as component};
