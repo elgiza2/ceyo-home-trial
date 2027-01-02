@@ -1,17 +1,15 @@
-// TRIAL-ONLY lightweight Liquid Glass preview (?lg=lite): real WebGL glass
+// TRIAL-ONLY lightweight Liquid Glass preview (?lg=lite): clean CSS glass
 // ONLY on the floating chat header (back button, bot-name pill with its
-// icon, pink gift button) and the chat input box. Every other surface
-// (bubbles, attach/send buttons, toast) is a light CSS look-alike with no
-// WebGL renderer and no continuous render loop, so this preview measures
-// the lag cost of just the elements Hamza picked. Props/classes only; the
-// copied kit engine in src/components/liquid-glass/ is never edited.
-// Without WebGL2 the kit keeps its plain CSS look; with
-// prefers-reduced-motion the kit springs stand still and the reply
-// appears in full instead of streaming. Excluded from any production
-// publish; demo messages below are preview content only.
+// icon, pink gift button, ... menu), the attach menu and the chat input
+// box. No WebGL engine and no canvases anywhere in this preview (2 Jan
+// 2027 rework): the per-button engine cost plus its late first frame was
+// the lag/solid-black report on the real phone, so every surface now
+// paints its final translucent glass from frame one with plain CSS
+// (translucent fill, blur, 1px rim, inset highlight — the surface IS the
+// button, same size/position/radius, nothing extending beyond it).
+// Excluded from any production publish; demo messages are preview only.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Ellipsis, Gift, Plus, ArrowUp, ImagePlus, FileUp, Camera } from "lucide-react";
-import { GlassButton, GlassCard } from "@/components/liquid-glass";
+import { ArrowRight, Ellipsis, Gift, Plus, ArrowUp, ImagePlus, FileUp, Camera, Search, Trash2, UserRound } from "lucide-react";
 
 interface Msg {
   id: number;
@@ -53,25 +51,36 @@ const BG = "#000";
 // that has just drawn underneath. Same size/edge/position throughout.
 const glassFallbackCommon: CSSProperties = {
   color: "#fff",
-  border: "1px solid rgba(255,255,255,.26)",
-  backdropFilter: "blur(10px) saturate(1.25)",
-  WebkitBackdropFilter: "blur(10px) saturate(1.25)",
-  transition:
-    "background-color .35s ease-out, border-color .35s ease-out, box-shadow .35s ease-out",
+  border: "1px solid rgba(255,255,255,.28)",
+  backdropFilter: "blur(16px) saturate(1.5)",
+  WebkitBackdropFilter: "blur(16px) saturate(1.5)",
+  transition: "transform .16s cubic-bezier(.05,.7,.1,1)",
 };
 
 const glassFallbackBtn: CSSProperties = {
   ...glassFallbackCommon,
-  backgroundColor: "rgba(255,255,255,.06)",
+  background: "linear-gradient(145deg, rgba(255,255,255,.17), rgba(255,255,255,.05))",
   boxShadow:
-    "inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.22)",
+    "inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 1px rgba(255,255,255,.08), 0 8px 22px rgba(0,0,0,.35)",
 };
 
 const glassFallbackCard: CSSProperties = {
   ...glassFallbackCommon,
-  backgroundColor: "rgba(255,255,255,.07)",
+  background: "linear-gradient(145deg, rgba(255,255,255,.15), rgba(255,255,255,.05))",
   boxShadow:
     "inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.22)",
+};
+
+// Menu surface: same clean glass language, a touch denser so rows stay
+// readable over any bubble passing behind. Lightweight CSS only.
+const cssGlassMenu: CSSProperties = {
+  color: "#fff",
+  border: "1px solid rgba(255,255,255,.24)",
+  borderRadius: 20,
+  background: "linear-gradient(160deg, rgba(46,46,54,.80), rgba(22,22,27,.78))",
+  backdropFilter: "blur(20px) saturate(1.45)",
+  WebkitBackdropFilter: "blur(20px) saturate(1.45)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,.28), 0 18px 44px rgba(0,0,0,.50)",
 };
 
 const circleBtn: CSSProperties = {
@@ -90,13 +99,13 @@ const circleBtn: CSSProperties = {
 
 const cssCircleBtn: CSSProperties = {
   ...circleBtn,
-  border: "1px solid rgba(255,255,255,.16)",
-  background: "rgba(255,255,255,.08)",
-  backdropFilter: "blur(14px) saturate(1.35)",
-  WebkitBackdropFilter: "blur(14px) saturate(1.35)",
+  border: "1px solid rgba(255,255,255,.28)",
+  background: "linear-gradient(145deg, rgba(255,255,255,.17), rgba(255,255,255,.05))",
+  backdropFilter: "blur(16px) saturate(1.5)",
+  WebkitBackdropFilter: "blur(16px) saturate(1.5)",
   color: "#fff",
   cursor: "pointer",
-  boxShadow: "0 8px 24px rgba(0,0,0,.28)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,.42), 0 8px 22px rgba(0,0,0,.35)",
   transition: "transform .16s cubic-bezier(.05,.7,.1,1), border-color .15s cubic-bezier(.31,.94,.34,1), background-color .15s cubic-bezier(.31,.94,.34,1), opacity .15s cubic-bezier(.31,.94,.34,1)",
 };
 
@@ -146,6 +155,7 @@ export function LiquidGlassLite() {
   const [streamText, setStreamText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [dotsOpen, setDotsOpen] = useState(false);
   const [plusPressed, setPlusPressed] = useState(false);
   const [multiline, setMultiline] = useState(false);
   const [taH, setTaH] = useState(24);
@@ -200,17 +210,19 @@ export function LiquidGlassLite() {
     }
     window.setTimeout(() => {
       const chars = Array.from(full);
-      let i = 0;
       setStreamText("");
-      const t = window.setInterval(() => {
-        i += 2;
+      const t0 = performance.now();
+      const stepStream = (t: number) => {
+        const i = Math.min(chars.length, Math.floor(((t - t0) / 1000) * 90));
         setStreamText(chars.slice(0, i).join(""));
         if (i >= chars.length) {
-          window.clearInterval(t);
           setStreamText(null);
           setMsgs((m) => [...m, { id: ++msgId.current, from: "bot", text: full }]);
+          return;
         }
-      }, 24);
+        requestAnimationFrame(stepStream);
+      };
+      requestAnimationFrame(stepStream);
     }, 350);
   };
 
@@ -243,15 +255,14 @@ export function LiquidGlassLite() {
         flexDirection: "column",
       }}
     >
-      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; animation: none !important; } } .lg-lite .lg-plus:active{ transform: scale(.94); border-color: rgba(255,255,255,.5) !important; background: rgba(255,255,255,.16) !important; } .lg-lite .lg-plus[data-open=\"true\"]{ border-color: rgba(255,255,255,.45) !important; background: rgba(255,255,255,.15) !important; } .lg-lite [data-glass-host]>canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border-radius:inherit!important;pointer-events:none!important} @keyframes lg-icon-in{ from{ opacity:.3; transform:scale(.7);} to{ opacity:1; transform:scale(1);} } .lg-lite .lg-icon-in{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; animation: lg-icon-in .16s cubic-bezier(.05,.7,.1,1); } .lg-lite textarea.lg-ta{ scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }"}</style>
+      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; animation: none !important; } } .lg-lite .lg-plus:active{ transform: scale(.94); border-color: rgba(255,255,255,.5) !important; background: rgba(255,255,255,.16) !important; } .lg-lite .lg-plus[data-open=\"true\"]{ border-color: rgba(255,255,255,.45) !important; background: rgba(255,255,255,.15) !important; } @keyframes lg-menu-up{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}} @keyframes lg-menu-down{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}} .lg-lite .lg-menu-up{animation:lg-menu-up .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:bottom left} .lg-lite .lg-menu-down{animation:lg-menu-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top left} .lg-lite header button:active,.lg-lite .lg-composer-row button:active{transform:scale(.94)} @keyframes lg-icon-in{ from{ opacity:.3; transform:scale(.7);} to{ opacity:1; transform:scale(1);} } .lg-lite .lg-icon-in{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; animation: lg-icon-in .16s cubic-bezier(.05,.7,.1,1); } .lg-lite textarea.lg-ta{ scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }"}</style>
 
       {/* Floating transparent header: no background/borders on the bar
           itself. Segmented group at the start: back piece + bot pill
           adjacent at the same 44px height with a small clean gap
           (separate glass pieces, not one merged surface, not apart).
-          Real WebGL glass only on back, bot pill, gift, input, send.
-          Hosts carry the first-paint CSS glass fallback above until
-          the kit marks them data-glass-ready. */}
+          Clean CSS glass on back, bot pill, gift, dots, input, send —
+          final from frame one, no engine canvas behind any of them. */}
       {/* No overlay of any kind under the header: no gradient, no
           backing, no border, and NO clip. The scroller runs the
           full height behind this row; bubbles pass behind the
@@ -273,14 +284,16 @@ export function LiquidGlassLite() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}><div style={{ pointerEvents: "auto", flex: "none" }}>
-          <GlassButton aria-label="رجوع" className="theme-fixed" style={circleBtn} onClick={() => showNotice("دي معاينة الشات بس")}>
+          <button type="button" aria-label="رجوع" style={{ ...circleBtn, cursor: "pointer" }} onClick={() => showNotice("دي معاينة الشات بس")}>
             <ArrowRight size={20} />
-          </GlassButton>
+          </button>
         </div>
         <div style={{ pointerEvents: "auto", display: "flex", minWidth: 0, flexShrink: 1 }}>
-          <GlassCard
-            className="rounded-full theme-fixed"
-            style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44 }}
+          <button
+            type="button"
+            aria-label="فتح بروفايل سيو"
+            onClick={() => showNotice("بروفايل البوت للعرض فقط في المعاينة")}
+            style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44, borderRadius: 999, cursor: "pointer", fontFamily: "inherit", textAlign: "start" }}
           >
             <span
               style={{
@@ -299,15 +312,36 @@ export function LiquidGlassLite() {
               C
             </span>
             <span style={{ fontSize: 15, fontWeight: 700, background: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>سيو · Ceyo</span>
-          </GlassCard>
+          </button>
         </div></div><div style={{ flex: 1 }} />
-        <div style={{ pointerEvents: "auto", display: "flex", gap: 8 }}>
-          <GlassButton aria-label="هدية" className="theme-fixed" style={circleBtn} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
+        <div style={{ pointerEvents: "auto", display: "flex", gap: 8, position: "relative" }}>
+          <button type="button" aria-label="هدية" style={{ ...circleBtn, cursor: "pointer" }} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
             <Gift size={21} color="#f43f8e" strokeWidth={2.2} />
-          </GlassButton>
-          <button type="button" aria-label="خيارات الشات" style={cssCircleBtn} onClick={() => showNotice("خيارات الشات للعرض فقط")}>
+          </button>
+          <button type="button" aria-label="خيارات الشات" aria-haspopup="menu" aria-expanded={dotsOpen} style={cssCircleBtn} onClick={() => setDotsOpen((v) => !v)}>
             <Ellipsis size={20} />
           </button>
+          {dotsOpen && <div aria-hidden onClick={() => setDotsOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 44 }} />}
+          {dotsOpen && (
+            <div role="menu" aria-label="خيارات الشات" className="lg-menu-down" style={{ ...cssGlassMenu, position: "absolute", top: 56, left: 0, zIndex: 90, minWidth: 220, padding: 6 }}>
+              {[
+                { label: "عرض البروفايل", Icon: UserRound, danger: false },
+                { label: "دوّر في الشات", Icon: Search, danger: false },
+                { label: "حذف", Icon: Trash2, danger: true },
+              ].map(({ label, Icon, danger }) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="menuitem"
+                  style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 12, border: 0, background: "transparent", color: danger ? "#f08a80" : "#fff", fontSize: 14.5, fontFamily: "inherit", textAlign: "start", cursor: "pointer" }}
+                  onClick={() => { setDotsOpen(false); showNotice(`${label} — للعرض فقط في المعاينة`); }}
+                >
+                  <Icon size={18} aria-hidden style={{ color: danger ? "#f08a80" : "rgba(255,255,255,.75)", flex: "none" }} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -366,8 +400,8 @@ export function LiquidGlassLite() {
           behind the input glass and emerge above it. */}
 
 
-      {/* Bottom-fixed composer: real WebGL glass only on the input box;
-          attach and send are plain CSS circles. */}
+      {/* Bottom-fixed composer: clean CSS glass only on the input box;
+          attach and send are the same CSS glass circles. */}
       <div
         style={{
           position: "absolute",
@@ -418,7 +452,7 @@ export function LiquidGlassLite() {
             </button>
           </div>
         )}
-        <div dir="ltr" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+        <div dir="ltr" className="lg-composer-row" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
           {attachOpen && (
             <div
               aria-hidden
@@ -447,7 +481,8 @@ export function LiquidGlassLite() {
               <div
                 role="menu"
                 aria-label="خيارات الإرفاق"
-                style={{ position: "absolute", bottom: 54, left: 0, zIndex: 70, minWidth: 196, padding: 6, borderRadius: 18, background: "#1c1c20", border: "1px solid rgba(255,255,255,.10)", boxShadow: "0 18px 40px rgba(0,0,0,.5)" }}
+                className="lg-menu-up"
+                style={{ ...cssGlassMenu, position: "absolute", bottom: 54, left: 0, zIndex: 70, minWidth: 196, padding: 6 }}
               >
                 {[
                   { label: "صورة", Icon: ImagePlus },
@@ -469,12 +504,11 @@ export function LiquidGlassLite() {
             )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            {/* GlassCard shell around a real textarea: pill radius while
+            {/* CSS glass shell around a real textarea: pill radius while
                 single-line, 24px radius once multiline — capped growth
                 with internal scroll, never an egg over the messages. */}
-            <GlassCard
-              className={(multiline ? "rounded-[24px]" : "rounded-full") + " theme-fixed"}
-              style={{ ...glassFallbackCard, display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "13px 18px" }}
+            <div
+              style={{ ...glassFallbackCard, display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "10px 16px", minHeight: 44, boxSizing: "border-box", borderRadius: multiline ? 24 : 999 }}
             >
               <textarea
                 ref={taRef}
@@ -492,12 +526,12 @@ export function LiquidGlassLite() {
                 }}
                 style={{ border: 0, background: "transparent", color: "#fff", fontSize: 16, lineHeight: 1.45, padding: 0, margin: 0, resize: "none", height: 24, maxHeight: TA_MAX_H, overflowY: "hidden", fontFamily: "inherit", display: "block" }}
               />
-            </GlassCard>
+            </div>
           </div>
-          <GlassButton
+          <button
+            type="button"
             aria-label={hasText ? "إرسال" : "رسالة صوتية"}
-            className="theme-fixed"
-            style={circleBtn}
+            style={{ ...circleBtn, cursor: "pointer" }}
             onClick={hasText ? sendMsg : () => showNotice("الرسالة الصوتية للعرض فقط في المعاينة")}
           >
             {/* Exactly one icon at a time on the same fixed surface:
@@ -515,7 +549,7 @@ export function LiquidGlassLite() {
                 </span>
               )}
             </span>
-          </GlassButton>
+          </button>
         </div>
       </div>
 

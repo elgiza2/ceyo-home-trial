@@ -1,18 +1,16 @@
 // TRIAL-ONLY homepage Liquid Glass preview (?lg=home): the approved
 // homepage rebuilt to that page's exact measured layout (header 76px,
-// C avatar and + at 48px, 104px Ceyo mascot with gold star badge, 72px
-// discount card, flat 75px bot rows with real bot/group avatars, bottom
-// star / ... / Search bar at 50/50/52px). Real WebGL glass on every
-// homepage button: the C avatar button, the + button, the discount
-// card, the bottom-bar star and ... buttons, and the search bar (a
-// GlassCard pill shell around the native input, same kit glass);
-// rows stay flat with no card boxes. Props/classes only; the
-// copied kit engine in src/components/liquid-glass/ is never edited.
+// C avatar and + at 48px, 104px Ceyo mascot with gold star badge, flat
+// 75px bot rows with real bot/group avatars, bottom star / ... / Search
+// bar at 50/50/52px). Clean CSS glass on every homepage button and on
+// all three menus (create +, bottom ..., long-press row menu) since
+// the 2 Jan 2027 rework: no WebGL engine, no canvases, final look from
+// frame one, the surface is the button itself; rows stay flat. The
+// long-press menu has NO Mute row (removed at Hamza's request).
 // Demo seed mirrors the ordinary trial demo exactly (same agents,
 // group, sessions and row order). Excluded from any production publish.
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { Archive, BellOff, ChevronDown, Crown, Gift, MailOpen, MoreHorizontal, PinOff, Plus, Search, Star, Ticket } from "lucide-react";
-import { GlassButton, GlassCard } from "@/components/liquid-glass";
+import { Archive, ChevronDown, Crown, Gift, MailOpen, MoreHorizontal, PinOff, Plus, Search, Star, Ticket } from "lucide-react";
 import { BotAvatar, GroupRowAvatar } from "@/pages/agent/hub/HubParts";
 import { SubscriptionStar } from "@/components/common/SubscriptionStar";
 import type { AgentInfo } from "@/lib/agentsky/client";
@@ -38,25 +36,35 @@ const FONT = '"DM Sans","Readex Pro",system-ui,sans-serif';
 // the discount card needs none (its gradient face paints instantly).
 const glassFallbackCommon: CSSProperties = {
   color: "#fff",
-  border: "1px solid rgba(255,255,255,.34)",
-  backdropFilter: "blur(16px) saturate(1.45)",
-  WebkitBackdropFilter: "blur(16px) saturate(1.45)",
-  transition:
-    "background-color .35s ease-out, border-color .35s ease-out, box-shadow .35s ease-out",
+  border: "1px solid rgba(255,255,255,.30)",
+  backdropFilter: "blur(18px) saturate(1.5)",
+  WebkitBackdropFilter: "blur(18px) saturate(1.5)",
+  transition: "transform .16s cubic-bezier(.05,.7,.1,1)",
 };
 
 const glassFallbackBtn: CSSProperties = {
   ...glassFallbackCommon,
-  backgroundColor: "rgba(255,255,255,.10)",
+  background: "linear-gradient(145deg, rgba(255,255,255,.18), rgba(255,255,255,.06))",
   boxShadow:
     "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.10), 0 10px 26px rgba(0,0,0,.38)",
 };
 
 const glassFallbackCard: CSSProperties = {
   ...glassFallbackCommon,
-  backgroundColor: "rgba(24,28,38,.52)",
+  background: "linear-gradient(145deg, rgba(255,255,255,.15), rgba(255,255,255,.05))",
   boxShadow:
     "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36)",
+};
+
+// Menu surface: same clean glass language as the buttons, a touch
+// denser so rows stay readable over whatever passes behind. CSS only.
+const cssGlassMenu: CSSProperties = {
+  color: "#fff",
+  border: "1px solid rgba(255,255,255,.24)",
+  background: "linear-gradient(160deg, rgba(46,46,54,.80), rgba(22,22,27,.78))",
+  backdropFilter: "blur(20px) saturate(1.45)",
+  WebkitBackdropFilter: "blur(20px) saturate(1.45)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,.28), 0 18px 44px rgba(0,0,0,.50)",
 };
 
 const headerBtn: CSSProperties = {
@@ -140,9 +148,10 @@ export function LiquidGlassHome() {
   const [appsOpen, setAppsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState("");
-  // Long-press row menu (Hamza spec 2 Jan, ref screenshot): dark panel over
-  // the list, icon+label rows Mark as Read / Unpin / Mute / separator /
-  // Archive chat; closes on outside tap or selection. Preview-only.
+  // Long-press row menu (Hamza spec 2 Jan, ref screenshot): glass panel
+  // over the list, icon+label rows Mark as Read / Unpin / separator /
+  // Archive chat (Mute row removed at Hamza's request, 2 Jan); closes
+  // on outside tap or selection. Preview-only.
   const [rowMenu, setRowMenu] = useState<{ row: RowDef; x: number; y: number } | null>(null);
   const pressTimer = useRef<number | null>(null);
   const menuOpenedAt = useRef(0);
@@ -190,7 +199,7 @@ export function LiquidGlassHome() {
         maxWidth: 430, margin: "0 auto", width: "100%", boxSizing: "border-box",
       }}
     >
-      <style>{"@media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; } }"}</style>
+      <style>{"@keyframes lg-h-down{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}} @keyframes lg-h-up{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}} .lg-home .lg-hmenu-d{animation:lg-h-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top right} .lg-home .lg-hmenu-u{animation:lg-h-up .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:bottom left} .lg-home .lg-hmenu-r{animation:lg-h-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top left} .lg-home [data-lgbtn]:active{transform:scale(.94)} @media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; animation: none !important; } }"}</style>
 
       {/* Header: measured 76px, padding 12px 16px 4px, buttons 48px at y18.
           Floating like the chat header: absolutely positioned over the
@@ -199,15 +208,15 @@ export function LiquidGlassHome() {
           Resting clearance is paddingTop on main below. The bar itself
           takes no touches except its buttons/menu. */}
       <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "absolute", top: 0, left: 0, right: 0, pointerEvents: "none", zIndex: appsOpen ? 43 : plusOpen ? 46 : 45, boxSizing: "border-box" }}>
-        <GlassButton aria-label="Account" className="theme-fixed" style={{ ...headerBtn, pointerEvents: "auto" }} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
+        <button type="button" data-lgbtn aria-label="Account" style={{ ...headerBtn, pointerEvents: "auto", cursor: "pointer", fontFamily: FONT }} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
           <span style={{ fontSize: 17, fontWeight: 600 }}>C</span>
-        </GlassButton>
+        </button>
         <div style={{ position: "relative", pointerEvents: "auto" }}>
-          <GlassButton aria-label="Create" className="theme-fixed" style={headerBtn} onClick={() => { setAppsOpen(false); setPlusOpen((v) => !v); }}>
+          <button type="button" data-lgbtn aria-label="Create" style={{ ...headerBtn, cursor: "pointer" }} onClick={() => { setAppsOpen(false); setPlusOpen((v) => !v); }}>
             <Plus size={22} />
-          </GlassButton>
+          </button>
           {plusOpen && (
-            <div role="menu" style={{ position: "absolute", top: 54, right: 0, zIndex: 90, minWidth: 240, padding: "8px 0", borderRadius: 22, background: "#2a2a2c", border: "1px solid rgba(255,255,255,.06)", boxShadow: "0 18px 40px rgba(0,0,0,.6)" }}>
+            <div role="menu" className="lg-hmenu-d" style={{ ...cssGlassMenu, position: "absolute", top: 54, right: 0, zIndex: 90, minWidth: 240, padding: "8px 0", borderRadius: 22 }}>
               {["New Bot", "New Group"].map((label) => (
                 <button key={label} type="button" role="menuitem" style={plusMenuBtn} onClick={() => { setPlusOpen(false); showNotice(`${label} — preview only`); }}>
                   {label}
@@ -288,14 +297,14 @@ export function LiquidGlassHome() {
       {/* Bottom bar: measured capsule y766 h66 padding7; star/... 50px, search 52px. */}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, zIndex: appsOpen ? 46 : 35, display: "flex", alignItems: "center", gap: 10, padding: 7, boxSizing: "border-box" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
-          <GlassButton aria-label="Subscriptions" className="theme-fixed" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
+          <button type="button" data-lgbtn aria-label="Subscriptions" style={{ ...bottomBtn, cursor: "pointer" }} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
             <SubscriptionStar />
-          </GlassButton>
-          <GlassButton aria-label="More" className="theme-fixed" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => { setPlusOpen(false); setAppsOpen((v) => !v); }}>
+          </button>
+          <button type="button" data-lgbtn aria-label="More" style={{ ...bottomBtn, marginLeft: 4, cursor: "pointer" }} onClick={() => { setPlusOpen(false); setAppsOpen((v) => !v); }}>
             <MoreHorizontal size={22} strokeWidth={1.8} />
-          </GlassButton>
+          </button>
           {appsOpen && (
-            <div role="menu" style={{ position: "absolute", left: 0, bottom: 62, zIndex: 90, minWidth: 220, padding: 8, borderRadius: 24, border: "1px solid rgba(255,255,255,.09)", background: "#202024", boxShadow: "0 24px 48px rgb(0 0 0 / .32), 0 4px 12px rgb(0 0 0 / .16)" }}>
+            <div role="menu" className="lg-hmenu-u" style={{ ...cssGlassMenu, position: "absolute", left: 0, bottom: 62, zIndex: 90, minWidth: 220, padding: 8, borderRadius: 24 }}>
               {[
                 { label: "Ceyo Pro", Icon: Crown },
                 { label: "Win Pro", Icon: Gift },
@@ -317,10 +326,8 @@ export function LiquidGlassHome() {
               hybrid surface matches the GlassButtons (star/.../C/+)
               exactly, rim included; a default frosted card looked
               flat next to them. */}
-          <GlassCard
-            surface="hybrid"
-            className="rounded-full theme-fixed"
-            style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box" }}
+          <div
+            style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box", borderRadius: 999 }}
           >
             <Search size={18} aria-hidden style={{ flex: "none", opacity: 0.65 }} />
             <input
@@ -331,7 +338,7 @@ export function LiquidGlassHome() {
               onChange={(e) => setQuery(e.target.value)}
               style={{ width: "100%", minWidth: 0, border: 0, background: "transparent", color: "rgba(255,255,255,.78)", fontSize: 16, fontFamily: "inherit", outline: "none", padding: 0, margin: 0 }}
             />
-          </GlassCard>
+          </div>
         </div>
       </div>
 
@@ -346,11 +353,10 @@ export function LiquidGlassHome() {
       {rowMenu && (
         <>
           <div aria-hidden onClick={() => setRowMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 80 }} />
-          <div role="menu" aria-label={rowMenu.row.name} style={{ position: "fixed", zIndex: 81, left: Math.max(12, Math.min(rowMenu.x, window.innerWidth - 252)), top: Math.min(rowMenu.y, window.innerHeight - 240), width: 220, padding: 6, borderRadius: 18, background: "#26262b", border: "1px solid rgba(255,255,255,.10)", boxShadow: "0 18px 44px rgba(0,0,0,.55)" }}>
+          <div role="menu" aria-label={rowMenu.row.name} className="lg-hmenu-r" style={{ ...cssGlassMenu, position: "fixed", zIndex: 81, left: Math.max(12, Math.min(rowMenu.x, window.innerWidth - 252)), top: Math.min(rowMenu.y, window.innerHeight - 240), width: 220, padding: 6, borderRadius: 20 }}>
             {[
               { label: "Mark as Read", Icon: MailOpen },
               { label: "Unpin", Icon: PinOff },
-              { label: "Mute", Icon: BellOff },
             ].map(({ label, Icon }) => (
               <button key={label} type="button" role="menuitem" style={appsMenuBtn} onClick={() => { setRowMenu(null); showNotice(`${label} — preview only`); }}>
                 <Icon size={18} aria-hidden style={{ color: "#fff", flex: "none" }} />
