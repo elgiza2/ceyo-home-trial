@@ -1,1 +1,0 @@
-import{DevelopersPage as e}from"./DevelopersPage-YeVlLP2n.js";var t=e;export{t as component};
