@@ -278,7 +278,8 @@ export function LiquidGlassLite() {
           gap: 14,
           width: "100%",
           maxWidth: 430,
-          margin: "0 auto",
+          marginInlineStart: "auto",
+          marginInlineEnd: "auto",
           boxSizing: "border-box",
         }}
       >
