@@ -54,8 +54,20 @@ const isComputerHost = () =>
 /** Homepage trial only (separate repo): ?demo=1 opens the homepage with the
  *  built-in demo bots so the design can be tried signed-out on the trial URL.
  *  Production hosts never use this — real users go through the guard below. */
-const isHomeTrialDemo = () =>
-  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1";
+const isHomeTrialDemo = () => {
+  if (typeof window === "undefined") return false;
+  // TRIAL ONLY: remember the demo entry for this tab so in-app navigation
+  // (Settings -> Connect apps drops the query string) keeps the preview open.
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "1") {
+      sessionStorage.setItem("ceyo_trial_demo", "1");
+      return true;
+    }
+    return sessionStorage.getItem("ceyo_trial_demo") === "1";
+  } catch {
+    return new URLSearchParams(window.location.search).get("demo") === "1";
+  }
+};
 
 export const AppRoutes = (_props: { currentUserId: string | null }) => (
   <>

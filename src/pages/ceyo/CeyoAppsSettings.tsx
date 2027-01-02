@@ -37,8 +37,15 @@ function storeCatalog(items: Integration[]) {
  *  ?demo=1 preview the backend catalog cannot load, so seed the page with the
  *  bundled static catalog purely so Hamza can see the list/sheet on his phone.
  *  Production hosts guard this route and never take this branch. */
-const isTrialDemoPreview = () =>
-  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1";
+const isTrialDemoPreview = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "1") return true;
+    return sessionStorage.getItem("ceyo_trial_demo") === "1";
+  } catch {
+    return new URLSearchParams(window.location.search).get("demo") === "1";
+  }
+};
 const PAGE_SIZE = 30;
 const HOME_PER_SECTION = 5;
 
