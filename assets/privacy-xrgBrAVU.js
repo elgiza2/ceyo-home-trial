@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-DXl-Ka3k.js";var t=e(`privacy`);export{t as component};
