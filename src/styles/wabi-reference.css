@@ -497,3 +497,85 @@ html:root .wr-inert-wrap .ceyo-group > div { border-radius: 24px; background: #1
 html:root .wr-inert-wrap .ceyo-row { min-height: 54px; padding: 13px 18px; }
 html:root .wr-inert-wrap .ceyo-row-label strong { font-size: 16.5px; }
 html:root .wr-inert-wrap .ceyo-group h2 { margin-left: 2px; font-size: 13px; }
+
+/* Usage page demo unification (trial only, Jan 2): same flat Profile
+   identity inside the inert preview — solid black ground, flat cards,
+   and NO glass/blur/gradient leakage from the shared settings chrome
+   or hub surfaces. Everything stays inert (handled by the demo click
+   blocker); only contrast and paint are fixed here. */
+html:root .wr-inert-wrap .zu-page {
+  --zu-bg: #000;
+  --zu-card: #1e1e1e;
+  --zu-card-2: #262626;
+  --zu-ink: #fff;
+  --zu-muted: #a1a1a6;
+  --zu-faint: #8e8e93;
+  --zu-line: rgba(255, 255, 255, .04);
+  --zu-accent: #fff;
+  --zu-accent-bright: #fff;
+  --zu-accent-soft: rgba(255, 255, 255, .08);
+  background: transparent;
+  color: #fff;
+}
+html:root[data-theme="light"] .wr-inert-wrap .zu-page {
+  --zu-bg: #000;
+  --zu-card: #1e1e1e;
+  --zu-card-2: #262626;
+  --zu-ink: #fff;
+  --zu-muted: #a1a1a6;
+  --zu-faint: #8e8e93;
+  --zu-line: rgba(255, 255, 255, .04);
+  --zu-accent: #fff;
+  --zu-accent-bright: #fff;
+  --zu-accent-soft: rgba(255, 255, 255, .08);
+  color: #fff;
+  color-scheme: dark;
+}
+html:root .wr-inert-wrap .zu-page *,
+html:root .wr-inert-wrap .zu-page {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root .wr-inert-wrap .zu-card,
+html:root .wr-inert-wrap .zu-offer,
+html:root .wr-inert-wrap .zu-offer button,
+html:root .wr-inert-wrap .zu-manage {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html:root .wr-inert-wrap .zu-offer button {
+  background: #fff !important;
+  color: #111 !important;
+}
+html:root[data-theme="light"] .wr-inert-wrap .zu-offer button {
+  background: #fff !important;
+  color: #111 !important;
+}
+html:root .wr-inert-wrap .ceyo-settings {
+  background: #000 !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root .wr-inert-wrap .ceyo-settings .ceyo-top {
+  background: #000 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root .wr-inert-wrap .ceyo-settings .ceyo-top .gx-round {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px;
+  background: #232323 !important;
+  background-image: none !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #fff !important;
+}
+html:root .wr-inert-wrap .ceyo-settings .ceyo-top .gx-round:active { background: #2a2a2a !important; }
+html:root .wr-inert-wrap .ceyo-settings .app-page-title { color: #fff; }
+html:root .wr-inert-wrap .zu-offer li+li { border-top-color: rgba(255, 255, 255, .09); }
