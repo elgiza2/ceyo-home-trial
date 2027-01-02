@@ -1668,6 +1668,31 @@ html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-create-preview 
 html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 input.gx-name{font-size:24px !important;text-align:center !important;margin-top:8px !important}
 html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-shapes button{min-width:64px !important;min-height:64px !important}
 html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-colors button{min-width:42px !important;min-height:42px !important}
+/* Colour-pick alternatives on the liked alive=1 layout (Hamza 2 Jan 2027,
+   TRIAL ONLY, do not port as-is): 1 spectrum strip you drag (bot recolours
+   live, release snaps to the nearest palette colour), 2 a row of tiny
+   coloured bots (the chosen one grows), 3 dots on an arc over the preview
+   bot. Containers stay naked — transparent, no border/shadow/backing; the
+   only colour shown is the pickers' own functional colour. Create alone
+   keeps its clear pill. CSS transforms/opacity only, zero canvases. */
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum,
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-minibots,
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-minibots button{
+  background-image:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum{position:relative;width:min(320px,86vw);height:44px;margin:20px auto 8px;border-radius:999px !important;background:linear-gradient(90deg,#ff3b1f 0%,#ff7a00 12%,#ffc400 24%,#22c55e 38%,#00b8a9 50%,#00a8e8 62%,#2f5bff 74%,#8b5cf6 86%,#ec2ea6 100%) !important;touch-action:none;cursor:pointer;outline:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum-thumb{position:absolute;top:50%;width:34px;height:34px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;border:0 !important;box-shadow:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum:focus-visible{outline:2px solid rgba(255,255,255,.8) !important;outline-offset:4px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;max-width:340px;margin:16px auto 6px;background-color:transparent !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots button{width:52px;height:52px;display:grid;place-items:center;background-color:transparent !important;padding:0;opacity:.72;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s ease !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots button[data-active="true"]{opacity:1;transform:scale(1.38)}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots button:active{transform:scale(.88)}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-orbitwrap{position:relative !important;overflow:visible !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot{position:absolute;left:50%;top:52%;width:28px;height:28px;min-width:28px;min-height:28px;border-radius:50%;border:0 !important;box-shadow:none !important;padding:0;z-index:3;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot:active{transform:scale(.85)}
+@media (prefers-reduced-motion:reduce){
+  html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-minibots button,
+  html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot{transition:none !important}
+}
 @media (prefers-reduced-motion:reduce){
   html:root .agent-hub.hub-homepage-root .gx-create.gx-alive .gx-create-preview,
   html:root .agent-hub.hub-homepage-root .gx-create.gx-alive .gx-create-preview .hub-bot-avatar,
