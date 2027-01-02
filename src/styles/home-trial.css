@@ -1687,6 +1687,7 @@ html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots bu
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots button[data-active="true"]{opacity:1;transform:scale(1.38)}
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots button:active{transform:scale(.88)}
 html:root .agent-hub.hub-homepage-root .gx-create .gx-orbitwrap{display:block;position:relative;width:max-content;margin:0 auto}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-3 .gx-create-preview{padding-top:66px !important}
 html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot{position:absolute;left:50%;top:50%;width:28px;height:28px;min-width:28px;min-height:28px;border-radius:50%;border:0 !important;box-shadow:none !important;padding:0;z-index:3;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1) !important}
 html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot:active{transform:scale(.85)}
 @media (prefers-reduced-motion:reduce){
