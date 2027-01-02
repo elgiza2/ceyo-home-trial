@@ -270,8 +270,12 @@ export function LiquidGlassHome() {
           {/* Hamza (2 Jan): the search bar is real visible glass like
               every other homepage button — a GlassCard pill shell at
               the same measured 52px height/place, with the native
-              input inside it; filtering behaviour is unchanged. */}
+              input inside it; filtering behaviour is unchanged. The
+              hybrid surface matches the GlassButtons (star/.../C/+)
+              exactly, rim included; a default frosted card looked
+              flat next to them. */}
           <GlassCard
+            surface="hybrid"
             className="rounded-full"
             style={{ display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box" }}
           >
