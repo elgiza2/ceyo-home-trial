@@ -1491,3 +1491,93 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-next{
 html:root .agent-hub.hub-homepage-root .gx-create .gx-next:disabled{
   opacity:.4;
 }
+
+/* Create-bot redesign v2 (Hamza 2 Jan 2027, trial only): the selection
+   elements float truly naked — the grey disc Hamza saw was a
+   background-IMAGE gradient on the shape buttons (backgroundColor stayed
+   transparent, so the earlier probe missed it); kill image+color on the
+   buttons and every avatar layer inside. Lightweight CSS motion only:
+   staggered entrance, springy selection, a living preview, and a clear
+   solid Create pill (its own surface, unlike the naked pickers).
+   No canvases, no engine; reduced-motion kills all of it. */
+html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-create-preview,.gx-round,.gx-shapes,.gx-shapes button,.gx-shapes button .hub-bot-avatar,.gx-shapes button .hub-live-stage,.gx-shapes button .hub-live-face,.gx-shapes button img,.gx-colors,.gx-name,.st-field-label,.ceyo-create-suggestions button){
+  background-image:none !important;
+  background-color:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  outline:none !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button .hub-bot-avatar,
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview .hub-bot-avatar{
+  border-radius:0 !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-create-preview,.gx-round,.gx-shapes button,.gx-name,.gx-colors)::before,
+html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-create-preview,.gx-round,.gx-shapes button,.gx-name,.gx-colors)::after{
+  content:none !important; display:none !important; background:none !important; animation:none !important;
+}
+@keyframes gx-create-in{from{opacity:0;transform:translateY(16px) scale(.998)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gx-rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gx-preview-float{from{transform:translateY(0) rotate(-.8deg)}to{transform:translateY(-5px) rotate(.8deg)}}
+@keyframes gx-preview-pop{0%{transform:scale(.86);opacity:.55}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes gx-cta-ready{0%{transform:scale(.92);opacity:.45}60%{transform:scale(1.035);opacity:1}100%{transform:scale(1);opacity:1}}
+html:root .agent-hub.hub-homepage-root .gx-create{animation:gx-create-in .5s cubic-bezier(.22,1,.36,1) backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-head,
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview,
+html:root .agent-hub.hub-homepage-root .gx-create input.gx-name,
+html:root .agent-hub.hub-homepage-root .gx-create .st-field-label,
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes,
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors,
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-foot{
+  animation:gx-rise .55s cubic-bezier(.22,1,.36,1) backwards !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview{animation-delay:.05s !important}
+html:root .agent-hub.hub-homepage-root .gx-create input.gx-name{animation-delay:.12s !important;font-weight:600 !important;caret-color:#fff !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes{animation-delay:.19s !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors{animation-delay:.26s !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-foot{animation-delay:.33s !important;display:flex !important;justify-content:center !important;width:100% !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview .hub-bot-avatar{
+  animation:gx-preview-float 3.2s ease-in-out infinite alternate !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview .hub-live-face{
+  animation:gx-preview-pop .5s cubic-bezier(.34,1.56,.64,1) backwards !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button{
+  transition:transform .38s cubic-bezier(.34,1.56,.64,1),opacity .25s ease !important;
+  will-change:transform;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button:active{transform:scale(.9) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"]{transform:scale(1.18) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button{
+  border:0 !important; box-shadow:none !important; outline:none !important;
+  transition:transform .34s cubic-bezier(.34,1.56,.64,1),opacity .25s ease !important;
+  will-change:transform;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button:active{transform:scale(.88) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button[data-active="true"]{transform:scale(1.32) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-round{transition:transform .3s cubic-bezier(.34,1.56,.64,1) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-round:active{transform:scale(.88) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta{
+  min-width:210px !important; width:min(100%,300px) !important; height:54px !important;
+  border-radius:999px !important; border:0 !important;
+  background:#fff !important; background-image:none !important;
+  color:#111 !important; font-size:17px !important; font-weight:700 !important;
+  box-shadow:0 10px 28px rgba(0,0,0,.35) !important;
+  opacity:1 !important; cursor:pointer;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,color .25s ease,opacity .25s ease !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:disabled{
+  background:rgba(255,255,255,.13) !important; background-image:none !important;
+  color:rgba(255,255,255,.42) !important; box-shadow:none !important; cursor:default;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:not(:disabled){
+  animation:gx-cta-ready .55s cubic-bezier(.34,1.56,.64,1) backwards !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled){transform:scale(.97) !important}
+@media (prefers-reduced-motion:reduce){
+  html:root .agent-hub.hub-homepage-root .gx-create,
+  html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-create-head,.gx-create-preview,input.gx-name,.st-field-label,.gx-shapes,.gx-colors,.gx-create-foot,.gx-create-preview .hub-bot-avatar,.gx-create-preview .hub-live-face,.gx-create-cta){
+    animation:none !important;
+  }
+}

@@ -113,7 +113,7 @@ export function AgentForm({
     <section className="gx-create">
       <header className="gx-create-head"><button type="button" className="gx-round lg-liquid" aria-label="Close" onClick={onCancel}><X size={22} /></button><h1>{title || (initial ? (ar ? "تعديل الوكيل" : "Edit agent") : (ar ? "وكيل جديد" : "Create new agent"))}</h1></header>
       <div className="gx-create-body">
-        <div className="gx-create-preview"><BotAvatar agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context="plain" /></div>
+        <div className="gx-create-preview"><BotAvatar key={`${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context="plain" /></div>
         <input className="gx-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
         {title !== "" && <p className="st-field-label">{ar ? "الشكل" : "Shape"}</p>}
         <div className="gx-shapes">{BOT_SHAPES.map((s) => (
