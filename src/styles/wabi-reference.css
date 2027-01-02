@@ -40,7 +40,7 @@ html:root .wr-head {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  padding: calc(env(safe-area-inset-top) + 12px) 18px 14px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 12px;
   max-width: 640px;
   margin: 0 auto;
   background: #000;
@@ -48,18 +48,18 @@ html:root .wr-head {
 }
 html:root .wr-head h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -.01em;
   text-align: center;
   color: var(--wr-ink);
 }
 html:root .wr-round {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  border: 1px solid var(--wr-line);
-  background: #1c1c1c;
+  border: 1px solid transparent;
+  background: #232323;
   color: var(--wr-ink);
   display: grid;
   place-items: center;
@@ -70,11 +70,11 @@ html:root .wr-round {
 html:root .wr-round:active { background: #2a2a2a; }
 
 /* Profile hero */
-html:root .wr-hero { display: flex; justify-content: center; padding: 18px 0 26px; }
+html:root .wr-hero { display: flex; justify-content: center; padding: 14px 0 22px; }
 html:root .wr-avatar {
   position: relative;
-  width: 148px;
-  height: 148px;
+  width: 132px;
+  height: 132px;
   border-radius: 50%;
   border: 0;
   padding: 0;
@@ -82,7 +82,7 @@ html:root .wr-avatar {
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 66px;
+  font-size: 58px;
   font-weight: 500;
   cursor: pointer;
   overflow: visible;
@@ -90,10 +90,10 @@ html:root .wr-avatar {
 html:root .wr-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 html:root .wr-avatar > i {
   position: absolute;
-  top: 12px;
-  right: 6px;
-  width: 40px;
-  height: 40px;
+  top: 10px;
+  right: 4px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: #2b2b2b;
   border: 3px solid #000;
@@ -107,18 +107,28 @@ html:root .wr-avatar > i {
 html:root .wr-card {
   background: var(--wr-card);
   border: 1px solid rgba(255, 255, 255, .04);
-  border-radius: 26px;
+  border-radius: 24px;
   overflow: hidden;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
-html:root .wr-card > * + * { border-top: 1px solid var(--wr-line); }
+html:root .wr-card > * + * { position: relative; }
+html:root .wr-card > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  background: rgba(255, 255, 255, .09);
+  pointer-events: none;
+}
 html:root .wr-row {
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 60px;
-  padding: 16px 20px;
+  min-height: 56px;
+  padding: 14px 18px;
   background: transparent;
   border: 0;
   color: var(--wr-ink);
@@ -131,7 +141,8 @@ html:root .wr-row {
 }
 html:root button.wr-row:active { background: rgba(255, 255, 255, .04); }
 html:root .wr-row .wr-row-copy { flex: 1; min-width: 0; }
-html:root .wr-row .wr-row-copy strong { display: block; font-size: 18px; font-weight: 400; letter-spacing: -.01em; }
+html:root .wr-row .wr-row-copy strong { display: block; font-size: 17.5px; font-weight: 400; letter-spacing: -.01em; }
+html:root .wr-row .wr-row-copy small { display: block; margin-top: 3px; color: var(--wr-muted); font-size: 13.5px; font-weight: 400; line-height: 1.35; }
 html:root .wr-row-val { color: var(--wr-muted); font-size: 17px; flex: none; }
 html:root .wr-row-val-faint { color: var(--wr-faint); }
 html:root .wr-chev { color: var(--wr-faint); flex: none; }
@@ -142,7 +153,7 @@ html:root .wr-field {
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 12px 20px;
+  padding: 11px 18px;
   background: transparent;
   border: 0;
   color: var(--wr-ink);
@@ -153,8 +164,8 @@ html:root .wr-field {
   -webkit-tap-highlight-color: transparent;
 }
 html:root button.wr-field:active { background: rgba(255, 255, 255, .04); }
-html:root .wr-field small { display: block; color: var(--wr-muted); font-size: 14.5px; font-weight: 400; margin-bottom: 4px; }
-html:root .wr-field strong { display: block; font-size: 18px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .wr-field small { display: block; color: var(--wr-muted); font-size: 13.5px; font-weight: 400; margin-bottom: 3px; }
+html:root .wr-field strong { display: block; font-size: 17.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html:root .wr-field strong.wr-empty { color: var(--wr-faint); }
 html:root .wr-field .wr-row-copy { flex: 1; min-width: 0; }
 
@@ -163,9 +174,9 @@ html:root .wr-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; 
 html:root .wr-tile {
   background: var(--wr-card);
   border: 1px solid rgba(255, 255, 255, .04);
-  border-radius: 26px;
-  min-height: 118px;
-  padding: 18px;
+  border-radius: 24px;
+  min-height: 132px;
+  padding: 16px;
   text-align: start;
   color: var(--wr-ink);
   font: inherit;
@@ -174,6 +185,12 @@ html:root .wr-tile {
   -webkit-tap-highlight-color: transparent;
 }
 html:root .wr-tile:active { background: #262626; }
+html:root .wr-tile-vault {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
 html:root .wr-tile-icons { display: flex; gap: 8px; align-items: center; min-height: 40px; }
 html:root .wr-mini {
   width: 40px;
@@ -186,7 +203,7 @@ html:root .wr-mini {
   flex: none;
 }
 html:root .wr-mini-light { background: #f2f2f2; color: #111; }
-html:root .wr-mini-brand { background: #f3f3f3; color: #111; border-radius: 11px; }
+html:root .wr-mini-brand { background: transparent; color: #fff; border-radius: 11px; }
 html:root .wr-mini-brand svg { display: block; flex: none; }
 html:root [data-inert-preview="true"] button,
 html:root [data-inert-preview="true"] a { cursor: default; }
@@ -214,7 +231,7 @@ html:root .wr-segment {
 }
 html:root .wr-segment button {
   flex: 1;
-  height: 50px;
+  height: 48px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -230,7 +247,7 @@ html:root .wr-sec-label {
   color: var(--wr-muted);
   font-size: 15px;
   font-weight: 500;
-  margin: 26px 2px 10px;
+  margin: 22px 2px 10px;
 }
 html:root .wr-sec-label:first-of-type { margin-top: 6px; }
 html:root .wr-conn-row {
@@ -456,3 +473,26 @@ html:root .wr-connect-big:disabled { opacity: .5; cursor: default; }
   html:root .wr-sheet,
   html:root .wr-sheet-backdrop { animation: none !important; }
 }
+
+/* Ceyo home restored packet + demo section flattening (trial only): the
+   signed-out ?demo=1 preview keeps every core Ceyo settings entry on the
+   Profile home, in the same flat-card vocabulary — no glass, no gradients. */
+html:root .wr-brand-foot {
+  text-align: center;
+  color: var(--wr-faint);
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin: 4px 0 2px;
+}
+html:root .wr-inert-wrap { background: #000; min-height: 100dvh; color: #fff; }
+html:root .wr-inert-wrap .agent-hub.ceyo-page {
+  --ceyo-page-bg: #000;
+  --ceyo-card: #1e1e1e;
+  --ceyo-card-hover: #262626;
+  background: #000 !important;
+  background-image: none !important;
+}
+html:root .wr-inert-wrap .ceyo-group > div { border-radius: 24px; background: #1e1e1e; }
+html:root .wr-inert-wrap .ceyo-row { min-height: 54px; padding: 13px 18px; }
+html:root .wr-inert-wrap .ceyo-row-label strong { font-size: 16.5px; }
+html:root .wr-inert-wrap .ceyo-group h2 { margin-left: 2px; font-size: 13px; }

@@ -213,10 +213,19 @@ const isTrialDemoPreviewSettings = () => {
   } catch { return false; }
 };
 
-function SettingsBrandMark({ brand }: { brand: string }) {
+function SettingsBrandMark({ brand, dark = false }: { brand: string; dark?: boolean }) {
   const Glyph = brandIconFor(brand);
-  const color = brandColorFor(brand) || "#111111";
-  return <span className="wr-mini wr-mini-brand" aria-hidden="true">{Glyph ? <Glyph size={21} color={color} /> : brand.slice(0, 1)}</span>;
+  const brandShapes: Record<string, { bg: string; fg: string }> = {
+    github: { bg: "#ffffff", fg: "#111111" },
+    telegram: { bg: "#26a5e4", fg: "#ffffff" },
+    whatsapp: { bg: "#25d366", fg: "#ffffff" },
+  };
+  const shape = brandShapes[brand.toLowerCase()];
+  const style: CSSProperties = dark
+    ? { background: "#0d0d0d", border: "1px solid rgba(255,255,255,.10)", borderRadius: 11 }
+    : shape ? { background: shape.bg, borderRadius: 999 } : { background: "transparent" };
+  const color = dark ? (brandColorFor(brand) || "#ffffff") : (shape ? shape.fg : (brandColorFor(brand) || "#ffffff"));
+  return <span className="wr-mini wr-mini-brand" style={style} aria-hidden="true">{Glyph ? <Glyph size={22} color={color} /> : brand.slice(0, 1)}</span>;
 }
 
 function WabiProfileMain({ nav }: { nav: Nav }) {
@@ -230,6 +239,10 @@ function WabiProfileMain({ nav }: { nav: Nav }) {
   const username = me.username || (demo ? "hamza_work" : "");
   const email = me.email || (demo ? "elgiza•••@gmail.com" : "");
   const chooseTheme = (mode: ThemeMode) => { setThemeMode(mode); setTheme(mode); };
+  const tzShort = (typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "").split("/").pop()?.replace(/_/g, " ") || "";
+  const languageLabel = LANGUAGES.find(([code]) => code === (readSetting("ceyo_language") || "system"))?.[1] || "System";
+  const hapticsOn = readSetting("ceyo_haptics") !== "off";
+  const appearanceLabel = themeMode === "dark" ? "Dark" : themeMode === "light" ? "Light" : "Follow System";
   const shareProfile = async () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
     try {
@@ -244,9 +257,9 @@ function WabiProfileMain({ nav }: { nav: Nav }) {
       <ChevronRight size={20} className="wr-chev" />
     </button>
   );
-  const menu = (label: string, value: string | undefined, onClick?: () => void) => (
+  const menu = (label: string, value: string | undefined, onClick?: () => void, sub?: string) => (
     <button type="button" className="wr-row" onClick={onClick}>
-      <span className="wr-row-copy"><strong>{label}</strong></span>
+      <span className="wr-row-copy"><strong>{label}</strong>{sub && <small>{sub}</small>}</span>
       {value && <span className="wr-row-val">{value}</span>}
       <ChevronRight size={20} className="wr-chev" />
     </button>
@@ -280,11 +293,11 @@ function WabiProfileMain({ nav }: { nav: Nav }) {
         </section>
 
         <div className="wr-tiles">
-          <button type="button" className="wr-tile" onClick={() => nav("/settings/vault")}>
+          <button type="button" className="wr-tile wr-tile-vault" onClick={() => nav("/settings/vault")}>
             <span className="wr-tile-icons" aria-hidden="true">
-              <SettingsBrandMark brand="gmail" />
-              <SettingsBrandMark brand="googledrive" />
-              <SettingsBrandMark brand="googlecalendar" />
+              <SettingsBrandMark brand="gmail" dark />
+              <SettingsBrandMark brand="googledrive" dark />
+              <SettingsBrandMark brand="googlecalendar" dark />
             </span>
             <small>56 items</small><strong>Vault</strong>
           </button>
@@ -318,25 +331,55 @@ function WabiProfileMain({ nav }: { nav: Nav }) {
           ))}
         </div>
 
-        <section className="wr-card" aria-label="Chats and data">
-          {menu("Archived chats", demo ? "10" : undefined, () => nav("/"))}
-          {menu("Import your assistant", undefined, () => nav("/settings/memory"))}
-          {menu("Who can reach me", undefined, () => nav("/settings/permissions"))}
-          {menu("Blocked people", undefined, () => nav("/settings/permissions"))}
-          {menu("Last seen & online", "On", () => nav("/settings/permissions"))}
-          {menu("Storage & data", undefined, () => nav("/settings/storage"))}
+        <section className="wr-card" aria-label="Account and plan">
+          {menu("Usage", demo ? "Free plan" : undefined, () => nav("/settings/usage"))}
+          {menu("Manage Subscription", undefined, () => nav("/settings/subscription"))}
+          {menu("Storage", undefined, () => nav("/settings/storage"), "Files, memories and cache")}
+          {menu("Security", undefined, () => nav("/settings/security"))}
         </section>
 
-        <section className="wr-card" aria-label="Legal and account">
-          {menu("Terms", undefined, () => nav("/terms"))}
-          {menu("Privacy", undefined, () => nav("/privacy"))}
-          {menu("Sign out", undefined, () => void signOut(nav))}
+        <section className="wr-card" aria-label="Agent">
+          {menu("AI Permissions", undefined, () => nav("/settings/permissions"), "Notifications, contacts, location & device access")}
+          {menu("Time Zone", tzShort || undefined, () => nav("/settings/timezone"))}
+          {menu("Agent Computer", undefined, () => nav("/settings/computer"))}
+          {menu("Manage your devices", undefined, () => nav("/settings/devices"))}
+          {menu("Import Memory", undefined, () => nav("/settings/memory"))}
+        </section>
+
+        <section className="wr-card" aria-label="Preferences">
+          {menu("Appearance", appearanceLabel, () => nav("/settings/appearance"))}
+          {menu("Language", languageLabel, () => nav("/settings/language"))}
+          <button type="button" className="wr-row">
+            <span className="wr-row-copy"><strong>Haptics</strong></span>
+            <Toggle on={hapticsOn} />
+          </button>
+        </section>
+
+        <section className="wr-card" aria-label="Community and help">
+          {menu("Telegram Community", "t.me/Ceyois", () => nav("/settings"))}
+          {menu("X Community", "@ceyo_ai", () => nav("/settings"))}
+          {menu("Help Center", undefined, () => nav("/docs"), "Guides for bots, groups and routines")}
+          {menu("About Ceyo", undefined, () => nav("/about"), "Ceyo by Megsy")}
+          {menu("Contact", undefined, () => nav("/contact"))}
+        </section>
+
+        <section className="wr-card" aria-label="Legal">
+          {menu("Privacy Policy", undefined, () => nav("/privacy"))}
+          {menu("Terms of Service", undefined, () => nav("/terms"))}
+          {menu("Subscription Terms", undefined, () => nav("/subscription-terms"))}
+          {menu("Refund Policy", undefined, () => nav("/refund"))}
+          {menu("Cookies & Local Storage", undefined, () => nav("/cookies"))}
+          {menu("Cookie Settings", undefined, undefined, "Accept or reject analytics and advertising cookies")}
+          {menu("Report AI-generated content", undefined, () => nav("/settings/report-content"))}
+          {menu("Send Feedback", undefined, () => nav("/settings/feedback"))}
+        </section>
+
+        <section className="wr-card" aria-label="Sign out">
+          {menu("Sign Out", undefined, () => void signOut(nav))}
           {menu("Sign out everywhere", undefined, () => void askConfirm({ title: "Sign out everywhere?", body: "Every device will need to sign in again.", confirm: "Sign out everywhere", danger: true }).then((ok) => { if (ok) void signOutEverywhere("/auth?mode=signup"); }))}
         </section>
 
-        <section className="wr-card" aria-label="More">
-          {menu("More options", undefined, () => nav("/settings/security"))}
-        </section>
+        <p className="wr-brand-foot">Ceyo by Megsy — owned and operated by Megsy LLC · 1.0.0</p>
       </div>
     </div>
   );
@@ -473,7 +516,7 @@ function Account({ nav }: { nav: Nav }) {
           <div className="wr-field"><span className="wr-row-copy"><small>Username</small><strong>hamza_work</strong></span><ChevronRight size={20} className="wr-chev" /></div>
           <div className="wr-field"><span className="wr-row-copy"><small>Email</small><strong>elgiza•••@gmail.com</strong></span></div>
         </section>
-        <p className="wr-sec-label">Account</p>
+        <p className="wr-sec-label">Switch account</p>
         <section className="wr-card" aria-label="Account actions">
           <div className="wr-row"><span className="wr-row-copy"><strong>Current account</strong><small>Hamza Hassan</small></span><Check size={19} className="wr-chev" /></div>
           <div className="wr-row"><span className="wr-row-copy"><strong>Add account</strong></span><Plus size={20} className="wr-chev" /></div>
@@ -536,9 +579,9 @@ function Usage({ nav }: { nav: Nav }) {
   return (
     <Shell title={title} back={() => backToPrevious(() => nav("/settings", { replace: true }))}>
     <div className="zu-page" dir={ar ? "rtl" : "ltr"}>
-      {usage.isError && <button type="button" className="zu-card" onClick={() => void usage.refetch()}><div className="zu-row"><span>{ar ? "تعذر التحميل" : "Could not load usage"}</span><em>{ar ? "حاول تاني" : "Try again"}</em></div></button>}
+      {usage.isError && !isTrialDemoPreviewSettings() && <button type="button" className="zu-card" onClick={() => void usage.refetch()}><div className="zu-row"><span>{ar ? "تعذر التحميل" : "Could not load usage"}</span><em>{ar ? "حاول تاني" : "Try again"}</em></div></button>}
       <div className="zu-card">
-        <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? "…" : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
+        <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? (isTrialDemoPreviewSettings() ? (ar ? "0% مستخدم" : "0% used") : "…") : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
         <div className="zu-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used}><i style={{ width: `${used}%` }} /></div>
       </div>
       {usage.data && <div className="zu-card">
@@ -571,6 +614,7 @@ function Storage({ nav }: { nav: Nav }) {
   const [cache, setCache] = useState(0);
   const measureCache = () => { let t = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ""; if (k.startsWith(PAGE_STATE_PREFIX)) t += k.length + (readSetting(k)?.length || 0); } } catch { /* Device storage is optional. */ } setCache(t * 2); };
   const load = async () => {
+    if (isTrialDemoPreviewSettings()) { setDocs([]); setMemCount(0); setLoadError(""); return; }
     const { data, error } = await supabase.from("agent_documents").select("id,name,content").order("created_at", { ascending: false }).limit(1000);
     if (error) { setLoadError("Could not load files. Please try again."); return; }
     setDocs((data || []).map((d: { id: string; name: string; content?: string }) => ({ id: d.id, name: d.name, size: new Blob([d.content || ""]).size })));
@@ -1817,5 +1861,5 @@ export default function CeyoSettings() {
     default: page = demo ? <WabiProfileMain nav={nav} /> : <Main nav={nav} />; // TRIAL ONLY: demo shows Wabi-reference Profile
   }
   if (!demo) return page;
-  return <div ref={inertRef} data-inert-preview="true">{page}</div>;
+  return <div ref={inertRef} className="wr-inert-wrap" data-inert-preview="true">{page}</div>;
 }
