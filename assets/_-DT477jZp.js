@@ -1,1 +1,0 @@
-import{SpaMount as e}from"./spaMount-DsZ19pg7.js";var t=e;export{t as component};
