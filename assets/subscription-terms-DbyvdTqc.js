@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-BD5haFY_.js";var t=e(`subscription-terms`);export{t as component};
