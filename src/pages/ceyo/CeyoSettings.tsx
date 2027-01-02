@@ -339,7 +339,7 @@ function WabiProfileMain({ nav }: { nav: Nav }) {
         </section>
 
         <section className="wr-card" aria-label="Agent">
-          {menu("AI Permissions", undefined, () => nav("/settings/permissions"), "Notifications, contacts, location & device access")}
+          {menu("AI Permissions", undefined, () => nav("/settings/permissions"), "Notifications, contacts, location")}
           {menu("Time Zone", tzShort || undefined, () => nav("/settings/timezone"))}
           {menu("Agent Computer", undefined, () => nav("/settings/computer"))}
           {menu("Manage your devices", undefined, () => nav("/settings/devices"))}

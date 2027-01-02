@@ -191,7 +191,8 @@ html:root .wr-tile-vault {
     linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
   background-size: 26px 26px;
 }
-html:root .wr-tile-icons { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+html:root .wr-tile-icons { display: flex; gap: 6px; align-items: center; min-height: 40px; }
+html:root .wr-tile-icons .wr-mini { width: 30px; height: 30px; }
 html:root .wr-mini {
   width: 40px;
   height: 40px;
