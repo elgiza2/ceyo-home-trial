@@ -1,1 +1,0 @@
-import{WelcomeGate as e}from"./WelcomeGate-BGtKiDv3.js";var t=e;export{t as component};

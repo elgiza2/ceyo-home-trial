@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-DEJ4p4ps.js";var t=e(`subscription-terms`);export{t as component};
