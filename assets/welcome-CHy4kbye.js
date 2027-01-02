@@ -1,0 +1,1 @@
+import{WelcomeGate as e}from"./WelcomeGate-giBw3p-Z.js";var t=e;export{t as component};

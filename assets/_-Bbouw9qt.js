@@ -1,1 +1,0 @@
-import{SpaMount as e}from"./spaMount-BNA135QK.js";var t=e;export{t as component};

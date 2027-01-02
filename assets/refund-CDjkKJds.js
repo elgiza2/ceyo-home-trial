@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-DEJ4p4ps.js";var t=e(`refund`);export{t as component};

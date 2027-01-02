@@ -1,1 +1,0 @@
-import{t as e}from"./createServerFn-yNphFdl3.js";import{O as t}from"./index-Bjkjb6Dh.js";var n=e({method:`POST`}).handler(t(`cfb2693113e07fb14f1da7358cb70a439366be2c75e82192d18985a03db7747a`));export{n as registerPushToken};
