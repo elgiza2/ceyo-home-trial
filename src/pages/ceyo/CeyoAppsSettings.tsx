@@ -1,10 +1,12 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
 import { IntegrationLogo } from "@/components/chat/integrations/IntegrationRow";
+import { brandColorFor, brandIconFor } from "@/components/chat/integrations/brandIcons";
+import ceyoIconOfficial from "@/assets/ceyo-icon-official.png";
 import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConnectors } from "@/lib/ceyo/connectorCategories";
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { backToPrevious } from "@/hooks/useSmartBack";
@@ -38,6 +40,49 @@ const Logo = memo(function Logo({ item, size, large, priority }: { item: Integra
   return <span className={large ? "cn-logo cn-logo-lg" : "cn-logo"}><IntegrationLogo item={item} size={size} priority={priority} /></span>;
 });
 
+/** Bottom-sheet hero (Hamza Jan 2 reference): the Ceyo app icon behind-left
+ *  and the external app's icon in a dark liquid-glass tile top-right. The
+ *  glass tile follows the finger while pressed (transform only, clamped,
+ *  slight tilt), then springs back to its rest pose on release. */
+function SheetHeroIcons({ item }: { item: Integration }) {
+  const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const onDown = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    if (reduced()) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    e.currentTarget.style.transition = "none";
+    e.currentTarget.style.zIndex = "3";
+  };
+  const onMove = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = clamp(e.clientX - d.x, -84, 84);
+    const dy = clamp(e.clientY - d.y, -48, 64);
+    e.currentTarget.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${clamp(dx * 0.16, -15, 15)}deg) scale(1.07)`;
+  };
+  const onUp = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    if (!dragRef.current || dragRef.current.id !== e.pointerId) return;
+    dragRef.current = null;
+    const el = e.currentTarget;
+    el.style.transition = reduced() ? "none" : "transform .55s cubic-bezier(.34,1.56,.64,1)";
+    el.style.transform = "";
+    el.style.zIndex = "";
+  };
+  const Glyph = brandIconFor(item.app || item.id);
+  return (
+    <div className="cn-sheet-icons">
+      <span className="cn-ceyo-icon" aria-hidden="true"><img src={ceyoIconOfficial} alt="" /></span>
+      <span className="cn-drag-icon" data-cn-drag-icon aria-label={`Drag ${item.name} icon`}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        {Glyph ? <Glyph size={54} color={brandColorFor(item.app || item.id) || "#fff"} aria-hidden="true" /> : <Logo item={item} size={68} large />}
+      </span>
+      <span className="cn-sheet-icons-hint" aria-hidden="true">Drag the glass icon</span>
+    </div>
+  );
+}
+
 /** Memoised row: defined outside the page so rows (and their logos) do not
  *  remount on every render/keystroke. */
 const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, onOpen }: {
@@ -55,7 +100,7 @@ const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, onO
         ? <span className="cn-row-state">Unavailable</span>
         : connected
           ? <span className="cn-connected-check" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>
-          : !featured && <ChevronRight size={18} className="cn-row-chevron" aria-hidden="true" />}
+          : !featured && <span className="cn-row-connect" aria-hidden="true">Connect</span>}
     </button>
   );
 });
@@ -302,11 +347,15 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     const focusOAuthForm = () => { const el = document.getElementById("cn-oauth-client-id"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); window.setTimeout(() => el?.focus(), 350); };
     const addBtn = <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer" }} disabled={busy === detail.app} onClick={() => needsOAuthForm ? focusOAuthForm() : void toggle(detail)}>Add</button>;
     const permControl = (kind: keyof AppPermissions, label: string) => hasAccount ? selector(kind, label) : addBtn;
+    const closeSheet = () => backToPrevious(() => nav("/settings/apps", { replace: true }));
     return <div className="cn-page">
-      {head("", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
-      <div className="cn-scroll" ref={scrollRef}>
+      {head("Connectors", closeSheet)}
+      <button type="button" className="cn-sheet-backdrop" aria-label="Close" onClick={closeSheet} />
+      <div className="cn-sheet" role="dialog" aria-modal="true" aria-label={detail.name}>
+        <div className="cn-sheet-grab" aria-hidden="true" />
+        <div className="cn-sheet-scroll" ref={scrollRef}>
         <div className="cn-detail-hero">
-          <Logo item={detail} size={76} large priority /><h2>{detail.name}</h2><p>{detail.description}</p>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
+          <SheetHeroIcons item={detail} /><h2>{detail.name}</h2><p>{detail.description}</p>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
         {error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>
@@ -361,6 +410,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         {hasAccount && <div className="cn-disconnect">
           <button type="button" disabled={!!busy} onClick={() => detailAccounts.forEach((a) => disconnect(detail, a))}>Disconnect</button>
         </div>}
+        </div>
       </div>
     </div>;
   }

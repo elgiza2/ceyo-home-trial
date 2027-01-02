@@ -86,10 +86,11 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
       <Route path="/settings/delete-account" element={guard(<DeleteAccountPage />)} />
     </Route>
 
-    <Route path="/settings/apps" element={guard(<CeyoAppsSettings />)} />
-    <Route path="/settings/apps/category/:slug" element={guard(<CeyoAppsSettings />)} />
-    <Route path="/settings/apps/:appId" element={guard(<CeyoAppsSettings />)} />
-    <Route path="/settings/apps/:appId/permissions" element={guard(<CeyoAppsSettings />)} />
+    {/* Trial-only (github.io preview, DO NOT PORT to production): ?demo=1 opens Connectors signed-out so Hamza can preview it. */}
+    <Route path="/settings/apps" element={isHomeTrialDemo() ? <CeyoAppsSettings /> : guard(<CeyoAppsSettings />)} />
+    <Route path="/settings/apps/category/:slug" element={isHomeTrialDemo() ? <CeyoAppsSettings /> : guard(<CeyoAppsSettings />)} />
+    <Route path="/settings/apps/:appId" element={isHomeTrialDemo() ? <CeyoAppsSettings /> : guard(<CeyoAppsSettings />)} />
+    <Route path="/settings/apps/:appId/permissions" element={isHomeTrialDemo() ? <CeyoAppsSettings /> : guard(<CeyoAppsSettings />)} />
     <Route path="/agents" element={<Navigate to="/" replace />} />
     <Route path="/wallet" element={<Navigate to="/settings/plans" replace />} />
     {/* Separate full checkout page (owner Dec 30): /checkout must exist in
