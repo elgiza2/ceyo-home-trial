@@ -36,7 +36,9 @@ const FONT = '"DM Sans","Readex Pro",system-ui,sans-serif';
 // the discount card needs none (its gradient face paints instantly).
 const glassFallbackCommon: CSSProperties = {
   color: "#fff",
-  border: "1px solid rgba(255,255,255,.30)",
+  border: "1px solid rgba(255,255,255,.38)",
+  overflow: "hidden",
+  isolation: "isolate",
   backdropFilter: "blur(18px) saturate(1.5)",
   WebkitBackdropFilter: "blur(18px) saturate(1.5)",
   transition: "transform .16s cubic-bezier(.05,.7,.1,1)",
@@ -44,16 +46,16 @@ const glassFallbackCommon: CSSProperties = {
 
 const glassFallbackBtn: CSSProperties = {
   ...glassFallbackCommon,
-  background: "linear-gradient(145deg, rgba(255,255,255,.18), rgba(255,255,255,.06))",
+  background: "linear-gradient(145deg, rgba(255,255,255,.20), rgba(255,255,255,.07))",
   boxShadow:
-    "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.10), 0 10px 26px rgba(0,0,0,.38)",
+    "inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 1px rgba(255,255,255,.10), 0 4px 14px rgba(0,0,0,.22)",
 };
 
 const glassFallbackCard: CSSProperties = {
   ...glassFallbackCommon,
-  background: "linear-gradient(145deg, rgba(255,255,255,.15), rgba(255,255,255,.05))",
+  background: "linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.06))",
   boxShadow:
-    "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36)",
+    "inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 1px rgba(255,255,255,.08), 0 4px 14px rgba(0,0,0,.20)",
 };
 
 // Menu surface: same clean glass language as the buttons, a touch
@@ -199,7 +201,7 @@ export function LiquidGlassHome() {
         maxWidth: 430, margin: "0 auto", width: "100%", boxSizing: "border-box",
       }}
     >
-      <style>{"@keyframes lg-h-down{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}} @keyframes lg-h-up{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}} .lg-home .lg-hmenu-d{animation:lg-h-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top right} .lg-home .lg-hmenu-u{animation:lg-h-up .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:bottom left} .lg-home .lg-hmenu-r{animation:lg-h-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top left} .lg-home [data-lgbtn]:active{transform:scale(.94)} .lg-liquid,.lg-home [data-lgbtn]{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -10px 16px rgba(255,255,255,.06),inset 1px 0 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.06),0 8px 22px rgba(0,0,0,.35)!important;transition:transform .28s cubic-bezier(.34,1.4,.64,1),border-color .15s cubic-bezier(.31,.94,.34,1),background-color .15s cubic-bezier(.31,.94,.34,1),opacity .15s cubic-bezier(.31,.94,.34,1)!important} .lg-liquid:active,.lg-home [data-lgbtn]:active{transform:scale(.94)} .lg-liquid-static:active{transform:none!important} .lg-liquid::before,.lg-home [data-lgbtn]::before{content:'';position:absolute;top:-12%;bottom:-12%;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16) 45%,rgba(255,255,255,.04) 62%,transparent);transform:translateX(-170%) skewX(-14deg);animation:lg-sheen 5.4s cubic-bezier(.4,0,.2,1) infinite;pointer-events:none;opacity:.55} .lg-liquid::after,.lg-home [data-lgbtn]::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 28% 16%,rgba(255,255,255,.26),rgba(255,255,255,.06) 42%,transparent 62%);animation:lg-drift 8s ease-in-out infinite alternate;pointer-events:none} .lg-liquid:active::before,.lg-home [data-lgbtn]:active::before{opacity:1} @keyframes lg-sheen{0%{transform:translateX(-170%) skewX(-14deg)}38%{transform:translateX(340%) skewX(-14deg)}100%{transform:translateX(340%) skewX(-14deg)}} @keyframes lg-drift{from{transform:translate3d(-6%,-10%,0) scale(1.06)}to{transform:translate3d(7%,12%,0) scale(1.12)}} @keyframes lg-spec{from{transform:translate3d(-9%,-14%,0) scale(1.08)}to{transform:translate3d(10%,16%,0) scale(1.14)}} @supports (animation-timeline:scroll()){.lg-liquid::after,.lg-home [data-lgbtn]::after{animation:lg-spec linear both;animation-timeline:scroll(nearest block)}}  @media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; animation: none !important; } }"}</style>
+      <style>{"@keyframes lg-h-down{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}} @keyframes lg-h-up{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}} .lg-home .lg-hmenu-d{animation:lg-h-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top right} .lg-home .lg-hmenu-u{animation:lg-h-up .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:bottom left} .lg-home .lg-hmenu-r{animation:lg-h-down .26s cubic-bezier(.05,.7,.1,1) both;transform-origin:top left} .lg-home [data-lgbtn]:active{transform:scale(.94)} .lg-liquid,.lg-home [data-lgbtn]{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -10px 16px rgba(255,255,255,.06),inset 1px 0 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.06),0 4px 14px rgba(0,0,0,.22)!important;transition:transform .28s cubic-bezier(.34,1.4,.64,1),border-color .15s cubic-bezier(.31,.94,.34,1),background-color .15s cubic-bezier(.31,.94,.34,1),opacity .15s cubic-bezier(.31,.94,.34,1)!important} .lg-liquid:active,.lg-home [data-lgbtn]:active{transform:scale(.94)} .lg-liquid-static:active{transform:none!important} .lg-liquid::before,.lg-home [data-lgbtn]::before{content:'';position:absolute;top:-12%;bottom:-12%;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16) 45%,rgba(255,255,255,.04) 62%,transparent);transform:translateX(-170%) skewX(-14deg);animation:lg-sheen 5.4s cubic-bezier(.4,0,.2,1) infinite;pointer-events:none;opacity:.55} .lg-liquid::after,.lg-home [data-lgbtn]::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 28% 16%,rgba(255,255,255,.17),rgba(255,255,255,.05) 42%,transparent 62%);animation:lg-drift 8s ease-in-out infinite alternate;pointer-events:none} .lg-liquid:active::before,.lg-home [data-lgbtn]:active::before{opacity:1} @keyframes lg-sheen{0%{transform:translateX(-170%) skewX(-14deg)}38%{transform:translateX(340%) skewX(-14deg)}100%{transform:translateX(340%) skewX(-14deg)}} @keyframes lg-drift{from{transform:translate3d(-3%,-5%,0) scale(1.03)}to{transform:translate3d(4%,6%,0) scale(1.06)}} @keyframes lg-spec{from{transform:translate3d(-4%,-6%,0) scale(1.03)}to{transform:translate3d(5%,8%,0) scale(1.07)}} @supports (animation-timeline:scroll()){.lg-liquid::after,.lg-home [data-lgbtn]::after{animation:lg-spec linear both;animation-timeline:scroll(nearest block)}}  @media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; animation: none !important; } }"}</style>
 
       {/* Header: measured 76px, padding 12px 16px 4px, buttons 48px at y18.
           Floating like the chat header: absolutely positioned over the
