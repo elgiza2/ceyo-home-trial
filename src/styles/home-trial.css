@@ -1622,3 +1622,55 @@ html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-shapes button,.gx-colo
     animation:none !important;
   }
 }
+
+/* Alive create proposals 1/2/3 (Hamza 2 Jan 2027, TRIAL ONLY, do not port
+   as-is): plain solid-black page, no decoration/gradient/halo anywhere —
+   preview, name, shapes and colours stay truly naked (no background,
+   border, shadow or pseudo surface); Create alone keeps its clear pill.
+   Life comes only from the bot (breathe/blink/autonomous reactions,
+   typing+selection pulse, touch-drag follow in 1/3) and the layout.
+   CSS transforms/opacity only, zero canvases; reduced-motion kills it. */
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive{background:#000 !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive :is(.gx-create-preview,.gx-create-preview .hub-bot-avatar,.gx-create-preview .hub-live-stage,.gx-create-preview .hub-live-face,.gx-create-preview img,.gx-shapes,.gx-shapes button,.gx-shapes button .hub-bot-avatar,.gx-shapes button .hub-live-stage,.gx-shapes button .hub-live-face,.gx-shapes button img,.gx-colors,input.gx-name,.st-field-label,.gx-step-no){
+  background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive :is(.gx-create-preview,.gx-shapes button,.gx-colors,input.gx-name)::before,
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive :is(.gx-create-preview,.gx-shapes button,.gx-colors,input.gx-name)::after{content:none !important;display:none !important;background:none !important;animation:none !important}
+@keyframes gx-alive-breathe1{from{transform:scale(1.5) translateY(0) rotate(-1deg)}to{transform:scale(1.5) translateY(-8px) rotate(1deg)}}
+@keyframes gx-alive-breathe2{from{transform:scale(.94) translateY(0) rotate(-.8deg)}to{transform:scale(.94) translateY(-5px) rotate(.8deg)}}
+@keyframes gx-alive-wander{from{transform:scale(2.02) translate(0,0) rotate(-1.2deg)}to{transform:scale(2.02) translate(9px,-11px) rotate(1.4deg)}}
+@keyframes gx-alive-happy{0%{transform:translateY(0) scale(1) rotate(0)}45%{transform:translateY(calc(var(--u)*-12)) scale(1.08) rotate(2.5deg)}100%{transform:translateY(0) scale(1) rotate(0)}}
+@keyframes gx-alive-lean{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(4px) rotate(-4.5deg)}100%{transform:translateY(0) rotate(0)}}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive.is-excited .gx-create-preview .hub-live-face{animation:gx-alive-happy .55s cubic-bezier(.34,1.56,.64,1) !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2.is-excited .gx-create-preview .hub-live-face{animation:gx-alive-lean .55s cubic-bezier(.34,1.56,.64,1) !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive.is-excited .gx-create-preview .hub-live-eyes{transform:translateY(calc(var(--u)*-1)) scale(1.06,.62) !important;filter:brightness(1.18) drop-shadow(0 0 5px rgba(255,255,255,.55)) !important}
+/* 1 — focused stage: big breathing bot, tight centred column */
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-1 .gx-create-body{padding-top:12px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-1 .gx-create-preview{padding:30px 0 34px !important;margin-bottom:10px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-1 .gx-create-preview .hub-bot-avatar{animation:gx-alive-breathe1 3.4s ease-in-out infinite alternate !important;touch-action:none}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-1 input.gx-name{font-size:26px !important;text-align:center !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-1 .gx-shapes button{min-width:60px !important;min-height:60px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-1 .gx-colors button{min-width:40px !important;min-height:40px !important}
+/* 2 — steps: numbered sections, start-aligned, bot reacts to typing */
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .gx-create-body{align-items:stretch !important;padding-top:8px !important;padding-left:6px !important;padding-right:6px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .gx-create-preview{align-self:center !important;padding:6px 0 2px !important;margin-bottom:14px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .gx-create-preview .hub-bot-avatar{animation:gx-alive-breathe2 3s ease-in-out infinite alternate !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .gx-step-no{font-size:13px !important;font-weight:700 !important;letter-spacing:.18em !important;opacity:.45 !important;margin-top:20px !important;line-height:1.2 !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 input.gx-name{text-align:start !important;font-size:21px !important;margin-top:2px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .st-field-label{align-self:flex-start !important;margin-top:4px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .gx-shapes{justify-content:flex-start !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-2 .gx-colors{justify-content:flex-start !important}
+/* 3 — immersive layout on plain black: huge wandering bot you can drag,
+   controls gathered in the lower third; no background decoration */
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-create-body{padding-top:6px !important;justify-content:flex-start !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-create-preview{padding:52px 0 46px !important;margin-bottom:4px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-create-preview .hub-bot-avatar{animation:gx-alive-wander 7s ease-in-out infinite alternate !important;touch-action:none;cursor:grab}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-create-preview .hub-bot-avatar.dragging{cursor:grabbing}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 input.gx-name{font-size:24px !important;text-align:center !important;margin-top:8px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-shapes button{min-width:64px !important;min-height:64px !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-alive-3 .gx-colors button{min-width:42px !important;min-height:42px !important}
+@media (prefers-reduced-motion:reduce){
+  html:root .agent-hub.hub-homepage-root .gx-create.gx-alive .gx-create-preview,
+  html:root .agent-hub.hub-homepage-root .gx-create.gx-alive .gx-create-preview .hub-bot-avatar,
+  html:root .agent-hub.hub-homepage-root .gx-create.gx-alive .gx-create-preview .hub-live-face,
+  html:root .agent-hub.hub-homepage-root .gx-create.gx-alive .gx-create-cta{animation:none !important}
+}

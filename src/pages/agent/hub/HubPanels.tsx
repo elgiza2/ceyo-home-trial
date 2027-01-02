@@ -93,6 +93,22 @@ export function AgentForm({
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(voice);
   const [description, setDescription] = useState(initial?.description || "");
   const [prompt, setPrompt] = useState(initial?.prompt || "");
+  // TRIAL ONLY (alive create proposals 1/2/3, do not port as-is): ?alive=
+  // picks a living create-page layout; typing/selection pokes the bot.
+  const [alive] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const v = new URLSearchParams(window.location.search).get("alive") || "";
+    return ["1", "2", "3"].includes(v) ? v : "";
+  });
+  const [excited, setExcited] = useState(false);
+  const pokeTimer = useRef<number | undefined>(undefined);
+  const poke = () => {
+    if (!alive) return;
+    setExcited(true);
+    window.clearTimeout(pokeTimer.current);
+    pokeTimer.current = window.setTimeout(() => setExcited(false), 650);
+  };
+  useEffect(() => () => window.clearTimeout(pokeTimer.current), []);
   const ar = false;
   const look = { shape, hex };
   const ok = name.trim().length >= 2 && !busy;
@@ -110,19 +126,22 @@ export function AgentForm({
     });
   };
   return (
-    <section className="gx-create">
+    <section className={"gx-create" + (alive ? ` gx-alive gx-alive-${alive}` : "") + (excited ? " is-excited" : "")}>
       <header className="gx-create-head"><button type="button" className="gx-round lg-liquid" aria-label="Close" onClick={onCancel}><X size={22} /></button><h1>{title || (initial ? (ar ? "تعديل الوكيل" : "Edit agent") : (ar ? "وكيل جديد" : "Create new agent"))}</h1></header>
       <div className="gx-create-body">
-        <div className="gx-create-preview"><BotAvatar key={`${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context="plain" /></div>
-        <input className="gx-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+        <div className="gx-create-preview"><BotAvatar key={`${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context={alive && alive !== "2" ? undefined : "plain"} /></div>
+        {alive === "2" && <span className="gx-step-no" aria-hidden="true">01</span>}
+        <input className="gx-name" maxLength={40} value={name} onChange={(e) => { setName(e.target.value); poke(); }} onFocus={poke} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+        {alive === "2" && <span className="gx-step-no" aria-hidden="true">02</span>}
         {title !== "" && <p className="st-field-label">{ar ? "الشكل" : "Shape"}</p>}
         <div className="gx-shapes">{BOT_SHAPES.map((s) => (
-          <button type="button" key={s.id} className="lg-liquid" aria-label={s.id} data-active={shape === s.id} onClick={() => setShape(s.id)}>
+          <button type="button" key={s.id} className="lg-liquid" aria-label={s.id} data-active={shape === s.id} onClick={() => { setShape(s.id); poke(); }}>
             <BotAvatar agent={{ name: s.id, color: "mono", isDefault: false }} look={{ shape: s.id, hex: "#ffffff" }} size={40} context="plain" />
           </button>
         ))}</div>
+        {alive === "2" && <span className="gx-step-no" aria-hidden="true">03</span>}
         {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
-        <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
+        <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => { setHex(c.hex); poke(); }} />)}</div>
         {initial && <VoiceSettingsFields value={voiceSettings} onChange={setVoiceSettings} />}
         {!initial && <div className="ceyo-desktop-only ceyo-create-suggestions">
           <h2>Suggestions</h2>
