@@ -1,0 +1,1 @@
+import{t as e}from"./LegalRoute-CuXMS-zG.js";var t=e(`security`);export{t as component};
