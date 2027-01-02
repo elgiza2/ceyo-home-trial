@@ -284,14 +284,14 @@ export function LiquidGlassLite() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}><div style={{ pointerEvents: "auto", flex: "none" }}>
-          <button type="button" aria-label="رجوع" style={{ ...circleBtn, cursor: "pointer" }} onClick={() => showNotice("دي معاينة الشات بس")}>
+          <button type="button" aria-label="رجوع" className="lg-liquid" style={{ ...circleBtn, cursor: "pointer" }} onClick={() => showNotice("دي معاينة الشات بس")}>
             <ArrowRight size={20} />
           </button>
         </div>
         <div style={{ pointerEvents: "auto", display: "flex", minWidth: 0, flexShrink: 1 }}>
           <button
             type="button"
-            aria-label="فتح بروفايل سيو"
+            aria-label="فتح بروفايل سيو" className="lg-liquid"
             onClick={() => showNotice("بروفايل البوت للعرض فقط في المعاينة")}
             style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44, borderRadius: 999, cursor: "pointer", fontFamily: "inherit", textAlign: "start" }}
           >
@@ -315,10 +315,10 @@ export function LiquidGlassLite() {
           </button>
         </div></div><div style={{ flex: 1 }} />
         <div style={{ pointerEvents: "auto", display: "flex", gap: 8, position: "relative" }}>
-          <button type="button" aria-label="هدية" style={{ ...circleBtn, cursor: "pointer" }} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
+          <button type="button" aria-label="هدية" className="lg-liquid" style={{ ...circleBtn, cursor: "pointer" }} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
             <Gift size={21} color="#f43f8e" strokeWidth={2.2} />
           </button>
-          <button type="button" aria-label="خيارات الشات" aria-haspopup="menu" aria-expanded={dotsOpen} style={cssCircleBtn} onClick={() => setDotsOpen((v) => !v)}>
+          <button type="button" aria-label="خيارات الشات" aria-haspopup="menu" aria-expanded={dotsOpen} className="lg-liquid" style={cssCircleBtn} onClick={() => setDotsOpen((v) => !v)}>
             <Ellipsis size={20} />
           </button>
           {dotsOpen && <div aria-hidden onClick={() => setDotsOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 44 }} />}
@@ -467,7 +467,7 @@ export function LiquidGlassLite() {
               aria-haspopup="menu"
               aria-expanded={attachOpen}
               data-open={attachOpen}
-              className="lg-plus"
+              className="lg-plus lg-liquid"
               style={plusPressed ? { ...cssCircleBtn, transform: "scale(.94)", borderColor: "rgba(255,255,255,.5)", background: "rgba(255,255,255,.16)" } : cssCircleBtn}
               onPointerDown={() => setPlusPressed(true)}
               onPointerUp={() => setPlusPressed(false)}
@@ -508,6 +508,7 @@ export function LiquidGlassLite() {
                 single-line, 24px radius once multiline — capped growth
                 with internal scroll, never an egg over the messages. */}
             <div
+              className="lg-liquid lg-liquid-static"
               style={{ ...glassFallbackCard, display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "10px 16px", minHeight: 44, boxSizing: "border-box", borderRadius: multiline ? 24 : 999 }}
             >
               <textarea
@@ -531,6 +532,7 @@ export function LiquidGlassLite() {
           <button
             type="button"
             aria-label={hasText ? "إرسال" : "رسالة صوتية"}
+            className="lg-liquid"
             style={{ ...circleBtn, cursor: "pointer" }}
             onClick={hasText ? sendMsg : () => showNotice("الرسالة الصوتية للعرض فقط في المعاينة")}
           >

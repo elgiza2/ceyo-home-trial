@@ -327,6 +327,7 @@ export function LiquidGlassHome() {
               exactly, rim included; a default frosted card looked
               flat next to them. */}
           <div
+            className="lg-liquid lg-liquid-static"
             style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box", borderRadius: 999 }}
           >
             <Search size={18} aria-hidden style={{ flex: "none", opacity: 0.65 }} />
