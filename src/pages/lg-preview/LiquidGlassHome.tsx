@@ -139,12 +139,17 @@ export function LiquidGlassHome() {
     >
       <style>{"@media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; } }"}</style>
 
-      {/* Header: measured 76px, padding 12px 16px 4px, buttons 48px at y18. */}
-      <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", zIndex: appsOpen ? 43 : plusOpen ? 46 : 45, boxSizing: "border-box" }}>
-        <GlassButton aria-label="Account" style={headerBtn} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
+      {/* Header: measured 76px, padding 12px 16px 4px, buttons 48px at y18.
+          Floating like the chat header: absolutely positioned over the
+          full-height scroller (no background/border of its own), so rows
+          pass behind the C/+ glass while scrolling and emerge below it.
+          Resting clearance is paddingTop on main below. The bar itself
+          takes no touches except its buttons/menu. */}
+      <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "absolute", top: 0, left: 0, right: 0, pointerEvents: "none", zIndex: appsOpen ? 43 : plusOpen ? 46 : 45, boxSizing: "border-box" }}>
+        <GlassButton aria-label="Account" style={{ ...headerBtn, pointerEvents: "auto" }} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
           <span style={{ fontSize: 17, fontWeight: 600 }}>C</span>
         </GlassButton>
-        <div style={{ position: "relative" }}>
+        <div style={{ position: "relative", pointerEvents: "auto" }}>
           <GlassButton aria-label="Create" style={headerBtn} onClick={() => { setAppsOpen(false); setPlusOpen((v) => !v); }}>
             <Plus size={22} />
           </GlassButton>
@@ -160,7 +165,7 @@ export function LiquidGlassHome() {
         </div>
       </header>
 
-      <main style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "0 16px 124px", boxSizing: "border-box", position: "relative" }}>
+      <main style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "76px 16px 124px", boxSizing: "border-box", position: "relative" }}>
         {/* Primary mascot: measured button y84 h150, character 104px, star badge 26px. */}
         <button
           type="button"

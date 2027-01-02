@@ -104,7 +104,14 @@ const cssCircleBtn: CSSProperties = {
   transition: "transform .16s cubic-bezier(.05,.7,.1,1), border-color .15s cubic-bezier(.31,.94,.34,1), background-color .15s cubic-bezier(.31,.94,.34,1), opacity .15s cubic-bezier(.31,.94,.34,1)",
 };
 
+// Long unspaced words/links (e.g. pasted URLs) must break and wrap
+// inside the bubble padding: overflowWrap anywhere + minWidth 0 on the
+// bubble and its text, so flex min-content can never push text outside
+// the bubble or stretch it off-screen. Arabic prose wrapping at spaces
+// is unchanged; LTR link runs keep their direction.
 const botBubble: CSSProperties = {
+  minWidth: 0,
+  overflowWrap: "anywhere",
   background: "#2563eb",
   backgroundImage: "none",
   color: "#fff",
@@ -333,22 +340,22 @@ export function LiquidGlassLite() {
           m.from === "me" ? (
             <div
               key={m.id}
-              style={{ alignSelf: "flex-end", maxWidth: "82%", background: "#db2777", border: "1px solid #db2777", color: "#fff", borderRadius: 20, padding: "10px 14px", fontSize: 14.5, lineHeight: 1.55, boxShadow: "none" }}
+              style={{ alignSelf: "flex-end", maxWidth: "82%", minWidth: 0, overflowWrap: "anywhere", background: "#db2777", border: "1px solid #db2777", color: "#fff", borderRadius: 20, padding: "10px 14px", fontSize: 14.5, lineHeight: 1.55, boxShadow: "none" }}
             >
               {m.text}
             </div>
           ) : (
-            <div key={m.id} style={{ alignSelf: "flex-start", maxWidth: "86%" }}>
+            <div key={m.id} style={{ alignSelf: "flex-start", maxWidth: "86%", minWidth: 0 }}>
               <div style={botBubble}>
-                <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>{m.text}</div>
+                <div style={{ fontSize: 14.5, lineHeight: 1.55, minWidth: 0, overflowWrap: "anywhere" }}>{m.text}</div>
               </div>
             </div>
           ),
         )}
         {streamText !== null && (
-          <div style={{ alignSelf: "flex-start", maxWidth: "86%" }}>
+          <div style={{ alignSelf: "flex-start", maxWidth: "86%", minWidth: 0 }}>
             <div style={botBubble}>
-              <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>
+              <div style={{ fontSize: 14.5, lineHeight: 1.55, minWidth: 0, overflowWrap: "anywhere" }}>
                 {streamText}
                 <span aria-hidden style={{ display: "inline-block", width: 2, height: 16, borderRadius: 1, background: "rgba(255,255,255,.85)", marginInlineStart: 2, verticalAlign: -3 }} />
               </div>
