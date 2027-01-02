@@ -101,13 +101,13 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/referrals" element={<Navigate to="/settings/referrals" replace />} />
     <Route path="/referral" element={<Navigate to="/settings/referrals" replace />} />
     <Route path="/referral/:code" element={<InvitePage />} />
-    <Route path="/settings" element={guard(<CeyoSettings />)} />
+    <Route path="/settings" element={isHomeTrialDemo() ? <CeyoSettings /> : guard(<CeyoSettings />)} />
     <Route path="/settings/gift-cards" element={guard(<GiftCardsPage />)} />
     {/* Public: AppSumo buyers redeem before they have an account. */}
     <Route path="/appsumo" element={<AppSumoRedeemPage />} />
     <Route path="/redeem" element={<AppSumoRedeemPage />} />
-    <Route path="/settings/:section" element={guard(<CeyoSettings />)} />
-    <Route path="/settings/:section/:sub" element={guard(<CeyoSettings />)} />
+    <Route path="/settings/:section" element={isHomeTrialDemo() ? <CeyoSettings /> : guard(<CeyoSettings />)} />
+    <Route path="/settings/:section/:sub" element={isHomeTrialDemo() ? <CeyoSettings /> : guard(<CeyoSettings />)} />
 
     <Route path="/terms" element={<LegalDocPage slug="terms" />} />
     <Route path="/privacy" element={<LegalDocPage slug="privacy" />} />
