@@ -140,12 +140,12 @@ export function LiquidGlassHome() {
       <style>{"@media (prefers-reduced-motion: reduce){ .lg-home, .lg-home * { transition: none !important; } }"}</style>
 
       {/* Header: measured 76px, padding 12px 16px 4px, buttons 48px at y18. */}
-      <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", zIndex: 45, boxSizing: "border-box" }}>
+      <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", zIndex: appsOpen ? 43 : plusOpen ? 46 : 45, boxSizing: "border-box" }}>
         <GlassButton aria-label="Account" style={headerBtn} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
           <span style={{ fontSize: 17, fontWeight: 600 }}>C</span>
         </GlassButton>
         <div style={{ position: "relative" }}>
-          <GlassButton aria-label="Create" style={headerBtn} onClick={() => setPlusOpen((v) => !v)}>
+          <GlassButton aria-label="Create" style={headerBtn} onClick={() => { setAppsOpen(false); setPlusOpen((v) => !v); }}>
             <Plus size={22} />
           </GlassButton>
           {plusOpen && (
@@ -243,12 +243,12 @@ export function LiquidGlassHome() {
       </main>
 
       {/* Bottom bar: measured capsule y766 h66 padding7; star/... 50px, search 52px. */}
-      <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, zIndex: 35, display: "flex", alignItems: "center", gap: 10, padding: 7, boxSizing: "border-box" }}>
+      <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, zIndex: appsOpen ? 46 : 35, display: "flex", alignItems: "center", gap: 10, padding: 7, boxSizing: "border-box" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
           <GlassButton aria-label="Subscriptions" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
             <SubscriptionStar />
           </GlassButton>
-          <GlassButton aria-label="More" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => setAppsOpen((v) => !v)}>
+          <GlassButton aria-label="More" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => { setPlusOpen(false); setAppsOpen((v) => !v); }}>
             <MoreHorizontal size={22} strokeWidth={1.8} />
           </GlassButton>
           {appsOpen && (
@@ -291,6 +291,14 @@ export function LiquidGlassHome() {
           </GlassCard>
         </div>
       </div>
+
+      {(plusOpen || appsOpen) && (
+        <div
+          aria-hidden
+          onClick={() => { setPlusOpen(false); setAppsOpen(false); }}
+          style={{ position: "fixed", inset: 0, zIndex: 44 }}
+        />
+      )}
 
       {notice && (
         <div role="status" style={{ position: "absolute", left: "50%", bottom: 96, transform: "translateX(-50%)", zIndex: 60, padding: "9px 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(20,20,24,.92)", color: INK, fontSize: 12.5, whiteSpace: "nowrap", boxShadow: "0 12px 32px rgba(0,0,0,.4)" }}>

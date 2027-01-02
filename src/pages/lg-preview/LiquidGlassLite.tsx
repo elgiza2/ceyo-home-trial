@@ -40,7 +40,46 @@ const REPLIES = [
 // input surfaces, never as page gradients behind the conversation.
 const BG = "#000";
 
+// First-paint glass fallback (fixcheck5): the real WebGL glass only takes
+// over once the shared engine has compiled and each surface has drawn its
+// first frame, so on a cold load the hosts sit on their plain CSS look for
+// a moment. The stock kit fallbacks are light-tinted classes that read as
+// empty dark blobs (and dark text) on this black page until then -- that gap
+// is the "glass takes time to load" Hamza sees. These inline styles paint
+// the final dark-glass signature from the first frame instead: translucent
+// bright rim, top highlight, soft shadow, blurred backdrop. When the kit
+// sets data-glass-ready its CSS forces these transparent !important, and the
+// transition below turns that swap into a short crossfade over the canvas
+// that has just drawn underneath. Same size/edge/position throughout.
+const glassFallbackCommon: CSSProperties = {
+  color: "#fff",
+  border: "1px solid rgba(255,255,255,.34)",
+  backdropFilter: "blur(16px) saturate(1.45)",
+  WebkitBackdropFilter: "blur(16px) saturate(1.45)",
+  transition:
+    "background-color .35s ease-out, border-color .35s ease-out, box-shadow .35s ease-out",
+};
+
+const glassFallbackBtn: CSSProperties = {
+  ...glassFallbackCommon,
+  backgroundColor: "rgba(255,255,255,.10)",
+  backgroundImage:
+    "linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 55%, rgba(255,255,255,.10))",
+  boxShadow:
+    "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.10), 0 10px 26px rgba(0,0,0,.38)",
+};
+
+const glassFallbackCard: CSSProperties = {
+  ...glassFallbackCommon,
+  backgroundColor: "rgba(24,28,38,.52)",
+  backgroundImage:
+    "linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 55%, rgba(255,255,255,.09))",
+  boxShadow:
+    "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36)",
+};
+
 const circleBtn: CSSProperties = {
+  ...glassFallbackBtn,
   width: 44,
   height: 44,
   minWidth: 44,
@@ -207,7 +246,9 @@ export function LiquidGlassLite() {
           itself. Segmented group at the start: back piece + bot pill
           adjacent at the same 44px height with a small clean gap
           (separate glass pieces, not one merged surface, not apart).
-          Real WebGL glass only on back, bot pill, gift, input, send. */}
+          Real WebGL glass only on back, bot pill, gift, input, send.
+          Hosts carry the first-paint CSS glass fallback above until
+          the kit marks them data-glass-ready. */}
       {/* No overlay of any kind under the header: no gradient, no
           backing, no border, and NO clip. The scroller runs the
           full height behind this row; bubbles pass behind the
@@ -236,7 +277,7 @@ export function LiquidGlassLite() {
         <div style={{ pointerEvents: "auto", display: "flex" }}>
           <GlassCard
             className="rounded-full"
-            style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44 }}
+            style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44 }}
           >
             <span
               style={{
@@ -375,7 +416,14 @@ export function LiquidGlassLite() {
           </div>
         )}
         <div dir="ltr" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-          <div style={{ position: "relative", flex: "none" }}>
+          {attachOpen && (
+            <div
+              aria-hidden
+              onClick={() => setAttachOpen(false)}
+              style={{ position: "fixed", inset: 0, zIndex: 69 }}
+            />
+          )}
+          <div style={{ position: "relative", zIndex: 70, flex: "none" }}>
             <button
               type="button"
               aria-label="إرفاق"
@@ -423,7 +471,7 @@ export function LiquidGlassLite() {
                 with internal scroll, never an egg over the messages. */}
             <GlassCard
               className={multiline ? "rounded-[24px]" : "rounded-full"}
-              style={{ display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "13px 18px" }}
+              style={{ ...glassFallbackCard, display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "13px 18px" }}
             >
               <textarea
                 ref={taRef}
