@@ -1,1 +1,0 @@
-import e from"./AppSumoRedeemPage-BVTZCP1y.js";var t=e;export{t as component};
