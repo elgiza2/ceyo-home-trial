@@ -1679,8 +1679,11 @@ html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum,
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-minibots,
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-minibots button{
   background-image:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum{position:relative;width:min(320px,86vw);height:44px;margin:20px auto 8px;border-radius:999px !important;background:linear-gradient(90deg,#ff3b1f 0%,#ff7a00 12%,#ffc400 24%,#22c55e 38%,#00b8a9 50%,#00a8e8 62%,#2f5bff 74%,#8b5cf6 86%,#ec2ea6 100%) !important;touch-action:none;cursor:pointer;outline:none !important}
-html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum-thumb{position:absolute;top:50%;width:34px;height:34px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;border:0 !important;box-shadow:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum{position:relative;width:min(320px,86vw);height:44px;margin:20px auto 8px;border-radius:999px !important;background:linear-gradient(90deg,#ffffff 0%,#151515 4%,#8a8a8a 8%,#ff3b1f 12%,#ff7a00 23%,#ffc400 34%,#22c55e 45%,#00b8a9 56%,#00a8e8 67%,#2f5bff 78%,#8b5cf6 89%,#ec2ea6 100%) !important;touch-action:none !important;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab;outline:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum-thumb{position:absolute;top:50%;width:34px;height:34px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;border:0 !important;box-shadow:none !important;background-image:radial-gradient(circle,#fff 0 4px,transparent 5px) !important}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum.is-dragging{cursor:grabbing}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum.is-dragging .gx-spectrum-thumb{transition:none !important;transform:translate(-50%,-50%) scale(1.12)}
+html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum:not(.is-dragging) .gx-spectrum-thumb{transition:left .18s cubic-bezier(.34,1.56,.64,1) !important}
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-spectrum:focus-visible{outline:2px solid rgba(255,255,255,.8) !important;outline-offset:4px !important}
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;max-width:340px;margin:16px auto 6px;background-color:transparent !important}
 html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick-2 .gx-minibots button{width:52px;height:52px;display:grid;place-items:center;background-color:transparent !important;padding:0;opacity:.72;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s ease !important}
@@ -1692,6 +1695,7 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot{position:absolut
 html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot:active{transform:scale(.85)}
 @media (prefers-reduced-motion:reduce){
   html:root .agent-hub.hub-homepage-root .gx-create.gx-colorpick .gx-minibots button,
+  html:root .agent-hub.hub-homepage-root .gx-create .gx-spectrum-thumb,
   html:root .agent-hub.hub-homepage-root .gx-create .gx-orbit-dot{transition:none !important}
 }
 @media (prefers-reduced-motion:reduce){

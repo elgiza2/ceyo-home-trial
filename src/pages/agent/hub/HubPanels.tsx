@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import "@/styles/ceyo.css";
 import "@/styles/settings-polish.css";
 import { ResourceList } from "@/components/agent/ResourceList";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadArtifact } from "@/lib/computer/artifactClient";
 import { toast } from "sonner";
@@ -40,7 +40,7 @@ import {
 import type { AgentColor, AgentInfo, SessionInfo } from "@/lib/agentsky/client";
 import type { AgentGroup, VoiceSettings } from "./hubStorage";
 import { DEFAULT_VOICE } from "./hubStorage";
-import { BOT_COLORS, BOT_SHAPES, agentColorFor, lookFor, normalizeBotHex, type BotLook } from "./botLooks";
+import { BOT_COLORS, BOT_SHAPES, agentColorFor, lookFor, type BotLook } from "./botLooks";
 import {
   BackButton,
   BotAvatar,
@@ -64,17 +64,63 @@ export type AgentFormValue = {
 };
 
 // TRIAL ONLY (color-pick alternative 1 spectrum, do not port as-is):
-// hue position -> hex for the live-drag preview; released picks snap
-// back to the nearest approved palette colour via normalizeBotHex.
-function gxHslToHex(h: number, sPct: number, lPct: number): string {
-  const sn = sPct / 100, ln = lPct / 100;
-  const f = (n: number) => {
-    const kk = ((n + h / 30) % 12 + 12) % 12;
-    const a = sn * Math.min(ln, 1 - ln);
-    const v = ln - a * Math.max(-1, Math.min(kk - 3, Math.min(9 - kk, 1)));
-    return Math.round(255 * v).toString(16).padStart(2, "0");
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
+// Stations along the strip: the three neutrals (white/black/grey) sit
+// at the left end, then the nine palette hues to the right end. Drag
+// position t in [0,1] maps to the thumb centre with a 17px inset at
+// each end; grabbing is grab-offset based, so the finger delta moves
+// the thumb 1:1 in px with no first-touch jump. The bot recolours
+// live by interpolating neighbouring stations; release snaps to the
+// nearest station (exact palette colour).
+const gxSpecStops: { t: number; hex: string }[] = [
+  { t: 0, hex: "#ffffff" },
+  { t: 0.04, hex: "#151515" },
+  { t: 0.08, hex: "#8a8a8a" },
+  { t: 0.12, hex: "#ff3b1f" },
+  { t: 0.23, hex: "#ff7a00" },
+  { t: 0.34, hex: "#ffc400" },
+  { t: 0.45, hex: "#22c55e" },
+  { t: 0.56, hex: "#00b8a9" },
+  { t: 0.67, hex: "#00a8e8" },
+  { t: 0.78, hex: "#2f5bff" },
+  { t: 0.89, hex: "#8b5cf6" },
+  { t: 1, hex: "#ec2ea6" },
+];
+function gxSpecRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+}
+const gxSpecRgbs = gxSpecStops.map((stop) => gxSpecRgb(stop.hex));
+function gxSpecColorAt(t: number): string {
+  const tt = Math.min(1, Math.max(0, t));
+  let i = 0;
+  while (i < gxSpecStops.length - 2 && tt > gxSpecStops[i + 1].t) i++;
+  const a = gxSpecStops[i], b = gxSpecStops[i + 1];
+  const span = Math.max(0.0001, b.t - a.t);
+  const f = Math.min(1, Math.max(0, (tt - a.t) / span));
+  const ca = gxSpecRgbs[i], cb = gxSpecRgbs[i + 1];
+  return "#" + ca.map((v, j) => Math.round(v + (cb[j] - v) * f).toString(16).padStart(2, "0")).join("");
+}
+function gxSpecNearest(t: number): { t: number; hex: string } {
+  let best = gxSpecStops[0], bd = Infinity;
+  for (const stop of gxSpecStops) { const d = Math.abs(stop.t - t); if (d < bd) { bd = d; best = stop; } }
+  return best;
+}
+function gxSpecTForHex(hex: string): number {
+  const w = (hex || "").trim().toLowerCase();
+  const exact = gxSpecStops.find((stop) => stop.hex === w);
+  if (exact) return exact.t;
+  const m = /^#([0-9a-f]{6})$/.exec(w);
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d === 0) { const lum = (r + g + b) / 3; return lum < 0.12 ? 0.04 : lum < 0.75 ? 0.08 : 0; }
+  let h = 0;
+  if (mx === r) h = ((g - b) / d) % 6;
+  else if (mx === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h = (((h * 60) % 360) + 360) % 360;
+  return 0.12 + (h / 360) * 0.88;
 }
 
 export function AgentForm({
@@ -124,33 +170,97 @@ export function AgentForm({
   });
   const alive = colorpick ? "1" : aliveRaw;
   const specRef = useRef<HTMLDivElement | null>(null);
-  const specDrag = useRef(false);
-  const specPos = (() => {
-    const wanted = hex.trim().toLowerCase();
-    const m = /^#([0-9a-f]{6})$/.exec(wanted);
-    if (!m || wanted === "#ffffff") return 0.04;
-    const n = parseInt(m[1], 16);
-    const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-    if (d === 0) return wanted === "#151515" ? 0 : 0.02;
-    let h = 0;
-    if (mx === r) h = ((g - b) / d) % 6;
-    else if (mx === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    return (((h * 60) % 360) + 360) % 360 / 360;
-  })();
-  const specSet = (ratio: number, snap: boolean) => {
-    const rr = Math.min(1, Math.max(0, ratio));
-    let next = gxHslToHex(rr * 360, 88, 55);
-    if (snap) next = normalizeBotHex(next);
-    setHex(next);
-    poke();
+  const specThumbRef = useRef<HTMLSpanElement | null>(null);
+  const [specT, setSpecT] = useState(() => gxSpecTForHex(start.hex));
+  const specTRef = useRef(specT);
+  specTRef.current = specT;
+  const [specDragging, setSpecDragging] = useState(false);
+  const specDrag = useRef<null | { pointerId: number; startX: number; startT: number; inner: number; lastT: number; clientX: number; raf: number | null; lock: { el: HTMLElement; prev: string } | null }>(null);
+  const gxSpecThumbLeft = (t: number) => `calc(17px + ${t} * (100% - 34px))`;
+  const specApply = (t: number, snap: boolean) => {
+    const tt = Math.min(1, Math.max(0, t));
+    const stop = snap ? gxSpecNearest(tt) : null;
+    const finalT = stop ? stop.t : tt;
+    setSpecT(finalT);
+    setHex(stop ? stop.hex : gxSpecColorAt(tt));
+    if (specThumbRef.current) specThumbRef.current.style.left = gxSpecThumbLeft(finalT);
   };
-  const specFromClientX = (clientX: number, snap: boolean) => {
+  const specLockScroll = (el: HTMLElement) => {
+    let n: HTMLElement | null = el.parentElement;
+    while (n && n !== document.body) {
+      const st = window.getComputedStyle(n);
+      if ((st.overflowY === "auto" || st.overflowY === "scroll") && n.scrollHeight > n.clientHeight + 1) {
+        const prev = n.style.overflowY;
+        n.style.overflowY = "hidden";
+        return { el: n, prev };
+      }
+      n = n.parentElement;
+    }
+    return null;
+  };
+  const specUnlockScroll = (lock: { el: HTMLElement; prev: string } | null) => {
+    if (lock) lock.el.style.overflowY = lock.prev;
+  };
+  const specPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
     const el = specRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    if (r.width > 0) specSet((clientX - r.left) / r.width, snap);
+    try { el.setPointerCapture(e.pointerId); } catch { /* capture unavailable */ }
+    specDrag.current = { pointerId: e.pointerId, startX: e.clientX, startT: specTRef.current, inner: Math.max(1, r.width - 34), lastT: specTRef.current, clientX: e.clientX, raf: null, lock: specLockScroll(el) };
+    setSpecDragging(true);
+    poke();
+  };
+  const specPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = specDrag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    d.clientX = e.clientX;
+    const t = Math.min(1, Math.max(0, d.startT + (e.clientX - d.startX) / d.inner));
+    d.lastT = t;
+    if (specThumbRef.current) specThumbRef.current.style.left = gxSpecThumbLeft(t);
+    if (d.raf === null) {
+      d.raf = window.requestAnimationFrame(() => {
+        d.raf = null;
+        const dd = specDrag.current;
+        if (!dd) return;
+        const tt = Math.min(1, Math.max(0, dd.startT + (dd.clientX - dd.startX) / dd.inner));
+        dd.lastT = tt;
+        specApply(tt, false);
+      });
+    }
+  };
+  const specPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = specDrag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (d.raf !== null) window.cancelAnimationFrame(d.raf);
+    specDrag.current = null;
+    specApply(d.lastT, true);
+    specUnlockScroll(d.lock);
+    setSpecDragging(false);
+    poke();
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+  };
+  const specLostCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = specDrag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    if (d.raf !== null) window.cancelAnimationFrame(d.raf);
+    specDrag.current = null;
+    specApply(d.lastT, true);
+    specUnlockScroll(d.lock);
+    setSpecDragging(false);
+  };
+  const specKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const cur = specTRef.current;
+    if (e.key === "Home") { e.preventDefault(); specApply(0, true); poke(); }
+    else if (e.key === "End") { e.preventDefault(); specApply(1, true); poke(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); const nx = gxSpecStops.find((stop) => stop.t > cur + 0.001); specApply(nx ? nx.t : 1, true); poke(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); const pv = [...gxSpecStops].reverse().find((stop) => stop.t < cur - 0.001); specApply(pv ? pv.t : 0, true); poke(); }
   };
   const [excited, setExcited] = useState(false);
   const pokeTimer = useRef<number | undefined>(undefined);
@@ -197,13 +307,14 @@ export function AgentForm({
         ))}</div>
         {alive === "2" && <span className="gx-step-no" aria-hidden="true">03</span>}
         {title !== "" && colorpick !== "3" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
-        {colorpick === "1" && <div className="gx-spectrum" ref={specRef} role="slider" tabIndex={0} aria-label="Color spectrum" aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(specPos * 360)} data-hex={hex}
-          onPointerDown={(e) => { specDrag.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); specFromClientX(e.clientX, false); }}
-          onPointerMove={(e) => { if (specDrag.current) specFromClientX(e.clientX, false); }}
-          onPointerUp={(e) => { specDrag.current = false; specFromClientX(e.clientX, true); }}
-          onPointerCancel={(e) => { specDrag.current = false; specFromClientX(e.clientX, true); }}
-          onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); specSet(specPos + 0.04, true); } if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); specSet(specPos - 0.04, true); } }}>
-          <span className="gx-spectrum-thumb" style={{ left: `calc(${specPos * 100}% + ${17 - specPos * 34}px)`, background: hex === "#ffffff" ? "#ff3b1f" : hex }} />
+        {colorpick === "1" && <div className={"gx-spectrum" + (specDragging ? " is-dragging" : "")} ref={specRef} role="slider" tabIndex={0} aria-label="Color spectrum" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(specT * 100)} aria-valuetext={hex} data-hex={hex} data-t={specT.toFixed(3)}
+          onPointerDown={specPointerDown}
+          onPointerMove={specPointerMove}
+          onPointerUp={specPointerEnd}
+          onPointerCancel={specPointerEnd}
+          onLostPointerCapture={specLostCapture}
+          onKeyDown={specKey}>
+          <span className="gx-spectrum-thumb" ref={specThumbRef} style={{ left: gxSpecThumbLeft(specT), background: hex === "#ffffff" ? "#ff3b1f" : hex }} />
         </div>}
         {colorpick === "2" && <div className="gx-minibots">{BOT_COLORS.map((c) => (
           <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} onClick={() => { setHex(c.hex); poke(); }}>
