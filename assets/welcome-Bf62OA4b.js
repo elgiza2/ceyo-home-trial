@@ -1,0 +1,1 @@
+import{WelcomeGate as e}from"./WelcomeGate-DApR_BYG.js";var t=e;export{t as component};
