@@ -1635,8 +1635,9 @@ html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-shapes button,.gx-colo
 @keyframes gx4-pop-color{0%{transform:scale(.84);opacity:.65}55%{transform:scale(1.22);opacity:1}100%{transform:scale(1.12);opacity:1}}
 html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes.gx-picker{
   display:flex !important;flex-wrap:nowrap !important;align-items:center !important;
-  width:min(296px,100%) !important;max-width:296px !important;margin-inline:auto !important;
-  padding:8px calc(50% - 74px) !important;
+  justify-content:flex-start !important;
+  width:100% !important;max-width:none !important;
+  padding:8px calc(50% - 88px) !important;
   overflow-x:auto !important;overflow-y:hidden !important;
   scroll-snap-type:x mandatory !important;scroll-behavior:smooth !important;
   scrollbar-width:none !important;-ms-overflow-style:none !important;
@@ -1648,8 +1649,9 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes.gx-picker{
 }
 html:root .agent-hub.hub-homepage-root .gx-create .gx-colors.gx-picker{
   display:flex !important;flex-wrap:nowrap !important;align-items:center !important;
-  width:min(264px,100%) !important;max-width:264px !important;margin-inline:auto !important;
-  padding:10px calc(50% - 66px) !important;
+  justify-content:flex-start !important;
+  width:100% !important;max-width:none !important;
+  padding:10px calc(50% - 88px) !important;
   overflow-x:auto !important;overflow-y:hidden !important;
   scroll-snap-type:x mandatory !important;scroll-behavior:smooth !important;
   scrollbar-width:none !important;-ms-overflow-style:none !important;
@@ -1663,7 +1665,7 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-picker::-webkit-scrollbar{
 html:root .agent-hub.hub-homepage-root .gx-create .gx-picker::before,
 html:root .agent-hub.hub-homepage-root .gx-create .gx-picker::after{content:none !important;display:none !important}
 html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes.gx-picker button{
-  flex:0 0 148px !important;width:148px !important;min-width:148px !important;
+  flex:0 0 176px !important;width:176px !important;min-width:176px !important;
   height:88px !important;min-height:88px !important;
   display:grid !important;place-items:center !important;
   scroll-snap-align:center !important;scroll-snap-stop:always !important;
@@ -1679,7 +1681,7 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes.gx-picker button[da
 html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes.gx-picker button:active{transform:scale(.92) !important;opacity:.9 !important}
 html:root .agent-hub.hub-homepage-root .gx-create .gx-colors.gx-picker button{
   flex:0 0 64px !important;width:64px !important;min-width:64px !important;
-  height:64px !important;min-height:64px !important;margin-inline:34px !important;
+  height:64px !important;min-height:64px !important;margin-inline:56px !important;
   scroll-snap-align:center !important;scroll-snap-stop:always !important;
   border:0 !important;border-radius:50% !important;padding:0 !important;
   box-shadow:none !important;outline:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
@@ -1696,7 +1698,9 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-colors.gx-picker button:ac
   html:root .agent-hub.hub-homepage-root .gx-create .gx-colors.gx-picker{
     animation:none !important;scroll-behavior:auto !important;
   }
-  html:root .agent-hub.hub-homepage-root .gx-create .gx-picker button{
+  html:root .agent-hub.hub-homepage-root .gx-create .gx-picker button,
+  html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes.gx-picker button[data-active="true"],
+  html:root .agent-hub.hub-homepage-root .gx-create .gx-colors.gx-picker button[data-active="true"]{
     animation:none !important;transition:none !important;
   }
 }
