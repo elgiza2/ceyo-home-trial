@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-BxyX9GyS.js";var t=e(`privacy`);export{t as component};
