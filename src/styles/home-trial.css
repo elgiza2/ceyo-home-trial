@@ -1581,3 +1581,44 @@ html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:dis
     animation:none !important;
   }
 }
+
+/* Create-bot redesign v3 MODERN (Hamza 2 Jan 2027, trial only): same
+   naked pickers/preview as v2 (no surfaces reintroduced here), but a
+   contemporary composition — larger living preview, modern type
+   scale/labels, comfortable tap targets — and smoother spring motion
+   (entrance stagger, selection spring, floating+pop preview, CTA
+   ready pop). CSS transforms/opacity only; no canvases/engine. */
+@keyframes gx3-in{from{opacity:0;transform:translateY(18px) scale(.996)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gx3-rise{from{opacity:0;transform:translateY(16px) scale(.965)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gx3-float{from{transform:scale(1.28) translateY(0) rotate(-.7deg)}to{transform:scale(1.28) translateY(-7px) rotate(.7deg)}}
+@keyframes gx3-pop{0%{transform:scale(.84) rotate(-2deg);opacity:.5}55%{transform:scale(1.07) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes gx3-cta{0%{transform:scale(.9);opacity:.5}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1);opacity:1}}
+html:root .agent-hub.hub-homepage-root .gx-create{animation:gx3-in .5s cubic-bezier(.22,1,.36,1) backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-head h1{font-size:21px !important;font-weight:700 !important;letter-spacing:-.01em !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview{display:flex !important;justify-content:center !important;padding:14px 0 4px !important;animation:gx3-rise .55s cubic-bezier(.22,1,.36,1) .04s backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview .hub-bot-avatar{animation:gx3-float 3s ease-in-out infinite alternate !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview .hub-live-face{animation:gx3-pop .5s cubic-bezier(.34,1.56,.64,1) backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create input.gx-name{font-size:21px !important;font-weight:650 !important;letter-spacing:.01em !important;line-height:1.35 !important;padding:10px 8px 12px !important;animation:gx3-rise .55s cubic-bezier(.22,1,.36,1) .11s backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .st-field-label{font-size:11px !important;font-weight:650 !important;letter-spacing:.14em !important;text-transform:uppercase !important;opacity:.55 !important;animation:gx3-rise .55s cubic-bezier(.22,1,.36,1) .18s backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes{animation:gx3-rise .55s cubic-bezier(.22,1,.36,1) .2s backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button{min-width:56px !important;min-height:56px !important;display:grid !important;place-items:center !important;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .25s ease !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button:active{transform:scale(.88) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"]{transform:scale(1.18) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors{animation:gx3-rise .55s cubic-bezier(.22,1,.36,1) .27s backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button{min-width:38px !important;min-height:38px !important;transition:transform .36s cubic-bezier(.34,1.56,.64,1),opacity .25s ease !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button:active{transform:scale(.86) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button[data-active="true"]{transform:scale(1.3) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-foot{animation:gx3-rise .55s cubic-bezier(.22,1,.36,1) .34s backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create button.gx-create-cta.lg-liquid{height:56px !important;font-size:17px !important;font-weight:700 !important;letter-spacing:.015em !important;background:linear-gradient(180deg,#ffffff,#e9e9ee) !important;background-color:#fff !important;background-image:linear-gradient(180deg,#ffffff,#e9e9ee) !important;color:#111 !important;box-shadow:0 12px 32px rgba(0,0,0,.42) !important;transition:transform .32s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,opacity .25s ease !important}
+html:root .agent-hub.hub-homepage-root .gx-create button.gx-create-cta.lg-liquid:disabled{background:rgba(255,255,255,.12) !important;background-image:none !important;color:rgba(255,255,255,.4) !important;box-shadow:none !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:not(:disabled){animation:gx3-cta .55s cubic-bezier(.34,1.56,.64,1) backwards !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:active:not(:disabled){transform:scale(.97) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-round{min-width:44px !important;min-height:44px !important;transition:transform .3s cubic-bezier(.34,1.56,.64,1) !important}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-round:active{transform:scale(.88) !important}
+html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-shapes button,.gx-colors button,.gx-round,.gx-create-cta):focus-visible{outline:2px solid rgba(255,255,255,.75) !important;outline-offset:3px !important}
+@media (prefers-reduced-motion:reduce){
+  html:root .agent-hub.hub-homepage-root .gx-create,
+  html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-create-head,.gx-create-preview,input.gx-name,.st-field-label,.gx-shapes,.gx-colors,.gx-create-foot,.gx-create-preview .hub-bot-avatar,.gx-create-preview .hub-live-face,.gx-create-cta){
+    animation:none !important;
+  }
+}
