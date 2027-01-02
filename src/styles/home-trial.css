@@ -1433,3 +1433,61 @@ html.light .agent-hub.hub-homepage-root .gx-create :is(.st-input,.ceyo-input,.cx
   -webkit-backdrop-filter:blur(16px) saturate(1.5) !important;
   overflow:hidden; isolation:isolate;
 }
+
+/* Create-bot pages naked (Hamza follow-up, 2 Jan 2027): the selection
+   and preview elements sit directly on the page — no backing circle,
+   box, glass fill or rim, and no sheen/specular overlay. Selection
+   reads from opacity/scale alone. Colour swatches keep their own
+   fill (that fill IS the colour) with the ring/shadow removed. The
+   name field, search field and CTAs stay plain usable text with no
+   box and no edge. Trial only; flow/handlers untouched. */
+html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-create-preview,.gx-round,.gx-shapes,.gx-shapes button,.gx-colors,.gx-create-cta,.gx-next,.gx-bottom-search,.gx-name,.gx-create :is(.st-input,.ceyo-input,.cx-field,.pgs-input),.ceyo-create-suggestions button){
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create :is(.gx-round,.gx-shapes button,.gx-create-cta,.ceyo-create-suggestions button){
+  overflow:visible !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .lg-liquid::before,
+html:root .agent-hub.hub-homepage-root .gx-create .lg-liquid::after{
+  content:none !important;
+  display:none !important;
+  animation:none !important;
+  background:none !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-create-preview{
+  padding:0 !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes{
+  padding:0 !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button{
+  opacity:.55;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-shapes button[data-active="true"]{
+  opacity:1 !important;
+  transform:scale(1.12) !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button{
+  box-shadow:none !important;
+  outline:none !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-colors button[data-active="true"]{
+  outline:none !important;
+  transform:scale(1.25);
+}
+html:root .agent-hub.hub-homepage-root .gx-create input.gx-name:focus,
+html:root .agent-hub.hub-homepage-root .gx-create .gx-bottom-search input:focus{
+  border-color:transparent !important;
+  box-shadow:none !important;
+  outline:none !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-next{
+  color:inherit !important;
+}
+html:root .agent-hub.hub-homepage-root .gx-create .gx-next:disabled{
+  opacity:.4;
+}
