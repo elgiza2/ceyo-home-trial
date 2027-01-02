@@ -1,1 +1,0 @@
-import{WelcomeGate as e}from"./WelcomeGate-CxSo9ORL.js";var t=e;export{t as component};
