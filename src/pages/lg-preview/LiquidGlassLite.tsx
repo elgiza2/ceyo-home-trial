@@ -270,13 +270,13 @@ export function LiquidGlassLite() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}><div style={{ pointerEvents: "auto" }}>
-          <GlassButton aria-label="رجوع" style={circleBtn} onClick={() => showNotice("دي معاينة الشات بس")}>
+          <GlassButton aria-label="رجوع" className="theme-fixed" style={circleBtn} onClick={() => showNotice("دي معاينة الشات بس")}>
             <ArrowRight size={20} />
           </GlassButton>
         </div>
         <div style={{ pointerEvents: "auto", display: "flex" }}>
           <GlassCard
-            className="rounded-full"
+            className="rounded-full theme-fixed"
             style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44 }}
           >
             <span
@@ -299,7 +299,7 @@ export function LiquidGlassLite() {
           </GlassCard>
         </div></div><div style={{ flex: 1 }} />
         <div style={{ pointerEvents: "auto", display: "flex", gap: 8 }}>
-          <GlassButton aria-label="هدية" style={circleBtn} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
+          <GlassButton aria-label="هدية" className="theme-fixed" style={circleBtn} onClick={() => showNotice("عرض التخفيض الكبير — التفاصيل قريب")}>
             <Gift size={21} color="#f43f8e" strokeWidth={2.2} />
           </GlassButton>
           <button type="button" aria-label="خيارات الشات" style={cssCircleBtn} onClick={() => showNotice("خيارات الشات للعرض فقط")}>
@@ -470,7 +470,7 @@ export function LiquidGlassLite() {
                 single-line, 24px radius once multiline — capped growth
                 with internal scroll, never an egg over the messages. */}
             <GlassCard
-              className={multiline ? "rounded-[24px]" : "rounded-full"}
+              className={(multiline ? "rounded-[24px]" : "rounded-full") + " theme-fixed"}
               style={{ ...glassFallbackCard, display: "flex", alignItems: multiline ? "flex-start" : "center", padding: "13px 18px" }}
             >
               <textarea
@@ -493,6 +493,7 @@ export function LiquidGlassLite() {
           </div>
           <GlassButton
             aria-label={hasText ? "إرسال" : "رسالة صوتية"}
+            className="theme-fixed"
             style={circleBtn}
             onClick={hasText ? sendMsg : () => showNotice("الرسالة الصوتية للعرض فقط في المعاينة")}
           >
