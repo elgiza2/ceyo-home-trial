@@ -1,1 +1,0 @@
-import{r as e}from"./rolldown-runtime-C0FnF6B9.js";import{n as t}from"./client-BEweXsWf.js";var n=e({supabase:()=>r}),r=t;export{r as n,n as t};
