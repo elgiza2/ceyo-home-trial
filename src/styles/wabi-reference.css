@@ -579,3 +579,34 @@ html:root .wr-inert-wrap .ceyo-settings .ceyo-top .gx-round {
 html:root .wr-inert-wrap .ceyo-settings .ceyo-top .gx-round:active { background: #2a2a2a !important; }
 html:root .wr-inert-wrap .ceyo-settings .app-page-title { color: #fff; }
 html:root .wr-inert-wrap .zu-offer li+li { border-top-color: rgba(255, 255, 255, .09); }
+
+/* Usage demo glass kill, stronger pass: the shared settings chrome
+   (settings-polish dark gx-round gradient+blur, home-trial gx-round,
+   smooth phone blur cap on .agent-hub) ties/wins over the first pass
+   above at equal specificity and later load order. These selectors
+   out-specify all of them inside the inert preview only. Standard
+   backdrop-filter only (no -webkit twin) so the build keeps it. */
+html:root body .wr-inert-wrap .agent-hub.ceyo-page.ceyo-settings {
+  background: #000 !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+}
+html:root body .wr-inert-wrap .agent-hub.ceyo-page.ceyo-settings .ceyo-top {
+  background: #000 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html:root body .wr-inert-wrap .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round {
+  background: #232323 !important;
+  background-image: none !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #fff !important;
+}
+html:root body .wr-inert-wrap .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round:active {
+  background: #2a2a2a !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
