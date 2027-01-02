@@ -186,6 +186,19 @@ html:root .wr-mini {
   flex: none;
 }
 html:root .wr-mini-light { background: #f2f2f2; color: #111; }
+html:root .wr-mini-brand { background: #f3f3f3; color: #111; border-radius: 11px; }
+html:root .wr-mini-brand svg { display: block; flex: none; }
+html:root [data-inert-preview="true"] button,
+html:root [data-inert-preview="true"] a { cursor: default; }
+html:root [data-inert-preview="true"] [role="tablist"] button { cursor: pointer; }
+html:root .wr-account-preview .wr-avatar { cursor: default; }
+html:root .wr-account-preview .wr-row,
+html:root .wr-account-preview .wr-field,
+html:root .wr-account-preview .wr-round { cursor: default; }
+html:root .wr-account-preview .wr-round:active { background: #1c1c1c; }
+html:root .wr-account-preview .wr-sec-label { margin-top: 6px; }
+html:root .wr-account-preview .wr-row small { display: block; margin-top: 5px; color: var(--wr-muted); font-size: 14px; font-weight: 400; }
+html:root .wr-account-preview .wr-row[data-danger="true"] strong { color: #ff6961; }
 html:root .wr-tile small { display: block; color: var(--wr-muted); font-size: 14.5px; margin-top: 20px; }
 html:root .wr-tile strong { display: block; font-size: 19px; font-weight: 600; margin-top: 2px; }
 

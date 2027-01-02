@@ -720,12 +720,40 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   </div>;
 }
 
+
 export default function CeyoAppsSettings() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const nav = useCallback((to: string, opts?: { replace?: boolean }) => navigate(to, opts), [navigate]);
+  // TRIAL ONLY demo preview (see CeyoSettings): static page - taps must not
+  // navigate to app/category pages or fire connect actions.
+  const demo = isTrialDemoPreview();
+  const inertRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!demo) return;
+    const el = inertRef.current;
+    if (!el) return;
+    const block = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const interactive = target?.closest('button, a, [role="button"]');
+      if (interactive && el.contains(interactive) && !interactive.closest('[role="tablist"]')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    const blockSubmit = (event: Event) => event.preventDefault();
+    el.addEventListener("click", block, true);
+    el.addEventListener("submit", blockSubmit, true);
+    return () => {
+      el.removeEventListener("click", block, true);
+      el.removeEventListener("submit", blockSubmit, true);
+    };
+  }, [demo]);
   const parts = pathname.split("/");
-  if (parts[3] === "category") return <Apps nav={nav} categorySlug={parts[4] ? decodeURIComponent(parts[4]) : ""} />;
-  const appId = parts[3] ? decodeURIComponent(parts[3]) : undefined;
-  return <Apps nav={nav} appId={appId} sub={parts[4]} />;
+  const appId = parts[3] && parts[3] !== "category" ? decodeURIComponent(parts[3]) : undefined;
+  const page = parts[3] === "category"
+    ? <Apps nav={nav} categorySlug={parts[4] ? decodeURIComponent(parts[4]) : ""} />
+    : <Apps nav={nav} appId={appId} sub={parts[4]} />;
+  if (!demo) return page;
+  return <div ref={inertRef} data-inert-preview="true">{page}</div>;
 }

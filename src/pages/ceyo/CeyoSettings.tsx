@@ -24,6 +24,7 @@ import "@/styles/agent-hub.css";
 import "@/styles/ceyo.css";
 import "@/styles/settings-polish.css";
 import "@/styles/wabi-reference.css"; // TRIAL ONLY Jan 2: Wabi-reference Profile rebuild in demo preview
+import { brandColorFor, brandIconFor } from "@/components/chat/integrations/brandIcons";
 const CheckoutSheet = lazy(() => import("@/components/billing/CheckoutSheet").then((m) => ({ default: m.CheckoutSheet })));
 import { useUserLang, setUserLang, detectLang, t } from "@/lib/authI18n";
 import { normalizeAppLanguage } from "@/lib/i18n/bundledLocales";
@@ -212,6 +213,12 @@ const isTrialDemoPreviewSettings = () => {
   } catch { return false; }
 };
 
+function SettingsBrandMark({ brand }: { brand: string }) {
+  const Glyph = brandIconFor(brand);
+  const color = brandColorFor(brand) || "#111111";
+  return <span className="wr-mini wr-mini-brand" aria-hidden="true">{Glyph ? <Glyph size={21} color={color} /> : brand.slice(0, 1)}</span>;
+}
+
 function WabiProfileMain({ nav }: { nav: Nav }) {
   const me = useMe();
   const demo = isTrialDemoPreviewSettings();
@@ -275,18 +282,18 @@ function WabiProfileMain({ nav }: { nav: Nav }) {
         <div className="wr-tiles">
           <button type="button" className="wr-tile" onClick={() => nav("/settings/vault")}>
             <span className="wr-tile-icons" aria-hidden="true">
-              <span className="wr-mini"><Lock size={18} /></span>
-              <span className="wr-mini wr-mini-light"><Mail size={18} /></span>
-              <span className="wr-mini"><Globe size={18} /></span>
+              <SettingsBrandMark brand="gmail" />
+              <SettingsBrandMark brand="googledrive" />
+              <SettingsBrandMark brand="googlecalendar" />
             </span>
             <small>56 items</small><strong>Vault</strong>
           </button>
           <button type="button" className="wr-tile" onClick={() => nav("/settings/apps")}>
             <span className="wr-tile-icons" aria-hidden="true">
-              <span className="wr-mini" style={{ width: 30, height: 30, borderRadius: 9 }}><Link2 size={15} /></span>
-              <span className="wr-mini wr-mini-light" style={{ width: 30, height: 30, borderRadius: 9 }}><Mail size={15} /></span>
-              <span className="wr-mini" style={{ width: 30, height: 30, borderRadius: 9 }}><Github size={15} /></span>
-              <span className="wr-mini" style={{ width: 30, height: 30, borderRadius: 9 }}><Send size={15} /></span>
+              <SettingsBrandMark brand="gmail" />
+              <SettingsBrandMark brand="github" />
+              <SettingsBrandMark brand="telegram" />
+              <SettingsBrandMark brand="whatsapp" />
             </span>
             <small>4 items</small><strong>Connectors</strong>
           </button>
@@ -450,6 +457,34 @@ function Account({ nav }: { nav: Nav }) {
     finally { setSaving(false); }
   };
   const checkText = { "": "", checking: "Checking…", free: "Available", taken: "Someone already uses this username", invalid: "3–20 lowercase letters, numbers or _" }[check];
+  if (isTrialDemoPreviewSettings()) return (
+    <div className="wr-page wr-account-preview" data-inert-preview="true">
+      <div className="wr-head">
+        <button type="button" className="wr-round" aria-label="Back" aria-disabled="true" tabIndex={-1}><ChevronLeft size={22} /></button>
+        <h1>Account</h1>
+        <span />
+      </div>
+      <div className="wr-inner">
+        <div className="wr-hero">
+          <div className="wr-avatar" aria-label="Profile photo">H</div>
+        </div>
+        <section className="wr-card" aria-label="Account profile">
+          <div className="wr-field"><span className="wr-row-copy"><small>Name</small><strong>Hamza Hassan</strong></span><ChevronRight size={20} className="wr-chev" /></div>
+          <div className="wr-field"><span className="wr-row-copy"><small>Username</small><strong>hamza_work</strong></span><ChevronRight size={20} className="wr-chev" /></div>
+          <div className="wr-field"><span className="wr-row-copy"><small>Email</small><strong>elgiza•••@gmail.com</strong></span></div>
+        </section>
+        <p className="wr-sec-label">Account</p>
+        <section className="wr-card" aria-label="Account actions">
+          <div className="wr-row"><span className="wr-row-copy"><strong>Current account</strong><small>Hamza Hassan</small></span><Check size={19} className="wr-chev" /></div>
+          <div className="wr-row"><span className="wr-row-copy"><strong>Add account</strong></span><Plus size={20} className="wr-chev" /></div>
+        </section>
+        <section className="wr-card" aria-label="Account safety">
+          <div className="wr-row"><span className="wr-row-copy"><strong>Sign out</strong></span><ChevronRight size={20} className="wr-chev" /></div>
+          <div className="wr-row" data-danger="true"><span className="wr-row-copy"><strong>Delete account</strong><small>Permanently delete your Ceyo account</small></span><ChevronRight size={20} className="wr-chev" /></div>
+        </section>
+      </div>
+    </div>
+  );
   if (editing) return (
     <Shell title={editing === "username" ? "Username" : "Name"} back={() => setEditing("")}>
       <div className="ceyo-account-edit">
@@ -1725,33 +1760,62 @@ function Referrals({ nav }: { nav: Nav }) {
   );
 }
 
+
 export default function CeyoSettings() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const nav: Nav = useCallback((to, opts) => navigate(to, opts), [navigate]);
+  // TRIAL ONLY (demo preview, never production): Hamza reviews settings one
+  // page at a time, so in demo ALL settings pages are static previews - taps
+  // on buttons/links must not navigate away, open sheets, or fire actions
+  // (sign-out, delete, external links). Theme tabs stay live.
+  const demo = isTrialDemoPreviewSettings();
+  const inertRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!demo) return;
+    const el = inertRef.current;
+    if (!el) return;
+    const block = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const interactive = target?.closest('button, a, [role="button"]');
+      if (interactive && el.contains(interactive) && !interactive.closest('[role="tablist"]')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    const blockSubmit = (event: Event) => event.preventDefault();
+    el.addEventListener("click", block, true);
+    el.addEventListener("submit", blockSubmit, true);
+    return () => {
+      el.removeEventListener("click", block, true);
+      el.removeEventListener("submit", blockSubmit, true);
+    };
+  }, [demo]);
   const [, , section] = pathname.split("/");
+  let page: ReactNode;
   switch (section) {
     case "account":
-    case "security": return <Account nav={nav} />;
-    case "usage": return <Usage nav={nav} />;
-    case "storage": return <Storage nav={nav} />;
-    case "plans": return <Plans nav={nav} />;
-    case "subscription": return <Subscription nav={nav} />;
-    case "feedback": return <Feedback nav={nav} />;
-    case "report-content": return <ReportContentInfo nav={nav} />;
-    case "referrals": return <Referrals nav={nav} />;
-    case "free-subscription": return <Referrals nav={nav} />;
-    case "vault": return <Vault_ nav={nav} />;
-
-    case "devices": return <Devices nav={nav} />;
-    case "computer": return <Computer nav={nav} />;
-    case "phone": return <Phone nav={nav} />;
-    case "android": return <PhoneSettings nav={nav} />;
-    case "permissions": return <Permissions nav={nav} />;
-    case "memory": return <Memory nav={nav} />;
-    case "appearance": return <Appearance nav={nav} />;
-    case "language": return <Language nav={nav} />;
-    case "timezone": return <Timezone nav={nav} />;
-    default: return isTrialDemoPreviewSettings() ? <WabiProfileMain nav={nav} /> : <Main nav={nav} />; // TRIAL ONLY Jan 2: demo preview shows the Wabi-reference Profile
+    case "security": page = <Account nav={nav} />; break;
+    case "usage": page = <Usage nav={nav} />; break;
+    case "storage": page = <Storage nav={nav} />; break;
+    case "plans": page = <Plans nav={nav} />; break;
+    case "subscription": page = <Subscription nav={nav} />; break;
+    case "feedback": page = <Feedback nav={nav} />; break;
+    case "report-content": page = <ReportContentInfo nav={nav} />; break;
+    case "referrals":
+    case "free-subscription": page = <Referrals nav={nav} />; break;
+    case "vault": page = <Vault_ nav={nav} />; break;
+    case "devices": page = <Devices nav={nav} />; break;
+    case "computer": page = <Computer nav={nav} />; break;
+    case "phone": page = <Phone nav={nav} />; break;
+    case "android": page = <PhoneSettings nav={nav} />; break;
+    case "permissions": page = <Permissions nav={nav} />; break;
+    case "memory": page = <Memory nav={nav} />; break;
+    case "appearance": page = <Appearance nav={nav} />; break;
+    case "language": page = <Language nav={nav} />; break;
+    case "timezone": page = <Timezone nav={nav} />; break;
+    default: page = demo ? <WabiProfileMain nav={nav} /> : <Main nav={nav} />; // TRIAL ONLY: demo shows Wabi-reference Profile
   }
+  if (!demo) return page;
+  return <div ref={inertRef} data-inert-preview="true">{page}</div>;
 }
