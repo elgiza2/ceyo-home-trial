@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-Dhx23IMf.js";var t=e(`cookies`);export{t as component};
