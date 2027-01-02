@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import {
   ArrowUpRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, Contrast, Copy, CreditCard,
-  Gift, KeyRound, Lightbulb, Link2, Moon, Bot, Monitor, Share2, Globe, Plug, CalendarClock, Phone as PhoneIcon, PhoneIncoming, PhoneOutgoing, Plus, Search, Smartphone, Star, Sun, Trash2, User, Vault, WalletCards, X,
+  Gift, KeyRound, Lightbulb, Link2, Moon, Bot, Monitor, Share2, Globe, Plug, CalendarClock, Phone as PhoneIcon, PhoneIncoming, PhoneOutgoing, Plus, Search, Smartphone, Sparkles, Pencil, Mail, Send, Github, Lock, Star, Sun, Trash2, User, UserPlus, Vault, WalletCards, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { useUsage } from "@/hooks/useUsage";
@@ -23,6 +23,7 @@ import "@/styles/ceyo-billing-vault.css";
 import "@/styles/agent-hub.css";
 import "@/styles/ceyo.css";
 import "@/styles/settings-polish.css";
+import "@/styles/wabi-reference.css"; // TRIAL ONLY Jan 2: Wabi-reference Profile rebuild in demo preview
 const CheckoutSheet = lazy(() => import("@/components/billing/CheckoutSheet").then((m) => ({ default: m.CheckoutSheet })));
 import { useUserLang, setUserLang, detectLang, t } from "@/lib/authI18n";
 import { normalizeAppLanguage } from "@/lib/i18n/bundledLocales";
@@ -190,6 +191,147 @@ function MeCard({ onClick }: { onClick?: () => void }) {
       <span className="ceyo-row-label"><strong>{me.name || "Ceyo account"}</strong><small>{me.username ? `@${me.username}` : me.email}</small></span>
       {onClick && <ChevronRight size={17} className="ceyo-row-chev" />}
     </button>
+  );
+}
+
+
+/** TRIAL ONLY (ceyo-home-trial, do not port as-is): Jan 2 2027 rebuild of the
+ *  settings home to match Hamza's real Wabi "Profile" screenshots exactly —
+ *  centred Profile title between round back/share buttons, orange avatar
+ *  hero, label-over-value identity cards, Vault/Connectors tiles, pill
+ *  theme segment, then the menu cards in screenshot order. Rendered only
+ *  in the signed-out ?demo=1 preview; signed-in Ceyo keeps <Main/> below.
+ *  Values come from the signed-in profile when present; the demo seeds the
+ *  screenshot persona (email/phone masked: this bundle ships to a public
+ *  GitHub Pages URL, so full private identifiers never go in). */
+const isTrialDemoPreviewSettings = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "1") return true;
+    return sessionStorage.getItem("ceyo_trial_demo") === "1";
+  } catch { return false; }
+};
+
+function WabiProfileMain({ nav }: { nav: Nav }) {
+  const me = useMe();
+  const demo = isTrialDemoPreviewSettings();
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    if (demo) { try { return localStorage.getItem("megsy_theme") ? getStoredTheme() : "system"; } catch { return "system"; } }
+    return getStoredTheme();
+  });
+  const name = me.name || (demo ? "Hamza Hassan" : "");
+  const username = me.username || (demo ? "hamza_work" : "");
+  const email = me.email || (demo ? "elgiza•••@gmail.com" : "");
+  const chooseTheme = (mode: ThemeMode) => { setThemeMode(mode); setTheme(mode); };
+  const shareProfile = async () => {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (navigator.share) { await navigator.share({ url }); return; }
+      await navigator.clipboard.writeText(url);
+      toast.success("Profile link copied");
+    } catch { /* user dismissed the sheet */ }
+  };
+  const field = (label: string, value: string, onClick?: () => void, empty = false) => (
+    <button type="button" className="wr-field" onClick={onClick}>
+      <span className="wr-row-copy"><small>{label}</small><strong className={empty ? "wr-empty" : undefined}>{value}</strong></span>
+      <ChevronRight size={20} className="wr-chev" />
+    </button>
+  );
+  const menu = (label: string, value: string | undefined, onClick?: () => void) => (
+    <button type="button" className="wr-row" onClick={onClick}>
+      <span className="wr-row-copy"><strong>{label}</strong></span>
+      {value && <span className="wr-row-val">{value}</span>}
+      <ChevronRight size={20} className="wr-chev" />
+    </button>
+  );
+  return (
+    <div className="wr-page wr-profile">
+      <div className="wr-head">
+        <button type="button" className="wr-round" aria-label="Back" onClick={() => backToPrevious(() => nav("/", { replace: true }))}><ChevronLeft size={22} /></button>
+        <h1>Profile</h1>
+        <button type="button" className="wr-round" aria-label="Share profile" onClick={() => void shareProfile()}><Share2 size={19} /></button>
+      </div>
+      <div className="wr-inner">
+        <div className="wr-hero">
+          <button type="button" className="wr-avatar" aria-label="Change profile photo" onClick={() => nav("/settings/account")}>
+            {me.avatar ? <img src={me.avatar} alt="" /> : (name || "H").charAt(0).toUpperCase()}
+            <i aria-hidden="true"><Pencil size={17} /></i>
+          </button>
+        </div>
+
+        <section className="wr-card" aria-label="Profile">
+          {field("Name", name || "Not set", () => nav("/settings/account"))}
+          {field("Username", username || "Not set", () => nav("/settings/account"))}
+          {field("Bio", "Not set", () => nav("/settings/account"), true)}
+        </section>
+
+        <section className="wr-card" aria-label="Contact">
+          {field("Phone", "Not set", () => nav("/settings/account"), true)}
+          {field("Email", email || "Not set", () => nav("/settings/account"))}
+          {field("Backup email", "Not set", () => nav("/settings/security"), true)}
+          {field("Passkey", demo && !me.email ? "Added Jan 1" : "Not set", () => nav("/settings/security"))}
+        </section>
+
+        <div className="wr-tiles">
+          <button type="button" className="wr-tile" onClick={() => nav("/settings/vault")}>
+            <span className="wr-tile-icons" aria-hidden="true">
+              <span className="wr-mini"><Lock size={18} /></span>
+              <span className="wr-mini wr-mini-light"><Mail size={18} /></span>
+              <span className="wr-mini"><Globe size={18} /></span>
+            </span>
+            <small>56 items</small><strong>Vault</strong>
+          </button>
+          <button type="button" className="wr-tile" onClick={() => nav("/settings/apps")}>
+            <span className="wr-tile-icons" aria-hidden="true">
+              <span className="wr-mini" style={{ width: 30, height: 30, borderRadius: 9 }}><Link2 size={15} /></span>
+              <span className="wr-mini wr-mini-light" style={{ width: 30, height: 30, borderRadius: 9 }}><Mail size={15} /></span>
+              <span className="wr-mini" style={{ width: 30, height: 30, borderRadius: 9 }}><Github size={15} /></span>
+              <span className="wr-mini" style={{ width: 30, height: 30, borderRadius: 9 }}><Send size={15} /></span>
+            </span>
+            <small>4 items</small><strong>Connectors</strong>
+          </button>
+        </div>
+
+        <section className="wr-card" aria-label="Invite and assistant">
+          <button type="button" className="wr-row" onClick={() => nav("/settings/referrals")}>
+            <UserPlus size={21} />
+            <span className="wr-row-copy"><strong>Invite people you know</strong></span>
+            <ChevronRight size={20} className="wr-chev" />
+          </button>
+          <button type="button" className="wr-row" onClick={() => nav("/settings/computer")}>
+            <Sparkles size={21} />
+            <span className="wr-row-copy"><strong>Default assistant</strong></span>
+            <ChevronRight size={20} className="wr-chev" />
+          </button>
+        </section>
+
+        <div className="wr-segment" role="tablist" aria-label="Theme">
+          {([["system", "System"], ["light", "Light"], ["dark", "Dark"]] as [ThemeMode, string][]).map(([mode, label]) => (
+            <button key={mode} type="button" role="tab" aria-selected={themeMode === mode} data-active={themeMode === mode} onClick={() => chooseTheme(mode)}>{label}</button>
+          ))}
+        </div>
+
+        <section className="wr-card" aria-label="Chats and data">
+          {menu("Archived chats", demo ? "10" : undefined, () => nav("/"))}
+          {menu("Import your assistant", undefined, () => nav("/settings/memory"))}
+          {menu("Who can reach me", undefined, () => nav("/settings/permissions"))}
+          {menu("Blocked people", undefined, () => nav("/settings/permissions"))}
+          {menu("Last seen & online", "On", () => nav("/settings/permissions"))}
+          {menu("Storage & data", undefined, () => nav("/settings/storage"))}
+        </section>
+
+        <section className="wr-card" aria-label="Legal and account">
+          {menu("Terms", undefined, () => nav("/terms"))}
+          {menu("Privacy", undefined, () => nav("/privacy"))}
+          {menu("Sign out", undefined, () => void signOut(nav))}
+          {menu("Sign out everywhere", undefined, () => void askConfirm({ title: "Sign out everywhere?", body: "Every device will need to sign in again.", confirm: "Sign out everywhere", danger: true }).then((ok) => { if (ok) void signOutEverywhere("/auth?mode=signup"); }))}
+        </section>
+
+        <section className="wr-card" aria-label="More">
+          {menu("More options", undefined, () => nav("/settings/security"))}
+        </section>
+      </div>
+    </div>
   );
 }
 
@@ -1610,6 +1752,6 @@ export default function CeyoSettings() {
     case "appearance": return <Appearance nav={nav} />;
     case "language": return <Language nav={nav} />;
     case "timezone": return <Timezone nav={nav} />;
-    default: return <Main nav={nav} />;
+    default: return isTrialDemoPreviewSettings() ? <WabiProfileMain nav={nav} /> : <Main nav={nav} />; // TRIAL ONLY Jan 2: demo preview shows the Wabi-reference Profile
   }
 }

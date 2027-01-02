@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from "lucide-react";
+import { Braces, Check, ChevronLeft, ChevronRight, ChevronsUpDown, ContactRound, Flower2, HeartPulse, Image as ImageIcon, Mail, Navigation, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrations as CATALOG, type Integration } from "@/lib/integrationsData";
 import { disconnectIntegration, loadIntegrationConnections, loadIntegrationPermissions, loadToolkitCatalog, resolvePermissions, setIntegrationPermission, startIntegrationConnection, startOAuthAppConnection, waitForConnectionRefresh, integrationSlug, canonicalAppSlug, sameApp, type AppPermissions, type IntegrationAccount, type IntegrationPermissions, type NeedsOAuthApp, type PermissionMode } from "@/lib/integrationBackend";
@@ -11,6 +11,7 @@ import { CONNECTOR_SECTIONS, FEATURED_SLUGS, sectionBySlug, sectionOf, sortConne
 import { getAuthState, subscribeAuthState } from "@/lib/authStore";
 import { backToPrevious } from "@/hooks/useSmartBack";
 import "@/styles/connectors.css";
+import "@/styles/wabi-reference.css"; // TRIAL ONLY Jan 2: Wabi-reference Connectors rebuild in demo preview
 
 type Nav = (to: string, opts?: { replace?: boolean }) => void;
 /** Live catalogue cached for the session: reopening Connectors must not
@@ -171,6 +172,11 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   const [perms, setPerms] = useState<IntegrationPermissions>({});
   const [autoApprove, setAutoApprove] = useState<string[]>([]);
   const [menuFor, setMenuFor] = useState("");
+  // TRIAL ONLY: Wabi-reference sheet selection (Jan 2) — ?sheet=<row key>
+  // deep-links straight to a sheet for screenshots; row taps set it too.
+  const [wrSheetKey, setWrSheetKey] = useState<string>(() => {
+    try { return new URLSearchParams(window.location.search).get("sheet") || ""; } catch { return ""; }
+  });
   const moreRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const homeScrollRef = useRef(0);
@@ -351,6 +357,215 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       .map((section) => ({ section, items: bySlug.get(section.slug) || [] }))
       .filter(({ items }) => items.length > 0);
   }, [pool, sectionSlugOf]);
+
+
+  // ── TRIAL ONLY (ceyo-home-trial, do not port as-is): Jan 2 2027 rebuild of
+  // Connectors to match Hamza's real Wabi screenshots — Connected card,
+  // Available card (device rows first, then A–Z apps, outline Connect
+  // pills), and the Health Connect-style bottom sheet. Demo preview only;
+  // signed-in Ceyo keeps the search/tabs/Featured home below. Connected
+  // demo rows are seeded from Hamza's screenshots with the WhatsApp number
+  // masked (public GitHub Pages bundle — no full private identifiers).
+  if (isTrialDemoPreview()) {
+    type WrRow = {
+      key: string; name: string; desc?: string; icon: React.ReactNode;
+      item?: Integration; device?: string; connectedLabel?: string; addLabel?: string;
+    };
+    const wrSlugOf = (item: Integration) => integrationSlug(item.app || item.id);
+    const wrFind = (slug: string) => catalog.find((i) => wrSlugOf(i) === slug || i.id === slug);
+    const wrNameOf = (item: Integration) => {
+      const slug = wrSlugOf(item);
+      if (slug === "googlecalendar") return "Calendar";
+      if (slug === "whatsapp_business") return "WhatsApp";
+      return item.name;
+    };
+    const wrDescOverrides: Record<string, string> = {
+      asana: "Find, create and update tasks, projects and comments",
+      dropbox: "Search, read, organize and share your files",
+      calendly: "See meetings and availability, share scheduling links and book meetings",
+    };
+    const wrDescOf = (item: Integration) => {
+      const slug = wrSlugOf(item);
+      if (slug === "googlecalendar") return undefined;
+      return wrDescOverrides[slug] || item.description;
+    };
+    const wrDeviceIcon = (kind: string, size = 46) => {
+      const box = (bg: string, children: React.ReactNode) => (
+        <span className="wr-device-icon" style={{ background: bg, width: size, height: size, borderRadius: Math.round(size * 0.28) }} aria-hidden="true">{children}</span>
+      );
+      switch (kind) {
+        case "contacts": return box("linear-gradient(135deg,#7b5cff,#3b82f6)", <ContactRound size={Math.round(size * 0.52)} />);
+        case "health": return box("#f4f4f4", <HeartPulse size={Math.round(size * 0.52)} color="#ff2d55" />);
+        case "location": return box("#0a84ff", <Navigation size={Math.round(size * 0.5)} />);
+        case "photos": return box("#ffffff", <Flower2 size={Math.round(size * 0.54)} color="#ec4899" />);
+        case "custommcp": return box("#1a1a1a", <Braces size={Math.round(size * 0.52)} color="#fff" />);
+        case "email": return box("#ffffff", <Mail size={Math.round(size * 0.52)} color="#111111" />);
+        default: return box("#262626", <ImageIcon size={Math.round(size * 0.5)} />);
+      }
+    };
+    const wrCatalogBySlug = (slug: string) => wrFind(slug);
+    const wrRowFromItem = (item: Integration): WrRow => ({
+      key: `app:${wrSlugOf(item)}`, name: wrNameOf(item), desc: wrDescOf(item),
+      icon: <Logo item={item} size={46} />, item,
+    });
+    const wrConnectedRows: WrRow[] = [
+      { key: "conn:github", name: "GitHub", desc: "elgiza2", icon: wrCatalogBySlug("github") ? <Logo item={wrCatalogBySlug("github")!} size={46} /> : wrDeviceIcon("custommcp"), item: wrCatalogBySlug("github"), connectedLabel: "Connected as elgiza2" },
+      { key: "conn:gmail", name: "Gmail", desc: "5 accounts", icon: wrCatalogBySlug("gmail") ? <Logo item={wrCatalogBySlug("gmail")!} size={46} /> : wrDeviceIcon("email"), item: wrCatalogBySlug("gmail"), connectedLabel: "5 accounts connected", addLabel: "Connect another account" },
+      { key: "conn:telegram", name: "Telegram", desc: "M", icon: wrCatalogBySlug("telegram") ? <Logo item={wrCatalogBySlug("telegram")!} size={46} /> : wrDeviceIcon("location"), item: wrCatalogBySlug("telegram"), connectedLabel: "Connected" },
+      { key: "conn:whatsapp", name: "WhatsApp", desc: "+20 ••• ••• 5727", icon: wrCatalogBySlug("whatsapp_business") ? <Logo item={wrCatalogBySlug("whatsapp_business")!} size={46} /> : wrDeviceIcon("health"), item: wrCatalogBySlug("whatsapp_business"), connectedLabel: "Connected" },
+    ];
+    const wrDeviceRows: WrRow[] = [
+      { key: "dev:contacts", name: "Contacts", icon: wrDeviceIcon("contacts"), device: "contacts" },
+      { key: "dev:health", name: "Health Connect", icon: wrDeviceIcon("health"), device: "health" },
+      { key: "dev:location", name: "Location", icon: wrDeviceIcon("location"), device: "location" },
+      { key: "dev:photos", name: "Photos", icon: wrDeviceIcon("photos"), device: "photos" },
+    ];
+    const wrExcludedSlugs = new Set(["github", "gmail", "telegram", "whatsapp_business", "email"]);
+    const wrCatalogRows: WrRow[] = catalog
+      .filter((item) => !wrExcludedSlugs.has(wrSlugOf(item)))
+      .map(wrRowFromItem);
+    const wrCustomRows: WrRow[] = [
+      { key: "dev:custommcp", name: "Custom MCP", desc: "Add a server by URL so Wabi can use the tools it makes available.", icon: wrDeviceIcon("custommcp"), device: "custommcp" },
+      { key: "dev:email", name: "Email", desc: "iCloud, Outlook", icon: wrDeviceIcon("email"), device: "email" },
+    ];
+    const wrSortKey = (name: string) => {
+      const lower = name.toLowerCase();
+      const stripped = lower.replace(/^[^a-z]+/, "") || lower;
+      return `${/^[a-z]/.test(lower) ? 0 : 1}:${stripped}`;
+    };
+    // The real Available card opens Photos -> Asana -> Calendar -> Calendly
+    // -> Custom MCP -> Dropbox -> Email (Hamza's screenshot). Seed exactly
+    // those rows first (catalog-backed where the catalog has them), then
+    // the rest of the catalog A-Z behind them.
+    const wrHeroRows: WrRow[] = [];
+    const wrHeroPush = (slug: string) => { const it = wrFind(slug); if (it) wrHeroRows.push(wrRowFromItem(it)); };
+    wrHeroPush("asana");
+    wrHeroPush("googlecalendar");
+    wrHeroPush("calendly");
+    const wrMcpRow = wrCustomRows.find((r) => r.key === "dev:custommcp");
+    if (wrMcpRow) wrHeroRows.push(wrMcpRow);
+    wrHeroPush("dropbox");
+    const wrEmailRow = wrCustomRows.find((r) => r.key === "dev:email");
+    if (wrEmailRow) wrHeroRows.push(wrEmailRow);
+    const wrHeroKeys = new Set(wrHeroRows.map((r) => r.key));
+    const wrRestRows: WrRow[] = wrCatalogRows
+      .filter((r) => !wrHeroKeys.has(r.key))
+      .sort((a, b) => wrSortKey(a.name).localeCompare(wrSortKey(b.name)));
+    const wrAlphaRows: WrRow[] = [...wrHeroRows, ...wrRestRows];
+    const wrSheetFor = (row: WrRow): { desc: string; sharing: string; button: string } => {
+      if (row.connectedLabel) return { desc: row.desc || "", sharing: row.connectedLabel, button: "Connected" };
+      switch (row.key) {
+        case "dev:health": return {
+          desc: "Wabi sends activity, sleep, heart, workout and weight summaries from Health Connect to its servers for its AI to use. You choose which categories to share. Disconnecting deletes the stored copy.",
+          sharing: "Wabi hasn't asked for health access yet.", button: "Connect health",
+        };
+        case "dev:contacts": return {
+          desc: "Wabi can find and organize the people you message, and suggest who to share things with.",
+          sharing: "Wabi hasn't asked for contacts access yet.", button: "Connect Contacts",
+        };
+        case "dev:location": return {
+          desc: "Wabi can use your approximate location to time reminders and local suggestions around you.",
+          sharing: "Wabi hasn't asked for location access yet.", button: "Connect Location",
+        };
+        case "dev:photos": return {
+          desc: "Wabi can use photos you pick to recognize places and moments in your chats.",
+          sharing: "Wabi hasn't asked for photos access yet.", button: "Connect Photos",
+        };
+        case "dev:custommcp": return {
+          desc: "Add a server by URL so Wabi can use the tools it makes available.",
+          sharing: "Wabi hasn't asked for server access yet.", button: "Connect Custom MCP",
+        };
+        case "dev:email": return {
+          desc: "Read and send iCloud and Outlook mail from your connected mailboxes.",
+          sharing: "Wabi hasn't asked for email access yet.", button: "Connect Email",
+        };
+        default: return {
+          desc: row.desc || `${row.name} connects to Wabi so your assistant can work with it for you.`,
+          sharing: "Wabi hasn't asked for access yet.", button: `Connect ${row.name}`,
+        };
+      }
+    };
+    const wrAllRows = [...wrConnectedRows, ...wrDeviceRows, ...wrAlphaRows];
+    const wrSheetRow =
+      wrAllRows.find((r) => r.key === wrSheetKey) ||
+      (wrSheetKey ? wrAllRows.find((r) => r.name.toLowerCase() === wrSheetKey.toLowerCase() || r.key.endsWith(`:${wrSheetKey.toLowerCase()}`)) : undefined) ||
+      (appId ? (() => { const it = wrFind(appId) || wrFind(canonicalAppSlug(appId)); return it ? wrRowFromItem(it) : undefined; })() : undefined);
+
+    const wrHead = (back: () => void) => (
+      <div className="wr-head">
+        <button type="button" className="wr-round" aria-label="Back" onClick={back}><ChevronLeft size={22} /></button>
+        <h1>Connectors</h1><span />
+      </div>
+    );
+    const wrBackToList = () => { setWrSheetKey(""); if (appId) nav("/settings/apps", { replace: true }); };
+
+    if (wrSheetRow) {
+      const info = wrSheetFor(wrSheetRow);
+      const isHealth = wrSheetRow.key === "dev:health";
+      const heroIcon = (big: boolean) => wrSheetRow.item
+        ? <Logo item={wrSheetRow.item} size={big ? 72 : 66} large />
+        : wrDeviceIcon(wrSheetRow.device || "photos", big ? 76 : 68);
+      return <div className="wr-page">
+        <div className="wr-head">
+          <button type="button" className="wr-round" aria-label="Back" onClick={wrBackToList}><ChevronLeft size={22} /></button>
+          <h1>Connectors</h1><span />
+        </div>
+        <button type="button" className="wr-sheet-backdrop" aria-label="Close" onClick={wrBackToList} />
+        <div className="wr-sheet" role="dialog" aria-modal="true" aria-label={wrSheetRow.name}>
+          <div className="wr-grab" aria-hidden="true" />
+          <div className="wr-sheet-scroll">
+            <div className="wr-sheet-icons" aria-hidden="true">
+              <span className="wr-hero-tile-l">{isHealth ? <span className="wr-dots"><i /><i /><i /><i /></span> : heroIcon(false)}</span>
+              <span className="wr-hero-tile-r">{isHealth ? <span className="wr-toggle-glyph" /> : heroIcon(true)}</span>
+            </div>
+            <h2>{wrSheetRow.name}</h2>
+            <p className="wr-sheet-desc">{info.desc}</p>
+            <section className="wr-sharing" aria-label="Sharing">
+              <h3>Sharing</h3>
+              <p>{info.sharing}</p>
+              <button type="button" className="wr-sharing-row" onClick={() => toast("Sharing controls open in the real app")}>
+                <span>How sharing works</span><ChevronRight size={19} />
+              </button>
+            </section>
+            <button type="button" className="wr-connect-big" disabled={!!wrSheetRow.connectedLabel}
+              onClick={() => toast("This is a preview — nothing was connected")}>{info.button}</button>
+          </div>
+        </div>
+      </div>;
+    }
+
+    const wrConnRow = (row: WrRow, pill: boolean) => (
+      <button key={row.key} type="button" className="wr-conn-row" aria-label={row.name} onClick={() => setWrSheetKey(row.key)}>
+        {row.icon}
+        <span className="wr-conn-copy"><strong>{row.name}</strong>{row.desc && <small>{row.desc}</small>}</span>
+        {pill ? <span className="wr-connect-pill" aria-hidden="true">Connect</span> : <ChevronRight size={20} className="wr-chev" />}
+      </button>
+    );
+    const wrVisibleAlpha = wrAlphaRows.slice(0, visibleCount);
+    return <div className="wr-page">
+      {wrHead(() => backToPrevious(() => nav("/settings", { replace: true })))}
+      <div className="wr-inner">
+        <p className="wr-sec-label">Connected</p>
+        <section className="wr-card" aria-label="Connected">
+          {wrConnectedRows.map((row) => (
+            <div key={row.key}>
+              {wrConnRow(row, false)}
+              <button type="button" className="wr-add-row" onClick={() => setWrSheetKey(row.key)}>
+                <Plus size={19} /><span>{row.addLabel || "Connect a second account"}</span>
+              </button>
+            </div>
+          ))}
+        </section>
+        <p className="wr-sec-label">Available</p>
+        <section className="wr-card" aria-label="Available">
+          {[...wrDeviceRows, ...wrVisibleAlpha].map((row) => wrConnRow(row, true))}
+        </section>
+        {visibleCount < wrAlphaRows.length && (
+          <button type="button" className="wr-loadmore" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>Show more apps</button>
+        )}
+      </div>
+    </div>;
+  }
 
   // ── App detail page (one page: accounts + permissions + disconnect).
   // The old /permissions sub-route renders this same page.

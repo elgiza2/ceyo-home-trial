@@ -1,0 +1,445 @@
+/* TRIAL ONLY (ceyo-home-trial, do not port as-is): 2 Jan 2027 rebuild of the
+   Settings/Profile and Connectors preview screens to match Hamza's real
+   Wabi screenshots pixel-for-pixel in structure: pure black ground, flat
+   #1e1e1e cards (no glass gradients), centred title between round header
+   buttons, label-over-value profile rows, Vault/Connectors tiles, pill
+   theme segment, Connected-then-Available connector cards with outline
+   Connect pills, and the bottom sheet with overlapping hero tiles, a
+   Sharing card and one full-width white action. Scoped under .wr-* so the
+   legacy glass/settings themes cannot leak in; demo preview only. */
+
+html:root .wr-page {
+  --wr-ink: #fff;
+  --wr-muted: #a1a1a6;
+  --wr-faint: #8e8e93;
+  --wr-card: #1e1e1e;
+  --wr-card-2: #262626;
+  --wr-line: rgba(255, 255, 255, .07);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  background: #000;
+  color: var(--wr-ink);
+  font-family: inherit;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+html:root .wr-page::-webkit-scrollbar { display: none; }
+html:root .wr-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 44px);
+  box-sizing: border-box;
+}
+html:root .wr-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 12px) 18px 14px;
+  max-width: 640px;
+  margin: 0 auto;
+  background: #000;
+  box-sizing: border-box;
+}
+html:root .wr-head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  text-align: center;
+  color: var(--wr-ink);
+}
+html:root .wr-round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--wr-line);
+  background: #1c1c1c;
+  color: var(--wr-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: none;
+}
+html:root .wr-round:active { background: #2a2a2a; }
+
+/* Profile hero */
+html:root .wr-hero { display: flex; justify-content: center; padding: 18px 0 26px; }
+html:root .wr-avatar {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: #ef6224;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 66px;
+  font-weight: 500;
+  cursor: pointer;
+  overflow: visible;
+}
+html:root .wr-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+html:root .wr-avatar > i {
+  position: absolute;
+  top: 12px;
+  right: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #2b2b2b;
+  border: 3px solid #000;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-style: normal;
+}
+
+/* Cards and rows */
+html:root .wr-card {
+  background: var(--wr-card);
+  border: 1px solid rgba(255, 255, 255, .04);
+  border-radius: 26px;
+  overflow: hidden;
+  margin: 0 0 18px;
+}
+html:root .wr-card > * + * { border-top: 1px solid var(--wr-line); }
+html:root .wr-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 16px 20px;
+  background: transparent;
+  border: 0;
+  color: var(--wr-ink);
+  font: inherit;
+  font-size: 18px;
+  text-align: start;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html:root button.wr-row:active { background: rgba(255, 255, 255, .04); }
+html:root .wr-row .wr-row-copy { flex: 1; min-width: 0; }
+html:root .wr-row .wr-row-copy strong { display: block; font-size: 18px; font-weight: 400; letter-spacing: -.01em; }
+html:root .wr-row-val { color: var(--wr-muted); font-size: 17px; flex: none; }
+html:root .wr-row-val-faint { color: var(--wr-faint); }
+html:root .wr-chev { color: var(--wr-faint); flex: none; }
+
+/* Label-over-value rows (Name / Username / Phone / Email …) */
+html:root .wr-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 20px;
+  background: transparent;
+  border: 0;
+  color: var(--wr-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html:root button.wr-field:active { background: rgba(255, 255, 255, .04); }
+html:root .wr-field small { display: block; color: var(--wr-muted); font-size: 14.5px; font-weight: 400; margin-bottom: 4px; }
+html:root .wr-field strong { display: block; font-size: 18px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .wr-field strong.wr-empty { color: var(--wr-faint); }
+html:root .wr-field .wr-row-copy { flex: 1; min-width: 0; }
+
+/* Vault / Connectors tiles */
+html:root .wr-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 18px; }
+html:root .wr-tile {
+  background: var(--wr-card);
+  border: 1px solid rgba(255, 255, 255, .04);
+  border-radius: 26px;
+  min-height: 118px;
+  padding: 18px;
+  text-align: start;
+  color: var(--wr-ink);
+  font: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html:root .wr-tile:active { background: #262626; }
+html:root .wr-tile-icons { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+html:root .wr-mini {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #2b2b2b;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+}
+html:root .wr-mini-light { background: #f2f2f2; color: #111; }
+html:root .wr-tile small { display: block; color: var(--wr-muted); font-size: 14.5px; margin-top: 20px; }
+html:root .wr-tile strong { display: block; font-size: 19px; font-weight: 600; margin-top: 2px; }
+
+/* Theme segment (System / Light / Dark) */
+html:root .wr-segment {
+  display: flex;
+  background: #1b1b1b;
+  border: 1px solid rgba(255, 255, 255, .04);
+  border-radius: 999px;
+  padding: 4px;
+  margin: 0 0 18px;
+  box-sizing: border-box;
+}
+html:root .wr-segment button {
+  flex: 1;
+  height: 50px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wr-muted);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+html:root .wr-segment button[data-active="true"] { background: #333333; color: #fff; }
+
+/* Connectors */
+html:root .wr-sec-label {
+  color: var(--wr-muted);
+  font-size: 15px;
+  font-weight: 500;
+  margin: 26px 2px 10px;
+}
+html:root .wr-sec-label:first-of-type { margin-top: 6px; }
+html:root .wr-conn-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px 16px;
+  background: transparent;
+  border: 0;
+  color: var(--wr-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html:root .wr-page button { background-image: none; box-shadow: none; }
+html:root button.wr-conn-row:active { background: rgba(255, 255, 255, .04); }
+html:root .wr-conn-copy { flex: 1; min-width: 0; }
+html:root .wr-conn-copy strong { display: block; font-size: 17px; font-weight: 500; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .wr-conn-copy small {
+  display: block;
+  color: var(--wr-muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+  margin-top: 3px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+html:root .wr-device-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
+}
+html:root .wr-connect-pill {
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+html:root .wr-connect-pill:active { background: rgba(255, 255, 255, .08); }
+html:root .wr-add-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 17px 20px;
+  background: transparent;
+  border: 0;
+  color: var(--wr-ink);
+  font: inherit;
+  font-size: 17px;
+  text-align: start;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+html:root .wr-add-row:active { background: rgba(255, 255, 255, .04); }
+html:root .wr-add-row svg { color: var(--wr-muted); flex: none; }
+html:root .wr-loadmore {
+  display: block;
+  margin: 4px auto 0;
+  background: transparent;
+  border: 0;
+  color: var(--wr-muted);
+  font: inherit;
+  font-size: 15px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+/* Bottom sheet (Health Connect reference geometry) */
+html:root .wr-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border: 0;
+  background: rgba(0, 0, 0, .55);
+  cursor: pointer;
+  animation: wr-fade .25s ease both;
+}
+@keyframes wr-fade { from { opacity: 0; } to { opacity: 1; } }
+html:root .wr-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 25%;
+  z-index: 61;
+  background: #131313;
+  border-top: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 32px 32px 0 0;
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, .5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: wr-rise .38s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes wr-rise { from { transform: translateY(56px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+html:root .wr-grab { flex: none; display: flex; justify-content: center; padding: 12px 0 4px; }
+html:root .wr-grab::before { content: ""; width: 44px; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .35); }
+html:root .wr-sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 18px calc(env(safe-area-inset-bottom) + 34px);
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+html:root .wr-sheet-scroll::-webkit-scrollbar { display: none; }
+html:root .wr-sheet-icons { position: relative; height: 130px; width: 248px; margin: 2px auto 0; }
+html:root .wr-hero-tile-l {
+  position: absolute;
+  left: 14px;
+  top: 22px;
+  width: 104px;
+  height: 104px;
+  border-radius: 30px;
+  background: #f4f4f4;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .4);
+}
+html:root .wr-hero-tile-r {
+  position: absolute;
+  right: 10px;
+  top: 2px;
+  width: 108px;
+  height: 108px;
+  border-radius: 32px;
+  background: #2e2e2e;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+html:root .wr-dots { display: flex; flex-wrap: wrap; gap: 9px; width: 62px; justify-content: center; }
+html:root .wr-dots i { width: 24px; height: 24px; border-radius: 50%; background: #0a0a0a; display: block; }
+html:root .wr-toggle-glyph {
+  width: 58px;
+  height: 38px;
+  border-radius: 999px;
+  border: 3px solid #59b7ff;
+  position: relative;
+  display: block;
+}
+html:root .wr-toggle-glyph::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #59b7ff;
+  transform: translateY(-50%);
+}
+html:root .wr-sheet h2 { font-size: 27px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 10px; text-align: start; color: #fff; }
+html:root .wr-sheet-desc { color: #d9d9d9; font-size: 15.5px; letter-spacing: -.01em; line-height: 1.5; margin: 0 0 22px; text-align: start; }
+html:root .wr-sharing {
+  background: #1e1e1e;
+  border: 1px solid rgba(255, 255, 255, .04);
+  border-radius: 24px;
+  padding: 20px;
+}
+html:root .wr-sharing h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; color: #fff; }
+html:root .wr-sharing p { margin: 0; color: var(--wr-muted); font-size: 16px; line-height: 1.45; }
+html:root .wr-sharing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 18px;
+  padding: 18px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--wr-line);
+  border-radius: 0;
+  box-shadow: none !important;
+  background-image: none !important;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+  text-align: start;
+}
+html:root .wr-sharing-row svg { color: var(--wr-faint); }
+html:root .wr-connect-big {
+  width: 100%;
+  height: 62px;
+  margin-top: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html:root .wr-connect-big:active { opacity: .85; }
+html:root .wr-connect-big:disabled { opacity: .5; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root .wr-sheet,
+  html:root .wr-sheet-backdrop { animation: none !important; }
+}
