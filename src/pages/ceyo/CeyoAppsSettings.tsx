@@ -33,6 +33,12 @@ function readStoredCatalog(): Integration[] | null {
 function storeCatalog(items: Integration[]) {
   try { localStorage.setItem(CATALOG_STORE_KEY, JSON.stringify({ at: Date.now(), items })); } catch { /* quota: session cache still works */ }
 }
+/** TRIAL ONLY (ceyo-home-trial, do not port to production): on the signed-out
+ *  ?demo=1 preview the backend catalog cannot load, so seed the page with the
+ *  bundled static catalog purely so Hamza can see the list/sheet on his phone.
+ *  Production hosts guard this route and never take this branch. */
+const isTrialDemoPreview = () =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1";
 const PAGE_SIZE = 30;
 const HOME_PER_SECTION = 5;
 
@@ -170,7 +176,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     const el = scrollRef.current;
     if (el) el.scrollTop = appId || categorySlug ? 0 : homeScrollRef.current;
   }, [appId, categorySlug]);
-  const [catalog, setCatalog] = useState<Integration[]>(() => catalogCache || readStoredCatalog() || []);
+  const [catalog, setCatalog] = useState<Integration[]>(() => catalogCache || readStoredCatalog() || (isTrialDemoPreview() ? CATALOG : []));
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   // Catalogue failure is its own state: the accounts refresh used to
   // overwrite it with "" and leave a blank black page with no error
