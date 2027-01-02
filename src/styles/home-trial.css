@@ -226,7 +226,7 @@ html.light .agent-hub.hub-homepage-root .hub-row-preview {
   /* Hero: same starlight look, less dead air above the bots so more of
      the list is on screen without scrolling. */
   .hub-homepage-root .hub-primary-button {
-    margin: 8px 0 18px !important; padding: 6px 16px 10px !important;
+    margin: clamp(56px,14dvh,132px) 0 18px !important; padding: 6px 16px 10px !important;
     touch-action: manipulation;
   }
   .hub-homepage-root .hub-primary-character { margin-bottom: 9px; }

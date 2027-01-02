@@ -8,6 +8,10 @@ describe("marketingTags", () => {
   it("contains the exact app IDs, consent keys, DNT and WebView gates", () => {
     const s = marketingTagsScript();
     expect(s).toContain("GTM-NBZ77LRT");
+    // GA4 single path (package option b): direct gtag.js for the new
+    // property, consent-gated in the same loader; old GTM/Pixel untouched.
+    expect(s).toContain("G-0GGDK28X15");
+    expect(s).toContain('gtag/js?id=G-0GGDK28X15');
     expect(s).toContain("1474535754148962");
     expect(s).toContain("ythzqtrpnz");
     expect(s).toContain("megsy_cookies_accepted");
@@ -39,6 +43,7 @@ describe("marketingTags", () => {
     ]) {
       const html = await res.text();
       expect(html).toContain("GTM-NBZ77LRT");
+      expect(html).toContain("G-0GGDK28X15");
       expect(html).toContain("1474535754148962");
       expect(html).toContain("ythzqtrpnz");
       expect(html).toContain("ceyo-cookie-banner");

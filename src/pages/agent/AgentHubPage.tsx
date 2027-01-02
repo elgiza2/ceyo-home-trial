@@ -604,7 +604,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <div className="hub-list-row" key={key} data-active={chatTarget?.kind === "group" && chatTarget.id === group.id}>
         <button type="button" className={"hub-list-row-main" + (pressingKey === key ? " is-pressing" : "")} {...pressProps("group", group.id)} data-unread={isUnread(key, latest?.updatedAt || latest?.createdAt)} onClick={() => openChat("group", group.id)} aria-label={`${ar ? "افتح" : "Open"} ${group.name}`}>
           <GroupRowAvatar label={group.name} portraits={members.map((member) => <BotAvatar key={member.id} agent={member} size={22} />)} />
-          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong><time>{relativeTime(latest?.createdAt || latest?.updatedAt, lang)}</time></span><span className="hub-row-preview">{latest?.title || members.map((member) => member.name).join(" · ")}</span></span>
+          <span className="hub-row-copy"><span className="hub-row-title"><strong>{local.pinned.includes(key) && <Pin size={12} className="hub-pin" />}{group.name}</strong><time>{relativeTime(latest?.createdAt || latest?.updatedAt, lang)}</time></span><span className="hub-row-preview">{members.length ? members.map((member) => member.name).join(" · ") : latest?.title || ""}</span></span>
         </button>
         {hidden && <HubIconButton label={ar ? "إظهار" : "Unhide"} onClick={() => toggleHidden(key, false)}><EyeOff size={16} /></HubIconButton>}
       </div>
@@ -631,12 +631,14 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           </button>
         ) : !ws.ready ? <div className="hub-primary-skeleton" aria-hidden /> : null}
 
-        {/* Trial discount placeholder (owner 1 Jan 2027): visual offer card only — no percentage, terms or price change until the owner specifies them. */}
+        {/* Discount placeholder hidden in demo/preview (2 Jan 2027): no real offer backs the "coming soon" copy Hamza flagged. Non-demo rendering unchanged until a real offer exists. */}
+        {!demo && (
         <button type="button" className="hub-discount" onClick={() => { if (demo) toast(ar ? "تفاصيل العرض بتتظبط دلوقتي" : "Offer details are being set up"); else navSettings("/settings/plans"); }} aria-label={ar ? "عرض تخفيض كبير" : "Big discount offer"}>
           <span className="hub-discount-icon"><BadgePercent size={26} /></span>
           <span className="hub-discount-text"><strong>{ar ? "عرض تخفيض كبير" : "Big discount offer"}</strong><small>{ar ? "تفاصيل العرض قريبًا" : "Offer details coming soon"}</small></span>
           <ChevronRight size={18} className="hub-discount-arrow" />
         </button>
+        )}
 
         {ws.error && <div className="hub-workspace-error"><p>{ar ? "البوتات مش متاحة دلوقتي. المحادثة الأساسية لسه شغالة." : "Your bots are unavailable right now. Quick Chat still works."}</p><button type="button" onClick={() => void loadWorkspace(true)}>{ar ? "حاول تاني" : "Try again"}</button></div>}
 

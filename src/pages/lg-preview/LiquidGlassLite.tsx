@@ -53,25 +53,25 @@ const BG = "#000";
 // that has just drawn underneath. Same size/edge/position throughout.
 const glassFallbackCommon: CSSProperties = {
   color: "#fff",
-  border: "1px solid rgba(255,255,255,.34)",
-  backdropFilter: "blur(16px) saturate(1.45)",
-  WebkitBackdropFilter: "blur(16px) saturate(1.45)",
+  border: "1px solid rgba(255,255,255,.26)",
+  backdropFilter: "blur(10px) saturate(1.25)",
+  WebkitBackdropFilter: "blur(10px) saturate(1.25)",
   transition:
     "background-color .35s ease-out, border-color .35s ease-out, box-shadow .35s ease-out",
 };
 
 const glassFallbackBtn: CSSProperties = {
   ...glassFallbackCommon,
-  backgroundColor: "rgba(255,255,255,.10)",
+  backgroundColor: "rgba(255,255,255,.06)",
   boxShadow:
-    "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.10), 0 10px 26px rgba(0,0,0,.38)",
+    "inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.22)",
 };
 
 const glassFallbackCard: CSSProperties = {
   ...glassFallbackCommon,
-  backgroundColor: "rgba(24,28,38,.52)",
+  backgroundColor: "rgba(255,255,255,.07)",
   boxShadow:
-    "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36)",
+    "inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.22)",
 };
 
 const circleBtn: CSSProperties = {
@@ -243,7 +243,7 @@ export function LiquidGlassLite() {
         flexDirection: "column",
       }}
     >
-      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; animation: none !important; } } .lg-lite .lg-plus:active{ transform: scale(.94); border-color: rgba(255,255,255,.5) !important; background: rgba(255,255,255,.16) !important; } .lg-lite .lg-plus[data-open=\"true\"]{ border-color: rgba(255,255,255,.45) !important; background: rgba(255,255,255,.15) !important; } @keyframes lg-icon-in{ from{ opacity:.3; transform:scale(.7);} to{ opacity:1; transform:scale(1);} } .lg-lite .lg-icon-in{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; animation: lg-icon-in .16s cubic-bezier(.05,.7,.1,1); } .lg-lite textarea.lg-ta{ scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }"}</style>
+      <style>{"@media (prefers-reduced-motion: reduce){ .lg-lite, .lg-lite * { transition: none !important; animation: none !important; } } .lg-lite .lg-plus:active{ transform: scale(.94); border-color: rgba(255,255,255,.5) !important; background: rgba(255,255,255,.16) !important; } .lg-lite .lg-plus[data-open=\"true\"]{ border-color: rgba(255,255,255,.45) !important; background: rgba(255,255,255,.15) !important; } .lg-lite [data-glass-host]>canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border-radius:inherit!important;pointer-events:none!important} @keyframes lg-icon-in{ from{ opacity:.3; transform:scale(.7);} to{ opacity:1; transform:scale(1);} } .lg-lite .lg-icon-in{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; animation: lg-icon-in .16s cubic-bezier(.05,.7,.1,1); } .lg-lite textarea.lg-ta{ scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }"}</style>
 
       {/* Floating transparent header: no background/borders on the bar
           itself. Segmented group at the start: back piece + bot pill
@@ -272,12 +272,12 @@ export function LiquidGlassLite() {
           pointerEvents: "none",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><div style={{ pointerEvents: "auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}><div style={{ pointerEvents: "auto", flex: "none" }}>
           <GlassButton aria-label="رجوع" className="theme-fixed" style={circleBtn} onClick={() => showNotice("دي معاينة الشات بس")}>
             <ArrowRight size={20} />
           </GlassButton>
         </div>
-        <div style={{ pointerEvents: "auto", display: "flex" }}>
+        <div style={{ pointerEvents: "auto", display: "flex", minWidth: 0, flexShrink: 1 }}>
           <GlassCard
             className="rounded-full theme-fixed"
             style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 8, padding: "5px 13px 5px 6px", height: 44 }}
@@ -298,7 +298,7 @@ export function LiquidGlassLite() {
             >
               C
             </span>
-            <span style={{ fontSize: 15, fontWeight: 700, background: "none" }}>سيو · Ceyo</span>
+            <span style={{ fontSize: 15, fontWeight: 700, background: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>سيو · Ceyo</span>
           </GlassCard>
         </div></div><div style={{ flex: 1 }} />
         <div style={{ pointerEvents: "auto", display: "flex", gap: 8 }}>

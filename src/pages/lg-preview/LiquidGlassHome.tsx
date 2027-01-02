@@ -11,7 +11,7 @@
 // Demo seed mirrors the ordinary trial demo exactly (same agents,
 // group, sessions and row order). Excluded from any production publish.
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { BadgePercent, ChevronDown, ChevronRight, Crown, Gift, MoreHorizontal, Plus, Search, Star, Ticket } from "lucide-react";
+import { Archive, BellOff, ChevronDown, Crown, Gift, MailOpen, MoreHorizontal, PinOff, Plus, Search, Star, Ticket } from "lucide-react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import { BotAvatar, GroupRowAvatar } from "@/pages/agent/hub/HubParts";
 import { SubscriptionStar } from "@/components/common/SubscriptionStar";
@@ -140,6 +140,21 @@ export function LiquidGlassHome() {
   const [appsOpen, setAppsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState("");
+  // Long-press row menu (Hamza spec 2 Jan, ref screenshot): dark panel over
+  // the list, icon+label rows Mark as Read / Unpin / Mute / separator /
+  // Archive chat; closes on outside tap or selection. Preview-only.
+  const [rowMenu, setRowMenu] = useState<{ row: RowDef; x: number; y: number } | null>(null);
+  const pressTimer = useRef<number | null>(null);
+  const menuOpenedAt = useRef(0);
+  const clearPress = () => { if (pressTimer.current) { window.clearTimeout(pressTimer.current); pressTimer.current = null; } };
+  const startPress = (row: RowDef) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    clearPress();
+    const rect = e.currentTarget.getBoundingClientRect();
+    pressTimer.current = window.setTimeout(() => {
+      menuOpenedAt.current = Date.now();
+      setRowMenu({ row, x: rect.left, y: rect.bottom + 8 });
+    }, 480);
+  };
   const noticeTimer = useRef<number | null>(null);
 
   const showNotice = (text: string) => {
@@ -209,7 +224,7 @@ export function LiquidGlassHome() {
           type="button"
           aria-label="Open Ceyo"
           onClick={() => showNotice("Preview only — open the normal trial to chat")}
-          style={{ display: "flex", width: "100%", alignItems: "center", flexDirection: "column", margin: "8px 0 18px", padding: "6px 16px 10px", border: 0, background: "transparent", color: INK, cursor: "pointer", fontFamily: FONT, boxSizing: "border-box" }}
+          style={{ display: "flex", width: "100%", alignItems: "center", flexDirection: "column", margin: "clamp(56px,14dvh,132px) 0 18px", padding: "6px 16px 10px", border: 0, background: "transparent", color: INK, cursor: "pointer", fontFamily: FONT, boxSizing: "border-box" }}
         >
           <span style={{ position: "relative", display: "grid", placeItems: "center", marginBottom: 9 }}>
             <BotAvatar agent={DEMO_MAIN} size={104} state="idle" />
@@ -220,26 +235,7 @@ export function LiquidGlassHome() {
           <strong style={{ fontSize: 16, fontWeight: 500, lineHeight: 1.3 }}>Ceyo</strong>
         </button>
 
-        {/* Discount card: measured 358x72, radius 22, solid gradient (visual only). */}
-        <GlassCard
-          className="rounded-[22px]"
-          style={{ width: "100%", margin: "14px 0 2px", padding: 0, border: 0, color: "#fff", cursor: "pointer", boxShadow: "0 10px 24px rgba(124,58,237,.35)", boxSizing: "border-box" }}
-          onClick={() => showNotice("Offer details coming soon")}
-        >
-          {/* Approved face exactly: the purple-pink gradient sits above the
-              glass canvas so the card never turns dark (the ffee4bba build
-              painted the gradient under the canvas and lost it). */}
-          <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", borderRadius: 22, background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", textAlign: "left", boxSizing: "border-box" }}>
-            <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, flex: "none", borderRadius: 14, background: "rgba(255,255,255,.18)" }}>
-              <BadgePercent size={26} aria-hidden />
-            </span>
-            <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
-              <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>Big discount offer</span>
-              <span style={{ fontSize: 12.5, opacity: 0.85 }}>Offer details coming soon</span>
-            </span>
-            <ChevronRight size={18} aria-hidden style={{ flex: "none", opacity: 0.8 }} />
-          </div>
-        </GlassCard>
+        {/* Discount placeholder removed in trial preview (2 Jan 2027): no real offer backs it, so it must not show as unfinished copy until Hamza approves a real offer. */}
 
         {sections.map((section) => {
           const isCollapsed = collapsed.has(section.title);
@@ -262,7 +258,11 @@ export function LiquidGlassHome() {
                       type="button"
                       style={rowMain}
                       aria-label={`Open ${row.name}`}
-                      onClick={() => showNotice("Preview only — open the normal trial to chat")}
+                      onPointerDown={startPress(row)}
+                      onPointerUp={clearPress}
+                      onPointerLeave={clearPress}
+                      onPointerCancel={clearPress}
+                      onClick={() => { if (Date.now() - menuOpenedAt.current < 900) return; showNotice("Preview only — open the normal trial to chat"); }}
                     >
                       <RowAvatar row={row} />
                       <span style={{ flex: 1, minWidth: 0 }}>
@@ -270,7 +270,7 @@ export function LiquidGlassHome() {
                           <strong style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 16, fontWeight: 600 }}>{row.name}</strong>
                           {row.time && <time style={{ flex: "none", fontSize: 13, color: MUTED }}>{row.time}</time>}
                         </span>
-                        <span style={{ display: "block", marginTop: 4, color: MUTED, fontSize: 14, lineHeight: 1.45, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.sub}</span>
+                        <span style={{ display: "block", marginTop: 4, color: MUTED, fontSize: 14, lineHeight: 1.45, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.group ? GROUP_MEMBERS.map((m) => m.name).join(" · ") : row.sub}</span>
                       </span>
                     </button>
                   ))}
@@ -341,6 +341,29 @@ export function LiquidGlassHome() {
           onClick={() => { setPlusOpen(false); setAppsOpen(false); }}
           style={{ position: "fixed", inset: 0, zIndex: 44 }}
         />
+      )}
+
+      {rowMenu && (
+        <>
+          <div aria-hidden onClick={() => setRowMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 80 }} />
+          <div role="menu" aria-label={rowMenu.row.name} style={{ position: "fixed", zIndex: 81, left: Math.max(12, Math.min(rowMenu.x, window.innerWidth - 252)), top: Math.min(rowMenu.y, window.innerHeight - 240), width: 220, padding: 6, borderRadius: 18, background: "#26262b", border: "1px solid rgba(255,255,255,.10)", boxShadow: "0 18px 44px rgba(0,0,0,.55)" }}>
+            {[
+              { label: "Mark as Read", Icon: MailOpen },
+              { label: "Unpin", Icon: PinOff },
+              { label: "Mute", Icon: BellOff },
+            ].map(({ label, Icon }) => (
+              <button key={label} type="button" role="menuitem" style={appsMenuBtn} onClick={() => { setRowMenu(null); showNotice(`${label} — preview only`); }}>
+                <Icon size={18} aria-hidden style={{ color: "#fff", flex: "none" }} />
+                <span>{label}</span>
+              </button>
+            ))}
+            <div style={{ height: 1, background: "rgba(255,255,255,.12)", margin: "5px 10px" }} />
+            <button type="button" role="menuitem" style={appsMenuBtn} onClick={() => { setRowMenu(null); showNotice("Archive chat — preview only"); }}>
+              <Archive size={18} aria-hidden style={{ color: "#fff", flex: "none" }} />
+              <span>Archive chat</span>
+            </button>
+          </div>
+        </>
       )}
 
       {notice && (
