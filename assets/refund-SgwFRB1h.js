@@ -1,1 +1,0 @@
-import{t as e}from"./LegalRoute-DXl-Ka3k.js";var t=e(`refund`);export{t as component};
