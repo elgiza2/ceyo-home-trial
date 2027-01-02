@@ -109,6 +109,63 @@ export function AgentForm({
       look,
     });
   };
+  const shapeRailRef = useRef<HTMLDivElement>(null);
+  const colorRailRef = useRef<HTMLDivElement>(null);
+  const shapeProgramRef = useRef(false);
+  const colorProgramRef = useRef(false);
+  const shapeRafRef = useRef<number | null>(null);
+  const colorRafRef = useRef<number | null>(null);
+  const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const centerRailItem = (rail: HTMLDivElement | null, index: number, behavior: ScrollBehavior) => {
+    if (!rail || index < 0) return;
+    const item = rail.children.item(index) as HTMLElement | null;
+    if (!item) return;
+    rail.scrollTo({ left: Math.max(0, item.offsetLeft + item.offsetWidth / 2 - rail.clientWidth / 2), behavior });
+  };
+  const pickCentered = (rail: HTMLDivElement | null, kind: "shape" | "color") => {
+    if (!rail || (kind === "shape" ? shapeProgramRef.current : colorProgramRef.current)) return;
+    const center = rail.scrollLeft + rail.clientWidth / 2;
+    let best = 0;
+    let bestDist = Infinity;
+    Array.from(rail.children).forEach((child, i) => {
+      const el = child as HTMLElement;
+      const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    if (kind === "shape") { const id = BOT_SHAPES[best]?.id; if (id && id !== shape) setShape(id); }
+    else { const next = BOT_COLORS[best]?.hex; if (next && next !== hex) setHex(next); }
+  };
+  const onRailScroll = (kind: "shape" | "color") => () => {
+    const rafRef = kind === "shape" ? shapeRafRef : colorRafRef;
+    if (rafRef.current != null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      pickCentered(kind === "shape" ? shapeRailRef.current : colorRailRef.current, kind);
+    });
+  };
+  const selectFromPicker = (kind: "shape" | "color", index: number) => {
+    const rail = kind === "shape" ? shapeRailRef.current : colorRailRef.current;
+    const progRef = kind === "shape" ? shapeProgramRef : colorProgramRef;
+    if (kind === "shape") { const id = BOT_SHAPES[index]?.id; if (id) setShape(id); }
+    else { const next = BOT_COLORS[index]?.hex; if (next) setHex(next); }
+    if (!rail) return;
+    progRef.current = true;
+    centerRailItem(rail, index, reducedMotion() ? "auto" : "smooth");
+    window.setTimeout(() => { progRef.current = false; }, reducedMotion() ? 60 : 600);
+  };
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      centerRailItem(shapeRailRef.current, BOT_SHAPES.findIndex((x) => x.id === start.shape), "auto");
+      centerRailItem(colorRailRef.current, BOT_COLORS.findIndex((x) => x.hex === start.hex), "auto");
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (shapeRafRef.current != null) window.cancelAnimationFrame(shapeRafRef.current);
+      if (colorRafRef.current != null) window.cancelAnimationFrame(colorRafRef.current);
+    };
+    // Initial centering only; later selection is driven by scroll/taps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <section className="gx-create">
       <header className="gx-create-head"><button type="button" className="gx-round lg-liquid" aria-label="Close" onClick={onCancel}><X size={22} /></button><h1>{title || (initial ? (ar ? "تعديل الوكيل" : "Edit agent") : (ar ? "وكيل جديد" : "Create new agent"))}</h1></header>
@@ -116,13 +173,13 @@ export function AgentForm({
         <div className="gx-create-preview"><BotAvatar key={`${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context="plain" /></div>
         <input className="gx-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
         {title !== "" && <p className="st-field-label">{ar ? "الشكل" : "Shape"}</p>}
-        <div className="gx-shapes">{BOT_SHAPES.map((s) => (
-          <button type="button" key={s.id} className="lg-liquid" aria-label={s.id} data-active={shape === s.id} onClick={() => setShape(s.id)}>
-            <BotAvatar agent={{ name: s.id, color: "mono", isDefault: false }} look={{ shape: s.id, hex: "#ffffff" }} size={40} context="plain" />
+        <div className="gx-shapes gx-picker" ref={shapeRailRef} onScroll={onRailScroll("shape")}>{BOT_SHAPES.map((s, i) => (
+          <button type="button" key={s.id} className="lg-liquid" aria-label={s.id} data-active={shape === s.id} onClick={() => selectFromPicker("shape", i)}>
+            <BotAvatar agent={{ name: s.id, color: "mono", isDefault: false }} look={{ shape: s.id, hex: "#ffffff" }} size={56} context="plain" />
           </button>
         ))}</div>
         {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
-        <div className="gx-colors">{BOT_COLORS.map((c) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => setHex(c.hex)} />)}</div>
+        <div className="gx-colors gx-picker" ref={colorRailRef} onScroll={onRailScroll("color")}>{BOT_COLORS.map((c, i) => <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} style={{ background: c.hex }} onClick={() => selectFromPicker("color", i)} />)}</div>
         {initial && <VoiceSettingsFields value={voiceSettings} onChange={setVoiceSettings} />}
         {!initial && <div className="ceyo-desktop-only ceyo-create-suggestions">
           <h2>Suggestions</h2>
