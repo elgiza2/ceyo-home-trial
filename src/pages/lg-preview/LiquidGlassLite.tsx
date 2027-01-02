@@ -84,16 +84,19 @@ const TA_MAX_H = 96;
 // hard horizontal slice, never a sudden disappearance, and never text
 // showing distorted through the glass. No solid backing rectangles and
 // no borders under the header row or the composer: only the buttons'
-// and input's own glass surfaces sit there. One borderless gradient at
-// each end is near-black where the glass rows are (header glass ends
-// at 56px: 12px pad + 44px buttons; composer box is ~73px tall) and
-// fades all the way to fully transparent away from them, so bubbles
-// darken gradually before they reach any glass and no element edge or
-// cut line is ever visible. Scroller padding matches the full fade
-// length at both ends so resting content is fully clear of it.
-const HEADER_FADE_H = 132;
-const HEADER_DARK_H = 60;
-const COMPOSER_FADE_H = 152;
+// and input's own glass surfaces sit there. The gradient at each end
+// is tight to its glass row only: near-black behind the row itself
+// (header glass ends at 56px: 12px pad + 44px buttons; composer
+// container starts 76px from the bottom) and fully transparent just
+// 32px / 36px away from it. Bubbles therefore stay fully bright
+// everywhere in the open content area and only darken in that short
+// tuck right under the header / above the composer, fully gone
+// before they ever reach a glass surface -- no long burnt band, no
+// ghost line, no element edge or cut line. Scroller padding matches
+// the full fade length so resting content is fully clear of it.
+const HEADER_FADE_H = 88;
+const HEADER_DARK_H = 56;
+const COMPOSER_FADE_H = 112;
 const COMPOSER_DARK_H = 76;
 
 export function LiquidGlassLite() {
