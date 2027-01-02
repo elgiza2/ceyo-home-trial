@@ -117,7 +117,7 @@ const ConnectorRow = memo(function ConnectorRow({ item, connected, featured, onO
     <button type="button" className={featured ? "cn-row cn-row-featured" : "cn-row"}
       aria-label={connected ? `${item.name}, connected` : item.name}
       onClick={() => onOpen(item.app)}>
-      <Logo item={item} size={featured ? 54 : 42} priority={featured} />
+      <Logo item={item} size={42} priority={featured} />
       <span className="cn-row-copy"><strong>{item.name}</strong>{featured && <small>{item.description}</small>}</span>
       {item.available === false
         ? <span className="cn-row-state">Unavailable</span>
@@ -189,7 +189,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
   // overwrite it with "" and leave a blank black page with no error
   // and no Retry (owner screenshot Dec 29, 2026).
   const [catalogError, setCatalogError] = useState("");
-  const [catalogLoading, setCatalogLoading] = useState(!catalogCache);
+  const [catalogLoading, setCatalogLoading] = useState(!catalogCache && !isTrialDemoPreview());
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;
   useEffect(() => {
@@ -198,7 +198,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     // apps that do not exist there). The static catalogue only enriches
     // matching live rows; if the live catalogue cannot load, show the
     // honest error instead of fake/extra apps.
-    if (!catalogCache) {
+    if (!catalogCache && !isTrialDemoPreview()) {
       setCatalogLoading(true);
       // Two automatic retries with backoff: a transient provider/network
       // failure used to dead-end the whole page blank.
@@ -219,7 +219,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogAttempt]);
   const refresh = async (): Promise<boolean> => {
-    try { const state = await loadIntegrationConnections(catalogRef.current); setConnected(state.connectedApps); setAccounts(state.accounts); setError(state.providerWarning || ""); return !state.providerWarning; } catch (e) { setError(e instanceof Error ? e.message : "Could not load accounts"); return false; }
+    try { const state = await loadIntegrationConnections(catalogRef.current); setConnected(state.connectedApps); setAccounts(state.accounts); setError(isTrialDemoPreview() ? "" : state.providerWarning || ""); return !state.providerWarning; } catch (e) { /* TRIAL ONLY: signed-out demo has no backend session — never surface its raw error (e.g. "Invariant failed") over the seeded preview. */ if (!isTrialDemoPreview()) setError(e instanceof Error ? e.message : "Could not load accounts"); return false; }
   };
   useEffect(() => {
     // Detail page always re-checks real connection state; home may use the
@@ -380,7 +380,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         <div className="cn-detail-hero">
           <SheetHeroIcons item={detail} /><h2>{detail.name}</h2><p>{detail.description}</p>{(detail.docsUrl || detail.domain) && <a className="cn-docs-btn" href={detail.docsUrl || `https://${detail.domain}`} target="_blank" rel="noreferrer">Official documentation</a>}
         </div>
-        {error && <p className="cn-note" role="alert">{error}</p>}
+        {!isTrialDemoPreview() && error && <p className="cn-note" role="alert">{error}</p>}
         {hasAccount ? <>
           <p className="cn-label">Accounts</p>
           <section className="cn-card" aria-label="Accounts">
@@ -464,7 +464,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
       {head(category?.name || "Category", () => backToPrevious(() => nav("/settings/apps", { replace: true })))}
       <div className="cn-scroll" ref={scrollRef}>
         {searchBox}
-        {error && <p className="cn-note" role="alert">{error}</p>}
+        {!isTrialDemoPreview() && error && <p className="cn-note" role="alert">{error}</p>}
         {listWithMore(items, q ? "No apps match your search" : "No apps in this category yet")}
       </div>
     </div>;
@@ -479,7 +479,7 @@ function Apps({ nav, appId, sub, categorySlug }: { nav: Nav; appId?: string; sub
         <button type="button" role="tab" aria-selected={tab === "available"} data-active={tab === "available"} onClick={() => setTab("available")}>Available</button>
         <button type="button" role="tab" aria-selected={tab === "connected"} data-active={tab === "connected"} onClick={() => setTab("connected")}>Connected</button>
       </div>
-      {(catalogError || error) && <p className="cn-note" role="alert">{catalogError || error}{" "}
+      {!isTrialDemoPreview() && (catalogError || error) && <p className="cn-note" role="alert">{catalogError || error}{" "}
         <button type="button" className="cn-link" style={{ border: 0, background: "transparent", cursor: "pointer", padding: 0 }}
           onClick={() => { setError(""); setCatalogError(""); catalogCache = null; setCatalogAttempt((n) => n + 1); void refresh(); }}>Retry</button></p>}
       {catalogLoading && !catalog.length && !catalogError && <p className="cn-empty" role="status">Loading apps…</p>}

@@ -208,6 +208,7 @@ function Main({ nav }: { nav: Nav }) {
   const lang = useUserLang();
   const ar = lang.startsWith("ar");
   const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  const tzShort = (tzOverride || tz).split("/").pop()?.replace(/_/g, " ") || tz;
 
   useEffect(() => {
     applySurface(readSetting("ceyo_surface") === "bot" ? "bot" : "black");
@@ -231,10 +232,10 @@ function Main({ nav }: { nav: Nav }) {
       <Group>
         <Row label={ar ? "اربح" : "Earn"} sub={ar ? "كل 5 أصحاب ياخدوا العرض = 15 يوم مجانًا وبعدها رصيد 10$ لحد 250$" : "Every 5 friends who take the offer = 15 free days, then $10 credit up to $250"} onClick={() => nav("/settings/referrals")} />
       </Group>
-      <Group><Row label="Connect apps" sub="Search plugins" onClick={() => nav("/settings/apps")} /></Group>
+      <Group><Row label="Connect apps" sub="Connectors and apps you approve" onClick={() => nav("/settings/apps")} /></Group>
       <Group title="Agent">
         <Row label={ar ? "صلاحيات الذكاء الاصطناعي" : "AI Permissions"} sub={ar ? "الإشعارات، جهات الاتصال، الموقع وصلاحيات الهاتف" : "Notifications, contacts, location & device access"} onClick={() => nav("/settings/permissions")} />
-        <Row label="Time Zone" value={tzOverride || tz} sub={tzOverride ? undefined : "Automatic — follows this device"} onClick={() => nav("/settings/timezone")} />
+        <Row label="Time Zone" value={tzShort} sub={tzOverride ? undefined : "Automatic — follows this device"} onClick={() => nav("/settings/timezone")} />
         <Row label="Agent Computer" onClick={() => nav("/settings/computer")} />
         <Row label="Manage your devices" onClick={() => nav("/settings/devices")} />
         <Row label="Import Memory" onClick={() => nav("/settings/memory")} />

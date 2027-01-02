@@ -610,3 +610,10 @@ html:root .agent-hub.ceyo-page.ceyo-memory-space .st-memory-list .ceyo-row-label
   font-size: 15px; font-weight: 400; line-height: 1.65;
 }
 html:root .agent-hub.ceyo-page.ceyo-memory-space .st-empty { padding: 36px 24px; text-align: center; font-size: 15px; }
+
+/* TRIAL ONLY (ceyo-home-trial, do not port as-is) — Jan 2 round-2 fixes from
+   the bigger review: settings page is pure black (not #1c1c1e grey) and its
+   cards are clean liquid glass, matching the Connectors page. Dark only. */
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings { background: #000 !important; --st-bg:#000; --st-card:rgba(255,255,255,.07); --st-card-2:rgba(255,255,255,.12); --st-line:rgba(255,255,255,.15); }
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings .ceyo-group > div { background: linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.045)); border:1px solid rgba(255,255,255,.16); border-radius:24px; -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 10px 30px rgba(0,0,0,.35); }
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings .ceyo-top .gx-round { background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05)); border:1px solid rgba(255,255,255,.18); -webkit-backdrop-filter:blur(16px) saturate(1.5); backdrop-filter:blur(16px) saturate(1.5); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }

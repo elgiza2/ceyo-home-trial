@@ -176,3 +176,21 @@ html[data-theme="light"] .cn-sheet .cn-connect-big{background:#141416;color:#fff
   .cn-sheet,.cn-sheet-backdrop,.cn-drag-icon,.cn-ceyo-icon,.cn-page .cn-featured,.cn-page .cn-sec-wrap>.cn-card{animation:none !important}
   .cn-drag-icon{transition:none !important}
 }
+
+/* TRIAL ONLY (ceyo-home-trial, do not port as-is) — Jan 2 round-2 fixes from
+   the bigger review: Featured icons use the same left tile as list rows
+   (no order:2 right-side placement, no oversized tile), and search/tabs/
+   cards/Connect pills become clean liquid glass on pure black. CSS only. */
+.cn-featured .cn-logo{order:0}
+.cn-row-featured .cn-logo{order:0}
+.cn-row-featured .cn-connected-check{order:0}
+.cn-featured .cn-row + .cn-row::before{left:74px;right:18px}
+html[data-theme="dark"] .cn-page{background:#000}
+html[data-theme="dark"] .cn-head{background:#000}
+html[data-theme="dark"] .cn-card{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.35)}
+html[data-theme="dark"] .cn-search{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+html[data-theme="dark"] .cn-segment{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);padding:4px;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-theme="dark"] .cn-segment button[data-active="true"]{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.10));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+html[data-theme="dark"] .cn-round{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.cn-row-connect{border:1px solid rgba(255,255,255,.38);background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.07));color:#fff;font-weight:600;-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+html[data-theme="light"] .cn-row-connect{border-color:rgba(0,0,0,.16);color:#232220;background:rgba(0,0,0,.03);box-shadow:none}
