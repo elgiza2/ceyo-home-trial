@@ -79,25 +79,20 @@ const botBubble: CSSProperties = {
 // height and long text scrolls inside the box instead.
 const TA_MAX_H = 96;
 
-// Hamza (2 Jan): messages must pass under the floating header and the
-// composer cleanly and consistently at every scroll position — never a
-// hard horizontal slice, never a sudden disappearance, and never text
-// showing distorted through the glass. No solid backing rectangles and
-// no borders under the header row or the composer: only the buttons'
-// and input's own glass surfaces sit there. The gradient at each end
-// is tight to its glass row only: near-black behind the row itself
-// (header glass ends at 56px: 12px pad + 44px buttons; composer
-// container starts 76px from the bottom) and fully transparent just
-// 32px / 36px away from it. Bubbles therefore stay fully bright
-// everywhere in the open content area and only darken in that short
-// tuck right under the header / above the composer, fully gone
-// before they ever reach a glass surface -- no long burnt band, no
-// ghost line, no element edge or cut line. Scroller padding matches
-// the full fade length so resting content is fully clear of it.
-const HEADER_FADE_H = 88;
-const HEADER_DARK_H = 56;
-const COMPOSER_FADE_H = 112;
-const COMPOSER_DARK_H = 76;
+// Hamza (2 Jan): still an ugly background — the dark gradient itself
+// showed as a burnt smudge on bubble edges above the input and under
+// the header. So there is NO overlay at all now: no gradient, no
+// backing rectangle, no border under the header row or the composer.
+// The scroller's own viewport is clipped between the glass rows
+// (marginTop ends exactly at the header glass bottom, 56px = 12px pad
+// + 44px buttons; marginBottom ends exactly at the composer glass
+// top: 14px bottom pad + the input row, growing with the capped
+// textarea and the reply chip). Bubbles therefore stay fully bright
+// everywhere they are visible, are cut cleanly at the glass edge
+// only, and never show through or distort behind the glass.
+const HEADER_GLASS_H = 56;
+const COMPOSER_PAD_BOTTOM = 14;
+const COMPOSER_ROW_MIN_H = 52;
 
 export function LiquidGlassLite() {
   const [msgs, setMsgs] = useState<Msg[]>(INITIAL_MSGS);
@@ -108,6 +103,7 @@ export function LiquidGlassLite() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [plusPressed, setPlusPressed] = useState(false);
   const [multiline, setMultiline] = useState(false);
+  const [taH, setTaH] = useState(24);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const replyIdx = useRef(0);
   const msgId = useRef(100);
@@ -132,7 +128,9 @@ export function LiquidGlassLite() {
     if (!ta) return;
     ta.style.height = "auto";
     const sh = ta.scrollHeight;
-    ta.style.height = `${Math.min(sh, TA_MAX_H)}px`;
+    const h = Math.min(sh, TA_MAX_H);
+    ta.style.height = `${h}px`;
+    setTaH(h);
     ta.style.overflowY = sh > TA_MAX_H ? "auto" : "hidden";
     setMultiline(sh > 30);
     if (sh > TA_MAX_H && document.activeElement === ta && ta.selectionStart === ta.value.length) {
@@ -173,6 +171,14 @@ export function LiquidGlassLite() {
 
   const hasText = composer.trim().length > 0;
 
+  // Bottom clip for the scroller viewport: ends exactly at the top of
+  // the composer glass row (14px container bottom padding + input row),
+  // following the capped textarea growth and the reply chip.
+  const composerInset =
+    COMPOSER_PAD_BOTTOM +
+    Math.max(COMPOSER_ROW_MIN_H, taH + 28) +
+    (replyTo ? 48 : 0);
+
   return (
     <div
       dir="rtl"
@@ -196,11 +202,11 @@ export function LiquidGlassLite() {
           adjacent at the same 44px height with a small clean gap
           (separate glass pieces, not one merged surface, not apart).
           Real WebGL glass only on back, bot pill, gift, input, send. */}
-      {/* No backing rectangle or border under the header: a single
-          borderless gradient, near-black behind the glass row itself
-          and fading to fully transparent below it, so messages darken
-          gradually as they pass under with no cut-off strip. */}
-      <div aria-hidden style={{ position: "absolute", top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: HEADER_FADE_H, zIndex: 29, pointerEvents: "none", background: `linear-gradient(to bottom,#000 0,#000 ${HEADER_DARK_H}px,transparent ${HEADER_FADE_H}px)` }} />
+      {/* No overlay of any kind under the header: no gradient, no
+          backing, no border. The scroller viewport below is clipped
+          at this row's bottom edge (HEADER_GLASS_H), so bubbles never
+          enter the glass area at all. */}
+
 
       <div
         style={{
@@ -262,8 +268,10 @@ export function LiquidGlassLite() {
           overflowY: "auto",
           position: "relative",
           zIndex: 10,
-          paddingTop: HEADER_FADE_H,
-          paddingBottom: COMPOSER_FADE_H,
+          marginTop: HEADER_GLASS_H,
+          marginBottom: composerInset,
+          paddingTop: 14,
+          paddingBottom: 14,
           paddingInline: 14,
           display: "flex",
           flexDirection: "column",
@@ -303,10 +311,10 @@ export function LiquidGlassLite() {
         )}
       </main>
 
-      {/* No backing rectangle or border under the composer: a single
-          borderless gradient, near-black behind the composer box itself
-          and fading to fully transparent above it. */}
-      <div aria-hidden style={{ position: "absolute", bottom: 0, insetInlineStart: 0, insetInlineEnd: 0, height: COMPOSER_FADE_H, zIndex: 29, pointerEvents: "none", background: `linear-gradient(to top,#000 0,#000 ${COMPOSER_DARK_H}px,transparent ${COMPOSER_FADE_H}px)` }} />
+      {/* No overlay of any kind behind the composer either: the
+          scroller viewport above is clipped at this row's top edge
+          (composerInset), so bubbles never enter the glass area. */}
+
 
       {/* Bottom-fixed composer: real WebGL glass only on the input box;
           attach and send are plain CSS circles. */}
@@ -329,7 +337,9 @@ export function LiquidGlassLite() {
       >
         {/* No background/border strip under the composer itself: only
             the + button, the input glass and the voice/send glass sit
-            here, over the borderless gradient behind the container. */}
+            here. There is no overlay behind this container either —
+            the scroller viewport is clipped at this row's top edge
+            (composerInset), so bubbles never enter the glass area. */}
         {replyTo && (
           <div
             style={{
