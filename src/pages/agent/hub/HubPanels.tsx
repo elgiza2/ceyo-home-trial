@@ -181,11 +181,11 @@ export function AgentForm({
     <section className={"gx-create" + (alive ? ` gx-alive gx-alive-${alive}` : "") + (colorpick ? ` gx-colorpick gx-colorpick-${colorpick}` : "") + (excited ? " is-excited" : "")}>
       <header className="gx-create-head"><button type="button" className="gx-round lg-liquid" aria-label="Close" onClick={onCancel}><X size={22} /></button><h1>{title || (initial ? (ar ? "تعديل الوكيل" : "Edit agent") : (ar ? "وكيل جديد" : "Create new agent"))}</h1></header>
       <div className="gx-create-body">
-        <div className={"gx-create-preview" + (colorpick === "3" ? " gx-orbitwrap" : "")}><BotAvatar key={colorpick === "1" ? look.shape : `${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context={alive && alive !== "2" ? undefined : "plain"} />{colorpick === "3" && BOT_COLORS.map((c, i) => {
+        <div className="gx-create-preview">{colorpick === "3" ? <span className="gx-orbitwrap"><BotAvatar key={`${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context={alive && alive !== "2" ? undefined : "plain"} />{BOT_COLORS.map((c, i) => {
           const a = Math.PI + (i / (BOT_COLORS.length - 1)) * Math.PI;
           const x = Math.round(Math.cos(a) * 132), y = Math.round(Math.sin(a) * 98);
           return <button type="button" key={c.hex} className="gx-orbit-dot" aria-label={c.hex} data-active={hex === c.hex} style={{ transform: `translate(-50%,-50%) translate(${x}px,${y}px) scale(${hex === c.hex ? 1.5 : 1})`, background: c.hex }} onClick={() => { setHex(c.hex); poke(); }} />;
-        })}</div>
+        })}</span> : <BotAvatar key={colorpick === "1" ? look.shape : `${look.shape}-${look.hex}`} agent={{ name: name || "Agent", color: agentColorFor(hex), isDefault: false }} look={look} size={96} context={alive && alive !== "2" ? undefined : "plain"} />}</div>
         {alive === "2" && <span className="gx-step-no" aria-hidden="true">01</span>}
         <input className="gx-name" maxLength={40} value={name} onChange={(e) => { setName(e.target.value); poke(); }} onFocus={poke} placeholder={ar ? "الاسم (مثلاً: باحث)" : "Name (e.g. Researcher)"} aria-label={ar ? "الاسم" : "Name"} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
         {alive === "2" && <span className="gx-step-no" aria-hidden="true">02</span>}
@@ -196,14 +196,14 @@ export function AgentForm({
           </button>
         ))}</div>
         {alive === "2" && <span className="gx-step-no" aria-hidden="true">03</span>}
-        {title !== "" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
+        {title !== "" && colorpick !== "3" && <p className="st-field-label">{ar ? "اللون" : "Color"}</p>}
         {colorpick === "1" && <div className="gx-spectrum" ref={specRef} role="slider" tabIndex={0} aria-label="Color spectrum" aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(specPos * 360)} data-hex={hex}
           onPointerDown={(e) => { specDrag.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); specFromClientX(e.clientX, false); }}
           onPointerMove={(e) => { if (specDrag.current) specFromClientX(e.clientX, false); }}
           onPointerUp={(e) => { specDrag.current = false; specFromClientX(e.clientX, true); }}
           onPointerCancel={(e) => { specDrag.current = false; specFromClientX(e.clientX, true); }}
           onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); specSet(specPos + 0.04, true); } if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); specSet(specPos - 0.04, true); } }}>
-          <span className="gx-spectrum-thumb" style={{ left: `${specPos * 100}%`, background: hex === "#ffffff" ? "#ff3b1f" : hex }} />
+          <span className="gx-spectrum-thumb" style={{ left: `calc(${specPos * 100}% + ${17 - specPos * 34}px)`, background: hex === "#ffffff" ? "#ff3b1f" : hex }} />
         </div>}
         {colorpick === "2" && <div className="gx-minibots">{BOT_COLORS.map((c) => (
           <button type="button" key={c.hex} aria-label={c.hex} data-active={hex === c.hex} onClick={() => { setHex(c.hex); poke(); }}>
