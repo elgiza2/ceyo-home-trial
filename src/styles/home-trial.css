@@ -1567,7 +1567,7 @@ html:root .agent-hub.hub-homepage-root .gx-create button.gx-create-cta.lg-liquid
   opacity:1 !important; cursor:pointer;
   transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,color .25s ease,opacity .25s ease !important;
 }
-html:root .agent-hub.hub-homepage-root .gx-create .gx-create-cta:disabled{
+html:root .agent-hub.hub-homepage-root .gx-create button.gx-create-cta.lg-liquid:disabled{
   background:rgba(255,255,255,.13) !important; background-image:none !important;
   color:rgba(255,255,255,.42) !important; box-shadow:none !important; cursor:default;
 }
