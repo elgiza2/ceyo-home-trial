@@ -63,8 +63,6 @@ const glassFallbackCommon: CSSProperties = {
 const glassFallbackBtn: CSSProperties = {
   ...glassFallbackCommon,
   backgroundColor: "rgba(255,255,255,.10)",
-  backgroundImage:
-    "linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 55%, rgba(255,255,255,.10))",
   boxShadow:
     "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.10), 0 10px 26px rgba(0,0,0,.38)",
 };
@@ -72,8 +70,6 @@ const glassFallbackBtn: CSSProperties = {
 const glassFallbackCard: CSSProperties = {
   ...glassFallbackCommon,
   backgroundColor: "rgba(24,28,38,.52)",
-  backgroundImage:
-    "linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 55%, rgba(255,255,255,.09))",
   boxShadow:
     "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36)",
 };

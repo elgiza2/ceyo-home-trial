@@ -23,7 +23,44 @@ const INK = "#fff";
 const MUTED = "oklch(0.62 0 0)";
 const FONT = '"DM Sans","Readex Pro",system-ui,sans-serif';
 
+// First-paint glass fallback (same signature as lg-lite): without it the
+// homepage hosts sat on the kit stock CSS look -- solid rgb(38,38,38)
+// flat dark blobs -- from first frame until the shared WebGL engine had
+// compiled and drawn, which is the "glass takes time to load" gap Hamza
+// sees here. These inline styles paint the final dark-glass signature
+// (translucent fill, bright rim border, top highlight shadow, blurred
+// backdrop, white ink) from the first frame; theme-fixed stops the
+// index.css dark/light bg/border remap (!important) from overriding
+// them, and there is deliberately no background-image gradient so the
+// data-glass-ready swap is only a short background-color/box-shadow
+// crossfade over the canvas that just drew (a gradient would snap off
+// instantly -- it is not transitionable). Same size/place throughout;
+// the discount card needs none (its gradient face paints instantly).
+const glassFallbackCommon: CSSProperties = {
+  color: "#fff",
+  border: "1px solid rgba(255,255,255,.34)",
+  backdropFilter: "blur(16px) saturate(1.45)",
+  WebkitBackdropFilter: "blur(16px) saturate(1.45)",
+  transition:
+    "background-color .35s ease-out, border-color .35s ease-out, box-shadow .35s ease-out",
+};
+
+const glassFallbackBtn: CSSProperties = {
+  ...glassFallbackCommon,
+  backgroundColor: "rgba(255,255,255,.10)",
+  boxShadow:
+    "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.10), 0 10px 26px rgba(0,0,0,.38)",
+};
+
+const glassFallbackCard: CSSProperties = {
+  ...glassFallbackCommon,
+  backgroundColor: "rgba(24,28,38,.52)",
+  boxShadow:
+    "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36)",
+};
+
 const headerBtn: CSSProperties = {
+  ...glassFallbackBtn,
   width: 48, height: 48, minWidth: 48, minHeight: 48, padding: 0,
   borderRadius: "50%", display: "inline-flex", alignItems: "center",
   justifyContent: "center", flex: "none", color: INK,
@@ -34,6 +71,7 @@ const headerBtn: CSSProperties = {
 // at their exact measured 50px size. Same treatment as the header
 // GlassButtons (size/centre only; the glass owns surface/border).
 const bottomBtn: CSSProperties = {
+  ...glassFallbackBtn,
   width: 50, height: 50, minWidth: 50, minHeight: 50, padding: 0,
   borderRadius: "50%", display: "inline-flex", alignItems: "center",
   justifyContent: "center", flex: "none", color: INK,
@@ -146,11 +184,11 @@ export function LiquidGlassHome() {
           Resting clearance is paddingTop on main below. The bar itself
           takes no touches except its buttons/menu. */}
       <header style={{ minHeight: 76, padding: "12px 16px 4px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "absolute", top: 0, left: 0, right: 0, pointerEvents: "none", zIndex: appsOpen ? 43 : plusOpen ? 46 : 45, boxSizing: "border-box" }}>
-        <GlassButton aria-label="Account" style={{ ...headerBtn, pointerEvents: "auto" }} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
+        <GlassButton aria-label="Account" className="theme-fixed" style={{ ...headerBtn, pointerEvents: "auto" }} onClick={() => showNotice("Preview only — profile lives in the normal trial")}>
           <span style={{ fontSize: 17, fontWeight: 600 }}>C</span>
         </GlassButton>
         <div style={{ position: "relative", pointerEvents: "auto" }}>
-          <GlassButton aria-label="Create" style={headerBtn} onClick={() => { setAppsOpen(false); setPlusOpen((v) => !v); }}>
+          <GlassButton aria-label="Create" className="theme-fixed" style={headerBtn} onClick={() => { setAppsOpen(false); setPlusOpen((v) => !v); }}>
             <Plus size={22} />
           </GlassButton>
           {plusOpen && (
@@ -250,10 +288,10 @@ export function LiquidGlassHome() {
       {/* Bottom bar: measured capsule y766 h66 padding7; star/... 50px, search 52px. */}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, zIndex: appsOpen ? 46 : 35, display: "flex", alignItems: "center", gap: 10, padding: 7, boxSizing: "border-box" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
-          <GlassButton aria-label="Subscriptions" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
+          <GlassButton aria-label="Subscriptions" className="theme-fixed" style={bottomBtn} onClick={() => showNotice("Preview only — subscriptions live in the normal trial")}>
             <SubscriptionStar />
           </GlassButton>
-          <GlassButton aria-label="More" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => { setPlusOpen(false); setAppsOpen((v) => !v); }}>
+          <GlassButton aria-label="More" className="theme-fixed" style={{ ...bottomBtn, marginLeft: 4 }} onClick={() => { setPlusOpen(false); setAppsOpen((v) => !v); }}>
             <MoreHorizontal size={22} strokeWidth={1.8} />
           </GlassButton>
           {appsOpen && (
@@ -281,8 +319,8 @@ export function LiquidGlassHome() {
               flat next to them. */}
           <GlassCard
             surface="hybrid"
-            className="rounded-full"
-            style={{ display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box" }}
+            className="rounded-full theme-fixed"
+            style={{ ...glassFallbackCard, display: "flex", alignItems: "center", gap: 10, height: 52, padding: "0 16px", boxSizing: "border-box" }}
           >
             <Search size={18} aria-hidden style={{ flex: "none", opacity: 0.65 }} />
             <input
