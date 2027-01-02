@@ -120,21 +120,16 @@ export function AgentForm({
     if (!rail || index < 0) return;
     const item = rail.children.item(index) as HTMLElement | null;
     if (!item) return;
-    // Rect-based (offsetLeft is relative to a distant offsetParent here).
-    const railRect = rail.getBoundingClientRect();
-    const itemRect = item.getBoundingClientRect();
-    const delta = itemRect.left + itemRect.width / 2 - (railRect.left + railRect.width / 2);
-    rail.scrollTo({ left: Math.max(0, rail.scrollLeft + delta), behavior });
+    rail.scrollTo({ left: Math.max(0, item.offsetLeft + item.offsetWidth / 2 - rail.clientWidth / 2), behavior });
   };
   const pickCentered = (rail: HTMLDivElement | null, kind: "shape" | "color") => {
     if (!rail || (kind === "shape" ? shapeProgramRef.current : colorProgramRef.current)) return;
-    const railRect = rail.getBoundingClientRect();
-    const center = railRect.left + railRect.width / 2;
+    const center = rail.scrollLeft + rail.clientWidth / 2;
     let best = 0;
     let bestDist = Infinity;
     Array.from(rail.children).forEach((child, i) => {
-      const r = (child as HTMLElement).getBoundingClientRect();
-      const d = Math.abs(r.left + r.width / 2 - center);
+      const el = child as HTMLElement;
+      const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
       if (d < bestDist) { bestDist = d; best = i; }
     });
     if (kind === "shape") { const id = BOT_SHAPES[best]?.id; if (id && id !== shape) setShape(id); }
